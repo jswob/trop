@@ -1,0 +1,39 @@
+model toholeday
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input x: num
+
+input y: num
+
+input bal0: money PLN
+
+def e: num = exp(x) to 1e-3 at reader
+
+input w: date
+
+input w2: date
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  x = 1 "s"
+  y = 2.7 "s"
+  bal0 = 100.00 PLN "s"
+  w = window(2026-05-20, 2026-06-10) "s"
+  w2 = 2026-01-01 "s"
+
+ask qa: exp(dcf(w2, w, act365)) to 1e-3 law 2026-06-30
+
+ask qb: if w > w2 then exp(x) to 1e-3 else 0 law 2026-06-30
+
+ask qc: exp(if w > cut then 1 else 0) to 1e-3 law 2026-06-30
+
+ask qd: exp(x) to 1e-3 law w

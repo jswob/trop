@@ -1,0 +1,332 @@
+25:spec/paper/to__digits2/qa,7:spec-to,30:run to__digits2.tally --ask qa,651:17:to__digits2.tally,625:model todigits2
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input x: num
+
+input big: num
+
+input tiny: num
+
+input q: num
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  x = 1000000 "s"
+  big = 13000.5 "s"
+  tiny = 0.0000000000000000000000000000000000000001 "s"
+  q = 0.5 "s"
+
+ask qa: exp(x) to 1 law 2026-06-30
+
+ask qb: pow(x, big) to 1 law 2026-06-30
+
+ask qc: exp(tiny) to 1e-9, exp(tiny) to 1e-60 law 2026-06-30
+
+ask qd: ln(1 + tiny) to 1e-9 law 2026-06-30
+
+ask qe: sqrt(tiny) to 1e-9 law 2026-06-30
+
+ask qf: exp(-x) to 1e-4090 law 2026-06-30
+,,1:0,166:qa: refused: RUN-DIGITS a value passes 4 096 digits; round where the law rounds
+  law date 2026-06-30, cut 2026-10-25
+warning: WARN-UNREAD input q is read by nothing
+,25:spec/paper/to__digits3/qb,7:spec-to,30:run to__digits3.tally --ask qb,427:17:to__digits3.tally,401:model todigits3
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input x: num
+
+input x2: num
+
+input x3: num
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  x = 9431 "s"
+  x2 = 45426 "s"
+  x3 = 46000 "s"
+
+ask qa: ln(exp(x) to 1) to 1e-3 law 2026-06-30
+
+ask qb: exp(x2) to 1 law 2026-06-30
+
+ask qc: exp(x3) to 1 law 2026-06-30
+,,1:0,118:qb: refused: RUN-DIGITS a value passes 4 096 digits; round where the law rounds
+  law date 2026-06-30, cut 2026-10-25
+,25:spec/paper/to__digits3/qc,7:spec-to,30:run to__digits3.tally --ask qc,427:17:to__digits3.tally,401:model todigits3
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input x: num
+
+input x2: num
+
+input x3: num
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  x = 9431 "s"
+  x2 = 45426 "s"
+  x3 = 46000 "s"
+
+ask qa: ln(exp(x) to 1) to 1e-3 law 2026-06-30
+
+ask qb: exp(x2) to 1 law 2026-06-30
+
+ask qc: exp(x3) to 1 law 2026-06-30
+,,1:0,118:qc: refused: RUN-DIGITS a value passes 4 096 digits; round where the law rounds
+  law date 2026-06-30, cut 2026-10-25
+,23:spec/paper/to__check/qb,7:spec-to,28:run to__check.tally --ask qb,502:15:to__check.tally,478:model tocheck
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input x: num
+
+input y: num
+
+input bal0: money PLN
+
+def e: num = exp(x) to 1e-3 at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  x = 1 "s"
+  y = 2.7 "s"
+  bal0 = 100.00 PLN "s"
+
+ask qa: check exp(x) to 1e-3 == e law 2026-06-30
+
+ask qb: check e == ln(x - 1) to 1e-3 law 2026-06-30
+
+ask qc: check sqrt(x) to 1e-3 == 1 law 2026-06-30
+,,1:0,231:qb: e = ≈ 2.718 ± 0.0005, ln(x - 1) to 1e-3 = refused: RUN-DOMAIN ln(0) outside its domain
+  law date 2026-06-30, cut 2026-10-25
+warning: WARN-UNREAD input bal0 is read by nothing
+warning: WARN-UNREAD input y is read by nothing
+,35:spec/constructs/to/bigroot/b_square,7:spec-to,32:run bigroot.tally --ask b_square,699:13:bigroot.tally,677:model m6bigroot
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input root: num
+
+input half: num
+
+input third: num
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  root = 12345678901234567890 "s"
+  half = 0.5 "s"
+  third = 1/3 "s"
+
+ask a_root: root, root + half
+
+ask b_square: sqrt(root * root) to 1, pow(root * root, half) to 1
+
+ask c_tie: sqrt((root + half) * (root + half)) to 1
+
+ask d_tieodd: sqrt((root + 1 + half) * (root + 1 + half)) to 1
+
+ask e_cube: pow(root * root * root, third) to 1
+
+ask f_beside: sqrt((root + half) * (root + half) + 1) to 1, sqrt((root + half) * (root + half) - 1) to 1
+,,1:0,142:b_square: (12 345 678 901 234 567 890 (12 345 678 901 234 600 000), 12 345 678 901 234 567 890 (12 345 678 901 234 600 000))
+  cut 2026-10-25
+,32:spec/constructs/to/bigroot/c_tie,7:spec-to,29:run bigroot.tally --ask c_tie,699:13:bigroot.tally,677:model m6bigroot
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input root: num
+
+input half: num
+
+input third: num
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  root = 12345678901234567890 "s"
+  half = 0.5 "s"
+  third = 1/3 "s"
+
+ask a_root: root, root + half
+
+ask b_square: sqrt(root * root) to 1, pow(root * root, half) to 1
+
+ask c_tie: sqrt((root + half) * (root + half)) to 1
+
+ask d_tieodd: sqrt((root + 1 + half) * (root + 1 + half)) to 1
+
+ask e_cube: pow(root * root * root, third) to 1
+
+ask f_beside: sqrt((root + half) * (root + half) + 1) to 1, sqrt((root + half) * (root + half) - 1) to 1
+,,1:0,91:c_tie: ≈ 12 345 678 901 234 567 890 (12 345 678 901 234 600 000) ± 0.5
+  cut 2026-10-25
+,35:spec/constructs/to/bigroot/d_tieodd,7:spec-to,32:run bigroot.tally --ask d_tieodd,699:13:bigroot.tally,677:model m6bigroot
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input root: num
+
+input half: num
+
+input third: num
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  root = 12345678901234567890 "s"
+  half = 0.5 "s"
+  third = 1/3 "s"
+
+ask a_root: root, root + half
+
+ask b_square: sqrt(root * root) to 1, pow(root * root, half) to 1
+
+ask c_tie: sqrt((root + half) * (root + half)) to 1
+
+ask d_tieodd: sqrt((root + 1 + half) * (root + 1 + half)) to 1
+
+ask e_cube: pow(root * root * root, third) to 1
+
+ask f_beside: sqrt((root + half) * (root + half) + 1) to 1, sqrt((root + half) * (root + half) - 1) to 1
+,,1:0,94:d_tieodd: ≈ 12 345 678 901 234 567 892 (12 345 678 901 234 600 000) ± 0.5
+  cut 2026-10-25
+,33:spec/constructs/to/bigroot/e_cube,7:spec-to,30:run bigroot.tally --ask e_cube,699:13:bigroot.tally,677:model m6bigroot
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input root: num
+
+input half: num
+
+input third: num
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  root = 12345678901234567890 "s"
+  half = 0.5 "s"
+  third = 1/3 "s"
+
+ask a_root: root, root + half
+
+ask b_square: sqrt(root * root) to 1, pow(root * root, half) to 1
+
+ask c_tie: sqrt((root + half) * (root + half)) to 1
+
+ask d_tieodd: sqrt((root + 1 + half) * (root + 1 + half)) to 1
+
+ask e_cube: pow(root * root * root, third) to 1
+
+ask f_beside: sqrt((root + half) * (root + half) + 1) to 1, sqrt((root + half) * (root + half) - 1) to 1
+,,1:0,81:e_cube: 12 345 678 901 234 567 890 (12 345 678 901 234 600 000)
+  cut 2026-10-25
+,22:spec/paper/to__root/qa,7:spec-to,27:run to__root.tally --ask qa,321:14:to__root.tally,298:model toroot
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input x: num
+
+input tiny: num
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  x = 3 "s"
+  tiny = 0.0000000001 "s"
+
+ask qa: pow(x, tiny) to 1e-12 law 2026-06-30
+,,1:0,79:qa: ≈ 1.00000000011 ± 0.0000000000005
+  law date 2026-06-30, cut 2026-10-25
+,25:spec/paper/to__digits5/qa,7:spec-to,30:run to__digits5.tally --ask qa,319:17:to__digits5.tally,293:model todigits5
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input z: num
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  z = 0.0000000000000000000000000000000000000001 "s"
+
+ask qa: exp(1 / z) to 1 law 2026-06-30
+,,1:0,118:qa: refused: RUN-DIGITS a value passes 4 096 digits; round where the law rounds
+  law date 2026-06-30, cut 2026-10-25
+,

@@ -11,9 +11,9 @@ pub const HELD: &str = include_str!("../../held.tsv");
 
 /// The targets a row may name: the gating ones, M1's vector stores (issue #108), whose
 /// targets gate from M1's marker, M2's (issue #167), whose targets gate from M2's, M3's
-/// (issue #226), whose targets gate from M3's, and M4's (issue #252), whose targets gate from
-/// M4's.
-pub const TARGETS: [&str; 26] = [
+/// (issue #226), whose targets gate from M3's, M4's (issue #252), whose targets gate from
+/// M4's, and M6's (issue #267), whose targets gate from M6's.
+pub const TARGETS: [&str; 28] = [
     "s_kernel",
     "m0_codes",
     "m0_format",
@@ -40,6 +40,8 @@ pub const TARGETS: [&str; 26] = [
     "m4_constructs",
     "m4_items",
     "m4_fixes",
+    "m6_constructs",
+    "m6_fixes",
 ];
 
 /// One held vector.
@@ -100,6 +102,7 @@ mod tests {
     use crate::m2::VECTORS as M2_VECTORS;
     use crate::m3::{CHECK, RUNS, SPEC, check_vectors};
     use crate::m4::{SPEC as M4_SPEC, VECTORS as M4_VECTORS};
+    use crate::m6::{SPEC as M6_SPEC, VECTORS as M6_VECTORS};
     use std::collections::BTreeSet;
 
     /// Every row reads, names its id once, and names a vector its target's store holds, so a
@@ -185,6 +188,12 @@ mod tests {
             .chain(vectors(M4_SPEC).expect("m4 spec"))
             .map(|v| v.id)
             .collect();
+        let m6: BTreeSet<String> = vectors(M6_VECTORS)
+            .expect("m6")
+            .into_iter()
+            .chain(vectors(M6_SPEC).expect("m6 spec"))
+            .map(|v| v.id)
+            .collect();
         for h in &rs {
             let store = match h.target.as_str() {
                 "s_kernel" => &kernel,
@@ -200,6 +209,7 @@ mod tests {
                 "m3_check" => &m3_check,
                 "m3_changes" | "m3_run" | "m3_fixes" => &m3_runs,
                 "m4_checks" | "m4_constructs" | "m4_items" | "m4_fixes" => &m4,
+                "m6_constructs" | "m6_fixes" => &m6,
                 _ => &cases,
             };
             assert!(

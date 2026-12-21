@@ -1,0 +1,29 @@
+model todigits3
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input x: num
+
+input x2: num
+
+input x3: num
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  x = 9431 "s"
+  x2 = 45426 "s"
+  x3 = 46000 "s"
+
+ask qa: ln(exp(x) to 1) to 1e-3 law 2026-06-30
+
+ask qb: exp(x2) to 1 law 2026-06-30
+
+ask qc: exp(x3) to 1 law 2026-06-30

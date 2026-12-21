@@ -1,0 +1,9 @@
+scenario sc over toworlds
+  tally 2
+  from 2026-03-01
+
+version sv
+  cite s
+  governs always
+  known 2026-01-01
+  replace x = 2 governs 2026-03-01.. "s"

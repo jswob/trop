@@ -180,3 +180,13 @@ fixes/t231rv2/f10_two_day_parts/e8	m4_fixes	#259	tally 2.3.1 C6, for M5b by name
 fixes/t231rv2/f10_two_day_parts/k8	m4_fixes	#259	tally 2.3.1 C6, for M5b by name (the lead): a `same` group's two days through parts (statement B); the engine builds parts at M5b, `tally run: not implemented` here; refcore's bytes stored
 fixes/g5/p6_unc	m2_fixes	#261	tally 2.3.1 C6, P46 (#261): c1, a count with uncertain: refcore lists `held: owed[2026-02] = 500.00 PLN (v), read for 2026-02`, the engine doesn't (L §8.2 l.2251: a read lists only the amounts it sums, a count sums none); a register line, the values equal
 I:D:d11_not_follows_fund	m4_checks	#252	M4 (#252, T's plan Q4, the coordinator's pick P5): held to M7 by name, as paths are (brief §1): its ask, inputs-of r_path[2031] paths 1 seed 20261001 path 1, reads the zr draws (M7) through sqrt(…) to 1e-12 (M6), and D-11's edges name no RAND, so BUILD-ORDER's placement rule 4 left it at M4; refcore's bytes stay stored; M7's T session deletes this row
+paper/to__digits2/qa	m6_constructs	#268	M6 C1, #268 item 6: refcore's bytes stand, the text's answer is spec/paper/to__digits2/qa
+paper/to__digits3/qb	m6_constructs	#268	M6 C1, #268 item 6: refcore's bytes stand, the text's answer is spec/paper/to__digits3/qb
+paper/to__digits3/qc	m6_constructs	#268	M6 C1, #268 item 6: refcore's bytes stand, the text's answer is spec/paper/to__digits3/qc
+paper/to__check/qb	m6_constructs	#268	M6 C1, #268 item 19: refcore's bytes stand, the text's answer is spec/paper/to__check/qb
+constructs/to/bigroot/b_square	m6_constructs	#268	M6 C1, #268, a perfect root past 2^53 (new, C1): refcore's bytes stand, the text's answer is spec/constructs/to/bigroot/b_square
+constructs/to/bigroot/c_tie	m6_constructs	#268	M6 C1, #268, a perfect root past 2^53 (new, C1): refcore's bytes stand, the text's answer is spec/constructs/to/bigroot/c_tie
+constructs/to/bigroot/d_tieodd	m6_constructs	#268	M6 C1, #268, a perfect root past 2^53 (new, C1): refcore's bytes stand, the text's answer is spec/constructs/to/bigroot/d_tieodd
+constructs/to/bigroot/e_cube	m6_constructs	#268	M6 C1, #268, a perfect root past 2^53 (new, C1): refcore's bytes stand, the text's answer is spec/constructs/to/bigroot/e_cube
+paper/to__explain/qa	m6_constructs	#268	M6 C1, #268 item 14: the text shows the step exp(x) to 1e-3 in explain (L §7.3) and refcore leaves it out; how the step's line prints isn't settled, so no answer is stored yet
+paper/to__explain/qb	m6_constructs	#268	M6 C1, #268 item 14: the text shows the step exp(x) to 1e-3 in explain (L §7.3) and refcore leaves it out; how the step's line prints isn't settled, so no answer is stored yet

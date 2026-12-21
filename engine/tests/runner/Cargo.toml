@@ -274,3 +274,17 @@ test = false
 [[test]]
 name = "m4_narrow"
 path = "milestone/m4_narrow.rs"
+
+# M6: the corners of M6's constructs, the paper check's probes and T's own (m6/vectors.refcore;
+# MILESTONE-M6.md row 2), one test per group; `test = false` until M6 gates.
+[[test]]
+name = "m6_constructs"
+path = "milestone/m6_constructs.rs"
+test = false
+
+# M6: the text's answers where refcore answers otherwise or never ends (#268; m6/spec.vectors;
+# MILESTONE-M6.md row 4); `test = false` until M6 gates.
+[[test]]
+name = "m6_fixes"
+path = "milestone/m6_fixes.rs"
+test = false

@@ -1,0 +1,17 @@
+scenario sc over toscen
+  tally 2
+  from 2026-03-01
+
+source s2 "guess"
+
+ask qs1: e in sc law 2026-06-30
+
+ask qs2: diff(e) in sc against toscen law 2026-06-30
+
+ask qs3: diff(round(e, 1, half-up)) in sc against toscen law 2026-06-30
+
+version sv
+  cite s2
+  governs always
+  known 2026-03-01
+  replace x = 1.0001 governs 2026-03-01.. "s"

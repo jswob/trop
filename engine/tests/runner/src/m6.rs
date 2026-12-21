@@ -1,0 +1,108 @@
+//! Milestone M6's vectors (issue #267; `MILESTONE-M6.md`): realities run on refcore by
+//! `m6/vectors.py`, stored in `m6/vectors.refcore` in `kernel/vectors.refcore`'s six
+//! netstrings and read by [`crate::kernel::vectors`]. The milestone target
+//! `milestone/m6_constructs.rs` (the corners of M6's constructs: the paper check's probes and
+//! T's own) holds the engine's whole output to them, byte for byte, and
+//! `milestone/m6_fixes.rs` holds it to the text's answers.
+//!
+//! - [`VECTORS`]: the stored vectors.
+//! - [`SPEC`]: the text's answers where refcore answers otherwise or never ends (#268;
+//!   `m6/spec.py`); refcore's bytes beside them are held "for #268" in `held.tsv`.
+
+/// The vectors `m6/vectors.py` writes from refcore's runs (`kernel/vectors.refcore`'s form).
+pub const VECTORS: &[u8] = include_bytes!("../../m6/vectors.refcore");
+
+/// The text's answers where refcore answers otherwise or never ends (`m6/spec.py`, its
+/// `spec.tsv`).
+pub const SPEC: &[u8] = include_bytes!("../../m6/spec.vectors");
+
+#[cfg(test)]
+mod tests {
+    use super::{SPEC, VECTORS};
+    use crate::corpus::paths;
+    use crate::held::is_held;
+    use crate::kernel::{Vector, vectors};
+    use std::collections::{BTreeMap, BTreeSet};
+
+    /// The runner tests' groups, `<target>-<group>`: `constructs-…` for `m6_constructs`.
+    const TARGETS: [&str; 1] = ["constructs-"];
+
+    /// Every path `v`'s command line names is in its file table.
+    fn table_holds_its_paths(v: &Vector) {
+        let table = paths(&v.files).expect("the file table reads");
+        let named = v
+            .args
+            .iter()
+            .skip(1)
+            .take_while(|a| a.as_str() != "--ask")
+            .filter(|a| !a.starts_with("--"));
+        for path in named {
+            assert!(table.contains(path), "{}: {path} isn't in its table", v.id);
+        }
+    }
+
+    #[test]
+    fn the_m6_vectors_read_and_their_tables_hold_every_path_they_name() {
+        let vs = vectors(VECTORS).expect("m6/vectors.refcore reads");
+        assert!(!vs.is_empty(), "m6/vectors.refcore holds vectors");
+        let mut ids = BTreeSet::new();
+        for v in &vs {
+            assert!(ids.insert(v.id.clone()), "{}: twice", v.id);
+            assert!(
+                TARGETS.iter().any(|t| v.group.starts_with(t)),
+                "{}: the group {} names no M6 target",
+                v.id,
+                v.group
+            );
+            assert_eq!(v.args.first().map(String::as_str), Some("run"), "{}", v.id);
+            table_holds_its_paths(v);
+        }
+    }
+
+    /// No vector of M6's store is also one of an earlier milestone's: a check is held by one
+    /// target.
+    #[test]
+    fn no_m6_vector_is_held_by_an_earlier_store() {
+        let earlier: BTreeSet<String> = [
+            crate::kernel::VECTORS,
+            crate::m1::VECTORS,
+            crate::m2::VECTORS,
+            crate::m4::VECTORS,
+        ]
+        .into_iter()
+        .flat_map(|store| vectors(store).expect("an earlier store reads"))
+        .map(|v| v.id)
+        .collect();
+        for v in vectors(VECTORS).expect("m6/vectors.refcore reads") {
+            assert!(
+                !earlier.contains(&v.id),
+                "{}: held by an earlier store",
+                v.id
+            );
+        }
+    }
+
+    /// The text's answers read, each `spec/<id>` in a `spec-…` group, its paths in its table.
+    /// Where refcore's store holds `<id>`, refcore's bytes are held, the command is the same
+    /// and the answer differs: a text answer refcore also gives would hold nothing back.
+    #[test]
+    fn the_m6_text_answers_differ_from_refcores_held_bytes() {
+        let refcore: BTreeMap<String, Vector> = vectors(VECTORS)
+            .expect("m6/vectors.refcore reads")
+            .into_iter()
+            .map(|v| (v.id.clone(), v))
+            .collect();
+        let spec = vectors(SPEC).expect("m6/spec.vectors reads");
+        assert!(!spec.is_empty(), "m6/spec.vectors holds vectors");
+        for v in &spec {
+            let of = v.id.strip_prefix("spec/").expect("a spec/ id");
+            assert!(v.group.starts_with("spec-"), "{}", v.id);
+            table_holds_its_paths(v);
+            if let Some(r) = refcore.get(of) {
+                assert!(is_held("m6_constructs", of), "{of}: refcore's isn't held");
+                assert_eq!((&r.args, &r.files), (&v.args, &v.files), "{of}");
+                assert_ne!(r.refcore, v.refcore, "{of}: the text's answer is refcore's");
+            }
+        }
+    }
+}
