@@ -46,8 +46,9 @@ or its process is gone without one (1). It prints which, the session's cost so f
 last message from its transcript, and the longest one too when the last is a short
 afterthought (#221). Run it in the background: its exit is the news.
 
-`--close ID` closes the tab of a session whose turn has ended or whose process is gone, for
-the session that opened it alone (CLAUDE_CODE_SESSION_ID, recorded at the launch); the guard
+`--close ID` closes the tab of a session whose turn has ended or whose process is gone (one
+opened less than a minute ago is still starting), for the session that opened it alone
+(CLAUDE_CODE_SESSION_ID, recorded at the launch); the guard
 refuses the lead a raw `orca terminal close`. `--resume` refuses a session that still runs,
 since two processes would write one transcript: close its tab first.
 
@@ -331,7 +332,7 @@ def launch(argv, env_in):
             sid = str(uuid.UUID(opts["--resume"]))
         except ValueError as e:
             raise Refused(f"--resume {opts['--resume']!r} isn't a session id") from e
-        if running(sid, record_of(ids, sid)):
+        if alive(sid, record_of(ids, sid)):
             raise Refused(f"{sid} still runs, and two processes would write one transcript: once its turn has ended, "
                           f"`engine/tools/launch --close {sid} --ids {opts['--ids']}`, then resume it")
     else:
@@ -462,6 +463,15 @@ def running(sid, record):
     return any(CLAUDE.search(line) and sid in SESSION.findall(line) for line in r.stdout.splitlines())
 
 
+def alive(sid, record):
+    """Whether the session runs, or is still starting: a new tab's process takes seconds to
+    show, and `--close` took a session 4 s old for a dead one (the live check, 2026-12-21)."""
+    if running(sid, record):
+        return True
+    return bool(record) and record["form"] == "tab" and not record.get("closed") \
+        and seconds_since(record["opened"]) < STARTING
+
+
 def turn_end(sid, record):
     """When the session's last logged turn since its last launch ended, or None."""
     try:
@@ -486,10 +496,9 @@ def one_session(argv):
 
 
 def wait(sid, _ids, record):
-    grace = STARTING if record["form"] == "tab" else 0
     while True:
         # the process first: it logs its turn's end before it exits
-        gone = not running(sid, record) and seconds_since(record["opened"]) >= grace
+        gone = not alive(sid, record)
         ended = turn_end(sid, record)
         if ended or gone:
             break
@@ -544,7 +553,7 @@ def close(sid, ids, record, env):
     if record.get("closed"):
         print(f"launch: the tab `{title}` was closed at {record['closed']}")
         return 0
-    if running(sid, record) and not turn_end(sid, record):
+    if alive(sid, record) and not turn_end(sid, record):
         raise Refused(f"`{title}` still works: no turn of it has ended since {record['opened']}")
     ask_orca(env, ORCA_TIMEOUT, "terminal", "close", "--terminal", record["terminal"])
     for _ in range(20):

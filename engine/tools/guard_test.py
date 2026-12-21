@@ -17,6 +17,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 
 TOOLS = os.path.dirname(os.path.realpath(__file__))
 REPO = os.path.dirname(os.path.dirname(TOOLS))
@@ -1390,6 +1391,14 @@ def launch_after_checks(root, launch, ids, sid, opener, orca_ok, seen, expect, f
     closes("outside a Claude session", "unset", {}, 1, "only the session that opened")
     closes("in a role session", "tests", mine, 1, "only a coordinator")
     os.remove(turns)
+    # a tab just opened, its process not up yet, isn't a dead one (the live check, 2026-12-21)
+    with open(record, "w", encoding="utf-8") as f:
+        json.dump({**opened, "opened": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}, f)
+    closes("in its first seconds, before its process shows", "lead", mine, 1, "still works")
+    r = launch("tests", ids, root, "--ids", ids, "--dry-run", "--resume", sid)
+    expect("launch --resume in a tab's first seconds", r.returncode, 1, r.stderr)
+    if "still runs" not in r.stderr:
+        failures.append(f"launch --resume in a tab's first seconds: {r.stderr.strip()[:200]}")
     working = subprocess.Popen(["bash", "-c", f"exec -a {shlex.quote(f'claude --session-id {sid}')} sleep 60"])
     try:
         closes("while its first turn runs", "lead", mine, 1, "still works")
