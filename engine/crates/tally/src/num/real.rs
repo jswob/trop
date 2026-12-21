@@ -12,7 +12,7 @@
 //! a cell, so it ends refused.
 
 use super::big::{Big, BigRat};
-use super::enclose::{Enclosure, bits_of, length, total, whole_bits, words_for};
+use super::enclose::{Enclosure, bits_of, length, level, total, whole_bits, words_for};
 use super::exact::rational_power;
 use super::rational::{Num, NumError};
 use super::series;
@@ -183,7 +183,8 @@ impl Real {
     ///
     /// # Errors
     ///
-    /// `NumError::Digits` where the value or an end passes the 4 096-digit cap.
+    /// `NumError::Digits` where the value or an end passes the 4 096-digit cap: an end does
+    /// from about 13 600 `bits`.
     pub fn enclose(&self, bits: u32) -> Result<(Num, Num), NumError> {
         self.under_the_cap()?;
         let e = self.enclosure(bits)?.rescale(words_for(bits)?)?;
@@ -274,19 +275,16 @@ impl Real {
         if span.floor.is_negative() {
             return Ok(());
         }
-        let bits = |part: &Big| i64::try_from(part.bits()).map_err(|_| NumError::Invariant);
-        let a_least = bits(self.a.numer())?
-            .checked_sub(bits(self.a.denom())?)
-            .and_then(|level| level.checked_sub(1))
-            .ok_or(NumError::Invariant)?;
-        // a floor too long for the product is past every cap by itself
-        let least = span
-            .floor
-            .to_i128()
-            .and_then(|floor| i64::try_from(floor).ok())
-            .and_then(|floor| floor.checked_mul(36))
+        // a floor too long for these products is past every cap by itself
+        let floor = span.floor.to_i128().ok_or(NumError::Digits)?;
+        let floor = i64::try_from(floor).map_err(|_| NumError::Digits)?;
+        let e_least = floor
+            .checked_mul(36)
             .and_then(|scaled| scaled.checked_div_euclid(25))
-            .and_then(|e_least| e_least.checked_add(a_least))
+            .ok_or(NumError::Digits)?;
+        let least = e_least
+            .checked_add(level(&self.a)?)
+            .and_then(|sum| sum.checked_sub(1))
             .ok_or(NumError::Digits)?;
         let past_b = i64::from(whole_bits(&self.b)?)
             .checked_add(1)
@@ -384,11 +382,12 @@ fn exponential(exponent: &Exponent, span: &Span, bits: u32) -> Result<Enclosure,
 /// The bits of e^y before the point for 0 ≤ y ≤ `ceil`: at most 3/2 × `ceil`, rounded up,
 /// since log₂ e < 3/2. L §7.3.
 fn length_of_power(ceil: u64) -> Result<u32, NumError> {
-    ceil.checked_mul(3)
-        .and_then(|thrice| thrice.checked_add(1))
+    let half = ceil
+        .checked_add(1)
         .and_then(|up| up.checked_div(2))
-        .and_then(|bits| u32::try_from(bits).ok())
-        .ok_or(NumError::Invariant)
+        .ok_or(NumError::Invariant)?;
+    let bits = ceil.checked_add(half).ok_or(NumError::Invariant)?;
+    u32::try_from(bits).map_err(|_| NumError::Invariant)
 }
 
 /// The k of the one cell the whole enclosure lies strictly inside, or `None`. The cell of k

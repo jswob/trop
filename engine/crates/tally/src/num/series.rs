@@ -10,7 +10,7 @@
 
 use super::NumError;
 use super::big::{Big, BigRat};
-use super::enclose::{Enclosure, bits_of, length, total, within_half, words_for};
+use super::enclose::{Enclosure, bits_of, length, level, total, within_half, words_for};
 use core::cmp::Ordering;
 
 /// e^y for every y that `y` holds; it lies on one side of 0, an end at 0 included, and |y| is
@@ -79,19 +79,37 @@ fn exp_terms(t: &Enclosure) -> Result<ExpTerms, NumError> {
 /// ln x for a rational x above 0, about 2^−`bits` wide.
 ///
 /// - **The identity:** x = m × 2^k with m in [2/3, 4/3), so ln x = ln m + k × ln 2, exact.
-/// - **The series:** ln m = 2 × atanh(z) with z = (m − 1)/(m + 1), so |z| ≤ 1/5, and
-///   ln 2 = 2 × atanh(1/3): [`atanh`] twice, taken on |z| and given z's sign.
-/// - **The guard:** at most V/3 terms, each some units wide, and ln 2's width k times.
+/// - **An m below 1** is turned over, ln m = −ln(1/m), so the m below is in [1, 3/2]. An end
+///   of its enclosure is then never below 1, nor is a root's.
+/// - **Fewer terms:** ln m = 2^r × ln(m^(1/2^r)), exact: r square roots, each outward. A root
+///   costs about as much as 60 terms, and r = √bits / 16 is near the cheapest at 2^16 bits.
+/// - **The series:** ln m = 2 × atanh(z) with z = (m − 1)/(m + 1), so 0 ≤ z ≤ 1/5, and
+///   ln 2 = 2 × atanh(1/3): [`atanh`] twice.
+/// - **The guard:** at most V/3 terms, each some units wide, times 2^r, and ln 2's width k
+///   times.
 ///
 /// L §7.3.
 pub(super) fn ln(x: &BigRat, bits: u32) -> Result<Enclosure, NumError> {
     let (top, bottom, k) = near_one(x)?;
-    let guard = [bits, length(k.unsigned_abs())?, length(bits.into())?, 3];
-    let words = words_for(total(&guard)?)?;
-    let above = top.sub(&bottom)?;
-    let z = Enclosure::quotient(&above.abs(), &top.add(&bottom)?, words)?;
-    let mut half = atanh(&z, &Square::Of(z.mul(&z)?))?;
-    if above.is_negative() {
+    let roots = bits
+        .isqrt()
+        .checked_div_euclid(16)
+        .ok_or(NumError::Invariant)?;
+    let k_length = length(k.unsigned_abs())?;
+    let words = words_for(total(&[bits, roots, k_length, length(bits.into())?, 3])?)?;
+    let below = top.order(&bottom) == Ordering::Less;
+    let mut m = if below {
+        Enclosure::quotient(&bottom, &top, words)?
+    } else {
+        Enclosure::quotient(&top, &bottom, words)?
+    };
+    for _ in 0..roots {
+        m = m.square_root()?;
+    }
+    let z = m.less_over_more()?;
+    let scale = BigRat::integer(Big::pow(2, roots)?);
+    let mut half = atanh(&z, &Square::Of(z.mul(&z)?))?.times(&scale)?;
+    if below {
         half = half.neg()?;
     }
     if k != 0 {
@@ -107,10 +125,7 @@ pub(super) fn ln(x: &BigRat, bits: u32) -> Result<Enclosure, NumError> {
 /// bits level, which leaves m in (½, 2), then one doubling or halving where 3n < 2d or
 /// 3n ≥ 4d. L §7.3 (ln's argument reduction).
 fn near_one(x: &BigRat) -> Result<(Big, Big, i64), NumError> {
-    let length_of = |part: &Big| i64::try_from(part.bits()).map_err(|_| NumError::Invariant);
-    let level = length_of(x.numer())?
-        .checked_sub(length_of(x.denom())?)
-        .ok_or(NumError::Invariant)?;
+    let level = level(x)?;
     let by = u32::try_from(level.unsigned_abs()).map_err(|_| NumError::Invariant)?;
     let (mut n, mut d) = (x.numer().clone(), x.denom().clone());
     if level < 0 {
@@ -217,11 +232,15 @@ mod tests {
         // a power's exponent must lie on one side of 0, however coarse the enclosure
         let ten_60 = BigRat::integer(Big::pow(10, 60).expect("10^60"));
         let off = ten_60.recip().expect("10^-60");
-        let above = ln(&rat(1, 1).add(&off).expect("above 1"), 8).expect("ln");
-        assert!(!above.lo().is_negative(), "ln(1 + 1e-60) isn't below 0");
+        let over = rat(1, 1).add(&off).expect("above 1");
         let under = rat(1, 1).add(&off.neg().expect("-1e-60")).expect("under 1");
-        let below = ln(&under, 8).expect("ln");
-        assert!(below.hi().is_zero(), "ln(1 - 1e-60) isn't above 0");
+        // no root at 8 bits, two at 1 024
+        for bits in [8, 1_024] {
+            let above = ln(&over, bits).expect("ln");
+            assert!(!above.lo().is_negative(), "{bits}: ln(1 + 1e-60) ≥ 0");
+            let below = ln(&under, bits).expect("ln");
+            assert!(!below.neg().expect("-ln").lo().is_negative(), "{bits}: ≤ 0");
+        }
     }
 
     #[test]

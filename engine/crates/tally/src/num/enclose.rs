@@ -62,6 +62,33 @@ impl Enclosure {
         Ok(Enclosure { lo, hi, words })
     }
 
+    /// The square root of a value of 0 or more (else `ENGINE-INVARIANT`): at each end e, in
+    /// units, √(e / 2^V) × 2^V = √(e × 2^V), taken down at the low end and over at the high
+    /// one, as [`Enclosure::root`] does. L §7.3.
+    pub(super) fn square_root(&self) -> Result<Enclosure, NumError> {
+        let lo = self.lo.raise(self.words)?.iroot(2)?;
+        let hi = self
+            .hi
+            .raise(self.words)?
+            .iroot(2)?
+            .add(&Big::from_u128(1))?;
+        let words = self.words;
+        Ok(Enclosure { lo, hi, words })
+    }
+
+    /// (m − 1) / (m + 1) for this m, above −1: it grows with m, so its ends are at m's ends.
+    /// L §7.3 (the argument of ln's series).
+    pub(super) fn less_over_more(&self) -> Result<Enclosure, NumError> {
+        let one = self.one()?;
+        let at = |end: &Big| Enclosure::quotient(&end.sub(&one)?, &end.add(&one)?, self.words);
+        let (low, high) = (at(&self.lo)?, at(&self.hi)?);
+        Ok(Enclosure {
+            lo: low.lo,
+            hi: high.hi,
+            words: self.words,
+        })
+    }
+
     /// The low end, in units. L §7.3.
     pub(super) fn lo(&self) -> &Big {
         &self.lo
@@ -221,6 +248,19 @@ pub(super) fn total(parts: &[u32]) -> Result<u32, NumError> {
         .ok_or(NumError::Invariant)
 }
 
+/// The bits of `q`'s numerator less its denominator's: 2^(level − 1) < |q| < 2^(level + 1)
+/// for a q that isn't 0. L §7.3.
+pub(super) fn level(q: &BigRat) -> Result<i64, NumError> {
+    let lengths = (
+        i64::try_from(q.numer().bits()),
+        i64::try_from(q.denom().bits()),
+    );
+    let (Ok(top), Ok(bottom)) = lengths else {
+        return Err(NumError::Invariant);
+    };
+    top.checked_sub(bottom).ok_or(NumError::Invariant)
+}
+
 /// The bit length of `v`: the least e with v < 2^e. L §7.3.
 pub(super) fn length(v: u64) -> Result<u32, NumError> {
     u64::BITS
@@ -338,6 +378,22 @@ mod tests {
         assert_eq!(ends(&two), (6_074_000_999, 6_074_001_000), "√2 × 2^32");
         let exact = Enclosure::root(&rat(9, 4), 1).expect("√2.25");
         assert_eq!(ends(&exact), (6_442_450_944, 6_442_450_945), "√2.25");
+        // of an enclosure: the low end's root down, the high end's over
+        let of = |n, d| ends(&at(n, d).square_root().expect("a root"));
+        assert_eq!(of(9, 4), (6_442_450_944, 6_442_450_945), "√2.25");
+        assert_eq!(of(1, 3), (2_479_700_524, 2_479_700_526), "√(1/3)");
+        assert_eq!(at(-1, 3).square_root(), Err(NumError::Invariant), "√(-1/3)");
+    }
+
+    #[test]
+    fn a_logarithm_s_series_argument_is_taken_at_both_ends() {
+        // L §7.3: (m - 1) / (m + 1) grows with m
+        let of = |n, d| ends(&at(n, d).less_over_more().expect("z"));
+        assert_eq!(of(3, 2), (858_993_459, 858_993_460), "1/5 from 3/2");
+        assert_eq!(of(1, 1), (0, 0), "0 from 1");
+        let wide = at(1, 1).with_tail_above(&Big::from_i128(1 << 31));
+        let z = wide.and_then(|m| m.less_over_more()).expect("z");
+        assert_eq!(ends(&z), (0, 858_993_460), "0 to 1/5 from 1 to 3/2");
     }
 
     #[test]

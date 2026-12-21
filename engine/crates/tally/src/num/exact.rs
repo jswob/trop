@@ -35,10 +35,8 @@ pub(super) fn rational_power(
     let Some(times) = q.numer().abs().to_u64().and_then(|a| u32::try_from(a).ok()) else {
         return Ok(None);
     };
-    let least = base
-        .denom()
-        .bits()
-        .checked_sub(1)
+    let whole_bits = base.denom().bits().checked_sub(1);
+    let least = whole_bits
         .and_then(|bits| bits.checked_mul(times.into()))
         .ok_or(NumError::Invariant)?;
     if least > longest {
