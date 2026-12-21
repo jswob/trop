@@ -190,3 +190,4 @@ constructs/to/bigroot/d_tieodd	m6_constructs	#268	M6 C1, #268, a perfect root pa
 constructs/to/bigroot/e_cube	m6_constructs	#268	M6 C1, #268, a perfect root past 2^53 (new, C1): refcore's bytes stand, the text's answer is spec/constructs/to/bigroot/e_cube
 paper/to__explain/qa	m6_constructs	#268	M6 C1, #268 item 14: the text shows the step exp(x) to 1e-3 in explain (L §7.3) and refcore leaves it out; how the step's line prints isn't settled, so no answer is stored yet
 paper/to__explain/qb	m6_constructs	#268	M6 C1, #268 item 14: the text shows the step exp(x) to 1e-3 in explain (L §7.3) and refcore leaves it out; how the step's line prints isn't settled, so no answer is stored yet
+I:M:LH-17	m6_checks	#268	M6 C1, #268 item 1 (picks P2, P6): refcore drops the interval of lam through cdf(gamma) and cdf(normal), so it prints the bound 0.5 of a step where the text gives up to 1; its own test, the whole output with the text's bounds, comes in T's chunk C6

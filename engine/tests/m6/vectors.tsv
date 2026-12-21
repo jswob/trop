@@ -1,4 +1,38 @@
 id	group	check	cwd	files	asks	options	for
+I:M:CH-02	checks-green	I:M:CH-02					-
+I:M:UL-07	checks-green	I:M:UL-07					-
+I:M:UL-08	checks-green	I:M:UL-08					-
+U:law/LAW-20~L1	checks-green	U:law/LAW-20~L1					-
+I:M:CH-06	checks-to	I:M:CH-06					to
+I:M:LH-10	checks-to	I:M:LH-10					to
+I:M:LH-11	checks-to	I:M:LH-11					to
+I:M:LH-18	checks-to	I:M:LH-18					to
+I:M:CH-01	checks-dists	I:M:CH-01					quantile
+I:M:CH-03	checks-dists	I:M:CH-03					scores
+I:M:LH-17	checks-dists	I:M:LH-17					dists
+I:light/LH-16-light~abstract_range@k13	light-green	I:light/LH-16-light~abstract_range@k13					-
+I:light/LH-16-light~ex_t1_min50@k13	light-green	I:light/LH-16-light~ex_t1_min50@k13					-
+I:light/LH-16-light~ex_t2_min50@k13	light-green	I:light/LH-16-light~ex_t2_min50@k13					-
+I:light/LH-16-light~ex_t3_min50@k13	light-green	I:light/LH-16-light~ex_t3_min50@k13					-
+I:light/LH-16-light~ex_t3_s100@k13	light-green	I:light/LH-16-light~ex_t3_s100@k13					-
+I:light/LH-16-light~ex_t4_min25@k13	light-green	I:light/LH-16-light~ex_t4_min25@k13					-
+I:light/LH-16-light~ex_t4_s100_r06@k13	light-green	I:light/LH-16-light~ex_t4_s100_r06@k13					-
+I:light/LH-16-light~instances@k13	light-green	I:light/LH-16-light~instances@k13					-
+I:light/LH-16-light~periods_1926@k13	light-green	I:light/LH-16-light~periods_1926@k13					-
+I:light/LH-16-light~periods_1946@k13	light-green	I:light/LH-16-light~periods_1946@k13					-
+I:light/LH-16-light~t1_s100_y20@k13	light-green	I:light/LH-16-light~t1_s100_y20@k13					-
+I:light/LH-16-light~t2_s100_y20@k13	light-green	I:light/LH-16-light~t2_s100_y20@k13					-
+I:light/LH-16-light~t3_s0_y30@k13	light-green	I:light/LH-16-light~t3_s0_y30@k13					-
+I:light/LH-16-light~t4_s50_y25@k13	light-green	I:light/LH-16-light~t4_s50_y25@k13					-
+I:light/LH-16-light~t5_e1926_fixed_y20@k13	light-green	I:light/LH-16-light~t5_e1926_fixed_y20@k13					-
+I:light/LH-16-light~t5_e1946_indexed_y30@k13	light-green	I:light/LH-16-light~t5_e1946_indexed_y30@k13					-
+I:light/LH-16-light~t6_text@k13	light-green	I:light/LH-16-light~t6_text@k13					-
+I:light/LH-16-light~t6a_max@k13	light-green	I:light/LH-16-light~t6a_max@k13					-
+I:light/LH-16-light~t6a_mean@k13	light-green	I:light/LH-16-light~t6a_mean@k13					-
+I:light/LH-16-light~t6a_median@k13	light-green	I:light/LH-16-light~t6a_median@k13					-
+I:light/LH-16-light~t6a_min@k13	light-green	I:light/LH-16-light~t6a_min@k13					-
+I:light/LH-15-light	light-to	I:light/LH-15-light					to
+I:light/LH-16-light~t6a_sd@k13	light-to	I:light/LH-16-light~t6a_sd@k13					to
 paper/to__digits/a	constructs-digits		engine/tests/m6/paper	engine/tests/m6/paper/to__digits.tally	a		to
 paper/to__digits/b	constructs-digits		engine/tests/m6/paper	engine/tests/m6/paper/to__digits.tally	b		to
 paper/to__digits/d	constructs-digits		engine/tests/m6/paper	engine/tests/m6/paper/to__digits.tally	d		to

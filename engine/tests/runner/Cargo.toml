@@ -275,6 +275,20 @@ test = false
 name = "m4_narrow"
 path = "milestone/m4_narrow.rs"
 
+# M6: 11 of BUILD-ORDER § M6's 36 checks, refcore's whole output for each (m6/vectors.refcore;
+# MILESTONE-M6.md row 1), one test per group; `test = false` until M6 gates.
+[[test]]
+name = "m6_checks"
+path = "milestone/m6_checks.rs"
+test = false
+
+# M6: the other 23 checks a run answers, LH-15's and LH-16's light twins: slow, so a target of
+# their own the marker can keep to the release run (pick P7); `test = false` until M6 gates.
+[[test]]
+name = "m6_light"
+path = "milestone/m6_light.rs"
+test = false
+
 # M6: the corners of M6's constructs, the paper check's probes and T's own (m6/vectors.refcore;
 # MILESTONE-M6.md row 2), one test per group; `test = false` until M6 gates.
 [[test]]

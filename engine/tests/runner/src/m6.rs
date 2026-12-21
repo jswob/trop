@@ -1,8 +1,9 @@
 //! Milestone M6's vectors (issue #267; `MILESTONE-M6.md`): realities run on refcore by
 //! `m6/vectors.py`, stored in `m6/vectors.refcore` in `kernel/vectors.refcore`'s six
-//! netstrings and read by [`crate::kernel::vectors`]. The milestone target
+//! netstrings and read by [`crate::kernel::vectors`]. The milestone targets
+//! `milestone/m6_checks.rs` and `milestone/m6_light.rs` (BUILD-ORDER § M6's 36 checks) and
 //! `milestone/m6_constructs.rs` (the corners of M6's constructs: the paper check's probes and
-//! T's own) holds the engine's whole output to them, byte for byte, and
+//! T's own) hold the engine's whole output to them, byte for byte, and
 //! `milestone/m6_fixes.rs` holds it to the text's answers.
 //!
 //! - [`VECTORS`]: the stored vectors.
@@ -24,8 +25,9 @@ mod tests {
     use crate::kernel::{Vector, vectors};
     use std::collections::{BTreeMap, BTreeSet};
 
-    /// The runner tests' groups, `<target>-<group>`: `constructs-…` for `m6_constructs`.
-    const TARGETS: [&str; 1] = ["constructs-"];
+    /// The runner tests' groups, `<target>-<group>`: `checks-…` for `m6_checks`, `light-…` for
+    /// `m6_light`, `constructs-…` for `m6_constructs`.
+    const TARGETS: [&str; 3] = ["checks-", "light-", "constructs-"];
 
     /// Every path `v`'s command line names is in its file table.
     fn table_holds_its_paths(v: &Vector) {
@@ -57,6 +59,22 @@ mod tests {
             assert_eq!(v.args.first().map(String::as_str), Some("run"), "{}", v.id);
             table_holds_its_paths(v);
         }
+    }
+
+    /// BUILD-ORDER § M6 lists 36 checks: 34 are vectors of this store, under their own ids;
+    /// `U:rand/RAND-02` gates in `s_kernel` since S, and `I:M:LH-11~key` is a key script that
+    /// runs no engine (`run.py` runs it).
+    #[test]
+    fn the_m6_store_holds_34_of_build_orders_36_checks() {
+        let checks = vectors(VECTORS)
+            .expect("m6/vectors.refcore reads")
+            .into_iter()
+            .filter(|v| v.group.starts_with("checks-") || v.group.starts_with("light-"))
+            .count();
+        assert_eq!(
+            checks, 34,
+            "BUILD-ORDER § M6's Green (36), less RAND-02 and LH-11's key"
+        );
     }
 
     /// No vector of M6's store is also one of an earlier milestone's: a check is held by one
