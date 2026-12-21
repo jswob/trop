@@ -1,39 +1,60 @@
-"""launch: start one role session for a coordinator, headless in the background or in a
-titled Orca terminal (the retro after M0, decision 4; the Orca study, 2026-11-25; the skill
-engine-coordinator).
+"""launch: start one role session for a coordinator, in a titled Orca terminal tab or, by
+exception, headless in the background; wait for it and read its result; close its tab; make
+a run's worktree (the retro after M0, decision 4; the Orca study, 2026-11-25; tabs by
+default, the user, 2026-12-21; the skill engine-coordinator).
 
     engine/tools/launch ROLE PROMPT-FILE WORKTREE --ids FILE [--job J] [--effort E]
-                        [--model M] [--max-usd N] [--resume ID] [--orca | --plain] [--dry-run]
-    engine/tools/launch --exec SPEC-FILE      the Orca terminal's half (launch writes SPEC-FILE)
+                        [--model M] [--resume ID] [--headless [--max-usd N]] [--dry-run]
+    engine/tools/launch --wait ID --ids FILE      until its turn ends: its result and its cost
+    engine/tools/launch --close ID --ids FILE     its tab, by the session that opened it
+    engine/tools/launch --worktree BRANCH [--base REF]
+    engine/tools/launch --exec SPEC-FILE          the Orca tab's half (launch writes SPEC-FILE)
     engine/tools/launch --jobs
 
-The headless form (`--plain`, the default), from WORKTREE, with this environment:
-
-    CARGO_BUILD_JOBS=6 NEXTEST_TEST_THREADS=6 TALLY_ROLE=ROLE TALLY_TURN_LOG=<turns> \\
-      nice -n 10 claude -p "<the prompt file's text>" --model M --effort E \\
-      --output-format json --session-id <a new id> --add-dir <main>/tmp/active < /dev/null
-
-detached, its JSON answer in <ids file's folder>/out/<id>.<n>.json and its errors beside it.
-
-The Orca form (`--orca`) opens a terminal tab titled `<run> · <job> · <n>` (the run is the
-ids file's folder, n the session's place among that job's lines) in WORKTREE:
+The Orca form, the default, opens a terminal tab titled `<run> · <job> · <n>` (the run is
+the ids file's folder, n the session's place among that job's lines) in WORKTREE:
 
     orca terminal create --worktree path:WORKTREE --title "<title>" \\
       --command "<this tool> --exec <ids file's folder>/out/<id>.<n>.spec.json"
 
-and `--exec` sets the same environment and replaces itself with an interactive
-`nice -n 10 claude --model M --effort E --permission-mode auto --add-dir … -n "<title>"
---session-id <id> "<prompt>"` (auto mode: the user, 2026-11-26, "always start sessions in
-AUTO mode!"; a tab in the default mode sat on an approval for seven hours).
-The study measured 14.4 k more tokens a call for an interactive session (2026-11-25), so
-role sessions stay headless unless a brief asks for the Orca form; when `orca status`
-fails, `--orca` falls back to the headless form by itself and says so (`TALLY_ORCA` names
-another binary, for guard-test). `--max-usd` needs
-the headless form: Claude Code's budget stop works only with `-p`.
+and `--exec` sets this environment and replaces itself with an interactive session:
 
-Either way the disk floor, the job table and the ids line come first, and the Stop hook
-appends one line to <turns> (<ids file's folder>/turns.log) when a turn ends, which the
-coordinator's Monitor watches (`engine/tools/stop-check`).
+    CARGO_BUILD_JOBS=6 NEXTEST_TEST_THREADS=6 TALLY_ROLE=ROLE TALLY_TURN_LOG=<turns> \\
+      nice -n 10 claude --model M --effort E --permission-mode auto \\
+      --add-dir <main>/tmp/active -n "<title>" --session-id <a new id> "<the prompt>"
+
+(auto mode: the user, 2026-11-26, "always start sessions in AUTO mode!"; a tab in the
+default mode sat on an approval for seven hours). It carries the caller's CLAUDE_CONFIG_DIR
+too: Orca's worktrees lie outside the folder whose direnv sets it, and under another config
+folder a session has other memory and settings. An interactive session took 14.4 k more
+tokens a call than a headless one (2026-11-25); the user wants every session in sight
+(2026-12-21).
+
+The headless form (`--headless`) runs `claude -p "<the prompt>" … --output-format json` with
+the same environment, detached, its JSON answer in <ids file's folder>/out/<id>.<n>.json and
+its errors beside it. launch takes it by itself, and says so, when `orca status` fails
+(`TALLY_ORCA` names another binary, for guard-test). `--max-usd` needs it: Claude Code's
+budget stop works only with `-p`.
+
+Either way the disk floor, the job table and the ids line come first; <ids file's
+folder>/out/<id>.run.json records the launch (its form and time, the tab, the session that
+opened it); and the Stop hook appends one line to <turns> (<ids file's folder>/turns.log)
+when a turn ends (`engine/tools/stop-check`).
+
+`--wait ID` returns once the turn log holds a turn's end since the session's last launch (0),
+or its process is gone without one (1). It prints which, the session's cost so far and its
+last message from its transcript, and the longest one too when the last is a short
+afterthought (#221). Run it in the background: its exit is the news.
+
+`--close ID` closes the tab of a session whose turn has ended or whose process is gone, for
+the session that opened it alone (CLAUDE_CODE_SESSION_ID, recorded at the launch); the guard
+refuses the lead a raw `orca terminal close`. `--resume` refuses a session that still runs,
+since two processes would write one transcript: close its tab first.
+
+`--worktree BRANCH` makes the new branch BRANCH, from REF (origin/master, fetched first), in
+a worktree of its own through `orca worktree create`, its setup skipped, so Orca lists it;
+when Orca doesn't answer, `git worktree add` makes it in `trop-worktrees/` beside the main
+checkout, and a line says so. `engine/tools/worktree-done` removes either.
 
 CARGO_INCREMENTAL is left out, the caller's too, so `check` chooses: incremental for
 `quick`, `commit` and `fences`, not for `full` (R-82). M0's launches set it to 0, which kept
@@ -44,12 +65,12 @@ session starts; `--resume ID` answers that session instead, under the same id.
 
 The model and the effort come from the session's job (`--job J`; `--jobs` prints the
 table), which engine/PLAYBOOK.md decides (D2, D3) and guard-test holds equal to its table.
-With no `--job` a role runs its default job, on Opus: build the builder, tests T, rules a
-rules step, spec the spec writer, lead a coordinator. `--model` and `--effort` override
-the job, for a pick the coordinator logs; `--max-usd N` passes Claude Code's
-`--max-budget-usd N`, a stop on a runaway session (its own estimate, at list price). The
-ids file's line is `<id> <role> <job> <model>`, and the title after them in the Orca form;
-`usage` reads the id.
+With no `--job` a role runs its default job: build the builder, tests T, rules a rules
+step, spec the spec writer, lead a coordinator. `--model` and `--effort` override the job,
+for a pick the coordinator logs; `--max-usd N` passes Claude Code's `--max-budget-usd N`, a
+stop on a runaway session (its own estimate, at list price). The ids file's line is
+`<id> <role> <job> <model>`, and the title after them in the Orca form; `usage` reads the
+id.
 
 It refuses:
   - outside the lead role and app work (the master), which are the coordinators;
@@ -66,6 +87,7 @@ coordinator's): the Mac takes two at most. `--dry-run` prints the command and th
 and starts nothing.
 """
 
+import datetime
 import json
 import os
 import re
@@ -73,36 +95,37 @@ import shlex
 import shutil
 import subprocess
 import sys
+import time
 import uuid
 
 TOOLS = os.path.dirname(os.path.realpath(__file__))
+sys.path.insert(0, TOOLS)
+import usage  # noqa: E402  where the transcripts are, and what a call costs
+
 ROLES = ("build", "tests", "rules", "spec", "lead")
-# The ids the installed Claude Code knows (2.1.325, checked 2026-11-15); a new model is a
-# rules step that adds its id here, its prices to `usage`, and its jobs below.
-OPUS, FABLE = "claude-opus-5-5", "claude-fable-5-2"
-MODELS = (OPUS, FABLE)
+# The ids the installed Claude Code knows (2.1.354 ran Opus 5.6 on 2026-12-21); a new model
+# is a rules step that adds its id here, its prices to `usage`, and its jobs below. The jobs
+# run on the first; the other two are for an explicit `--model`.
+OPUS, OPUS_55, FABLE = "claude-opus-5-6", "claude-opus-5-5", "claude-fable-5-2"
+MODELS = (OPUS, OPUS_55, FABLE)
 EFFORTS = ("low", "medium", "high", "xhigh", "max")
-# job: (role, model, effort), as engine/PLAYBOOK.md's table (D2, D3) has it: Fable for a
-# plan's critic, the gate's whole-diff review and a study, where it found what Opus had
-# passed (M2's and M3's gate reviews); Opus for the rest, a round's lead, planner, group
-# reviews and paper checks included (since 2026-11-22: no gain measured on Fable, and its
-# cost doubled the week's). Fable stays at high: Anthropic's guidance starts there, and at
-# xhigh it reviews its own work with subagents.
+# job: (role, model, effort), as engine/PLAYBOOK.md's table (D2, D3) has it: every job on
+# Opus 5.6 (the user, 2026-12-21); Fable only when the user asks for it for a named task.
 JOBS = {
     "builder": ("build", OPUS, "xhigh"),
     "tests": ("tests", OPUS, "xhigh"),
     "rules-step": ("rules", OPUS, "high"),
-    "study": ("rules", FABLE, "high"),
+    "study": ("rules", OPUS, "high"),
     "spec-writer": ("spec", OPUS, "high"),
     "planner": ("spec", OPUS, "xhigh"),
-    "critic": ("spec", FABLE, "high"),
+    "critic": ("spec", OPUS, "high"),
     "paper-check": ("spec", OPUS, "high"),
     "coordinator": ("lead", OPUS, "high"),
     "round-lead": ("lead", OPUS, "high"),
     "group-review": ("lead", OPUS, "high"),
     "fix-review": ("lead", OPUS, "high"),
     "gate": ("lead", OPUS, "xhigh"),
-    "gate-review": ("lead", FABLE, "high"),
+    "gate-review": ("lead", OPUS, "high"),
 }
 DEFAULT_JOB = {"build": "builder", "tests": "tests", "rules": "rules-step", "spec": "spec-writer", "lead": "coordinator"}
 # the coordinators' own sessions, which aren't heavy jobs
@@ -110,9 +133,11 @@ COORDINATORS = ("coordinator", "round-lead")
 MIN_FREE_GB = 30
 ENV = {"CARGO_BUILD_JOBS": "6", "NEXTEST_TEST_THREADS": "6"}
 AUTO = ("--permission-mode", "auto")  # the Orca form's interactive session; `-p` doesn't prompt
-LEFT_TO_CHECK =("TALLY_ROLE", "CARGO_INCREMENTAL")  # the role is set here; check picks incremental
+LEFT_TO_CHECK = ("TALLY_ROLE", "CARGO_INCREMENTAL")  # the role is set here; check picks incremental
 TURNS = "TALLY_TURN_LOG"
 SPEC_ENV = (*ENV, "TALLY_ROLE", TURNS)
+CONFIG = "CLAUDE_CONFIG_DIR"  # in the spec too, when the caller has one
+OPENER = "CLAUDE_CODE_SESSION_ID"  # Claude Code sets it for the commands a session runs
 HEAVY = ("cargo build", "cargo test", "cargo nextest", "cargo clippy", "cargo fuzz", "cargo mutants", "cargo-nextest",
          "cargo-mutants", "cargo-fuzz", "claude -p")
 # an interactive session launched here: its title `-n <run> · <job> · <n>`, or its id
@@ -120,6 +145,10 @@ CLAUDE = re.compile(r"(?:^|/)claude\s")
 TITLE = re.compile(r"\s-n\s+\S+ · ([\w-]+) · \S+")
 SESSION = re.compile(r"--(?:session-id|resume)\s+([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})")
 ORCA_TIMEOUT = 30
+CREATE_TIMEOUT = 300  # a whole checkout made, or removed
+POLL = 5  # seconds between two looks of --wait
+STARTING = 60  # seconds a new tab may take to start its process
+AFTERTHOUGHT = 200  # characters: a last message under this may not be the report (#221)
 
 
 class Refused(Exception):
@@ -168,7 +197,7 @@ def heavy_jobs(lines=()):
 
 def parse(argv):
     opts = {"--effort": None, "--model": None, "--resume": None, "--ids": None, "--job": None, "--max-usd": None}
-    flags, words = {"--dry-run": False, "--orca": False, "--plain": False}, []
+    flags, words = {"--dry-run": False, "--headless": False}, []
     it = iter(argv)
     for a in it:
         if a in flags:
@@ -185,11 +214,9 @@ def parse(argv):
             words.append(a)
     if len(words) != 3 or not opts["--ids"]:
         raise Refused("usage: engine/tools/launch ROLE PROMPT-FILE WORKTREE --ids FILE [--job J] [--effort E] [--model M] "
-                      "[--max-usd N] [--resume ID] [--orca | --plain] [--dry-run]")
-    if flags["--orca"] and flags["--plain"]:
-        raise Refused("--orca and --plain are the two forms: name one")
-    if flags["--orca"] and opts["--max-usd"]:
-        raise Refused("--max-usd needs the headless form (--plain): Claude Code's --max-budget-usd works only with -p")
+                      "[--resume ID] [--headless [--max-usd N]] [--dry-run]")
+    if opts["--max-usd"] and not flags["--headless"]:
+        raise Refused("--max-usd needs the headless form (--headless): Claude Code's --max-budget-usd works only with -p")
     return words, opts, flags
 
 
@@ -237,6 +264,24 @@ def orca_answers(env):
     return r.returncode == 0 and up, (r.stderr or r.stdout).strip()[:200]
 
 
+def ask_orca(env, timeout, *args):
+    """The result of `orca <args> --json`, or a refusal with what it said."""
+    what = f"`orca {' '.join(args[:2])}` failed"
+    try:
+        r = subprocess.run([env.get("TALLY_ORCA") or "orca", *args, "--json"], capture_output=True, text=True, env=env,
+                           timeout=timeout, check=False)
+    except (OSError, subprocess.TimeoutExpired) as e:
+        raise Refused(f"{what} ({e})") from e
+    try:
+        answer = json.loads(r.stdout)
+        result = answer["result"] if answer["ok"] else None
+    except (ValueError, KeyError, TypeError):
+        result = None
+    if r.returncode != 0 or not isinstance(result, dict):
+        raise Refused(f"{what} (exit {r.returncode}: {(r.stderr or r.stdout).strip()[:300]})")
+    return result
+
+
 def title_of(ids, lines, job, sid):
     """`<run> · <job> · <n>`: the run is the ids file's folder; n the session's place among
     that job's lines, a new session's the next."""
@@ -246,21 +291,30 @@ def title_of(ids, lines, job, sid):
     return f"{run} · {job} · {n}"
 
 
+def config_folder(path):
+    """Whether `path` is one of the home folder's Claude Code config folders."""
+    return os.path.dirname(path) == os.path.expanduser("~") and os.path.basename(path).startswith(".claude")
+
+
 def launch(argv, env_in):
     if argv == ["--jobs"]:
         for job, (job_role, model, effort) in JOBS.items():
             print(f"{job} {job_role} {model} {effort}")
         return 0
     me = env_in.get("TALLY_ROLE") or "unset"
+    if me not in ("lead", "unset"):
+        raise Refused(f"only a coordinator (the lead role, or app work) launches sessions, and this is {me}")
     if argv[:1] == ["--exec"]:
-        if me not in ("lead", "unset"):
-            raise Refused(f"only a coordinator (the lead role, or app work) launches sessions, and this is {me}")
         return run_spec(argv[1:], env_in)
+    if argv[:1] == ["--worktree"]:
+        return new_worktree(argv[1:], env_in)
+    if argv[:1] == ["--wait"]:
+        return wait(*one_session(argv))
+    if argv[:1] == ["--close"]:
+        return close(*one_session(argv), env_in)
     words, opts, flags = parse(argv)
     dry = flags["--dry-run"]
     role, prompt_file, worktree = words
-    if me not in ("lead", "unset"):
-        raise Refused(f"only a coordinator (the lead role, or app work) launches sessions, and this is {me}")
     if role not in ROLES:
         raise Refused(f"{role!r} isn't a role ({', '.join(ROLES)})")
     job, model, effort, over = settings(role, opts)
@@ -271,11 +325,15 @@ def launch(argv, env_in):
     if not os.path.isdir(worktree):
         raise Refused(f"{worktree} isn't a folder")
     main = main_checkout(worktree)
+    ids = os.path.realpath(opts["--ids"])
     if opts["--resume"]:
         try:
             sid = str(uuid.UUID(opts["--resume"]))
         except ValueError as e:
             raise Refused(f"--resume {opts['--resume']!r} isn't a session id") from e
+        if running(sid, record_of(ids, sid)):
+            raise Refused(f"{sid} still runs, and two processes would write one transcript: once its turn has ended, "
+                          f"`engine/tools/launch --close {sid} --ids {opts['--ids']}`, then resume it")
     else:
         sid = str(uuid.uuid4())
     free_gb = shutil.disk_usage(worktree).free / 2**30
@@ -285,32 +343,35 @@ def launch(argv, env_in):
                       "target first (`engine/tools/worktree-done --target-only`)")
     with open(prompt_file, encoding="utf-8") as f:
         prompt = f.read()
-    ids = os.path.realpath(opts["--ids"])
     run_dir = os.path.dirname(ids)
     out_dir = os.path.join(run_dir, "out")
     turns = os.path.join(run_dir, "turns.log")
     active = os.path.join(main, "tmp", "active")
-    orca = flags["--orca"]
-    if orca:
+    in_tab = not flags["--headless"]
+    if in_tab:
         ok, why = orca_answers(env_in)
         if not ok:
-            print(f"launch: `orca status` failed ({why or 'no answer'}): the headless form instead (--plain)")
-            orca = False
+            print(f"launch: `orca status` failed ({why or 'no answer'}): the headless form instead (--headless)")
+            in_tab = False
     lines = ids_lines(ids)
-    title = title_of(ids, lines, job, sid) if orca else None
+    title = title_of(ids, lines, job, sid) if in_tab else None
     resume = ["--resume", sid] if opts["--resume"] else ["--session-id", sid]
-    if orca:
+    if in_tab:
         claude = ["claude", "--model", model, "--effort", effort, *AUTO, "--add-dir", active, "-n", title, *resume, prompt]
     else:
         claude = ["claude", "-p", prompt, "--model", model, "--effort", effort, "--output-format", "json", *budget,
                   "--add-dir", active, *resume]
     argv_ = ["nice", "-n", "10", *claude]
     set_env = {**ENV, "TALLY_ROLE": role, TURNS: turns}
+    if in_tab and env_in.get(CONFIG):
+        if not config_folder(env_in[CONFIG]):
+            raise Refused(f"{CONFIG}={env_in[CONFIG]} isn't one of the home folder's .claude folders")
+        set_env[CONFIG] = env_in[CONFIG]
     env = {k: v for k, v in env_in.items() if k not in LEFT_TO_CHECK} | set_env
     jobs = heavy_jobs(lines)
     shown = " ".join(f"{k}={v}" for k, v in set_env.items())
     print(f"launch: {role} session {sid} in {worktree} (job {job}, {model}, effort {effort}, {free_gb:.0f} GB free)")
-    if orca:
+    if in_tab:
         print(f"launch: orca terminal create --worktree path:{worktree} --title {shlex.quote(title)} --command "
               f"\"{os.path.join(TOOLS, 'launch')} --exec <spec>\"; the spec: {shown} nice -n 10 claude --model {model} "
               f"--effort {effort} {' '.join(AUTO)} --add-dir {active} -n {shlex.quote(title)} {' '.join(resume)} "
@@ -330,39 +391,216 @@ def launch(argv, env_in):
     if sid not in {w[0] for w in lines}:
         with open(ids, "a", encoding="utf-8") as f:
             f.write(f"{sid} {role} {job} {model}" + (f" {title}" if title else "") + "\n")
-    stamp = len([n for n in os.listdir(out_dir) if n.startswith(sid) and not n.endswith(".spec.json")])
+    stamp = len([n for n in os.listdir(out_dir) if n.startswith(sid) and not n.endswith((".spec.json", ".run.json"))])
     out = os.path.join(out_dir, f"{sid}.{stamp}.json")
-    if orca:
-        return open_terminal(out[:-5] + ".spec.json", worktree, set_env, argv_, title, sid, turns, env_in)
+    record = {"opened": now(), "opener": env_in.get(OPENER), "turns": turns}
+    if in_tab:
+        spec = out[:-5] + ".spec.json"
+        handle = open_tab(spec, worktree, set_env, argv_, title, env_in)
+        write_record(ids, sid, {**record, "form": "tab", "terminal": handle, "title": title})
+        print(json.dumps({"session_id": sid, "terminal": handle, "title": title, "spec": spec, "turns": turns}))
+        return 0
     with open(out, "wb") as o, open(out[:-5] + ".err", "wb") as e, open(os.devnull, "rb") as i:
         p = subprocess.Popen(argv_, cwd=worktree, env=env, stdin=i, stdout=o, stderr=e, start_new_session=True)
+    write_record(ids, sid, {**record, "form": "headless", "pid": p.pid, "out": out})
     print(json.dumps({"session_id": sid, "pid": p.pid, "out": out, "turns": turns}))
     return 0
 
 
-def open_terminal(spec, worktree, set_env, argv_, title, sid, turns, env_in):
+def open_tab(spec, worktree, set_env, argv_, title, env_in):
+    """Writes the spec, opens the tab that runs it, and returns the terminal's handle."""
     with open(spec, "w", encoding="utf-8") as f:
         json.dump({"worktree": worktree, "env": set_env, "argv": argv_}, f, indent=1)
     command = f"{shlex.quote(os.path.join(TOOLS, 'launch'))} --exec {shlex.quote(spec)}"
     try:
-        r = subprocess.run([env_in.get("TALLY_ORCA") or "orca", "terminal", "create", "--worktree", f"path:{worktree}", "--title", title,
-                            "--command", command, "--json"], capture_output=True, text=True, env=env_in,
-                           timeout=ORCA_TIMEOUT, check=False)
-    except (OSError, subprocess.TimeoutExpired) as e:
-        raise Refused(f"`orca terminal create` failed ({e}); the ids line stands, so `--resume {sid} --plain` starts it headless") from e
+        made = ask_orca(env_in, ORCA_TIMEOUT, "terminal", "create", "--worktree", f"path:{worktree}", "--title", title,
+                        "--command", command)
+        handle = made["terminal"]["handle"]
+    except (Refused, KeyError, TypeError) as e:
+        why = str(e) if isinstance(e, Refused) else "`orca terminal create` named no terminal"
+        raise Refused(f"{why}; its id stays in the ids file, and no tab is recorded: look in Orca, then launch it anew") from e
+    return handle
+
+
+def now():
+    return datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def seconds_since(stamp):
+    return time.time() - datetime.datetime.fromisoformat(stamp.replace("Z", "+00:00")).timestamp()
+
+
+def record_path(ids, sid):
+    return os.path.join(os.path.dirname(ids), "out", f"{sid}.run.json")
+
+
+def record_of(ids, sid):
+    """The record of the session's last launch, or None."""
     try:
-        handle = json.loads(r.stdout)["result"]["terminal"]["handle"]
-    except (ValueError, KeyError, TypeError):
-        handle = None
-    if r.returncode != 0 or not handle:
-        raise Refused(f"`orca terminal create` failed (exit {r.returncode}: {(r.stderr or r.stdout).strip()[:200]}); "
-                      f"the ids line stands, so `--resume {sid} --plain` starts it headless")
-    print(json.dumps({"session_id": sid, "terminal": handle, "title": title, "spec": spec, "turns": turns}))
+        with open(record_path(ids, sid), encoding="utf-8") as f:
+            record = json.load(f)
+    except (OSError, ValueError):
+        return None
+    return record if isinstance(record, dict) and record.get("opened") and record.get("form") else None
+
+
+def write_record(ids, sid, record):
+    with open(record_path(ids, sid), "w", encoding="utf-8") as f:
+        json.dump(record, f, indent=1)
+
+
+def running(sid, record):
+    """Whether the session's process runs: a headless one by its pid, any other by the id in
+    its command."""
+    if record and record["form"] == "headless":
+        try:
+            os.kill(record["pid"], 0)
+        except OSError:
+            return False
+        return True
+    r = subprocess.run(["ps", "-axo", "command"], capture_output=True, text=True, check=False)
+    return any(CLAUDE.search(line) and sid in SESSION.findall(line) for line in r.stdout.splitlines())
+
+
+def turn_end(sid, record):
+    """When the session's last logged turn since its last launch ended, or None."""
+    try:
+        with open(record["turns"], encoding="utf-8") as f:
+            ends = [w[0] for w in map(str.split, f) if len(w) == 4 and w[1] == sid and w[3] == "turn-end"]
+    except OSError:
+        return None
+    return ends[-1] if ends and ends[-1] >= record["opened"] else None
+
+
+def one_session(argv):
+    """The id, the ids file and the launch's record of `--wait` and `--close`."""
+    if len(argv) != 4 or argv[2] != "--ids":
+        raise Refused(f"usage: engine/tools/launch {argv[0]} ID --ids FILE")
+    sid, ids = argv[1], os.path.realpath(argv[3])
+    if sid not in {w[0] for w in ids_lines(ids)}:
+        raise Refused(f"{sid} isn't a session of {argv[3]}")
+    record = record_of(ids, sid)
+    if not record:
+        raise Refused(f"{sid} has no launch recorded beside {argv[3]} (out/{sid}.run.json)")
+    return sid, ids, record
+
+
+def wait(sid, _ids, record):
+    grace = STARTING if record["form"] == "tab" else 0
+    while True:
+        # the process first: it logs its turn's end before it exits
+        gone = not running(sid, record) and seconds_since(record["opened"]) >= grace
+        ended = turn_end(sid, record)
+        if ended or gone:
+            break
+        time.sleep(POLL)
+    if ended and seconds_since(ended) < POLL:
+        time.sleep(2)  # the hook runs as the transcript's last lines are being written
+    print(f"launch: {record.get('title') or sid}: " + (f"its turn ended at {ended}" if ended else
+          f"its process is gone, with no turn's end logged since {record['opened']}"))
+    bases = usage.folders()
+    calls = usage.calls_of(sid, bases)
+    cost = sum(usage.weighted(u) for u in calls.values()) / usage.PER_PERCENT
+    print(f"launch: its cost so far: {len(calls)} calls, about {cost:.2f} % of the week (engine/tools/usage {sid})")
+    said = messages(sid, bases, record["opened"])
+    if not said:
+        print("launch: no message of it since it was opened")
+        return 0 if ended else 1
+    longest = max(said, key=len)
+    if len(said[-1]) < AFTERTHOUGHT and longest != said[-1]:
+        print(f"launch: its longest message since it was opened:\n{longest}")
+    print(f"launch: its last message:\n{said[-1]}")
+    return 0 if ended else 1
+
+
+def messages(sid, bases, since):
+    """What the session itself wrote since `since`, in order, from its transcript."""
+    said = []
+    for path in (os.path.join(b, sid + ".jsonl") for b in bases):
+        if not os.path.isfile(path):
+            continue
+        with open(path, encoding="utf-8", errors="replace") as f:
+            for line in f:
+                try:
+                    entry = json.loads(line)
+                except ValueError:
+                    continue
+                if entry.get("type") != "assistant" or (entry.get("timestamp") or "")[:19] < since[:19]:
+                    continue
+                content = (entry.get("message") or {}).get("content")
+                for part in content if isinstance(content, list) else []:
+                    if isinstance(part, dict) and part.get("type") == "text" and (part.get("text") or "").strip():
+                        said.append(part["text"].strip())
+    return said
+
+
+def close(sid, ids, record, env):
+    if record["form"] != "tab":
+        raise Refused(f"{sid} was started headless: it has no tab")
+    title, me = record["title"], env.get(OPENER)
+    if not me or me != record.get("opener"):
+        raise Refused(f"only the session that opened the tab `{title}` closes it ({record.get('opener') or 'none recorded'}), "
+                      f"and this is {me or 'no Claude session'}")
+    if record.get("closed"):
+        print(f"launch: the tab `{title}` was closed at {record['closed']}")
+        return 0
+    if running(sid, record) and not turn_end(sid, record):
+        raise Refused(f"`{title}` still works: no turn of it has ended since {record['opened']}")
+    ask_orca(env, ORCA_TIMEOUT, "terminal", "close", "--terminal", record["terminal"])
+    for _ in range(20):
+        if not running(sid, record):
+            write_record(ids, sid, {**record, "closed": now()})
+            print(f"launch: closed the tab `{title}`")
+            return 0
+        time.sleep(0.5)
+    raise Refused(f"Orca closed {record['terminal']}, but the process of {sid} still runs")
+
+
+def git(cwd, *args):
+    r = subprocess.run(["git", "-C", cwd, *args], capture_output=True, text=True, check=False)
+    return r.returncode, r.stdout.strip(), r.stderr.strip()
+
+
+def new_worktree(args, env):
+    """A new branch in a worktree of its own, through Orca, or git when Orca doesn't answer."""
+    if len(args) not in (1, 3) or args[0].startswith("-") or args[1:2] not in ([], ["--base"]):
+        raise Refused("usage: engine/tools/launch --worktree BRANCH [--base REF]")
+    branch, base = args[0], args[2] if len(args) == 3 else "origin/master"
+    main = main_checkout(TOOLS)
+    if git(main, "check-ref-format", "--branch", branch)[0] != 0 or branch.casefold() == "master":
+        raise Refused(f"{branch!r} isn't a name for a new branch")
+    code, _, err = git(main, "fetch", "-q", "origin")
+    if code != 0:
+        raise Refused(f"`git fetch origin` failed: {err[:300]}")
+    for ref in (f"refs/heads/{branch}", f"refs/remotes/origin/{branch}"):
+        if git(main, "show-ref", "--verify", "-q", ref)[0] == 0:
+            raise Refused(f"the branch {branch} exists already ({ref})")
+    code, tip, _ = git(main, "rev-parse", "--verify", "-q", f"{base}^{{commit}}")
+    if code != 0:
+        raise Refused(f"{base} isn't a commit here")
+    name = branch.replace("/", "-")
+    ok, why = orca_answers(env)
+    if ok:
+        made = ask_orca(env, CREATE_TIMEOUT, "worktree", "create", "--repo", f"path:{main}", "--name", name, "--branch", branch,
+                        "--base-branch", base, "--setup", "skip")
+        path = (made.get("worktree") or {}).get("path") or ""
+    else:
+        path = os.path.join(os.path.dirname(main), "trop-worktrees", name)
+        print(f"launch: `orca status` failed ({why or 'no answer'}): `git worktree add` instead")
+        code, _, err = git(main, "worktree", "add", "-q", "-b", branch, path, base)
+        if code != 0:
+            raise Refused(f"`git worktree add` failed: {err[:300]}")
+    if not os.path.isdir(path):
+        raise Refused(f"Orca named no worktree folder ({path!r}): see `git worktree list`")
+    on, at = git(path, "symbolic-ref", "-q", "--short", "HEAD")[1], git(path, "rev-parse", "HEAD")[1]
+    if (on, at) != (branch, tip):
+        raise Refused(f"{path} was made on {on or 'no branch'} at {at[:12]}, not on {branch} at {tip[:12]}")
+    print(json.dumps({"worktree": path, "branch": branch, "base": base, "head": tip, "orca": ok}))
     return 0
 
 
 def run_spec(args, env_in):
-    """The Orca terminal's half: check the spec, set its environment, become the session."""
+    """The Orca tab's half: check the spec, set its environment, become the session."""
     if len(args) != 1:
         raise Refused("usage: engine/tools/launch --exec SPEC-FILE")
     spec = os.path.realpath(args[0])
@@ -379,9 +617,10 @@ def run_spec(args, env_in):
     except (OSError, ValueError, KeyError, TypeError) as e:
         raise Refused(f"{spec} can't be read as a spec ({e})") from e
     if not (isinstance(argv_, list) and all(isinstance(a, str) for a in argv_) and argv_[:4] == ["nice", "-n", "10", "claude"]
-            and isinstance(set_env, dict) and set(set_env) == set(SPEC_ENV) and set_env.get("TALLY_ROLE") in ROLES
-            and all(isinstance(v, str) for v in set_env.values())):
-        raise Refused(f"{spec} isn't a spec this tool writes: a `nice -n 10 claude` command and {', '.join(SPEC_ENV)} only")
+            and isinstance(set_env, dict) and set(set_env) - {CONFIG} == set(SPEC_ENV) and set_env.get("TALLY_ROLE") in ROLES
+            and all(isinstance(v, str) for v in set_env.values()) and (CONFIG not in set_env or config_folder(set_env[CONFIG]))):
+        raise Refused(f"{spec} isn't a spec this tool writes: a `nice -n 10 claude` command, {', '.join(SPEC_ENV)}, "
+                      f"and a {CONFIG} in the home folder, only")
     worktree = os.path.realpath(worktree)
     if main_checkout(worktree) != main:
         raise Refused(f"{worktree} isn't a checkout of this repo")

@@ -2,19 +2,19 @@
 
 <!-- A milestone brief, from engine/templates/brief.md. It holds only this run's scope;
      the procedure is the skill engine-coordinator, the conventions engine/CONVENTIONS.md.
-     How a brief is written, and to which model, is engine/PLAYBOOK.md §3: a brief for a
-     Fable job (a critic, the gate's review, a study) gives the goal, the bar,
-     the inputs and the output's form, and leaves the method to the session. -->
+     How a brief is written, and in which form, is engine/PLAYBOOK.md §3: a brief for a
+     critic, the gate's review or a study gives the goal, the bar, the inputs and the
+     output's form, and leaves the method to the session. -->
 
-**You are the <run> coordinator,** a lead-role session: the job `coordinator`, Opus 5.5 at effort high (a spec round's is `round-lead`, also Opus 5.5 at high). The master session wrote this brief on <date>. Invoke the skill `engine-coordinator` first; it holds the procedure. Your run folder is `tmp/<run>/`. The measure this run's designs are judged against is `engine/MANIFEST.md`.
+**You are the <run> coordinator,** a lead-role session: the job `coordinator`, Opus 5.6 at effort high (a spec round's is `round-lead`, also Opus 5.6 at high). The master session wrote this brief on <date>. Invoke the skill `engine-coordinator` first; it holds the procedure. Your run folder is `tmp/<run>/`. The measure this run's designs are judged against is `engine/MANIFEST.md`.
 
-**How the user starts you,** in the main folder, on an up-to-date master:
+**How the master starts you,** in an Orca tab in the main folder, on an up-to-date master (the playbook's D6):
 
 ```
-cd /Users/jswob/projects/trop && TALLY_ROLE=lead claude --model claude-opus-5-5 --effort high
+orca terminal create --worktree path:/Users/jswob/projects/trop --title "<run> · lead" --command \
+  'TALLY_ROLE=lead claude --model claude-opus-5-6 --effort high --permission-mode auto -n "<run> · lead" --session-id <id> \
+   "You are the <run> coordinator. Your brief is tmp/active/<run>-brief.md. Read it and follow it."'
 ```
-
-Then the user pastes: "You are the <run> coordinator. Your brief is tmp/active/<run>-brief.md. Read it and follow it."
 
 ## 1. The goal
 
@@ -37,15 +37,15 @@ Then the user pastes: "You are the <run> coordinator. Your brief is tmp/active/<
 | the fix review    | `fix-review`         | lead, Opus, high         | `engine-reviewer` on each fix alone                                 |
 | rules steps       | `rules-step`         | rules, Opus, high        | fuzz targets, benches, the kernel list, `gating`                    |
 | the gate          | `gate`               | lead, Opus, xhigh, fresh | the evidence, fuzz, mutants, timing, the report                     |
-| the gate's review | `gate-review`        | lead, Fable, high, fresh | the one review of the whole diff                                    |
+| the gate's review | `gate-review`        | lead, Opus, high, fresh  | the one review of the whole diff                                    |
 | you               | `coordinator`        | lead, Opus, high         | the worktree, launches, merges in, picks, the pull request, the tag |
 
-A spec round has a `planner` (spec, Opus, xhigh), a fresh `critic` (spec, Fable, high) and a `spec-writer` (spec, Opus, high) for the ruled patch. The table every job comes from is `engine/PLAYBOOK.md` §1.
+A spec round has a `planner` (spec, Opus, xhigh), a fresh `critic` (spec, Opus, high) and a `spec-writer` (spec, Opus, high) for the ruled patch. Opus is Opus 5.6; Fable only if the user asked for it, named here with the user's words. The table every job comes from is `engine/PLAYBOOK.md` §1.
 
 ## 3. What differs in this run
 
 - <kernel or not; P8 rows (a timing run) or not; codes refcore never prints, which T lists before the builder starts>
-- <the worktree: `~/projects/trop-worktrees/<branch>`; jobs and threads if another run shares the Mac>
+- <the worktrees' branches (`launch --worktree <branch>`); jobs and threads if another run shares the Mac>
 
 ## 4. The gates that wait for the user
 
