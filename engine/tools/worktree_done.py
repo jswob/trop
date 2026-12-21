@@ -3,8 +3,9 @@
     engine/tools/worktree-done <path>
     engine/tools/worktree-done --target-only <path>
 
-Worktrees live beside the repo, in ~/projects/trop-worktrees/<branch, with / as ->, a
-permanent folder (the retro after M0, decision 5). `--target-only` frees a worktree's
+`engine/tools/launch --worktree` makes them in Orca's folder for the repo, or in
+~/projects/trop-worktrees/<branch, with / as -> when Orca doesn't answer, both permanent
+folders (the retro after M0, decision 5; the user, 2026-12-21). `--target-only` frees a worktree's
 build outputs (engine/target/) while its pull request waits: the same checks of what
 <path> is, but neither clean nor merged is needed, and nothing else is touched.
 
@@ -19,7 +20,8 @@ worktree at <path> only when:
   - `git status` there is empty: nothing changed, nothing untracked;
   - the branch's commit is in origin/master, fetched first: its pull request merged.
 
-Then it runs `git worktree remove <path>` (never --force) and deletes the local branch.
+Then it runs `orca worktree rm` (never --force), so Orca's list follows, or `git worktree
+remove <path>` when Orca doesn't answer or leaves the folder, and deletes the local branch.
 Each refusal names its reason and exits 1.
 """
 
@@ -27,6 +29,9 @@ import os
 import shutil
 import subprocess
 import sys
+
+sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+import launch  # noqa: E402  how Orca is asked
 
 MASTER = "master"
 
@@ -66,6 +71,22 @@ def size_of(folder):
             except OSError:
                 pass
     return total
+
+
+def remove(path, home):
+    """Removes the worktree, through Orca when it answers; returns which of the two did."""
+    env = dict(os.environ)
+    if launch.orca_answers(env)[0]:
+        try:
+            launch.ask_orca(env, launch.CREATE_TIMEOUT, "worktree", "rm", "--worktree", f"path:{path}")
+            why = "its folder is still there"
+        except launch.Refused as r:
+            why = str(r)
+        if not os.path.exists(path) and path not in worktrees(home):
+            return "Orca"
+        print(f"worktree-done: Orca left {path} ({why}): git removes it")
+    must("worktree", "remove", path, cwd=home)
+    return "git"
 
 
 def done(path, here, target_only=False):
@@ -112,9 +133,10 @@ def done(path, here, target_only=False):
         raise Refused(f"its branch {branch} ({tip[:12]}) isn't merged into origin/master")
     if code != 0:
         raise Refused(f"can't tell whether {branch} is merged into origin/master: {err[:300]}")
-    must("worktree", "remove", path, cwd=home)
-    must("branch", "-D", branch, cwd=home)
-    return f"removed {path} and deleted its branch {branch} ({tip[:12]}, merged into origin/master)"
+    by = remove(path, home)
+    if git("show-ref", "--verify", "-q", f"refs/heads/{branch}", cwd=home)[0] == 0:  # Orca keeps it, or not
+        must("branch", "-D", branch, cwd=home)
+    return f"removed {path} (through {by}) and deleted its branch {branch} ({tip[:12]}, merged into origin/master)"
 
 
 def main(argv):

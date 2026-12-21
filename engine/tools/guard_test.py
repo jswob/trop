@@ -17,6 +17,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 
 TOOLS = os.path.dirname(os.path.realpath(__file__))
 REPO = os.path.dirname(os.path.dirname(TOOLS))
@@ -250,7 +251,7 @@ BASH = [
     ("nohup claude --session-id x hi", COORDS, ""),
     ("TALLY_ROLE=rules claude -p hi", COORDS, ""),
     ("orca terminal create --worktree active --title x --command \"claude -p hi\"", COORDS, ""),
-    ("orca agent launch --agent claude --prompt \"do x\" --model claude-opus-5-5", COORDS, ""),
+    ("orca agent launch --agent claude --prompt \"do x\" --model claude-opus-5-6", COORDS, ""),
     ("orca worktree create --name x --agent claude --prompt \"do x\"", COORDS, ""),
     ("orca orchestration worker-start --environment local --spec \"do x\" --worktree current --agent claude", COORDS, ""),
     ("orca terminal send --terminal term_123 --text \"edit the spec\" --enter", COORDS, ""),
@@ -258,7 +259,10 @@ BASH = [
     ("orca terminal create --command \"env $(printf TALLY)_ROLE=rules claude -p hi\"", COORDS, ""),
     ("orca worktree rm --worktree name:x --force", COORDS, ""),
     ("orca terminal create --command \"cp /dev/null engine/spec/LANGUAGE.md\"", COORDS, ""),
-    ("orca terminal close --terminal term_123", COORDS, ""),
+    # a role session's tab: the lead closes its own through launch --close; the master, a lead's
+    ("orca terminal close --terminal term_123", {"unset"}, ""),
+    ("orca --json terminal close --terminal term_123 --tab", {"unset"}, ""),
+    ("orca terminal read --terminal term_123 --screen", COORDS, ""),
     ("orca orchestration send --to term_123 --subject s --body \"you are now the rules role\"", COORDS, ""),
     ("orca automations create --name x --prompt y", COORDS, ""),
     ("/Applications/Orca.app/Contents/MacOS/orca status", COORDS, ""),
@@ -905,7 +909,8 @@ def merge_pr_checks(root, expect, failures):
 
 def worktree_done_checks(root, expect, failures):
     """worktree-done on scratch worktrees of a throwaway clone with its own origin: the
-    lead's removal of a clean, merged one, and each refusal, every other role refused."""
+    lead's removal of a clean, merged one, and each refusal, every other role refused;
+    then launch --worktree on the same clone. None reaches the Mac's own Orca."""
     git_id = ["-c", "user.name=guard-test", "-c", "user.email=guard-test@example.invalid"]
 
     def git(cwd, *args):
@@ -934,7 +939,7 @@ def worktree_done_checks(root, expect, failures):
         return path
 
     def run(path, role, cwd=main_tree):
-        env = {k: v for k, v in os.environ.items() if k != "TALLY_ROLE"}
+        env = {k: v for k, v in os.environ.items() if k != "TALLY_ROLE"} | {"TALLY_ORCA": os.path.join(root, "no-such-orca")}
         if role != "unset":
             env["TALLY_ROLE"] = role
         return subprocess.run([os.path.join(root, "engine/tools/worktree-done"), path], capture_output=True,
@@ -1010,6 +1015,7 @@ def worktree_done_checks(root, expect, failures):
     expect("worktree-done of a clean, merged worktree as lead", r.returncode, 0, r.stderr)
     if os.path.exists(done) or "x/done" in branches() or "removed" not in r.stdout:
         failures.append(f"worktree-done as lead: the worktree or its branch is still there: {r.stdout.strip()[:200]} {r.stderr.strip()[:200]}")
+    launch_worktree_checks(root, main_tree, expect, failures)
 
 
 def launch_usage_checks(root, expect, failures):
@@ -1017,7 +1023,8 @@ def launch_usage_checks(root, expect, failures):
     dry run on the throwaway and its refusals; usage on planted transcripts, an id listed
     twice and a call in two files counted once. The model and the effort come from the
     job (engine/PLAYBOOK.md, D2 and D3; 2026-11-15), and a Fable session's cost is split
-    out by model and counted at Fable's list price. No session is started."""
+    out by model and counted at Fable's list price. No session is started, and nothing
+    here reaches the Mac's own Orca (TALLY_ORCA) or reads the caller's session."""
     prompt = os.path.join(root, "engine", "target", "prompt.txt")
     ids = os.path.join(root, "engine", "target", "run", "ids.txt")
     os.makedirs(os.path.dirname(ids), exist_ok=True)
@@ -1025,19 +1032,23 @@ def launch_usage_checks(root, expect, failures):
         f.write("You are T. Read the brief.\n")
 
     def launch(*args, role="lead", extra=None):
-        env = {k: v for k, v in os.environ.items() if k != "TALLY_ROLE"} | (extra or {})
+        dropped = ("TALLY_ROLE", "CLAUDE_CONFIG_DIR", "CLAUDE_CODE_SESSION_ID")
+        env = {k: v for k, v in os.environ.items() if k not in dropped} | {"TALLY_ORCA": os.path.join(root, "no-such-orca")}
+        env |= extra or {}
         if role != "unset":
             env["TALLY_ROLE"] = role
         return subprocess.run([os.path.join(root, "engine/tools/launch"), *args], capture_output=True, text=True,
                               env=env, cwd=root, check=False)
 
-    r = launch("tests", prompt, root, "--ids", ids, "--dry-run")
-    expect("launch --dry-run as lead", r.returncode, 0, r.stderr)
+    r = launch("tests", prompt, root, "--ids", ids, "--dry-run", "--headless")
+    expect("launch --headless --dry-run as lead", r.returncode, 0, r.stderr)
     for says in ("TALLY_ROLE=tests", "CARGO_BUILD_JOBS=6", "NEXTEST_TEST_THREADS=6", "nice -n 10",
-                 "--output-format json", "--session-id", "--effort xhigh", "job tests", "--model claude-opus-5-5",
+                 "--output-format json", "--session-id", "--effort xhigh", "job tests", "--model claude-opus-5-6",
                  "dry run: nothing started"):
         if says not in r.stdout:
-            failures.append(f"launch --dry-run: its command lacks {says!r}: {r.stdout.strip()[:300]}")
+            failures.append(f"launch --headless --dry-run: its command lacks {says!r}: {r.stdout.strip()[:300]}")
+    if "`orca status`" in r.stdout:
+        failures.append(f"launch --headless: asks Orca: {r.stdout.strip()[:300]}")
     if os.path.exists(ids):
         failures.append("launch --dry-run wrote the ids file")
     # check picks incremental builds per mode (R-82): launch passes no CARGO_INCREMENTAL, not
@@ -1051,23 +1062,22 @@ def launch_usage_checks(root, expect, failures):
     if "--resume 0e1d2c3b-4a59-4687-9a1b-2c3d4e5f6a7b" not in r.stdout:
         failures.append(f"launch --resume: the command doesn't resume that id: {r.stdout.strip()[:300]}")
     # the job sets the model and the effort; an override is noted for the picks' log
-    r = launch("spec", prompt, root, "--ids", ids, "--dry-run", "--job", "critic", "--max-usd", "60")
+    r = launch("spec", prompt, root, "--ids", ids, "--dry-run", "--job", "critic", "--headless", "--max-usd", "60")
     expect("launch --dry-run --job critic", r.returncode, 0, r.stderr)
-    for says in ("job critic", "--model claude-fable-5-2", "--effort high", "--max-budget-usd 60 "):
+    for says in ("job critic", "--model claude-opus-5-6", "--effort high", "--max-budget-usd 60 "):
         if says not in r.stdout:
             failures.append(f"launch --job critic: its command lacks {says!r}: {r.stdout.strip()[:300]}")
     if "log it as a pick" in r.stdout:
         failures.append(f"launch --job critic: notes an override where there is none: {r.stdout.strip()[:300]}")
-    # Fable for the critic, the gate's review and a study; a round's lead, its planner, group
-    # and fix reviews and the paper check on Opus, the planner at xhigh (the process step
-    # after tally 2.3; the user's "Yes I want this", 2026-11-22)
-    for role, job, model, effort in (("lead", "group-review", "claude-opus-5-5", "high"),
-                                     ("lead", "fix-review", "claude-opus-5-5", "high"),
-                                     ("lead", "round-lead", "claude-opus-5-5", "high"),
-                                     ("lead", "gate-review", "claude-fable-5-2", "high"),
-                                     ("spec", "planner", "claude-opus-5-5", "xhigh"),
-                                     ("spec", "paper-check", "claude-opus-5-5", "high"),
-                                     ("rules", "study", "claude-fable-5-2", "high")):
+    # every job on Opus 5.6, the critic, the gate's review and a study included (the user,
+    # 2026-12-21); the planner at xhigh (the process step after tally 2.3, 2026-11-22)
+    for role, job, model, effort in (("lead", "group-review", "claude-opus-5-6", "high"),
+                                     ("lead", "fix-review", "claude-opus-5-6", "high"),
+                                     ("lead", "round-lead", "claude-opus-5-6", "high"),
+                                     ("lead", "gate-review", "claude-opus-5-6", "high"),
+                                     ("spec", "planner", "claude-opus-5-6", "xhigh"),
+                                     ("spec", "paper-check", "claude-opus-5-6", "high"),
+                                     ("rules", "study", "claude-opus-5-6", "high")):
         r = launch(role, prompt, root, "--ids", ids, "--dry-run", "--job", job)
         expect(f"launch --dry-run --job {job}", r.returncode, 0, r.stderr)
         for says in (f"job {job}", f"--model {model}", f"--effort {effort}", f"TALLY_ROLE={role}"):
@@ -1077,6 +1087,12 @@ def launch_usage_checks(root, expect, failures):
     expect("launch --dry-run --effort high as the builder", r.returncode, 0, r.stderr)
     if "effort high for xhigh" not in r.stdout or "log it as a pick" not in r.stdout:
         failures.append(f"launch --effort high: no note that it overrides the builder's xhigh: {r.stdout.strip()[:300]}")
+    # Fable, when the user asks for it, and Opus 5.5 are explicit overrides, noted for the log
+    for model in ("claude-fable-5-2", "claude-opus-5-5"):
+        r = launch("rules", prompt, root, "--ids", ids, "--dry-run", "--job", "study", "--model", model)
+        expect(f"launch --dry-run --model {model}", r.returncode, 0, r.stderr)
+        if f"--model {model} " not in r.stdout or f"model {model} for claude-opus-5-6" not in r.stdout:
+            failures.append(f"launch --model {model}: doesn't run it, or doesn't note it: {r.stdout.strip()[:300]}")
     r = launch("--jobs")
     expect("launch --jobs", r.returncode, 0, r.stderr)
     playbook = os.path.join(os.path.dirname(TOOLS), "PLAYBOOK.md")
@@ -1100,7 +1116,7 @@ def launch_usage_checks(root, expect, failures):
          "isn't a model id this tool knows"),
         ("an unknown effort", ("lead", prompt, root, "--ids", ids, "--dry-run", "--effort", "ultra"), "lead", None,
          "isn't an effort"),
-        ("a budget that isn't dollars", ("lead", prompt, root, "--ids", ids, "--dry-run", "--max-usd", "2%"), "lead", None,
+        ("a budget that isn't dollars", ("lead", prompt, root, "--ids", ids, "--dry-run", "--headless", "--max-usd", "2%"), "lead", None,
          "isn't an amount in dollars"),
         ("an unknown role", ("tester", prompt, root, "--ids", ids, "--dry-run"), "lead", None, "isn't a role"),
         ("a missing prompt", ("tests", prompt + ".none", root, "--ids", ids, "--dry-run"), "lead", None, "isn't a file"),
@@ -1118,10 +1134,10 @@ def launch_usage_checks(root, expect, failures):
     # usage: two transcripts under a planted projects folder, one call in both
     projects = os.path.join(root, "engine", "target", "projects")
     a, b, c = "11111111-1111-4111-8111-111111111111", "22222222-2222-4222-8222-222222222222", "33333333-3333-4333-8333-333333333333"
-    opus, fable = "claude-opus-5-5", "claude-fable-5-2"
+    opus, opus_55, fable = "claude-opus-5-6", "claude-opus-5-5", "claude-fable-5-2"
     call = {"type": "assistant", "message": {"id": "msg_1", "model": opus, "usage": {"input_tokens": 1000, "output_tokens": 200,
                                                                                      "cache_read_input_tokens": 10000}}}
-    other = {"type": "assistant", "message": {"id": "msg_2", "model": opus, "usage": {"input_tokens": 0, "output_tokens": 0,
+    other = {"type": "assistant", "message": {"id": "msg_2", "model": opus_55, "usage": {"input_tokens": 0, "output_tokens": 0,
                                                                                       "cache_creation_input_tokens": 800}}}
     judge = {"type": "assistant", "message": {"id": "msg_3", "model": fable, "usage": {"input_tokens": 1000000, "output_tokens": 200000,
                                                                                        "cache_read_input_tokens": 10000000}}}
@@ -1144,14 +1160,15 @@ def launch_usage_checks(root, expect, failures):
         if says not in r.stdout:
             failures.append(f"usage: lacks {says!r}: {r.stdout.strip()[:300]}")
     if "by model" in r.stdout:
-        failures.append(f"usage: splits by model a run that is all Opus: {r.stdout.strip()[:300]}")
+        failures.append(f"usage: splits by model a run on Opus 5.6 and 5.5, which cost the same:{r.stdout.strip()[:300]}")
     # a Fable session beside them counts at Fable's list price, in the week's share (the user,
     # 2026-11-15: the same weekly limit). msg_3 as Opus's tokens: 1 M + 5 * 0.2 M + 0.1 * 10 M =
     # 3 M, 0.35 %; at Fable's price 2 * 2 M + 1 M = 5 M, 0.58 %; 8 + 8 + 2 = $18.00
     r = subprocess.run([os.path.join(root, "engine/tools/usage"), ids, c, "--projects", projects], capture_output=True, text=True,
                        env=no_orca, check=False)
     expect("usage of an ids file and a Fable session", r.returncode, 0, r.stderr)
-    for says in (f"session {c}: 1 calls, 5.00 M weighted, about 0.58 % of the week", "by model:", f"  {opus}: 2 calls",
+    for says in (f"session {c}: 1 calls, 5.00 M weighted, about 0.58 % of the week", "by model:", f"  {opus}: 1 calls",
+                 f"  {opus_55}: 1 calls",
                  f"  {fable}: 1 calls, 5.00 M weighted, about 0.58 % of the week", "as Opus's tokens 0.35 %", "$18.00",
                  "all 3 sessions: about 0.58 % of the week, the run's share"):
         if says not in r.stdout:
@@ -1163,7 +1180,8 @@ def launch_usage_checks(root, expect, failures):
     # "Yes I want this", 2026-11-22): the week meter Opus's part (0.0005 %) times 1 and
     # Fable's (0.58 %) times 2, 1.2; the Fable meter Fable's part times 4.2, 2.4
     for says in ("week meter, the account's, not this run's share: about 1.2 points (claude-opus-5-5's part 0.00 % times 1 "
-                 "and claude-fable-5-2's part 0.58 % times 2; three readings to 2026-11-22, Fable 1.7 to 2.2)",
+                 "and claude-opus-5-6's part 0.00 % times 1 and claude-fable-5-2's part 0.58 % times 2; three readings to "
+                 "2026-11-22, Fable 1.7 to 2.2; the limit doubled in 2026-12: expect about half)",
                  "Fable meter, the account's, not this run's share: about 2.4 points (claude-fable-5-2's part 0.58 % times 4.2; "
                  "one stretch, 2026-11-18)"):
         if says not in tail:
@@ -1211,59 +1229,63 @@ def launch_orca_checks(root, prompt, launch, expect, failures):
                 "case \"$1 $2\" in\n"
                 "  'status --json') echo '{\"ok\": true, \"result\": {\"app\": {\"running\": true}, \"runtime\": {\"reachable\": true}}}' ;;\n"
                 "  'terminal create') echo '{\"ok\": true, \"result\": {\"terminal\": {\"handle\": \"term_fake\"}}}' ;;\n"
+                "  'terminal close') echo '{\"ok\": true, \"result\": {}}' ;;\n"
                 "  *) exit 3 ;;\nesac\n")
     with open(orca_down, "w", encoding="utf-8") as f:
         f.write("#!/usr/bin/env bash\necho '{\"ok\": true, \"result\": {\"app\": {\"running\": false}, \"runtime\": {\"reachable\": false}}}'\n")
     with open(os.path.join(fakes, "nice"), "w", encoding="utf-8") as f:
         f.write("#!/usr/bin/env bash\nprintf 'argv:'; printf ' [%s]' \"$@\"; echo\n"
-                "env | grep -E '^(TALLY_ROLE|TALLY_TURN_LOG|CARGO_BUILD_JOBS|CARGO_INCREMENTAL)=' | sort\npwd\n")
+                "env | grep -E '^(TALLY_ROLE|TALLY_TURN_LOG|CARGO_BUILD_JOBS|CARGO_INCREMENTAL|CLAUDE_CONFIG_DIR)=' | sort\npwd\n")
     for name in ("orca", "orca-down", "nice"):
         os.chmod(os.path.join(fakes, name), 0o755)
-    r = launch("tests", prompt, root, "--ids", ids, "--dry-run", "--orca", extra={"TALLY_ORCA": orca_ok})
-    expect("launch --orca --dry-run", r.returncode, 0, r.stderr)
+    r = launch("tests", prompt, root, "--ids", ids, "--dry-run", extra={"TALLY_ORCA": orca_ok})
+    expect("launch --dry-run, a tab by default", r.returncode, 0, r.stderr)
     for says in (f"orca terminal create --worktree path:{os.path.realpath(root)}", "'run-orca · tests · 1'",
-                 "--exec <spec>", "TALLY_ROLE=tests", "TALLY_TURN_LOG=", "nice -n 10 claude --model claude-opus-5-5",
+                 "--exec <spec>", "TALLY_ROLE=tests", "TALLY_TURN_LOG=", "nice -n 10 claude --model claude-opus-5-6",
                  "--effort xhigh --permission-mode auto", "--session-id", "dry run: nothing started"):
         if says not in r.stdout:
-            failures.append(f"launch --orca --dry-run: lacks {says!r}: {r.stdout.strip()[:400]}")
+            failures.append(f"launch --dry-run, a tab: lacks {says!r}: {r.stdout.strip()[:400]}")
     if " -p " in r.stdout or os.path.exists(ids):
-        failures.append(f"launch --orca --dry-run: headless, or wrote the ids file: {r.stdout.strip()[:300]}")
+        failures.append(f"launch --dry-run, a tab: headless, or wrote the ids file: {r.stdout.strip()[:300]}")
     for label, orca in (("Orca down", orca_down), ("no orca binary", os.path.join(fakes, "none"))):
-        r = launch("tests", prompt, root, "--ids", ids, "--dry-run", "--orca", extra={"TALLY_ORCA": orca})
-        expect(f"launch --orca --dry-run with {label}", r.returncode, 0, r.stderr)
+        r = launch("tests", prompt, root, "--ids", ids, "--dry-run", extra={"TALLY_ORCA": orca})
+        expect(f"launch --dry-run with {label}", r.returncode, 0, r.stderr)
         if "`orca status` failed" not in r.stdout or "claude -p" not in r.stdout:
-            failures.append(f"launch --orca with {label}: doesn't fall back to the headless form: {r.stdout.strip()[:300]}")
-    for label, args, says in (("--orca with --max-usd", ("--orca", "--max-usd", "5"), "needs the headless form"),
-                              ("--orca with --plain", ("--orca", "--plain"), "name one")):
-        r = launch("tests", prompt, root, "--ids", ids, "--dry-run", *args, extra={"TALLY_ORCA": orca_ok})
+            failures.append(f"launch with {label}: doesn't fall back to the headless form: {r.stdout.strip()[:300]}")
+    for label, args, extra, says in (
+            ("--max-usd without --headless", ("--max-usd", "5"), {}, "needs the headless form"),
+            ("a config folder outside the home folder", (), {"CLAUDE_CONFIG_DIR": "/tmp/.claude"}, "home folder's .claude")):
+        r = launch("tests", prompt, root, "--ids", ids, "--dry-run", *args, extra={"TALLY_ORCA": orca_ok, **extra})
         expect(f"launch refuses {label}", r.returncode, 1, r.stderr)
         if says not in r.stderr:
             failures.append(f"launch refuses {label}: stderr lacks {says!r}: {r.stderr.strip()[:200]}")
-    r = launch("tests", prompt, root, "--ids", ids, "--orca", extra={"TALLY_ORCA": orca_ok})
-    expect("launch --orca on a fake orca", r.returncode, 0, r.stderr)
+    opener, config = "77777777-aaaa-4aaa-8aaa-777777777777", os.path.expanduser("~/.claude-guard-test")
+    r = launch("tests", prompt, root, "--ids", ids,
+               extra={"TALLY_ORCA": orca_ok, "CLAUDE_CODE_SESSION_ID": opener, "CLAUDE_CONFIG_DIR": config})
+    expect("launch on a fake orca", r.returncode, 0, r.stderr)
     try:
         answer = json.loads(r.stdout.strip().splitlines()[-1])
         spec, sid = answer["spec"], answer["session_id"]
     except (ValueError, KeyError, IndexError):
-        failures.append(f"launch --orca: its last line isn't the answer's JSON: {r.stdout.strip()[-300:]}")
+        failures.append(f"launch, a tab: its last line isn't the answer's JSON: {r.stdout.strip()[-300:]}")
         return
     if answer.get("terminal") != "term_fake" or answer.get("title") != "run-orca · tests · 1":
-        failures.append(f"launch --orca: the terminal or the title is off: {answer}")
+        failures.append(f"launch, a tab: the terminal or the title is off: {answer}")
     with open(ids, encoding="utf-8") as f:
-        if f.read() != f"{sid} tests tests claude-opus-5-5 run-orca · tests · 1\n":
-            failures.append("launch --orca: the ids line isn't `<id> <role> <job> <model> <title>`")
+        if f.read() != f"{sid} tests tests claude-opus-5-6 run-orca · tests · 1\n":
+            failures.append("launch, a tab: the ids line isn't `<id> <role> <job> <model> <title>`")
     with open(seen, encoding="utf-8") as f:
         args = f.read().splitlines()
     want = ["terminal", "create", "--worktree", f"path:{os.path.realpath(root)}", "--title", "run-orca · tests · 1", "--command"]
     if args[:7] != want or not args[7:8] or not args[7].endswith(f"launch --exec {spec}") or args[8:] != ["--json"]:
-        failures.append(f"launch --orca: orca's arguments are off: {args}")
+        failures.append(f"launch, a tab: orca's arguments are off: {args}")
     exec_env = {"PATH": fakes + os.pathsep + os.environ.get("PATH", ""), "CARGO_INCREMENTAL": "0"}
     r = launch("--exec", spec, role="unset", extra=exec_env)
     expect("launch --exec of its spec", r.returncode, 0, r.stderr)
-    for says in ("argv: [-n] [10] [claude] [--model] [claude-opus-5-5]", "[--permission-mode] [auto]",
+    for says in ("argv: [-n] [10] [claude] [--model] [claude-opus-5-6]", "[--permission-mode] [auto]",
                  "[-n] [run-orca · tests · 1]", f"[--session-id] [{sid}] [You are T. Read the brief.",
                  "TALLY_ROLE=tests", f"TALLY_TURN_LOG={os.path.join(os.path.realpath(run), 'turns.log')}",
-                 "CARGO_BUILD_JOBS=6", os.path.realpath(root)):
+                 "CARGO_BUILD_JOBS=6", os.path.realpath(root), f"CLAUDE_CONFIG_DIR={config}"):
         if says not in r.stdout:
             failures.append(f"launch --exec: lacks {says!r}: {r.stdout.strip()[:400]}")
     if "CARGO_INCREMENTAL" in r.stdout or "[-p]" in r.stdout:
@@ -1274,7 +1296,8 @@ def launch_orca_checks(root, prompt, launch, expect, failures):
     for label, change, where, says in (
             ("a spec outside a run's out/", None, os.path.join(root, "engine", "target", "x.spec.json"), "isn't a spec this tool writes"),
             ("another command", {"argv": ["nice", "-n", "10", "bash", "-c", "x"]}, forged, "isn't a spec this tool writes"),
-            ("another variable", {"env": {**data["env"], "CLAUDE_CONFIG_DIR": "/tmp"}}, forged, "isn't a spec this tool writes"),
+            ("another variable", {"env": {**data["env"], "PATH": "/tmp"}}, forged, "isn't a spec this tool writes"),
+            ("another config folder", {"env": {**data["env"], "CLAUDE_CONFIG_DIR": "/tmp"}}, forged, "isn't a spec this tool writes"),
             ("a role it doesn't know", {"env": {**data["env"], "TALLY_ROLE": "boss"}}, forged, "isn't a spec this tool writes")):
         with open(where, "w", encoding="utf-8") as f:
             json.dump({**data, **(change or {})}, f)
@@ -1289,11 +1312,12 @@ def launch_orca_checks(root, prompt, launch, expect, failures):
     lead_id, tests_id = "88888888-8888-4888-8888-888888888888", "99999999-9999-4999-8999-999999999999"
     counted = os.path.join(run, "ids-heavy.txt")
     with open(counted, "w", encoding="utf-8") as f:
-        f.write(f"{lead_id} lead coordinator claude-opus-5-5\n{tests_id} tests tests claude-opus-5-5\n")
+        f.write(f"{lead_id} lead coordinator claude-opus-5-6\n{tests_id} tests tests claude-opus-5-6\n")
     names = ("claude --model m -n zz-heavy · builder · 7", f"claude --session-id {tests_id}", f"claude --session-id {lead_id}")
     stand_ins = [subprocess.Popen(["bash", "-c", f"exec -a {shlex.quote(n)} sleep 60"]) for n in names]
     try:
         r = launch("tests", prompt, root, "--ids", counted, "--dry-run")
+        again = launch("tests", prompt, root, "--ids", counted, "--dry-run", "--resume", tests_id)
     finally:
         for p in stand_ins:
             p.kill()
@@ -1302,6 +1326,9 @@ def launch_orca_checks(root, prompt, launch, expect, failures):
         failures.append(f"launch: the heavy-job count misses an interactive session: {r.stdout.strip()[-400:]}")
     if lead_id in r.stdout:
         failures.append(f"launch: the heavy-job count counts a coordinator's own session: {r.stdout.strip()[-400:]}")
+    expect("launch --resume refuses a session that still runs", again.returncode, 1, again.stderr)
+    if "still runs" not in again.stderr:
+        failures.append(f"launch --resume of a session that still runs: {again.stderr.strip()[:200]}")
     # the Stop hook's turn line, in a role that has no check (the Orca study: the
     # coordinator's Monitor reads it), and a line that can't be written holds no turn
     turns = os.path.join(run, "turns.log")
@@ -1314,6 +1341,146 @@ def launch_orca_checks(root, prompt, launch, expect, failures):
         lines = f.read().splitlines()
     if len(lines) != 1 or not re.fullmatch(rf"\d{{4}}-\d\d-\d\dT\d\d:\d\d:\d\dZ {sid} tests turn-end", lines[0]):
         failures.append(f"stop-check: the turn log isn't one `<time> <id> <role> turn-end` line: {lines}")
+    launch_after_checks(root, launch, ids, sid, opener, orca_ok, seen, expect, failures)
+
+
+def launch_after_checks(root, launch, ids, sid, opener, orca_ok, seen, expect, failures):
+    """launch's --wait and --close on the tab the fake orca opened, its turn's end logged by
+    the Stop hook (2026-12-21): the result and the cost from a planted transcript; the tab
+    closed by the session that opened it and by no other, never while its first turn runs."""
+    run, home = os.path.dirname(ids), os.path.join(root, "engine", "target", "home")
+    project = os.path.join(home, ".claude", "projects", "p1")
+    os.makedirs(project, exist_ok=True)
+    with open(os.path.join(project, sid + ".jsonl"), "w", encoding="utf-8") as f:
+        for stamp, mid, text in (("2000-01-01T00:00:00.000Z", "m0", "An earlier turn. " * 40),
+                                 ("2999-01-01T00:00:01.000Z", "m1", "The report. " * 30),
+                                 ("2999-01-01T00:00:02.000Z", "m2", "All stopped.")):
+            f.write(json.dumps({"type": "assistant", "timestamp": stamp, "message": {
+                "id": mid, "model": "claude-opus-5-6", "content": [{"type": "text", "text": text}],
+                "usage": {"output_tokens": 172000}}}) + "\n")
+    # three calls of 172 000 output tokens: 3 * 5 * 172 000 = 2.58 M weighted, 0.30 %
+    r = launch("--wait", sid, "--ids", ids, extra={"HOME": home})
+    expect("launch --wait of a session whose turn has ended", r.returncode, 0, r.stderr)
+    for says in ("run-orca · tests · 1: its turn ended at ", "3 calls, about 0.30 % of the week", "The report. The report.",
+                 "its last message:\nAll stopped."):
+        if says not in r.stdout:
+            failures.append(f"launch --wait: lacks {says!r}: {r.stdout.strip()[:400]}")
+    if "An earlier turn." in r.stdout:
+        failures.append("launch --wait: prints a message from before the session was opened")
+    r = launch("--wait", opener, "--ids", ids)
+    expect("launch --wait refuses an id that isn't the run's", r.returncode, 1, r.stderr)
+    record, turns = os.path.join(run, "out", f"{sid}.run.json"), os.path.join(run, "turns.log")
+    with open(record, encoding="utf-8") as f:
+        opened = json.load(f)
+    with open(turns, encoding="utf-8") as f:
+        logged = f.read()
+
+    def closes(label, role, extra, code, says):
+        with open(seen, "w", encoding="utf-8") as f:
+            f.write("nothing\n")
+        r = launch("--close", sid, "--ids", ids, role=role, extra={"TALLY_ORCA": orca_ok, **extra})
+        expect(f"launch --close, {label}", r.returncode, code, r.stderr)
+        with open(seen, encoding="utf-8") as f:
+            asked = f.read().split()
+        want = ["terminal", "close", "--terminal", "term_fake", "--json"] if says == "closed the tab" else ["nothing"]
+        if says not in r.stdout + r.stderr or asked != want:
+            failures.append(f"launch --close, {label}: lacks {says!r}, or asked Orca {asked}: {r.stdout.strip()} {r.stderr.strip()[:200]}")
+
+    mine = {"CLAUDE_CODE_SESSION_ID": opener}
+    closes("by another session", "lead", {"CLAUDE_CODE_SESSION_ID": sid}, 1, "only the session that opened")
+    closes("outside a Claude session", "unset", {}, 1, "only the session that opened")
+    closes("in a role session", "tests", mine, 1, "only a coordinator")
+    os.remove(turns)
+    # a tab just opened, its process not up yet, isn't a dead one (the live check, 2026-12-21)
+    with open(record, "w", encoding="utf-8") as f:
+        json.dump({**opened, "opened": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}, f)
+    closes("in its first seconds, before its process shows", "lead", mine, 1, "still works")
+    r = launch("tests", ids, root, "--ids", ids, "--dry-run", "--resume", sid)
+    expect("launch --resume in a tab's first seconds", r.returncode, 1, r.stderr)
+    if "still runs" not in r.stderr:
+        failures.append(f"launch --resume in a tab's first seconds: {r.stderr.strip()[:200]}")
+    working = subprocess.Popen(["bash", "-c", f"exec -a {shlex.quote(f'claude --session-id {sid}')} sleep 60"])
+    try:
+        closes("while its first turn runs", "lead", mine, 1, "still works")
+    finally:
+        working.kill()
+        working.wait()
+    # a session whose process is gone without a turn's end: --wait says so (1), and doesn't hang
+    with open(record, "w", encoding="utf-8") as f:
+        json.dump({**opened, "opened": "2026-01-01T00:00:00Z"}, f)
+    r = launch("--wait", sid, "--ids", ids, extra={"HOME": home})
+    expect("launch --wait of a session that died", r.returncode, 1, r.stderr)
+    if "its process is gone" not in r.stdout:
+        failures.append(f"launch --wait of a session that died: {r.stdout.strip()[:300]}")
+    with open(record, "w", encoding="utf-8") as f:
+        json.dump(opened, f)
+    with open(turns, "w", encoding="utf-8") as f:
+        f.write(logged)
+    closes("by the session that opened it", "lead", mine, 0, "closed the tab")
+    closes("of a tab closed before", "lead", mine, 0, "was closed at")
+
+
+def launch_worktree_checks(root, main_tree, expect, failures):
+    """launch --worktree in worktree-done's throwaway clone (2026-12-21): through a fake orca
+    that makes the worktree as Orca does, through git when Orca doesn't answer, and its
+    refusals; then worktree-done on both, through Orca and, when Orca fails, through git."""
+    tools = os.path.join(main_tree, "engine", "tools")
+    os.makedirs(tools, exist_ok=True)
+    for name in ("launch", "launch.py", "usage.py", "worktree-done", "worktree_done.py"):
+        shutil.copy2(os.path.join(TOOLS, name), os.path.join(tools, name))
+    main, target = os.path.realpath(main_tree), os.path.join(root, "engine", "target")
+    folder, beside = os.path.join(target, "orca-worktrees"), os.path.join(os.path.dirname(main), "trop-worktrees")
+    os.makedirs(folder, exist_ok=True)
+    fake, partial, seen = (os.path.join(target, n) for n in ("orca-trees", "orca-status-only", "orca-trees.txt"))
+    with open(fake, "w", encoding="utf-8") as f:
+        f.write("#!/usr/bin/env bash\nset -e\n"
+                f"[ \"$1\" = status ] || printf '%s\\n' \"$@\" > {shlex.quote(seen)}\n"
+                "case \"$1 $2\" in\n"
+                "  'status --json') echo '{\"ok\": true, \"result\": {\"app\": {\"running\": true}, \"runtime\": {\"reachable\": true}}}' ;;\n"
+                f"  'worktree create') p={shlex.quote(folder)}/$6; git -C {shlex.quote(main)} worktree add -q -b \"$8\" \"$p\" \"${{10}}\"\n"
+                "    printf '{\"ok\": true, \"result\": {\"worktree\": {\"path\": \"%s\"}}}' \"$p\" ;;\n"
+                f"  'worktree rm') git -C {shlex.quote(main)} worktree remove \"${{4#path:}}\"; echo '{{\"ok\": true, \"result\": {{}}}}' ;;\n"
+                "  *) exit 3 ;;\nesac\n")
+    with open(partial, "w", encoding="utf-8") as f:
+        f.write(f"#!/usr/bin/env bash\n[ \"$1\" = status ] || exit 3\nexec {shlex.quote(fake)} \"$@\"\n")
+    os.chmod(fake, 0o755)
+    os.chmod(partial, 0o755)
+
+    def tool(name, *args, orca=fake):
+        env = {**os.environ, "TALLY_ROLE": "lead", "TALLY_ORCA": orca}
+        return subprocess.run([os.path.join(tools, name), *args], capture_output=True, text=True, env=env, cwd=main_tree, check=False)
+
+    trees = ((os.path.join(folder, "build-m9"), "build/m9", fake, fake, "through Orca"),
+             (os.path.join(beside, "tests-m9"), "tests/m9", os.path.join(root, "no-such-orca"), partial, "through git"))
+    for where, branch, orca, _, how in trees:
+        r = tool("launch", "--worktree", branch, orca=orca)
+        expect(f"launch --worktree {how}", r.returncode, 0, r.stderr)
+        try:
+            made = json.loads(r.stdout.strip().splitlines()[-1])
+        except (ValueError, IndexError):
+            made = {}
+        if (made.get("worktree"), made.get("branch"), made.get("orca")) != (where, branch, orca == fake) or not os.path.isdir(where):
+            failures.append(f"launch --worktree {how}: {r.stdout.strip()[:300]} {r.stderr.strip()[:200]}")
+        if orca != fake and "`git worktree add` instead" not in r.stdout:
+            failures.append(f"launch --worktree {how}: doesn't say so: {r.stdout.strip()[:300]}")
+    with open(seen, encoding="utf-8") as f:
+        asked = f.read().split()
+    if asked != ["worktree", "create", "--repo", f"path:{main}", "--name", "build-m9", "--branch", "build/m9", "--base-branch",
+                 "origin/master", "--setup", "skip", "--json"]:
+        failures.append(f"launch --worktree: asked Orca {asked}")
+    for label, args, says in (("a branch that exists", ("build/m9",), "exists already"), ("master", ("master",), "isn't a name"),
+                              ("a name git refuses", ("a..b",), "isn't a name"),
+                              ("a base that isn't a commit", ("x/new", "--base", "origin/none"), "isn't a commit")):
+        r = tool("launch", "--worktree", *args)
+        expect(f"launch --worktree refuses {label}", r.returncode, 1, r.stderr)
+        if says not in r.stderr:
+            failures.append(f"launch --worktree refuses {label}: stderr lacks {says!r}: {r.stderr.strip()[:200]}")
+    for where, branch, _, orca, how in trees:
+        r = tool("worktree-done", where, orca=orca)
+        expect(f"worktree-done {how}", r.returncode, 0, r.stderr)
+        kept = subprocess.run(["git", "-C", main_tree, "show-ref", "--verify", "-q", f"refs/heads/{branch}"], check=False).returncode == 0
+        if f"({how})" not in r.stdout or os.path.exists(where) or kept:
+            failures.append(f"worktree-done {how}: {r.stdout.strip()[:300]} {r.stderr.strip()[:200]}")
 
 
 def timeline_checks(root, expect, failures):
@@ -1337,7 +1504,7 @@ def timeline_checks(root, expect, failures):
     def call(t, mid, command=None):
         content = [{"type": "tool_use", "id": f"tu{mid}", "name": "Bash", "input": {"command": command}}] if command else []
         return {"type": "assistant", "timestamp": at(t), "uuid": f"a{t}",
-                "message": {"id": mid, "model": "claude-opus-5-5", "content": content,
+                "message": {"id": mid, "model": "claude-opus-5-6", "content": content,
                             "usage": {"input_tokens": 86000, "output_tokens": 0}}}
 
     def result(t, mid, text):
@@ -1361,7 +1528,7 @@ def timeline_checks(root, expect, failures):
             fh.write("".join(json.dumps(x) + "\n" for x in lines) + tail)
     ids = os.path.join(run, "ids.txt")
     with open(ids, "w", encoding="utf-8") as fh:
-        fh.write(f"{d} build builder claude-opus-5-5\n{e} lead\n")
+        fh.write(f"{d} build builder claude-opus-5-6\n{e} lead\n")
     tool = os.path.join(root, "engine/tools/timeline")
     r = subprocess.run([tool, ids, "--projects", projects], capture_output=True, text=True, check=False)
     expect("timeline of a planted run", r.returncode, 0, r.stderr)
@@ -1385,7 +1552,7 @@ def timeline_checks(root, expect, failures):
         if says not in r.stderr or "format changed" not in r.stderr:
             failures.append(f"timeline: refuses without saying {says!r}: {r.stderr.strip()[:300]}")
         with open(ids, "w", encoding="utf-8") as fh:
-            fh.write(f"{d} build builder claude-opus-5-5\n{e} lead\n")
+            fh.write(f"{d} build builder claude-opus-5-6\n{e} lead\n")
 
 
 # nextest's log of check quick's `tests` step, two of three tests red (R-83, issue #108):

@@ -1564,6 +1564,9 @@ def check_segment(argv, cwd, role, depth, state):
     if role in SESSION_ROLES and (name == "claude" or "claude-code" in " ".join(words)):
         raise Refused(f"engine guard (role {role}): refused a nested claude run: only a coordinator starts "
                       f"sessions, through engine/tools/launch (R-81, the playbook's D6). {REPORT}")
+    if role == "lead" and name == "orca" and [a for a in args if not a.startswith("-")][:2] == ["terminal", "close"]:
+        raise Refused("engine guard (role lead): refused `orca terminal close`: the lead that opened a session's tab closes "
+                      "it, through `engine/tools/launch --close ID --ids FILE` (the playbook's D6).")
     if role in SESSION_ROLES and name == "orca":
         raise Refused(f"engine guard (role {role}): refused an orca command: a role session opens no terminal, "
                       f"sends no message and starts no session (R-81, the Orca study, 2026-11-25). {REPORT}")

@@ -12,9 +12,11 @@ tmp/session8c/tools/usage.py: input 1, cache reads 0.1, output 5, cache writes 1
 or 2 (1 h), and 8.6 M weighted tokens to 1 % of the week.
 
 Those weights are Opus's, and so is the calibration. A call on another model in PRICED
-counts at that model's list price beside Opus 5.5's (Fable 5.2: twice on input, output and
-cache writes, the same on cache reads; platform.claude.com, 2026-11-15), since a run's
-budget counts Fable (the user, 2026-11-15; engine/PLAYBOOK.md, D10). When a session
+counts at that model's list price beside Opus 5.6's (Opus 5.5: the same; Fable 5.2: twice on
+input, output and cache writes, the same on cache reads; platform.claude.com, 2026-12-21),
+since a run's budget counts Fable (the user, 2026-11-15; engine/PLAYBOOK.md, D10). The unit
+stays the old week's though the weekly limit doubled in December 2026, so that runs before
+and after it compare. When a session
 ran on another model than Opus, a `by model:` block splits the total by the model each
 call names, with what a priced model's tokens would be as Opus's and their dollars at list
 price. A model with no price here counts as Opus, and its line says so.
@@ -42,11 +44,13 @@ import sys
 
 PER_PERCENT = 8.6e6
 WEIGHTS = {"input_tokens": 1, "cache_read_input_tokens": 0.1, "output_tokens": 5}
-OPUS, FABLE = "claude-opus-5-5", "claude-fable-5-2"
+OPUS, OPUS_55, FABLE = "claude-opus-5-6", "claude-opus-5-5", "claude-fable-5-2"
+OPUSES = (OPUS, OPUS_55)  # one price, so a run on both has no split to show
 # model: (its weights beside Opus's: input, output and cache writes; cache reads), then
 # dollars per million tokens: input, output, cache reads, cache writes 5 min and 1 h
 PRICED = {
     OPUS: ((1, 1), (4, 20, 0.20, 5, 8)),
+    OPUS_55: ((1, 1), (4, 20, 0.20, 5, 8)),
     FABLE: ((2, 1), (8, 40, 0.20, 10, 16)),
 }
 # meter: ({model: its factor on this tool's figure for that model's part; None for any
@@ -55,9 +59,11 @@ PRICED = {
 # 1; with it, three stretches put Fable's at 1.7 (2026-11-17 22:00 to 11-18 08:40, clean:
 # 15.06 and 5.18 % against 24 points), at least 2.1 (2026-11-21 14:48 to 11-22 08:00: 10.3
 # and 7.0 against 25 or more) and at most 2.2 (2026-11-16 16:00 to 11-18 08:40: 43.5 and
-# 15.0 against 76 or fewer). The Fable meter rose 22 points on the clean stretch.
+# 15.0 against 76 or fewer). The Fable meter rose 22 points on the clean stretch. All of them
+# are from before the weekly limit doubled (December 2026): the next run measures it anew.
 METERS = {
-    "week meter": ({OPUS: 1.0, FABLE: 2.0, None: 1.0}, "three readings to 2026-11-22, Fable 1.7 to 2.2"),
+    "week meter": ({OPUS: 1.0, OPUS_55: 1.0, FABLE: 2.0, None: 1.0},
+                   "three readings to 2026-11-22, Fable 1.7 to 2.2; the limit doubled in 2026-12: expect about half"),
     "Fable meter": ({FABLE: 4.2}, "one stretch, 2026-11-18"),
 }
 ORCA_TIMEOUT = 20
@@ -104,13 +110,13 @@ def by_model(calls):
     models = {}
     for usage in calls.values():
         models.setdefault(usage.get("model") or "an unnamed model", []).append(usage)
-    if set(models) <= {OPUS}:
+    if set(models) <= set(OPUSES):
         return []
     lines = ["by model:"]
     for model in sorted(models):
         total = sum(weighted(u) for u in models[model])
         line = f"  {model}: {len(models[model])} calls, {total / 1e6:.2f} M weighted, about {total / PER_PERCENT:.2f} % of the week"
-        if model in PRICED and model != OPUS:
+        if model in PRICED and model not in OPUSES:
             as_opus = sum(weighted(u, PRICED[OPUS][0]) for u in models[model])
             line += (f", at its list price beside Opus's; as Opus's tokens {as_opus / PER_PERCENT:.2f} %; "
                      f"${sum(dollars(u, PRICED[model][1]) for u in models[model]):.2f}")
@@ -125,7 +131,7 @@ def meters(calls):
     parts = {}
     for u in calls.values():
         parts[u.get("model")] = parts.get(u.get("model"), 0.0) + weighted(u) / PER_PERCENT
-    order = sorted(parts, key=lambda m: (m != OPUS, m or ""))  # Opus first
+    order = sorted(parts, key=lambda m: (m not in OPUSES, m or ""))  # Opus first
     lines = []
     for meter, (factors, read) in METERS.items():
         terms = [(m or "an unnamed model", parts[m], factors.get(m, factors.get(None))) for m in order]
@@ -172,6 +178,12 @@ def calls_of(session, bases):
     return calls
 
 
+def folders(projects=None):
+    """Every project's transcript folder, under both config folders or under `projects`."""
+    roots = [projects] if projects else [os.path.expanduser(b + "/projects") for b in ("~/.claude", "~/.claude-personal")]
+    return sorted(d for r in roots for d in glob.glob(os.path.join(r, "*")) if os.path.isdir(d))
+
+
 def main(argv):
     projects = None
     if "--projects" in argv:
@@ -185,8 +197,7 @@ def main(argv):
     except (OSError, ValueError) as e:
         print(f"usage: {e}", file=sys.stderr)
         return 1
-    roots = [projects] if projects else [os.path.expanduser(b + "/projects") for b in ("~/.claude", "~/.claude-personal")]
-    bases = sorted(d for r in roots for d in glob.glob(os.path.join(r, "*")) if os.path.isdir(d))
+    bases = folders(projects)
     grand, seen = 0.0, {}
     for s in sessions:
         calls = calls_of(s, bases)

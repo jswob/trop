@@ -20,20 +20,20 @@ A **run** is one coordinator, one pull request: a milestone (M2), a spec round (
 
 | Job            | Role  | Model              | Effort | What it does                                                               |
 | -------------- | ----- | ------------------ | ------ | -------------------------------------------------------------------------- |
-| `builder`      | build | `claude-opus-5-5`  | xhigh  | its plan; then one group of a milestone per fresh session                  |
-| `tests`        | tests | `claude-opus-5-5`  | xhigh  | T: the test plan, the tests in chunks, a vector per fix and per survivor   |
-| `rules-step`   | rules | `claude-opus-5-5`  | high   | a tool, a check, the pin, a fence's wiring, between other sessions' turns  |
-| `study`        | rules | `claude-fable-5-2` | high   | a question about how we work, answered with measurements and one proposal  |
-| `spec-writer`  | spec  | `claude-opus-5-5`  | high   | the spec text and refcore's change for rules already ruled; a patch case   |
-| `planner`      | spec  | `claude-opus-5-5`  | xhigh  | a spec round's factoring: the open questions as a few general rules        |
-| `critic`       | spec  | `claude-fable-5-2` | high   | fresh and read-only: tries to break the planner's rules, once              |
-| `paper-check`  | spec  | `claude-opus-5-5`  | high   | before every run's plan: each form it reaches, placed and crossed on paper |
-| `coordinator`  | lead  | `claude-opus-5-5`  | high   | a milestone's or a rules run's coordinator                                 |
-| `round-lead`   | lead  | `claude-opus-5-5`  | high   | a spec round's coordinator: it rules the factoring                         |
-| `group-review` | lead  | `claude-opus-5-5`  | high   | `engine-reviewer` on one builder group's diff, by the gate review's method |
-| `fix-review`   | lead  | `claude-opus-5-5`  | high   | `engine-reviewer` on a fix alone: what the fix brought in                  |
-| `gate`         | lead  | `claude-opus-5-5`  | xhigh  | the gate's procedure: evidence, fuzz, the mutation run, timing, the report |
-| `gate-review`  | lead  | `claude-fable-5-2` | high   | the gate's one review of the whole diff                                    |
+| `builder`      | build | `claude-opus-5-6`  | xhigh  | its plan; then one group of a milestone per fresh session                  |
+| `tests`        | tests | `claude-opus-5-6`  | xhigh  | T: the test plan, the tests in chunks, a vector per fix and per survivor   |
+| `rules-step`   | rules | `claude-opus-5-6`  | high   | a tool, a check, the pin, a fence's wiring, between other sessions' turns  |
+| `study`        | rules | `claude-opus-5-6`  | high   | a question about how we work, answered with measurements and one proposal  |
+| `spec-writer`  | spec  | `claude-opus-5-6`  | high   | the spec text and refcore's change for rules already ruled; a patch case   |
+| `planner`      | spec  | `claude-opus-5-6`  | xhigh  | a spec round's factoring: the open questions as a few general rules        |
+| `critic`       | spec  | `claude-opus-5-6`  | high   | fresh and read-only: tries to break the planner's rules, once              |
+| `paper-check`  | spec  | `claude-opus-5-6`  | high   | before every run's plan: each form it reaches, placed and crossed on paper |
+| `coordinator`  | lead  | `claude-opus-5-6`  | high   | a milestone's or a rules run's coordinator                                 |
+| `round-lead`   | lead  | `claude-opus-5-6`  | high   | a spec round's coordinator: it rules the factoring                         |
+| `group-review` | lead  | `claude-opus-5-6`  | high   | `engine-reviewer` on one builder group's diff, by the gate review's method |
+| `fix-review`   | lead  | `claude-opus-5-6`  | high   | `engine-reviewer` on a fix alone: what the fix brought in                  |
+| `gate`         | lead  | `claude-opus-5-6`  | xhigh  | the gate's procedure: evidence, fuzz, the mutation run, timing, the report |
+| `gate-review`  | lead  | `claude-opus-5-6`  | high   | the gate's one review of the whole diff                                    |
 
 ## 2. The decisions
 
@@ -46,39 +46,39 @@ A **run** is one coordinator, one pull request: a milestone (M2), a spec round (
 
 ### D2. Which model runs which job
 
-- **Pick:** Claude Fable 5.2 where it found what Opus had passed: a spec round's critic, the gate's whole-diff review, a study. Claude Opus 5.5 for the rest: a round's lead and planner (the planner at xhigh, D3), the paper check, group and fix reviews, builders, T, coordinators, the spec writer, rules steps, the gate's procedure.
-- **Options:** all Opus (until 2026-11-15); Fable for every judgment job (2026-11-15 to 11-22); Fable everywhere (twice the price per token on building and testing, most of a run's tokens).
+- **Pick:** Claude Opus 5.6 (`claude-opus-5-6`) for every job, a critic, the gate's whole-diff review and a study included. Claude Fable 5.2 only when the user asks for it for a named task: `--model claude-fable-5-2`, logged with the user's words. Opus 5.5 stays valid the same way.
+- **Options:** all Opus 5.5 (until 2026-11-15); Fable for every judgment job (2026-11-15 to 11-22); Fable for the critic, the gate's review and studies (2026-11-22 to 12-21); Fable everywhere (twice the price per token on building and testing, most of a run's tokens).
 - **Why:**
-  - Anthropic: "If you're unsure which model to use, start with Claude Opus 5.5 for most workloads", and "Use Claude Fable 5.2 for demanding reasoning and long-horizon agentic work, or when your evals on Claude Opus 5.5 at higher effort still fall short." Fable costs $8 / $40 per million tokens in and out, Opus $4 / $20; cache reads are $0.20 on both.
+  - Anthropic (read 2026-12-21): "If you're unsure which model to use, start with Claude Opus 5.6 for most workloads", and "Use Claude Fable 5.2 for demanding reasoning and long-horizon agentic work, or when your evals on Claude Opus 5.6 at higher effort still fall short." Opus 5.6 costs what Opus 5.5 did, $4 / $20 per million tokens in and out, Fable $8 / $40; cache reads are $0.20 on all three. The evidence below is Opus 5.5's.
   - What it cost (every transcript of the account, by `usage`, % of a week): the weeks from 2026-10-26, 11-02, 11-09 and 11-16 took 92.2, 92.0, 93.6 and 133.7; Opus 91.2, 92.0, 91.3 and 94.8 of them. The rise is Fable's 38.9: round leads 18.0, planners 6.2, group reviews 4.3, critics 4.1, the master 3.2, paper checks 2.2, the gate review 0.8; the same calls as Opus's tokens about 29.
   - Where Fable found more: the gate review's blocking defects in code the group reviews had passed, M2 9 (Opus reviews), M3 3 (Fable), M4 2 (Opus; the review 1.26 %, fixing them 1.46 %) (PR #168, #227, #254); tally 2.3's critic, 6 blocking findings for 0.51 %, before any code.
   - Where no gain shows: the plan drew 8 blocking findings from its critic on an Opus planner (2.1.7) and 9, 8 and 6 on Fable (2.1.8, 2.2.1, 2.3). No run compares leads; M3 ran under an Opus coordinator for 14.7 %, and two of the four Fable-led rounds had their limit raised (2.1.8 from 28 to 40 %, 2.3 from 18 to 28 %). In tally 2.3, after three Fable group reviews and a fix review had passed the code, five more engine defects showed (D12).
   - The round's planner doesn't write its own patch: it factors, the lead rules, and a fresh spec writer writes text and refcore from the ruled plan. The critic never sees the planner's notes (D15).
-- **Decided:** the user, 2026-11-15, on the master's proposal: "I like what you said let's incorporate this". The job names and `study` are this file's. Fix reviews in a job of their own: the user, 2026-11-19, "Yes to changes 5, 6 and 7, go ahead". The lead, the planner, the paper check and group reviews back to Opus: the user, 2026-11-22, "Yes I want this", on the master's measurements. Group reviews stay on Opus: the user, 2026-11-24, "Group reviews: keep on Opus", on M4's count below
-- **Enforced:** `launch`'s `JOBS`; it refuses a model id outside its `MODELS`. A coordinator the user starts by hand takes the model from its brief's start command.
+- **Decided:** the user, 2026-11-15, on the master's proposal: "I like what you said let's incorporate this". The job names and `study` are this file's. Fix reviews in a job of their own: the user, 2026-11-19, "Yes to changes 5, 6 and 7, go ahead". The lead, the planner, the paper check and group reviews back to Opus: the user, 2026-11-22, "Yes I want this", on the master's measurements. Group reviews stay on Opus: the user, 2026-11-24, "Group reviews: keep on Opus", on M4's count below. Every job on Opus 5.6, Fable only on the user's request for a named task: the user, 2026-12-21.
+- **Enforced:** `launch`'s `JOBS`; it refuses a model id outside its `MODELS`, and prints a note on an override. A coordinator takes the model from its brief's start command.
 - **Revisit:**
-  - After M4's group reviews others found more than the gate review's 2: the gate fix's review 3 blocking, the survivor sort 2 (P40), the coordinator's probes 6. Next look: the next milestone's gate, by the same count.
-  - The critic's findings, total and blocking: 2.1.7 23 and 8, 2.1.8 15 and 9, 2.2.1 27 and 8, 2.3 10 and 6. Forms where refcore missed the new rules' own text: 14, about 50, about 20 (2.1.7, 2.1.8, 2.2.1). Words per question: about 4 added (2.1.8), 14 removed (2.2.1); 2.3 removed 259 words. Next look: the first round planned on Opus at xhigh.
+  - After M4's group reviews others found more than the gate review's 2: the gate fix's review 3 blocking, the survivor sort 2 (P40), the coordinator's probes 6. Next look: the next milestone's gate, the first with an Opus 5.6 review, by the same count.
+  - The critic's findings, total and blocking: 2.1.7 23 and 8, 2.1.8 15 and 9, 2.2.1 27 and 8, 2.3 10 and 6. Forms where refcore missed the new rules' own text: 14, about 50, about 20 (2.1.7, 2.1.8, 2.2.1). Words per question: about 4 added (2.1.8), 14 removed (2.2.1); 2.3 removed 259 words. Next look: the first round with its planner (xhigh) and its critic on Opus 5.6.
 
 ### D3. Effort per job
 
-- **Pick:** builders, T, the gate and a round's planner at xhigh, but a builder group that changes no kernel file at high (`--effort high`, logged as this entry's pick); every other job at high; every Fable job at high. `launch` always passes the effort.
-- **Options:** builders at high; Fable at xhigh.
+- **Pick:** builders, T, the gate and a round's planner at xhigh, but a builder group that changes no kernel file at high (`--effort high`, logged as this entry's pick); every other job at high; a Fable session the user asks for at high. `launch` always passes the effort.
+- **Options:** builders at high; Fable at xhigh; `medium`, where Anthropic starts Opus 5.6.
 - **Why:**
-  - Anthropic's effort page: "Start with `high`. Most of the gain in capability is already present at `high`", and "Step up to `xhigh` for your hardest long-running coding and agentic work, where you've measured a gain".
+  - The move to Opus 5.6 kept the efforts (the user, 2026-12-21), which our runs measured on Opus 5.5. Anthropic's effort page says of Opus 5.6: "Start with `medium`, the default", and "A level doesn't produce the same amount of thinking as on Claude Opus 5.5" (read 2026-12-21).
   - Builders and T have run at xhigh since S. M3 tested high on one group (PR #227): G2, `check`, plain code, 0.6 k lines at 0.5 % per 1 000 with 0 blocking findings in its review and at the gate; G1 at xhigh 1.4 % per 1 000, 0 blocking; G3, kernel code at xhigh, about 1.2 % per 1 000, 10 blocking in its reviews and 3 at the gate. High held for plain code. M4's G3 `walked`, kernel code at high: 0.25 k lines, its build turn 2.6 % per 1 000, 5 blocking, then 2; its xhigh kernel neighbours G6a to G6c, 0.2 to 1.5 k lines at 0.7 to 2.2, 0 or 1 blocking (PR #254). G3 built new meaning and they planned restructuring, so the comparison shows nothing either way.
   - The planner at xhigh: one session whose plan every later session builds on; 2.1.7's ran at xhigh (the master's pick, 2026-11-22).
   - Fable at high: its prompting page says xhigh "raised scores slightly … and used many more tokens", and that at xhigh and max it reviews its own work with subagents, which D8 forbids.
-  - Always passed, because defaults differ: the API's is high for Fable 5.2 and medium for Opus 5.5, and Claude Code's own default for each couldn't be confirmed.
-- **Decided:** the retro after M0 (the user's "Accept", 2026-11-05) for the Opus jobs; the master and this file, 2026-11-15, for Fable; the planner's xhigh with D2's move, 2026-11-22.
+  - Always passed, because defaults differ: the API's is high for Fable 5.2 and medium for Opus 5.6 and 5.5, and Claude Code's own default for each couldn't be confirmed.
+- **Decided:** the retro after M0 (the user's "Accept", 2026-11-05) for the Opus jobs; the master and this file, 2026-11-15, for Fable; the planner's xhigh with D2's move, 2026-11-22; efforts unchanged on Opus 5.6, 2026-12-21.
 - **Enforced:** `launch`'s `JOBS`; an override prints a note to log as a pick.
-- **Revisit:** a milestone with two kernel groups of new forms, one at each effort.
+- **Revisit:** a milestone with two kernel groups of new forms, one at each effort; it measures Opus 5.6's levels too.
 
 ### D4. The shape of a brief
 
-- **Pick:** one brief a run, from `engine/templates/brief.md`, holding only what this run adds to the skill; written to the model that reads it (§3).
+- **Pick:** one brief a run, from `engine/templates/brief.md`, holding only what this run adds to the skill; written for the kind of job that reads it (§3).
 - **Why:** M0's coordinator worked from a 2 500-word brief and wrote 57 prompt files, 27 000 words, by hand, relearning lessons on the way (the retro after M0, blocker 4).
-- **Decided:** the retro's decision 4 (2026-11-05); the Fable column of §3 is this file's, 2026-11-15, and unmeasured.
+- **Decided:** the retro's decision 4 (2026-11-05); §3's second column is this file's, 2026-11-15, written for Fable and unmeasured.
 - **Enforced:** the template; the skill's list of what every start message names.
 - **Revisit:** the rounds briefed for Fable leads: 2.1.8 ruled 77 items with six rules, its limit 28 raised to 40 % (PR #209); 2.2.1 ruled 112 questions, estimate 18 to 27 %, limit 30 raised to 40, took 30.3 (PR #242); in 2.3 the brief's closed form held, no pick reopened it, but its estimate left out the hole day's own rule and review loops, limit 18 raised to 28, took 21.1 (PR #249). Next look: the first round whose lead and planner are briefed for Opus (§3).
 
@@ -91,12 +91,12 @@ A **run** is one coordinator, one pull request: a milestone (M2), a spec round (
 
 ### D6. How a session is started
 
-- **Pick:** the master runs in an Orca terminal tab in the main folder, started once by the user with `claude`. The master starts each coordinator itself, with one `orca terminal create` whose command is the brief's start command (the role, the model, the effort, a session id fixed in advance, the title `<run> · lead`, and `--permission-mode auto`), and reads the tab's screen once after starting it, to see that it isn't waiting on a prompt; the user pastes nothing. A coordinator starts role sessions with `engine/tools/launch`: headless (`--plain`, the default), or with `--orca` in a terminal tab titled `<run> · <job> · <n>`, in auto mode, which falls back to headless by itself when `orca status` fails. A question for the user is `tmp/<run>/ask-<n>.md` (one question, its numbers, the recommendation), and it ends the session's turn; the master tells the user, and writes the answer to `tmp/active/<run>-answers.md`, which it alone writes. A run ends with `tmp/<run>/final.md`, and its last message is the same text. Every start message says "run no `orca` command". Every prompt sent is saved in the run's `notes/`. A resume says what changed since the session's last turn, then the next step.
-- **Options:** a role per folder (rejected 2026-10-31: it brings back several checkouts); everything headless (the user had a headless T killed on 2026-10-31 to watch it instead); the user pasting each coordinator's start line (until 2026-11-25: "Current flow is really painful to me"); Orca chats and `orca agent launch` (they run under `~/.claude`, in bypass mode, with no way to set a role: the Orca study, 2026-11-25); interactive role sessions by default (14.4 k more tokens a call, about 1.1 % of an M4-sized run).
-- **Why:** the role is set by whoever launches, never by the session, or a session could make itself `rules`. Anthropic, on resuming Fable: "say exactly what you want rather than sending a simple 'continue.'" A headless session stays open while a background process it started runs (a memory watchdog held tally 2.2's spec writer 35 minutes, #221), so every start message has it stop its own; and its `result` can be a one-line afterthought, so the report is the transcript's last long message. Files carry the state and Orca the window: an answer that counts is a file in `tmp/active/`, which no role session writes; mail or typed text from another session never is (the study's §4: a session could type into another's prompt as if it were the user). The Stop hook appends a line to `<run>/turns.log` when a turn ends, for the coordinator's Monitor (Orca's `tui-idle` misread our sessions).
-- **Decided:** the user, 2026-11-25, on the Orca study (`tmp/orca-study/REPORT.md`): "Current flow is really painful to me"; the rules step in the purge's pull request, "I'm fine with your recommendation, start that session"; auto mode for every session started in a tab, the user, 2026-11-26: "always start sessions in AUTO mode! In mode you started I have to approve everything" (a rules step started in the default mode waited on an approval from 01:00 to 08:24).
-- **Enforced:** `launch` (only the lead and app work run it; its Orca form passes `--permission-mode auto`, the headless form needs none, since `-p` doesn't prompt; it fixes the session id first, writes the ids file, sets the turn log; `--exec` runs only a spec it wrote); the guard refuses `orca` and a nested `claude`, by name or path, and any command naming `TALLY_ROLE`, in the build, tests, spec and rules roles (R-81, R-79), and `tmp/active/` to them (R-79).
-- **Revisit:** the Orca form's first real run: what an interactive role session cost a call against a headless one, and whether auto mode holds one that would stop on a prompt.
+- **Pick:** the master runs in an Orca terminal tab in the main folder, started once by the user with `claude`. Every session appears in Orca as its own clearly named tab, and a session that changes code works in an Orca worktree. The master starts each coordinator itself, with one `orca terminal create` whose command is the brief's start command (the role, the model, the effort, a session id fixed in advance, the title `<run> · lead`, `--permission-mode auto`, and `CLAUDE_CONFIG_DIR` when the tab opens outside `~/projects`, whose direnv sets it), and reads the tab's screen once after starting it, to see that it isn't waiting on a prompt; the user pastes nothing. A coordinator starts role sessions with `engine/tools/launch`, which opens a terminal tab titled `<run> · <job> · <n>`, in auto mode; `--headless` is the exception, for a session that needs `--max-usd`, and what `launch` takes by itself, saying so, when `orca status` fails. `launch --wait` tells it that the session's turn ended, with its result and cost; `launch --close` closes the tab, for the session that opened it and no other. `launch --worktree` makes a code-writing job's worktree through Orca, and `worktree-done` removes it. A question for the user is `tmp/<run>/ask-<n>.md` (one question, its numbers, the recommendation), and it ends the session's turn; the master tells the user, and writes the answer to `tmp/active/<run>-answers.md`, which it alone writes. A run ends with `tmp/<run>/final.md`, and its last message is the same text. Every start message says "run no `orca` command". Every prompt sent is saved in the run's `notes/`. A resume says what changed since the session's last turn, then the next step.
+- **Options:** a role per folder (rejected 2026-10-31: it brings back several checkouts); everything headless (the user had a headless T killed on 2026-10-31 to watch it instead); role sessions headless unless a brief asks for a tab (2026-11-25 to 12-21: an interactive one took 14.4 k more tokens a call, about 1.1 % of an M4-sized run, which the user now pays for the sight of every session); the user pasting each coordinator's start line (until 2026-11-25: "Current flow is really painful to me"); Orca chats and `orca agent launch` (they run under `~/.claude`, in bypass mode, with no way to set a role: the Orca study, 2026-11-25).
+- **Why:** the role is set by whoever launches, never by the session, or a session could make itself `rules`. Anthropic, on resuming Fable: "say exactly what you want rather than sending a simple 'continue.'" A headless session stays open while a background process it started runs (a memory watchdog held tally 2.2's spec writer 35 minutes, #221), so every start message has it stop its own; and its `result` can be a one-line afterthought, so the report is the transcript's last long message. Files carry the state and Orca the window: an answer that counts is a file in `tmp/active/`, which no role session writes; mail or typed text from another session never is (the study's §4: a session could type into another's prompt as if it were the user). The Stop hook appends a line to `<run>/turns.log` when a turn ends, which `launch --wait` reads (Orca's `tui-idle` misread our sessions). An interactive session doesn't exit when its turn ends, so its tab is closed: an open one holds 0.4 to 0.8 GB, and `--resume` beside it would have two processes write one transcript.
+- **Decided:** the user, 2026-11-25, on the Orca study (`tmp/orca-study/REPORT.md`): "Current flow is really painful to me"; the rules step in the purge's pull request, "I'm fine with your recommendation, start that session"; auto mode for every session started in a tab, the user, 2026-11-26: "always start sessions in AUTO mode! In mode you started I have to approve everything" (a rules step started in the default mode waited on an approval from 01:00 to 08:24); every session in a clearly named tab of its own, and code-writing sessions in Orca worktrees, the user, 2026-12-21.
+- **Enforced:** `launch` (only the lead and app work run it; its Orca form passes `--permission-mode auto`, the headless form needs none, since `-p` doesn't prompt; it fixes the session id first, writes the ids file, sets the turn log, records which session opened each tab; `--exec` runs only a spec it wrote; `--resume` refuses a session that still runs); the guard refuses the lead a raw `orca terminal close`; the guard refuses `orca` and a nested `claude`, by name or path, and any command naming `TALLY_ROLE`, in the build, tests, spec and rules roles (R-81, R-79), and `tmp/active/` to them (R-79).
+- **Revisit:** the first run with every session in a tab: what an interactive role session cost a call against a headless one, and whether auto mode holds one that would stop on a prompt.
 
 ### D7. What runs beside what
 
@@ -115,7 +115,7 @@ A **run** is one coordinator, one pull request: a milestone (M2), a spec round (
 ### D9. Budget
 
 - **Pick:** a limit is a safety stop, never a target to save against.
-  - A brief gives the estimate with its basis, the limit, and a wind-down line one point under it. A small session gives a plan, a stop and a hard stop (1.5, 2.5 and 3 % for a study). A brief for a run with a Fable session (a critic, the gate's review, a study) gives the Fable meter's estimate beside the week's (D10): Fable's part fills the Fable meter about four times as fast, and the week meter about twice.
+  - A brief gives the estimate with its basis, the limit, and a wind-down line one point under it. A small session gives a plan, a stop and a hard stop (1.5, 2.5 and 3 % for a study). A brief for a run with a Fable session (one the user asked for, D2) gives the Fable meter's estimate beside the week's (D10): Fable's part fills the Fable meter about four times as fast, and the week meter about twice.
   - When the plans' re-estimate passes the limit, the coordinator asks then, in one question with the numbers.
   - At the wind-down: finish the green step, push, write `RESUME.md`, ask for the new limit.
   - Approved quality work is never cut to fit.
@@ -127,6 +127,7 @@ A **run** is one coordinator, one pull request: a milestone (M2), a spec round (
 ### D10. Measuring cost
 
 - **Pick:** `engine/tools/usage <the run's ids file>` after every chunk, logged in `progress.md`. Its figure is a share of the week (8.6 million weighted tokens to 1 %, calibrated on Opus). A Fable call counts inside it at Fable's list price beside Opus's: twice on input, output and cache writes, the same on cache reads. One ids file a run holds every session, whatever its model; a block by model shows each model's part, and Fable's tokens as Opus's and in dollars. After the total, the run's share, two lines estimate the account's own meters in points, each marked as no run's share: the week meter, for every model, Opus's part plus twice Fable's; and the Fable meter, a second weekly meter for Fable alone, about 4.2 times Fable's part.
+- **The weekly limit doubled in December 2026,** so a meter point is expected to be about two of `usage`'s old points; `usage`'s own unit doesn't change, so past runs stay comparable, and the first run measures it.
 - **Why:** three all-Opus weeks of 92 to 94 % by `usage` each filled one week, so Opus's factor is about 1. With it, three stretches, each the tool's Opus and Fable parts against the week meter's rise, put Fable's factor at 1.7 (2026-11-17 22:00 to 11-18 08:40, clean: 15.06 and 5.18 against 24 points; the Fable meter rose 22), at least 2.1 (2026-11-21 14:48 to 11-22 about 08:00: about 10.3 and 7.0 against 25 or more) and at most 2.2 (2026-11-16 16:00 to 11-18 08:40, other work inside: about 43.5 and 15.0 against 76 or fewer). One factor of 1.2 on the total, read on a quarter-Fable stretch, read low on tally 2.3's 40 %. In tally 2.2.1 two sessions logged the week meter's line as their share (T 5.3 for 4.41); the lines now say which is the share.
 - **Decided:** the user, 2026-11-15: a run's budget and its stops count Fable. The two meter lines: taken by the user after M3 (2026-11-19, the brief of the process step after M3); the week meter by model, with D2's move (2026-11-22).
 - **Options:** Fable apart from the week's share, in a second ids file (the master's first practice, when the metering wasn't known); Fable in dollars only (if it billed to usage credits, as Claude Code's docs say it can).
@@ -218,7 +219,7 @@ A **run** is one coordinator, one pull request: a milestone (M2), a spec round (
 
 - **Pick:** before a brief or a message names a model id, a price or a default, check the installed Claude Code and Anthropic's pages, not memory. A new model is a rules step: its id in `launch`, its prices in `usage`, its jobs in the table above.
 - **Why:** on 2026-11-15 the master sent `claude-fable-5-1` and a price of $10 / $50 from a stale cache; the user: "You told it to use Fable 5.1 when 5.2 is out for some time already".
-- **Enforced:** `launch` refuses an id outside `MODELS` (checked against Claude Code 2.1.325, 2026-11-15).
+- **Enforced:** `launch` refuses an id outside `MODELS` (`claude-opus-5-6` checked against Claude Code 2.1.354, which ran it, and its price against Anthropic's pricing page, 2026-12-21; `claude-opus-5-5` and `claude-fable-5-2` stay for overrides and old transcripts).
 
 ### D21. The freeze, and a redesign between runs
 
@@ -242,7 +243,7 @@ A **run** is one coordinator, one pull request: a milestone (M2), a spec round (
 
 **Every brief has these parts,** in this order, and nothing a skill already says:
 
-1. Who the session is: its job, role, model and effort; the command that starts it; the line the user pastes.
+1. Who the session is: its job, role, model and effort; the command the master starts it with, and its tab's title (D6).
 2. The goal, and what done means, as things that can be checked.
 3. Why, in the user's words, with the date.
 4. What is in scope, as a closed list; what isn't, and where each goes.
@@ -254,9 +255,9 @@ A **run** is one coordinator, one pull request: a milestone (M2), a spec round (
 
 Measured sizes, in words: M1's brief 2 247, 2.1.7's 2 978, M2's 2 291; a rules session's 1 400 to 1 800; the brief this file came from, written for Fable, 1 314.
 
-**The same brief, for Opus and for Fable.** A round lead's and a planner's brief is the Opus form since 2026-11-22 (D2); the Fable form is the critic's, the gate review's and a study's.
+**Two forms of the same brief.** The first is every run's and every builder's, a round lead's and a planner's too. The second is a critic's, the gate review's and a study's: it was written for Fable (2026-11-15), and those jobs keep it on Opus 5.6 (2026-12-21; the core study's brief is the first), as does a Fable session the user asks for.
 
-|                 | For an Opus job                                                     | For a Fable job                                                                                    |
+|                 | For a run, a build, a round                                         | For a critic, the gate's review, a study                                                           |
 | --------------- | ------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
 | It gives        | the scope and the order of steps; the method by pointing at a skill | the goal, the bar, the inputs and the form of the output; the method is the session's              |
 | Steps           | named and ordered wherever order matters                            | only the constraints that are real: the critic never sees the planner's notes; one answer, bounded |
@@ -267,7 +268,7 @@ Measured sizes, in words: M1's brief 2 247, 2.1.7's 2 978, M2's 2 291; a rules s
 | The budget line | the estimate, the limit, the wind-down                              | the stop alone; no running count shown to the session                                              |
 | Length          | 2 000 to 3 000 words a run; a start message 150 to 400              | 600 to 1 400 words                                                                                 |
 
-**Why the Fable column reads so,** from Anthropic's page on prompting Fable 5.2:
+**Why the second column reads so,** from Anthropic's page on prompting Fable 5.2; none of it is measured on Opus 5.6:
 
 - "The model treats an instruction that contains 'never' as absolute." A rule that has a condition is written with it: "ask before deleting", not "never delete".
 - Cautions pile up: "Remove notes you no longer need", and "Name the steps that need no approval". A listed approval made the model hold back about half of routine requests in Anthropic's tests.
@@ -275,7 +276,7 @@ Measured sizes, in words: M1's brief 2 247, 2.1.7's 2 978, M2's 2 291; a rules s
 - A line that makes the session the owner of a design ("its design is up to you") raised consolidation from under 10 % of runs to about 75 %, and output tokens by 70 to 80 %, with more unrequested changes. Use it for a study's proposal. Leave it out of every job that should change little.
 - An example: 2.1.7's factoring section was seven numbered steps in about 900 words. For the Fable planners of 2.1.8 to 2.3 it was the inventory, the five-part bar, the core's principles, what each rule's entry must hold, and the counts on top. Restating, sorting and grouping are method, and go.
 
-**What isn't known yet:** no run of ours has compared a short brief with a long one on Fable. Anthropic's page says that "some instructions and interventions designed for earlier models raised cost, caused side effects, or no longer had an effect"; it doesn't say "too prescriptive" in those words. 2.1.8 to 2.3 were its tests (D4).
+**What isn't known yet:** no run of ours has compared a short brief with a long one, on Fable or on Opus. Anthropic's page says that "some instructions and interventions designed for earlier models raised cost, caused side effects, or no longer had an effect"; it doesn't say "too prescriptive" in those words. 2.1.8 to 2.3 were its tests (D4).
 
 **A start message** for a role session is the skill's §2 list, plus one line since M2: stop only processes whose pid you started (D18).
 
@@ -310,6 +311,7 @@ Measured sizes, in words: M1's brief 2 247, 2.1.7's 2 978, M2's 2 291; a rules s
 ## 5. Sources
 
 - **Anthropic, read 2026-11-15** on `platform.claude.com/docs/en/`: `models/fable-5-2/overview`, `models/fable-5-2/whats-new-fable-5-2`, `models/fable-5-2/migration-guide` (its second half only as a summary), `about-claude/models/overview`, `build-with-claude/effort`, `build-with-claude/prompt-engineering/prompting-claude-fable-5-2`.
-- **Claude Code, read 2026-11-15** on `code.claude.com/docs/en/`: `model-config`, `cli-reference`, `headless`, `sub-agents`, `skills`, `costs`, `settings`. The installed version is 2.1.325; its binary names `claude-fable-5-2` and `claude-opus-5-5`.
+- **Anthropic, read 2026-12-21** there: `about-claude/pricing`, `about-claude/models/overview`, `models/opus-5-6/overview`, `models/opus-5-6/whats-new-opus-5-6`, `build-with-claude/effort`, `build-with-claude/prompt-engineering/prompting-claude-opus-5-6`.
+- **Claude Code, read 2026-11-15** on `code.claude.com/docs/en/`: `model-config`, `cli-reference`, `headless`, `sub-agents`, `skills`, `costs`, `settings`. The installed version is 2.1.354 (2026-12-21), and runs `claude-opus-5-6`.
 - **Not confirmed:** Claude Code's default effort for each model; how a Pro or Max plan meters Fable, and what a "reset" is; whether `--max-budget-usd` and `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH` behave as their docs say on our runs; any guidance from Anthropic on emphasis words, examples, or step scripts against goals for Fable.
 - **Ours:** PR #70 (M0) and the retro after it, PR #92 (the process round), #110 (M1), #139 (the check loops), #157 (2.1.7), #166 (the slow-test check), #168 (M2), #194 (the process study after M2), #209 (2.1.8), #215 (2.2), #225 (operations), #227 (M3), #240 (the process step after M3), #242 (2.2.1), #249 (2.3), #251 (the process step after 2.3), #254 (M4); issues #208 and #221 (the rounds' process notes).
