@@ -32,6 +32,8 @@
 //!   changes, the run function: `m3/runs.vectors`), with [`m3_texts`], their texts;
 //! - [`m4`]: milestone M4's vectors, refcore's whole output for each (`m4/vectors.refcore`,
 //!   issue #252);
+//! - [`m6`]: milestone M6's vectors, refcore's whole output for each (`m6/vectors.refcore`,
+//!   issue #267), and the text's answers where refcore answers otherwise (`m6/spec.vectors`);
 //! - [`engine`]: a run on the engine, in process;
 //! - [`held`]: the gating vectors T holds "for #n" (`held.tsv`), which the targets leave out.
 //!
@@ -43,7 +45,8 @@
 //! `milestone/m1_fixes.rs` and `milestone/m1_properties.rs` for M1, `milestone/m2_checks.rs`
 //! for M2, `milestone/m3_check.rs`, `milestone/m3_changes.rs`, `milestone/m3_run.rs` and
 //! `milestone/m3_fixes.rs` for M3, `milestone/m4_checks.rs`, `milestone/m4_constructs.rs`,
-//! `milestone/m4_items.rs` and `milestone/m4_fixes.rs` for M4),
+//! `milestone/m4_items.rs` and `milestone/m4_fixes.rs` for M4, `milestone/m6_checks.rs`,
+//! `milestone/m6_light.rs`, `milestone/m6_constructs.rs` and `milestone/m6_fixes.rs` for M6),
 //! with `test = false`:
 //! red until their milestone is built. The marker `engine/tools/milestones.toml` gates a
 //! milestone's targets once it is tagged, and `check` reports the next milestone's, never
@@ -70,4 +73,5 @@ pub mod m2;
 pub mod m3;
 pub mod m3_texts;
 pub mod m4;
+pub mod m6;
 pub mod output;

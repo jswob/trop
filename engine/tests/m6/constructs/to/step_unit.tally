@@ -1,0 +1,21 @@
+model m6stepunit
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+unit EUR: currency minor 0.01
+
+input sq: num PLN^2
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  sq = 200 PLN^2 "s"
+
+ask a_eur: sqrt(sq) to minor(EUR)

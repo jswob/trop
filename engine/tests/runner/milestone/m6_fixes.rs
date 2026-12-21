@@ -1,0 +1,60 @@
+//! Milestone M6's text answers on the engine (issues #267, #268; `MILESTONE-M6.md` row 4):
+//! where the spec's text and refcore differ, or refcore never ends, the text's answer, written
+//! and worked by hand (`m6/spec.tsv`, its `section`), stored in `m6/spec.vectors`. refcore's
+//! bytes beside each are held "for #268" in `held.tsv`. One test per group; every failure of a
+//! group is collected before it fails.
+
+#![forbid(unsafe_code)]
+
+#[cfg(test)]
+mod tests {
+    use std::collections::BTreeSet;
+    use tally_runner::engine::run_args;
+    use tally_runner::held::is_held;
+    use tally_runner::kernel::{difference, vectors};
+    use tally_runner::m6::SPEC;
+
+    /// The groups this target tests, one `#[test]` each.
+    const GROUPS: [&str; 1] = ["spec-to"];
+
+    /// Runs every vector of `group` on the engine and holds it to the text's answer.
+    fn group_holds(group: &str) {
+        let all = vectors(SPEC).expect("m6/spec.vectors reads");
+        let mine: Vec<_> = all.iter().filter(|v| v.group == group).collect();
+        assert!(!mine.is_empty(), "the group {group} has vectors");
+        let failed: Vec<String> = mine
+            .iter()
+            .filter(|v| !is_held("m6_fixes", &v.id))
+            .filter_map(|v| {
+                difference(&v.refcore, &run_args(&v.args, &v.files))
+                    .map(|d| format!("{}: {d}", v.id))
+            })
+            .collect();
+        assert!(
+            failed.is_empty(),
+            "{} of {} vectors of {group} differ from the text's answer:\n{}",
+            failed.len(),
+            mine.len(),
+            failed.join("\n")
+        );
+    }
+
+    #[test]
+    fn m6_fixes_every_group_is_tested() {
+        let named: BTreeSet<String> = vectors(SPEC)
+            .expect("m6/spec.vectors reads")
+            .into_iter()
+            .map(|v| v.group)
+            .collect();
+        let tested: BTreeSet<String> = GROUPS.iter().map(|g| (*g).to_owned()).collect();
+        assert_eq!(named, tested, "each group of m6/spec.tsv has its test here");
+    }
+
+    /// `to u` where refcore and the text differ (#268): `RUN-DIGITS`, not `RUN-UNDECIDED`, for
+    /// a value past 4 096 digits, and an answer where refcore never ends (item 6); a `check`
+    /// side named as written (item 19); a perfect root past 2^53 found exactly.
+    #[test]
+    fn m6_fixes_spec_to() {
+        group_holds("spec-to");
+    }
+}

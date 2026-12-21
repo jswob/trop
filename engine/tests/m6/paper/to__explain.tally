@@ -1,0 +1,35 @@
+model toexplain
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input x: num
+
+input y: num
+
+input bal0: money PLN
+
+def e: num = exp(x) to 1e-3 at reader
+
+def one: money PLN = round(bal0 * (exp(x) to 1e-3), minor(PLN), half-up) at reader
+
+def two: num = ln(exp(x) to 1e-3) to 1e-4 at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  x = 1 "s"
+  y = 2.7 "s"
+  bal0 = 100.00 PLN "s"
+
+ask qa: explain one law 2026-06-30
+
+ask qb: explain two law 2026-06-30
+
+ask qc: inputs-of two law 2026-06-30

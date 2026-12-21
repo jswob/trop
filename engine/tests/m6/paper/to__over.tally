@@ -1,0 +1,48 @@
+model toover
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input x: num
+
+input y: num
+
+input bal0: money PLN
+
+def e: num = exp(x) to 1e-3 at reader
+
+index ks = [k1, k2, k3]
+
+input aa[k in ks]: num
+
+def l[k in ks]: num = ln(aa[k]) to 1e-2 at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  x = 1 "s"
+  y = 2.7 "s"
+  bal0 = 100.00 PLN "s"
+  aa[k1] = 1 "s"
+  aa[k2] = -1 "s"
+  aa[k3] = ?"a3?" "s"
+
+ask qa: sum(l[k] for k in ks) law 2026-06-30
+
+ask qb: sum(l[k] for k in ks where aa[k] > 0) law 2026-06-30
+
+ask qc: any(l[k] >= 0 for k in ks) law 2026-06-30
+
+ask qd: if x > 0 then exp(x) to 1e-2 else ln(-x) to 1e-2 law 2026-06-30
+
+ask qe: first(k in ks where l[k] >= 0) law 2026-06-30
+
+ask qf: l[k] for k in ks law 2026-06-30
+
+ask qg: count(k in ks where l[k] >= 0) law 2026-06-30

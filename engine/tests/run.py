@@ -731,6 +731,11 @@ def self_test(checks):
         # 8w. M4's spec answers (issue #252): spec.vectors is spec.tsv's, its twins refcore's runs
         p = subprocess.run([sys.executable, '-I', '-B', T + 'm4/spec.py', '--check'], capture_output=True, text=True)
         say(p.returncode == 0, p.stdout.strip().split('\n')[-1] if p.stdout.strip() else p.stderr[-200:])
+        # 8x. M6's vectors (issue #267): refcore's bytes for m6/vectors.tsv; and the text's answers where they
+        # differ (#268), written by hand, stored as m6/spec.tsv gives them
+        for script in ('m6/vectors.py', 'm6/spec.py'):
+            p = subprocess.run([sys.executable, '-I', '-B', T + script, '--check'], capture_output=True, text=True)
+            say(p.returncode == 0, p.stdout.strip().split('\n')[-1] if p.stdout.strip() else p.stderr[-200:])
         # 9. U2 (4.5f): under fast, a check with no baseline runs on refcore (its cache entry is refcore's)
         nb = dict(fast, baseline='')
         _, r, _ = session([nb], checks, **dict(kw, runtimes=['pypy+fast']))

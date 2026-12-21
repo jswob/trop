@@ -1,0 +1,52 @@
+model m6exact
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input v12: num
+
+input twelfth: num
+
+input sq: num
+
+input half: num
+
+input cube: num
+
+input twothirds: num
+
+input paid: num PLN^2
+
+input more: num PLN^2
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  v12 = 1.126825030131969720661201 "s"
+  twelfth = 1/12 "s"
+  sq = 152415787532388367501905199875019052100 "s"
+  half = 0.5 "s"
+  cube = 8/27 "s"
+  twothirds = 2/3 "s"
+  paid = 4 PLN^2 "s"
+  more = 0.0002250000000000000000000001 PLN^2 "s"
+
+ask a_twelfth: pow(v12, twelfth) to 1e-15, (pow(v12, twelfth) to 1e-15) - 1
+
+ask b_tie: pow(v12, twelfth) to 0.02, pow(v12, twelfth) to 0.04
+
+ask c_square: sqrt(sq + 1) to 1, sqrt(sq - 1) to 1
+
+ask d_squarefine: sqrt(sq + 1) to 1e-20, sqrt(sq + 1) to 1e-22
+
+ask e_cube: pow(cube, twothirds) to 1e-3, pow(cube, -twothirds) to 0.5, pow(cube, -twothirds) to 1e-3
+
+ask f_money: sqrt(paid) to minor(PLN), sqrt(more) to minor(PLN), sqrt(paid) to 0.03 PLN
+
+ask g_samebase: pow(sq + 1, half) to 1e-20, pow(sq - 1, half) to 1
