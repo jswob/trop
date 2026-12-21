@@ -57,6 +57,10 @@ pub(super) fn num_stop(error: NumError) -> Stop {
         NumError::Div => (Code::Run(Run::Div), "division by zero"),
         NumError::Digits => (Code::Run(Run::Digits), "a number past 4096 digits"),
         NumError::Domain => (Code::Run(Run::Domain), "outside its operation's domain"),
+        NumError::Undecided => (
+            Code::Run(Run::Undecided),
+            "not decided within the precision cap",
+        ),
         NumError::Invariant => (Code::EngineInvariant, "the number kernel's invariant"),
     };
     Stop::Refused(Refusal::new(code, message.to_owned()))

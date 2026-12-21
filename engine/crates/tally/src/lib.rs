@@ -412,14 +412,20 @@ pub mod read {
 
 /// Exact numbers (L §7.1, §7.2): `Num`, a reduced fraction held small or big; `Money`, a
 /// whole number of a currency's minor units; rounding by the seven modes; the split of a
-/// total by weights to a step (L §5.13), the largest remainder written once. The module's
-/// code is its files under `num/`, the kernel's (gate 8); this block only names them.
+/// total by weights to a step (L §5.13), the largest remainder written once; `Real`, a
+/// transcendental value held as its closed form and rounded correctly to a step (L §7.3).
+/// The module's code is its files under `num/`, the kernel's (gate 8); this block only names
+/// them.
 pub mod num {
     mod big;
+    mod enclose;
+    mod exact;
     mod gcd;
     mod money;
     mod rational;
+    mod real;
     mod round;
+    mod series;
     mod small;
     mod split;
     mod text;
@@ -427,6 +433,7 @@ pub mod num {
     pub use money::{Currency, Money};
     pub(crate) use rational::CAP_SURE_BITS;
     pub use rational::{Num, NumError};
+    pub use real::{CAP_BITS, Real, Rounded};
     pub use round::Mode;
     pub use split::{Largest, SplitError, Tie, Weights};
 }
