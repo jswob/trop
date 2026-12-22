@@ -184,7 +184,7 @@ impl IndexInfo {
     pub fn holding(&self, day: Day) -> Option<&KeyVal> {
         let past = self
             .keys
-            .partition_point(|key| key.start().is_some_and(|start| start <= day));
+            .partition_point(|key| matches!(key.start(), Some(start) if start <= day));
         self.keys.get(past.checked_sub(1)?).filter(|key| match key {
             KeyVal::Day(d) => *d == day,
             KeyVal::Period(p) => p.contains(day),

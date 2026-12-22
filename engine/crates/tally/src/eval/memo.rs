@@ -167,7 +167,10 @@ impl CellId {
     pub(super) fn new(key: CellKey, law: Option<Day>) -> CellId {
         CellId {
             key,
-            law: law.map_or(0, Day::number),
+            law: match law {
+                Some(day) => day.number(),
+                None => 0,
+            },
         }
     }
 

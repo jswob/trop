@@ -9877,3 +9877,32 @@ T's fifth re-run, on the eighth pin, is in the build (de4030b0). This turn takes
 - **What changed:** `ask/answer.rs`, `eval/timelines.rs`, `eval/state.rs`, as the ruling above says. It is the one printed byte M4p changes: a `held:` line an ask with `with known` lacked.
 - **Checked:** `tmp/m4p/probes/` `askcut2` (c1 to c4), `askcut4` (c5, c6), `kept`, `window` and `worlds`: the engine's output is refcore's, byte for byte.
 - **STOP-REPORTs open:** none. **Exceptions:** 0.
+
+## 2026-12-22, M4p G1, step 2: the memo's cells are found by numbers
+
+- **What changed:** a def cell's key is three numbers: the def's symbol, its list of keys, its context (`eval/ids.rs`, new). The read sets hold numbers. A read whose keys are variables bound over their positions' own domains takes the variables' keys as they stand, once the cut and the world are known to see them. An index of days or periods finds a key by halving. The key with its text, its order and its copies are gone.
+- **Where the build differs from the plan (§2, build 1):**
+  - No separate cell number and no dense table of cells: the memo's sorted map is keyed by the three numbers, so freeing a layer leaves no hole to reuse. A read in a read set is 20 bytes, not 4 to 8.
+  - The key check is skipped on a note at the list of keys (the earliest cut and the world it was seen in), not on the cell's existence: a priced index and the public `read_def` keep cells at keys no check has seen.
+  - An index's keys are its first key's number and a place, so 1 000 000 keys cost one entry.
+- **Kept values checked against the code (plan §3, rows 1 to 4, 6, 7):** all hold. `kept`, `worlds`, `window`, `askcut2` and `askcut4` print refcore's bytes. A new probe, `bound` (one key bound, then read at an earlier cut and in another world, in both orders), does too: `RUN-KEY two was added after the cut` in either order.
+- **For T:** `bound` belongs beside `by_cut`; no probe of the plan reads a bound variable at two cuts.
+
+**The measurement** (instructions, release binary; every output's hash is the one before):
+
+| Run | Before | After |
+|---|---|---|
+| micro at 2033, per test: Q, no read | 15.8 k | 15.8 k |
+| H − Q, two kept reads (fails over 13 k) | 25.1 k | 7.8 k |
+| R − H, one input read | 38.5 k | 26.5 k |
+| `b1` 2030 | 61.3 G, 560 MB | 49.2 G, 324 MB |
+| `b1` 2034 | 155.7 G, 1 166 MB | 121.9 G, 585 MB |
+| `b1` 2038 (fails over 245 G or 1.3 GB) | 307.2 G, 1 905 MB | 238.5 G, 842 MB |
+| `b5` 2038 | 500.6 G, 3 554 MB | 400.6 G, 2 026 MB |
+
+- `b1` at 2038 passes its line, but it's over the plan's expected 205 to 230 G. The profile (`b2030`, micro R) shows what is left: names looked up as text (memcmp, 9 % of `b2030`), which is group 3's, and an input read that builds its row's text each time (17 % of R), which is group 2's.
+- **Size** (`git diff --shortstat 09d57418 -- engine/crates`, step 1 included): 23 files, +1 099 −588, inside the plan's 1.6 to 2.2 k changed lines. `eval/ids.rs` is 541 lines, 155 of them tests.
+- **Checked:** the 12 short runs and both 2038 runs, the fences' suites, the probes above.
+- **Exceptions:** delta 0. **STOP-REPORTs open:** none from this group. **Mutants:** none run (one run at the gate).
+- **Next:** the group's review, then G2 (reads).
+- `check commit: green, 24 steps (344s)`.
