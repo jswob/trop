@@ -307,3 +307,19 @@ The M4p run keeps more values under ids and changes no printed byte. Group `fixe
 
 - **Held for #273** (`held.tsv`): `f1_forms` `a1`, `a2`, the same pair at a def, older than the run.
 - **G2's own probes:** `g2reads` and `mixed`, each its whole run in `fixes-m4p`: an index's `assumed` through a kept read, `missing` of a question read before, a key outside its lifespan, `last` between kept reads, a trace after them.
+
+**The window, G4** (groups `fixes-m4pw`, 39, and `spec-m4pw`, 1; green on 695193a9). Each fault was planted in a scratch copy of `walk/window.rs`; before these rows no gating row of `m4/` caught the first, the second, the fourth or the fifth:
+
+| Fault planted | Gating rows that catch it |
+|---|---|
+| holes and refusals before the window forgotten (the builder's) | `standing` `hole_before` |
+| a plan on the window's last day lost | `walked` `last_day`, `run_end`, `last_line` |
+| a plan on the window's first day lost | `walked` `first_day`; `months` `up`, `down`; `window` `starts`, `ends`, `pins`, `cuts` |
+| a decision on the window's last day lost | `months` `up`, `down`, `mid`, `lines`; `served` `pins`, `cuts`, `past_starts`, `known_before` |
+| what decided a movement before a span dropped | `spans` `after`, `till_absent` |
+| a false `when` lost, or listed by a read that ends before its day | `absent` `before_start`, `past_end`; `walked`; `spans` |
+| a plan served to another cut | `served` `cuts`, `past_starts` |
+
+- **A plain `bal(x, d) from t` seldom walks a window:** where no decision runs in it, it is read from the main walk's tree, so `edgedays` and `absent` hold that path; `walked` has a decision each month.
+- **No text shows a refused movement before the window forgotten:** a projection counts none dated before its start (E §4.3 step 2), and where its asking cut knows the refusal, its start is refused already.
+- **Held** (`held.tsv`): `served` `sides`, `quirk` `before`, `month_before` for #273; `spans` `past_absent` and `perline` `c2` for #270.

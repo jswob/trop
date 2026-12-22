@@ -3982,4 +3982,60 @@ known_def (z = o, m = 2026-03): 3
   cut 2026-04-01
 known_def (z = o, m = 2026-04): 4
   cut 2026-05-01
+,19:spec/m4p/perline/a1,9:spec-m4pw,26:run perline.tally --ask a1,856:13:perline.tally,834:model xm
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "x"
+
+unit PLN: currency minor 0.01
+
+index month = month 2026-01..2026-12
+
+place konto: accounts PLN lives 2026-01-01..
+
+place world: outside lives 1900-01-01..
+
+input perm[m in month]: money PLN
+
+input dd: int
+
+def mk[e in transfers]: money PLN = e.cash.amount at e.day
+
+move pay[m in month]: transfers
+  on day_of(m, dd)
+  leg cash from world to konto amount perm[m]
+
+version ver
+  cite s
+  governs always
+  known 2025-01-01
+  perm = 50.00 PLN
+  dd = 10
+  opening[konto] = 0.00 PLN at 2026-01-01 start
+
+ask a1: explain mk[e] for e in transfers over 2026-02 with known e.day law 2026-03-01
+
+ask c1: explain mk[pay[2026-02]] with known 2026-02-10 law 2026-03-01
+
+ask c2: explain mk[e] for e in transfers over 2026-02 with known 2026-02-10 law 2026-03-01
+,,1:0,644:a1 (e = pay[2026-02]): 50.00 PLN
+  [1] the pins, evaluated outside them
+    [2] pin known 2026-02-10
+  [3] inside the pins: 50.00 PLN
+    [4] row ver:dd = 10
+        version ver, source s, "x", governs always, known 2025-01-01
+    [5] row ver:perm = 50.00 PLN
+        version ver, source s, "x", governs always, known 2025-01-01
+    [6] mk[pay[2026-02]] = 50.00 PLN, law date 2026-02-10
+        rule base: won
+  [7] outside the pins: 50.00 PLN
+    (ver:dd: see [4])
+    (ver:perm: see [5])
+    [8] mk[pay[2026-02]] = 50.00 PLN, law date 2026-02-10
+        rule base: won
+  pinned: known e.day = 2026-02-10
+  law date 2026-03-01, cut 2026-02-10
 ,

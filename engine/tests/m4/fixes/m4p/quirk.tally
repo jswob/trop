@@ -1,0 +1,44 @@
+model quirk
+  tally 2
+  on 2026-02-01
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+place konto: accounts PLN lives 2026-01-01..
+
+place world: outside lives 1900-01-01..
+
+input gd: date
+
+input gb: bool
+
+input ga: money PLN
+
+input pd: date
+
+move gift: transfers
+  on gd
+  when gb
+  leg cash from world to konto amount ga
+
+move sure: transfers
+  on pd
+  leg cash from world to konto amount ga
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  opening[konto] = 40.00 PLN at 2026-01-01 start
+  gd = 2026-04-20 assumed "the gift's day is a guess"
+  gb = ? "will there be a gift?"
+  ga = 10.00 PLN
+  pd = 2026-04-22 assumed "the sure day is a guess"
+
+ask before: bal(konto, 2026-04-10) from 2026-03-01
+
+ask month_before: bal(konto, 2026-03-31) from 2026-03-01

@@ -1,0 +1,76 @@
+model walked
+  tally 2
+  on 2026-03-20
+  start 2026-01-01
+  end 2026-12-31
+  note "a decision each month makes every projection walk its own window: a plan on its first and last day, one that isn't"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+place konto: accounts PLN lives 2026-01-01..
+
+place sav: accounts PLN lives 2026-01-01..
+
+place world: outside lives 1900-01-01..
+
+input amt: money PLN
+
+input lim: money PLN
+
+input gd: date
+
+input yd: date
+
+input nd: date
+
+input go: bool
+
+index month = month 2026-04..2026-12
+
+input sd: int
+
+move gift: transfers
+  on gd
+  leg cash from world to konto amount amt
+
+move yearly: transfers
+  on yd
+  leg cash from world to konto amount amt
+
+move maybe: transfers
+  on nd
+  when go
+  leg cash from world to konto amount amt
+
+move save[m in month]: transfers
+  on day_of(m, sd)
+  reads konto
+  leg cash from konto to sav amount min(lim, bal(konto))
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  amt = 10.00 PLN
+  lim = 1.00 PLN
+  gd = 2026-05-31 assumed "the gift's day is a guess"
+  yd = 2026-12-31 assumed "the yearly day is a guess"
+  nd = 2026-06-20
+  go = false assumed "it may not come"
+  sd = 15
+  opening[konto] = 50.00 PLN at 2026-01-01 start
+  opening[sav] = 0.00 PLN at 2026-01-01 start
+
+ask last_day: bal(konto, 2026-05-31) from 2026-05-01
+
+ask run_end: bal(konto, 2026-12-31) from 2026-12-01
+
+ask last_line: explain bal(konto, 2026-05-31) from 2026-05-01
+
+ask first_day: bal(konto, 2026-06-30) from 2026-05-31
+
+ask no_last: bal(konto, 2026-06-20) from 2026-06-01
+
+ask no_after: bal(konto, 2026-06-19) from 2026-06-01
