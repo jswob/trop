@@ -637,3 +637,12 @@ constructs/dists/table/h_quantiles	constructs-quantiles		engine/tests/m6/constru
 constructs/dists/table/i_poissonq	constructs-quantiles		engine/tests/m6/constructs/dists	engine/tests/m6/constructs/dists/table.tally	i_poissonq		quantile
 constructs/dists/table/j_uniform	constructs-quantiles		engine/tests/m6/constructs/dists	engine/tests/m6/constructs/dists/table.tally	j_uniform		quantile
 paper/closed__year/qb	constructs-dists		engine/tests/m6/paper	engine/tests/m6/paper/closed__year.tally	qb		dists
+fixes/g1/cap_cdf/q_under	fixes-g1		engine/tests/m6/fixes/g1	engine/tests/m6/fixes/g1/cap_cdf.tally	q_under		dists
+fixes/g1/cap_cdf/q_past	fixes-g1		engine/tests/m6/fixes/g1	engine/tests/m6/fixes/g1/cap_cdf.tally	q_past		dists
+fixes/g1/cap_cdf/q_last	fixes-g1		engine/tests/m6/fixes/g1	engine/tests/m6/fixes/g1/cap_cdf.tally	q_last		dists
+fixes/g1/cap_cdf/q_first	fixes-g1		engine/tests/m6/fixes/g1	engine/tests/m6/fixes/g1/cap_cdf.tally	q_first		dists
+fixes/g1/cap_cdf/q_off	fixes-g1		engine/tests/m6/fixes/g1	engine/tests/m6/fixes/g1/cap_cdf.tally	q_off		dists
+fixes/g1/cap_accrue/q_under	fixes-g1		engine/tests/m6/fixes/g1	engine/tests/m6/fixes/g1/cap_accrue.tally	q_under		rates
+fixes/g1/cap_accrue/q_past	fixes-g1		engine/tests/m6/fixes/g1	engine/tests/m6/fixes/g1/cap_accrue.tally	q_past		rates
+fixes/g1/cap_exact/q_within	fixes-g1		engine/tests/m6/fixes/g1	engine/tests/m6/fixes/g1/cap_exact.tally	q_within		rates
+fixes/g1/cap_exact/q_clear	fixes-g1		engine/tests/m6/fixes/g1	engine/tests/m6/fixes/g1/cap_exact.tally	q_clear		rates

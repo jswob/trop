@@ -17,6 +17,7 @@ second method has proven (runner/milestone/m6_digits.rs).
 
   the value is a * fn(x, q) + b (`fn` one of exp, ln, sqrt, pow; `q` is `-` but for pow), rounded to `step` half-even;
   `exact` is 1 where it is the value itself; lo / 2^256 <= a * fn(x, q) + b <= hi / 2^256 is second.py's enclosure.
+  Its rows `ln/tail1` to `ln/tail4` are in no text: they are chosen for the kernel's own series (LN_TAIL).
 
 A line refcore gets wrong is never changed: its vector is held "for #268" (a distribution function's or
 `crps`'s ≈ argument, item 1), and the text's answer, refcore's output with the proven figures in its place, goes to
@@ -50,6 +51,10 @@ def load(name):
 
 S = load('second')
 SEED = 20261222
+# ln's arguments (k + 1) / (k - 1), k^3 just past 2^32 or 2^64: at that scale atanh(1/k) needs one term, and what it
+# leaves out is up to a third of a unit, which only the series' tail bound covers (G1's review, non-blocking 7)
+LN_TAIL = [(F(1719, 1717), F(1, 10 ** 6)), (F(865, 864), F(1, 10 ** 6)), (F(1322023, 1322022), F(1, 10 ** 12)),
+           (F(2644285, 2644283), F(1, 10 ** 12))]
 OUT = os.path.join(HERE, 'digits')
 REL = 'engine/tests/m6/digits/'
 RANDOM, WIDE, EDGE = 84, 16, 20
@@ -643,6 +648,8 @@ def make(name):
     if f.alg or name in ('exp', 'ln'):
         named = [('%s/q%d' % (name, i + 1), c) for i, c in enumerate(q)] + \
                 [('%s/e%d' % (name, i + 1), c) for i, c in enumerate(e)]
+        if name == 'ln':
+            named += [('ln/tail%d' % (i + 1), ({'x': x}, u)) for i, (x, u) in enumerate(LN_TAIL)]
         real = list(real_rows(f, named))
     return files, real
 

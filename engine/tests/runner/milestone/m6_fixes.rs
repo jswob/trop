@@ -1,8 +1,10 @@
-//! Milestone M6's text answers on the engine (issues #267, #268; `MILESTONE-M6.md` row 4):
-//! where the spec's text and refcore differ, or refcore never ends, the text's answer, written
-//! and worked by hand (`m6/spec.tsv`, its `section`), stored in `m6/spec.vectors`. refcore's
-//! bytes beside each are held "for #268" in `held.tsv`. One test per group; every failure of a
-//! group is collected before it fails.
+//! Milestone M6's text answers and its group reviews on the engine (issues #267, #268;
+//! `MILESTONE-M6.md` rows 4 and 6). Groups `spec-…`: where the spec's text and refcore differ,
+//! or refcore never ends, the text's answer, written and worked by hand (`m6/spec.tsv`, its
+//! `section`), stored in `m6/spec.vectors`; refcore's bytes beside each are held "for #268" in
+//! `held.tsv`. Groups `fixes-…`: each review's findings as texts (`m6/fixes/<group>/`),
+//! refcore's whole output in `m6/vectors.refcore`. One test per group; every failure of a group
+//! is collected before it fails.
 
 #![forbid(unsafe_code)]
 
@@ -12,10 +14,11 @@ mod tests {
     use tally_runner::engine::run_args;
     use tally_runner::held::is_held;
     use tally_runner::kernel::{difference, vectors};
-    use tally_runner::m6::SPEC;
+    use tally_runner::m6::{SPEC, VECTORS};
 
     /// The groups this target tests, one `#[test]` each.
-    const GROUPS: [&str; 7] = [
+    const GROUPS: [&str; 8] = [
+        "fixes-g1",
         "spec-to",
         "spec-digits",
         "spec-bound",
@@ -25,9 +28,9 @@ mod tests {
         "spec-listings",
     ];
 
-    /// Runs every vector of `group` on the engine and holds it to the text's answer.
-    fn group_holds(group: &str) {
-        let all = vectors(SPEC).expect("m6/spec.vectors reads");
+    /// Runs every vector of `group` in `store` on the engine and holds it to the stored run.
+    fn group_holds(store: &[u8], group: &str) {
+        let all = vectors(store).expect("the store reads");
         let mine: Vec<_> = all.iter().filter(|v| v.group == group).collect();
         assert!(!mine.is_empty(), "the group {group} has vectors");
         let failed: Vec<String> = mine
@@ -40,7 +43,7 @@ mod tests {
             .collect();
         assert!(
             failed.is_empty(),
-            "{} of {} vectors of {group} differ from the text's answer:\n{}",
+            "{} of {} vectors of {group} differ from the stored run:\n{}",
             failed.len(),
             mine.len(),
             failed.join("\n")
@@ -49,13 +52,29 @@ mod tests {
 
     #[test]
     fn m6_fixes_every_group_is_tested() {
-        let named: BTreeSet<String> = vectors(SPEC)
-            .expect("m6/spec.vectors reads")
+        let named: BTreeSet<String> = vectors(VECTORS)
+            .expect("m6/vectors.refcore reads")
             .into_iter()
+            .chain(vectors(SPEC).expect("m6/spec.vectors reads"))
             .map(|v| v.group)
+            .filter(|g| g.starts_with("fixes-") || g.starts_with("spec-"))
             .collect();
         let tested: BTreeSet<String> = GROUPS.iter().map(|g| (*g).to_owned()).collect();
-        assert_eq!(named, tested, "each group of m6/spec.tsv has its test here");
+        assert_eq!(
+            named, tested,
+            "each fixes- and spec- group of M6's stores has its test here"
+        );
+    }
+
+    /// G1 `interval kernel`'s review (`tmp/m6/review-g1.md`): B1, the precision cap measured
+    /// from the value (L §7.3, pick P19), through `cdf(exponential(1), y)` and `accrue`: y at
+    /// 65 535.9 bits below 1 answers and at 65 537.3 is `RUN-UNDECIDED`; `accrue` 65 534.2 and
+    /// 65 537.0 bits above −1 PLN likewise; a step with no edge there answers. A whole power of
+    /// 1e-100 is refused as near an edge too, though it is known exactly (non-blocking 1):
+    /// refcore answers it, held for #268 item 26. `m6_real` holds the kernel to the same.
+    #[test]
+    fn m6_fixes_g1() {
+        group_holds(VECTORS, "fixes-g1");
     }
 
     /// `to u` where refcore and the text differ (#268): `RUN-DIGITS`, not `RUN-UNDECIDED`, for
@@ -63,7 +82,7 @@ mod tests {
     /// root past 2^53 found exactly (item 24).
     #[test]
     fn m6_fixes_spec_to() {
-        group_holds("spec-to");
+        group_holds(SPEC, "spec-to");
     }
 
     /// The bound of a distribution function, a quantile or a `crps` whose argument is `≈`
@@ -71,7 +90,7 @@ mod tests {
     /// proven by the corpus's second method (`m6/digits.py`); refcore prints half a step.
     #[test]
     fn m6_fixes_spec_digits() {
-        group_holds("spec-digits");
+        group_holds(SPEC, "spec-digits");
     }
 
     /// The bound where refcore and the text differ (#268, L §7.3): `marginal` carries its
@@ -80,14 +99,16 @@ mod tests {
     /// prints value and bound in `%` (item 8).
     #[test]
     fn m6_fixes_spec_bound() {
-        group_holds("spec-bound");
+        group_holds(SPEC, "spec-bound");
     }
 
     /// Two `factor`s on which refcore never ends (#268 item 6, L §3.3, §7.3): a power 1e-60
-    /// above 1/2, just above a cell's edge, and 10 to 5 000.5, past the digits cap.
+    /// above 1/2, just above a cell's edge, and 10 to 5 000.5, past the digits cap; and an
+    /// `accrue` whose whole power is known, 1e-20000 above an edge: refused, as any value that
+    /// near (item 26, pick P19).
     #[test]
     fn m6_fixes_spec_rates() {
-        group_holds("spec-rates");
+        group_holds(SPEC, "spec-rates");
     }
 
     /// `cdf`, `pdf` and `pmf` where refcore and the text differ (#268, L §5.16, §7.3): the hull
@@ -96,13 +117,13 @@ mod tests {
     /// far tail, decided on either side (item 21).
     #[test]
     fn m6_fixes_spec_dists() {
-        group_holds("spec-dists");
+        group_holds(SPEC, "spec-dists");
     }
 
     /// `quantile` and `crps` of a rounded argument (#268 item 1): the hull, then half a step.
     #[test]
     fn m6_fixes_spec_quantiles() {
-        group_holds("spec-quantiles");
+        group_holds(SPEC, "spec-quantiles");
     }
 
     /// What `explain` and `check` print of a `to u` step (#268, L §5.18, §7.3): an inline step
@@ -110,6 +131,6 @@ mod tests {
     /// P18); a `check` names a side as written (item 19).
     #[test]
     fn m6_fixes_spec_listings() {
-        group_holds("spec-listings");
+        group_holds(SPEC, "spec-listings");
     }
 }

@@ -218,4 +218,168 @@ mod tests {
         assert!(third.exact, "the cube root of N³ is N itself");
         assert_eq!(third.q, n, "the cube root of N³ is N");
     }
+
+    /// A case's name, its value, step and cap, and its rounding with whether that is the value
+    /// itself: `None` where the cap refuses it.
+    type AtCap<'a> = (&'a str, Real, &'a str, u32, Option<(&'a str, bool)>);
+
+    /// Rounds every value to its step at its cap.
+    fn all_hold(rows: Vec<AtCap<'_>>) {
+        let of = rows.len();
+        let wrong: Vec<String> = rows
+            .into_iter()
+            .filter_map(|(case, value, step, cap, want)| {
+                let got = value.nearest(&rational(step), cap);
+                let want = match want {
+                    Some((q, exact)) => Ok(Rounded {
+                        q: rational(q),
+                        exact,
+                    }),
+                    None => Err(NumError::Undecided),
+                };
+                (got != want).then(|| format!("{case} at 2^-{cap}: {got:?}, not {want:?}"))
+            })
+            .collect();
+        none_wrong(of, &wrong);
+    }
+
+    /// The cap is measured from the value (L §7.3 "needs a true value within 2^−65536 of a cell
+    /// edge"; pick P19, G1's review B1, #268 item 26): a value exactly on an edge, or more than
+    /// 2^-cap from every edge of its cell, is rounded; any other is refused, whichever function
+    /// it is, on whichever side of the edge, whatever the step, and also where it is a rational
+    /// the kernel knows. e^-y is 2^-(y / ln 2): y = 45 426 is 65 535.9 bits, 45 427 is 65 537.3;
+    /// 88 is 126.96 bits, 89 is 128.4; 5 is 7.2 bits, 6 is 8.7.
+    #[test]
+    fn m6_real_the_cap_is_measured_from_the_value() {
+        let on =
+            |v: Real, a: &str, b: &str| v.affine(&rational(a), &rational(b)).expect("a × E + b");
+        // 1 - e^-y, below its edge at 1, and e^-y - 1, above its edge at -1
+        let under = |y: &str| on(Real::exp(&rational(y)).expect("exp"), "-1", "1");
+        let over = |y: &str| on(Real::exp(&rational(y)).expect("exp"), "1", "-1");
+        let less_one = |x: &str, q: &str| {
+            on(
+                Real::pow(&rational(x), &rational(q)).expect("pow"),
+                "1",
+                "-1",
+            )
+        };
+        let zero = Some(("0", false));
+        let tiny = format!("1/1{}", "0".repeat(100));
+        // 1 + r for the rate of the review's accrue, -99.9…98 %/year, over 71 800 and 72 453 days
+        let left = format!("1/5{}", "0".repeat(99));
+        let billion = |y: &str| on(Real::exp(&rational(y)).expect("exp"), "-1", "1000000000");
+        let fine = "2/1000000001";
+        all_hold(vec![
+            ("1 - e^-45420", under("-45420"), "2", CAP_BITS, zero),
+            ("1 - e^-45426", under("-45426"), "2", CAP_BITS, zero),
+            ("1 - e^-45427", under("-45427"), "2", CAP_BITS, None),
+            ("1 - e^-45500", under("-45500"), "2", CAP_BITS, None),
+            ("e^-88 - 1", over("-88"), "2", 128, zero),
+            ("e^-89 - 1", over("-89"), "2", 128, None),
+            (
+                "65 149.7 bits",
+                less_one(&left, "14360/73"),
+                "2",
+                CAP_BITS,
+                zero,
+            ),
+            (
+                "65 742.2 bits",
+                less_one(&left, "72453/365"),
+                "2",
+                CAP_BITS,
+                None,
+            ),
+            ("2^-65535 - 1", less_one("2", "-65535"), "2", CAP_BITS, zero),
+            ("2^-65536 - 1", less_one("2", "-65536"), "2", CAP_BITS, None),
+            ("1e-100^20 - 1", less_one(&tiny, "20"), "2", CAP_BITS, zero),
+            (
+                "1e-100^200 - 1",
+                less_one(&tiny, "200"),
+                "2",
+                CAP_BITS,
+                None,
+            ),
+            ("1 - e^-88", under("-88"), "2", 128, zero),
+            ("1 - e^-89", under("-89"), "2", 128, None),
+            ("1 - e^-5", under("-5"), "2", 8, zero),
+            ("1 - e^-6", under("-6"), "2", 8, None),
+            ("1e9 - e^-88", billion("-88"), "2000000000", 128, zero),
+            ("1e9 - e^-89", billion("-89"), "2000000000", 128, None),
+            (
+                "1 - e^-88, a fine step",
+                under("-88"),
+                fine,
+                128,
+                Some(("1000000000/1000000001", false)),
+            ),
+            ("1 - e^-89, a fine step", under("-89"), fine, 128, None),
+        ]);
+    }
+
+    /// An exact tie, and a value that is a multiple of its step, are found whatever the cap (L
+    /// §7.3 "detects it exactly"; pick P19), also where the power's long denominator goes away
+    /// in the sum with b, in the product with a, or against the step's own (G1's review,
+    /// non-blocking 7): 3^-200 is 1 over a number of 317 bits, far past a cap of 16.
+    #[test]
+    fn m6_real_a_known_value_on_an_edge_is_found_at_any_cap() {
+        let power = Num::int(3).checked_pow(200).expect("3^200");
+        let part = Num::int(1).checked_div(&power).expect("3^-200");
+        let less = part.checked_neg().expect("-3^-200");
+        let (one, zero) = (Num::int(1), Num::int(0));
+        let third = || Real::pow(&rational("1/3"), &Num::int(200)).expect("3^-200");
+        let on = |a: &Num, b: &Num| third().affine(a, b).expect("a × E + b");
+        let beside = one.checked_sub(&part).expect("1 - 3^-200");
+        all_hold(vec![
+            (
+                "b makes it 1",
+                on(&one, &beside),
+                "2",
+                16,
+                Some(("0", false)),
+            ),
+            ("b makes it 0", on(&one, &less), "2", 16, Some(("0", true))),
+            (
+                "a makes it 1",
+                on(&power, &zero),
+                "2",
+                16,
+                Some(("0", false)),
+            ),
+            (
+                "a makes it 1",
+                on(&power, &zero),
+                "1",
+                16,
+                Some(("1", true)),
+            ),
+        ]);
+        let twice = part.checked_add(&part).expect("2 × 3^-200");
+        let half = third().nearest(&twice, 16).expect("a tie, half its step");
+        assert!(half.q == zero && !half.exact, "half its step goes to 0");
+    }
+
+    /// Two terms past the digit cap whose sum is within it are computed, not refused (L §7.1:
+    /// the cap is on the value; G1's review, non-blocking 7): 10^8180 × (e^x − 1) for x =
+    /// 10^-4095 is 10^4085 and less than 10^-9 more. Without the −1 it has 8 181 digits.
+    #[test]
+    fn m6_real_the_digit_cap_is_the_value_s_not_a_term_s() {
+        let ten = |n| Num::int(10).checked_pow(n).expect("a power of 10");
+        let (half, one, zero) = (ten(4090), Num::int(1), Num::int(0));
+        let small = || Real::exp(&ten(-4095)).expect("e^x");
+        let raised = |v: Real| {
+            v.affine(&half, &zero)
+                .and_then(|v| v.affine(&half, &zero))
+                .expect("10^8180 times it")
+        };
+        assert_eq!(
+            raised(small()).nearest(&one, CAP_BITS),
+            Err(NumError::Digits),
+            "10^8180 × e^x"
+        );
+        let less = one.checked_neg().expect("-1");
+        let sum = raised(small().affine(&one, &less).expect("e^x - 1"));
+        let sum = sum.nearest(&one, CAP_BITS).expect("a rounding");
+        assert!(sum.q == ten(4085) && !sum.exact, "10^8180 × (e^x - 1)");
+    }
 }
