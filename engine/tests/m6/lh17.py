@@ -349,6 +349,8 @@ def build(out):
 
 
 def main(argv):
+    if argv not in ([], ['--check'], ['--print']):
+        sys.exit('m6/lh17.py takes --check or --print, not %r' % ' '.join(argv))
     made, figures, wider, split, bad = build(D.stored('vectors.refcore')[VID])
     if '--print' in argv:
         sys.stdout.write(made)

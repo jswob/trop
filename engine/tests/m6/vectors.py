@@ -61,6 +61,9 @@ def rows():
 
 
 def main(argv):
+    if argv[:1] not in ([], ['--check'], ['--engine'], ['--times'], ['--show']) or len(argv) > 1 + (argv[:1] == ['--show']):
+        sys.exit('m6/vectors.py takes --check, --engine, --times or --show GLOB, not %r; with none it writes '
+                 'vectors.refcore' % ' '.join(argv))
     R.need_watchdog()
     pairs = KV.checks_of(rows())
     if '--show' in argv:

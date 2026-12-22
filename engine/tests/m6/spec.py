@@ -56,6 +56,8 @@ def rows():
 
 
 def main(argv):
+    if argv not in ([], ['--check'], ['--engine']):
+        sys.exit('m6/spec.py takes --check or --engine, not %r; with none it writes spec.vectors' % ' '.join(argv))
     vs = rows()
     pairs = KV.checks_of(vs)
     res = [{'rc': int(v['code']), 'out': S.unescape(v['out'])} for v in vs]

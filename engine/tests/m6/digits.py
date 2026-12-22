@@ -774,6 +774,9 @@ def prove(name):
 
 
 def main(argv):
+    if argv not in ([], ['--check'], ['--prove'], ['--spec']):
+        sys.exit('m6/digits.py takes --check, --prove or --spec, not %r; with none it writes the texts and real.tsv'
+                 % ' '.join(argv))
     if '--check' in argv:
         parts = each(both)
         files, res = files_of([m for m, _ in parts]), [p for _, p in parts]
