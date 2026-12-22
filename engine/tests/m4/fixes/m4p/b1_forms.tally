@@ -1,0 +1,64 @@
+model tup
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+index slot = [a, b]
+
+index num = int 1..4
+
+index cl: open
+
+index mo = month 2026-01..2026-06
+
+input w[k in num]: int
+
+input x: int
+
+input g[k in slot]: int
+
+input fc[c in cl]: int
+
+input im[m in mo]: int
+
+def gg[k in slot]: int = g[k]
+
+def hc[c in cl]: int = fc[c] at reader
+
+def hm[m in mo]: int = im[m]
+
+def h[k in num]: int = w[k]
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  w[1] = 10
+  w[2] = 20
+  w[3] = 30
+  w[4] = 40
+  x = 0
+  g = 7
+  fc[ola] = 5
+  fc[jan] = 6
+  im[2026-01] = 1
+  im[2026-02] = 2
+  im[2026-03] = 3
+  im[2026-04] = 4
+  im[2026-05] = 5
+  im[2026-06] = 6
+
+version late
+  cite s
+  governs always
+  known 2026-05-01
+  fc[ewa] = 8
+
+ask a1: sum(gg[k] for k in slot), h[n] for n in num with x = n
+
+ask a3: sum(h[k] for k in num), hm[m] for y in slot, m in mo as known start_of(m)
+
+ask b4: sum(hc[c] for c in cl), hc[k] for y in slot, k in cl with fc[k] = 100 law 2026-06-01

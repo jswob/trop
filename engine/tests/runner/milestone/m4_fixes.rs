@@ -18,7 +18,7 @@ mod tests {
 
     /// The groups this target tests, one `#[test]` each: refcore's (`fixes-…`) and the
     /// spec's (`spec-…`).
-    const GROUPS: [&str; 45] = [
+    const GROUPS: [&str; 47] = [
         "fixes-g1",
         "fixes-g2",
         "fixes-g2fix",
@@ -33,6 +33,7 @@ mod tests {
         "fixes-gatefix",
         "fixes-gatelead",
         "fixes-m4p",
+        "fixes-m4px",
         "fixes-narrow",
         "fixes-p12",
         "fixes-p21",
@@ -61,6 +62,7 @@ mod tests {
         "spec-g3fix",
         "spec-gate",
         "spec-p12",
+        "spec-m4px",
         "spec-p21",
         "spec-p22",
         "spec-p31",
@@ -454,6 +456,25 @@ mod tests {
     #[test]
     fn m4_fixes_m4p() {
         group_holds(VECTORS, "fixes-m4p");
+    }
+
+    /// The M4p run's G1 review, B1 (#270; `m4/fixes/m4p/b1_min`, `cross`): an ask whose `law`
+    /// names its `for`'s variable binds its tuples in one engine and answers each in another,
+    /// so a key's number carried across named another key. Each form an ask can take, over an
+    /// index, a kind and two keys, for inputs and defs, in a scenario's world and between two
+    /// stacks of scenarios (L §2.5, §5.18, §6.4).
+    #[test]
+    fn m4_fixes_m4px() {
+        group_holds(VECTORS, "fixes-m4px");
+    }
+
+    /// B1's forms refcore stops at (`REFCORE-NOT-YET`): a `with` pin and an `as known` formed
+    /// per tuple (`b1_forms` `a1`, `a3`, `b4`), and an `as known` clause that reads by the
+    /// tuple's key itself, in an engine of its own (`cross` `known_in`, `known_def`). L §5.11,
+    /// §5.18.
+    #[test]
+    fn m4_fixes_spec_m4px() {
+        group_holds(SPEC, "spec-m4px");
     }
 
     /// tally 2.3.1's part 1 (rulings 22), the critic's probes (`tmp/spec-2.3.1/inputs/

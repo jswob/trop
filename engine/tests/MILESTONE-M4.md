@@ -282,3 +282,13 @@ The M4p run keeps more values under ids and changes no printed byte. Group `fixe
 - **Held for #270** (`held.tsv`): `e_guess`, refcore lists the `assumed:` day of a movement after the window or on no day, not of one before its start, the engine all three, and L §8.2 doesn't settle which; `by_known`, refcore keeps the `as known` clause's read across the cut's move and drops its `held:` line, which L §8.2 asks for and the engine prints.
 - **`bound`** (G1's own probe: a bound variable's key read at two cuts and in two worlds, none of the 40 before it): `late_then_early`, `input_early`, and `run`, its nine asks in one run, so each asks after the ones before it.
 - **Held for #270, `worldkeys` `law_each`:** an ask `in ua` whose `law` names its `for` variable prints no line for a key only `ua` has; `one_law`, the same ask under one law date, prints it and gates.
+
+**G1's review, B1** (groups `fixes-m4px`, 11, refcore's bytes, and `spec-m4px`, 5, the forms refcore stops at; red on 46c365ed): a key's number carried from one engine into another. The places where an ask makes a second engine, and what it hands over:
+
+| Crossing | Hands over a number? | Held by |
+|---|---|---|
+| the engine that binds an ask's tuples into the one that answers each (`ask/answer.rs` `tuple_asks`, `Engine::in_tuple`), where its `law`, `as known` or a `with` pin names a `for` variable | **yes**, `Var::key` | `b1_min` `q1`, `q2`; `b1_forms` `a1`, `a3`, `b4`; `cross` `kind_in`, `kind_def`, `two_keys`, `per_check`, `per_explain`, `per_inputs`, `per_solve`, `in_world` |
+| the same, into the engine that evaluates the `as known` clause (`ask_lines`) | **yes** | `cross` `known_in`, `known_def`: the line's cut is another month's |
+| the same, on each side of a `diff` between two stacks of scenarios, two realities whose open index holds other keys (`side_cells`) | **yes** | `cross` `two_stacks` (a def and an input, both asks in one run) |
+| the `as known` engine into the answering one; one ask into the next; one side of a `diff` into the other; load's engines | no: a day, the bookings, the register's entries, printed cells | `lawcut` `by_known`, `bound` `run` |
+| a `diff` in one stack, an ask fanned out over an axis, `explain`'s trace, a pin evaluated outside the line | no second engine | `window` `two_worlds`, `sides`, `cross` `per_explain` |

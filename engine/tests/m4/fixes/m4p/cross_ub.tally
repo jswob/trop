@@ -1,0 +1,10 @@
+scenario ub over base
+  tally 2
+  from 2026-01-01
+
+version ub_v
+  cite s
+  governs 2026-01-01..
+  known 2026-01-02
+  fc[ewa] = 30
+  fc[iza] = 40

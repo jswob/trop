@@ -3160,3 +3160,14 @@ fixes/m4p/bound/late_then_early	fixes-m4p		engine/tests/m4/fixes/m4p	engine/test
 fixes/m4p/bound/input_early	fixes-m4p		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/bound.tally engine/tests/m4/fixes/m4p/bound_up.tally	input_early		-
 fixes/m4p/worldkeys/one_law	fixes-m4p		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/worldkeys.tally engine/tests/m4/fixes/m4p/worldkeys_ua.tally	one_law		-
 fixes/m4p/worldkeys/law_each	fixes-m4p		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/worldkeys.tally engine/tests/m4/fixes/m4p/worldkeys_ua.tally	law_each		-
+fixes/m4p/b1_min/q1	fixes-m4px		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/b1_min.tally	q1		askids
+fixes/m4p/b1_min/q2	fixes-m4px		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/b1_min.tally	q2		askids
+fixes/m4p/cross/kind_in	fixes-m4px		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/cross.tally engine/tests/m4/fixes/m4p/cross_ua.tally engine/tests/m4/fixes/m4p/cross_ub.tally	kind_in		askids
+fixes/m4p/cross/kind_def	fixes-m4px		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/cross.tally engine/tests/m4/fixes/m4p/cross_ua.tally engine/tests/m4/fixes/m4p/cross_ub.tally	kind_def		askids
+fixes/m4p/cross/two_keys	fixes-m4px		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/cross.tally engine/tests/m4/fixes/m4p/cross_ua.tally engine/tests/m4/fixes/m4p/cross_ub.tally	two_keys		askids
+fixes/m4p/cross/per_check	fixes-m4px		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/cross.tally engine/tests/m4/fixes/m4p/cross_ua.tally engine/tests/m4/fixes/m4p/cross_ub.tally	per_check		askids
+fixes/m4p/cross/per_explain	fixes-m4px		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/cross.tally engine/tests/m4/fixes/m4p/cross_ua.tally engine/tests/m4/fixes/m4p/cross_ub.tally	per_explain		askids
+fixes/m4p/cross/per_inputs	fixes-m4px		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/cross.tally engine/tests/m4/fixes/m4p/cross_ua.tally engine/tests/m4/fixes/m4p/cross_ub.tally	per_inputs		askids
+fixes/m4p/cross/per_solve	fixes-m4px		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/cross.tally engine/tests/m4/fixes/m4p/cross_ua.tally engine/tests/m4/fixes/m4p/cross_ub.tally	per_solve		askids
+fixes/m4p/cross/in_world	fixes-m4px		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/cross.tally engine/tests/m4/fixes/m4p/cross_ua.tally engine/tests/m4/fixes/m4p/cross_ub.tally	in_world		askids
+fixes/m4p/cross/two_stacks	fixes-m4px		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/cross.tally engine/tests/m4/fixes/m4p/cross_ua.tally engine/tests/m4/fixes/m4p/cross_ub.tally	two_stacks two_stacks_in		askids
