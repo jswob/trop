@@ -10196,3 +10196,44 @@ The answers are refcore's bytes. Two tests hold counts: one layer compared at a 
 **Exceptions:** delta 0. **Mutants:** none run. No line in `walk/`, `book/`, `read/`.
 
 **Usage:** about 0.1 % of the week. **Checks:** `check commit: green, 24 steps (234s)`; only this line and the paragraph on T's rows were written after it.
+
+## 2026-12-22: M6 G5, `LOAD-TO` only where no text replaces the distribution (issues #267, #268 item 17)
+
+- **The statement** (pick P33, in place of P30's sentence): load refuses with `LOAD-TO` only where no text of the run replaces the distribution: no pin, `as if`, `given` or `replace rule` names the def whose rules give the family. Otherwise the run decides, `RUN-DOMAIN … needs to u` for the read that needs it alone.
+- **What was wrong:** the fix review's B1 to B4. Load searched the graph and the worlds for what may reach a read, and missed a scenario's `given`, a read reached by the scenario's own rule, `modelled` and `residuals`, and a member's own scenario. Each refused a whole valid text.
+- **The set:** `load/stepless.rs` `replaced_names` reads the token lines of every file of the run before any of them loads: a pin's target (`with`, `as if`, `sample` included), a `given` row's, a `replace rule`'s def. A name counts only where the line replaces it: a read, a plain row, a `replace` of an input and a def's own rule don't. Every world of the run gets the same set, `Reality.replaced`.
+- **Members:** a def is held by its path. A joint model hands each member the names written under its alias, without the alias; the member adds those of all its own files, scenarios included, and hands them back under the alias. So `a.odds` at the root and `odds` in member `a` are one def, and `b.odds` is another. A member of a member goes the same way.
+- **The test:** `check_to`, one for `cdf`, `pdf`, `pmf` and `share`. "A def between it and the read" has no case of its own: `rules_need_to` takes only a def whose rules state the family themselves, and a `share` reads its fact directly.
+- **Taken out:** the pins' blocks, the graph search and the reads kept for them, each scenario's replaced defs and `Reality.outside`. `load/stepless.rs` goes from 583 lines to 542; before its tests, from 266 to 124: the header, the set and the test. Outside it, `check.rs`, `types.rs`, `random.rs`, `cone.rs`, `worlds.rs` and `steps.rs` shrink.
+- **A fifth fault, found by a cross and mended:** a member's ask that names its own scenario loads the member once more (`ask/members.rs`), without the root's names. `a.z` was refused with `LOAD-TO` where only the root pins `a.odds`. The second load now gets the run's names (`load_member`).
+
+**The texts:**
+
+- The review's B1 to B4 and the neighbours it lists: 28 changed, each a whole text refused with `LOAD-TO` before, and none is now. The three that still are, are right: `giv_def` and `c5` without the scenario's file (P33, non-blocking 2), and `d2_ctrl_plain`, which replaces nothing. Of all 187 of the reviewers' texts outside their type grid, 34 changed: 31 are left to the run; `gs_expr` and `g6_given_expr` give refcore's bytes, their scenario alone refused; `j3_nopin` is `LOAD-TO` in the member now, as nothing names its def. Ten are `LOAD-TO` in all, and none of them names the def.
+- Mine: 42 `solve` texts, 34 pin crosses, 19 with scenarios, 7 of `missing()`, 5 joints. 13 changed, each `LOAD-TO` before and left to the run now, because another line of the text names `odds`: `two_asks`, `def_unasked`, `def_beside`, `pin_value`, `pin_value2`, `after`, `sample_cdf`; `in_b`, `asif_b`, `base`, `def_b`, `diff_b`, `own_b`. Joints `plain` and `ownplain` are `LOAD-TO` in the member again, as nothing names its `odds`.
+- 20 new: members loaded twice, a scenario over a joint, part files, keyed defs, pins inside pins. All as P33 says.
+
+**Tests changed in `load/stepless.rs`,** since they held P30's finer line:
+
+- `a_pin_on_the_def_itself_leaves_the_step_to_the_run` is `a_text_that_replaces_the_def_leaves_every_read_of_it_to_the_run`: `cdf(odds, h) with sample odds = h` loads.
+- `a_pin_reaches_only_what_stands_under_it` is gone: its three `LOAD-TO` texts load, in the test above.
+- `a_def_is_left_to_the_run_where_a_pin_reaches_it` is `a_def_that_reads_it_is_judged_as_an_ask_is`: `h with odds = alt` and `risk + (h as if {odds = alt})` beside `risk` load.
+- `a_scenario_that_replaces_the_family_leaves_its_own_world_to_the_run` is `a_scenarios_rule_or_given_leaves_the_read_to_the_run_in_every_world`: the reads in `sb` and in the base load.
+- `a_members_def_is_left_to_the_run_and_its_ask_is_judged` is `a_members_def_is_named_by_its_path_above_it_and_by_its_own_name_inside`: a member whose `odds` nothing names is refused.
+- New: the set's grammar, B3's walk, a member of a member, a member loaded again.
+
+**T's vectors:** at 0bf9fb5f, 918 of refcore's runs (702 green, 216 red) and the 126 by the text (77, 49): nothing turned red or green. At 324759c5 one row of `fixes/g5` changes: `spec/fixes/g5/scen_base/qa` expects `LOAD-TO`, and its scenario replaces the def, so by P33 the run decides. The vector needs its new bytes from T. `pin_other/qa` stays as stored.
+
+**For after the merge,** since `cdf`, `pdf` and `share` have no values in this base ("not implemented" is how a text left to the run shows here), under `/Users/jswob/projects/trop/tmp/m6/review/g5fix/`:
+
+- `session/`: `b1` with `b1_sc`; `giv_asif`, `giv_diff`, `giv_in`, `giv_def`, `giv_own`, `gs_expr2`, `gs_own`, each with its `_sc`; `st_given` with `_sa` and `_sb`; `b1base`.
+- `agent/t/`: `x3_srow_base`, `x5_rule`, `x6_rule_asif`, `x7_rule_scen`, `x8_rule_same`; `m6_resid_in`, `m7_resid_risk`, `m10_gapmod`, `w12_resid`, `v15`, `v20_asif_mod`, `v21_def_mod`; `j9_member_scen`, `j10_member_scen_asif`; `b1_sib_ask`, `b2_sib_diff`, `b3_sib_asif`; `a1_scen_given_in`, `a2_scen_given_asif`, `a4_scen_given_risk`; `k06`.
+- T's `spec/fixes/g5/scen_base`: `qa` alone should be `RUN-DOMAIN … needs to u`.
+
+**Seen, older, not mended:** a scenario's expression row that names a distribution input, `given odds = m.alt`, is `LOAD-UNIT a row of odds is num, not dist` in both engines: its value is typed as a sample, as a pin's was. It refuses that scenario only. For #268 or the follow-up list.
+
+**Not tried:** any value or `RUN-DOMAIN` of these reads, for the same reason; a member three levels down; a scenario file of a member that can't be split into tokens (its names don't count, and it is refused where it loads).
+
+**Exceptions:** delta 0; report-only 8, as before. **Mutants:** none run. No line in `walk/`, `book/`, `read/`, `num/`, `eval/`.
+
+**Usage:** about 0.2 % of the week for this turn. **Checks:** `check commit: green, 24 steps (293s)`; after it only this entry was edited, no code.

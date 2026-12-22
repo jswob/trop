@@ -18,13 +18,14 @@ use super::check::invariant;
 use super::joint::{joint_root, load_joint};
 use super::merge::tally_tok;
 use super::pins::forks_past_cap;
+use super::stepless::replaced_names;
 use super::steps::load_among;
 use crate::api::{Pin, Source};
 use crate::base::{Code, Load, Place, Reach, Refusal};
 use crate::eval::How;
 use crate::model::{Joint, Reality};
 use crate::num::Num;
-use crate::syntax::{AskBody, Kind, Line, Stop, Tok, cannot, parse_split, split_lines};
+use crate::syntax::{AskBody, Kind, Line, Stop, cannot, parse_split, split_lines};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// The deepest stack of scenarios over the model (L §6.4).
@@ -146,26 +147,48 @@ pub fn load_run(
     pin: Pin,
     how: How,
 ) -> Result<Loaded, Stop> {
-    match joint_root(files) {
-        Some(root) => load_joint(files, root, disk, (pin, how)),
-        None => load_split(files, None, how),
+    if let Some(root) = joint_root(files) {
+        return load_joint(files, root, disk, (pin, how));
     }
+    let names = files.iter().flat_map(|file| replaced_names(&file.lines));
+    load_split(files, None, &names.collect(), how)
 }
 
-/// Loads split files as one reality, or as worlds when a file is a scenario's (refcore's
-/// `run_one` and `run_worlds`, their loads), each a joint model's when `joint` holds its
-/// members, what load evaluates computing as `how` says. L §6.1, §6.4.
+/// Loads the split files of a member, no joint model, once more as a run of its own, among
+/// the names `replaced` by the texts of the run that uses it. L §6.1.
 ///
 /// # Errors
 ///
 /// As [`load_run`].
-pub(super) fn load_split(files: &[Split], joint: Option<&Joint>, how: How) -> Result<Loaded, Stop> {
+pub fn load_member(files: &[Split], replaced: &BTreeSet<String>, how: How) -> Result<Loaded, Stop> {
+    load_split(files, None, replaced, how)
+}
+
+/// Loads split files as one reality, or as worlds when a file is a scenario's (refcore's
+/// `run_one` and `run_worlds`, their loads), each a joint model's when `joint` holds its
+/// members, among the names `replaced` by the run's texts, what load evaluates computing as
+/// `how` says. L §6.1, §6.4.
+///
+/// # Errors
+///
+/// As [`load_run`].
+pub(super) fn load_split(
+    files: &[Split],
+    joint: Option<&Joint>,
+    replaced: &BTreeSet<String>,
+    how: How,
+) -> Result<Loaded, Stop> {
     if files.iter().all(|file| file.head.is_none()) {
         let all: Vec<&Split> = files.iter().collect();
-        let none = Among::default();
-        return Ok(Loaded::One(Box::new(load_world(&all, &none, joint, how)?)));
+        let among = Among {
+            replaced: replaced.clone(),
+            ..Among::default()
+        };
+        return Ok(Loaded::One(Box::new(load_world(&all, &among, joint, how)?)));
     }
-    Ok(Loaded::Worlds(Box::new(load_worlds(files, joint, how)?)))
+    Ok(Loaded::Worlds(Box::new(load_worlds(
+        files, joint, replaced, how,
+    )?)))
 }
 
 /// The run's other worlds, as one world's load sees them. L §6.4.
@@ -176,10 +199,8 @@ pub(super) struct Among {
     /// The ids the scenarios' files declare, each with its scenario: for the base's load;
     /// empty for any other.
     pub(super) elsewhere: BTreeMap<String, String>,
-    /// Each scenario's defs whose rules it, or one it is over, replaces.
-    pub(super) replaced: BTreeMap<String, BTreeSet<String>>,
-    /// The names a scenario's file may put under a pin or a rule of its own.
-    pub(super) outside: BTreeSet<String>,
+    /// The names the run's texts replace the value or the rules of (`stepless.rs`).
+    pub(super) replaced: BTreeSet<String>,
 }
 
 /// One world's reality: its files parsed together, then loaded among the run's worlds
@@ -228,7 +249,12 @@ fn runs_tally_two(base: &[&Split]) -> bool {
 
 /// The base alone, then each scenario, by id, with the base and its stack (refcore's
 /// `run_worlds`, its loads). L §6.4, §8.3.
-fn load_worlds(files: &[Split], joint: Option<&Joint>, how: How) -> Result<Worlds, Stop> {
+fn load_worlds(
+    files: &[Split],
+    joint: Option<&Joint>,
+    replaced: &BTreeSet<String>,
+    how: How,
+) -> Result<Worlds, Stop> {
     let base: Vec<&Split> = files.iter().filter(|file| file.head.is_none()).collect();
     let mut scenarios: BTreeMap<&str, (&Split, &Head)> = BTreeMap::new();
     let mut twice = BTreeSet::new();
@@ -251,12 +277,10 @@ fn load_worlds(files: &[Split], joint: Option<&Joint>, how: How) -> Result<World
             elsewhere.insert(name.to_owned(), (*id).to_owned());
         }
     }
-    let replaced = replaced_rules(&scenarios);
     let mut among = Among {
         worlds: run,
         elsewhere,
-        outside: named_outside(&scenarios, &replaced),
-        replaced,
+        replaced: replaced.clone(),
     };
     let alone = match load_world(&base, &among, joint, how) {
         // a base on a version this engine doesn't run, beside a scenario file on another:
@@ -386,68 +410,6 @@ fn cross_world_forks(w: &Worlds) -> Result<Option<Refusal>, Stop> {
         }
     }
     Ok(None)
-}
-
-/// The def whose rule a `replace rule` line states, and the rest of the line; none for any
-/// other line. L §5.11 step 2.
-fn replace_rule(line: &Line) -> Option<(&str, &[Tok])> {
-    match line.toks.as_slice() {
-        [replace, rule, def, rest @ ..] if replace.text == "replace" && rule.text == "rule" => {
-            Some((def.text.as_str(), rest))
-        }
-        _ => None,
-    }
-}
-
-/// The names the scenarios' files may put under a pin or a rule of theirs, read from their
-/// lines: a file's `as if`, `with` or ask is typed only in its own world, so another world's
-/// load can't tell what it reaches. Every name a line holds, but the def a `replace rule`
-/// replaces, which counts in the world of a file that holds an ask. L §6.4.
-fn named_outside(
-    scenarios: &BTreeMap<&str, (&Split, &Head)>,
-    replaced: &BTreeMap<String, BTreeSet<String>>,
-) -> BTreeSet<String> {
-    let mut out = BTreeSet::new();
-    for (id, (file, _)) in scenarios {
-        for line in &file.lines {
-            let toks = replace_rule(line).map_or(line.toks.as_slice(), |(_, rest)| rest);
-            out.extend(toks.iter().map(|tok| tok.text.clone()));
-            if toks.first().is_some_and(|tok| tok.text == "ask")
-                && let Some(defs) = replaced.get(*id)
-            {
-                out.extend(defs.iter().cloned());
-            }
-        }
-    }
-    out
-}
-
-/// Each scenario of the run with the defs whose rules a `replace rule` line of its file, or of
-/// one it is over, states; read from the lines before any world loads, since the base's load
-/// judges asks that name a scenario. L §6.4, §5.11 step 2.
-fn replaced_rules(
-    scenarios: &BTreeMap<&str, (&Split, &Head)>,
-) -> BTreeMap<String, BTreeSet<String>> {
-    let mut out = BTreeMap::new();
-    for id in scenarios.keys() {
-        let mut defs = BTreeSet::new();
-        let mut world = *id;
-        // a stack that cycles is refused when its world loads: here each file is read once at
-        // most for each scenario of the run
-        for _ in scenarios {
-            let Some((file, head)) = scenarios.get(world) else {
-                break;
-            };
-            for line in &file.lines {
-                if let Some((def, _)) = replace_rule(line) {
-                    defs.insert(def.to_owned());
-                }
-            }
-            world = &head.over;
-        }
-        out.insert((*id).to_owned(), defs);
-    }
-    out
 }
 
 /// The stack of the scenario whose file and header are given: its id, then each scenario it is

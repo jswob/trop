@@ -1,275 +1,134 @@
-//! Load's reads of a def's distribution with no `to u`: refused only where the def's own rules are all that can give the distribution there.
+//! Load's check of a read that needs `to u` by its def's rules, made only where no text of the run replaces them.
 //! Spec: L §5.16 (`to u` where a function is transcendental; a pin that changes a
-//! distribution), §5.11 (`as if`), §5.18 (an ask is judged in the worlds its line is evaluated
-//! in), §6.4 (a scenario's `replace rule`), §8.4 (`LOAD-TO`, and the run's `RUN-DOMAIN … needs
-//! to u`); #268 item 17, by the M6 run's pick P30.
+//! distribution), §5.11 (`as if`, givens, `replace rule`), §6.1 (a member's def named by its
+//! path), §6.4 (a scenario's versions), §8.4 (`LOAD-TO`, and the run's `RUN-DOMAIN … needs to
+//! u`); #268 item 17, by the M6 run's pick P33.
 //! Twin: none: refcore meets each of these reads at run.
-//! Invariants: a read is judged once every item is typed and the random cone is checked, so a
-//! query with no closed form is refused as such first; a read that some pin, `as if` or
-//! scenario may reach is left to the run, never refused here; the search is a loop over an
-//! explicit stack (R-16).
+//! Invariants: the names are gathered from the lines of every file of the run before any of
+//! them loads, so each world's load and each member's sees the same ones; a name counts only
+//! where the line replaces what it names; nothing here follows a read.
 
-use super::check::{Scope, Stands};
-use super::joint::owner_of;
-use super::types::refused;
-use crate::base::Load;
-use crate::model::{Node, NodeKind, Reality};
-use crate::syntax::{Ask, AskBody, Pin, PinForm, Stop};
+use super::exact::{Under, under_to};
+use super::joint::SEP;
+use super::random::rules_need_to;
+use crate::model::Reality;
+use crate::syntax::{DistFnKind, Line, Stop, Tok};
 use std::collections::BTreeSet;
 
-/// What some pins replace: distributions, samples, and the rules a scenario replaces.
-#[derive(Debug, Clone, Default)]
-struct Replaced {
-    /// The items pinned.
-    items: BTreeSet<String>,
-    /// The random facts whose sample is pinned: a query of one has no closed form (L §5.16).
-    samples: BTreeSet<String>,
-    /// The worlds named.
-    worlds: BTreeSet<String>,
+/// The names `lines` replace the value or the rules of: each pin's target, in a `with` or an
+/// `as if`, each `given` row's and each `replace rule`'s def. A name written by its path,
+/// `a.odds`, is the one the merge gives a member's def. L §5.11, §6.1.
+pub(super) fn replaced_names(lines: &[Line]) -> BTreeSet<String> {
+    let mut out = BTreeSet::new();
+    for line in lines {
+        for at in 0..line.toks.len() {
+            out.extend(line.toks.get(at..).and_then(replaced_at));
+        }
+    }
+    out
 }
 
-impl Replaced {
-    /// What the pins `pins` replace.
-    fn by(pins: &[Pin]) -> Replaced {
-        let mut out = Replaced::default();
-        for pin in pins {
-            match &pin.form {
-                PinForm::Set { target, sample, .. } => {
-                    let set = if *sample {
-                        &mut out.samples
-                    } else {
-                        &mut out.items
-                    };
-                    set.insert(target.id.clone());
-                }
-                PinForm::Scenario(world) => {
-                    out.worlds.insert(world.clone());
-                }
-                PinForm::Law(_) | PinForm::Known(_) | PinForm::Wording(..) => {}
+/// The name replaced by what `toks` start with, if anything. L §2.3 (`pin`, `vitem`).
+fn replaced_at(toks: &[Tok]) -> Option<String> {
+    let [first, rest @ ..] = toks else {
+        return None;
+    };
+    match first.text.as_str() {
+        "replace" => {
+            let [rule, target @ ..] = rest else {
+                return None;
+            };
+            let (name, _) = path(target)?;
+            let (def, _) = name.rsplit_once(SEP)?;
+            (rule.text == "rule").then(|| def.to_owned())
+        }
+        "with" | "{" | "," | "sample" | "given" => assigned(rest),
+        _ => None,
+    }
+}
+
+/// The name of a pin's or a row's target, `ID ["." ID] ["[" keys "]"] {"." FIELD}` before its
+/// `=`; none when `toks` don't start with one. L §2.3 (`pref`).
+fn assigned(toks: &[Tok]) -> Option<String> {
+    let (name, mut rest) = path(toks)?;
+    if rest.first()?.text == "[" {
+        let mut open = 0_usize;
+        while let [tok, after @ ..] = rest {
+            rest = after;
+            open = match tok.text.as_str() {
+                "[" => open.checked_add(1)?,
+                "]" => open.checked_sub(1)?,
+                _ => open,
+            };
+            if open == 0 {
+                break;
             }
         }
-        out
-    }
-
-    /// What ask `ask`'s line is evaluated under: its `with` pins, its `in`, a diff's worlds.
-    /// L §5.18, §6.4.
-    fn by_ask(ask: &Ask) -> Replaced {
-        let mut out = Replaced::by(&ask.pins);
-        out.worlds.extend(ask.world.iter().cloned());
-        if let AskBody::Diff(diff) = &ask.body {
-            out.worlds
-                .extend([diff.world.clone(), diff.against.clone()]);
-        }
-        out
-    }
-
-    /// Whether the distribution `read` takes is replaced.
-    fn replaces(&self, m: &Reality, read: &Stepless) -> bool {
-        self.items.contains(&read.def)
-            || (read.is_query && self.samples.contains(&read.def))
-            || self.worlds.iter().any(|w| replaced_in(m, w, &read.def))
-    }
-}
-
-/// Whether scenario `world`, or one it is over, replaces a rule of def `def`. L §6.4.
-fn replaced_in(m: &Reality, world: &str, def: &str) -> bool {
-    m.replaced.get(world).is_some_and(|defs| defs.contains(def))
-}
-
-/// An `as if` typed: what its pins replace, and what its value reads.
-#[derive(Debug, Clone)]
-struct Block {
-    /// What its pins replace.
-    replaced: Replaced,
-    /// The items its value reads.
-    reads: BTreeSet<Node>,
-    /// Whether its value reads the walk, which every movement's reads reach.
-    walks: bool,
-}
-
-/// Where an expression stands, for a refusal at it, and the `as if`s it is written in.
-#[derive(Debug, Clone)]
-pub(super) struct Written {
-    /// The item that holds it.
-    pub(super) item: Node,
-    /// Where it stands.
-    pub(super) stands: Stands,
-    /// The file and line it is written on.
-    pub(super) at: (String, u32),
-    /// The `as if`s around it, by their numbers.
-    pub(super) inside: Vec<usize>,
-}
-
-/// A `share`, `cdf`, `pdf` or `pmf` with no `to u` of a def whose rules all name a family
-/// that needs one. L §5.16.
-#[derive(Debug, Clone)]
-pub(super) struct Stepless {
-    /// The function's word.
-    pub(super) word: &'static str,
-    /// The def.
-    pub(super) def: String,
-    /// Whether it is a query, whose random fact a sample pin fixes.
-    pub(super) is_query: bool,
-    /// Where it is written.
-    pub(super) written: Written,
-}
-
-/// The `as if`s typed so far and those open, and the reads to judge.
-#[derive(Debug, Clone, Default)]
-pub(super) struct UnderPins {
-    /// Every `as if`, in the order typed.
-    blocks: Vec<Block>,
-    /// Those around the expression being typed, outermost first.
-    open: Vec<usize>,
-    /// The `cdf`, `pdf` and `pmf` reads to judge.
-    pub(super) reads: Vec<Stepless>,
-}
-
-impl UnderPins {
-    /// Opens an `as if` of `pins`: what is typed until it closes is its value's.
-    pub(super) fn open(&mut self, pins: &[Pin]) {
-        self.open.push(self.blocks.len());
-        self.blocks.push(Block {
-            replaced: Replaced::by(pins),
-            reads: BTreeSet::new(),
-            walks: false,
-        });
-    }
-
-    /// Closes the `as if` opened last.
-    pub(super) fn close(&mut self) {
-        self.open.pop();
-    }
-
-    /// A read of `target`, in every `as if` open.
-    pub(super) fn read(&mut self, target: &Node) {
-        for at in &self.open {
-            if let Some(block) = self.blocks.get_mut(*at) {
-                block.reads.insert(target.clone());
-            }
+        while let [dot, _, after @ ..] = rest
+            && dot.text == "."
+        {
+            rest = after;
         }
     }
-
-    /// A read of the walk, in every `as if` open.
-    pub(super) fn walk(&mut self) {
-        for at in &self.open {
-            if let Some(block) = self.blocks.get_mut(*at) {
-                block.walks = true;
-            }
-        }
-    }
-
-    /// Where an expression typed now in `scope` is written.
-    pub(super) fn written(&self, scope: &Scope) -> Written {
-        Written {
-            item: scope.item.clone(),
-            stands: scope.stands,
-            at: scope.file_line(),
-            inside: self.open.clone(),
-        }
-    }
+    (rest.first()?.text == "=").then_some(name)
 }
 
-/// `LOAD-TO` for the first read of `under`'s, then of `queries`, whose def's own rules are all
-/// that can give its distribution: no `as if` around it, no pin or world of its ask, none of
-/// an ask or an `as if` that reaches the item it stands in, and not the scenario loaded. Any
-/// other is the run's to check. L §5.16, §5.18, §8.4; pick P30.
+/// The names joined by dots that `toks` start with, as the merge joins them, and what follows
+/// them.
+fn path(toks: &[Tok]) -> Option<(String, &[Tok])> {
+    let (first, mut rest) = toks.split_first()?;
+    let mut name = first.text.clone();
+    while let [dot, part, after @ ..] = rest
+        && dot.text == "."
+    {
+        name.push(SEP);
+        name.push_str(&part.text);
+        rest = after;
+    }
+    Some((name, rest))
+}
+
+/// The names of `names` that are member `alias`'s, as its own files write them. L §6.1.
+pub(super) fn names_in_member(names: &BTreeSet<String>, alias: &str) -> BTreeSet<String> {
+    let split = names.iter().filter_map(|name| name.split_once(SEP));
+    let of_member = split.filter(|(owner, _)| *owner == alias);
+    of_member.map(|(_, own)| own.to_owned()).collect()
+}
+
+/// Member `alias`'s own `names`, as the merge writes them. L §6.1.
+pub(super) fn names_of_member(names: &BTreeSet<String>, alias: &str) -> BTreeSet<String> {
+    names
+        .iter()
+        .map(|name| format!("{alias}{SEP}{name}"))
+        .collect()
+}
+
+/// `LOAD-TO` for `word`, a read of def `def`'s distribution by `function`, unless it stands
+/// under `to u`, the def's rules don't all name a family that needs one, or a text of the run
+/// replaces them: then the run decides, where the value is known. L §5.16, §8.4; pick P33.
 ///
 /// # Errors
 ///
-/// `LOAD-TO <function> needs to u`, at the read's line.
-pub(super) fn check_stepless(
+/// `LOAD-TO <word> needs to u`.
+pub(super) fn check_to(
     m: &Reality,
-    under: &UnderPins,
-    queries: &[Stepless],
+    def: &str,
+    function: DistFnKind,
+    (word, under): (&str, Under),
 ) -> Result<(), Stop> {
-    for read in under.reads.iter().chain(queries) {
-        if may_be_replaced(m, under, read) {
-            continue;
-        }
-        let at = &read.written;
-        let scope = Scope::new(at.item.clone(), at.stands, &at.at.0, at.at.1);
-        let message = format!("{} needs to u", read.word);
-        return Err(scope.place(refused(Load::To, message)));
+    if m.replaced.contains(def) || !rules_need_to(m, def, function) {
+        return Ok(());
     }
-    Ok(())
-}
-
-/// Whether a pin, an `as if` or a scenario that `read` is evaluated under replaces its def's
-/// distribution. L §5.16, §5.18, §6.4.
-fn may_be_replaced(m: &Reality, under: &UnderPins, read: &Stepless) -> bool {
-    let own = m.scenarios.own();
-    if own.is_some_and(|world| replaced_in(m, world, &read.def)) {
-        return true;
-    }
-    let around = read.written.inside.iter();
-    if around
-        .filter_map(|at| under.blocks.get(*at))
-        .any(|block| block.replaced.replaces(m, read))
-    {
-        return true;
-    }
-    let item = &read.written.item;
-    let mut asks = m
-        .asks
-        .iter()
-        .filter(|ask| Replaced::by_ask(ask).replaces(m, read))
-        .map(|ask| Node::new(NodeKind::Ask, &ask.id));
-    if item.kind == NodeKind::Ask {
-        return asks.any(|ask| ask == *item);
-    }
-    // evaluated too where this load doesn't see: by an ask of a scenario's file, or, for a
-    // scenario's own load, one that names another world (the base's load, which holds the item
-    // too, has judged it); by a joint model's member's own asks, answered in its load alone
-    // (L §6.1, §6.4)
-    let member = !owner_of(&item.id).is_empty();
-    if own.is_some() || member || m.outside.contains(&read.def) {
-        return true;
-    }
-    let blocks: Vec<&Block> = under
-        .blocks
-        .iter()
-        .filter(|block| block.replaced.replaces(m, read))
-        .collect();
-    let mut starts: Vec<Node> = asks.collect();
-    starts.extend(blocks.iter().flat_map(|block| block.reads.iter().cloned()));
-    blocks.iter().any(|block| block.walks) || reaches(m, starts, item)
-}
-
-/// Whether evaluating `starts` may evaluate `item`: through what each reads, and through the
-/// walk, which reads what every movement does. E §3.1 step 5.
-fn reaches(m: &Reality, starts: Vec<Node>, item: &Node) -> bool {
-    let mut seen = BTreeSet::new();
-    let mut stack = starts;
-    while let Some(x) = stack.pop() {
-        if x == *item || m.graph.marks.get(&x).is_some_and(|marks| !marks.is_empty()) {
-            return true;
-        }
-        if !seen.insert(x.clone()) {
-            continue;
-        }
-        // a move's instances are dated by one node and booked by the other
-        if x.kind == NodeKind::Move {
-            stack.push(Node::new(NodeKind::MoveOn, &x.id));
-        } else if x.kind == NodeKind::MoveOn {
-            stack.push(Node::new(NodeKind::Move, &x.id));
-        }
-        if let Some(reads) = m.graph.edges.get(&x) {
-            stack.extend(reads.keys().cloned());
-        }
-        if let Some(reads) = m.graph.rand_edges.get(&x) {
-            stack.extend(reads.keys().cloned());
-        }
-    }
-    false
+    under_to(under, word)
 }
 
 #[cfg(test)]
 mod tests {
-    use crate::api::{Pin, Source};
+    use super::replaced_names;
+    use crate::api::{Asks, Files, Given, Pin, Request, Source, run};
     use crate::base::Refusal;
     use crate::load::{Loaded, load_run, split_files};
-    use crate::syntax::Stop;
+    use crate::syntax::{Stop, printed_hash, split_lines};
     use std::collections::BTreeMap;
 
     /// A def whose rule needs `to u`, one beside it, and a fact that needs none.
@@ -300,6 +159,8 @@ version v
 "#;
 
     const PLAIN: &str = "LOAD-TO cdf needs to u";
+    const RISK: &str = "def risk: num = cdf(odds, h) at reader\n";
+    const FAMILY: &str = "  replace rule odds.base = binomial(n, h)";
 
     /// A scenario over `over` whose version holds `row`, with `lines` after it.
     fn scenario(id: &str, over: &str, row: &str, lines: &str) -> (String, String) {
@@ -323,22 +184,13 @@ version v
         out
     }
 
-    /// What loading the model with `lines` and the scenarios says: `loads`, or its refusal
-    /// or the first scenario's, without its line.
-    fn outcome(lines: &str, scenarios: &[(String, String)]) -> String {
-        let base = format!("{MODEL}{lines}\n{ROWS}");
-        let mut sources = vec![Source {
-            path: "m.tally".to_owned(),
-            text: if scenarios.is_empty() {
-                base.replace(" at reader", "")
-            } else {
-                dated(&base)
-            },
-        }];
-        sources.extend(scenarios.iter().map(|(path, text)| Source {
+    /// What loading `files` says: `loads`, or its refusal or the first scenario's, without its
+    /// line.
+    fn loading(files: &[(String, String)]) -> String {
+        let sources = files.iter().map(|(path, text)| Source {
             path: path.clone(),
-            text: dated(text),
-        }));
+            text: text.clone(),
+        });
         let said = |refusal: &Refusal| {
             let whole = refusal.text();
             whole
@@ -346,9 +198,9 @@ version v
                 .next()
                 .map_or(whole.clone(), str::to_owned)
         };
-        let split = split_files(sources).expect("files");
+        let split = split_files(sources.collect()).expect("files");
         let how = crate::eval::How::FENCES;
-        match load_run(&split, &BTreeMap::new(), Pin::Canonical, how) {
+        match load_run(&split, &BTreeMap::new(), Pin::Bytes, how) {
             Err(Stop::Refused(refusal)) => said(&refusal),
             Ok(Loaded::Worlds(worlds)) => worlds
                 .refused
@@ -362,6 +214,23 @@ version v
         }
     }
 
+    /// What loading the model with `lines` and the scenarios says.
+    fn outcome(lines: &str, scenarios: &[(String, String)]) -> String {
+        let base = format!("{MODEL}{lines}\n{ROWS}");
+        let base = if scenarios.is_empty() {
+            base.replace(" at reader", "")
+        } else {
+            dated(&base)
+        };
+        let mut files = vec![("m.tally".to_owned(), base)];
+        files.extend(
+            scenarios
+                .iter()
+                .map(|(path, text)| (path.clone(), dated(text))),
+        );
+        loading(&files)
+    }
+
     fn all(cases: &[(&str, &str)]) {
         for (lines, want) in cases {
             assert_eq!(outcome(lines, &[]), *want, "{lines}");
@@ -369,8 +238,44 @@ version v
     }
 
     #[test]
-    fn a_pin_on_the_def_itself_leaves_the_step_to_the_run() {
-        // L §5.16, pick P30: only where the def's own rules are all that can give it
+    fn a_name_counts_only_where_the_line_replaces_it() {
+        // L §2.3 (`pin`, `vitem`); a member's def as the merge writes it (L §6.1)
+        for (line, want) in [
+            ("ask q: h with odds = alt", "odds"),
+            ("ask q: h with law 2026-01-01, odds[k, *] = alt", "odds"),
+            ("ask q: h with sample odds = h", "odds"),
+            ("ask q: h with a.odds = a.alt", "a\u{b7}odds"),
+            ("ask q: h with a.odds[konto[ana], 2] = alt", "a\u{b7}odds"),
+            ("ask q: h with rec[k].part.sub = 2", "rec"),
+            (
+                "def d: num = (h as if {odds = alt, other = alt}) + h",
+                "odds other",
+            ),
+            (
+                "ask q: h as if {odds = cdf(alt, h), other = alt}",
+                "odds other",
+            ),
+            ("  given odds[k] = alt \"s\"", "odds"),
+            ("  replace rule odds.base = alt", "odds"),
+            ("  replace rule a.odds.b beats c = alt", "a\u{b7}odds"),
+            // read, stated or declared, never replaced
+            ("ask q: cdf(odds, h) == share(odds > h)", ""),
+            ("ask q: f(h, odds[k]) with other = alt", "other"),
+            ("ask q: f(h, odds) as if {scenario sa}", ""),
+            ("  replace odds = alt \"s\"", ""),
+            ("  odds = alt \"s\"", ""),
+            ("  rule base = odds", ""),
+            ("def odds: dist = normal(h, h) to 1e-3", ""),
+        ] {
+            let lines = split_lines(line, "m.tally").expect("tokens");
+            let names: Vec<String> = replaced_names(&lines).into_iter().collect();
+            assert_eq!(names.join(" "), want, "{line}");
+        }
+    }
+
+    #[test]
+    fn a_text_that_replaces_the_def_leaves_every_read_of_it_to_the_run() {
+        // L §5.16, pick P33
         all(&[
             ("ask q: cdf(odds, h)", PLAIN),
             ("ask q: share(odds > h)", "LOAD-TO share needs to u"),
@@ -379,69 +284,41 @@ version v
             ("ask q: share(odds > h) with odds = alt", "loads"),
             ("ask q: cdf(odds, h) as if {odds = alt}", "loads"),
             ("ask q: share(odds > h) as if {odds = alt}", "loads"),
-            // stated a normal again: the run's to say
             (
                 "ask q: cdf(odds, h) as if {odds = normal(n, h) to 1e-3}",
                 "loads",
             ),
+            ("ask q: cdf(odds, h) with sample odds = h", "loads"),
+            ("ask q: share(odds > h) with sample odds = h", "loads"),
             // a pin of another def, of a parameter, of the law date
             ("ask q: cdf(odds, h) with other = alt", PLAIN),
             ("ask q: cdf(odds, h) as if {other = alt}", PLAIN),
             ("ask q: cdf(odds, h) as if {h = n}", PLAIN),
             ("ask q: cdf(odds, h) as if {law 2026-02-01}", PLAIN),
-            // a sample pin leaves the distribution, and leaves a query no closed form
-            ("ask q: cdf(odds, h) with sample odds = h", PLAIN),
-            ("ask q: share(odds > h) with sample odds = h", "loads"),
-        ]);
-    }
-
-    #[test]
-    fn a_pin_reaches_only_what_stands_under_it() {
-        all(&[
-            (
-                "ask q: (cdf(odds, h) as if {h = n}) as if {odds = alt}",
-                "loads",
-            ),
-            (
-                "ask q: (cdf(odds, h) as if {odds = alt}) as if {h = n}",
-                "loads",
-            ),
-            ("ask q: (h as if {odds = alt}) + cdf(odds, h)", PLAIN),
-            // a pin's own value is read outside its set
-            ("ask q: h as if {h = cdf(odds, h), odds = alt}", PLAIN),
-            // another ask's pin
+            // a pin that doesn't reach the read: the run refuses that ask alone
+            ("ask q: (h as if {odds = alt}) + cdf(odds, h)", "loads"),
+            ("ask q: h as if {h = cdf(odds, h), odds = alt}", "loads"),
             (
                 "ask q: cdf(odds, h) with odds = alt\nask q2: cdf(odds, h)",
-                PLAIN,
+                "loads",
             ),
         ]);
     }
 
     #[test]
-    fn a_def_is_left_to_the_run_where_a_pin_reaches_it() {
-        let risk = |lines: &str| {
-            outcome(
-                &format!("def risk: num = cdf(odds, h) at reader\n{lines}"),
-                &[],
-            )
-        };
+    fn a_def_that_reads_it_is_judged_as_an_ask_is() {
         for (lines, want) in [
             ("ask q: risk", PLAIN),
-            ("ask q: h with odds = alt", PLAIN),
-            ("ask q: risk + (h as if {odds = alt})", PLAIN),
             ("ask q: risk as if {other = alt}", PLAIN),
+            ("ask q: h with odds = alt", "loads"),
+            ("ask q: risk + (h as if {odds = alt})", "loads"),
             ("ask q: risk with odds = alt", "loads"),
-            ("ask q: risk as if {odds = alt}", "loads"),
-            (
-                "def twice: num = risk + risk at reader\nask q: twice with odds = alt",
-                "loads",
-            ),
             (
                 "def low: num = risk as if {odds = alt} at reader\nask q: low",
                 "loads",
             ),
         ] {
-            assert_eq!(risk(lines), want, "{lines}");
+            assert_eq!(outcome(&format!("{RISK}{lines}"), &[]), want, "{lines}");
         }
     }
 
@@ -461,116 +338,198 @@ version v
     }
 
     #[test]
-    fn a_scenario_that_replaces_the_family_leaves_its_own_world_to_the_run() {
-        let family = "  replace rule odds.base = binomial(n, h)";
-        let row = "  replace n = 4 \"s\"";
-        let two = |over: &str| {
-            [
-                scenario("sa", "m", family, ""),
-                scenario("sb", over, row, ""),
-            ]
-        };
-        let risk = "def risk: num = cdf(odds, h) at reader\n";
-        for (over, lines, want) in [
-            ("m", "ask q: cdf(odds, h) in sa", "loads"),
-            ("m", "ask q: cdf(odds, h) in sb", PLAIN),
-            ("sa", "ask q: cdf(odds, h) in sb", "loads"),
-            ("m", "ask q: cdf(odds, h)", PLAIN),
-            ("m", "ask q: cdf(odds, h) as if {scenario sa}", "loads"),
-            ("m", "ask q: cdf(odds, h) as if {scenario sb}", PLAIN),
-            ("m", "ask q: diff(cdf(odds, h)) in sa against m", "loads"),
-            ("m", "ask q: diff(cdf(odds, h)) in sb against m", PLAIN),
-            ("m", "RISKask q: risk in sa", "loads"),
-            ("m", "RISKask q: risk in sb", PLAIN),
+    fn a_scenarios_rule_or_given_leaves_the_read_to_the_run_in_every_world() {
+        // L §6.4, §5.11 steps 1 and 2; the fix review's B1 and B2
+        let given = "  given odds = binomial(4, 0.5) \"s\"";
+        let reads = [
+            "ask q: cdf(odds, h) in sa",
+            "ask q: cdf(odds, h) in sb",
+            "ask q: cdf(odds, h)",
+            "ask q: cdf(odds, h) as if {scenario sa}",
+            "ask q: diff(cdf(odds, h)) in sa against m",
+            "RISKask q: risk in sa",
+            "RISKdef g: num = h at reader\nask q: g in sa",
+        ];
+        for (row, want) in [
+            (FAMILY, "loads"),
+            (given, "loads"),
+            ("  replace n = 4 \"s\"", PLAIN),
         ] {
-            let lines = lines.replace("RISK", risk);
-            assert_eq!(outcome(&lines, &two(over)), want, "{over}: {lines}");
+            for lines in reads {
+                let text = lines.replace("RISK", RISK);
+                let worlds = [
+                    scenario("sa", "m", row, ""),
+                    scenario("sb", "sa", "  replace h = 0.25 \"s\"", ""),
+                ];
+                assert_eq!(outcome(&text, &worlds), want, "{row}: {lines}");
+            }
         }
+        // the read reached by the scenario's own rule only
+        let both = format!("  replace rule g.base = risk\n{FAMILY}");
+        assert_eq!(
+            outcome(
+                &format!("{RISK}def g: num = h at reader\nask q: g in sa"),
+                &[scenario("sa", "m", &both, "")]
+            ),
+            "loads",
+            "B2"
+        );
     }
 
     #[test]
-    fn a_scenarios_own_file_may_pin_what_the_base_reads() {
+    fn a_scenarios_own_file_counts_only_where_the_run_holds_it() {
         // the base loads without the scenario's asks and defs (L §6.4)
-        let risk = "def risk: num = cdf(odds, h) at reader\nask q: h";
-        let other = "  replace n = 4 \"s\"";
-        for (row, lines, want) in [
+        let base = format!("{RISK}ask q: h");
+        let row = "  replace n = 4 \"s\"";
+        for (lines, want) in [
+            ("ask z: risk in sa with odds = alt", "loads"),
             (
-                "  replace rule odds.base = binomial(n, h)",
-                "ask z: risk in sa",
-                "loads",
-            ),
-            (other, "ask z: risk in sa with odds = alt", "loads"),
-            (
-                other,
                 "def low: num = risk as if {odds = alt} at reader\nask z: low in sa",
                 "loads",
             ),
-            (other, "ask z: risk in sa", PLAIN),
+            ("ask z: risk in sa", PLAIN),
         ] {
             let own = [scenario("sa", "m", row, lines)];
-            assert_eq!(outcome(risk, &own), want, "{lines}");
+            assert_eq!(outcome(&base, &own), want, "{lines}");
+        }
+        assert_eq!(outcome(&base, &[]), PLAIN, "the file isn't loaded");
+    }
+
+    #[test]
+    fn a_pin_reaches_a_movement_by_any_read_of_the_walk() {
+        // the fix review's B3: `modelled` and `residuals`
+        let decls = r"unit PLN: currency minor 0.01
+input lo: money PLN
+input hi: money PLN
+place konto: accounts PLN lives 2026-01-01..
+place work: outside lives 1900-01-01..
+move pay[m in months]: transfers
+  on start_of(m)
+  at start_of(m)
+  leg cash from work to konto amount (if cdf(odds, h) > h then lo else hi)
+";
+        let opening = "\nversion o\n  cite s\n  governs always\n  known 2026-01-01\n  lo = 1.00 PLN \"s\"\n  hi = 2.00 PLN \"s\"\n  opening[konto] = 0.00 PLN at 2026-01-01 start \"own\"\n";
+        for (ask, want) in [
+            ("bal(konto, 2026-06-30) modelled with odds = alt", "loads"),
+            ("residuals konto 2026-01..2026-03 with odds = alt", "loads"),
+            ("bal(konto, 2026-06-30) modelled", PLAIN),
+        ] {
+            assert_eq!(
+                outcome(&format!("{decls}ask q: {ask}\n{opening}"), &[]),
+                want,
+                "{ask}"
+            );
         }
     }
 
-    /// A member whose def reads the cdf, `ASK` its own ask.
-    const MEMBER: &str = r#"model member
-  tally 2
-  on 2026-06-30
-  start 2026-01-01
-  end 2026-12-31
+    /// The header of a joint model `id` that uses each file of `uses`, by its alias.
+    fn joint(id: &str, uses: &[(&str, &[(String, String)])], asks: &str) -> String {
+        let lines: Vec<String> = uses
+            .iter()
+            .map(|(alias, files)| {
+                let hash = printed_hash(files);
+                format!("  use {alias} = \"{alias}\" sha256 \"{hash}\"\n")
+            })
+            .collect();
+        format!(
+            "model {id}\n  tally 2\n  on 2026-06-30\n  start 2026-01-01\n  end 2027-12-31\n{}\n{asks}\n",
+            lines.concat()
+        )
+    }
 
-source s "invented"
+    /// A member's files, its model `m1.tally` with `lines` and its scenario `sa` with `row`.
+    fn member(lines: &str, row: &str) -> Vec<(String, String)> {
+        let (path, text) = scenario("sa", "m", row, "");
+        vec![
+            (
+                "m1.tally".to_owned(),
+                dated(&format!("{MODEL}{lines}\n{ROWS}")),
+            ),
+            (path, dated(&text)),
+        ]
+    }
 
-input h: num
+    /// `files`, each under the folder `at`.
+    fn under(at: &str, files: &[(String, String)]) -> Vec<(String, String)> {
+        files
+            .iter()
+            .map(|(path, text)| (format!("{at}/{path}"), text.clone()))
+            .collect()
+    }
 
-def odds: dist = normal(h, h) to 1e-3
-def risk: num = cdf(odds, h)
-ASK
-version v
-  cite s
-  governs always
-  known 2026-01-01
-  h = 0.5 "s"
-"#;
-
-    /// What loading a joint model of `MEMBER` with its ask `own` says.
-    fn joint(own: &str, sha256: &str) -> String {
-        let root = format!(
-            "model j\n  tally 2\n  on 2026-06-30\n  start 2026-01-01\n  end 2026-12-31\n  use a = \"part.tally\" sha256 \"{sha256}\"\n\nask q: a.h\n"
-        );
-        let member = MEMBER.replace("ASK", own);
-        let sources = [("j.tally", root), ("part.tally", member)].map(|(path, text)| Source {
-            path: path.to_owned(),
-            text,
-        });
-        let split = split_files(sources.into()).expect("files");
-        let how = crate::eval::How::FENCES;
-        match load_run(&split, &BTreeMap::new(), Pin::Bytes, how) {
-            Err(Stop::Refused(refusal)) => refusal.text(),
-            Ok(_) => "loads".to_owned(),
-            Err(other) => format!("{other:?}"),
+    #[test]
+    fn a_members_def_is_named_by_its_path_above_it_and_by_its_own_name_inside() {
+        let row = "  replace n = 4 \"s\"";
+        let refused = "member a: LOAD-TO cdf needs to u";
+        for (asks, own, row_of_sa, want) in [
+            ("ask q: a.h", "", row, refused),
+            ("ask q: a.h with a.odds = a.alt", "", row, "loads"),
+            ("ask q: a.h as if {a.odds = a.alt}", "", row, "loads"),
+            // another member's def of the same name
+            ("ask q: a.h with b.odds = a.alt", "", row, refused),
+            ("ask q: a.h", "ask z: h with odds = alt", row, "loads"),
+            // the fix review's B4: the member's own scenario
+            ("ask q: a.h", "ask z: cdf(odds, h) in sa", FAMILY, "loads"),
+            (
+                "ask q: a.h",
+                "ask z: cdf(odds, h) as if {scenario sa}",
+                FAMILY,
+                "loads",
+            ),
+        ] {
+            let a = member(&format!("{RISK}{own}"), row_of_sa);
+            let b = member("", row);
+            let root = joint("j", &[("a", &a), ("b", &b)], &dated(asks));
+            let mut files = vec![("j.tally".to_owned(), root)];
+            files.extend(under("a", &a));
+            files.extend(under("b", &b));
+            assert_eq!(loading(&files), want, "{asks} / {own}");
         }
     }
 
     #[test]
-    fn a_members_def_is_left_to_the_run_and_its_ask_is_judged() {
-        // the joint model's asks may pin a member's def (L §6.1); a member's own ask is
-        // answered alone, under its own pins
+    fn a_member_of_a_member_is_named_by_the_model_that_uses_it() {
+        let row = "  replace n = 4 \"s\"";
+        for (asks, want) in [
+            ("ask z: b.h", "member a.b: LOAD-TO cdf needs to u"),
+            ("ask z: b.h with b.odds = b.alt", "loads"),
+        ] {
+            let b = member(RISK, row);
+            let inner = joint("inner", &[("b", &b)], &dated(asks));
+            let a = [("a".to_owned(), inner)];
+            let root = joint("j", &[("a", &a)], &dated("ask q: a.b.h"));
+            let mut files = vec![("j.tally".to_owned(), root)];
+            files.extend(a);
+            files.extend(under("b", &b));
+            assert_eq!(loading(&files), want, "{asks}");
+        }
+    }
+
+    #[test]
+    fn a_member_run_again_for_its_ask_keeps_the_names_of_the_whole_run() {
+        // `a.z` names the member's scenario, so the member loads once more with all its files;
+        // only the joint model names `odds`
+        let a = member(&format!("{RISK}ask z: n in sa"), "  replace n = 4 \"s\"");
+        let root = joint(
+            "j",
+            &[("a", &a)],
+            &dated("ask q: a.risk with a.odds = a.alt"),
+        );
+        let mut files = vec![("j.tally".to_owned(), root)];
+        files.extend(under("a", &a));
+        let given = files.into_iter().map(|(path, text)| Given {
+            path,
+            bytes: Some(text.into_bytes()),
+        });
+        let mut given = Files::new(given.collect());
+        given.pin = Pin::Bytes;
+        let request = Request::new(Asks::Named(vec!["a.z".to_owned()]));
+        let answer = run(given, &request).expect("built");
         assert_eq!(
-            joint(
-                "",
-                "e4de85ac1dabc389797c09e9633dfc5a8b22fa9d34b5e6f7b10823b584f71ff4"
-            ),
-            "loads",
-            "the def"
-        );
-        let said = joint(
-            "ask z: cdf(odds, h)\n",
-            "7e6b0d427575263ddad8215a894fc9b374cfd76beddcd4d61924703437b2d7cf",
-        );
-        assert!(
-            said.starts_with("member a: LOAD-TO cdf needs to u"),
-            "{said}"
+            answer.lines().first().map(String::as_str),
+            Some("a.z: 4"),
+            "{:?}",
+            answer.lines()
         );
     }
 

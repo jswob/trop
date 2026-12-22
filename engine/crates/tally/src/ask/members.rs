@@ -21,15 +21,14 @@
 
 use super::answer::{Turn, answer_turns_apart};
 use super::worlds::{Parts, realities, refused_line, req_clock_turn, req_clocks};
+use crate::Asks;
 use crate::base::{Code, Refusal, Warn};
 use crate::eval::How;
-use crate::load::{Loaded, load_run, split_files};
+use crate::load::{Loaded, load_member, split_files};
 use crate::model::{MemberAlone, Reality};
 use crate::oracle::Days;
 use crate::syntax::{Ask, Stop};
 use crate::walk::invariant;
-use crate::{Asks, Pin};
-use std::collections::BTreeMap;
 
 /// The run's turns with each member's ask resolved (refcore's `member_ask`), each turn's
 /// `REQ-CLOCK` checked in the run's order before any ask is answered (`req_clock_turn`), so no
@@ -236,7 +235,7 @@ fn alone_lines(
     // a member is no joint model here, so it reads no member and checks no pin
     let run = split_files(files)
         .map_err(Stop::Refused)
-        .and_then(|split| load_run(&split, &BTreeMap::new(), Pin::Canonical, how))
+        .and_then(|split| load_member(&split, &member.reality.replaced, how))
         .and_then(|loaded| alone_run(&loaded, &asks, aliases, (days, how)));
     match run {
         Err(Stop::Refused(refusal)) if matches!(refusal.code(), Code::Req(_)) => {

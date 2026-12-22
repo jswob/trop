@@ -21,7 +21,6 @@ use super::pins::unloaded_world;
 use super::prices::price_twice;
 use super::random::{DrawKey, QueryAt};
 use super::srows::{BaseWorld, SrowAt, ask_worlds, top_scenario};
-use super::stepless::UnderPins;
 use super::types::{is_date, key_value_kind, lit_rule, refused, uerr};
 use crate::base::{Code, Load, Place as At, Reach, Refusal};
 use crate::model::{
@@ -482,8 +481,9 @@ pub(super) struct Walked {
     /// The queries and path scores over random values, in the order typed (refcore's
     /// `queries`). L §5.16.
     pub(super) queries: Vec<QueryAt>,
-    /// The `as if`s, and the reads of a def's distribution with no `to u`. L §5.16, §8.4.
-    pub(super) under_pins: UnderPins,
+    /// The refusals of a `cdf`, `pdf` or `pmf` with no `to u`, held until the random cone is
+    /// checked (`stepless.rs`). L §5.16, §8.4.
+    pub(super) stepless: Vec<Stop>,
     /// The items that hold `crps` or `pdf` (refcore's `orient_items`). L §5.15.
     pub(super) orient_items: BTreeSet<Node>,
     /// The slot keys a range up to a value gives, in the order typed (refcore's
@@ -599,8 +599,8 @@ pub(super) struct Checker {
     pub(super) affx_hit: bool,
     /// The queries and path scores over random values, in the order typed.
     pub(super) queries: Vec<QueryAt>,
-    /// The `as if`s, and the reads of a def's distribution with no `to u`.
-    pub(super) under_pins: UnderPins,
+    /// The refusals of a `cdf`, `pdf` or `pmf` with no `to u`.
+    pub(super) stepless: Vec<Stop>,
     /// The items that hold `crps` or `pdf`.
     pub(super) orient_items: BTreeSet<Node>,
     /// The slot keys a range up to a value gives.
@@ -727,7 +727,7 @@ pub(super) fn walk(m: &Reality, sections: &[(String, Section)]) -> Result<Walked
         range_keys: checker.range_keys,
         alone,
         queries: checker.queries,
-        under_pins: checker.under_pins,
+        stepless: checker.stepless,
         orient_items: checker.orient_items,
         draws: checker.draws,
         projs: checker.projs,
@@ -874,7 +874,6 @@ impl Checker {
         if let Some(tape) = &mut self.tape {
             tape.push((target.clone(), rel.clone()));
         }
-        self.under_pins.read(&target);
         if reader.kind == NodeKind::Ask {
             let reads = self
                 .ask_reads
@@ -913,7 +912,6 @@ impl Checker {
 
     /// `item` holds a running read, a projection or `bal(x)` with no day of `target`.
     pub(super) fn mark(&mut self, item: &Node, mark: Mark, target: Target) {
-        self.under_pins.walk();
         self.graph.mark(item, mark, target);
     }
 

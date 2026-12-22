@@ -95,7 +95,6 @@ pub(super) fn load_among(
     loader.m.all_worlds.clone_from(&among.worlds);
     loader.m.elsewhere.clone_from(&among.elsewhere);
     loader.m.replaced.clone_from(&among.replaced);
-    loader.m.outside.clone_from(&among.outside);
     loader
         .m
         .all_worlds
@@ -239,8 +238,7 @@ impl Loader {
                 fills: Table::new(),
                 all_worlds: BTreeSet::new(),
                 elsewhere: BTreeMap::new(),
-                replaced: BTreeMap::new(),
-                outside: BTreeSet::new(),
+                replaced: BTreeSet::new(),
                 asks_alone: BTreeMap::new(),
                 asks_unresolved: BTreeMap::new(),
                 keyed_checks: BTreeSet::new(),

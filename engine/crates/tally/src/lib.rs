@@ -389,7 +389,7 @@ pub mod load {
         Bound, bound_post_text, bound_span, bound_text, children as expr_children, cmp_sign,
         text as expr_text,
     };
-    pub use worlds::{Loaded, Split, Worlds, load_run, split_files};
+    pub use worlds::{Loaded, Split, Worlds, load_member, load_run, split_files};
 }
 
 /// The read rule (L §4.6): which row a read of an input, a def's givens, a dated rule or a

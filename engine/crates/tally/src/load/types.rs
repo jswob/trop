@@ -532,11 +532,7 @@ impl Checker {
         super::pins::pin_ties(m, scope, pins)?;
         // two pins of the law date, or of the cut, in one `as if` (G3's review N6)
         super::pins::same_cell(pins, (None, None))?;
-        // the pins' own values are read outside the block (L §5.11)
-        self.under_pins.open(pins);
-        let typed = self.expr(m, &under, inner, expect, depth);
-        self.under_pins.close();
-        typed
+        self.expr(m, &under, inner, expect, depth)
     }
 
     /// A literal (refcore's `t_num`, `t_date`, `t_month`, `t_quarter`, `t_mmdd`, `t_key`,

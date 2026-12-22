@@ -11,9 +11,8 @@
 //! recursion is counted.
 
 use super::check::{Files, Scope, Stands, invariant};
-use super::exact::Under;
-use super::random::{DrawKey, QueryAt, Support, rules_need_to, strip, support_max};
-use super::stepless::{Stepless, Written};
+use super::random::{DrawKey, QueryAt, Support, strip, support_max};
+use super::stepless::check_to;
 use super::steps::refuse;
 use super::targets::place_target;
 use super::texts::{children, text};
@@ -467,28 +466,17 @@ fn closed_form(m: &Reality, items: &BTreeSet<Node>, form: &Expr) -> Result<Vec<S
     Ok(xs)
 }
 
-/// The defs of `facts` that a `share` at `at` with no `to u` needs one for: each of the rules
-/// names a family whose cdf does (#268 item 17). L §5.16.
-fn stepless(m: &Reality, at: &QueryAt, facts: Vec<String>) -> Vec<Stepless> {
-    let share = matches!(&at.form, Expr::Query(q) if q.func == QueryFn::Share);
-    if !share || at.under == Under::To {
-        return Vec::new();
+/// The refusal of a `share` at `at` of one of `facts` that needs `to u` and hasn't one
+/// (`stepless.rs`), at its line. L §5.16.
+fn stepless(m: &Reality, at: &QueryAt, facts: &[String]) -> Option<Stop> {
+    if !matches!(&at.form, Expr::Query(q) if q.func == QueryFn::Share) {
+        return None;
     }
-    let needing = facts
-        .into_iter()
-        .filter(|name| rules_need_to(m, name, DistFnKind::Cdf));
-    let read = |def| Stepless {
-        word: "share",
-        def,
-        is_query: true,
-        written: Written {
-            item: at.item.clone(),
-            stands: at.stands,
-            at: at.at.clone(),
-            inside: at.inside.clone(),
-        },
-    };
-    needing.map(read).collect()
+    let scope = Scope::new(at.item.clone(), at.stands, &at.at.0, at.at.1);
+    let mut checks = facts
+        .iter()
+        .map(|def| check_to(m, def, DistFnKind::Cdf, ("share", at.under)));
+    checks.find_map(Result::err).map(|stop| scope.place(stop))
 }
 
 /// Whether an ask line's value is random: it reaches the cone outside a query, or its own
@@ -722,8 +710,8 @@ enum Projections {
 /// The cone marked, then each query (a closed form, or an ask's paths), each ask line (no
 /// random value outside a query), each ask's paths clause, and each ask that reaches `crps`
 /// or `pdf` (`orient`) checked (refcore's `finish_random`). E §3.1 step 10; L §5.16, §5.15,
-/// §5.18. Returns the random items, and the `share`s with no `to u` to judge
-/// (`check_stepless`).
+/// §5.18. Returns the random items, and the refusals of a `share` with no `to u`, which come
+/// after every one made here.
 ///
 /// # Errors
 ///
@@ -734,7 +722,7 @@ pub(super) fn finish_random(
     orient_items: &BTreeSet<Node>,
     draws: &[DrawKey],
     files: &Files,
-) -> Result<(BTreeSet<Node>, Vec<Stepless>), Stop> {
+) -> Result<(BTreeSet<Node>, Vec<Stop>), Stop> {
     let mut shares = Vec::new();
     let cone = random_cone(m, &m.graph, Projections::Counted)?;
     check_draw_slots(m, &cone.items, draws)?;
@@ -768,7 +756,7 @@ pub(super) fn finish_random(
                     let message = format!("{} has no closed form outside an ask", text(&at.form));
                     return Err(place(refused(Load::AskOnly, message)));
                 }
-                other => shares.extend(stepless(m, at, other.map_err(place)?)),
+                other => shares.extend(stepless(m, at, &other.map_err(place)?)),
             }
             continue;
         }
@@ -783,7 +771,7 @@ pub(super) fn finish_random(
             return Err(place(not_random(q)));
         }
         let facts = closed_form(m, &cone.items, &at.form).map_err(place)?;
-        shares.extend(stepless(m, at, facts));
+        shares.extend(stepless(m, at, &facts));
     }
     let base_cone = random_cone(m, &m.graph, Projections::Left)?;
     for ask in &asks {

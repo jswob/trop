@@ -179,14 +179,10 @@ pub struct Reality {
     /// the first such scenario by id (refcore's `declared_ids`): the base names none of them
     /// (L §6.4, issue #75). Empty for any other load.
     pub elsewhere: BTreeMap<String, String>,
-    /// Each of the run's scenarios with the defs whose rules it, or a scenario it is over,
-    /// replaces by a `replace rule` (L §6.4): there the base's rules aren't all that can give a
-    /// def's value.
-    pub replaced: BTreeMap<String, BTreeSet<String>>,
-    /// The names another load of the run may put under a pin or a rule, which this one doesn't
-    /// see: every name the scenarios' files hold, the defs replaced in the world of a file that
-    /// holds an ask (L §6.4), and in a member loaded alone every name of its own (L §6.1).
-    pub outside: BTreeSet<String>,
+    /// The names the run's texts replace the value or the rules of, by a pin, an `as if`, a
+    /// `given` or a `replace rule` (L §5.11), as this load writes them: there a def's own rules
+    /// aren't all that can give its value.
+    pub replaced: BTreeSet<String>,
     /// The asks refused alone, each with its refusal: one that names a world the run doesn't
     /// load (refcore's `asks_alone`). L §6.4, §8.
     pub asks_alone: BTreeMap<String, Refusal>,
