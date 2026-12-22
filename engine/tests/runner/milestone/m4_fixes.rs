@@ -18,7 +18,7 @@ mod tests {
 
     /// The groups this target tests, one `#[test]` each: refcore's (`fixes-…`) and the
     /// spec's (`spec-…`).
-    const GROUPS: [&str; 47] = [
+    const GROUPS: [&str; 48] = [
         "fixes-g1",
         "fixes-g2",
         "fixes-g2fix",
@@ -33,6 +33,7 @@ mod tests {
         "fixes-gatefix",
         "fixes-gatelead",
         "fixes-m4p",
+        "fixes-m4pk",
         "fixes-m4px",
         "fixes-narrow",
         "fixes-p12",
@@ -456,6 +457,15 @@ mod tests {
     #[test]
     fn m4_fixes_m4p() {
         group_holds(VECTORS, "fixes-m4p");
+    }
+
+    /// The M4p run's G2 review, F1 (#270; `m4/fixes/m4p/f1_min`, `f1_forms`, `alike`): two keys
+    /// of a stepped range that print alike and that `==` tells apart, a money and a number of
+    /// its currency, share a number, so an input's kept read answered for the other. The value,
+    /// a hole, a row's `assumed`, a pin; and the pairs that are one key (L §2.5, §4.6, P §3.3).
+    #[test]
+    fn m4_fixes_m4pk() {
+        group_holds(VECTORS, "fixes-m4pk");
     }
 
     /// The M4p run's G1 review, B1 (#270; `m4/fixes/m4p/b1_min`, `cross`): an ask whose `law`

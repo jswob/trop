@@ -1,0 +1,39 @@
+model f1
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input lo: money PLN
+
+input hi: money PLN
+
+input stp: money PLN
+
+input g[v in lo .. hi step stp]: int
+
+input mon: money PLN
+
+input nup: num PLN
+
+version ver
+  cite s
+  governs always
+  known 2026-01-01
+  lo = 1.00 PLN
+  hi = 2.00 PLN
+  stp = 0.25 PLN
+  g[1.25 PLN] = 125
+  g = 7
+  mon = 1.25 PLN
+  nup = 1.25 PLN
+
+ask q1: g[mon], g[mon], g[nup]
+
+ask q2: g[nup], g[nup], g[mon]
+
+ask q5: g[mon / 2 + mon / 2], g[mon], g[mon], g[mon / 2 + mon / 2]

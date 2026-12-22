@@ -1,0 +1,51 @@
+model f1
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input lo: money PLN
+
+input hi: money PLN
+
+input stp: money PLN
+
+input g[v in lo .. hi step stp]: int
+
+input mon: money PLN
+
+input nup: num PLN
+
+def dg[v in lo .. hi step stp]: int = g[v] + g[v] at reader
+
+def pick: int = g[nup] + g[mon] at reader
+
+def own: int = g[mon] - g[nup] + g[mon] at reader
+
+version ver
+  cite s
+  governs always
+  known 2026-01-01
+  lo = 1.00 PLN
+  hi = 2.00 PLN
+  stp = 0.25 PLN
+  g[1.25 PLN] = 125
+  g = 7
+  mon = 1.25 PLN
+  nup = 1.25 PLN
+
+ask a1: dg[nup], dg[mon], dg[nup] law 2026-05-01
+
+ask a2: dg[mon], dg[nup], dg[mon] law 2026-05-01
+
+ask a3: own, pick law 2026-05-01
+
+ask a4: pick, own law 2026-05-01
+
+ask a6: diff(g[mon] + g[nup]) in f1 against f1 law 2026-05-01
+
+ask a9: g[mon], g[mon], g[mon], g[nup] as if {law 2026-06-01} law 2026-05-01

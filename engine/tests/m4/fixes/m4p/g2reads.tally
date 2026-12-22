@@ -1,0 +1,85 @@
+model reads
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2027-12-31
+
+source card "a card"
+
+unit PLN: currency minor 0.01
+
+index k = int 1..3
+
+index m = month 2026-06..2026-08
+
+index who = [a, b]
+  assumed "two people"
+
+input fee: money PLN
+
+input due[w in who, p in m]: money PLN
+
+input cap: money PLN question "what is the cap?"
+
+input odd: int
+
+input when_of[i in k]: date
+
+def x: money PLN = fee at reader
+
+def y: money PLN = fee + fee at reader
+
+def on1[i in k]: money PLN = x + y at when_of[i]
+
+def owed[i in k]: int = count(w in who, p in m where due[w, p] > 0) + i at when_of[i]
+
+def lacks[i in k]: int at when_of[i]
+  rule plain = 0
+  rule gap beats plain v old = 1 when missing(cap)
+
+version old
+  cite card
+  governs 2026-01-01..
+  known 2026-01-01
+  fee = 10.00
+  odd = 1
+  due[a] = 3.00 governs 2026-02..
+  due[b, 2026-08] = 0.00 assumed "a guess"
+
+version new
+  cite card
+  governs 2026-05-02..
+  known 2026-05-10
+  replace fee = 20.00
+
+version dates
+  cite card
+  governs always
+  known 2026-01-01
+  when_of[1] = 2026-05-01
+  when_of[2] = 2026-06-30
+  when_of[3] = 2026-07-01
+
+ask class: on1[i] for i in [1, 2, 3]
+
+ask by_day: x as if {law 2026-06-30}, y as if {law 2026-06-30}, y as if {law 2026-07-01} law 2026-05-01
+
+ask cuts: fee, y as if {known 2026-05-09}, fee as if {known 2026-05-09}, y law 2026-06-01
+
+ask pins: y, y as if {fee = 1.00 PLN}, fee as if {odd = 7}, y as if {odd = 7}, fee law 2026-06-01
+
+ask wordings: y, y as if {wording 2026-05-01 for [fee]}, fee as if {wording 2026-05-01 for [fee]}, y law 2026-06-01
+
+ask keyed: owed[i] for i in [1, 2, 3]
+
+ask holes: cap, cap law 2026-06-01
+
+ask each: due[a, 2026-08], due[b, 2026-08], due[b, 2026-07] for i in [1, 2, 3]
+
+ask narrowed: x, y, y as if {law 2026-06-30} law 2026-05-01
+
+ask gone: lacks[1], lacks[2]
+
+ask listed: inputs-of on1[2]
+
+ask rows: inputs-of owed[3]

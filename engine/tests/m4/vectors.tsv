@@ -3171,3 +3171,23 @@ fixes/m4p/cross/per_inputs	fixes-m4px		engine/tests/m4/fixes/m4p	engine/tests/m4
 fixes/m4p/cross/per_solve	fixes-m4px		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/cross.tally engine/tests/m4/fixes/m4p/cross_ua.tally engine/tests/m4/fixes/m4p/cross_ub.tally	per_solve		askids
 fixes/m4p/cross/in_world	fixes-m4px		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/cross.tally engine/tests/m4/fixes/m4p/cross_ua.tally engine/tests/m4/fixes/m4p/cross_ub.tally	in_world		askids
 fixes/m4p/cross/two_stacks	fixes-m4px		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/cross.tally engine/tests/m4/fixes/m4p/cross_ua.tally engine/tests/m4/fixes/m4p/cross_ub.tally	two_stacks two_stacks_in		askids
+fixes/m4p/g2reads/run	fixes-m4p		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/g2reads.tally			-
+fixes/m4p/mixed/run	fixes-m4p		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/mixed.tally engine/tests/m4/fixes/m4p/mixed_up.tally			-
+fixes/m4p/f1_min/q1	fixes-m4pk		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/f1_min.tally	q1		readkeys
+fixes/m4p/f1_min/q2	fixes-m4pk		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/f1_min.tally	q2		readkeys
+fixes/m4p/f1_min/q5	fixes-m4pk		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/f1_min.tally	q5		readkeys
+fixes/m4p/f1_forms/a1	fixes-m4pk		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/f1_forms.tally	a1		-
+fixes/m4p/f1_forms/a2	fixes-m4pk		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/f1_forms.tally	a2		-
+fixes/m4p/f1_forms/a3	fixes-m4pk		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/f1_forms.tally	a3		readkeys
+fixes/m4p/f1_forms/a4	fixes-m4pk		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/f1_forms.tally	a4		readkeys
+fixes/m4p/f1_forms/a6	fixes-m4pk		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/f1_forms.tally	a6		readkeys
+fixes/m4p/f1_forms/a9	fixes-m4pk		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/f1_forms.tally	a9		readkeys
+fixes/m4p/alike/yen	fixes-m4pk		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/alike.tally	yen		readkeys
+fixes/m4p/alike/num_range	fixes-m4pk		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/alike.tally	num_range		readkeys
+fixes/m4p/alike/second	fixes-m4pk		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/alike.tally	second		readkeys
+fixes/m4p/alike/by_other	fixes-m4pk		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/alike.tally	by_other		readkeys
+fixes/m4p/alike/hole	fixes-m4pk		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/alike.tally	hole		readkeys
+fixes/m4p/alike/marked	fixes-m4pk		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/alike.tally	marked		readkeys
+fixes/m4p/alike/pinned_in	fixes-m4pk		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/alike.tally	pinned_in		readkeys
+fixes/m4p/alike/ranges	fixes-m4pk		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/alike.tally	ranges		readkeys
+fixes/m4p/alike/safe	fixes-m4pk		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/alike.tally	int_num rate_num mass month_day range_day pinned pinned_num		-

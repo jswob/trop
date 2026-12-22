@@ -1,0 +1,49 @@
+model base
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+kind flat
+
+input fee: money PLN
+
+input rent[z in flat]: money PLN
+
+input px: int reading
+
+def f: money PLN = fee at reader
+
+def g: money PLN = fee + fee at reader
+
+def r[z in flat]: money PLN = rent[z] at reader
+
+version v
+  cite s
+  governs 2026-01-01..
+  known 2026-01-01
+  fee = 100.00 PLN
+  flat + [old] lives 2026-01-01..2026-03-31
+  rent = 7.00 PLN governs 2026-01-01..2026-03-31
+  px = 5 at 2026-02-01
+  px = 9 at 2026-04-01
+
+ask worlds: fee in up law 2026-06-01
+
+ask apart: diff(f + g + fee) in up against base law 2026-06-01
+
+ask again: (fee + fee) as if {scenario up}, fee, g as if {scenario up}, g law 2026-06-01
+
+ask early: fee as if {scenario up}, g as if {scenario up} law 2026-03-01
+
+ask gone: rent[old] as if {law 2026-03-01}, r[old] as if {law 2026-03-01}, rent[old] as if {law 2026-05-01}, r[old] as if {law 2026-05-01}, rent[old] law 2026-03-01
+
+ask past: last(px, 2026-03-01), last(px, 2026-05-01), last(px, 2026-05-01), last(fee, 2026-07-01), fee law 2026-06-01
+
+ask why: explain g law 2026-06-01
+
+ask after: g, fee law 2026-06-01
