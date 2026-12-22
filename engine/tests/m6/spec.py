@@ -9,7 +9,9 @@ answer, one vector per row, in m4/spec.tsv's columns:
 
 `section` names the spec's section and #268's item, and says how the answer was worked. `twin` is always `-`: every
 answer is written, `code` the exit code and `out` the whole output, `\\n` a new line and `\\\\` a backslash, by hand
-from the text, never from an engine's run. A text that hangs refcore (#268 item 6) has its row here alone.
+from the text, never from an engine's run. A text that hangs refcore (#268 item 6) has its row here alone. The rows of
+group `spec-digits` are digits.py's (`--spec`): refcore's output with each bound it gets wrong replaced by the one
+second.py proves (#268 item 1); `digits.py --prove` holds them to it.
 
 Stored in spec.vectors in vectors.refcore's six netstrings, which runner/src/m6.rs embeds (milestone/m6_fixes.rs).
 No refcore run is needed.

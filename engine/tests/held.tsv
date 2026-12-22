@@ -191,3 +191,18 @@ constructs/to/bigroot/e_cube	m6_constructs	#268	M6 C1, #268, a perfect root past
 paper/to__explain/qa	m6_constructs	#268	M6 C1, #268 item 14: the text shows the step exp(x) to 1e-3 in explain (L §7.3) and refcore leaves it out; how the step's line prints isn't settled, so no answer is stored yet
 paper/to__explain/qb	m6_constructs	#268	M6 C1, #268 item 14: the text shows the step exp(x) to 1e-3 in explain (L §7.3) and refcore leaves it out; how the step's line prints isn't settled, so no answer is stored yet
 I:M:LH-17	m6_checks	#268	M6 C1, #268 item 1 (picks P2, P6): refcore drops the interval of lam through cdf(gamma) and cdf(normal), so it prints the bound 0.5 of a step where the text gives up to 1; its own test, the whole output with the text's bounds, comes in T's chunk C6
+digits/cdf_normal/b	m6_digits	#268	M6 C5, #268 item 1: refcore drops the ≈ argument's interval, so its bounds are half a step; its bytes stand, the text's answer is spec/digits/cdf_normal/b
+digits/cdf_lognormal/b	m6_digits	#268	M6 C5, #268 item 1: refcore drops the ≈ argument's interval, so its bounds are half a step; its bytes stand, the text's answer is spec/digits/cdf_lognormal/b
+digits/cdf_exponential/b	m6_digits	#268	M6 C5, #268 item 1: refcore drops the ≈ argument's interval, so its bounds are half a step; its bytes stand, the text's answer is spec/digits/cdf_exponential/b
+digits/cdf_gamma/b	m6_digits	#268	M6 C5, #268 item 1: refcore drops the ≈ argument's interval, so its bounds are half a step; its bytes stand, the text's answer is spec/digits/cdf_gamma/b
+digits/cdf_poisson/b	m6_digits	#268	M6 C5, #268 item 1: refcore drops the ≈ argument's interval, so its bounds are half a step; its bytes stand, the text's answer is spec/digits/cdf_poisson/b
+digits/pdf_normal/b	m6_digits	#268	M6 C5, #268 item 1: refcore drops the ≈ argument's interval, so its bounds are half a step; its bytes stand, the text's answer is spec/digits/pdf_normal/b
+digits/pdf_lognormal/b	m6_digits	#268	M6 C5, #268 item 1: refcore drops the ≈ argument's interval, so its bounds are half a step; its bytes stand, the text's answer is spec/digits/pdf_lognormal/b
+digits/pdf_exponential/b	m6_digits	#268	M6 C5, #268 item 1: refcore drops the ≈ argument's interval, so its bounds are half a step; its bytes stand, the text's answer is spec/digits/pdf_exponential/b
+digits/pdf_gamma/b	m6_digits	#268	M6 C5, #268 item 1: refcore drops the ≈ argument's interval, so its bounds are half a step; its bytes stand, the text's answer is spec/digits/pdf_gamma/b
+digits/pmf_poisson/b	m6_digits	#268	M6 C5, #268 item 1: refcore drops the ≈ argument's interval, so its bounds are half a step; its bytes stand, the text's answer is spec/digits/pmf_poisson/b
+digits/crps_normal/b	m6_digits	#268	M6 C5, #268 item 1: refcore drops the ≈ argument's interval, so its bounds are half a step; its bytes stand, the text's answer is spec/digits/crps_normal/b
+digits/quantile_normal/b	m6_digits	#268	M6 C5, #268 item 1: refcore drops the ≈ argument's interval, so its bounds are half a step; its bytes stand, the text's answer is spec/digits/quantile_normal/b
+digits/quantile_lognormal/b	m6_digits	#268	M6 C5, #268 item 1: refcore drops the ≈ argument's interval, so its bounds are half a step; its bytes stand, the text's answer is spec/digits/quantile_lognormal/b
+digits/quantile_exponential/b	m6_digits	#268	M6 C5, #268 item 1: refcore drops the ≈ argument's interval, so its bounds are half a step; its bytes stand, the text's answer is spec/digits/quantile_exponential/b
+digits/quantile_gamma/b	m6_digits	#268	M6 C5, #268 item 1: refcore drops the ≈ argument's interval, so its bounds are half a step; its bytes stand, the text's answer is spec/digits/quantile_gamma/b

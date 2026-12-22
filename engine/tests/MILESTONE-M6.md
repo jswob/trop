@@ -12,8 +12,8 @@ M6 is built before M5a. A later rules step moves it in `engine/tools/milestones.
 |---|---|---|---|---|---|
 | 1 | BUILD-ORDER § M6's 36 checks | 34 in `m6/vectors.tsv`, groups `checks-…` and `light-…` (§ Row 1); `U:rand/RAND-02` gates in `s_kernel` since S; `I:M:LH-11~key` is a key script that runs no engine and stays run.py's | `m6_checks` (4 tests), `m6_light` (3 tests) | 1, 3 | 25 green; 8 red (`checks-to` 4, `checks-dists` 2, `light-to` 2); `I:M:LH-17` held for #268 |
 | 2 | the corners of M6's constructs, and the paper check | in `m6/vectors.tsv`, groups `constructs-…`: T's own texts in `m6/constructs/`, the paper check's probes in `m6/paper/` (§ Row 2). Chunk C1: `to u` for `exp`, `ln`, `sqrt`, `pow`, 132. To come: the bound and the rates (C2), distributions and quantiles (C3), scores, iteration and `solve` (C4) | `m6_constructs` | 1, 5 | 17 green; 105 red; 10 held for #268 |
-| 3 | § M6's property: every transcendental's printed digits are correct, against a second method | `m6/digits/`, `m6/second.py`, `m6/digits.py` (chunk C5) | `m6_digits` | 1 | to come |
-| 4 | where the text is clear and refcore differs: the text's answers | `m6/spec.tsv`, group `spec-…` (§ Row 4) | `m6_fixes` | 1 | 10 red |
+| 3 | § M6's property: every transcendental's printed digits are correct, against a second method | 72 in `m6/vectors.tsv`, groups `digits-…` (§ Row 3, chunk C5), 2 740 printed figures; `m6/real.tsv`, the same inputs for the kernel alone | `m6_digits` (8 tests) | 1 | 57 red, all "not implemented"; 15 held for #268 |
+| 4 | where the text is clear and refcore differs: the text's answers | 25 in `m6/spec.tsv`, groups `spec-to` 10 and `spec-digits` 15 (§ Row 4) | `m6_fixes` (3 tests) | 1 | 25 red |
 | 5 | LH-17's whole output with the text's bounds (Q1, pick P6) | `m6/lh17.py` (chunk C6) | `m6_checks` | 1, 3 | to come |
 | 6 | the group reviews' findings; gate 8 | `m6/fixes/<group>/` | `m6_fixes` | 1, 8 | to come |
 
@@ -48,6 +48,37 @@ Every text is invented. One vector is one ask; a file refused whole is one vecto
 
 **A step's own digits.** `to 1e-4200` is `RUN-DIGITS` on that ask alone, an ordinary vector (Q4): today the engine refuses the whole file. `ln(2) to 1e-4096` answers on refcore, whose cap doesn't reach the step; T's vector uses 1e-4100, so nothing here pins that reading.
 
+## Row 3: every printed digit, proven by a second method (chunk C5)
+
+BUILD-ORDER § M6's property "every transcendental's printed digits are correct (against a second method at higher precision)".
+
+**The method** (`m6/second.py`, standard library only) works in whole numbers at a fixed scale, every operation rounded outward, so each result is a pair of ends that holds the true value; the precision doubles until both ends fall in one cell. It shares no code and no series with refcore, nor with the kernel's plan: `exp` by Lambert's continued fraction of tanh, with no reduction and no squaring; `ln` as a guess proven through `exp`; π by the Bailey-Borwein-Plouffe sum; Φ and the gamma by alternating series, and by Laplace's continued fraction far out; a tie of `sqrt`, `pow` or a rate decided in whole numbers.
+
+**The corpus** (`m6/digits/`, written from a seed by `m6/digits.py`): 23 families, a text each for the random inputs and for those beside an edge.
+
+| Ask | Inputs | What it holds |
+|---|---|---|
+| `q` | 84 a family, exact arguments | the rounding, with steps from the value's own size to 25 digits below it, among them 1/3 and 3/7 |
+| `b` | 16 a family, one argument `≈` | the bound: the hull over the argument's interval, its turning point inside it once, then half a step, two digits rounded up |
+| `e` | 20 a family | the argument whose value is (k + ½) steps, cut at 30, 120 or 600 digits: the value lies that close to the edge (some are exact ties); the gammas, poisson, `crps` and the quantiles stop at 120 |
+| `exact/…` | 100 | the binomial, the negative binomial and the uniform against exact fractions |
+
+| Group (`for`) | Vectors | What turns it green |
+|---|---|---|
+| `digits-functions` (`to`) | 8 | `exp`, `ln`, `sqrt`, `pow` `to u` |
+| `digits-bound` (`bound`) | 7 | the bound of the four functions and the three rates |
+| `digits-rates` (`rates`) | 6 | `factor`, `periodic`, `accrue` `to u` |
+| `digits-dists` (`dists`) | 30, 10 of them held | `cdf`, `pdf`, `pmf` `to u` |
+| `digits-quantiles` (`quantile`) | 12, 4 held | `quantile` `to u` |
+| `digits-scores` (`scores`) | 3, 1 held | `crps` of a normal |
+| `digits-exact` (`dists`, `quantile`) | 6 | the discrete families and `uniform`, with no `to u` |
+
+**What it found.** refcore rounds all 2 740 figures right. Of its bounds, 239 are too small, in the 15 `b` asks of the distribution functions, the quantiles and `crps`: #268 item 1, whose list of functions the corpus confirms. Those asks are held, and `spec-digits` holds the proven bounds. For the seven functions and rates its bounds are all right.
+
+`run.py --self-test` (8x) redraws the corpus from its seed and proves every figure again.
+
+**The kernel alone** (`m6/real.tsv`, 728 rows): the inputs of `exp`, `ln`, `sqrt`, `pow` and the three rates as a × fn(x, q) + b, with the rounding, whether it is the value itself, and the second method's ends at 2^-256.
+
 ## Row 4: the text's answers (`m6/spec.tsv`)
 
 Where the spec's text is clear and refcore differs, refcore's bytes stay in `m6/vectors.refcore`, held "#268" in `held.tsv`, and the text's answer is a vector here; `section` says which sentence gives it.
@@ -59,6 +90,6 @@ Where the spec's text is clear and refcore differs, refcore's bytes stay in `m6/
 | item 14, `explain` leaves out a `to u` step | `paper/to__explain/qa`, `/qb` | not stored: how the step's line prints isn't settled |
 | item 19, `check` names a side "to" | `paper/to__check/qb` | stored |
 | new (C1): a perfect root past 2^53 is missed | `constructs/to/bigroot/b_square`, `c_tie`, `d_tieodd`, `e_cube` | stored: a perfect power is detected exactly (L §7.3), so it prints plain, and its tie goes to the even multiple |
-| item 1, `≈` lost through a distribution's arguments | `I:M:LH-17` | row 5 |
+| item 1, `≈` lost through a distribution's arguments | `I:M:LH-17`; the 15 asks `b` of `m6/digits/` over a distribution, a quantile or `crps` | row 5; `spec-digits`, stored |
 
 Item 21 (`cdf(normal(0, 1), 40) to 2` is `≈ 0 ± 1`, Q3) comes with the distributions (C3).

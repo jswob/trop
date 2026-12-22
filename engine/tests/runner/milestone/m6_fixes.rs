@@ -15,7 +15,7 @@ mod tests {
     use tally_runner::m6::SPEC;
 
     /// The groups this target tests, one `#[test]` each.
-    const GROUPS: [&str; 1] = ["spec-to"];
+    const GROUPS: [&str; 2] = ["spec-to", "spec-digits"];
 
     /// Runs every vector of `group` on the engine and holds it to the text's answer.
     fn group_holds(group: &str) {
@@ -56,5 +56,13 @@ mod tests {
     #[test]
     fn m6_fixes_spec_to() {
         group_holds("spec-to");
+    }
+
+    /// The bound of a distribution function, a quantile or a `crps` whose argument is `≈`
+    /// (#268 item 1, L §7.3): the hull over the argument's interval, then half a step, each
+    /// proven by the corpus's second method (`m6/digits.py`); refcore prints half a step.
+    #[test]
+    fn m6_fixes_spec_digits() {
+        group_holds("spec-digits");
     }
 }
