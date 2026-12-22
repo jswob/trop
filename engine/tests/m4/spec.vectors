@@ -3141,6 +3141,52 @@ ask c2: explain mk[e] for e in transfers over 2026-02 with known 2026-02-10 law 
         rule base: won
   pinned: known e.day = 2026-02-10
   law date 2026-03-01, cut 2026-02-10
+,24:spec/m4p/samemodel/after,9:spec-m4pw,31:run samemodel.tally --ask after,821:15:samemodel.tally,797:model samemodel
+  tally 2
+  on 2026-01-01
+  start 2026-01-01
+  end 2026-12-31
+  note "one payment stated twice, on two days, read in the model's own account"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+place konto: accounts PLN lives 2026-01-01..
+
+place world: outside lives 1900-01-01..
+
+input amt: money PLN
+
+input d1: date
+
+input d2: date
+
+move in1: transfers
+  on d1
+  leg cash from world to konto amount amt
+
+move in2: transfers
+  on d2
+  leg cash from world to konto amount amt
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  opening[konto] = 500.00 PLN at 2026-01-01 start
+  amt = 100.00 PLN
+  d1 = 2026-03-05
+  d2 = 2026-03-10
+  same in1 = in2
+
+ask between: bal(konto, 2026-03-07) modelled
+
+ask after: bal(konto, 2026-03-31) modelled
+
+ask booked: bal(konto, 2026-03-31)
+,,1:0,35:after: 600.00 PLN
+  cut 2026-01-01
 ,32:spec/gate/gatelead/x3_settled/z5,9:spec-gate,29:run x3_settled.tally --ask z5,2012:16:x3_settled.tally,1986:model m1
   tally 2
   on 2026-06-20

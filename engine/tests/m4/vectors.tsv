@@ -3258,3 +3258,20 @@ fixes/m4p/readorder/after	fixes-m4pz		engine/tests/m4/fixes/m4p	engine/tests/m4/
 fixes/m4p/pads/why_up	fixes-m4pz		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/pads.tally engine/tests/m4/fixes/m4p/pads_up.tally	why_up		-
 fixes/m4p/booked/line	fixes-m4pz		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/booked.tally	line		-
 fixes/m4p/member/on_days	fixes-m4pz		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/member.tally	on_days		-
+fixes/m4p/fulfilled/flow_from	fixes-m4pz		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/fulfilled.tally	flow_from		-
+fixes/m4p/fulfilled/on_day	fixes-m4pz		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/fulfilled.tally	on_day		-
+fixes/m4p/fulfilled/flow_to	fixes-m4pz		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/fulfilled.tally	flow_to		-
+fixes/m4p/reopened/plain	fixes-m4pz		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/reopened.tally	plain		-
+fixes/m4p/reopened/later	fixes-m4pz		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/reopened.tally	later		-
+fixes/m4p/reopened/later_own	fixes-m4pz		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/reopened.tally	later_own		-
+fixes/m4p/reopened/absent_own	fixes-m4pz		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/reopened.tally	absent_own		-
+fixes/m4p/shared/both	fixes-m4pz		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/shared.tally	both		-
+fixes/m4p/edges/past_anchor	fixes-m4pz		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/edges.tally	past_anchor		-
+fixes/m4p/fromday/on_from	fixes-m4pz		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/fromday.tally engine/tests/m4/fixes/m4p/fromday_up.tally	on_from		-
+fixes/m4p/fromday/to_sav	fixes-m4pz		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/fromday.tally engine/tests/m4/fixes/m4p/fromday_up.tally	to_sav		-
+fixes/m4p/unsetplace/sav_before	fixes-m4pz		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/unsetplace.tally	sav_before		-
+fixes/m4p/unsetplace/sav_after	fixes-m4pz		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/unsetplace.tally	sav_after		-
+fixes/m4p/unsetplace/konto_after	fixes-m4pz		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/unsetplace.tally	konto_after		-
+fixes/m4p/samemodel/between	fixes-m4pz		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/samemodel.tally	between		-
+fixes/m4p/samemodel/booked	fixes-m4pz		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/samemodel.tally	booked		-
+fixes/m4p/samemodel/after	fixes-m4pz		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/samemodel.tally	after		-

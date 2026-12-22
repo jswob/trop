@@ -486,14 +486,19 @@ mod tests {
     /// `lastday`, `samelegs`, `dechole`, `explproj`): a binding's value gone at the next one, two
     /// movements of one id that don't come, a balance after an anchor, a false `when` on a read's last
     /// day, one movement stated on two days, a decision's key written twice on a hole day; and the
-    /// texts held for an issue (`rowed`, `readorder`, `pads`, `booked`, `member`). L §5.11, §5.18, §5.19, §6.1, §8.2.
+    /// texts held for an issue (`rowed`, `readorder`, `pads`, `booked`, `member`). Then gate 8's
+    /// survivors: a fulfilled payment's own day (`fulfilled`), a statement after a payment that
+    /// didn't come (`reopened`), a decision on its scenario's first day (`fromday`), a refused
+    /// payment to an account nobody named (`unsetplace`), one payment on two days, `modelled`
+    /// (`samemodel`). L §5.11, §5.14, §5.18, §5.19, §6.1, §6.4, §8.2, §8.4.
     #[test]
     fn m4_fixes_m4pz() {
         group_holds(VECTORS, "fixes-m4pz");
     }
 
     /// `perline`'s `a1`, `explain` under a `known` pin formed per tuple, which refcore stops at
-    /// (`REFCORE-NOT-YET`; #271, pick P13). L §5.11, §8.2.
+    /// (`REFCORE-NOT-YET`; #271, pick P13), L §5.11, §8.2; and `samemodel`'s `after`, a `modelled`
+    /// read whose holes are the plain read's, where refcore keeps one (#273), L §5.19.
     #[test]
     fn m4_fixes_spec_m4pw() {
         group_holds(SPEC, "spec-m4pw");

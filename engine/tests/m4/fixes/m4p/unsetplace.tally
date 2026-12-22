@@ -1,0 +1,48 @@
+model unsetplace
+  tally 2
+  on 2026-03-20
+  start 2026-01-01
+  end 2026-12-31
+  note "a payment whose condition nobody can work out, to an account nobody has named"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index month = month 2026-02..2026-02
+
+place konto: accounts PLN lives 2026-01-01..
+
+place sav: accounts PLN lives 2026-01-01..
+
+input pick: key accounts
+
+input n: int
+
+input zero: int
+
+input pd: date
+
+input amt: money PLN
+
+move odd[m in month where n / zero == 1]: transfers
+  on pd
+  leg cash from konto to pick amount amt
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  opening[konto] = 50.00 PLN at 2026-01-01 start
+  opening[sav] = 5.00 PLN at 2026-01-01 start
+  pick = ? "which account?"
+  n = 3
+  zero = 0
+  pd = 2026-02-10
+  amt = 10.00 PLN
+
+ask sav_before: bal(sav, 2026-02-09)
+
+ask sav_after: bal(sav, 2026-02-10)
+
+ask konto_after: bal(konto, 2026-02-28)

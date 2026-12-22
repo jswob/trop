@@ -404369,4 +404369,922 @@ version zqv
   known 2026-01-01
   zqz = 0
 ,,1:0,43:on_days: refused: RUN-DIV division by zero
+,29:fixes/m4p/fulfilled/flow_from,10:fixes-m4pz,35:run fulfilled.tally --ask flow_from,859:15:fulfilled.tally,835:model fulfilled
+  tally 2
+  on 2026-06-01
+  start 2026-01-01
+  end 2026-12-31
+  note "a bank row stands in for a payment whose own day is a guess"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+place konto: accounts PLN lives 2026-01-01..
+
+place world: outside lives 1900-01-01..
+
+input amt: money PLN
+
+input gd: date
+
+input bank: observed
+
+move pay: transfers
+  on gd
+  leg cash from konto to world amount amt
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  opening[konto] = 40.00 PLN at 2026-01-01 start
+  amt = 10.00 PLN
+  gd = 2026-03-10 assumed "the day is a guess"
+  bank[b1] = (on: 2026-03-05, kind: transfers, leg cash from konto to world amount 10.00 PLN, fulfils: pay)
+
+ask on_day: bal(konto, 2026-03-10)
+
+ask flow_from: flows(konto, 2026-03-10..2026-03-20)
+
+ask flow_to: flows(konto, 2026-03-01..2026-03-10)
+,,1:0,37:flow_from: 0.00 PLN
+  cut 2026-06-01
+,26:fixes/m4p/fulfilled/on_day,10:fixes-m4pz,32:run fulfilled.tally --ask on_day,859:15:fulfilled.tally,835:model fulfilled
+  tally 2
+  on 2026-06-01
+  start 2026-01-01
+  end 2026-12-31
+  note "a bank row stands in for a payment whose own day is a guess"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+place konto: accounts PLN lives 2026-01-01..
+
+place world: outside lives 1900-01-01..
+
+input amt: money PLN
+
+input gd: date
+
+input bank: observed
+
+move pay: transfers
+  on gd
+  leg cash from konto to world amount amt
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  opening[konto] = 40.00 PLN at 2026-01-01 start
+  amt = 10.00 PLN
+  gd = 2026-03-10 assumed "the day is a guess"
+  bank[b1] = (on: 2026-03-05, kind: transfers, leg cash from konto to world amount 10.00 PLN, fulfils: pay)
+
+ask on_day: bal(konto, 2026-03-10)
+
+ask flow_from: flows(konto, 2026-03-10..2026-03-20)
+
+ask flow_to: flows(konto, 2026-03-01..2026-03-10)
+,,1:0,35:on_day: 30.00 PLN
+  cut 2026-06-01
+,27:fixes/m4p/fulfilled/flow_to,10:fixes-m4pz,33:run fulfilled.tally --ask flow_to,859:15:fulfilled.tally,835:model fulfilled
+  tally 2
+  on 2026-06-01
+  start 2026-01-01
+  end 2026-12-31
+  note "a bank row stands in for a payment whose own day is a guess"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+place konto: accounts PLN lives 2026-01-01..
+
+place world: outside lives 1900-01-01..
+
+input amt: money PLN
+
+input gd: date
+
+input bank: observed
+
+move pay: transfers
+  on gd
+  leg cash from konto to world amount amt
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  opening[konto] = 40.00 PLN at 2026-01-01 start
+  amt = 10.00 PLN
+  gd = 2026-03-10 assumed "the day is a guess"
+  bank[b1] = (on: 2026-03-05, kind: transfers, leg cash from konto to world amount 10.00 PLN, fulfils: pay)
+
+ask on_day: bal(konto, 2026-03-10)
+
+ask flow_from: flows(konto, 2026-03-10..2026-03-20)
+
+ask flow_to: flows(konto, 2026-03-01..2026-03-10)
+,,1:0,37:flow_to: -10.00 PLN
+  cut 2026-06-01
+,24:fixes/m4p/reopened/plain,10:fixes-m4pz,30:run reopened.tally --ask plain,1455:14:reopened.tally,1431:model reopened
+  tally 2
+  on 2026-04-05
+  start 2026-01-01
+  end 2026-12-31
+  note "a statement closes March; before it, a gift nobody can confirm, and a payment that didn't come"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+place konto: accounts PLN lives 2026-01-01..
+
+place sav: accounts PLN lives 2026-01-01..
+
+place world: outside lives 1900-01-01..
+
+input amt: money PLN
+
+input gd: date
+
+input gb: bool
+
+input nd: date
+
+input go: bool
+
+input bank: observed
+
+move gift: transfers
+  on gd
+  when gb
+  leg cash from world to konto amount amt
+
+move off: transfers
+  on nd
+  when go
+  leg cash from world to sav amount amt
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  opening[konto] = 40.00 PLN at 2026-01-01 start
+  opening[sav] = 20.00 PLN at 2026-01-01 start
+  amt = 10.00 PLN
+  gd = 2026-02-10
+  gb = ? "did the gift come?"
+  nd = 2026-02-10
+  go = false assumed "it may not come"
+
+version b_card
+  cite s
+  governs 2026-03
+  known 2026-04-01
+  covers konto
+  anchor konto
+  stated[konto] = 90.00 PLN at 2026-03-31 end "the closing"
+
+version c_card
+  cite s
+  governs 2026-03
+  known 2026-04-01
+  covers sav
+  anchor sav
+  stated[sav] = 25.00 PLN at 2026-03-31 end "the closing"
+
+ask plain: bal(konto, 2026-04-30)
+
+ask later: bal(konto, 2026-04-30) from 2026-04-10
+
+ask later_own: bal(konto, 2026-04-30) from 2026-04-10 with uncertain
+
+ask absent_own: bal(sav, 2026-04-30) from 2026-04-10 with uncertain
+,,1:0,122:plain: 90.00 PLN
+  anchor: konto 2026-03-31 end, stated 90.00 PLN, difference ?"did the gift come?" (gb)
+  cut 2026-04-05
+,24:fixes/m4p/reopened/later,10:fixes-m4pz,30:run reopened.tally --ask later,1455:14:reopened.tally,1431:model reopened
+  tally 2
+  on 2026-04-05
+  start 2026-01-01
+  end 2026-12-31
+  note "a statement closes March; before it, a gift nobody can confirm, and a payment that didn't come"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+place konto: accounts PLN lives 2026-01-01..
+
+place sav: accounts PLN lives 2026-01-01..
+
+place world: outside lives 1900-01-01..
+
+input amt: money PLN
+
+input gd: date
+
+input gb: bool
+
+input nd: date
+
+input go: bool
+
+input bank: observed
+
+move gift: transfers
+  on gd
+  when gb
+  leg cash from world to konto amount amt
+
+move off: transfers
+  on nd
+  when go
+  leg cash from world to sav amount amt
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  opening[konto] = 40.00 PLN at 2026-01-01 start
+  opening[sav] = 20.00 PLN at 2026-01-01 start
+  amt = 10.00 PLN
+  gd = 2026-02-10
+  gb = ? "did the gift come?"
+  nd = 2026-02-10
+  go = false assumed "it may not come"
+
+version b_card
+  cite s
+  governs 2026-03
+  known 2026-04-01
+  covers konto
+  anchor konto
+  stated[konto] = 90.00 PLN at 2026-03-31 end "the closing"
+
+version c_card
+  cite s
+  governs 2026-03
+  known 2026-04-01
+  covers sav
+  anchor sav
+  stated[sav] = 25.00 PLN at 2026-03-31 end "the closing"
+
+ask plain: bal(konto, 2026-04-30)
+
+ask later: bal(konto, 2026-04-30) from 2026-04-10
+
+ask later_own: bal(konto, 2026-04-30) from 2026-04-10 with uncertain
+
+ask absent_own: bal(sav, 2026-04-30) from 2026-04-10 with uncertain
+,,1:0,139:later: ?"did the gift come?" (gb)
+  anchor: konto 2026-03-31 end, stated 90.00 PLN, difference ?"did the gift come?" (gb)
+  cut 2026-04-05
+,28:fixes/m4p/reopened/later_own,10:fixes-m4pz,34:run reopened.tally --ask later_own,1455:14:reopened.tally,1431:model reopened
+  tally 2
+  on 2026-04-05
+  start 2026-01-01
+  end 2026-12-31
+  note "a statement closes March; before it, a gift nobody can confirm, and a payment that didn't come"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+place konto: accounts PLN lives 2026-01-01..
+
+place sav: accounts PLN lives 2026-01-01..
+
+place world: outside lives 1900-01-01..
+
+input amt: money PLN
+
+input gd: date
+
+input gb: bool
+
+input nd: date
+
+input go: bool
+
+input bank: observed
+
+move gift: transfers
+  on gd
+  when gb
+  leg cash from world to konto amount amt
+
+move off: transfers
+  on nd
+  when go
+  leg cash from world to sav amount amt
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  opening[konto] = 40.00 PLN at 2026-01-01 start
+  opening[sav] = 20.00 PLN at 2026-01-01 start
+  amt = 10.00 PLN
+  gd = 2026-02-10
+  gb = ? "did the gift come?"
+  nd = 2026-02-10
+  go = false assumed "it may not come"
+
+version b_card
+  cite s
+  governs 2026-03
+  known 2026-04-01
+  covers konto
+  anchor konto
+  stated[konto] = 90.00 PLN at 2026-03-31 end "the closing"
+
+version c_card
+  cite s
+  governs 2026-03
+  known 2026-04-01
+  covers sav
+  anchor sav
+  stated[sav] = 25.00 PLN at 2026-03-31 end "the closing"
+
+ask plain: bal(konto, 2026-04-30)
+
+ask later: bal(konto, 2026-04-30) from 2026-04-10
+
+ask later_own: bal(konto, 2026-04-30) from 2026-04-10 with uncertain
+
+ask absent_own: bal(sav, 2026-04-30) from 2026-04-10 with uncertain
+,,1:0,143:later_own: ?"did the gift come?" (gb)
+  anchor: konto 2026-03-31 end, stated 90.00 PLN, difference ?"did the gift come?" (gb)
+  cut 2026-04-05
+,29:fixes/m4p/reopened/absent_own,10:fixes-m4pz,35:run reopened.tally --ask absent_own,1455:14:reopened.tally,1431:model reopened
+  tally 2
+  on 2026-04-05
+  start 2026-01-01
+  end 2026-12-31
+  note "a statement closes March; before it, a gift nobody can confirm, and a payment that didn't come"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+place konto: accounts PLN lives 2026-01-01..
+
+place sav: accounts PLN lives 2026-01-01..
+
+place world: outside lives 1900-01-01..
+
+input amt: money PLN
+
+input gd: date
+
+input gb: bool
+
+input nd: date
+
+input go: bool
+
+input bank: observed
+
+move gift: transfers
+  on gd
+  when gb
+  leg cash from world to konto amount amt
+
+move off: transfers
+  on nd
+  when go
+  leg cash from world to sav amount amt
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  opening[konto] = 40.00 PLN at 2026-01-01 start
+  opening[sav] = 20.00 PLN at 2026-01-01 start
+  amt = 10.00 PLN
+  gd = 2026-02-10
+  gb = ? "did the gift come?"
+  nd = 2026-02-10
+  go = false assumed "it may not come"
+
+version b_card
+  cite s
+  governs 2026-03
+  known 2026-04-01
+  covers konto
+  anchor konto
+  stated[konto] = 90.00 PLN at 2026-03-31 end "the closing"
+
+version c_card
+  cite s
+  governs 2026-03
+  known 2026-04-01
+  covers sav
+  anchor sav
+  stated[sav] = 25.00 PLN at 2026-03-31 end "the closing"
+
+ask plain: bal(konto, 2026-04-30)
+
+ask later: bal(konto, 2026-04-30) from 2026-04-10
+
+ask later_own: bal(konto, 2026-04-30) from 2026-04-10 with uncertain
+
+ask absent_own: bal(sav, 2026-04-30) from 2026-04-10 with uncertain
+,,1:0,107:absent_own: 25.00 PLN
+  anchor: sav 2026-03-31 end, stated 25.00 PLN, difference 5.00 PLN
+  cut 2026-04-05
+,21:fixes/m4p/shared/both,10:fixes-m4pz,27:run shared.tally --ask both,1119:12:shared.tally,1097:model shared
+  tally 2
+  on 2026-02-01
+  start 2026-01-01
+  end 2026-12-31
+  note "two reads of one projection, the second a month on; only a payment that doesn't come is dated after the first"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+place konto: accounts PLN lives 2026-01-01..
+
+place sav: accounts PLN lives 2026-01-01..
+
+place world: outside lives 1900-01-01..
+
+input amt: money PLN
+
+input gd: date
+
+input gb: bool
+
+input nd: date
+
+input go: bool
+
+move gift: transfers
+  on gd
+  when gb
+  leg cash from world to konto amount amt
+
+move off: transfers
+  on nd
+  when go
+  leg cash from world to sav amount amt
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  opening[konto] = 40.00 PLN at 2026-01-01 start
+  opening[sav] = 20.00 PLN at 2026-01-01 start
+  amt = 10.00 PLN
+  gd = 2026-04-20 assumed "the gift's day is a guess"
+  gb = ? "will there be a gift?"
+  nd = 2026-06-10
+  go = false
+
+ask second: bal(konto, 2026-04-05) from 2026-03-01 with uncertain
+
+ask both: bal(sav, 2026-03-10) from 2026-03-01 with uncertain, bal(konto, 2026-04-05) from 2026-03-01 with uncertain
+,,1:0,46:both: (20.00 PLN, 40.00 PLN)
+  cut 2026-02-01
+,27:fixes/m4p/edges/past_anchor,10:fixes-m4pz,33:run edges.tally --ask past_anchor,844:11:edges.tally,824:model edges
+  tally 2
+  on 2026-06-01
+  start 2026-01-01
+  end 2026-12-31
+  note "a payment that didn't come, before a statement that anchors the account"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+place konto: accounts PLN lives 2026-01-01..
+
+place world: outside lives 1900-01-01..
+
+input amt: money PLN
+
+input nd: date
+
+input go: bool
+
+input bank: observed
+
+move off: transfers
+  on nd
+  when go
+  leg cash from world to konto amount amt
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  opening[konto] = 40.00 PLN at 2026-01-01 start
+  amt = 10.00 PLN
+  nd = 2026-02-10
+  go = false assumed "it may not come"
+
+version b_card
+  cite s
+  governs 2026-03
+  known 2026-04-01
+  covers konto
+  anchor konto
+  stated[konto] = 90.00 PLN at 2026-03-31 end "the closing"
+
+ask past_anchor: bal(konto, 2026-04-30)
+,,1:0,111:past_anchor: 90.00 PLN
+  anchor: konto 2026-03-31 end, stated 90.00 PLN, difference 50.00 PLN
+  cut 2026-06-01
+,25:fixes/m4p/fromday/on_from,10:fixes-m4pz,48:run fromday.tally fromday_up.tally --ask on_from,880:13:fromday.tally,477:model fromday
+  tally 2
+  on 2026-03-20
+  start 2026-01-01
+  end 2026-12-31
+  note "the base of a plan that starts on the scenario's first day"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+place konto: accounts PLN lives 2026-01-01..
+
+place sav: accounts PLN lives 2026-01-01..
+
+input amt: money PLN
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  opening[konto] = 50.00 PLN at 2026-01-01 start
+  opening[sav] = 5.00 PLN at 2026-01-01 start
+  amt = 10.00 PLN
+,16:fromday_up.tally,356:scenario up over fromday
+  tally 2
+  from 2026-04-01
+
+input sd: date
+
+move save: transfers
+  on sd
+  reads konto
+  leg cash from konto to sav amount min(amt, bal(konto))
+
+version u
+  cite s
+  governs always
+  known 2026-03-01
+  sd = 2026-04-01 assumed "the day is a guess"
+
+ask on_from: bal(konto, 2026-04-30) in up
+
+ask to_sav: bal(sav, 2026-04-01) in up
+,,1:0,83:on_from: 40.00 PLN
+  assumed: the day is a guess (sd)
+  world: up
+  cut 2026-03-20
+,24:fixes/m4p/fromday/to_sav,10:fixes-m4pz,47:run fromday.tally fromday_up.tally --ask to_sav,880:13:fromday.tally,477:model fromday
+  tally 2
+  on 2026-03-20
+  start 2026-01-01
+  end 2026-12-31
+  note "the base of a plan that starts on the scenario's first day"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+place konto: accounts PLN lives 2026-01-01..
+
+place sav: accounts PLN lives 2026-01-01..
+
+input amt: money PLN
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  opening[konto] = 50.00 PLN at 2026-01-01 start
+  opening[sav] = 5.00 PLN at 2026-01-01 start
+  amt = 10.00 PLN
+,16:fromday_up.tally,356:scenario up over fromday
+  tally 2
+  from 2026-04-01
+
+input sd: date
+
+move save: transfers
+  on sd
+  reads konto
+  leg cash from konto to sav amount min(amt, bal(konto))
+
+version u
+  cite s
+  governs always
+  known 2026-03-01
+  sd = 2026-04-01 assumed "the day is a guess"
+
+ask on_from: bal(konto, 2026-04-30) in up
+
+ask to_sav: bal(sav, 2026-04-01) in up
+,,1:0,82:to_sav: 15.00 PLN
+  assumed: the day is a guess (sd)
+  world: up
+  cut 2026-03-20
+,31:fixes/m4p/unsetplace/sav_before,10:fixes-m4pz,37:run unsetplace.tally --ask sav_before,918:16:unsetplace.tally,893:model unsetplace
+  tally 2
+  on 2026-03-20
+  start 2026-01-01
+  end 2026-12-31
+  note "a payment whose condition nobody can work out, to an account nobody has named"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index month = month 2026-02..2026-02
+
+place konto: accounts PLN lives 2026-01-01..
+
+place sav: accounts PLN lives 2026-01-01..
+
+input pick: key accounts
+
+input n: int
+
+input zero: int
+
+input pd: date
+
+input amt: money PLN
+
+move odd[m in month where n / zero == 1]: transfers
+  on pd
+  leg cash from konto to pick amount amt
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  opening[konto] = 50.00 PLN at 2026-01-01 start
+  opening[sav] = 5.00 PLN at 2026-01-01 start
+  pick = ? "which account?"
+  n = 3
+  zero = 0
+  pd = 2026-02-10
+  amt = 10.00 PLN
+
+ask sav_before: bal(sav, 2026-02-09)
+
+ask sav_after: bal(sav, 2026-02-10)
+
+ask konto_after: bal(konto, 2026-02-28)
+,,1:0,38:sav_before: 5.00 PLN
+  cut 2026-03-20
+,30:fixes/m4p/unsetplace/sav_after,10:fixes-m4pz,36:run unsetplace.tally --ask sav_after,918:16:unsetplace.tally,893:model unsetplace
+  tally 2
+  on 2026-03-20
+  start 2026-01-01
+  end 2026-12-31
+  note "a payment whose condition nobody can work out, to an account nobody has named"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index month = month 2026-02..2026-02
+
+place konto: accounts PLN lives 2026-01-01..
+
+place sav: accounts PLN lives 2026-01-01..
+
+input pick: key accounts
+
+input n: int
+
+input zero: int
+
+input pd: date
+
+input amt: money PLN
+
+move odd[m in month where n / zero == 1]: transfers
+  on pd
+  leg cash from konto to pick amount amt
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  opening[konto] = 50.00 PLN at 2026-01-01 start
+  opening[sav] = 5.00 PLN at 2026-01-01 start
+  pick = ? "which account?"
+  n = 3
+  zero = 0
+  pd = 2026-02-10
+  amt = 10.00 PLN
+
+ask sav_before: bal(sav, 2026-02-09)
+
+ask sav_after: bal(sav, 2026-02-10)
+
+ask konto_after: bal(konto, 2026-02-28)
+,,1:0,62:sav_after: refused: RUN-DIV division by zero
+  cut 2026-03-20
+,32:fixes/m4p/unsetplace/konto_after,10:fixes-m4pz,38:run unsetplace.tally --ask konto_after,918:16:unsetplace.tally,893:model unsetplace
+  tally 2
+  on 2026-03-20
+  start 2026-01-01
+  end 2026-12-31
+  note "a payment whose condition nobody can work out, to an account nobody has named"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index month = month 2026-02..2026-02
+
+place konto: accounts PLN lives 2026-01-01..
+
+place sav: accounts PLN lives 2026-01-01..
+
+input pick: key accounts
+
+input n: int
+
+input zero: int
+
+input pd: date
+
+input amt: money PLN
+
+move odd[m in month where n / zero == 1]: transfers
+  on pd
+  leg cash from konto to pick amount amt
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  opening[konto] = 50.00 PLN at 2026-01-01 start
+  opening[sav] = 5.00 PLN at 2026-01-01 start
+  pick = ? "which account?"
+  n = 3
+  zero = 0
+  pd = 2026-02-10
+  amt = 10.00 PLN
+
+ask sav_before: bal(sav, 2026-02-09)
+
+ask sav_after: bal(sav, 2026-02-10)
+
+ask konto_after: bal(konto, 2026-02-28)
+,,1:0,64:konto_after: refused: RUN-DIV division by zero
+  cut 2026-03-20
+,27:fixes/m4p/samemodel/between,10:fixes-m4pz,33:run samemodel.tally --ask between,821:15:samemodel.tally,797:model samemodel
+  tally 2
+  on 2026-01-01
+  start 2026-01-01
+  end 2026-12-31
+  note "one payment stated twice, on two days, read in the model's own account"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+place konto: accounts PLN lives 2026-01-01..
+
+place world: outside lives 1900-01-01..
+
+input amt: money PLN
+
+input d1: date
+
+input d2: date
+
+move in1: transfers
+  on d1
+  leg cash from world to konto amount amt
+
+move in2: transfers
+  on d2
+  leg cash from world to konto amount amt
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  opening[konto] = 500.00 PLN at 2026-01-01 start
+  amt = 100.00 PLN
+  d1 = 2026-03-05
+  d2 = 2026-03-10
+  same in1 = in2
+
+ask between: bal(konto, 2026-03-07) modelled
+
+ask after: bal(konto, 2026-03-31) modelled
+
+ask booked: bal(konto, 2026-03-31)
+,,1:0,147:between: ?"in1 and in2 are one, but leg cash differs on 2026-03-05, 2026-03-10: 100.00 PLN (in1) and 100.00 PLN (in2)" (in1, in2)
+  cut 2026-01-01
+,26:fixes/m4p/samemodel/booked,10:fixes-m4pz,32:run samemodel.tally --ask booked,821:15:samemodel.tally,797:model samemodel
+  tally 2
+  on 2026-01-01
+  start 2026-01-01
+  end 2026-12-31
+  note "one payment stated twice, on two days, read in the model's own account"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+place konto: accounts PLN lives 2026-01-01..
+
+place world: outside lives 1900-01-01..
+
+input amt: money PLN
+
+input d1: date
+
+input d2: date
+
+move in1: transfers
+  on d1
+  leg cash from world to konto amount amt
+
+move in2: transfers
+  on d2
+  leg cash from world to konto amount amt
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  opening[konto] = 500.00 PLN at 2026-01-01 start
+  amt = 100.00 PLN
+  d1 = 2026-03-05
+  d2 = 2026-03-10
+  same in1 = in2
+
+ask between: bal(konto, 2026-03-07) modelled
+
+ask after: bal(konto, 2026-03-31) modelled
+
+ask booked: bal(konto, 2026-03-31)
+,,1:0,36:booked: 600.00 PLN
+  cut 2026-01-01
+,25:fixes/m4p/samemodel/after,10:fixes-m4pz,31:run samemodel.tally --ask after,821:15:samemodel.tally,797:model samemodel
+  tally 2
+  on 2026-01-01
+  start 2026-01-01
+  end 2026-12-31
+  note "one payment stated twice, on two days, read in the model's own account"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+place konto: accounts PLN lives 2026-01-01..
+
+place world: outside lives 1900-01-01..
+
+input amt: money PLN
+
+input d1: date
+
+input d2: date
+
+move in1: transfers
+  on d1
+  leg cash from world to konto amount amt
+
+move in2: transfers
+  on d2
+  leg cash from world to konto amount amt
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  opening[konto] = 500.00 PLN at 2026-01-01 start
+  amt = 100.00 PLN
+  d1 = 2026-03-05
+  d2 = 2026-03-10
+  same in1 = in2
+
+ask between: bal(konto, 2026-03-07) modelled
+
+ask after: bal(konto, 2026-03-31) modelled
+
+ask booked: bal(konto, 2026-03-31)
+,,1:0,145:after: ?"in1 and in2 are one, but leg cash differs on 2026-03-05, 2026-03-10: 100.00 PLN (in1) and 100.00 PLN (in2)" (in1, in2)
+  cut 2026-01-01
 ,
