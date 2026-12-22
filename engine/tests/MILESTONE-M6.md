@@ -12,7 +12,7 @@ M6 is built before M5a. A later rules step moves it in `engine/tools/milestones.
 |---|---|---|---|---|---|
 | 1 | BUILD-ORDER § M6's 36 checks | 34 in `m6/vectors.tsv`, groups `checks-…` and `light-…` (§ Row 1); `U:rand/RAND-02` gates in `s_kernel` since S; `I:M:LH-11~key` is a key script that runs no engine and stays run.py's | `m6_checks` (4 tests), `m6_light` (3 tests) | 1, 3 | 25 green; 8 red (`checks-to` 4, `checks-dists` 2, `light-to` 2); `I:M:LH-17` held for #268 |
 | 2 | the corners of M6's constructs, and the paper check | in `m6/vectors.tsv`, groups `constructs-…`: T's own texts in `m6/constructs/`, the paper check's probes in `m6/paper/` (§ Row 2). Chunk C1: `to u` for `exp`, `ln`, `sqrt`, `pow`, 132. To come: the bound and the rates (C2), distributions and quantiles (C3), scores, iteration and `solve` (C4) | `m6_constructs` | 1, 5 | 17 green; 105 red; 10 held for #268 |
-| 3 | § M6's property: every transcendental's printed digits are correct, against a second method | 72 in `m6/vectors.tsv`, groups `digits-…` (§ Row 3, chunk C5), 2 740 printed figures; `m6/real.tsv`, the same inputs for the kernel alone | `m6_digits` (8 tests) | 1 | 57 red, all "not implemented"; 15 held for #268 |
+| 3 | § M6's property: every transcendental's printed digits are correct, against a second method | 72 in `m6/vectors.tsv`, groups `digits-…` (§ Row 3, chunk C5), 2 740 printed figures; `m6/real.tsv`, the same inputs for the kernel alone | `m6_digits` (8 tests), `m6_real` (5 tests) | 1 | `m6_digits`: 57 red, all "not implemented"; 15 held for #268. `m6_real`: green on G1's kernel (47107566) |
 | 4 | where the text is clear and refcore differs: the text's answers | 25 in `m6/spec.tsv`, groups `spec-to` 10 and `spec-digits` 15 (§ Row 4) | `m6_fixes` (3 tests) | 1 | 25 red |
 | 5 | LH-17's whole output with the text's bounds (Q1, pick P6) | `m6/lh17.py` (chunk C6) | `m6_checks` | 1, 3 | to come |
 | 6 | the group reviews' findings; gate 8 | `m6/fixes/<group>/` | `m6_fixes` | 1, 8 | to come |
@@ -77,7 +77,7 @@ BUILD-ORDER § M6's property "every transcendental's printed digits are correct 
 
 `run.py --self-test` (8x) redraws the corpus from its seed and proves every figure again.
 
-**The kernel alone** (`m6/real.tsv`, 728 rows): the inputs of `exp`, `ln`, `sqrt`, `pow` and the three rates as a × fn(x, q) + b, with the rounding, whether it is the value itself, and the second method's ends at 2^-256.
+**The kernel alone** (`m6/real.tsv`, 728 rows): the inputs of `exp`, `ln`, `sqrt`, `pow` and the three rates as a × fn(x, q) + b, with the rounding, whether it is the value itself, and the second method's ends at 2^-256. `m6_real` holds G1's `Real` to it, which no text reaches before G2: `nearest` gives every rounding and its exact flag; `enclose` at 1, 40, 128 and 300 bits meets the second method's ends and is at most 2^(8 − bits) wide; at a cap of 128 bits an input 600 digits from its edge is `Undecided`, never a guess. It also holds the four texts on which refcore never ends (`paper/to__root`, `to__digits5`, `near__root`, `rates__digits2`), and perfect squares and cubes past 2^53. Two faults planted in the table, a rounding off by a step and a pair of ends moved by 2^-100, each turned its test red.
 
 ## Row 4: the text's answers (`m6/spec.tsv`)
 

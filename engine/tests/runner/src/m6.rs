@@ -8,6 +8,7 @@
 //! `milestone/m6_fixes.rs` holds it to the text's answers.
 //!
 //! - [`VECTORS`]: the stored vectors.
+//! - [`REAL`]: the kernel's own table, which `milestone/m6_real.rs` holds `Real` to.
 //! - [`SPEC`]: the text's answers where refcore answers otherwise or never ends (#268;
 //!   `m6/spec.py`); refcore's bytes beside them are held "for #268" in `held.tsv`.
 
@@ -17,6 +18,11 @@ pub const VECTORS: &[u8] = include_bytes!("../../m6/vectors.refcore");
 /// The text's answers where refcore answers otherwise or never ends (`m6/spec.py`, its
 /// `spec.tsv`).
 pub const SPEC: &[u8] = include_bytes!("../../m6/spec.vectors");
+
+/// The corpus's inputs of `exp`, `ln`, `sqrt`, `pow` and the rates as a table for the kernel
+/// alone, each rounding and each pair of ends proven by `m6/digits.py`'s second method: a
+/// header, then `case fn x q a b step value exact lo hi`, tab-separated.
+pub const REAL: &str = include_str!("../../m6/real.tsv");
 
 #[cfg(test)]
 mod tests {
