@@ -1,0 +1,21 @@
+model m6g3keyyearout
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+index ys = year 2024..2026
+
+input vy[y in ys]: num
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  vy[2024] = 1 "s"
+  vy[2025] = 2 "s"
+  vy[2026] = 5 "s"
+
+ask qa: cdf(discrete(vy[y] for y in ys), 2029) law 2026-06-30

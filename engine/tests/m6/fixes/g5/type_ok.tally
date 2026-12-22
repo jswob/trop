@@ -1,0 +1,25 @@
+model m6g5typeok
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input xm: money PLN
+
+input tm: money PLN
+
+def sv: num PLN at reader
+  rule law v v = solve xm + xm == tm for xm in [0 PLN, 10 PLN] to 1 PLN
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  xm = 1 PLN "s"
+  tm = 8 PLN "s"
+
+ask qa: sv law 2026-06-30

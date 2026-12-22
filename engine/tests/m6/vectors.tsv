@@ -1031,3 +1031,133 @@ fixes/g2/walk/h_booked	fixes-g2		engine/tests/m6/fixes/g2	engine/tests/m6/fixes/
 fixes/g2/walk/i_times	fixes-g2		engine/tests/m6/fixes/g2	engine/tests/m6/fixes/g2/walk.tally	i_times		-
 fixes/g2/walk/j_worlds	fixes-g2		engine/tests/m6/fixes/g2	engine/tests/m6/fixes/g2/walk.tally	j_worlds		-
 fixes/g2/walk/k_known	fixes-g2		engine/tests/m6/fixes/g2	engine/tests/m6/fixes/g2/walk.tally	k_known		-
+fixes/g2b/bracket/a_eight	fixes-g2b		engine/tests/m6/fixes/g2b	engine/tests/m6/fixes/g2b/bracket.tally	a_eight		-
+fixes/g2b/bracket/b_three	fixes-g2b		engine/tests/m6/fixes/g2b	engine/tests/m6/fixes/g2b/bracket.tally	b_three		-
+fixes/g2b/bracket/c_end	fixes-g2b		engine/tests/m6/fixes/g2b	engine/tests/m6/fixes/g2b/bracket.tally	c_end		-
+fixes/g2b/bracket/d_tenth	fixes-g2b		engine/tests/m6/fixes/g2b	engine/tests/m6/fixes/g2b/bracket.tally	d_tenth		-
+fixes/g2b/bracket/e_coarse	fixes-g2b		engine/tests/m6/fixes/g2b	engine/tests/m6/fixes/g2b/bracket.tally	e_coarse		-
+fixes/g2b/long/a_exact	fixes-g2b		engine/tests/m6/fixes/g2b	engine/tests/m6/fixes/g2b/long.tally	a_exact		-
+fixes/g2b/long/b_floor	fixes-g2b		engine/tests/m6/fixes/g2b	engine/tests/m6/fixes/g2b/long.tally	b_floor		-
+fixes/g2b/long/c_10400	fixes-g2b		engine/tests/m6/fixes/g2b	engine/tests/m6/fixes/g2b/long.tally	c_10400		-
+fixes/g2b/long/d_10401	fixes-g2b		engine/tests/m6/fixes/g2b	engine/tests/m6/fixes/g2b/long.tally	d_10401		bound
+fixes/g2b/long/e_12500	fixes-g2b		engine/tests/m6/fixes/g2b	engine/tests/m6/fixes/g2b/long.tally	e_12500		bound
+fixes/g2b/point/a_min	fixes-g2b		engine/tests/m6/fixes/g2b	engine/tests/m6/fixes/g2b/point.tally	a_min		-
+fixes/g2b/point/b_two	fixes-g2b		engine/tests/m6/fixes/g2b	engine/tests/m6/fixes/g2b/point.tally	b_two		-
+fixes/g2b/point/c_alone	fixes-g2b		engine/tests/m6/fixes/g2b	engine/tests/m6/fixes/g2b/point.tally	c_alone		-
+fixes/g2b/point/d_neg	fixes-g2b		engine/tests/m6/fixes/g2b	engine/tests/m6/fixes/g2b/point.tally	d_neg		-
+fixes/g2b/small/a_ln71	fixes-g2b		engine/tests/m6/fixes/g2b	engine/tests/m6/fixes/g2b/small.tally	a_ln71		-
+fixes/g2b/small/b_ln72	fixes-g2b		engine/tests/m6/fixes/g2b	engine/tests/m6/fixes/g2b/small.tally	b_ln72		-
+fixes/g2b/small/c_ln73	fixes-g2b		engine/tests/m6/fixes/g2b	engine/tests/m6/fixes/g2b/small.tally	c_ln73		-
+fixes/g2b/small/d_lnin	fixes-g2b		engine/tests/m6/fixes/g2b	engine/tests/m6/fixes/g2b/small.tally	d_lnin		bound
+fixes/g2b/small/e_lnout	fixes-g2b		engine/tests/m6/fixes/g2b	engine/tests/m6/fixes/g2b/small.tally	e_lnout		-
+fixes/g2b/small/f_rec71	fixes-g2b		engine/tests/m6/fixes/g2b	engine/tests/m6/fixes/g2b/small.tally	f_rec71		-
+fixes/g2b/small/g_rec72	fixes-g2b		engine/tests/m6/fixes/g2b	engine/tests/m6/fixes/g2b/small.tally	g_rec72		-
+fixes/g2b/small/h_rec73	fixes-g2b		engine/tests/m6/fixes/g2b	engine/tests/m6/fixes/g2b/small.tally	h_rec73		-
+fixes/g2b/small/i_recin	fixes-g2b		engine/tests/m6/fixes/g2b	engine/tests/m6/fixes/g2b/small.tally	i_recin		-
+fixes/g2b/small/j_recout	fixes-g2b		engine/tests/m6/fixes/g2b	engine/tests/m6/fixes/g2b/small.tally	j_recout		-
+fixes/g2b/small/k_power	fixes-g2b		engine/tests/m6/fixes/g2b	engine/tests/m6/fixes/g2b/small.tally	k_power		bound
+fixes/g2b/tiny/a_rec	fixes-g2b		engine/tests/m6/fixes/g2b	engine/tests/m6/fixes/g2b/tiny.tally	a_rec		-
+fixes/g2b/tiny/b_ln	fixes-g2b		engine/tests/m6/fixes/g2b	engine/tests/m6/fixes/g2b/tiny.tally	b_ln		-
+fixes/g2b/tiny/c_negexp	fixes-g2b		engine/tests/m6/fixes/g2b	engine/tests/m6/fixes/g2b/tiny.tally	c_negexp		-
+fixes/g2b/tiny/d_negpow	fixes-g2b		engine/tests/m6/fixes/g2b	engine/tests/m6/fixes/g2b/tiny.tally	d_negpow		-
+fixes/g2b/tiny/e_step	fixes-g2b		engine/tests/m6/fixes/g2b	engine/tests/m6/fixes/g2b/tiny.tally	e_step		bound
+fixes/g2b/tiny/f_alone	fixes-g2b		engine/tests/m6/fixes/g2b	engine/tests/m6/fixes/g2b/tiny.tally	f_alone		-
+fixes/g2b/tiny/g_below	fixes-g2b		engine/tests/m6/fixes/g2b	engine/tests/m6/fixes/g2b/tiny.tally	g_below		-
+fixes/g3/count/a_size	fixes-g3		engine/tests/m6/fixes/g3	engine/tests/m6/fixes/g3/count.tally	a_size		dists
+fixes/g3/count/b_sizes	fixes-g3		engine/tests/m6/fixes/g3	engine/tests/m6/fixes/g3/count.tally	b_sizes		dists
+fixes/g3/count/c_n	fixes-g3		engine/tests/m6/fixes/g3	engine/tests/m6/fixes/g3/count.tally	c_n		-
+fixes/g3/count/d_ns	fixes-g3		engine/tests/m6/fixes/g3	engine/tests/m6/fixes/g3/count.tally	d_ns		dists
+fixes/g3/count/e_none	fixes-g3		engine/tests/m6/fixes/g3	engine/tests/m6/fixes/g3/count.tally	e_none		dists
+fixes/g3/count/f_nbelow	fixes-g3		engine/tests/m6/fixes/g3	engine/tests/m6/fixes/g3/count.tally	f_nbelow		dists
+fixes/g3/count/g_sizezero	fixes-g3		engine/tests/m6/fixes/g3	engine/tests/m6/fixes/g3/count.tally	g_sizezero		dists
+fixes/g3/count/h_between	fixes-g3		engine/tests/m6/fixes/g3	engine/tests/m6/fixes/g3/count.tally	h_between		-
+fixes/g3/count/i_over	fixes-g3		engine/tests/m6/fixes/g3	engine/tests/m6/fixes/g3/count.tally	i_over		dists
+fixes/g3/count/j_under	fixes-g3		engine/tests/m6/fixes/g3	engine/tests/m6/fixes/g3/count.tally	j_under		dists
+fixes/g3/count/k_inside	fixes-g3		engine/tests/m6/fixes/g3	engine/tests/m6/fixes/g3/count.tally	k_inside		dists
+fixes/g3/first/a_gamma	fixes-g3		engine/tests/m6/fixes/g3	engine/tests/m6/fixes/g3/first.tally	a_gamma		-
+fixes/g3/first/b_binomial	fixes-g3		engine/tests/m6/fixes/g3	engine/tests/m6/fixes/g3/first.tally	b_binomial		-
+fixes/g3/first/c_notwhole	fixes-g3		engine/tests/m6/fixes/g3	engine/tests/m6/fixes/g3/first.tally	c_notwhole		-
+fixes/g3/first/d_negbin	fixes-g3		engine/tests/m6/fixes/g3	engine/tests/m6/fixes/g3/first.tally	d_negbin		-
+fixes/g3/first/e_none	fixes-g3		engine/tests/m6/fixes/g3	engine/tests/m6/fixes/g3/first.tally	e_none		dists
+fixes/g3/first/f_quantile	fixes-g3		engine/tests/m6/fixes/g3	engine/tests/m6/fixes/g3/first.tally	f_quantile		quantile
+fixes/g3/first/g_pdf	fixes-g3		engine/tests/m6/fixes/g3	engine/tests/m6/fixes/g3/first.tally	g_pdf		-
+fixes/g3/first/h_second	fixes-g3		engine/tests/m6/fixes/g3	engine/tests/m6/fixes/g3/first.tally	h_second		-
+fixes/g3/first/i_uniform	fixes-g3		engine/tests/m6/fixes/g3	engine/tests/m6/fixes/g3/first.tally	i_uniform		-
+fixes/g3/first/j_divfirst	fixes-g3		engine/tests/m6/fixes/g3	engine/tests/m6/fixes/g3/first.tally	j_divfirst		-
+fixes/g3/first/k_hole	fixes-g3		engine/tests/m6/fixes/g3	engine/tests/m6/fixes/g3/first.tally	k_hole		-
+fixes/g3/first/l_mean	fixes-g3		engine/tests/m6/fixes/g3	engine/tests/m6/fixes/g3/first.tally	l_mean		-
+fixes/g3/first/m_holefirst	fixes-g3		engine/tests/m6/fixes/g3	engine/tests/m6/fixes/g3/first.tally	m_holefirst		-
+fixes/g3/huge/a_cdf	fixes-g3		engine/tests/m6/fixes/g3	engine/tests/m6/fixes/g3/huge.tally	a_cdf		dists
+fixes/g3/huge/b_pdf	fixes-g3		engine/tests/m6/fixes/g3	engine/tests/m6/fixes/g3/huge.tally	b_pdf		dists
+fixes/g3/huge/c_never	fixes-g3		engine/tests/m6/fixes/g3	engine/tests/m6/fixes/g3/huge.tally	c_never		dists
+fixes/g3/huge/d_always	fixes-g3		engine/tests/m6/fixes/g3	engine/tests/m6/fixes/g3/huge.tally	d_always		dists
+fixes/g3/huge/e_mean	fixes-g3		engine/tests/m6/fixes/g3	engine/tests/m6/fixes/g3/huge.tally	e_mean		-
+fixes/g3/huge/f_beside	fixes-g3		engine/tests/m6/fixes/g3	engine/tests/m6/fixes/g3/huge.tally	f_beside		-
+fixes/g3/key_year	fixes-g3		engine/tests/m6/fixes/g3	engine/tests/m6/fixes/g3/key_year.tally			dists
+fixes/g3/key_yearout	fixes-g3		engine/tests/m6/fixes/g3	engine/tests/m6/fixes/g3/key_yearout.tally			dists
+fixes/g3/mode/a_one	fixes-g3		engine/tests/m6/fixes/g3	engine/tests/m6/fixes/g3/mode.tally	a_one		-
+fixes/g3/mode/b_near	fixes-g3		engine/tests/m6/fixes/g3	engine/tests/m6/fixes/g3/mode.tally	b_near		dists
+fixes/g3/mode/c_nzero	fixes-g3		engine/tests/m6/fixes/g3	engine/tests/m6/fixes/g3/mode.tally	c_nzero		-
+fixes/g3/mode/d_nzerohalf	fixes-g3		engine/tests/m6/fixes/g3	engine/tests/m6/fixes/g3/mode.tally	d_nzerohalf		dists
+fixes/g3/mode/e_pzero	fixes-g3		engine/tests/m6/fixes/g3	engine/tests/m6/fixes/g3/mode.tally	e_pzero		dists
+fixes/g3/mode/f_cdf	fixes-g3		engine/tests/m6/fixes/g3	engine/tests/m6/fixes/g3/mode.tally	f_cdf		dists
+fixes/g3/mode/g_half	fixes-g3		engine/tests/m6/fixes/g3	engine/tests/m6/fixes/g3/mode.tally	g_half		dists
+fixes/g3/mode/h_past	fixes-g3		engine/tests/m6/fixes/g3	engine/tests/m6/fixes/g3/mode.tally	h_past		-
+fixes/g3/mode/i_only	fixes-g3		engine/tests/m6/fixes/g3	engine/tests/m6/fixes/g3/mode.tally	i_only		dists
+fixes/g3/tails/a_normal	fixes-g3		engine/tests/m6/fixes/g3	engine/tests/m6/fixes/g3/tails.tally	a_normal		-
+fixes/g3/tails/b_normallow	fixes-g3		engine/tests/m6/fixes/g3	engine/tests/m6/fixes/g3/tails.tally	b_normallow		-
+fixes/g3/tails/c_normalpdf	fixes-g3		engine/tests/m6/fixes/g3	engine/tests/m6/fixes/g3/tails.tally	c_normalpdf		-
+fixes/g3/tails/d_lognormal	fixes-g3		engine/tests/m6/fixes/g3	engine/tests/m6/fixes/g3/tails.tally	d_lognormal		-
+fixes/g3/tails/e_lognormalpdf	fixes-g3		engine/tests/m6/fixes/g3	engine/tests/m6/fixes/g3/tails.tally	e_lognormalpdf		-
+fixes/g3/tails/f_exponential	fixes-g3		engine/tests/m6/fixes/g3	engine/tests/m6/fixes/g3/tails.tally	f_exponential		-
+fixes/g3/tails/g_exponentialpdf	fixes-g3		engine/tests/m6/fixes/g3	engine/tests/m6/fixes/g3/tails.tally	g_exponentialpdf		-
+fixes/g3/tails/h_gammaone	fixes-g3		engine/tests/m6/fixes/g3	engine/tests/m6/fixes/g3/tails.tally	h_gammaone		-
+fixes/g3/tails/i_gamma	fixes-g3		engine/tests/m6/fixes/g3	engine/tests/m6/fixes/g3/tails.tally	i_gamma		-
+fixes/g3/tails/j_gammalow	fixes-g3		engine/tests/m6/fixes/g3	engine/tests/m6/fixes/g3/tails.tally	j_gammalow		-
+fixes/g3/tails/k_gammapdf	fixes-g3		engine/tests/m6/fixes/g3	engine/tests/m6/fixes/g3/tails.tally	k_gammapdf		-
+fixes/g3/tails/l_poisson	fixes-g3		engine/tests/m6/fixes/g3	engine/tests/m6/fixes/g3/tails.tally	l_poisson		-
+fixes/g3/tails/m_poissonlow	fixes-g3		engine/tests/m6/fixes/g3	engine/tests/m6/fixes/g3/tails.tally	m_poissonlow		-
+fixes/g3/tails/n_poissonpmf	fixes-g3		engine/tests/m6/fixes/g3	engine/tests/m6/fixes/g3/tails.tally	n_poissonpmf		-
+fixes/g3/tails/o_binomial	fixes-g3		engine/tests/m6/fixes/g3	engine/tests/m6/fixes/g3/tails.tally	o_binomial		-
+fixes/g3/tails/p_negbin	fixes-g3		engine/tests/m6/fixes/g3	engine/tests/m6/fixes/g3/tails.tally	p_negbin		-
+fixes/g3/tails/q_normalwide	fixes-g3		engine/tests/m6/fixes/g3	engine/tests/m6/fixes/g3/tails.tally	q_normalwide		-
+fixes/g3/tails/r_gammawide	fixes-g3		engine/tests/m6/fixes/g3	engine/tests/m6/fixes/g3/tails.tally	r_gammawide		-
+fixes/g3/tails/s_poissonwide	fixes-g3		engine/tests/m6/fixes/g3	engine/tests/m6/fixes/g3/tails.tally	s_poissonwide		-
+fixes/g3/weights/a_int	fixes-g3		engine/tests/m6/fixes/g3	engine/tests/m6/fixes/g3/weights.tally	a_int		-
+fixes/g3/weights/b_month	fixes-g3		engine/tests/m6/fixes/g3	engine/tests/m6/fixes/g3/weights.tally	b_month		-
+fixes/g3/weights/c_none	fixes-g3		engine/tests/m6/fixes/g3	engine/tests/m6/fixes/g3/weights.tally	c_none		dists
+fixes/g3/weights/d_noneparam	fixes-g3		engine/tests/m6/fixes/g3	engine/tests/m6/fixes/g3/weights.tally	d_noneparam		dists
+fixes/g3/weights/e_weights	fixes-g3		engine/tests/m6/fixes/g3	engine/tests/m6/fixes/g3/weights.tally	e_weights		dists
+fixes/g3/weights/f_negative	fixes-g3		engine/tests/m6/fixes/g3	engine/tests/m6/fixes/g3/weights.tally	f_negative		-
+fixes/g3/weights/g_unit	fixes-g3		engine/tests/m6/fixes/g3	engine/tests/m6/fixes/g3/weights.tally	g_unit		-
+fixes/g3/weights/h_unitknown	fixes-g3		engine/tests/m6/fixes/g3	engine/tests/m6/fixes/g3/weights.tally	h_unitknown		-
+fixes/g3/weights/i_known	fixes-g3		engine/tests/m6/fixes/g3	engine/tests/m6/fixes/g3/weights.tally	i_known		-
+fixes/g5/missing_def/qa	fixes-g5		engine/tests/m6/fixes/g5	engine/tests/m6/fixes/g5/missing_def.tally	qa		-
+fixes/g5/missing_def/qb	fixes-g5		engine/tests/m6/fixes/g5	engine/tests/m6/fixes/g5/missing_def.tally	qb		-
+fixes/g5/missing_plain	fixes-g5		engine/tests/m6/fixes/g5	engine/tests/m6/fixes/g5/missing_plain.tally			-
+fixes/g5/missing_v	fixes-g5		engine/tests/m6/fixes/g5	engine/tests/m6/fixes/g5/missing_v.tally			-
+fixes/g5/pin_ask/qa	fixes-g5		engine/tests/m6/fixes/g5	engine/tests/m6/fixes/g5/pin_ask.tally	qa		solve
+fixes/g5/pin_ask/qb	fixes-g5		engine/tests/m6/fixes/g5	engine/tests/m6/fixes/g5/pin_ask.tally	qb		M7
+fixes/g5/pin_ask/qc	fixes-g5		engine/tests/m6/fixes/g5	engine/tests/m6/fixes/g5/pin_ask.tally	qc		M7
+fixes/g5/pin_ask/qd	fixes-g5		engine/tests/m6/fixes/g5	engine/tests/m6/fixes/g5/pin_ask.tally	qd		M7
+fixes/g5/pin_def/qa	fixes-g5		engine/tests/m6/fixes/g5	engine/tests/m6/fixes/g5/pin_def.tally	qa		solve
+fixes/g5/pin_def/qb	fixes-g5		engine/tests/m6/fixes/g5	engine/tests/m6/fixes/g5/pin_def.tally	qb		M7
+fixes/g5/pin_other/qa	fixes-g5		engine/tests/m6/fixes/g5	engine/tests/m6/fixes/g5/pin_other.tally	qa		solve
+fixes/g5/pin_share/qa	fixes-g5		engine/tests/m6/fixes/g5	engine/tests/m6/fixes/g5/pin_share.tally	qa		solve
+fixes/g5/pin_share/qb	fixes-g5		engine/tests/m6/fixes/g5	engine/tests/m6/fixes/g5/pin_share.tally	qb		M7
+fixes/g5/sample	fixes-g5		engine/tests/m6/fixes/g5	engine/tests/m6/fixes/g5/sample.tally			M7
+fixes/g5/scen_asif/qa	fixes-g5		engine/tests/m6/fixes/g5	engine/tests/m6/fixes/g5/scen_asif.tally engine/tests/m6/fixes/g5/scen_asif_scen.tally	qa		solve
+fixes/g5/scen_asif/qb	fixes-g5		engine/tests/m6/fixes/g5	engine/tests/m6/fixes/g5/scen_asif.tally engine/tests/m6/fixes/g5/scen_asif_scen.tally	qb		M7
+fixes/g5/scen_base/qa	fixes-g5		engine/tests/m6/fixes/g5	engine/tests/m6/fixes/g5/scen_base.tally engine/tests/m6/fixes/g5/scen_base_scen.tally	qa		solve
+fixes/g5/scen_in/qa	fixes-g5		engine/tests/m6/fixes/g5	engine/tests/m6/fixes/g5/scen_in.tally engine/tests/m6/fixes/g5/scen_in_scen.tally	qa		solve
+fixes/g5/scen_in/qb	fixes-g5		engine/tests/m6/fixes/g5	engine/tests/m6/fixes/g5/scen_in.tally engine/tests/m6/fixes/g5/scen_in_scen.tally	qb		M7
+fixes/g5/scen_share/qa	fixes-g5		engine/tests/m6/fixes/g5	engine/tests/m6/fixes/g5/scen_share.tally engine/tests/m6/fixes/g5/scen_share_scen.tally	qa		solve
+fixes/g5/scen_share/qb	fixes-g5		engine/tests/m6/fixes/g5	engine/tests/m6/fixes/g5/scen_share.tally engine/tests/m6/fixes/g5/scen_share_scen.tally	qb		M7
+fixes/g5/type_bool/qa	fixes-g5		engine/tests/m6/fixes/g5	engine/tests/m6/fixes/g5/type_bool.tally	qa		solve
+fixes/g5/type_date/qa	fixes-g5		engine/tests/m6/fixes/g5	engine/tests/m6/fixes/g5/type_date.tally	qa		solve
+fixes/g5/type_int/qa	fixes-g5		engine/tests/m6/fixes/g5	engine/tests/m6/fixes/g5/type_int.tally	qa		solve
+fixes/g5/type_money/qa	fixes-g5		engine/tests/m6/fixes/g5	engine/tests/m6/fixes/g5/type_money.tally	qa		solve
+fixes/g5/type_ok/qa	fixes-g5		engine/tests/m6/fixes/g5	engine/tests/m6/fixes/g5/type_ok.tally	qa		solve
+fixes/g5/type_rate/qa	fixes-g5		engine/tests/m6/fixes/g5	engine/tests/m6/fixes/g5/type_rate.tally	qa		solve
+fixes/g5/type_replace	fixes-g5		engine/tests/m6/fixes/g5	engine/tests/m6/fixes/g5/type_replace.tally			-
+constructs/solve/load_finemoney/qa	constructs-solve		engine/tests/m6/constructs/solve	engine/tests/m6/constructs/solve/load_finemoney.tally	qa		solve

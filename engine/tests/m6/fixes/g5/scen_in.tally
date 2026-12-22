@@ -1,0 +1,30 @@
+model m6g5scenin
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+input x: num
+
+input t: num
+
+input p: num
+
+input four: int
+
+def nd: dist = normal(x, t) to 1e-3 at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  x = 1 "s"
+  t = 2 "s"
+  p = 0.5 "s"
+  four = 4 "s"
+
+ask qa: x law 2026-06-30
+
+ask qb: cdf(nd, x) in sc law 2026-06-30

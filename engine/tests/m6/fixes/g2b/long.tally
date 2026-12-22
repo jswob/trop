@@ -1,0 +1,45 @@
+model m6g2blong
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+input y: num
+
+input one: num
+
+input kfirst: int
+
+input klast: int
+
+input k10400: int
+
+input k10401: int
+
+input k12500: int
+
+def d: num = (sqrt(y) to 1e-6) - one at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  y = 1.0000001 "s"
+  one = 1 "s"
+  kfirst = 3130 "s"
+  klast = 3131 "s"
+  k10400 = 10400 "s"
+  k10401 = 10401 "s"
+  k12500 = 12500 "s"
+
+ask a_exact: pow(d, kfirst) law 2026-06-30
+
+ask b_floor: pow(d, klast) law 2026-06-30
+
+ask c_10400: pow(d, k10400) law 2026-06-30
+
+ask d_10401: pow(d, k10401) law 2026-06-30
+
+ask e_12500: pow(d, k12500) law 2026-06-30

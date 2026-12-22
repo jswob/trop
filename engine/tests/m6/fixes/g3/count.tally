@@ -1,0 +1,72 @@
+model m6g3count
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+input sm: num
+
+input five: num
+
+input two: num
+
+input half: num
+
+input nine: num
+
+input one: num
+
+input three: num
+
+input ten: num
+
+input w: num
+
+input z: num
+
+def low: num = sqrt(sm) to 1 at reader
+
+def e3: num = exp(one) to 1 at reader
+
+def zero: num = e3 - three at reader
+
+def four: num = sqrt(nine) to 4 at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  sm = 1.9 "s"
+  five = 5 "s"
+  two = 2 "s"
+  half = 0.5 "s"
+  nine = 9 "s"
+  one = 1 "s"
+  three = 3 "s"
+  ten = 10 "s"
+  w = 0.8 "s"
+  z = 0 "s"
+
+ask a_size: cdf(negbin(five, low), two), low law 2026-06-30
+
+ask b_sizes: cdf(negbin(five, two * low), two) law 2026-06-30
+
+ask c_n: cdf(binomial(e3, half), two), pmf(binomial(e3, half), three) law 2026-06-30
+
+ask d_ns: cdf(binomial(four, half), two) law 2026-06-30
+
+ask e_none: pmf(binomial(w * zero, half), z) law 2026-06-30
+
+ask f_nbelow: cdf(binomial(two * zero, half), z) law 2026-06-30
+
+ask g_sizezero: cdf(negbin(five, one + two * zero), two) law 2026-06-30
+
+ask h_between: cdf(binomial(e3 + half, half), two) law 2026-06-30
+
+ask i_over: cdf(binomial(ten, e3 / three), one) law 2026-06-30
+
+ask j_under: cdf(binomial(ten, half * zero), one) law 2026-06-30
+
+ask k_inside: cdf(binomial(ten, e3 / ten), one) law 2026-06-30

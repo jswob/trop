@@ -1,0 +1,34 @@
+model m6g5typereplace
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+input x: num
+
+input t: num
+
+input d0: date
+
+def sv: date at reader
+  rule base = d0
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  x = 0 "s"
+  t = 2 "s"
+  d0 = 2026-05-01 "s"
+
+source act "Invented act, art. 5: solved by bisection"
+
+version lawv
+  cite act
+  governs 2026-06-01..
+  known 2026-01-01
+  replace rule sv.base = solve x + x == t for x in [0, 10] to 1
+
+ask qa: sv law 2026-06-30

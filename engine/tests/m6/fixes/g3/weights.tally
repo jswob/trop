@@ -1,0 +1,70 @@
+model m6g3weights
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index ks = [k1, k2]
+
+index ms = month 2026-01..2026-06
+
+index js = int 2024..2027
+
+input vm[m in ms]: num
+
+input vj[j in js]: num
+
+input w[k in ks]: num
+
+input wn[k in ks]: num
+
+input hole: num
+
+input one: num
+
+input ab[k in ks]: num
+
+input ho: money PLN
+
+input amt: money PLN
+
+def e3: num = exp(one) to 1 at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  vm[*] = 1 "s"
+  vj[*] = 1 "s"
+  w[k1] = 3 "s"
+  w[k2] = 1 "s"
+  wn[k1] = -1 "s"
+  wn[k2] = ?"w two" "s"
+  hole = ?"what?" "s"
+  one = 1 "s"
+  ab[k1] = none "s"
+  ab[k2] = 1 "s"
+  ho = ?"money hole" "s"
+  amt = 10.00 PLN "s"
+
+ask a_int: pmf(discrete(vj[j] for j in js), 2025) law 2026-06-30
+
+ask b_month: cdf(discrete(vm[m] for m in ms), 2026-03) law 2026-06-30
+
+ask c_none: cdf(normal(hole, one), ab[k1]) to 0.1 law 2026-06-30
+
+ask d_noneparam: cdf(normal(ab[k1], one), hole) to 0.1 law 2026-06-30
+
+ask e_weights: pmf(discrete(e3 * w[k] for k in ks), k1), cdf(discrete(e3 * w[k] for k in ks), k2) law 2026-06-30
+
+ask f_negative: pmf(discrete(wn[k] for k in ks), k1) law 2026-06-30
+
+ask g_unit: pdf(normal(ho, amt), amt) to 0.1 law 2026-06-30 orient lower
+
+ask h_unitknown: (pdf(normal(ho, amt), amt) to 0.1 1/PLN) * amt law 2026-06-30 orient lower
+
+ask i_known: ab[k2] law 2026-06-30

@@ -1,0 +1,23 @@
+model m6g5typebool
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+input x: num
+
+input t: num
+
+def sv: bool at reader
+  rule law v v = solve x + x == t for x in [0, 10] to 1
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  x = 0 "s"
+  t = 2 "s"
+
+ask qa: sv law 2026-06-30

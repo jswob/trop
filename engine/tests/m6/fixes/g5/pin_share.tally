@@ -1,0 +1,27 @@
+model m6g5pinshare
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+input m: num
+
+input one: num
+
+input alt: dist
+
+def nd: dist = normal(m, one) to 1e-3 at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  m = 1 "s"
+  one = 1 "s"
+  alt = binomial(4, 0.5) "s"
+
+ask qa: m law 2026-06-30
+
+ask qb: share(nd > m) with nd = alt law 2026-06-30

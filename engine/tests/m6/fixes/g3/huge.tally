@@ -1,0 +1,39 @@
+model m6g3huge
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+input shape: num
+
+input one: num
+
+input five: num
+
+input z: num
+
+input trials: int
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  shape = 1000000000000000000000000000000 "s"
+  one = 1 "s"
+  five = 5 "s"
+  z = 0 "s"
+  trials = 5000000 "s"
+
+ask a_cdf: cdf(gamma(shape, one), five) to 1e-6 law 2026-06-30
+
+ask b_pdf: pdf(gamma(shape, one), five) to 1e-6 law 2026-06-30 orient lower
+
+ask c_never: cdf(binomial(trials, z), five), pmf(binomial(trials, z), z), pmf(binomial(trials, z), five) law 2026-06-30
+
+ask d_always: cdf(binomial(trials, one), five), pmf(binomial(trials, one), trials) law 2026-06-30
+
+ask e_mean: cdf(poisson(shape), five) to 1e-6 law 2026-06-30
+
+ask f_beside: five + one law 2026-06-30

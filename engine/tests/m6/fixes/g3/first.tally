@@ -1,0 +1,59 @@
+model m6g3first
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+index ks = [k1, k2]
+
+input neg: num
+
+input z: num
+
+input one: num
+
+input half: num
+
+input hole: num
+
+input ab[k in ks]: num
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  neg = -1 "s"
+  z = 0 "s"
+  one = 1 "s"
+  half = 0.5 "s"
+  hole = ?"what?" "s"
+  ab[k1] = none "s"
+  ab[k2] = 1 "s"
+
+ask a_gamma: cdf(gamma(neg, one / z), one) to 0.1 law 2026-06-30
+
+ask b_binomial: cdf(binomial(neg, one / z), one) law 2026-06-30
+
+ask c_notwhole: pmf(binomial(half, one / z), one) law 2026-06-30
+
+ask d_negbin: cdf(negbin(neg, one / z), one) law 2026-06-30
+
+ask e_none: cdf(gamma(neg, ab[k1]), one) to 0.1 law 2026-06-30
+
+ask f_quantile: quantile(gamma(neg, one / z), half) to 0.1 law 2026-06-30
+
+ask g_pdf: pdf(gamma(z, one / z), one) to 0.1 law 2026-06-30 orient lower
+
+ask h_second: cdf(gamma(one, neg), one / z) to 0.1 law 2026-06-30
+
+ask i_uniform: cdf(uniform(one, one / z), one) law 2026-06-30
+
+ask j_divfirst: cdf(gamma(one / z, neg), one) to 0.1 law 2026-06-30
+
+ask k_hole: cdf(gamma(neg, hole), one) to 0.1 law 2026-06-30
+
+ask l_mean: cdf(normal(one / z, neg), one) to 0.1 law 2026-06-30
+
+ask m_holefirst: cdf(gamma(hole, neg), one) to 0.1 law 2026-06-30
