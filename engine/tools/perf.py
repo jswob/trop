@@ -347,7 +347,11 @@ def timed(binary, argv, cwd):
             command = [binary, *argv]
         start = time.perf_counter()
         with tempfile.TemporaryFile() as out, tempfile.TemporaryFile() as err:
-            child = subprocess.Popen(command, cwd=cwd, stdin=subprocess.DEVNULL, stdout=out, stderr=err)
+            try:
+                child = subprocess.Popen(command, cwd=cwd, stdin=subprocess.DEVNULL, stdout=out, stderr=err)
+            except OSError as e:  # without `time`, which exits so itself for a binary it can't start
+                code = 127 if isinstance(e, FileNotFoundError) else 126
+                return time.perf_counter() - start, None, None, code, f"{e}\n".encode()
             while True:
                 try:
                     child.wait(timeout=0.25)

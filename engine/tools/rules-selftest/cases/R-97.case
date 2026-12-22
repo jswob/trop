@@ -138,6 +138,22 @@ expect: BUDGET P8-L10 WRONG, no answer: c1_r2
 chmod +x zz-nostart.sh
 tools/perf row P8-L10 --runs c1_r2 --bin ./zz-nostart.sh
 
+# Off macOS perf starts the binary itself, with no `/usr/bin/time -l`, and the failed start raised
+# in Python (CI's run 51067686754). This case takes that path on any system.
+case: load-run-that-never-started-without-time-fails
+tool: run
+expect: WRONG: the binary never started (exit 127
+expect: BUDGET P8-L10 WRONG, no answer: c1_r2
+--- write zz-nostart.sh
+#!/zz/absent
+--- run
+chmod +x zz-nostart.sh
+python3 -I -B -c "
+import platform, sys; sys.path.insert(0, 'tools'); import perf
+platform.system = lambda: 'Linux'
+sys.exit(perf.main(['row', 'P8-L10', '--runs', 'c1_r2', '--bin', 'zz-nostart.sh']))
+"
+
 case: load-run-that-exits-wrong-fails
 tool: run
 expect: WRONG: exit 3, its answer's 0 (refused: planted)
