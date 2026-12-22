@@ -1,0 +1,32 @@
+model exproom
+  tally 2
+  on 2026-02-01
+  start 2026-01-01
+  end 2026-12-31
+  note "the same month as a def over a projection and as one over a plain balance, each explained"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index month = month 2026-01..2026-12
+
+place konto: accounts PLN lives 2026-01-01..
+
+def low[m in month]: money PLN at start_of(m)
+  rule base = min(bal(konto, d) from start_of(m) for d in start_of(m) .. end_of(m) step 1 day)
+
+def held[m in month]: money PLN at start_of(m)
+  rule base = bal(konto, end_of(m))
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  opening[konto] = 40.00 PLN at 2026-01-01 start
+
+ask low_june: low[2026-06]
+
+ask why_low: explain low[2026-06]
+
+ask why_held: explain held[2026-06]

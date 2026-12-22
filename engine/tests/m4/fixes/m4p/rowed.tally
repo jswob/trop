@@ -1,0 +1,43 @@
+model rowed
+  tally 2
+  on 2026-03-20
+  start 2026-01-01
+  end 2026-12-31
+  note "a refused day of a movement a bank row stands in for: does what decided the day still count"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+place konto: accounts PLN lives 2026-01-01..
+
+place world: outside lives 1900-01-01..
+
+input bank: observed
+
+input base: date
+
+input n: int
+
+input zero: int
+
+input amt: money PLN
+
+move gift: transfers
+  on if n / zero == 1 then base else base
+  leg cash from world to konto amount amt
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  amt = 10.00 PLN
+  base = 2026-02-10
+  n = 3 assumed "a guess"
+  zero = 0
+  opening[konto] = 50.00 PLN at 2026-01-01 start
+  bank[b1] = (on: 2026-02-12, kind: transfers, leg cash from world to konto amount 9.00 PLN, fulfils: gift)
+
+ask plain: bal(konto, 2026-04-30)
+
+ask pinned: bal(konto, 2026-04-30) with n = 4

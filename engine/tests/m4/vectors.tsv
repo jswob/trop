@@ -3243,3 +3243,18 @@ fixes/m4p/lastday/at_start	fixes-m4pz		engine/tests/m4/fixes/m4p	engine/tests/m4
 fixes/m4p/lastday/at_end	fixes-m4pz		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/lastday.tally	at_end		-
 fixes/m4p/samelegs/after_both	fixes-m4pz		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/samelegs.tally	after_both		-
 fixes/m4p/samelegs/flow	fixes-m4pz		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/samelegs.tally	flow		-
+fixes/m4p/rowed/plain	fixes-m4pz		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/rowed.tally	plain		-
+fixes/m4p/rowed/pinned	fixes-m4pz		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/rowed.tally	pinned		-
+fixes/m4p/dechole/left	fixes-m4pz		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/dechole.tally	left		-
+fixes/m4p/dechole/why_left	fixes-m4pz		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/dechole.tally	why_left		-
+fixes/m4p/dechole/june	fixes-m4pz		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/dechole.tally	june		-
+fixes/m4p/dechole/why_june	fixes-m4pz		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/dechole.tally	why_june		-
+fixes/m4p/explproj/low_june	fixes-m4pz		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/explproj.tally	low_june		-
+fixes/m4p/explproj/why_low	fixes-m4pz		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/explproj.tally	why_low		-
+fixes/m4p/explproj/why_held	fixes-m4pz		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/explproj.tally	why_held		-
+fixes/m4p/readorder/alone	fixes-m4pz		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/readorder.tally	alone		-
+fixes/m4p/readorder/before	fixes-m4pz		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/readorder.tally	before		-
+fixes/m4p/readorder/after	fixes-m4pz		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/readorder.tally	after		-
+fixes/m4p/pads/why_up	fixes-m4pz		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/pads.tally engine/tests/m4/fixes/m4p/pads_up.tally	why_up		-
+fixes/m4p/booked/line	fixes-m4pz		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/booked.tally	line		-
+fixes/m4p/member/on_days	fixes-m4pz		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/member.tally	on_days		-

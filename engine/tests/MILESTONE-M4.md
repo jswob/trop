@@ -184,6 +184,94 @@ G2's last fix (b2936c1d, build/m4's quick binary built from its tree) turns all 
 - (1) Under P20 a decision's run whose `when` is false is a left-out instance, and the balance read in its `when` lists its own register lines. M1's gating `fixes/g12/r_p_mr3_z2` is held for #255 (refcore's bytes predate decisions as members); its answer `spec/p21/r_p_mr3/z2` (group `spec-p21`) is refcore's lines with `unfulfilled: rent[2026-01]` beside `unfulfilled: rent[2026-02]`. M3's whole run `t221-gd/216-o0` is held for #255 for its `i2`, where refcore lists only `v:mo` and P20 lists what a refused member of the sum read before the refusal (`in1`'s day and amount, through the `work` axis); no answer is written for `i2` (that axis join is not written by hand), and the run's seven other asks gate one by one in `fixes-p21` (`fixes/p21/o0/f`, `ra`, `r1` to `r4`, `i1`, refcore's bytes).
 - (2) A running read in a left-out run's `when` lists the rows behind its balance (E §10): `spec/g3fix/c1_false_when/i_ff` gains `v:pl`; `c6_count_false_when/i_ff` is then refcore's own list (`v:amt`, `v:lim`), so its answer is dropped and its vector gates on refcore's bytes.
 
+## M4p: a text per kept value (#270)
+
+The M4p run keeps more values under ids and changes no printed byte. Group `fixes-m4p` (`m4/fixes/m4p/`, `m4_fixes_m4p`, 47 vectors) holds one ask per way a kept value could be read past its key, refcore's bytes, each read against the spec. The rows are the build plan's §3 table (`tmp/m4p/build-plan.md`). The first 20 are the plan's own probes; T's next 20 were chosen by running all of them on a scratch copy of the engine with one wrong key switched on at a time: each of T's marked † changed its bytes under a key that none of the plan's caught.
+
+| Row | The plan's probes | T's, and the wrong key each catches |
+|---|---|---|
+| 1, 7, 8: key, tuple and variable ids, symbols | `kept` `tuples`, `siblings` | `names` `callee`: a caller's variable whose id a callee's bind of the same name overwrote (read from the code, not run) |
+| 2: context id | `kept` `by_cut`, `by_pin`; `worlds` `two_worlds`, `then_up` | `sides` `two_sets` †: the walk point; `flags` `two_unc` †: `with uncertain`; `two_partial` †: `partial` |
+| 3: a def's cell | `kept` `law_class` | `nested` `law_nested` †: a hit on a kept def that doesn't narrow the reading def's law class; `reads` `held_defs` †: a hit that doesn't replay `held:` and `assumed:` on a line of its own |
+| 5: the input read | `kept` `register`, `by_rows`, `by_pin`, `by_cut` | `reads` `two_known` †: the cut, read directly; `two_wordings` †: the `wording` pin; `priced` †: a priced input under a pin of its index; `rows` `row_pins` †: an expression row under a pin of what it reads; `nested` `cal_first` †: a calendar's read answering a plain one |
+| 6: the key check | `kept` `by_cut` | `nested` `key_up` †: a key that only the other world has |
+| 9: the cut's plan | `window` `starts`, `pins`, `cuts` | `sides` `two_cuts` †: a past cut's plan (the plan's `cuts` prints one value twice); `sides` `window_worlds` †: the timeline's world |
+| 10: its notes | `window` `ends` | `marks` `m_gate` †: a later day's false `when` in an earlier window, or a day past the window's end lost; `early` `e_lost` †: a hole day; `e_far` †: a movement past the reality's end; `e_guess` †: a day before the window's start |
+| the ask's cut (#271) | `kept` `askcut`; `askcut2` `c1` to `c4`; `askcut4` `c5`, `c6` | `askcut5` `c7`: a window kept before the cut moved; `lawcut` `by_known`: the `as known` clause's own read |
+
+- **#271:** `c3`, `c5` and `c7` were red on 09d57418 (a `held:` line missing) and are green on the builder's cf7e56e0.
+- **`with uncertain` and `partial`:** the plan names M2's `g3_b3_uncertain_partial` `t8` for these two parts of the context id. It doesn't catch either: each of its asks reads under one setting, and each ask has its own engine. `flags` does, with a def that a movement's amount reads plain and the ask reads under the flag.
+- **Held for #273** (`held.tsv`; items 3 and 4): `e_guess`, refcore lists the `assumed:` day of a movement after the window or on no day, not of one before its start, the engine all three, and L §8.2 doesn't settle which; `by_known`, refcore keeps the `as known` clause's read across the cut's move and drops its `held:` line, which L §8.2 asks for and the engine prints.
+- **`bound`** (G1's own probe: a bound variable's key read at two cuts and in two worlds, none of the 40 before it): `late_then_early`, `input_early`, and `run`, its nine asks in one run, so each asks after the ones before it.
+- **Held for #273 (item 6), `worldkeys` `law_each`:** an ask `in ua` whose `law` names its `for` variable prints no line for a key only `ua` has; `one_law`, the same ask under one law date, prints it and gates.
+
+**G1's review, B1** (groups `fixes-m4px`, 11, refcore's bytes, and `spec-m4px`, 5, the forms refcore stops at; red on 46c365ed): a key's number carried from one engine into another. The places where an ask makes a second engine, and what it hands over:
+
+| Crossing | Hands over a number? | Held by |
+|---|---|---|
+| the engine that binds an ask's tuples into the one that answers each (`ask/answer.rs` `tuple_asks`, `Engine::in_tuple`), where its `law`, `as known` or a `with` pin names a `for` variable | **yes**, `Var::key` | `b1_min` `q1`, `q2`; `b1_forms` `a1`, `a3`, `b4`; `cross` `kind_in`, `kind_def`, `two_keys`, `per_check`, `per_explain`, `per_inputs`, `per_solve`, `in_world` |
+| the same, into the engine that evaluates the `as known` clause (`ask_lines`) | **yes** | `cross` `known_in`, `known_def`: the line's cut is another month's |
+| the same, on each side of a `diff` between two stacks of scenarios, two realities whose open index holds other keys (`side_cells`) | **yes** | `cross` `two_stacks` (a def and an input, both asks in one run) |
+| the `as known` engine into the answering one; one ask into the next; one side of a `diff` into the other; load's engines | no: a day, the bookings, the register's entries, printed cells | `lawcut` `by_known`, `bound` `run` |
+| a `diff` in one stack, an ask fanned out over an axis, `explain`'s trace, a pin evaluated outside the line | no second engine | `window` `two_worlds`, `sides`, `cross` `per_explain` |
+
+**G2's review, F1** (group `fixes-m4pk`, 18, refcore's bytes; red on bcaf6648 but `safe` and the two held): two keys with one number, so an input's kept read answers for the other. A number joins the keys `lookup_order` calls equal; the read rule compares them by `==`:
+
+| Two keys of one position | One number? | Equal by `==`? | Held by |
+|---|---|---|---|
+| a stepped range of a currency: `money CUR` and `num CUR` that print alike (1.25 PLN, not 1.50; every value of a currency with no minor digits) | yes | **no** | `f1_min` `q1`, `q2`, `q5`; `f1_forms` `a3`, `a4`, `a6`, `a9`; `alike` `yen`, `num_range` (the range itself of `num`), `second` (the pair second in its list), `by_other` (another input read first, so the second read is wrong), `hole` (a hole), `marked` (a row's `assumed`), `pinned_in` (a pin), `ranges` (two sums) |
+| a stepped range: an int and a whole `num`; a `rate` and a `num %/year`; a quantity and the same computed | yes | yes, made one key first | `alike` `safe` |
+| an index of months or years: a day, a month, a quarter it holds | yes | yes, made the index's own key first | `alike` `safe` |
+| a stepped range of days: a day only, a period is refused at the key (`LOAD-KEY`, `RUN-KEY`) | - | - | `alike` `safe` |
+| a written list: only a key equal to a literal of it; the other is `RUN-KEY` before it has a number | no | - | none: refcore stops at a list of values not integers |
+| a kind's things, an axis's options, an index's names | by name | yes | the groups before |
+| a movement: by its id | yes | no, read at two cuts | an input's read there isn't kept |
+
+- **Held for #273** (`held.tsv`): `f1_forms` `a1`, `a2`, the same pair at a def, older than the run.
+- **G2's own probes:** `g2reads` and `mixed`, each its whole run in `fixes-m4p`: an index's `assumed` through a kept read, `missing` of a question read before, a key outside its lifespan, `last` between kept reads, a trace after them.
+
+**The window, G4** (groups `fixes-m4pw`, 39, and `spec-m4pw`, 1; green on 695193a9). Each fault was planted in a scratch copy of `walk/window.rs`; before these rows no gating row of `m4/` caught the first, the second, the fourth or the fifth:
+
+| Fault planted | Gating rows that catch it |
+|---|---|
+| holes and refusals before the window forgotten (the builder's) | `standing` `hole_before` |
+| a plan on the window's last day lost | `walked` `last_day`, `run_end`, `last_line` |
+| a plan on the window's first day lost | `walked` `first_day`; `months` `up`, `down`; `window` `starts`, `ends`, `pins`, `cuts` |
+| a decision on the window's last day lost | `months` `up`, `down`, `mid`, `lines`; `served` `pins`, `cuts`, `past_starts`, `known_before` |
+| what decided a movement before a span dropped | `spans` `after`, `till_absent` |
+| a false `when` lost, or listed by a read that ends before its day | `absent` `before_start`, `past_end`; `walked`; `spans` |
+| a plan served to another cut | `served` `cuts`, `past_starts` |
+
+- **A plain `bal(x, d) from t` seldom walks a window:** where no decision runs in it, it is read from the main walk's tree, so `edgedays` and `absent` hold that path; `walked` has a decision each month.
+- **No text shows a refused movement before the window forgotten:** a projection counts none dated before its start (E §4.3 step 2), and where its asking cut knows the refusal, its start is refused already.
+- **Held for #273** (`held.tsv`): `served` `sides`, `quirk` `month_before`, `spans` `past_absent`, `perline` `c2`.
+
+**The last rows** (group `fixes-m4pz`, 28; green on 34ca4da2 but the held ones). Each fault was planted in a scratch copy:
+
+| Fault planted | Gating rows that catch it |
+|---|---|
+| a binding's last value stays in the scope at the next (`unbind_past` out of `Walk::bind`, `eval/aggregate.rs`); no row of `m4/` caught it | `leak_where` `t1`, `t2`; `leak_def` `t1`, alone where the leak is inside a def |
+| a second instance of one id that doesn't exist finds no places | `twice` `neither`, `ahead`, `line`, `flow` |
+| a false `when` lost on a read's last day | none; `lastday` `at_start`, held |
+| the first mark after a window lost | none |
+
+- **A false `when` on the last day** is listed twice over, by the mark on its day and by the plan's note, so the note alone shows only where a read stops before that day's movements, `bal(x, d start)`; there refcore lists nothing (#273, item 12's kind).
+- **The mark after a window** only keeps a projection's walk open, and closing one prints nothing: its warnings are the main walk's. No difference in 142 generated realities or in the texts here.
+- **Held for #273** (`held.tsv`): `anchored` `q1` (item 16), `lastday` `at_start`, `samelegs` `after_both`.
+- **`samelegs`** is the one difference with refcore that nothing named, from the comparison of 4 160 texts at the run's end: a pair stated `same` on two days, two legs at one account, stays a hole after both days (`CHANGES.md` 2.3.1-4 says known). `h2` and `rv2f-f6-leg-reads` of `m3/` show it too, in asks no row held.
+
+**Held at the run's close** (in `fixes-m4pz`; run on 57894672, 09d57418 and refcore): each is older than the run but where said, and no right answer is claimed where one awaits a ruling.
+
+| Text | Held | For | What differs |
+|---|---|---|---|
+| `rowed` | `plain`, `pinned` | #262 | a bank row stands in for a movement whose day is refused: the engine prints what decided that day (`assumed:`, `pinned:`), refcore nothing; the balance is one (pick P22) |
+| `dechole` | `why_june` | #277 | `explain` of a def over a projection isn't built; before G4 the engine printed its own fault there. Its `left`, `why_left`, `june` gate: a decision whose key is written twice, on a hole day, was `ENGINE-INVARIANT` on 09d57418 and prints the hole since G4, as refcore does (pick P23) |
+| `explproj` | `why_low` | #277 | the same form on a small text; its `low_june` and `why_held` (over a plain balance) gate |
+| `readorder` | `alone`, `after` | #279 | one cell, refused alone and a number after another read of the line, on both interpreters: the stored bytes claim nothing. Its `before` gates, a balance up to a day before the refused one (L §5.10) |
+| `pads`, `booked`, `member` | `why_up`, `line`, `on_days` | #273, items 18 to 20 | `ENGINE-INVARIANT` where refcore answers or refuses with a code; whether the texts are valid isn't checked |
+
+- **Not stored, #276:** a `partial` balance `from` a day over a payment that reads its own balance. The engine overflows its stack, which ends the test process whether the row is held or not, and refcore stops (`REFCORE-NOT-YET`), so there are no bytes to store. An excerpt of the text is in the issue.
+
 ## Row 6: the performance groups' guard (chunk C5)
 
 U1 put P8-L10's fix inside M4 (`tmp/m4/perf-plan.md`: G6a `lists`, G6b `registers`, G6c `narrow` with fence F7, G6d `constant`); no printed byte may move. The plan's §5 items 1 to 4 are invented texts, one vector per ask, refcore's bytes (plain refcore on PyPy; CPython's refcore gives the same 48). Group `fixes-g6` (`m4/fixes/g6/`, `m4_fixes_g6`) and group `fixes-narrow` (`m4/narrow/`, `m4_fixes_narrow`):
@@ -261,79 +349,3 @@ On master's engine (fb3d596f's) and on build/m4's (G6b's first commit, 24739fed,
 - **P43's probes** (group `fixes-p43`, `m4_fixes_p43`, `m4/fixes/p40/`, 10, refcore's bytes): `p40b` `e4`, `f e4`, `e4 f`, held for #255 (the engine lists `ten`, `dz[2026-01]`, `d25` and r0406; refcore adds the whole list's rows, and after `f` its list guard and B2); the builder's `c6_own` (`tmp/m4/gate8/fix2/`): `efs`, `qfs`, `f`, `e4` held for #255 (270.00 PLN where refcore refuses `RUN-CYCLE spend reads its own instances`, P30; `e4` as `p40b`'s), `l4`, `c4`, `f3` gate.
 - **The sites P43's BUILD-LOG entry names** are held by these: `trace_existence`'s tuple search by `p40b` `e4` and `c4_when` `en`, row 73 by `c2_link` `ez` (all held, their answers in `spec-p43`), none needed apart.
 - `m4_narrow` regenerated (305 tests; 5 460 items).
-
-## M4p: a text per kept value (#270)
-
-The M4p run keeps more values under ids and changes no printed byte. Group `fixes-m4p` (`m4/fixes/m4p/`, `m4_fixes_m4p`, 47 vectors) holds one ask per way a kept value could be read past its key, refcore's bytes, each read against the spec. The rows are the build plan's §3 table (`tmp/m4p/build-plan.md`). The first 20 are the plan's own probes; T's next 20 were chosen by running all of them on a scratch copy of the engine with one wrong key switched on at a time: each of T's marked † changed its bytes under a key that none of the plan's caught.
-
-| Row | The plan's probes | T's, and the wrong key each catches |
-|---|---|---|
-| 1, 7, 8: key, tuple and variable ids, symbols | `kept` `tuples`, `siblings` | `names` `callee`: a caller's variable whose id a callee's bind of the same name overwrote (read from the code, not run) |
-| 2: context id | `kept` `by_cut`, `by_pin`; `worlds` `two_worlds`, `then_up` | `sides` `two_sets` †: the walk point; `flags` `two_unc` †: `with uncertain`; `two_partial` †: `partial` |
-| 3: a def's cell | `kept` `law_class` | `nested` `law_nested` †: a hit on a kept def that doesn't narrow the reading def's law class; `reads` `held_defs` †: a hit that doesn't replay `held:` and `assumed:` on a line of its own |
-| 5: the input read | `kept` `register`, `by_rows`, `by_pin`, `by_cut` | `reads` `two_known` †: the cut, read directly; `two_wordings` †: the `wording` pin; `priced` †: a priced input under a pin of its index; `rows` `row_pins` †: an expression row under a pin of what it reads; `nested` `cal_first` †: a calendar's read answering a plain one |
-| 6: the key check | `kept` `by_cut` | `nested` `key_up` †: a key that only the other world has |
-| 9: the cut's plan | `window` `starts`, `pins`, `cuts` | `sides` `two_cuts` †: a past cut's plan (the plan's `cuts` prints one value twice); `sides` `window_worlds` †: the timeline's world |
-| 10: its notes | `window` `ends` | `marks` `m_gate` †: a later day's false `when` in an earlier window, or a day past the window's end lost; `early` `e_lost` †: a hole day; `e_far` †: a movement past the reality's end; `e_guess` †: a day before the window's start |
-| the ask's cut (#271) | `kept` `askcut`; `askcut2` `c1` to `c4`; `askcut4` `c5`, `c6` | `askcut5` `c7`: a window kept before the cut moved; `lawcut` `by_known`: the `as known` clause's own read |
-
-- **#271:** `c3`, `c5` and `c7` were red on 09d57418 (a `held:` line missing) and are green on the builder's cf7e56e0.
-- **`with uncertain` and `partial`:** the plan names M2's `g3_b3_uncertain_partial` `t8` for these two parts of the context id. It doesn't catch either: each of its asks reads under one setting, and each ask has its own engine. `flags` does, with a def that a movement's amount reads plain and the ask reads under the flag.
-- **Held for #270** (`held.tsv`): `e_guess`, refcore lists the `assumed:` day of a movement after the window or on no day, not of one before its start, the engine all three, and L §8.2 doesn't settle which; `by_known`, refcore keeps the `as known` clause's read across the cut's move and drops its `held:` line, which L §8.2 asks for and the engine prints.
-- **`bound`** (G1's own probe: a bound variable's key read at two cuts and in two worlds, none of the 40 before it): `late_then_early`, `input_early`, and `run`, its nine asks in one run, so each asks after the ones before it.
-- **Held for #270, `worldkeys` `law_each`:** an ask `in ua` whose `law` names its `for` variable prints no line for a key only `ua` has; `one_law`, the same ask under one law date, prints it and gates.
-
-**G1's review, B1** (groups `fixes-m4px`, 11, refcore's bytes, and `spec-m4px`, 5, the forms refcore stops at; red on 46c365ed): a key's number carried from one engine into another. The places where an ask makes a second engine, and what it hands over:
-
-| Crossing | Hands over a number? | Held by |
-|---|---|---|
-| the engine that binds an ask's tuples into the one that answers each (`ask/answer.rs` `tuple_asks`, `Engine::in_tuple`), where its `law`, `as known` or a `with` pin names a `for` variable | **yes**, `Var::key` | `b1_min` `q1`, `q2`; `b1_forms` `a1`, `a3`, `b4`; `cross` `kind_in`, `kind_def`, `two_keys`, `per_check`, `per_explain`, `per_inputs`, `per_solve`, `in_world` |
-| the same, into the engine that evaluates the `as known` clause (`ask_lines`) | **yes** | `cross` `known_in`, `known_def`: the line's cut is another month's |
-| the same, on each side of a `diff` between two stacks of scenarios, two realities whose open index holds other keys (`side_cells`) | **yes** | `cross` `two_stacks` (a def and an input, both asks in one run) |
-| the `as known` engine into the answering one; one ask into the next; one side of a `diff` into the other; load's engines | no: a day, the bookings, the register's entries, printed cells | `lawcut` `by_known`, `bound` `run` |
-| a `diff` in one stack, an ask fanned out over an axis, `explain`'s trace, a pin evaluated outside the line | no second engine | `window` `two_worlds`, `sides`, `cross` `per_explain` |
-
-**G2's review, F1** (group `fixes-m4pk`, 18, refcore's bytes; red on bcaf6648 but `safe` and the two held): two keys with one number, so an input's kept read answers for the other. A number joins the keys `lookup_order` calls equal; the read rule compares them by `==`:
-
-| Two keys of one position | One number? | Equal by `==`? | Held by |
-|---|---|---|---|
-| a stepped range of a currency: `money CUR` and `num CUR` that print alike (1.25 PLN, not 1.50; every value of a currency with no minor digits) | yes | **no** | `f1_min` `q1`, `q2`, `q5`; `f1_forms` `a3`, `a4`, `a6`, `a9`; `alike` `yen`, `num_range` (the range itself of `num`), `second` (the pair second in its list), `by_other` (another input read first, so the second read is wrong), `hole` (a hole), `marked` (a row's `assumed`), `pinned_in` (a pin), `ranges` (two sums) |
-| a stepped range: an int and a whole `num`; a `rate` and a `num %/year`; a quantity and the same computed | yes | yes, made one key first | `alike` `safe` |
-| an index of months or years: a day, a month, a quarter it holds | yes | yes, made the index's own key first | `alike` `safe` |
-| a stepped range of days: a day only, a period is refused at the key (`LOAD-KEY`, `RUN-KEY`) | - | - | `alike` `safe` |
-| a written list: only a key equal to a literal of it; the other is `RUN-KEY` before it has a number | no | - | none: refcore stops at a list of values not integers |
-| a kind's things, an axis's options, an index's names | by name | yes | the groups before |
-| a movement: by its id | yes | no, read at two cuts | an input's read there isn't kept |
-
-- **Held for #273** (`held.tsv`): `f1_forms` `a1`, `a2`, the same pair at a def, older than the run.
-- **G2's own probes:** `g2reads` and `mixed`, each its whole run in `fixes-m4p`: an index's `assumed` through a kept read, `missing` of a question read before, a key outside its lifespan, `last` between kept reads, a trace after them.
-
-**The window, G4** (groups `fixes-m4pw`, 39, and `spec-m4pw`, 1; green on 695193a9). Each fault was planted in a scratch copy of `walk/window.rs`; before these rows no gating row of `m4/` caught the first, the second, the fourth or the fifth:
-
-| Fault planted | Gating rows that catch it |
-|---|---|
-| holes and refusals before the window forgotten (the builder's) | `standing` `hole_before` |
-| a plan on the window's last day lost | `walked` `last_day`, `run_end`, `last_line` |
-| a plan on the window's first day lost | `walked` `first_day`; `months` `up`, `down`; `window` `starts`, `ends`, `pins`, `cuts` |
-| a decision on the window's last day lost | `months` `up`, `down`, `mid`, `lines`; `served` `pins`, `cuts`, `past_starts`, `known_before` |
-| what decided a movement before a span dropped | `spans` `after`, `till_absent` |
-| a false `when` lost, or listed by a read that ends before its day | `absent` `before_start`, `past_end`; `walked`; `spans` |
-| a plan served to another cut | `served` `cuts`, `past_starts` |
-
-- **A plain `bal(x, d) from t` seldom walks a window:** where no decision runs in it, it is read from the main walk's tree, so `edgedays` and `absent` hold that path; `walked` has a decision each month.
-- **No text shows a refused movement before the window forgotten:** a projection counts none dated before its start (E §4.3 step 2), and where its asking cut knows the refusal, its start is refused already.
-- **Held for #273** (`held.tsv`): `served` `sides`, `quirk` `month_before`, `spans` `past_absent`, `perline` `c2`.
-
-**The last rows** (group `fixes-m4pz`, 13; green on 34ca4da2 but the three held). Each fault was planted in a scratch copy:
-
-| Fault planted | Gating rows that catch it |
-|---|---|
-| a binding's last value stays in the scope at the next (`unbind_past` out of `Walk::bind`, `eval/aggregate.rs`); no row of `m4/` caught it | `leak_where` `t1`, `t2`; `leak_def` `t1`, alone where the leak is inside a def |
-| a second instance of one id that doesn't exist finds no places | `twice` `neither`, `ahead`, `line`, `flow` |
-| a false `when` lost on a read's last day | none; `lastday` `at_start`, held |
-| the first mark after a window lost | none |
-
-- **A false `when` on the last day** is listed twice over, by the mark on its day and by the plan's note, so the note alone shows only where a read stops before that day's movements, `bal(x, d start)`; there refcore lists nothing (#273, item 12's kind).
-- **The mark after a window** only keeps a projection's walk open, and closing one prints nothing: its warnings are the main walk's. No difference in 142 generated realities or in the texts here.
-- **Held for #273** (`held.tsv`): `anchored` `q1` (item 16), `lastday` `at_start`, `samelegs` `after_both`.
-- **`samelegs`** is the one difference with refcore that nothing named, from the comparison of 4 160 texts at the run's end: a pair stated `same` on two days, two legs at one account, stays a hole after both days (`CHANGES.md` 2.3.1-4 says known). `h2` and `rv2f-f6-leg-reads` of `m3/` show it too, in asks no row held.

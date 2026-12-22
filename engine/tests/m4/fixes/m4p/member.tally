@@ -1,0 +1,32 @@
+model same2
+  tally 2
+  on 2026-01-01
+  start 2026-01-01
+  end 2026-12-31
+  note "one payment stated twice, one of its two days refused"
+source s "s"
+unit PLN: currency minor 0.01
+place konto: accounts PLN lives 2026-01-01..
+place world: outside lives 1900-01-01..
+input a1: money PLN
+input d1: date
+input d2: date
+move in1: transfers
+  on if zqn / zqz == 1 then d1 else d1
+  leg cash from world to konto amount a1
+move in2: transfers
+  on d2
+  leg cash from world to konto amount a1
+ask on_days: m.day for m in transfers over 2026-03
+version v
+  cite s
+  known 2026-01-01
+  same in1 = in2
+input zqz: int
+input zqn: int
+source zqs "invented"
+version zqv
+  cite zqs
+  governs always
+  known 2026-01-01
+  zqz = 0

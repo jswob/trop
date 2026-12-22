@@ -403676,4 +403676,697 @@ ask flow: flows(wallet, 2026-03)
   unfulfilled: in1
   unfulfilled: in2
   cut 2026-06-10
+,21:fixes/m4p/rowed/plain,10:fixes-m4pz,27:run rowed.tally --ask plain,903:11:rowed.tally,883:model rowed
+  tally 2
+  on 2026-03-20
+  start 2026-01-01
+  end 2026-12-31
+  note "a refused day of a movement a bank row stands in for: does what decided the day still count"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+place konto: accounts PLN lives 2026-01-01..
+
+place world: outside lives 1900-01-01..
+
+input bank: observed
+
+input base: date
+
+input n: int
+
+input zero: int
+
+input amt: money PLN
+
+move gift: transfers
+  on if n / zero == 1 then base else base
+  leg cash from world to konto amount amt
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  amt = 10.00 PLN
+  base = 2026-02-10
+  n = 3 assumed "a guess"
+  zero = 0
+  opening[konto] = 50.00 PLN at 2026-01-01 start
+  bank[b1] = (on: 2026-02-12, kind: transfers, leg cash from world to konto amount 9.00 PLN, fulfils: gift)
+
+ask plain: bal(konto, 2026-04-30)
+
+ask pinned: bal(konto, 2026-04-30) with n = 4
+,,1:0,34:plain: 59.00 PLN
+  cut 2026-03-20
+,22:fixes/m4p/rowed/pinned,10:fixes-m4pz,28:run rowed.tally --ask pinned,903:11:rowed.tally,883:model rowed
+  tally 2
+  on 2026-03-20
+  start 2026-01-01
+  end 2026-12-31
+  note "a refused day of a movement a bank row stands in for: does what decided the day still count"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+place konto: accounts PLN lives 2026-01-01..
+
+place world: outside lives 1900-01-01..
+
+input bank: observed
+
+input base: date
+
+input n: int
+
+input zero: int
+
+input amt: money PLN
+
+move gift: transfers
+  on if n / zero == 1 then base else base
+  leg cash from world to konto amount amt
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  amt = 10.00 PLN
+  base = 2026-02-10
+  n = 3 assumed "a guess"
+  zero = 0
+  opening[konto] = 50.00 PLN at 2026-01-01 start
+  bank[b1] = (on: 2026-02-12, kind: transfers, leg cash from world to konto amount 9.00 PLN, fulfils: gift)
+
+ask plain: bal(konto, 2026-04-30)
+
+ask pinned: bal(konto, 2026-04-30) with n = 4
+,,1:0,35:pinned: 59.00 PLN
+  cut 2026-03-20
+,22:fixes/m4p/dechole/left,10:fixes-m4pz,28:run dechole.tally --ask left,972:13:dechole.tally,950:model twice
+  tally 2
+  on 2026-03-20
+  start 2026-01-01
+  end 2026-12-31
+  note "a decision with one key written twice, on a day nobody knows"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index month = month 2026-01..2026-12
+
+place konto: accounts PLN lives 2026-01-01..
+
+place sav: accounts PLN lives 2026-01-01..
+
+place world: outside lives 1900-01-01..
+
+input hd: date
+
+input amt: money PLN
+
+move save[n in [1, 1]]: transfers
+  on hd
+  reads konto
+  leg cash from konto to sav amount min(amt, bal(konto))
+
+def room[m in month]: money PLN at start_of(m)
+  rule base = bal(konto, end_of(m)) from start_of(m)
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  amt = 1.00 PLN
+  hd = ? "which day?"
+  opening[konto] = 50.00 PLN at 2026-01-01 start
+  opening[sav] = 5.00 PLN at 2026-01-01 start
+
+ask left: bal(konto, 2026-06-30)
+
+ask why_left: explain bal(konto, 2026-06-30)
+
+ask june: room[2026-06]
+
+ask why_june: explain room[2026-06]
+,,1:0,94:left: ?"which day?" (hd)
+  cut 2026-03-20
+warning: WARN-UNREAD place world is read by nothing
+,26:fixes/m4p/dechole/why_left,10:fixes-m4pz,32:run dechole.tally --ask why_left,972:13:dechole.tally,950:model twice
+  tally 2
+  on 2026-03-20
+  start 2026-01-01
+  end 2026-12-31
+  note "a decision with one key written twice, on a day nobody knows"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index month = month 2026-01..2026-12
+
+place konto: accounts PLN lives 2026-01-01..
+
+place sav: accounts PLN lives 2026-01-01..
+
+place world: outside lives 1900-01-01..
+
+input hd: date
+
+input amt: money PLN
+
+move save[n in [1, 1]]: transfers
+  on hd
+  reads konto
+  leg cash from konto to sav amount min(amt, bal(konto))
+
+def room[m in month]: money PLN at start_of(m)
+  rule base = bal(konto, end_of(m)) from start_of(m)
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  amt = 1.00 PLN
+  hd = ? "which day?"
+  opening[konto] = 50.00 PLN at 2026-01-01 start
+  opening[sav] = 5.00 PLN at 2026-01-01 start
+
+ask left: bal(konto, 2026-06-30)
+
+ask why_left: explain bal(konto, 2026-06-30)
+
+ask june: room[2026-06]
+
+ask why_june: explain room[2026-06]
+,,1:0,247:why_left: ?"which day?" (hd)
+  balance of konto (PLN) at the end of 2026-06-30
+  from: opening v:opening[konto] = 50.00 PLN, 2026-01-01 start (version v, source s)
+  no movement
+  cut 2026-03-20
+warning: WARN-UNREAD place world is read by nothing
+,22:fixes/m4p/dechole/june,10:fixes-m4pz,28:run dechole.tally --ask june,972:13:dechole.tally,950:model twice
+  tally 2
+  on 2026-03-20
+  start 2026-01-01
+  end 2026-12-31
+  note "a decision with one key written twice, on a day nobody knows"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index month = month 2026-01..2026-12
+
+place konto: accounts PLN lives 2026-01-01..
+
+place sav: accounts PLN lives 2026-01-01..
+
+place world: outside lives 1900-01-01..
+
+input hd: date
+
+input amt: money PLN
+
+move save[n in [1, 1]]: transfers
+  on hd
+  reads konto
+  leg cash from konto to sav amount min(amt, bal(konto))
+
+def room[m in month]: money PLN at start_of(m)
+  rule base = bal(konto, end_of(m)) from start_of(m)
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  amt = 1.00 PLN
+  hd = ? "which day?"
+  opening[konto] = 50.00 PLN at 2026-01-01 start
+  opening[sav] = 5.00 PLN at 2026-01-01 start
+
+ask left: bal(konto, 2026-06-30)
+
+ask why_left: explain bal(konto, 2026-06-30)
+
+ask june: room[2026-06]
+
+ask why_june: explain room[2026-06]
+,,1:0,94:june: ?"which day?" (hd)
+  cut 2026-03-20
+warning: WARN-UNREAD place world is read by nothing
+,26:fixes/m4p/dechole/why_june,10:fixes-m4pz,32:run dechole.tally --ask why_june,972:13:dechole.tally,950:model twice
+  tally 2
+  on 2026-03-20
+  start 2026-01-01
+  end 2026-12-31
+  note "a decision with one key written twice, on a day nobody knows"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index month = month 2026-01..2026-12
+
+place konto: accounts PLN lives 2026-01-01..
+
+place sav: accounts PLN lives 2026-01-01..
+
+place world: outside lives 1900-01-01..
+
+input hd: date
+
+input amt: money PLN
+
+move save[n in [1, 1]]: transfers
+  on hd
+  reads konto
+  leg cash from konto to sav amount min(amt, bal(konto))
+
+def room[m in month]: money PLN at start_of(m)
+  rule base = bal(konto, end_of(m)) from start_of(m)
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  amt = 1.00 PLN
+  hd = ? "which day?"
+  opening[konto] = 50.00 PLN at 2026-01-01 start
+  opening[sav] = 5.00 PLN at 2026-01-01 start
+
+ask left: bal(konto, 2026-06-30)
+
+ask why_left: explain bal(konto, 2026-06-30)
+
+ask june: room[2026-06]
+
+ask why_june: explain room[2026-06]
+,,1:0,301:why_june: ?"which day?" (hd)
+  [1] room[2026-06] = ?"which day?" (hd), law date 2026-06-01
+      rule base: won
+        [2] row v:hd = ?"which day?" (hd)
+            version v, source s, "invented", governs always, known 2026-01-01
+  cut 2026-03-20
+warning: WARN-UNREAD place world is read by nothing
+,27:fixes/m4p/explproj/low_june,10:fixes-m4pz,33:run explproj.tally --ask low_june,765:14:explproj.tally,742:model exproom
+  tally 2
+  on 2026-02-01
+  start 2026-01-01
+  end 2026-12-31
+  note "the same month as a def over a projection and as one over a plain balance, each explained"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index month = month 2026-01..2026-12
+
+place konto: accounts PLN lives 2026-01-01..
+
+def low[m in month]: money PLN at start_of(m)
+  rule base = min(bal(konto, d) from start_of(m) for d in start_of(m) .. end_of(m) step 1 day)
+
+def held[m in month]: money PLN at start_of(m)
+  rule base = bal(konto, end_of(m))
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  opening[konto] = 40.00 PLN at 2026-01-01 start
+
+ask low_june: low[2026-06]
+
+ask why_low: explain low[2026-06]
+
+ask why_held: explain held[2026-06]
+,,1:0,37:low_june: 40.00 PLN
+  cut 2026-02-01
+,26:fixes/m4p/explproj/why_low,10:fixes-m4pz,32:run explproj.tally --ask why_low,765:14:explproj.tally,742:model exproom
+  tally 2
+  on 2026-02-01
+  start 2026-01-01
+  end 2026-12-31
+  note "the same month as a def over a projection and as one over a plain balance, each explained"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index month = month 2026-01..2026-12
+
+place konto: accounts PLN lives 2026-01-01..
+
+def low[m in month]: money PLN at start_of(m)
+  rule base = min(bal(konto, d) from start_of(m) for d in start_of(m) .. end_of(m) step 1 day)
+
+def held[m in month]: money PLN at start_of(m)
+  rule base = bal(konto, end_of(m))
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  opening[konto] = 40.00 PLN at 2026-01-01 start
+
+ask low_june: low[2026-06]
+
+ask why_low: explain low[2026-06]
+
+ask why_held: explain held[2026-06]
+,,1:0,109:why_low: 40.00 PLN
+  [1] low[2026-06] = 40.00 PLN, law date 2026-06-01
+      rule base: won
+  cut 2026-02-01
+,27:fixes/m4p/explproj/why_held,10:fixes-m4pz,33:run explproj.tally --ask why_held,765:14:explproj.tally,742:model exproom
+  tally 2
+  on 2026-02-01
+  start 2026-01-01
+  end 2026-12-31
+  note "the same month as a def over a projection and as one over a plain balance, each explained"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index month = month 2026-01..2026-12
+
+place konto: accounts PLN lives 2026-01-01..
+
+def low[m in month]: money PLN at start_of(m)
+  rule base = min(bal(konto, d) from start_of(m) for d in start_of(m) .. end_of(m) step 1 day)
+
+def held[m in month]: money PLN at start_of(m)
+  rule base = bal(konto, end_of(m))
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  opening[konto] = 40.00 PLN at 2026-01-01 start
+
+ask low_june: low[2026-06]
+
+ask why_low: explain low[2026-06]
+
+ask why_held: explain held[2026-06]
+,,1:0,337:why_held: 40.00 PLN
+  [1] held[2026-06] = 40.00 PLN, law date 2026-06-01
+      rule base: won
+        [2] bal(konto, 2026-07-01) = 40.00 PLN
+            balance of konto (PLN) at the end of 2026-07-01
+            from: opening v:opening[konto] = 40.00 PLN, 2026-01-01 start (version v, source s)
+            no movement
+  cut 2026-02-01
+,25:fixes/m4p/readorder/alone,10:fixes-m4pz,31:run readorder.tally --ask alone,1039:15:readorder.tally,1014:model x
+  tally 2
+  on 2027-01-01
+  start 2027-01-01
+  end 2027-12-31
+  note "one cell alone, and after another read of the same line"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+kind pot: place PLN min 0
+
+kind ovs: event certain
+  leg cash: PLN
+
+input q[m in months]: money PLN
+
+input base: money PLN
+
+place acct: accounts PLN lives 2027-01-01..
+
+place sav: pot lives 2027-01-01..
+
+place bank: outside lives 2027-01-01..
+
+def p[m in months]: money PLN = if pos(m) == 1 then base else p[m - 1] - sum(o.cash.amount for o in ovs over m)
+
+move pay[m in months]: transfers
+  on start_of(m)
+  leg cash from acct to bank amount p[m]
+
+move op[m in months]: ovs
+  on start_of(m)
+  leg cash from sav to acct amount q[m]
+
+ask alone: p[2027-04]
+
+ask before: bal(acct, 2027-01-31)
+
+ask after: bal(acct, 2027-01-31), p[2027-04]
+
+version v
+  cite s
+  governs always
+  known 2027-01-01
+  base = 1000.00 PLN
+  q = 20.00 PLN
+  opening[acct] = 5000.00 PLN at 2027-01-01 start
+  opening[sav] = 25.00 PLN at 2027-01-01 start
+,,1:0,114:alone: refused: RUN-PLACE sav is -15.00 PLN after the day's observations and plans of 2027-02-01
+  cut 2027-01-01
+,26:fixes/m4p/readorder/before,10:fixes-m4pz,32:run readorder.tally --ask before,1039:15:readorder.tally,1014:model x
+  tally 2
+  on 2027-01-01
+  start 2027-01-01
+  end 2027-12-31
+  note "one cell alone, and after another read of the same line"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+kind pot: place PLN min 0
+
+kind ovs: event certain
+  leg cash: PLN
+
+input q[m in months]: money PLN
+
+input base: money PLN
+
+place acct: accounts PLN lives 2027-01-01..
+
+place sav: pot lives 2027-01-01..
+
+place bank: outside lives 2027-01-01..
+
+def p[m in months]: money PLN = if pos(m) == 1 then base else p[m - 1] - sum(o.cash.amount for o in ovs over m)
+
+move pay[m in months]: transfers
+  on start_of(m)
+  leg cash from acct to bank amount p[m]
+
+move op[m in months]: ovs
+  on start_of(m)
+  leg cash from sav to acct amount q[m]
+
+ask alone: p[2027-04]
+
+ask before: bal(acct, 2027-01-31)
+
+ask after: bal(acct, 2027-01-31), p[2027-04]
+
+version v
+  cite s
+  governs always
+  known 2027-01-01
+  base = 1000.00 PLN
+  q = 20.00 PLN
+  opening[acct] = 5000.00 PLN at 2027-01-01 start
+  opening[sav] = 25.00 PLN at 2027-01-01 start
+,,1:0,38:before: 4 020.00 PLN
+  cut 2027-01-01
+,25:fixes/m4p/readorder/after,10:fixes-m4pz,31:run readorder.tally --ask after,1039:15:readorder.tally,1014:model x
+  tally 2
+  on 2027-01-01
+  start 2027-01-01
+  end 2027-12-31
+  note "one cell alone, and after another read of the same line"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+kind pot: place PLN min 0
+
+kind ovs: event certain
+  leg cash: PLN
+
+input q[m in months]: money PLN
+
+input base: money PLN
+
+place acct: accounts PLN lives 2027-01-01..
+
+place sav: pot lives 2027-01-01..
+
+place bank: outside lives 2027-01-01..
+
+def p[m in months]: money PLN = if pos(m) == 1 then base else p[m - 1] - sum(o.cash.amount for o in ovs over m)
+
+move pay[m in months]: transfers
+  on start_of(m)
+  leg cash from acct to bank amount p[m]
+
+move op[m in months]: ovs
+  on start_of(m)
+  leg cash from sav to acct amount q[m]
+
+ask alone: p[2027-04]
+
+ask before: bal(acct, 2027-01-31)
+
+ask after: bal(acct, 2027-01-31), p[2027-04]
+
+version v
+  cite s
+  governs always
+  known 2027-01-01
+  base = 1000.00 PLN
+  q = 20.00 PLN
+  opening[acct] = 5000.00 PLN at 2027-01-01 start
+  opening[sav] = 25.00 PLN at 2027-01-01 start
+,,1:0,51:after: (4 020.00 PLN, 940.00 PLN)
+  cut 2027-01-01
+,21:fixes/m4p/pads/why_up,10:fixes-m4pz,41:run pads.tally pads_up.tally --ask why_up,1063:10:pads.tally,829:model st
+  tally 2
+  on 2026-05-06
+  start 2026-01-01
+  end 2026-12-31
+  note "a pad in the base, a decision in the scenario"
+source s "invented"
+unit PLN: currency minor 0.01
+kind basics: transfers
+index month = month 2026-01..2026-06
+place world: outside lives 1900-01-01..
+place p0: accounts PLN lives 2026-01-01..
+place p1: accounts PLN lives 2026-01-01..
+place p2: accounts PLN lives 2026-01-01..
+input zn: int
+input nine: int
+input top: money PLN
+input gon0[m in month]: int
+input d0[m in month]: date
+input a0[m in month]: money PLN
+move mv0[m in month]: basics
+  on if zn / gon0[m] == nine then d0[m] else d0[m]
+  leg cash from p2 to world amount a0[m]
+version stmt0
+  cite s
+  known 2026-02-28
+  pad p0 from world
+  stated[p0] = 663.00 PLN at 2026-02-28 end
+ask why_up: explain bal(p1, 2026-06-27) from 2026-03-09 in up
+,13:pads_up.tally,193:scenario up over st
+  tally 2
+  from 2026-04-01
+input gd[m in month]: date
+move drain[m in month]: transfers
+  on gd[m]
+  reads p0
+  leg cash from p0 to p2 amount max(0 PLN, min(top, bal(p0)))
+,,1:0,309:why_up: 0.00 PLN
+  projection of p1 (PLN) from 2026-03-09 to the end of 2026-06-27
+  holder: ask why_up (an ask line leaves out nothing, L §5.14.1)
+  clauses: random none, without uncertain
+  start: 0.00 PLN at the start of 2026-03-09
+  counted:
+    no movement
+  left out: none
+  world: up
+  cut 2026-05-06
+,21:fixes/m4p/booked/line,10:fixes-m4pz,27:run booked.tally --ask line,1378:12:booked.tally,1356:model st
+  tally 2
+  on 2026-04-11
+  start 2026-01-01
+  end 2026-12-31
+  note "a settlement of an adjustment whose amount is a hole"
+source s "invented"
+unit PLN: currency minor 0.01
+kind settles: transfers
+kind basics: transfers
+index month = month 2026-01..2026-06
+place world: outside lives 1900-01-01..
+place p0: accounts PLN lives 2026-01-01..
+place p2: accounts PLN lives 2026-01-01..
+input bank: observed
+input zn: int
+input nine: int
+input sv: money PLN
+input backd: date
+input gon0[m in month]: int
+input gamt0[m in month]: int
+input gto0[m in month]: int
+input d0[m in month]: date
+input a0[m in month]: money PLN
+move mv0[m in month]: basics
+  on if zn / gon0[m] == nine then d0[m] else d0[m]
+  leg cash from world to if zn / gto0[m] == nine then p0 else p0 amount if zn / gamt0[m] == nine then a0[m] + sv else a0[m] + sv
+move back[a in adjustments over .. where a.adjusts in basics]: settles
+  on backd
+  leg cash from world to p2 amount max(0 PLN, a.change)
+  fulfils a
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  sv = 5.00 PLN
+  backd = 2026-01-25
+  d0[2026-01] = 2026-01-24
+  a0[2026-01] = 0.00 PLN
+version l1
+  cite s
+  governs always
+  known 2026-02-09
+  replace a0[2026-01] = 54.00 PLN assumed "later"
+ask line: min(bal(p2, d) for d in 2026-06-14 .. 2026-07-26 step 1 day), bal(p0, 2026-06-14), count(e in bank over 2026-04)
+,,1:0,750:line: (54.00 PLN, ?"d0 at 2026-02: no value for 2026-02" (d0[2026-02]) ?"d0 at 2026-03: no value for 2026-03" (d0[2026-03]) ?"d0 at 2026-04: no value for 2026-04" (d0[2026-04]) ?"d0 at 2026-05: no value for 2026-05" (d0[2026-05]) ?"d0 at 2026-06: no value for 2026-06" (d0[2026-06]) ?"gon0 at 2026-02: no value for 2026-02" (gon0[2026-02]) ?"gon0 at 2026-03: no value for 2026-03" (gon0[2026-03]) ?"gon0 at 2026-04: no value for 2026-04" (gon0[2026-04]) ?"gon0 at 2026-05: no value for 2026-05" (gon0[2026-05]) ?"gon0 at 2026-06: no value for 2026-06" (gon0[2026-06]) ?"nine: no value" (nine) ?"zn: no value" (zn), 0)
+  assumed: later (a0[2026-01])
+  unfulfilled: back[adjustments[mv0[2026-01].cash, l1]]
+  unfulfilled: mv0[2026-01]
+  cut 2026-04-11
+,24:fixes/m4p/member/on_days,10:fixes-m4pz,30:run member.tally --ask on_days,732:12:member.tally,711:model same2
+  tally 2
+  on 2026-01-01
+  start 2026-01-01
+  end 2026-12-31
+  note "one payment stated twice, one of its two days refused"
+source s "s"
+unit PLN: currency minor 0.01
+place konto: accounts PLN lives 2026-01-01..
+place world: outside lives 1900-01-01..
+input a1: money PLN
+input d1: date
+input d2: date
+move in1: transfers
+  on if zqn / zqz == 1 then d1 else d1
+  leg cash from world to konto amount a1
+move in2: transfers
+  on d2
+  leg cash from world to konto amount a1
+ask on_days: m.day for m in transfers over 2026-03
+version v
+  cite s
+  known 2026-01-01
+  same in1 = in2
+input zqz: int
+input zqn: int
+source zqs "invented"
+version zqv
+  cite zqs
+  governs always
+  known 2026-01-01
+  zqz = 0
+,,1:0,43:on_days: refused: RUN-DIV division by zero
 ,
