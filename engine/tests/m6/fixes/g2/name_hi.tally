@@ -1,0 +1,20 @@
+model m6g2name_hi
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+input y: num
+
+input a: num
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  y = 4 "s"
+  a = 3 "s"
+
+ask qa: solve y * y == y + y for y in [1, a] to 0.01 law 2026-06-30

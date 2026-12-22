@@ -675,7 +675,7 @@ mod tests {
         );
         let later = [
             MODEL,
-            b"\nsource s \"s\"\ninput r: num\nask x: pow(r, r) to 0.01\n",
+            b"\nsource s \"s\"\ninput r: num\nask x: r paths 10 seed 1\n",
             b"version v\n  cite s\n  governs always\n  known 2026-01-01\n  r = 0.5\n",
         ]
         .concat();
@@ -685,7 +685,7 @@ mod tests {
                 "tally run: not implemented\n".to_owned(),
                 EXIT_NOT_IMPLEMENTED
             ),
-            "a transcendental value is built later (M6)"
+            "an ask over paths is built later (M7)"
         );
     }
 

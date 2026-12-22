@@ -1,0 +1,60 @@
+model m6splainlo
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input xx: num
+
+input xm: money PLN
+
+input r: rate
+
+input d: date
+
+index ks = [k1, k2, k3]
+
+input pt[k in ks]: num
+
+input t: num
+
+input dbl: num
+
+input tm: money PLN
+
+axis how
+  h_a "one"
+  h_b "other"
+
+def g: num = dbl * xx at reader
+
+def gm: num PLN = dbl * xm at reader
+
+def gs: num PLN at reader
+  rule law v lawv = solve gm == tm for xm in [0, 10 PLN] to 0.01 PLN
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  xx = ?"solved for" "s"
+  xm = ?"solved for" "s"
+  r = ?"solved for" "s"
+  d = 2026-05-01 "s"
+  pt[*] = 1 "s"
+  t = 7 "s"
+  dbl = 2 "s"
+  tm = 7.00 PLN "s"
+
+source act "Invented act, art. 5: solved by bisection"
+
+version lawv
+  cite act
+  governs 2026..
+  known 2026-01-01
+
+ask qa: gs law 2026-06-30

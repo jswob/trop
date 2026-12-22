@@ -1,0 +1,84 @@
+model m6gkfar
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+input zero: num
+
+input one: num
+
+input two: num
+
+input far: num
+
+input wide: num
+
+input farther: num
+
+input u: num
+
+input half: num
+
+input ten: num
+
+input a7: num
+
+input x7: num
+
+input ah: num
+
+input xh: num
+
+input a3: num
+
+def s1: num = sqrt(u) to 1 at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  zero = 0 "s"
+  one = 1 "s"
+  two = 2 "s"
+  far = 100000 "s"
+  wide = 1000000000000000000000000000000 "s"
+  farther = 1000000000000 "s"
+  u = 1.1 "s"
+  half = 0.5 "s"
+  ten = 10 "s"
+  a7 = 10000000 "s"
+  x7 = 9980000 "s"
+  ah = 20000000.5 "s"
+  xh = 20000001.5 "s"
+  a3 = 30000000 "s"
+
+ask a_far: cdf(normal(zero, one), far) to 0.01 law 2026-06-30
+
+ask b_far: cdf(normal(zero, one), -far) to 0.01 law 2026-06-30
+
+ask c_farther: cdf(normal(zero, one), farther) to 1e-6, cdf(normal(zero, one), -farther) to 1e-6 law 2026-06-30
+
+ask d_farlog: cdf(lognormal(-far, one), two) to 0.01 law 2026-06-30
+
+ask e_farcrps: crps(normal(zero, one), far) to 0.01 law 2026-06-30 orient lower
+
+ask f_fartherdensity: pdf(normal(zero, one), farther) to 1e-6 law 2026-06-30 orient lower
+
+ask g_farbound: cdf(normal(zero, s1), farther) to 0.01 law 2026-06-30
+
+ask h_peak: pdf(lognormal(zero, s1), two) to 1e-6 law 2026-06-30 orient lower
+
+ask k_peakbelow: pdf(lognormal(zero, s1), half) to 1e-6 law 2026-06-30 orient lower
+
+ask l_nopeak: pdf(lognormal(zero, s1), ten) to 1e-6 law 2026-06-30 orient lower
+
+ask i_wide: cdf(lognormal(zero, wide), two) to 0.01, cdf(lognormal(zero, wide), half) to 0.01 law 2026-06-30
+
+ask n_shape: cdf(gamma(a7, one), x7) to 0.01 law 2026-06-30
+
+ask p_edge: cdf(gamma(ah, one), xh) to 1 law 2026-06-30
+
+ask r_mean: cdf(gamma(a3, one), a3) to 0.01 law 2026-06-30

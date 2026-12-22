@@ -272,6 +272,7 @@ fn list_value(lit: &Lit) -> Value {
         Lit::Num(n) if n.whole && n.unit.is_none() => Value::Number(Number {
             q: n.value.clone(),
             class: Class::Int,
+            bound: None,
         }),
         Lit::Day(d) => Value::Day(*d),
         Lit::Month(y, mo) => Period::month(*y, *mo).map_or(word, Value::Period),
@@ -931,7 +932,7 @@ fn of_exprs(of: &OfQ) -> Vec<&Expr> {
 fn step_expr(step: &Step) -> Option<&Expr> {
     match step {
         Step::Ref(e) => Some(e),
-        Step::Number(_) | Step::Minor(_) => None,
+        Step::Number(_) | Step::Fine { .. } | Step::Minor(_) => None,
     }
 }
 

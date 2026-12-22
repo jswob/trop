@@ -13,10 +13,11 @@
 //! numbered where it first prints and a cause met again referenced by its number, a row by
 //! its stable id, a balance by its read; nothing recurses (a worklist, R-16); a balance and a
 //! projection are `walked.rs`'s, a balance among the causes prints in their balance form
-//! (P63); a movement instance is `instance.rs`'s, by its move's name alone or at keys; a
-//! walk-bound def is `walkbound.rs`'s, at each walk point that read it; rows print in the
-//! text order of their stable ids; readers by depth, each depth by id, an event kind's
-//! bindings first (P63).
+//! (P63); a `to u` step inside an expression is a cause of its own, its label as written, and
+//! a long derivation folds through it (#268 item 14, P18); a movement instance is
+//! `instance.rs`'s, by its move's name alone or at keys; a walk-bound def is
+//! `walkbound.rs`'s, at each walk point that read it; rows print in the text order of their
+//! stable ids; readers by depth, each depth by id, an event kind's bindings first (P63).
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -26,8 +27,8 @@ use super::instance::instance_line;
 use super::walked::balance_line;
 use crate::base::{Code, Refusal, Run};
 use crate::eval::{
-    Collected, Ctx, Engine, Env, Item, RuleLine, Trace, TraceKind, TracedBalance, UNSET_AXIS,
-    num_stop, partial_text,
+    Collected, Ctx, Engine, Env, Item, RuleLine, Trace, TraceKind, TraceNode, TracedBalance,
+    UNSET_AXIS, num_stop, partial_text,
 };
 use crate::model::{NameKind, Node, NodeKind, Reality, Value};
 use crate::syntax::{Ask, Expr, PinForm, Postfix, Stop};
@@ -459,7 +460,8 @@ enum Step {
 }
 
 /// A def cell's causes in the order they print: each shown rule's `when`, the winner's
-/// value, then what it read beside its rules (refcore's `def_causes`). E §10.
+/// value, then what it read beside its rules (refcore's `def_causes`), each `to u` step
+/// followed by what it read, so a chain is seen through it. E §10.
 fn def_causes(trace: &Trace, at: usize) -> Result<Vec<usize>, Stop> {
     let node = trace.node(at)?;
     let mut out = Vec::new();
@@ -475,6 +477,20 @@ fn def_causes(trace: &Trace, at: usize) -> Result<Vec<usize>, Stop> {
         }
     }
     out.extend(node.children.iter().copied());
+    through_steps(trace, out)
+}
+
+/// `causes` in order, each `to u` step among them followed by what it read. E §10.
+fn through_steps(trace: &Trace, causes: Vec<usize>) -> Result<Vec<usize>, Stop> {
+    let mut out = Vec::with_capacity(causes.len());
+    let mut work: Vec<usize> = causes.into_iter().rev().collect();
+    while let Some(at) = work.pop() {
+        out.push(at);
+        let node = trace.node(at)?;
+        if node.kind == TraceKind::Step {
+            work.extend(node.children.iter().rev().copied());
+        }
+    }
     Ok(out)
 }
 
@@ -555,6 +571,9 @@ pub(super) fn derivation(m: &Reality, trace: &Trace) -> Result<Vec<String>, Stop
     // the balances printed, by their read: a timeline has no order (R-47), so they're found
     // by equality
     let mut balances: Vec<(&TracedBalance, usize)> = Vec::new();
+    // the `to u` steps printed, by their labels: one met again is the same expression with the
+    // same value and causes
+    let mut steps: BTreeMap<&str, Vec<(usize, usize)>> = BTreeMap::new();
     let mut count: usize = 0;
     // the causes printed so far under each line that reads them, the ask's line first, each
     // by its node in the trace
@@ -562,19 +581,19 @@ pub(super) fn derivation(m: &Reality, trace: &Trace) -> Result<Vec<String>, Stop
     let top = trace.top()?;
     let mut todo: Vec<Step> = top.iter().rev().map(|c| Step::Node(*c, 1, 0)).collect();
     while let Some(step) = todo.pop() {
-        let (at, depth, line) = match step {
+        let (at, owner, depth, line) = match step {
             Step::Line(text) => {
                 out.push(text);
                 continue;
             }
-            Step::Node(at, depth, line) => (at, depth, line),
+            Step::Node(at, depth, line) => (at, None, depth, line),
             Step::Cause(parent, at, depth, line) => {
                 match folded(trace, &numbered, (parent, at), depth)? {
                     Some((text, last)) => {
                         out.push(text);
-                        (last, depth, line)
+                        (last, Some(parent), depth, line)
                     }
-                    None => (at, depth, line),
+                    None => (at, Some(parent), depth, line),
                 }
             }
         };
@@ -595,6 +614,10 @@ pub(super) fn derivation(m: &Reality, trace: &Trace) -> Result<Vec<String>, Stop
         let met = match &node.kind {
             TraceKind::Row | TraceKind::BandRow => rows.get(&node.label).copied(),
             TraceKind::Balance(read) => balances.iter().find(|(b, _)| *b == read).map(|(_, n)| *n),
+            TraceKind::Step => match steps.get(node.label.as_str()) {
+                Some(printed) => step_met(trace, printed, at)?,
+                None => None,
+            },
             TraceKind::Def(_) | TraceKind::Root | TraceKind::Group | TraceKind::Side => {
                 numbered.get(&at).copied()
             }
@@ -611,12 +634,18 @@ pub(super) fn derivation(m: &Reality, trace: &Trace) -> Result<Vec<String>, Stop
                 rows.insert(node.label.clone(), count);
             }
             TraceKind::Balance(read) => balances.push((read, count)),
+            TraceKind::Step => match steps.get_mut(node.label.as_str()) {
+                Some(printed) => printed.push((at, count)),
+                None => {
+                    steps.insert(&node.label, vec![(at, count)]);
+                }
+            },
             TraceKind::Def(_) | TraceKind::Root | TraceKind::Group | TraceKind::Side => {
                 numbered.insert(at, count);
             }
         }
         let mut lines = unders.len();
-        let (head, below) = node_lines(m, trace, (at, depth), count, &mut lines)?;
+        let (head, below) = node_lines(m, trace, (at, owner, depth), count, &mut lines)?;
         unders.resize_with(lines, Vec::new);
         out.extend(head);
         todo.extend(below.into_iter().rev());
@@ -635,23 +664,50 @@ fn met_under(trace: &Trace, under: &[usize], at: usize) -> Result<bool, Stop> {
     Ok(false)
 }
 
-/// Whether trace nodes `a` and `b` are one cause as a line that reads them knows it: two rows
-/// (or band rows) by their stable id, two balances by their read, any other node by its place
-/// in the trace (refcore's `ident`). E §10.
-fn one_cause(trace: &Trace, a: usize, b: usize) -> Result<bool, Stop> {
-    if a == b {
-        return Ok(true);
+/// The line of the `to u` step among `printed`, each with its line's number, that the step at
+/// `at` is; none where no line printed it. E §10.
+fn step_met(trace: &Trace, printed: &[(usize, usize)], at: usize) -> Result<Option<usize>, Stop> {
+    for (seen, no) in printed {
+        if one_cause(trace, *seen, at)? {
+            return Ok(Some(*no));
+        }
     }
-    let (x, y) = (trace.node(a)?, trace.node(b)?);
+    Ok(None)
+}
+
+/// Whether trace nodes `a` and `b` are one cause as a line that reads them knows it: two
+/// `to u` steps by their label, their value and their causes, any other two by [`one_read`].
+/// E §10.
+fn one_cause(trace: &Trace, a: usize, b: usize) -> Result<bool, Stop> {
+    let mut work = vec![(a, b)];
+    while let Some((one, other)) = work.pop() {
+        let (x, y) = (trace.node(one)?, trace.node(other)?);
+        if one == other || one_read(x, y) {
+            continue;
+        }
+        let steps = x.kind == TraceKind::Step && y.kind == TraceKind::Step;
+        let alike = x.label == y.label && x.value == y.value;
+        if !steps || !alike || x.children.len() != y.children.len() {
+            return Ok(false);
+        }
+        work.extend(x.children.iter().copied().zip(y.children.iter().copied()));
+    }
+    Ok(true)
+}
+
+/// Whether trace nodes `x` and `y`, at two places in the trace, are one read: two rows (or
+/// band rows) by their stable id, two balances by their read; no other two (refcore's
+/// `ident`). E §10.
+fn one_read(x: &TraceNode, y: &TraceNode) -> bool {
     if let (TraceKind::Row | TraceKind::BandRow, TraceKind::Row | TraceKind::BandRow) =
         (&x.kind, &y.kind)
     {
-        return Ok(x.label == y.label);
+        return x.label == y.label;
     }
     if let (TraceKind::Balance(p), TraceKind::Balance(q)) = (&x.kind, &y.kind) {
-        return Ok(p == q);
+        return p == q;
     }
-    Ok(false)
+    false
 }
 
 /// The indent of a line at depth `depth`: two spaces a level.
@@ -662,12 +718,13 @@ fn indent(depth: usize) -> String {
 /// A node's own lines, numbered `no` at its depth, and the steps that print under it in
 /// order (refcore's `explain_node`); a balance's in the balance form, from the walk it read,
 /// but for a refused one (ruling P63, #132). Each line its causes print under (a rule's, a
-/// def's beside its rules, a group's) takes the next number from `lines` (tally 2.1.8 S8).
+/// def's beside its rules, a group's) takes the next number from `lines` (tally 2.1.8 S8). A
+/// `to u` step's causes are those of `owner`, the def cell that holds it, where one does.
 /// L §5.18, E §10.
 fn node_lines(
     m: &Reality,
     trace: &Trace,
-    (at, depth): (usize, usize),
+    (at, owner, depth): (usize, Option<usize>, usize),
     no: usize,
     lines: &mut usize,
 ) -> Result<(Vec<String>, Vec<Step>), Stop> {
@@ -747,6 +804,21 @@ fn node_lines(
                     .iter()
                     .map(|c| Step::Cause(at, *c, beside, line)),
             );
+        }
+        TraceKind::Step => {
+            head.push(format!(
+                "{ind}[{no}] {} = {}",
+                node.label,
+                value_text(m, node.value.as_ref())?
+            ));
+            let inner = depth
+                .checked_add(1)
+                .ok_or_else(|| invariant("a derivation's depth"))?;
+            let line = next_line(lines)?;
+            below.extend(node.children.iter().map(|c| match owner {
+                Some(cell) => Step::Cause(cell, *c, inner, line),
+                None => Step::Node(*c, inner, line),
+            }));
         }
         TraceKind::Root | TraceKind::Group | TraceKind::Side => {
             let value = match (&node.kind, &node.value) {
@@ -902,6 +974,102 @@ version v
                 "  cut 2026-06-30".to_owned(),
             ],
             "refcore's bytes"
+        );
+    }
+
+    /// `to u` steps inside expressions, one a def's whole expression, and a chain through one.
+    const STEPS: &str = r#"model steps
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+index ns = 1..6
+
+input x: num
+input c: num
+
+def twice: num = c + (exp(x) to 1e-3) + (exp(x) to 1e-3)
+def whole: num = (ln((exp(x) to 1e-3)) to 1e-2)
+def chain[n in ns]: num
+  rule base = 1
+  rule next beats base = c + (exp(chain[n - 1] / c) to 1e-3) when pos(n) > 1
+
+ask q: ASK
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  x = 0 "s"
+  c = 100 "s"
+"#;
+
+    /// The lines of an ask of `STEPS`, provenance and warnings left out.
+    fn stepped(what: &str) -> Vec<String> {
+        let given = vec![Given {
+            path: "steps.tally".to_owned(),
+            bytes: Some(STEPS.replace("ASK", what).into_bytes()),
+        }];
+        let ran = run(Files::new(given), &Request::new(Asks::Every)).expect("an answer");
+        let shown = ran.lines().iter();
+        let shown = shown.filter(|l| {
+            !l.contains("version v") && !l.contains("WARN-") && !l.starts_with("  cut")
+        });
+        shown.cloned().collect()
+    }
+
+    #[test]
+    fn a_step_is_a_cause_of_its_own() {
+        // L §7.3 "`explain` shows the `to u` steps", §5.18 (#268 item 14, pick P18): at its
+        // term's place, as written, once under a line
+        assert_eq!(
+            stepped("explain twice"),
+            [
+                "q: 102",
+                "  [1] twice = 102",
+                "      rule base: won",
+                "        [2] row v:c = 100",
+                "        [3] exp(x) to 1e-3 = 1",
+                "          [4] row v:x = 0",
+            ],
+            "a step met again under its line prints once"
+        );
+        assert_eq!(
+            stepped("explain whole"),
+            [
+                "q: 0",
+                "  [1] whole = 0",
+                "      rule base: won",
+                "        [2] exp(x) to 1e-3 = 1",
+                "          [3] row v:x = 0",
+            ],
+            "a def's whole step is the def's own line"
+        );
+    }
+
+    #[test]
+    fn a_long_derivation_folds_through_its_steps() {
+        // E §10 Long derivations fold: each cell reads the one before it inside a step
+        let lines = stepped("explain chain[6]");
+        assert!(
+            lines.contains(&"          \u{2026} 4 more steps of chain, 5 .. 2 \u{2026}".to_owned()),
+            "{lines:?}"
+        );
+        assert!(
+            lines.contains(&"          [4] chain[1] = 1".to_owned()),
+            "{lines:?}"
+        );
+    }
+
+    #[test]
+    fn a_checks_side_prints_its_step_as_written() {
+        // L §5.18, §2.4 (#268 item 19)
+        assert_eq!(
+            stepped("check ln(x) to 1e-3 == whole"),
+            ["q: ln(x) to 1e-3 = refused: RUN-DOMAIN ln(0) outside its domain, whole = 0"],
+            "the step"
         );
     }
 }

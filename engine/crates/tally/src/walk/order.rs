@@ -24,7 +24,7 @@ use super::readings::Broke;
 use super::state::{ALL, Change, Ent, Group, OwnLeg, Taken, WalkObs};
 use crate::base::{Code, Refusal, Run as RunCode};
 use crate::book::Obs;
-use crate::eval::{Collected, Ctx, Engine, Entry};
+use crate::eval::{Collected, Ctx, Engine, Entry, measured};
 use crate::hole::spread;
 use crate::model::{KeyVal, MoveInfo, Reality, Target, Value};
 use crate::syntax::{Certainty, Stop};
@@ -562,7 +562,7 @@ impl Engine {
             scored.push((vals, inst));
         }
         let mut bad = None;
-        scored.sort_by(|a, b| match tie_cmp(&a.0, &b.0) {
+        scored.sort_by(|a, b| match tie_cmp(m, &a.0, &b.0) {
             Ok(o) => o,
             Err(stop) => {
                 bad = Some(stop);
@@ -573,7 +573,7 @@ impl Engine {
             return Err(stop);
         }
         for (a, b) in scored.iter().zip(scored.iter().skip(1)) {
-            if tie_cmp(&a.0, &b.0)? == Ordering::Equal {
+            if tie_cmp(m, &a.0, &b.0)? == Ordering::Equal {
                 return Err(refuse(
                     RunCode::Tie,
                     format!(
@@ -1258,9 +1258,9 @@ fn refusal(code: RunCode, message: String) -> Refusal {
 
 /// Two `ties by` keys in order: numbers and money by value, days by date, texts and keys by
 /// code point (refcore's `vkey`); keys of other kinds aren't built. L §5.14.2.
-fn tie_cmp(a: &[Value], b: &[Value]) -> Result<Ordering, Stop> {
+fn tie_cmp(m: &Reality, a: &[Value], b: &[Value]) -> Result<Ordering, Stop> {
     for (x, y) in a.iter().zip(b) {
-        let o = value_cmp(x, y)?;
+        let o = value_cmp(m, x, y)?;
         if o != Ordering::Equal {
             return Ok(o);
         }
@@ -1269,7 +1269,7 @@ fn tie_cmp(a: &[Value], b: &[Value]) -> Result<Ordering, Stop> {
 }
 
 /// One `ties by` term's order. L §5.14.2.
-fn value_cmp(x: &Value, y: &Value) -> Result<Ordering, Stop> {
+fn value_cmp(m: &Reality, x: &Value, y: &Value) -> Result<Ordering, Stop> {
     if let (Value::Number(p), Value::Number(q)) = (x, y)
         && p.unit() == q.unit()
     {
@@ -1279,6 +1279,12 @@ fn value_cmp(x: &Value, y: &Value) -> Result<Ordering, Stop> {
         && p.currency() == q.currency()
     {
         return p.compare(q).map_err(crate::eval::num_stop);
+    }
+    // money with an error bound beside exact money, both by value (L §3.2, §7.3)
+    if let (Some((p, u)), Some((q, w))) = (measured(m, x)?, measured(m, y)?)
+        && u == w
+    {
+        return p.q.compare(&q.q).map_err(crate::eval::num_stop);
     }
     if let (Value::Day(p), Value::Day(q)) = (x, y) {
         return Ok(p.cmp(q));
@@ -1399,6 +1405,101 @@ version openings
                 "q_bal (d = 2026-03-20): (100.00 PLN, refused: RUN-DIV division by zero, refused: RUN-DIV division by zero)"
             ],
             "box and bin refused from 20 February, konto standing"
+        );
+    }
+
+    /// A decision's two instances ordered by money, `first`'s exact (2.00 PLN) and `second`'s
+    /// with an error bound (≈ 6.00 ± 1 PLN); only the first taken gets its amount.
+    const MIXED_TIES: &str = r#"model mixed_ties
+  tally 2
+  on 2026-02-28
+  start 2026-01-01
+  end 2026-02-28
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index box = [first, second]
+
+place konto: accounts PLN lives 2026-01-01..
+
+place jar[b in box]: accounts PLN lives 2026-01-01..
+
+input dec_day: date
+
+input wt[b in box]: num
+
+input put_amt: money PLN
+
+input mark: money PLN
+
+input prio[b in box]: money PLN
+
+def cn[b in box]: int = sqrt(wt[b]) to 1 at reader
+
+def tk[b in box]: money PLN = prio[b] * cn[b] at reader
+
+move put[b in box]: transfers
+  on dec_day
+  at dec_day
+  reads konto
+  ties by tk[b]
+  leg cash from konto to jar[b] amount if bal(konto) > mark then put_amt else 0.00 PLN
+
+version facts
+  cite s
+  governs always
+  known 2025-12-01
+  dec_day = 2026-01-20 "s"
+  wt[first] = 4 "s"
+  wt[second] = 8 "s"
+  put_amt = 100.00 PLN "s"
+  mark = 950.00 PLN "s"
+  prio[first] = 1.00 PLN "s"
+  prio[second] = 2.00 PLN "s"
+  opening[konto] = 1000.00 PLN at 2026-01-01 start "s"
+  opening[jar[first]] = 0.00 PLN at 2026-01-01 start "s"
+  opening[jar[second]] = 0.00 PLN at 2026-01-01 start "s"
+
+ask keys: tk[b] for b in box law 2026-01-20
+
+ask took: put[b].cash.amount for b in box
+"#;
+
+    #[test]
+    fn a_ties_by_orders_money_with_an_error_bound_beside_exact_money() {
+        // L §5.14.2, §7.3: money is money by its type, with a bound or without, so the two
+        // keys compare by value (the gate's review B6)
+        let ran = |text: &str| -> Vec<String> {
+            let given = vec![Given {
+                path: "ties.tally".to_owned(),
+                bytes: Some(text.as_bytes().to_vec()),
+            }];
+            let answer = run(Files::new(given), &Request::new(Asks::Every)).expect("an answer");
+            let values = answer.lines().iter().filter(|line| line.contains("(b = "));
+            values.cloned().collect()
+        };
+        assert_eq!(
+            ran(MIXED_TIES),
+            [
+                "keys (b = first): 2.00 PLN",
+                "keys (b = second): ≈ 6.00 PLN ± 1 PLN",
+                "took (b = first): 100.00 PLN",
+                "took (b = second): 0.00 PLN"
+            ],
+            "the exact key is the least"
+        );
+        let turned = MIXED_TIES.replace("prio[first] = 1.00", "prio[first] = 4.00");
+        assert_eq!(
+            ran(&turned),
+            [
+                "keys (b = first): 8.00 PLN",
+                "keys (b = second): ≈ 6.00 PLN ± 1 PLN",
+                "took (b = first): 0.00 PLN",
+                "took (b = second): 100.00 PLN"
+            ],
+            "the bounded key is the least"
         );
     }
 

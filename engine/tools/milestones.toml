@@ -23,18 +23,30 @@
 # the gate's fixes may follow it on the branch. M4 likewise (issue #252, 2026-11-23, under those
 # words and the M4 brief): it joins in the rules step's last commit before its gate, 47 of its 49
 # tests green there; the two red (m4_fixes_p23, m4_fixes_traced) are G3's last turn's, green or
-# held before the gate.
+# held before the gate. M6 likewise (issue #267, 2026-12-22, under those words and the M6
+# brief): it joins in the rules step's last commit before its gate, all its tests green; its
+# held vectors stay held (tests/held.tsv lists them, each with its issue).
 
-# BUILD-ORDER's milestones, in build order (as engine/tests/map/placement.py's ORDER)
-milestones = ["S", "M0", "M1", "M2", "M3", "M4", "M5a", "M5b", "M5c", "M6", "M7", "M8", "M9"]
+# BUILD-ORDER's milestones, in the order they are built: M6 before M5a since 2026-12-22 (the M6
+# coordinator's pick P7, issue #267), as the M6 brief builds it first. No check of M6 needs a
+# construct of M5a or later: the paper check's scan of the 14 texts behind its 36 checks. The
+# spec's order stays BUILD-ORDER's, and engine/tests/map/placement.py's ORDER with it; no check
+# compares the two lists.
+milestones = ["S", "M0", "M1", "M2", "M3", "M4", "M6", "M5a", "M5b", "M5c", "M7", "M8", "M9"]
 # the milestones whose tests gate
-gating = ["S", "M0", "M1", "M2", "M3", "M4"]
+gating = ["S", "M0", "M1", "M2", "M3", "M4", "M6"]
 # the gating targets a mutation run leaves out, from its build as well as its run (R-84,
 # R-88; the user, 2026-11-06, "Yes, approve it, add it to the 2.1.6 brief"): M0's load
 # tests exercise load, not the kernel, and took about 55 % of each shard's time; of run
 # 42138863547's 1 229 caught mutants they alone caught 3, for which T adds direct
 # tests (the 2.1.6 round). They still run in `check` and CI's test jobs
 mutants_leave_out = ["m0_load"]
+# The milestones' targets that only the release test run runs, once their milestone gates
+# (`gating-release` and `-2`; R-77, the M6 coordinator's pick P7 on #267, 2026-12-22): too slow
+# on the other binaries. `check commit`, `check full`'s dev run, the next milestone's report
+# (which names them) and the mutation runs leave them out. M6's two light models, 24 of its 36
+# checks: over a minute on the quick binary, each ask loading its model afresh
+release_only = ["m6_light"]
 # The fences' equivalence tests (R-130), catchers of a local mutation batch only, with
 # `mutants-local --fences` (R-88; pick P55, issue #108, 2026-11-09): once a fence answers T's
 # reads, only its equivalence test reaches its plain twin. Not the mutants shards' or their

@@ -30,7 +30,8 @@ impl Engine {
     /// # Errors
     ///
     /// `RUN-EMPTY` over no keys, `RUN-NONE` for a term that is `none`, the refusals its terms
-    /// meet; `NotBuilt` for a query over a random value (M7).
+    /// meet, those of a written distribution's `quantile` (`dists.rs`); `NotBuilt` for a query
+    /// over a random value (M7).
     pub(super) fn key_query(
         &mut self,
         m: &Reality,
@@ -39,7 +40,7 @@ impl Engine {
         ctx: Ctx,
     ) -> Result<Value, Stop> {
         let Some(binds) = &query.binds else {
-            return Err(Stop::NotBuilt("a query over a random value"));
+            return self.quantile_value(m, query, env, ctx);
         };
         let members = match self.members(m, binds, env, ctx, Brings::ToReader)? {
             Err(hole) => return Ok(Value::Hole(hole)),
@@ -207,17 +208,13 @@ fn mean(m: &Reality, terms: Vec<Value>) -> Result<Value, Stop> {
     for t in it {
         acc = arith(m, Op::Add, &acc, &t)?;
     }
-    if let Value::Number(Number {
-        q,
-        class: Class::Rate(unit),
-    }) = acc
+    if let Value::Number(n) = &acc
+        && matches!(n.class, Class::Rate(_))
     {
         // a rate divided by a count is no rate arithmetic L §3.3 names; the mean is the rate
-        let q = q.checked_div(&Num::int(count)).map_err(num_stop)?;
-        return Ok(Value::Number(Number {
-            q,
-            class: Class::Rate(unit),
-        }));
+        let share = Num::ratio(1, count).map_err(num_stop)?;
+        let mean = n.approx().scaled(&share).map_err(num_stop)?;
+        return Ok(Value::Number(Number::of(mean, n.class.clone())));
     }
     arith(m, Op::Div, &acc, &Value::int(count))
 }

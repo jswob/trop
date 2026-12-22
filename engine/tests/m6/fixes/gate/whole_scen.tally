@@ -1,0 +1,11 @@
+scenario sc over m6gatewhole
+  tally 2
+  from 2026-01-01
+
+source scs "guess"
+
+version scv
+  cite scs
+  governs 2026-01-01..
+  known 2026-01-01
+  replace nn = sqrt(m6gatewhole.five) to 1

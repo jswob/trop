@@ -17,7 +17,7 @@
 //! when the member passes the `where`: an aggregate's reader, or an ask's line for that
 //! tuple alone.
 
-use super::arith::{Op, arith};
+use super::arith::{Op, arith, stated};
 use super::bindings::{Values, bind_domain, none_here};
 use super::expr::hole_of;
 use super::extremes::{bare_key, min_max};
@@ -803,6 +803,8 @@ impl Engine {
             if let Some(c) = brings.get(i) {
                 read.merge(c);
             }
+            // a move's key is its instance's, by its stated number, as a def's is (L §2.5)
+            let value = stated(m, value)?;
             let inner = env.with_bind((&bind.var, &written), value, bind_domain(m, bind));
             self.push();
             let kept = self.where_keeps(m, bind, &inner, ctx);
@@ -974,6 +976,7 @@ fn zero_in(m: &Reality, ty: &Ty) -> Result<Value, Stop> {
         Ty::Num(unit, shown) => Ok(Value::Number(Number {
             q: Num::zero(),
             class: Class::Num(unit.clone(), *shown),
+            bound: None,
         })),
         Ty::Int | Ty::Flex(_) | Ty::Year4 | Ty::Key(_) | Ty::KeyLit(_) | Ty::Dyn => {
             Ok(Value::int(0))

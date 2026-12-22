@@ -274,3 +274,45 @@ test = false
 [[test]]
 name = "m4_narrow"
 path = "milestone/m4_narrow.rs"
+
+# M6: 11 of BUILD-ORDER § M6's 36 checks, refcore's whole output for each (m6/vectors.refcore;
+# MILESTONE-M6.md row 1), one test per group; `test = false` until M6 gates.
+[[test]]
+name = "m6_checks"
+path = "milestone/m6_checks.rs"
+test = false
+
+# M6: the other 23 checks a run answers, LH-15's and LH-16's light twins: slow, so a target of
+# their own the marker can keep to the release run (pick P7); `test = false` until M6 gates.
+[[test]]
+name = "m6_light"
+path = "milestone/m6_light.rs"
+test = false
+
+# M6: the corners of M6's constructs, the paper check's probes and T's own (m6/vectors.refcore;
+# MILESTONE-M6.md row 2), one test per group; `test = false` until M6 gates.
+[[test]]
+name = "m6_constructs"
+path = "milestone/m6_constructs.rs"
+test = false
+
+# M6: the seeded corpus whose every printed figure a second method proves (m6/digits.py, m6/second.py;
+# MILESTONE-M6.md row 3), one test per group; `test = false` until M6 gates.
+[[test]]
+name = "m6_digits"
+path = "milestone/m6_digits.rs"
+test = false
+
+# M6: the kernel's exp, ln, sqrt, pow and a x E + b without a text, against the corpus's proven table
+# (m6/real.tsv; MILESTONE-M6.md row 3); `test = false` until M6 gates.
+[[test]]
+name = "m6_real"
+path = "milestone/m6_real.rs"
+test = false
+
+# M6: the text's answers where refcore answers otherwise or never ends (#268; m6/spec.vectors;
+# MILESTONE-M6.md row 4); `test = false` until M6 gates.
+[[test]]
+name = "m6_fixes"
+path = "milestone/m6_fixes.rs"
+test = false

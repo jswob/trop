@@ -509,6 +509,7 @@ fn dyn_sample() -> Value {
     Value::Number(Number {
         q: Num::int(1),
         class: Class::Flex,
+        bound: None,
     })
 }
 
@@ -525,6 +526,7 @@ fn ty_sample(m: &Reality, ty: &Ty) -> Result<Option<Value>, Stop> {
         Ty::Num(unit, shown) => Some(Value::Number(Number {
             q: one,
             class: Class::Num(unit.clone(), *shown),
+            bound: None,
         })),
         Ty::Money(cur) => {
             let id = currency_id(m, cur).map_err(num_stop)?;
@@ -534,6 +536,7 @@ fn ty_sample(m: &Reality, ty: &Ty) -> Result<Option<Value>, Stop> {
         Ty::Flex(n) => Some(Value::Number(Number {
             q: n.clone(),
             class: Class::Flex,
+            bound: None,
         })),
         Ty::Bool => Some(Value::Bool(true)),
         Ty::Text => Some(Value::Text(String::new())),

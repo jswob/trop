@@ -588,6 +588,7 @@ fn months_arg(m: &Reality, v: &Value, per: &str) -> Result<i64, Stop> {
     if let Value::Number(Number {
         q,
         class: Class::Num(unit, _),
+        ..
     }) = v
         && !unit.is_one()
     {

@@ -1,0 +1,49 @@
+model m6bdigits
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input x: num
+
+input c[k in cs]: num
+
+index cs = [c198, c199, c1980, c1981, c2000, c2469, c199m]
+
+def e: num = exp(x) to 1e-3 at reader
+
+input three: num
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  x = 1 "s"
+  c[c198] = 198 "s"
+  c[c199] = 199 "s"
+  c[c1980] = 1980 "s"
+  c[c1981] = 1981 "s"
+  c[c2000] = 200000 "s"
+  c[c2469] = 246913 "s"
+  c[c199m] = 19900000 "s"
+  three = 3 "s"
+
+ask a_two: e * c[c198] law 2026-06-30
+
+ask b_carry: e * c[c199] law 2026-06-30
+
+ask c_ninetynine: e * c[c1980] law 2026-06-30
+
+ask d_one: e * c[c1981] law 2026-06-30
+
+ask e_hundred: e * c[c2000] law 2026-06-30
+
+ask f_above: e * c[c2469] law 2026-06-30
+
+ask g_thousands: e * c[c199m] law 2026-06-30
+
+ask h_third: e / three law 2026-06-30

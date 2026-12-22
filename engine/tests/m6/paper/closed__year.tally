@@ -1,0 +1,24 @@
+model closedyear
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input coin: dist
+
+input nn: num
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  coin = binomial(2000, 0.5) "s"
+  nn = 2000 "s"
+
+ask qa: mean(coin) law 2026-06-30
+
+ask qb: nn law 2026-06-30

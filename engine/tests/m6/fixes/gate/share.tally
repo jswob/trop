@@ -1,0 +1,47 @@
+model m6gateshare
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index ks = [k1, k2]
+
+input five: num
+input p: money PLN
+input wt[k in ks]: num
+input pay_day: date
+
+def cnt: int = sqrt(five) to 1 at reader
+def sp[k in ks]: money PLN = prorata(p * cnt, wt[j] for j in ks, k, minor(PLN), down, rest last) at reader
+
+place konto: accounts PLN lives 2026-01-01..
+place jar: accounts PLN lives 2026-01-01..
+
+move pay[k in ks]: transfers
+  on pay_day
+  at pay_day
+  leg cash from konto to jar amount sp[k]
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  five = 5 "s"
+  p = 100.00 PLN "s"
+  wt[k1] = 1 "s"
+  wt[k2] = 2 "s"
+  pay_day = 2026-01-20 "s"
+  opening[konto] = 1000.00 PLN at 2026-01-01 start "s"
+  opening[jar] = 0.00 PLN at 2026-01-01 start "s"
+
+ask a_first: sp[k1] law 2026-06-30
+
+ask b_last: sp[k2] law 2026-06-30
+
+ask c_booked: pay[k2].cash.amount law 2026-06-30
+
+ask d_left: bal(konto, 2026-01-20) law 2026-06-30

@@ -1,0 +1,50 @@
+model m6order
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index ks = [k1, k2, k3]
+
+input x: num
+
+input y: num
+
+input t: num
+
+input a[k in ks]: num
+
+def e3: num = exp(x) to 1e-3 at reader
+
+def e9: num = exp(x) to 1e-9 at reader
+
+def rate_y: num = ln(y) to 1e-18 at reader
+
+def left[k in ks]: num = exp(-rate_y * a[k]) to 1e-15 at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  x = 1 "s"
+  y = 1.07 "s"
+  t = 12.5 "s"
+  a[k1] = 0 "s"
+  a[k2] = 0.5 "s"
+  a[k3] = 30 "s"
+
+ask a_coarse: e3, e9, e3 law 2026-06-30
+
+ask b_fine: e9, e3, e9 law 2026-06-30
+
+ask c_apart: e9 - e3, (exp(x) to 1e-3) - (exp(x) to 1e-3) law 2026-06-30
+
+ask d_nested: left[k] for k in ks law 2026-06-30
+
+ask e_wide: exp(ln(y) to 1e-2) to 1e-9, ln(exp(t) to 1000) to 1e-9 law 2026-06-30
+
+ask f_sum: sum(exp(a[k]) to 0.01 for k in ks), sum(left[k] for k in ks) law 2026-06-30

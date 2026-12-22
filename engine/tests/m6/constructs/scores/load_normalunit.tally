@@ -1,0 +1,38 @@
+model m6sloadnormalunit
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input ob: num
+
+input sd: num
+
+input dbl: num
+
+index ks = [k1, k2, k3]
+
+input xs[k in ks]: num
+
+input po: money PLN
+
+input pw[k in ks]: money PLN
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  ob = 2 "s"
+  sd = 1 "s"
+  dbl = 2 "s"
+  xs[k1] = 1 "s"
+  xs[k2] = 2 "s"
+  xs[k3] = 4 "s"
+  po = 1.00 PLN "s"
+  pw[*] = 1.00 PLN "s"
+
+ask qa: crps(normal(ob, sd), po) to 1e-6 law 2026-06-30 orient lower

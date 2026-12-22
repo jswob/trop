@@ -1,0 +1,57 @@
+model m6g2bsmall
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+input y: num
+
+input one: num
+
+input k31071: int
+
+input k31072: int
+
+input k31073: int
+
+input kin: int
+
+input kout: int
+
+def low: num = min(sqrt(y) to 1, one) at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  y = 1.0000001 "s"
+  one = 1 "s"
+  k31071 = 131071 "s"
+  k31072 = 131072 "s"
+  k31073 = 131073 "s"
+  kin = 65536 "s"
+  kout = 65537 "s"
+
+ask a_ln71: ln(pow(low, k31071)) to 1 law 2026-06-30
+
+ask b_ln72: ln(pow(low, k31072)) to 1 law 2026-06-30
+
+ask c_ln73: ln(pow(low, k31073)) to 1 law 2026-06-30
+
+ask d_lnin: ln(pow(low, kin)) to 1 law 2026-06-30
+
+ask e_lnout: ln(pow(low, kout)) to 1 law 2026-06-30
+
+ask f_rec71: 1 / pow(low, k31071) law 2026-06-30
+
+ask g_rec72: 1 / pow(low, k31072) law 2026-06-30
+
+ask h_rec73: 1 / pow(low, k31073) law 2026-06-30
+
+ask i_recin: 1 / pow(low, kin) law 2026-06-30
+
+ask j_recout: 1 / pow(low, kout) law 2026-06-30
+
+ask k_power: pow(low, kout), sqrt(pow(low, k31073)) to 1 law 2026-06-30

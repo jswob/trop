@@ -1,0 +1,72 @@
+model m6istops
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index iters = int 0..6
+
+input x0: num
+
+input z: num
+
+input c: num
+
+input dv: num
+
+input mid: num
+
+input low: num
+
+input one: num
+
+input top: num
+
+def h[i in iters]: num at reader
+  rule step = h[i - 1] / dv
+  rule init beats step = x0 when i == 0
+
+def inv[i in iters]: num = 1 / (i - mid) at reader
+
+def hol[i in iters]: num = if i == mid + 1 then c else 1 * i at reader
+
+def last_low: key iters = last(i in iters where h[i] > low) at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  x0 = 64 "s"
+  z = 0 "s"
+  dv = 2 "s"
+  mid = 3 "s"
+  low = 5 "s"
+  one = 1 "s"
+  top = 64 "s"
+  c = ?"which fourth?" "s"
+
+ask a_first: first(i in iters where h[i] <= top) law 2026-06-30
+
+ask b_last: first(i in iters where h[i] <= one), h[first(i in iters where h[i] <= one)] law 2026-06-30
+
+ask c_none: first(i in iters where h[i] < one) law 2026-06-30
+
+ask d_lastof: last_low, h[last_low], h[last_low + 1] law 2026-06-30
+
+ask e_before: first(i in iters where inv[i] < z) law 2026-06-30
+
+ask f_past: first(i in iters where inv[i] > z) law 2026-06-30
+
+ask g_back: last(i in iters where inv[i] > z), last(i in iters where inv[i] < z) law 2026-06-30
+
+ask h_holebefore: first(i in iters where hol[i] >= dv) law 2026-06-30
+
+ask i_holeat: first(i in iters where hol[i] >= low) law 2026-06-30
+
+ask j_pin: first(i in iters where h[i] <= one) with x0 = 8 law 2026-06-30
+
+ask k_pinnone: first(i in iters where h[i] <= one) with x0 = 65 law 2026-06-30

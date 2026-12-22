@@ -22,6 +22,11 @@ pub enum NumError {
     /// An argument outside the operation's domain, such as a rounding step that isn't
     /// positive, or text that isn't a decimal literal (`RUN-DOMAIN`).
     Domain,
+    /// A rounding of a transcendental value not decided within the precision cap
+    /// (`RUN-UNDECIDED`, L §7.3).
+    Undecided,
+    /// A value the kernel doesn't compute yet, by what it is: "not implemented", exit 69.
+    NotBuilt(&'static str),
     /// A broken invariant of the number kernel (`ENGINE-INVARIANT`).
     Invariant,
 }

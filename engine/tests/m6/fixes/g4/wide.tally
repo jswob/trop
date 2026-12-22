@@ -1,0 +1,37 @@
+model m6g4wide
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+input z: num
+
+input off: num
+
+input m: num
+
+input h: num
+
+input c: num
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  z = 16000001 "s"
+  off = 3995 "s"
+  m = 5 "s"
+  h = 0.5 "s"
+  c = 25.1 "s"
+
+ask a_size: (sqrt(z) to 4000) - off law 2026-06-30
+
+ask b_quantile: quantile(negbin(m, (sqrt(z) to 4000) - off), h) law 2026-06-30
+
+ask c_cdf: cdf(negbin(m, (sqrt(z) to 4000) - off), m) law 2026-06-30
+
+ask d_narrow: quantile(negbin(m, sqrt(c) to 5), h) law 2026-06-30
+
+ask e_zero: quantile(negbin(m, (sqrt(c) to 10) - m), h) law 2026-06-30

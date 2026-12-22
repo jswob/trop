@@ -1,0 +1,47 @@
+model m6g2ends
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+input y: num
+
+input z: num
+
+input two: num
+
+input k: int
+
+input r1: rate
+
+def sy: num = sqrt(y) to 1e-100 at reader
+
+def o: num = sqrt(z) to 1e-100 at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  y = 4.0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001 "s"
+  z = 1.0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001 "s"
+  two = 2 "s"
+  k = 3500 "s"
+  r1 = 100 %/year "s"
+
+ask a_long: pow(sy, k) / pow(sy, k) law 2026-06-30
+
+ask b_one: pow(o, k) law 2026-06-30
+
+ask c_factor: factor(r1 * o, k, year, effective) / pow(two, k) law 2026-06-30
+
+ask d_kept: exp(ln(two + two) to 10000) to 1 law 2026-06-30
+
+ask e_last: exp(ln(two + two) to 90852) to 1 law 2026-06-30
+
+ask f_first: exp(ln(two + two) to 90853) to 1 law 2026-06-30
+
+ask g_far: exp(ln(two + two) to 100000) to 1 law 2026-06-30
+
+ask h_pow: pow(two, ln(two + two) to 140000) to 1 law 2026-06-30

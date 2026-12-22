@@ -1,0 +1,36 @@
+model toregister
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+axis stp
+  s1 "a thousandth"
+  s2 "a hundredth"
+
+input xx: num
+
+input st[u in stp]: num
+
+def e: num = exp(xx) to st[stp] at reader
+
+def g: num at reader
+  rule base = exp(xx) to 1e-3
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  xx = 1 assumed "a guess"
+  st[s1] = 0.001 "s"
+  st[s2] = 0.01 "s"
+
+ask qa: e law 2026-06-30
+
+ask qb: e with stp = s2 law 2026-06-30
+
+ask qc: g law 2026-06-30

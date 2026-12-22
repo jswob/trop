@@ -1,0 +1,61 @@
+model m6g3mode
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+input x: num
+
+input n3: num
+
+input one: num
+
+input p: num
+
+input z: num
+
+input half: num
+
+input five: num
+
+input three: num
+
+input m2: num
+
+def four: num = sqrt(x) to 4 at reader
+
+def zero: num = (exp(one) to 1) - three at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  x = 9 "s"
+  n3 = 3 "s"
+  one = 1 "s"
+  p = 0.999 "s"
+  z = 0 "s"
+  half = 0.5 "s"
+  five = 5 "s"
+  three = 3 "s"
+  m2 = 2 "s"
+
+ask a_one: pmf(binomial(n3, one), four), four law 2026-06-30
+
+ask b_near: pmf(binomial(n3, p), four) law 2026-06-30
+
+ask c_nzero: pmf(binomial(z, one), half + five * zero) law 2026-06-30
+
+ask d_nzerohalf: pmf(binomial(z, half), half + five * zero) law 2026-06-30
+
+ask e_pzero: pmf(binomial(n3, z), four - three) law 2026-06-30
+
+ask f_cdf: cdf(binomial(n3, one), four) law 2026-06-30
+
+ask g_half: pmf(binomial(n3, half), four) law 2026-06-30
+
+ask h_past: pmf(binomial(n3, one), four + m2) law 2026-06-30
+
+ask i_only: pmf(binomial(n3, one), three + zero), pmf(binomial(n3, one), n3) law 2026-06-30

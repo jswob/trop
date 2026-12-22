@@ -1,0 +1,39 @@
+model m6g1cdf
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input o: num
+
+input under: num
+
+input past: num
+
+input last: num
+
+input first: num
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  o = 1 "s"
+  under = 45420 "s"
+  past = 45500 "s"
+  last = 45426 "s"
+  first = 45427 "s"
+
+ask q_under: cdf(exponential(o), under) to 2 law 2026-06-30
+
+ask q_past: cdf(exponential(o), past) to 2 law 2026-06-30
+
+ask q_last: cdf(exponential(o), last) to 2 law 2026-06-30
+
+ask q_first: cdf(exponential(o), first) to 2 law 2026-06-30
+
+ask q_off: cdf(exponential(o), past) to 1.9 law 2026-06-30

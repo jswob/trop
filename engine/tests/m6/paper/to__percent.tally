@@ -1,0 +1,41 @@
+model topercent
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input x: num
+
+input qp: num
+
+input gr: dist 1/year
+
+input m1: num 1/year
+
+input s1: num 1/year
+
+def pc: num % = cdf(normal(x, x), qp) to 0.01 % at reader
+
+def pd: num % = round(cdf(normal(x, x), qp) to 1e-6, 1 %, half-up) at reader
+
+def py: num 1/year = quantile(normal(m1, s1), qp) to 0.01 %/year at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  x = 1 "s"
+  qp = 0.975 "s"
+  gr = normal(4 %/year, 9 %/year) to 0.01 %/year "s"
+  m1 = 4 %/year "s"
+  s1 = 9 %/year "s"
+
+ask qa: pc, pd law 2026-06-30
+
+ask qb: py, quantile(gr, qp), mean(gr) law 2026-06-30
+
+ask qc: pc + pc, max(pc, 1 %) law 2026-06-30

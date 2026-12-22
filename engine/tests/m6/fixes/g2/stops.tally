@@ -1,0 +1,60 @@
+model m6g2stops
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+input four: num
+
+input half: num
+
+input two: num
+
+input near: num
+
+input big: num
+
+index ks = [k1, k2, k3]
+
+input rd: rate
+
+input r: rate
+
+input w[k in ks]: num
+
+def d: num = (exp(half) to 0.1) - near at reader
+
+def inv: num = 1 / (sqrt(half) to 1) - big at reader
+
+def es[k in ks]: num = exp(w[k]) to 1e-2 at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  four = 4 "s"
+  half = 0.5 "s"
+  two = 2 "s"
+  near = 1.62 "s"
+  big = 1.875 "s"
+  rd = 98 %/year "s"
+  r = 5 %/year "s"
+  w[k1] = 1 "s"
+  w[k2] = 0 "s"
+  w[k3] = -1.5 "s"
+
+ask a_pow: pow(four, half) law 2026-06-30
+
+ask b_step: ln(two) to 1e-20000 law 2026-06-30
+
+ask c_zero: inv, pow(inv, two) to 1e-3, pow(inv, two) law 2026-06-30
+
+ask d_pole: periodic(rd * (1 + d - d), year, discount) law 2026-06-30
+
+ask e_rates: sum(r * w[k] for k in ks), mean(r * w[k] for k in ks) law 2026-06-30
+
+ask f_approx: sum(r * es[k] for k in ks), mean(r * es[k] for k in ks) law 2026-06-30
+
+ask g_round: round(es[k1], 0.1, half-up) * near law 2026-06-30

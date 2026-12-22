@@ -1,0 +1,25 @@
+model ratesdigits2
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input r: rate
+
+input half: num
+
+input y: num
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  r = 900 %/year "s"
+  half = 0.5 "s"
+  y = 5000 "s"
+
+ask qa: factor(r, y + half, year, effective) to 1 law 2026-06-30

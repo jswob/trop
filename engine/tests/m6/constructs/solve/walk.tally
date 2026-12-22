@@ -1,0 +1,71 @@
+model walkform
+  tally 2
+  on 2026-12-31
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+source act "Invented act, art. 5: the gross is solved by bisection to the grosz"
+
+unit PLN: currency minor 0.01
+
+kind banks: place PLN signed
+
+kind outs: place PLN signed outside
+
+kind pays: event certain
+  leg main: PLN
+
+place bank: banks lives 2026-01-01..
+
+place world: outs lives 2026-01-01..
+
+index mm = month 2026-01..2026-06
+
+input net_t: money PLN
+
+input rt: num
+
+input xx: money PLN
+
+input r: rate
+
+def net: num PLN = xx - xx * rt at reader
+
+def gross: num PLN at reader
+  rule law v lawv = solve net == net_t for xx in [0 PLN, 1000 PLN] to 0.01 PLN
+
+def intr[m in mm]: money PLN = round(accrue(bal(bank, start_of(m)), r, start_of(m), end_of(m), act365, effective) to 1e-6, minor(PLN), half-up) at end_of(m)
+
+move pay[m in mm]: pays
+  on start_of(m)
+  at start_of(m)
+  leg main from world to bank amount round(gross, minor(PLN), half-up)
+
+move interest[m in mm]: pays
+  on end_of(m)
+  at end_of(m)
+  leg main from world to bank amount intr[m]
+  reads bank
+
+version v
+  cite s
+  governs always
+  known 2025-12-01
+  net_t = 100.00 PLN "s"
+  rt = 0.32 "s"
+  xx = ?"solved for" "s"
+  r = 12 %/year "s"
+  opening[bank] = 0.00 PLN at 2026-01-01 start "s"
+
+version lawv
+  cite act
+  governs always
+  known 2025-12-01
+
+ask qa: gross, intr[m] for m in mm law 2026-06-30
+
+ask qb: bal(bank, 2026-03-31), bal(bank, 2026-06-30) law 2026-06-30
+
+ask qc: gross with net_t = 50.00 PLN law 2026-06-30

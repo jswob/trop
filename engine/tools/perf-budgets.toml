@@ -563,6 +563,46 @@ wall_s = 0.232
 instructions = 2779597660
 blocks = "pr"
 
+# M6's kernel numbers, one rounding each (the builder's request, M6's plan §5; issue #267,
+# 2026-12-22). PERFORMANCE §8 has no row for M6, so they are reports with no budget, their ids
+# no P8 ids (as B1's and F6's), and no tag waits on them. One bench file holds them all
+# (crates/tally/benches/p8_m6.rs, no gungraun twin). A gamma's `cdf` has a row at the digit cap
+# too; its quantile there takes past a second, so it has none.
+[[row]]
+id = "M6-pow"
+group = "M"
+what = "1.0525^(1/12) rounded to 1e-12"
+recipe = "bench:p8_m6"
+blocks = "report"
+
+[[row]]
+id = "M6-exp"
+group = "M"
+what = "e^-45 000 + 1/2 rounded to 1: decided only at the precision cap, 2^16 bits"
+recipe = "bench:p8_m6"
+blocks = "report"
+
+[[row]]
+id = "M6-cdf"
+group = "M"
+what = "the cdf of a gamma(2.5, 1 200) at 4 500, rounded to 1e-6"
+recipe = "bench:p8_m6"
+blocks = "report"
+
+[[row]]
+id = "M6-cdf-cap"
+group = "M"
+what = "the same cdf rounded to 1e-4 090, near the 4 096-digit cap"
+recipe = "bench:p8_m6"
+blocks = "report"
+
+[[row]]
+id = "M6-quantile"
+group = "M"
+what = "the 0.95 quantile of a gamma(2.5, 1 200), rounded to 1e-6"
+recipe = "bench:p8_m6"
+blocks = "report"
+
 # The growth with the horizon (the process step after M4, 2026-11-24; the user's "Sounds
 # resonable", 2026-11-23): every milestone's timing run measures one text at two horizons and
 # writes both, with the ratios, into engine/perf/M<n>.md, so a cost that grows faster than the

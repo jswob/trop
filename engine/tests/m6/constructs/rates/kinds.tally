@@ -1,0 +1,68 @@
+model m6rkinds
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input ry: rate
+
+input rm: rate
+
+input rd: rate
+
+input rq: rate
+
+input half: num
+
+input n: int
+
+input p: money PLN
+
+input a: date
+
+input b: date
+
+input zero: rate
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  ry = 12 %/year "s"
+  rm = 1 %/month "s"
+  rd = 0.01 %/day "s"
+  rq = 3 %/quarter "s"
+  half = 0.5 "s"
+  n = 3 "s"
+  p = 1000.00 PLN "s"
+  a = 2026-01-01 "s"
+  b = 2026-07-02 "s"
+  zero = 0 %/year "s"
+
+ask a_month: periodic(rm, quarter, effective), periodic(rm, year, effective), periodic(rm, month, effective) law 2026-06-30
+
+ask b_quarter: periodic(rq, month, effective) to 1e-9, periodic(rq, year, effective) law 2026-06-30
+
+ask c_day: periodic(rd, day, effective), factor(rd, n, day, effective), factor(rd, half, day, effective) to 1e-9 law 2026-06-30
+
+ask d_daylonger: periodic(rd, month, effective) to 1e-9 law 2026-06-30
+
+ask e_discount: periodic(ry, year, discount), periodic(ry, quarter, discount) to 1e-9, factor(rm, half, month, discount) to 1e-9 law 2026-06-30
+
+ask f_discountaccrue: accrue(p, ry, a, b, act365, discount) to 0.01 law 2026-06-30
+
+ask g_nominal: periodic(ry, quarter, nominal 12), periodic(ry, quarter, nominal 2) to 1e-9, periodic(ry, year, nominal 4) law 2026-06-30
+
+ask h_nominalmonthly: periodic(rm, month, nominal 12) law 2026-06-30
+
+ask i_simple: periodic(ry, month, simple), factor(ry, n, month, simple), factor(ry, half, month, simple) to 1e-9 law 2026-06-30
+
+ask j_nought: periodic(zero, month, effective) to 1e-9, factor(zero, half, year, effective) to 1e-9, accrue(p, zero, a, b, act365, effective) to 0.01 law 2026-06-30
+
+ask k_noton: periodic(ry, month, effective) law 2026-06-30
+
+ask l_nominalbare: accrue(p, ry, a, b, act365, nominal 12) law 2026-06-30

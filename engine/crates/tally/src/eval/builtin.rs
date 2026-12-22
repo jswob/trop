@@ -2,16 +2,16 @@
 //! Spec: L §4.2 (the dates' and calendars' built-ins, in `dates.rs` and `business.rs`; `pos`),
 //! §7.2 (`round` and the type of its result; a bare step takes the operand's unit), §5.11
 //! (`min`, `max`, `missing`), §5.10 (`unit(x)`, a key of a unit kind), §3.3 (the rate
-//! built-ins, in `rates.rs`), §7.1, §7.3 (`pow` by an integer, exact; a power that isn't one
-//! needs `to u`), §4.4 (`min` and `max` of windows by their ends; `round`, `abs`, `pow` off
-//! the list, a ranged date the hole).
+//! built-ins, in `rates.rs`), §7.1 (a whole power, exact), §7.3 (`pow` and the transcendental
+//! built-ins, in `trans.rs`; an error bound carried by `abs`, `min` and `max`, ended by
+//! `round`), §4.4 (`min` and `max` of windows by their ends; `round`, `abs`, `pow` off the
+//! list, a ranged date the hole).
 //! Twin: engine/tools/refcore/evaluate.py (`e_call`, `c_min`, `c_abs`, `c_pow`,
 //! `c_minor`, `c_round`, `c_pos`, `c_missing`) and mreads.py (`m_c_unit`).
-//! Invariants: a hole argument makes the call that hole; a power by an integer is exact and
-//! its unit raised to it; a power that isn't an integer stops `NotBuilt` (the transcendental
-//! kernel is M6's); `unit` of a key of no unit kind is refused at the key, never guessed.
+//! Invariants: a hole argument makes the call that hole; a power by an integer is exact;
+//! `unit` of a key of no unit kind is refused at the key, never guessed.
 
-use super::arith::int_of;
+use super::arith::{Kind, int_of, operand};
 use super::bindings::none_here;
 use super::expr::{hole_of, key_index};
 use super::extremes::min_max;
@@ -23,8 +23,7 @@ use super::ty::sample;
 use super::windows::{End, single, unlisted};
 use crate::base::{Load, Run};
 use crate::model::{
-    BindInfo, Class, Code, KeyVal, Number, Reality, Shown, Unit, Value, currency_unit, money_num,
-    num_money,
+    BindInfo, Class, Code, KeyVal, Number, Reality, Shown, Unit, Value, currency_unit, num_money,
 };
 use crate::num::{Mode, Num, NumError};
 use crate::read::{Asked, Found, read_input};
@@ -70,8 +69,9 @@ impl Engine {
             "missing" => self.missing(m, call, env, ctx),
             "since" => self.since_read(m, call, env, ctx),
             "gap" => self.gap_call(m, call, env, ctx),
-            "periodic" | "factor" => self.rate_call(m, call, env, ctx),
-            "accrue" => self.accrue(m, call, env, ctx),
+            "periodic" | "factor" | "accrue" | "exp" | "ln" | "sqrt" => {
+                self.exact_call(m, call, env, ctx)
+            }
             "lifespan" => self.lifespan_of(m, call, env, ctx),
             "observed" => self.observed_call(m, call, env, ctx),
             "unit" => self.unit_call(m, call, env, ctx),
@@ -262,25 +262,6 @@ impl Engine {
             .collect();
         self.trace_winner(m, (snap, &extreme), &terms, ctx)?;
         Ok(extreme)
-    }
-
-    /// `pow(x, n)`: x to the integer power n, exact, its unit to the n-th power, a `num`; a
-    /// power that isn't an integer needs the transcendental kernel (refcore's `c_pow`).
-    /// L §3.3, §7.1, §7.3.
-    fn pow(&mut self, m: &Reality, call: &Call, env: &Env, ctx: Ctx) -> Result<Value, Stop> {
-        let [x, k] = self
-            .args_named(m, call, env, ctx)?
-            .try_into()
-            .map_err(|_| arity())?;
-        if x.as_hole().is_some() || k.as_hole().is_some() {
-            return hole_of(&[x.as_hole(), k.as_hole()]);
-        }
-        // off the list: a ranged date is the hole (L §4.4)
-        if let Some(hole) = unlisted(&[&x, &k], "pow") {
-            return Ok(Value::Hole(hole));
-        }
-        // a window of one day is that day (F3)
-        pow_value(m, &single(&x), &single(&k))
     }
 
     /// `lifespan(k)`: thing k's lifespan as the cut sees it, a record of its first day `from`
@@ -492,7 +473,7 @@ pub(super) fn named_none(
 }
 
 /// A call with the wrong number of arguments: load refuses it, so here it is an invariant.
-fn arity() -> Stop {
+pub(super) fn arity() -> Stop {
     invariant("a built-in called with the wrong number of arguments")
 }
 
@@ -543,6 +524,7 @@ fn bare_step(written: Option<&Expr>, u: Value) -> Value {
         return Value::Number(Number {
             q: step.q.clone(),
             class: Class::Flex,
+            bound: None,
         });
     }
     u
@@ -565,56 +547,17 @@ fn abs_value(v: &Value) -> Result<Value, Stop> {
             "abs of a value that is no number, met at run",
         ));
     };
-    if n.q.is_negative() {
-        return Ok(Value::Number(Number {
-            q: n.q.checked_neg().map_err(num_stop)?,
-            class: n.class.clone(),
-        }));
+    if n.bound.is_none() && !n.q.is_negative() {
+        return Ok(v.clone());
     }
-    Ok(v.clone())
-}
-
-/// `pow(x, n)` of two values that are no windows: x to the integer power n, exact, its unit
-/// to the n-th power, a `num` (refcore's `pow_of`). L §3.3, §7.1, §7.3.
-///
-/// # Errors
-///
-/// The refusals of the power; `NotBuilt` for a value that is no number or a power that isn't
-/// an integer (the transcendental kernel).
-fn pow_value(m: &Reality, x: &Value, k: &Value) -> Result<Value, Stop> {
-    let not_number = || Stop::NotBuilt("pow of a value that is no number, met at run");
-    let (base, unit) = if let Value::Money(money) = x {
-        (
-            money_num(m, money).map_err(num_stop)?,
-            currency_unit(m, money.currency()).map_err(num_stop)?,
-        )
-    } else if let Value::Number(n) = x {
-        (n.q.clone(), n.unit())
-    } else {
-        return Err(not_number());
-    };
-    let Value::Number(power) = k else {
-        return Err(not_number());
-    };
-    if !power.q.is_integer() {
-        return Err(Stop::NotBuilt(
-            "a power that isn't an integer (the transcendental kernel)",
-        ));
-    }
-    let q = int_power(m, (x, &base), &power.q)?;
-    let unit = if unit.is_one() {
-        unit
-    } else {
-        unit.power(&power.q)
-            .map_err(|e| e.refusal(num_stop, None))?
-    };
-    Ok(Value::Number(Number::plain(q, unit)))
+    let size = n.approx().checked_abs().map_err(num_stop)?;
+    Ok(Value::Number(Number::of(size, n.class.clone())))
 }
 
 /// `base^k` for a whole `k`, as refcore's `c_pow` screens and computes it: past the digits its
 /// parts' bits promise, `RUN-DIGITS` before the power; 0 to a power below 0 `RUN-DIV`; 1, 0
 /// and -1 to a power past 64 bits by their closed forms. L §3.3, §7.1.
-fn int_power(m: &Reality, (x, base): (&Value, &Num), k: &Num) -> Result<Num, Stop> {
+pub(super) fn int_power(m: &Reality, (x, base): (&Value, &Num), k: &Num) -> Result<Num, Stop> {
     let k_text = k.integer_text().ok_or_else(|| invariant("a whole power"))?;
     let bits = base.bits();
     if bits > 1 && passes_cap(bits, k)? {
@@ -810,7 +753,8 @@ pub(super) fn rounding_mode(m: &Reality, what: &str, v: &Value) -> Result<Mode, 
         .ok_or_else(|| refuse_load(Load::Unit, format!("{what}: the mode is {word}")))
 }
 
-/// A number or money as `round` reads it: its value, unit and class (none for money).
+/// A number or money as `round` reads it: its value, unit and class (none for money). Its
+/// error bound ends here: what `round` gives is the model's defined value (L §7.3).
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct Scalar {
     /// The value in its unit.
@@ -824,20 +768,14 @@ struct Scalar {
 impl Scalar {
     /// The scalar of a number or money.
     fn of(m: &Reality, v: &Value) -> Result<Scalar, Stop> {
-        if let Value::Money(money) = v {
-            return Ok(Scalar {
-                q: money_num(m, money).map_err(num_stop)?,
-                unit: currency_unit(m, money.currency()).map_err(num_stop)?,
-                class: None,
-            });
-        }
-        let Value::Number(n) = v else {
-            return Err(not_typed());
-        };
+        let x = operand(m, v)?.ok_or_else(not_typed)?;
         Ok(Scalar {
-            q: n.q.clone(),
-            unit: n.unit(),
-            class: Some(n.class.clone()),
+            unit: x.unit(m)?,
+            q: x.value.q,
+            class: match x.kind {
+                Kind::Money(_) => None,
+                Kind::Plain(class) => Some(class),
+            },
         })
     }
 
@@ -892,6 +830,7 @@ fn round_result(
         return Ok(Value::Number(Number {
             q,
             class: Class::Int,
+            bound: None,
         }));
     }
     let unit = if x.int_like() {
@@ -926,6 +865,7 @@ fn coerce_flex(m: &Reality, vals: Vec<Value>) -> Result<Vec<Value>, Stop> {
         let Value::Number(Number {
             q,
             class: Class::Flex,
+            ..
         }) = v
         else {
             out.push(v);
@@ -936,6 +876,7 @@ fn coerce_flex(m: &Reality, vals: Vec<Value>) -> Result<Vec<Value>, Stop> {
             Model::Class(class) => Value::Number(Number {
                 q,
                 class: class.clone(),
+                bound: None,
             }),
         });
     }

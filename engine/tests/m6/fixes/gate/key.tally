@@ -1,0 +1,42 @@
+model m6gatekey
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input five: num
+input p: money PLN
+input cap: money PLN
+input fee[g in 0 PLN .. cap step 1 PLN]: num
+
+def cnt: int = sqrt(five) to 1 at reader
+def lim: money PLN = p * cnt at reader
+def low: money PLN = max(lim - cap, 0) at reader
+def nr[g in 0 PLN .. cap step 1 PLN]: num = g / p at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  five = 5 "s"
+  p = 100.00 PLN "s"
+  cap = 300.00 PLN "s"
+  fee[*] = 10 "s"
+  fee[0 PLN] = 9 "s"
+  fee[200 PLN] = 12 "s"
+
+ask a_row: fee[lim] law 2026-06-30
+
+ask b_zero: fee[low] law 2026-06-30
+
+ask c_pinned: nr[lim] with nr[200 PLN] = 0 law 2026-06-30
+
+ask d_pinkey: nr[p + p] with nr[lim] = 0 law 2026-06-30
+
+ask e_rowpin: fee[lim] with fee[200 PLN] = 0 law 2026-06-30
+
+ask f_range: sum(fee[g] for g in lim .. cap step 100 PLN) law 2026-06-30

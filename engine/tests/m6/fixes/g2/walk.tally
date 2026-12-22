@@ -1,0 +1,87 @@
+model m6g2walk
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit hour "h"
+
+unit PLN: currency minor 0.01
+
+kind banks: place hour signed
+
+kind outs: place hour signed outside
+
+kind works: event certain
+  leg hrs: hour
+
+place bank: banks lives 2026-01-01..
+
+place world: outs lives 2026-01-01..
+
+index ms = month 2026-01..2026-06
+
+input wd[m in ms]: date
+
+input hx: num
+
+input x: num
+
+input three: num
+
+input mp: money PLN
+
+input d0: date
+
+def e: num = exp(x) to 1e-3 at reader
+
+def amt: num = exp(hx) to 1e-3 at reader
+
+def gr[m in ms]: num at reader
+  rule first = 1 when pos(m) == 1
+  rule next beats first = gr[m - 1] * (exp(hx) to 1e-2) when pos(m) > 1
+
+def hol: num = exp(bal(bank, d0) / (1 hour)) to 1e-3 at reader
+
+move work[m in ms]: works
+  on wd[m]
+  at start_of(m)
+  leg hrs from world to bank amount amt * (1 hour)
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  hx = 1 "s"
+  x = 1 "s"
+  three = 3 "s"
+  mp = 100 PLN "s"
+  d0 = 2026-01-15 "s"
+  wd[2026-01] = 2026-01-10 "s"
+  wd[2026-02] = 2026-02-10 "s"
+  wd[2026-03..2026-06] = never "s"
+  opening[bank] = 0 hour at 2026-01-01 start "s"
+
+ask a_chain: gr[2026-01], gr[2026-02], gr[2026-06] law 2026-06-30
+
+ask b_backward: gr[2026-06], gr[2026-03] law 2026-06-30
+
+ask c_pinned: gr[2026-04] as if {hx = 0}, gr[2026-04] law 2026-06-30
+
+ask d_sum: sum(gr[m] for m in ms) law 2026-06-30
+
+ask e_pick: argmax(gr[m] for m in ms), last(m in ms where gr[m] < three) law 2026-06-30
+
+ask f_share: prorata(mp, gr[m] for m in ms, 2026-02, minor(PLN), rest largest) law 2026-06-30
+
+ask g_inputs: inputs-of gr[2026-03] law 2026-06-30
+
+ask h_booked: exp(bal(bank, 2026-02-28) / (1 hour)) to 1e-3, hol law 2026-06-30
+
+ask i_times: flows(bank, 2026-01-01..2026-02-28) * e, bal(bank, 2026-02-28) * e law 2026-06-30
+
+ask j_worlds: bal(bank, 2026-02-28) as if {hx = e}, bal(bank, 2026-02-28) law 2026-06-30
+
+ask k_known: hol law 2026-06-30 as known 2026-03-01

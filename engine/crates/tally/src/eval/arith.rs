@@ -18,7 +18,7 @@ use crate::model::{
     Class, KeyVal, Number, Reality, Shown, Unit, Value, currency_id, currency_unit, money_num,
     num_money_part,
 };
-use crate::num::{Currency, Num};
+use crate::num::{Approx, Currency, Num};
 use crate::syntax::Stop;
 
 /// An operator of arithmetic.
@@ -55,11 +55,11 @@ pub(super) enum Kind {
     Plain(Class),
 }
 
-/// A numeric operand: its value in its own unit and its class.
+/// A numeric operand: its value in its own unit, with its error bound, and its class.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) struct Operand {
     /// The value.
-    pub(super) q: Num,
+    pub(super) value: Approx,
     /// The class.
     pub(super) kind: Kind,
 }
@@ -76,35 +76,114 @@ impl Operand {
 
     /// Whether it is a bare figure that is an integer (refcore's `_intflex`).
     fn int_flex(&self) -> bool {
-        self.kind == Kind::Plain(Class::Flex) && self.q.is_integer()
+        self.kind == Kind::Plain(Class::Flex) && self.value.q.is_integer()
     }
 }
 
-/// The value of a number or money as an operand, or `None` for any other value.
+/// The value of a number or money as an operand, or `None` for any other value; money with an
+/// error bound is money, and money picked beside a `num` of its currency is that `num`
+/// (L §3.2, §7.3).
 pub(super) fn operand(m: &Reality, v: &Value) -> Result<Option<Operand>, Stop> {
     if let Value::Money(money) = v {
         return Ok(Some(Operand {
-            q: money_num(m, money).map_err(num_stop)?,
+            value: Approx::exact(money_num(m, money).map_err(num_stop)?),
             kind: Kind::Money(money.currency()),
         }));
     }
     if let Value::Number(n) = v {
+        let kind = if let Class::Num(unit, Shown::Money) = &n.class {
+            Kind::Money(currency_of(m, &unit.text())?)
+        } else if let Class::Num(unit, Shown::Picked) = &n.class {
+            Kind::Plain(Class::Num(unit.clone(), Shown::Plain))
+        } else {
+            Kind::Plain(n.class.clone())
+        };
         return Ok(Some(Operand {
-            q: n.q.clone(),
-            kind: Kind::Plain(n.class.clone()),
+            value: n.approx(),
+            kind,
         }));
     }
     Ok(None)
 }
 
-/// An operand of class `kind` and value `q` as a value: money in its minor units, exactly
-/// (a money result is off them only where an operand is, as `solve`'s centre is: refcore's
-/// `arith` keeps the money it types; L §3.2, §5.18 step 3).
-pub(super) fn finish(m: &Reality, q: Num, kind: Kind) -> Result<Value, Stop> {
-    match kind {
-        Kind::Money(cur) => Ok(Value::Money(num_money_part(m, &q, cur).map_err(num_stop)?)),
-        Kind::Plain(class) => Ok(Value::Number(Number { q, class })),
+/// A number or money as the walk multiplies or orders it: its value with its error bound and
+/// its unit, money's its currency; none for any other value (L §3.2, §5.10, §7.3).
+///
+/// # Errors
+///
+/// `ENGINE-INVARIANT` for a currency load didn't declare.
+pub(crate) fn measured(m: &Reality, v: &Value) -> Result<Option<(Approx, Unit)>, Stop> {
+    match operand(m, v)? {
+        None => Ok(None),
+        Some(read) => {
+            let unit = read.unit(m)?;
+            Ok(Some((read.value, unit)))
+        }
     }
+}
+
+/// `v`, a member a binding gives, as a key is read, tested and printed: by its stated number, in
+/// its type, a stepped range's error bound no part of it; any other value as it is. L §2.5,
+/// §5.6, §7.3.
+///
+/// # Errors
+///
+/// `ENGINE-INVARIANT` for a currency load didn't declare.
+pub(crate) fn stated(m: &Reality, v: Value) -> Result<Value, Stop> {
+    let bounded = matches!(&v, Value::Number(n) if n.approx().is_approx());
+    if bounded && let Some(read) = operand(m, &v)? {
+        return finish(m, Approx::exact(read.value.q), read.kind);
+    }
+    Ok(v)
+}
+
+/// An operand of class `kind` and value `value` as a value: money in its minor units, exactly
+/// (a money result is off them only where an operand is, as `solve`'s centre is: refcore's
+/// `arith` keeps the money it types; L §3.2, §5.18 step 3), or, where it has an error bound, a
+/// number of its currency shown as money, which alone holds one (L §7.3).
+pub(super) fn finish(m: &Reality, value: Approx, kind: Kind) -> Result<Value, Stop> {
+    let class = match kind {
+        Kind::Money(cur) if value.is_approx() => {
+            Class::Num(currency_unit(m, cur).map_err(num_stop)?, Shown::Money)
+        }
+        Kind::Money(cur) => {
+            let money = num_money_part(m, &value.q, cur).map_err(num_stop)?;
+            return Ok(Value::Money(money));
+        }
+        Kind::Plain(class) => class,
+    };
+    Ok(Value::Number(Number::of(value, class)))
+}
+
+/// Value `v` of an operation whose type is a `num CUR`, picked as it stands from money and
+/// such a `num`: money keeps its look and takes the `num`'s rules; any other value is itself
+/// (refcore's `Num` with its `money` mark, its static type a `num`). L §3.2.
+pub(super) fn picked(m: &Reality, v: Value) -> Result<Value, Stop> {
+    let number = if let Value::Money(money) = v {
+        Number::plain(
+            money_num(m, &money).map_err(num_stop)?,
+            currency_unit(m, money.currency()).map_err(num_stop)?,
+        )
+    } else if let Value::Number(n) = v {
+        if !n.is_money() {
+            return Ok(Value::Number(n));
+        }
+        n
+    } else {
+        return Ok(v);
+    };
+    Ok(Value::Number(Number {
+        class: Class::Num(number.unit(), Shown::Picked),
+        ..number
+    }))
+}
+
+/// Whether `v` is a `num` in its type, money picked beside one among them, not money. L §3.2.
+pub(super) fn is_num(v: &Value) -> bool {
+    matches!(v, Value::Number(n) if matches!(
+        n.class,
+        Class::Num(_, Shown::Plain | Shown::Percent | Shown::Picked)
+    ))
 }
 
 /// `a op b` as L §8.4's refusal names it, `5 + true`.
@@ -240,8 +319,8 @@ fn add_sub(
             currency_unit(m, *cur).map_err(num_stop)?,
             Shown::Plain,
         )),
-        (Kind::Money(cur), Kind::Plain(Class::Int)) if rhs.q.is_zero() => Kind::Money(*cur),
-        (Kind::Plain(Class::Int), Kind::Money(cur)) if lhs.q.is_zero() => Kind::Money(*cur),
+        (Kind::Money(cur), Kind::Plain(Class::Int)) if rhs.value.q.is_zero() => Kind::Money(*cur),
+        (Kind::Plain(Class::Int), Kind::Money(cur)) if lhs.value.q.is_zero() => Kind::Money(*cur),
         (Kind::Money(_), Kind::Plain(Class::Int)) | (Kind::Plain(Class::Int), Kind::Money(_)) => {
             return Err(different_units(m, values)?);
         }
@@ -255,13 +334,13 @@ fn add_sub(
         (Kind::Plain(Class::Flex), _) | (_, Kind::Plain(Class::Flex)) => Num::int(1),
         _ => convert(m, &rhs, &lhs, values)?,
     };
-    let scaled = rhs.q.checked_mul(&factor).map_err(num_stop)?;
-    let q = match op {
-        Op::Add => lhs.q.checked_add(&scaled),
-        Op::Sub | Op::Mul | Op::Div => lhs.q.checked_sub(&scaled),
+    let scaled = rhs.value.scaled(&factor).map_err(num_stop)?;
+    let value = match op {
+        Op::Add => lhs.value.checked_add(&scaled),
+        Op::Sub | Op::Mul | Op::Div => lhs.value.checked_sub(&scaled),
     }
     .map_err(num_stop)?;
-    finish(m, q, kind)
+    finish(m, value, kind)
 }
 
 /// `<a> <op> <b>: rate arithmetic outside L §3.3`, load's text (refcore's `_arith`), met at
@@ -298,7 +377,7 @@ fn convert(
     if let Some(f) = fu.conv(&tu).map_err(num_stop)? {
         return Ok(f);
     }
-    if (fu.is_one() && from.q.is_zero()) || (tu.is_one() && to.q.is_zero()) {
+    if (fu.is_one() && from.value.q.is_zero()) || (tu.is_one() && to.value.q.is_zero()) {
         return Ok(Num::int(1));
     }
     Err(different_units(m, values)?)
@@ -309,14 +388,14 @@ fn pct_flex(a: Operand, b: Operand) -> Result<(Operand, Operand), Stop> {
     let pct = |o: &Operand| matches!(o.kind, Kind::Plain(Class::Num(_, Shown::Percent)));
     let hundredth = Num::ratio(1, 100).map_err(num_stop)?;
     if a.kind == Kind::Plain(Class::Flex) && pct(&b) {
-        let q = a.q.checked_mul(&hundredth).map_err(num_stop)?;
+        let value = a.value.scaled(&hundredth).map_err(num_stop)?;
         let kind = b.kind.clone();
-        return Ok((Operand { q, kind }, b));
+        return Ok((Operand { value, kind }, b));
     }
     if b.kind == Kind::Plain(Class::Flex) && pct(&a) {
-        let q = b.q.checked_mul(&hundredth).map_err(num_stop)?;
+        let value = b.value.scaled(&hundredth).map_err(num_stop)?;
         let kind = a.kind.clone();
-        return Ok((a, Operand { q, kind }));
+        return Ok((a, Operand { value, kind }));
     }
     Ok((a, b))
 }
@@ -326,13 +405,13 @@ fn unflex(o: Operand) -> Operand {
     if o.kind != Kind::Plain(Class::Flex) {
         return o;
     }
-    let class = if o.q.is_integer() {
+    let class = if o.value.q.is_integer() {
         Class::Int
     } else {
         Class::Num(Unit::one(), Shown::Plain)
     };
     Operand {
-        q: o.q,
+        value: o.value,
         kind: Kind::Plain(class),
     }
 }
@@ -362,26 +441,26 @@ fn mul_div(
         return Ok(out);
     }
     if op == Op::Div {
-        if rhs.q.is_zero() {
+        if rhs.value.q.is_zero() {
             return Err(refuse(Run::Div, "division by zero".to_owned()));
         }
         let (unit, factor) = lhs.unit(m)?.div(&rhs.unit(m)?).map_err(unit_stop)?;
-        let q = lhs.q.checked_div(&rhs.q).map_err(num_stop)?;
-        let q = q.checked_mul(&factor).map_err(num_stop)?;
-        return finish(m, q, Kind::Plain(Class::Num(unit, Shown::Plain)));
+        let quotient = lhs.value.checked_div(&rhs.value).map_err(num_stop)?;
+        let value = quotient.scaled(&factor).map_err(num_stop)?;
+        return finish(m, value, Kind::Plain(Class::Num(unit, Shown::Plain)));
     }
-    let q = lhs.q.checked_mul(&rhs.q).map_err(num_stop)?;
+    let product = lhs.value.checked_mul(&rhs.value).map_err(num_stop)?;
     let kind = match (&lhs.kind, &rhs.kind) {
         (Kind::Plain(Class::Int), Kind::Plain(Class::Int)) => Kind::Plain(Class::Int),
         (Kind::Money(cur), Kind::Plain(Class::Int))
         | (Kind::Plain(Class::Int), Kind::Money(cur)) => Kind::Money(*cur),
         _ => {
             let (unit, factor) = lhs.unit(m)?.mul(&rhs.unit(m)?).map_err(unit_stop)?;
-            let q = q.checked_mul(&factor).map_err(num_stop)?;
-            return finish(m, q, Kind::Plain(Class::Num(unit, Shown::Plain)));
+            let value = product.scaled(&factor).map_err(num_stop)?;
+            return finish(m, value, Kind::Plain(Class::Num(unit, Shown::Plain)));
         }
     };
-    finish(m, q, kind)
+    finish(m, product, kind)
 }
 
 /// A rate in `*` (L §3.3): times a plain number it stays a rate; times a duration it is a
@@ -404,9 +483,9 @@ fn rate_mul(
     if op != Op::Mul {
         return Err(outside_rates(m, op, (a, b))?);
     }
-    let q = lhs.q.checked_mul(&rhs.q).map_err(num_stop)?;
+    let product = lhs.value.checked_mul(&rhs.value).map_err(num_stop)?;
     if scalar(&other.kind) {
-        return finish(m, q, Kind::Plain(Class::Rate(rate.clone()))).map(Some);
+        return finish(m, product, Kind::Plain(Class::Rate(rate.clone()))).map(Some);
     }
     let duration = other.unit(m)?;
     let one_period = matches!(duration.terms(), [(base, 1)]
@@ -425,8 +504,8 @@ fn rate_mul(
             ),
         ));
     }
-    let q = q.checked_mul(&factor).map_err(num_stop)?;
-    finish(m, q, Kind::Plain(Class::Num(Unit::one(), Shown::Plain))).map(Some)
+    let value = product.scaled(&factor).map_err(num_stop)?;
+    finish(m, value, Kind::Plain(Class::Num(Unit::one(), Shown::Plain))).map(Some)
 }
 
 /// The negation of a number or money (L §3.2); `None` for any other value.
@@ -436,10 +515,8 @@ fn rate_mul(
 /// A number error.
 pub fn negate(v: &Value) -> Result<Option<Value>, Stop> {
     if let Value::Number(n) = v {
-        return Ok(Some(Value::Number(Number {
-            q: n.q.checked_neg().map_err(num_stop)?,
-            class: n.class.clone(),
-        })));
+        let value = n.approx().checked_neg().map_err(num_stop)?;
+        return Ok(Some(Value::Number(Number::of(value, n.class.clone()))));
     }
     if let Value::Money(money) = v {
         return Ok(Some(Value::Money(money.checked_neg().map_err(num_stop)?)));
@@ -526,8 +603,8 @@ pub fn compare(m: &Reality, lhs: &Value, rhs: &Value, test: Test) -> Result<Orde
             ));
         }
         let factor = compare_factor(m, &r, &l, (lhs, rhs))?;
-        let scaled = r.q.checked_mul(&factor).map_err(num_stop)?;
-        return l.q.compare(&scaled).map_err(num_stop);
+        let scaled = r.value.q.checked_mul(&factor).map_err(num_stop)?;
+        return l.value.q.compare(&scaled).map_err(num_stop);
     }
     match (lhs, rhs) {
         (Value::Bool(l), Value::Bool(r)) => Ok(l.cmp(r)),
@@ -575,7 +652,7 @@ pub fn compare(m: &Reality, lhs: &Value, rhs: &Value, test: Test) -> Result<Orde
 
 /// The factor that brings `from` into `to`'s unit for a comparison; a number with no unit
 /// meets any (refcore's `cmp3`); the written operands `values` named in the refusal.
-fn compare_factor(
+pub(super) fn compare_factor(
     m: &Reality,
     from: &Operand,
     to: &Operand,
@@ -652,8 +729,8 @@ pub fn same_value(m: &Reality, lhs: &Value, rhs: &Value) -> Result<bool, Stop> {
         let Some(factor) = l.unit(m)?.conv(&r.unit(m)?).map_err(num_stop)? else {
             return Ok(false);
         };
-        let scaled = l.q.checked_mul(&factor).map_err(num_stop)?;
-        return Ok(scaled == r.q);
+        let scaled = l.value.q.checked_mul(&factor).map_err(num_stop)?;
+        return Ok(scaled == r.value.q);
     }
     Ok(lhs == rhs)
 }

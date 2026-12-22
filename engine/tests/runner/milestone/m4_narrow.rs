@@ -609,7 +609,8 @@ mod tests {
                 "spec-p12",
                 "spec-p21",
                 "spec-p22",
-                "spec-p31"
+                "spec-p31",
+                "spec-t231g3fix"
             ]
             .iter()
             .map(|g| (*g).to_owned())
@@ -2290,6 +2291,12 @@ mod tests {
     #[test]
     fn m4_narrow_m4_spec_spec_gate_part_1() {
         group_holds(M4_SPEC, "spec-gate", (0, 1), 5);
+    }
+
+    /// `m4_spec`'s group `spec-t231g3fix`, part 1 of 1 (its vectors at 0 modulo 1).
+    #[test]
+    fn m4_narrow_m4_spec_spec_t231g3fix_part_1() {
+        group_holds(M4_SPEC, "spec-t231g3fix", (0, 1), 5);
     }
 
     /// M3's `runs.vectors`, part 1 of 7 (its run vectors at 0 modulo 7).

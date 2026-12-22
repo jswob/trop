@@ -1,0 +1,40 @@
+model m6digits
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input last: num
+
+input past: num
+
+input two: num
+
+input nil: num
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  last = 9431.3885 "s"
+  past = 9431.3886 "s"
+  two = 2 "s"
+  nil = 0 "s"
+
+ask a_last: exp(last) to 1
+
+ask b_past: exp(past) to 1
+
+ask c_step: ln(two) to 1e-4095
+
+ask d_steppast: ln(two) to 1e-4100
+
+ask e_step4096: ln(two) to 1e-4096
+
+ask f_exactpast: exp(nil) to 1e-4200
+
+ask g_step4200: ln(two) to 1e-4200

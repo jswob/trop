@@ -22,14 +22,17 @@ script's clock around it, peak memory footprint and instructions retired are tim
 passes when its median wall time and its peak footprint are within budget. A run whose
 resident size passes 8 GB is killed (D4-7). A fast wrong answer fails: after timing, the
 output's SHA-256 is compared with T's expected digest (engine/tests/perf-digests.tsv, id and
-digest per line), and a row with no digest yet is reported unjudged.
+digest per line), and a row with no digest yet is reported unjudged. A run that didn't answer
+fails, digest or none: an exit other than its vector's code (0 where no vector names one), or
+a binary that never started. `--bin` is read from the folder perf was called in, and refused
+when it is no program.
 
 A turn row (`turn:<id> <id> …`, P8-1: a conversation turn, one `check` and two `run`s, cold)
 runs vectors of M3's stores (tests/m3/check.vectors, tests/m3/runs.vectors: their cwd and
 argument words) in order, each a cold process of the release binary: a run's wall time is the
 sum of its processes' walls, its footprint the largest peak, its instructions the sum; the
 median and the warm-ups are as for one process, and each process's output is checked against
-its own vector's digest. Its line names any process that exited other than its vector's code.
+its own vector's digest and exit code.
 
 A load row (`load:<row> [<run> …]`, PERFORMANCE §8.3; pick P5 (a) on #252, 2026-11-22)
 runs the rows of T's run list, engine/tests/m4/load/runs.tsv, whose `row` is <row> (or only
@@ -67,7 +70,9 @@ peak, each with its exponent (1 is linear in the span), for the milestone's repo
 A micro row (`bench:<name>`, P8-M*) runs its criterion bench, crates/tally/benches/<name>.rs,
 whose id is the row's: the wall time is criterion's median (less the median of the bench id
 the row's `less` names, if any: P8-M4's run less the plain run), and the bench itself fails
-the run when a result isn't its known value. Its instructions run under gungraun on Linux CI
+the run when a result isn't its known value. A file may hold several rows' benches (p8_m6's
+five): the run is filtered to the row's own ids, and a median it didn't write is refused. Its
+instructions run under gungraun on Linux CI
 (tools/gungraun/benches/<name>.rs), where it has one (P8-5 has none: its instruction limit
 is P8-M4's); a bench with no criterion twin is left to CI.
 
@@ -342,7 +347,11 @@ def timed(binary, argv, cwd):
             command = [binary, *argv]
         start = time.perf_counter()
         with tempfile.TemporaryFile() as out, tempfile.TemporaryFile() as err:
-            child = subprocess.Popen(command, cwd=cwd, stdin=subprocess.DEVNULL, stdout=out, stderr=err)
+            try:
+                child = subprocess.Popen(command, cwd=cwd, stdin=subprocess.DEVNULL, stdout=out, stderr=err)
+            except OSError as e:  # without `time`, which exits so itself for a binary it can't start
+                code = 127 if isinstance(e, FileNotFoundError) else 126
+                return time.perf_counter() - start, None, None, code, f"{e}\n".encode()
             while True:
                 try:
                     child.wait(timeout=0.25)
@@ -363,20 +372,27 @@ def timed(binary, argv, cwd):
     return wall, fields.get("peak memory footprint"), fields.get("instructions retired"), child.returncode, output
 
 
+def bench_command(r, name):
+    """The criterion run of a micro row: its bench file, filtered to the row's own bench id and
+    the one its `less` names."""
+    ids = [r["id"], *([r["less"]] if "less" in r else [])]
+    return ["cargo", "bench", "--locked", "-p", "tally", "--bench", name, "--", f"^({'|'.join(ids)})$"]
+
+
 def criterion_row(r, name):
     """A micro row's wall time: its criterion bench (crates/tally/benches/<name>.rs, its id the
     row's), whose median is criterion's own over its samples, so --runs and --warmups don't
     apply. The bench checks its results after timing and fails the run on a wrong one."""
-    argv = ["cargo", "bench", "--locked", "-p", "tally", "--bench", name]
+    argv, began = bench_command(r, name), time.time()
     done = subprocess.run(argv, cwd=ENGINE, env=check.clean_env(), capture_output=True, text=True, check=False)
     if done.returncode != 0:
         return (f"BUDGET {r['id']}: WRONG or unbuilt: {' '.join(argv)} exited {done.returncode}: "
                 f"{check.first_error(done.stdout + done.stderr)}"), True
     target = os.path.join(ENGINE, os.environ.get("CARGO_TARGET_DIR") or "target")
     try:
-        wall, how = criterion_wall(r, target)
+        wall, how = criterion_wall(r, target, began)
     except LookupError as e:
-        return f"BUDGET {r['id']}: criterion wrote no median at {e}", True
+        return f"BUDGET {r['id']}: this run of criterion wrote no median at {e}", True
     counted = ("its instructions under gungraun on Linux CI" if os.path.isfile(os.path.join(GUNGRAUN, f"{name}.rs"))
                else "no gungraun twin")
     note = f"wall(1w): median {seconds(wall)} ({how}; {counted})"
@@ -386,25 +402,28 @@ def criterion_row(r, name):
     return f"ok {r['id']} {note} (budget: {budget_text(r)})", False
 
 
-def criterion_median(target, bench_id):
+def criterion_median(target, bench_id, since=0.0):
     """Criterion's median, in seconds, of the bench id `bench_id` under `target`; a
-    LookupError naming the file when it wrote none."""
+    LookupError naming the file when it wrote none since the time `since` (an older one is
+    another run's)."""
     estimates = os.path.join(target, "criterion", bench_id, "new", "estimates.json")
     try:
+        if os.path.getmtime(estimates) < since:
+            raise OSError("an earlier run's")
         with open(estimates, encoding="utf-8") as f:
             return json.load(f)["median"]["point_estimate"] / 1e9
     except (OSError, ValueError, KeyError, TypeError):
         raise LookupError(os.path.relpath(estimates, ROOT)) from None
 
 
-def criterion_wall(r, target):
+def criterion_wall(r, target, since=0.0):
     """A micro row's wall time and how it was read: its own bench id's median, less the
     median of the bench id its `less` names, when it names one (P8-M4: the run with the
     projection less the plain run, P §8.4; pick P56, 2026-11-09)."""
-    wall = criterion_median(target, r["id"])
+    wall = criterion_median(target, r["id"], since)
     if "less" not in r:
         return wall, "criterion"
-    plain = criterion_median(target, r["less"])
+    plain = criterion_median(target, r["less"], since)
     return wall - plain, f"criterion, {seconds(wall)} less {r['less']}'s {seconds(plain)}"
 
 
@@ -425,15 +444,27 @@ def timed_turn(binary, plan):
             sum(instructions) if len(instructions) == len(plan) else None, outputs)
 
 
+def no_answer(code, want, output):
+    """Why a process that exited `code` didn't give its answer, whose exit is `want`; None when
+    it did. /usr/bin/time exits 126 or 127 for a binary it couldn't start."""
+    if code == want:
+        return None
+    if code in (126, 127):
+        return f"the binary never started (exit {code}: {first_line(output)})"
+    return f"exit {code}, its answer's {want} ({first_line(output)})"
+
+
 def judged(plan, outputs):
-    """Each process's output against its digest: (misses, notes) for the row's line. One process
-    (a check row) reads as before; a turn's lines name the vector."""
+    """Each process's exit against its vector's code (0 where no vector names one) and its
+    output against its digest: (misses, notes) for the row's line. A turn's lines name the
+    vector."""
     known, misses, notes = digests(), [], []
     for (vid, _, _, want_code), (code, output) in zip(plan, outputs):
         who = f"{vid}: " if len(plan) > 1 else ""
         expected = known.get(vid)
-        if want_code is not None and code != want_code:
-            notes.append(f"{who}exit {code}, its vector's {want_code}")
+        why = no_answer(code, want_code or 0, output)
+        if why is not None:
+            misses.append(f"{who}WRONG: {why}")
         if expected is None:
             notes.append(f"{who}unjudged: no digest in engine/tests/perf-digests.tsv yet (exit {code})")
         elif hashlib.sha256(output).hexdigest() != expected:
@@ -522,16 +553,17 @@ def megabytes(b):
 
 
 def load_run_line(r, name, one, wall, want):
-    """One run's line and its (wall, peak or None, killed, wrong)."""
+    """One run's line and its (wall, peak or None, killed, wrong output, gave no answer)."""
     head = f"  {r['id']} {name}:"
     if one is None:
-        return f"{head} killed after {seconds(wall)}: passed 8 GB resident or {TIMEOUT_S:.0f} s", (wall, None, True, False)
+        return f"{head} killed after {seconds(wall)}: passed 8 GB resident or {TIMEOUT_S:.0f} s", (wall, None, True, False, False)
     wall, peak, instructions, code, output = one
     killed = code < 0
     parts = [f"wall {seconds(wall)}", f"peak {megabytes(peak)}" if peak is not None else "peak unreported"]
     if instructions is not None:
         parts.append(f"instructions {instructions:,}".replace(",", " "))
-    parts.append(f"killed by signal {-code} (memcap at 8 GB)" if killed else f"exit {code}")
+    why = None if killed else no_answer(code, 0, output)
+    parts.append(f"killed by signal {-code} (memcap at 8 GB)" if killed else f"WRONG: {why}" if why else "exit 0")
     digest = hashlib.sha256(output).hexdigest()
     wrong = want is not None and not killed and digest != want
     if killed:
@@ -541,13 +573,13 @@ def load_run_line(r, name, one, wall, want):
     else:
         parts.append(f"WRONG: sha256 {digest[:12]}, runs.tsv's {want[:12]}: a fast wrong answer fails" if wrong
                      else "sha256 runs.tsv's")
-    return f"{head} " + ", ".join(parts), (wall, peak, killed, wrong)
+    return f"{head} " + ", ".join(parts), (wall, peak, killed, wrong, why is not None)
 
 
 def time_load(r, binary, only):
     """A load row (pick P5 (a)): each run once, cold, a line each, then the row's line, judged by
-    the slowest run's wall and the largest peak; and whether it failed (a wrong answer or a
-    killed run, or a miss after S)."""
+    the slowest run's wall and the largest peak; and whether it failed (a wrong answer, a
+    run that gave none or was killed, or a miss after S)."""
     plan, whole = load_runs(r, only), len(load_runs(r))
     if not plan:
         return f"{r['id']}: --runs names none of its {whole} runs", False
@@ -569,6 +601,7 @@ def time_load(r, binary, only):
     largest = max(peaks, key=lambda x: x[2]) if peaks else None
     killed = [x[0] for x in results if x[3]]
     wrong = [x[0] for x in results if x[4]]
+    silent = [x[0] for x in results if x[5]]
     misses, notes = [], []
     over = [x[0] for x in results if "wall_s" in r and x[1] > r["wall_s"]]
     wall_text = f"slowest {slowest[0]} {seconds(slowest[1])}"
@@ -587,14 +620,16 @@ def time_load(r, binary, only):
         misses.append(f"killed at 8 GB or {TIMEOUT_S:.0f} s (D4-7): {' '.join(killed)}")
     if wrong:
         misses.append(f"WRONG output: {' '.join(wrong)}")
+    if silent:
+        misses.append(f"WRONG, no answer: {' '.join(silent)}")
     unjudged = sum(1 for _, _, _, want in plan if want is None)
     count = f"{len(plan)} of {whole} runs (--runs)" if len(plan) < whole else f"{len(plan)} run{'s' * (len(plan) > 1)}"
     notes.append(f"{count}, each once, cold" + (f"; {unjudged} unjudged (sha256 -)" if unjudged else ""))
-    if reported(r) and not wrong:
+    if reported(r) and not wrong and not silent:
         return (f"report {r['id']} " + "; ".join(misses + notes)
                 + f" (beside the budget: {budget_text(r)}, each run; reported, no tag waits on it)"), False
     if misses:
-        return f"BUDGET {r['id']} " + "; ".join(misses + notes), bool(wrong or killed) or set_at_s()
+        return f"BUDGET {r['id']} " + "; ".join(misses + notes), bool(wrong or silent or killed) or set_at_s()
     return f"ok {r['id']} " + "; ".join(notes) + f" (budget: {budget_text(r)}, each run)", False
 
 
@@ -675,6 +710,15 @@ def cmd_growth(opts):
 # -- the commands --------------------------------------------------------------------------------------------------
 
 
+def program(path):
+    """--bin's path from the folder perf was called in, since each run starts in its own; perf
+    stops before it times anything when that is no program."""
+    full = os.path.abspath(path)
+    if not os.path.isfile(full) or not os.access(full, os.X_OK):
+        sys.exit(f"perf: --bin {path or '(nothing)'} is no program ({full}): nothing is timed")
+    return full
+
+
 def options(args):
     """--runs N (or a load row's --runs NAME,…), --warmups N, --bin PATH, --quick out of args;
     the rest are ids."""
@@ -691,7 +735,7 @@ def options(args):
         elif a == "--warmups":
             opts["warmups"] = int(next(it, "0"))
         elif a == "--bin":
-            opts["bin"] = next(it, None)
+            opts["bin"] = program(next(it, ""))
         elif a == "--quick":
             opts["quick"] = True
         else:

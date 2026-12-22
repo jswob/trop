@@ -1,0 +1,26 @@
+model m6g5missingdef
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+input x: num
+
+input t: num
+
+def sv: num at reader
+  rule base = t
+  rule no beats base v v = 0 when missing(x)
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  x = ?"x" "s"
+  t = 2 "s"
+
+ask qa: sv law 2026-06-30
+
+ask qb: explain sv law 2026-06-30

@@ -1,0 +1,44 @@
+model m6g2given
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+input x: num
+
+input y: num
+
+input r: rate
+
+def e: num = exp(x) to 0.001 at reader
+
+def g: num = e * y at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  y = 2 "s"
+  x = 1 "s"
+  r = 5 %/year "s"
+
+version w
+  cite s
+  governs 2026-07-01..2026-12-31
+  known 2026-02-01
+  replace y = 3 "s"
+  given e = 2.5 "s"
+
+ask qa: e, g law 2026-06-30
+
+ask qb: g law 2026-07-31
+
+ask qc: g as if {x = y} law 2026-06-30
+
+ask qd: periodic(r * e, month, effective) to 1e-6 law 2026-06-30
+
+ask qe: explain g law 2026-07-31
+
+ask qf: inputs-of g law 2026-06-30

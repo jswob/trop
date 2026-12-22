@@ -52,5 +52,10 @@ harness = false
 name = "b1_list"
 harness = false
 
+# M6's kernel numbers, one rounding each, a report (rows M6-…; issue #267, 2026-12-22)
+[[bench]]
+name = "p8_m6"
+harness = false
+
 [lints]
 workspace = true

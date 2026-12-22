@@ -1,0 +1,17 @@
+model m6g3holezero
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+input hole: num
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  hole = ?"what?" "s"
+
+ask qa: exp(hole) to 0 law 2026-06-30

@@ -23,7 +23,7 @@ use super::answer::{env_text, form_line};
 use super::check::Printed;
 use super::register::{check_register_lines, name_unknown_days, register_lines};
 use crate::base::{Code, Refusal};
-use crate::eval::{Collected, Ctx, Engine, Entries, Entry, Env, Member, combinations};
+use crate::eval::{Collected, Ctx, Engine, Entries, Entry, Env, Member, combinations, stated};
 use crate::hole::{Hole, spread};
 use crate::model::{Reality, Value};
 use crate::syntax::{Ask, Stop};
@@ -167,13 +167,15 @@ fn names(options: &[String], named: &BTreeSet<usize>) -> Result<String, Stop> {
 /// combinations it is bound in, the holes of its `where` where it is one, and its line in each
 /// combination once evaluated.
 struct Bound {
-    /// The values of its variables, in the order bound (refcore's `vkey`s).
+    /// The values of its variables, in the order bound, a stepped range's by their stated
+    /// numbers (refcore's `vkey`s).
     key: Vec<Value>,
-    /// Its scope, as the first combination binding it made it.
+    /// Its scope, as the first combination binding it made it: its lines' head.
     env: Env,
     /// The combinations it is bound in, by their place, each with the registers of the
-    /// movements it binds there.
-    combos: Vec<(usize, Collected)>,
+    /// movements it binds there and its scope there: a range's member may have an error bound
+    /// in one combination and none in another (L §5.6, §7.3).
+    combos: Vec<(usize, Collected, Env)>,
     /// The holes of its `where`, in the combinations where it is one.
     unknown: Vec<Hole>,
     /// Its line in each combination it is bound in, by the combination's place.
@@ -215,7 +217,8 @@ pub(super) fn fanned_lines(
     let mut bound = if ask.binds.is_empty() {
         let mut one = Bound::new(Vec::new(), engine.ask_env.clone());
         for at in 0..combos.len() {
-            one.combos.push((at, Collected::default()));
+            let scope = one.env.clone();
+            one.combos.push((at, Collected::default(), scope));
         }
         vec![one]
     } else {
@@ -262,7 +265,7 @@ fn bind_tuples(
         };
         let mut before: Option<usize> = None;
         for member in members {
-            let place = tuple_place(ask, &mut bound, &member.env, before)?;
+            let place = tuple_place(m, (ask, &member.env), &mut bound, before)?;
             let tuple = bound
                 .get_mut(place)
                 .ok_or_else(|| invariant("a tuple's place past the tuples"))?;
@@ -276,9 +279,9 @@ fn bind_tuples(
 /// The place among `bound` of the tuple of scope `env`: where it stands, or, new, right after
 /// the tuple at `before`, the first place when none (refcore's `order.insert(prev + 1, key)`).
 fn tuple_place(
-    ask: &Ask,
+    m: &Reality,
+    (ask, env): (&Ask, &Env),
     bound: &mut Vec<Bound>,
-    env: &Env,
     before: Option<usize>,
 ) -> Result<usize, Stop> {
     let mut key = Vec::with_capacity(ask.binds.len());
@@ -286,7 +289,7 @@ fn tuple_place(
         let var = env
             .get(&bind.var)
             .ok_or_else(|| invariant("an ask's tuple without one of its variables"))?;
-        key.push(var.value.clone());
+        key.push(stated(m, var.value.clone())?);
     }
     if let Some(place) = bound.iter().position(|b| b.key == key) {
         return Ok(place);
@@ -318,7 +321,7 @@ fn bound_in(tuple: &mut Bound, at: usize, member: Member) {
     if let Some(hole) = member.unknown {
         tuple.unknown.push(hole);
     }
-    tuple.combos.push((at, member.brought));
+    tuple.combos.push((at, member.brought, member.env));
 }
 
 /// Each tuple's line in the combination at `at`, of context `inside`, the ask's pins
@@ -332,10 +335,10 @@ fn evaluate_tuples(
     bound: &mut [Bound],
 ) -> Result<(), Stop> {
     for tuple in bound.iter_mut().filter(|t| t.unknown.is_empty()) {
-        let Some((_, brought)) = tuple.combos.iter().find(|(combo, _)| *combo == at) else {
+        let Some((_, brought, scope)) = tuple.combos.iter().find(|(combo, ..)| *combo == at) else {
             continue;
         };
-        let mut line = form_line(m, ask, engine, (&tuple.env, inside, pinned))?;
+        let mut line = form_line(m, ask, engine, (scope, inside, pinned))?;
         line.met.merge(brought);
         tuple.results.push((at, line));
     }

@@ -1,0 +1,55 @@
+model m6sreplace
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input xx: num
+
+input rt: num
+
+input t: num
+
+input five: num
+
+input seven: num
+
+def net: num = xx - xx * rt at reader
+
+def gross: num at reader
+  rule law v lawv = solve net == t for xx in [0, 1000] to 0.01
+
+def fl: num at reader
+  rule law v lawv = solve xx * five == t for xx in [0, 1000] to 1
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  xx = ?"solved for" "s"
+  rt = 0.32 "s"
+  t = 100 "s"
+  five = 5 "s"
+  seven = 7 "s"
+
+source act "Invented act, art. 5: solved by bisection"
+
+version lawv
+  cite act
+  governs 2026..
+  known 2026-01-01
+
+version law27
+  cite act
+  governs 2027..
+  known 2026-05-01
+  replace rule gross.law = solve net == t for xx in [0, 1000] to 1
+  replace rule fl.law = seven
+
+ask a_before: gross, fl law 2026-06-30
+
+ask b_after: gross, fl law 2027-02-01

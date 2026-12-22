@@ -1,0 +1,47 @@
+model m6gatevalue
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+unit EUR: currency minor 0.01
+unit gold "an ounce"
+
+input x: num
+input p0: num PLN/gold
+input r0: num PLN/EUR
+
+def fx: num = exp(x) to 0.001 at reader
+def px: num PLN/gold = p0 * fx at reader
+def rate: num PLN/EUR = r0 * fx at reader
+
+kind vault: place gold signed
+kind chest: place gold signed priced px
+
+place safe: vault lives 2026-01-01..
+place box: chest lives 2026-01-01..
+place wallet: accounts EUR lives 2026-01-01..
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  x = 1 "s"
+  p0 = 100 PLN/gold "s"
+  r0 = 2 PLN/EUR "s"
+  opening[safe] = 2 gold at 2026-01-01 start "s"
+  opening[box] = 3 gold at 2026-01-01 start "s"
+  opening[wallet] = 10.00 EUR at 2026-01-01 start "s"
+
+ask a_price: value(safe, 2026-01-15) in PLN by px law 2026-06-30
+
+ask b_byhand: bal(safe, 2026-01-15) * px law 2026-06-30
+
+ask c_priced: value(box, 2026-01-15) in PLN law 2026-06-30
+
+ask d_rate: value(wallet, 2026-01-15) in PLN by rate law 2026-06-30
+
+ask e_sum: value(safe, 2026-01-15) in PLN by px + value(box, 2026-01-15) in PLN law 2026-06-30

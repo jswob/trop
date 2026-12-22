@@ -17,8 +17,8 @@ use super::reads::refuse;
 use crate::base::{Load, Refusal, Run};
 use crate::eval::{Ctx, Engine, Env, Given};
 use crate::hole::{Hole, Linear, spread};
-use crate::model::{Domain, KeyVal, Priced, Reality, Value, price_fields};
-use crate::num::Num;
+use crate::model::{Class, Domain, KeyVal, Number, Priced, Reality, Shown, Value, price_fields};
+use crate::num::{Approx, Num};
 use crate::syntax::{Expr, Key, Postfix, Price, Stop, Valuation};
 use crate::time::Day;
 
@@ -82,7 +82,7 @@ impl Engine {
             self.walk(id)?.units_of(&place)
         };
         let cur = read.currency.as_str();
-        let mut total = Num::zero();
+        let mut total = Approx::exact(Num::zero());
         let mut holes = Vec::new();
         // under `partial`, each hole position's term as a linear form (tally 2.1.8 R15)
         let mut lins: Vec<Option<Linear>> = Vec::new();
@@ -97,12 +97,12 @@ impl Engine {
                 }
                 continue;
             }
-            let (q, _) = super::plan::quantity(m, &held)?;
+            let q = bounded(m, &held)?;
             if u == cur {
                 total = total.checked_add(&q).map_err(crate::eval::num_stop)?;
                 continue;
             }
-            if q.is_zero() {
+            if q.q.is_zero() {
                 continue;
             }
             match self.position_price(m, (read, &valued), &u, env, ctx)? {
@@ -144,7 +144,7 @@ impl Engine {
     ) -> Result<Option<Linear>, Stop> {
         let cur = read.currency.as_str();
         let price = if u == cur {
-            Num::int(1)
+            Approx::exact(Num::int(1))
         } else {
             match self.position_price(m, (read, valued), u, env, ctx)? {
                 Err(p) => {
@@ -156,7 +156,8 @@ impl Engine {
         };
         let per = crate::model::Unit::make(vec![(cur.to_owned(), 1), (u.to_owned(), -1)])
             .map_err(crate::eval::num_stop)?;
-        let price = Value::Number(crate::model::Number::plain(price, per));
+        let class = Class::Num(per, Shown::Plain);
+        let price = Value::Number(Number::of(price, class));
         scaled(m, h.printed_linear().cloned(), &price)
     }
 
@@ -206,7 +207,7 @@ impl Engine {
         u: &str,
         env: &Env,
         ctx: Ctx,
-    ) -> Result<Result<Num, Hole>, Stop> {
+    ) -> Result<Result<Approx, Hole>, Stop> {
         let cur = read.currency.as_str();
         let (place, day) = (valued.place.as_str(), valued.day);
         match (&valued.by, &read.by) {
@@ -255,7 +256,7 @@ impl Engine {
         (read, valued): (&Valuation, &Valued),
         u: &str,
         (env, ctx): (&Env, Ctx),
-    ) -> Result<Result<Num, Hole>, Stop> {
+    ) -> Result<Result<Approx, Hole>, Stop> {
         let (cur, place) = (read.currency.as_str(), valued.place.as_str());
         let Some(price) = &valued.priced else {
             return Err(Stop::Refused(Refusal::new(
@@ -290,7 +291,7 @@ impl Engine {
         (pid, last): (&str, bool),
         u: &str,
         ctx: Ctx,
-    ) -> Result<Result<Num, Hole>, Stop> {
+    ) -> Result<Result<Approx, Hole>, Stop> {
         let (given, figure) = if key_count(m, pid).is_some_and(|n| n != 0) {
             (
                 vec![Given::Value(Value::Key(KeyVal::Thing(u.to_owned())))],
@@ -320,7 +321,7 @@ impl Engine {
         (price, pid): (&Price, &str),
         u: Option<&str>,
         (env, ctx): (&Env, Ctx),
-    ) -> Result<Result<Num, Hole>, Stop> {
+    ) -> Result<Result<Approx, Hole>, Stop> {
         let Some((written, fields)) = price_fields(&price.input) else {
             return Err(invariant("a price clause load didn't read"));
         };
@@ -506,7 +507,7 @@ fn priced_value(
     p: Value,
     figure: &str,
     who: &str,
-) -> Result<Result<Num, Hole>, Stop> {
+) -> Result<Result<Approx, Hole>, Stop> {
     if let Value::Hole(h) = p {
         return Ok(Err(h));
     }
@@ -518,7 +519,7 @@ fn priced_value(
         );
         return Ok(Err(Hole::asked(&text, figure)));
     }
-    Ok(Ok(super::plan::quantity(m, &p)?.0))
+    bounded(m, &p).map(Ok)
 }
 
 /// A price written as an expression, or read unkeyed, must be in CUR per the position's unit
@@ -527,7 +528,7 @@ fn per_unit_price(
     m: &Reality,
     p: &Value,
     (place, cur, u): (&str, &str, &str),
-) -> Result<Num, Stop> {
+) -> Result<Approx, Stop> {
     let fits = if let Value::Number(n) = p {
         let mut terms = n.unit().terms().to_vec();
         terms.sort();
@@ -544,14 +545,24 @@ fn per_unit_price(
             format!("value({place}) in {cur}: the price {shown} is not in {cur}/{u}"),
         ));
     }
-    Ok(super::plan::quantity(m, p)?.0)
+    bounded(m, p)
 }
 
-/// A value's result: a `num CUR`, never rounded (L §5.10: `value` multiplies exactly).
-fn in_currency(cur: &str, total: Num) -> Result<Value, Stop> {
+/// A position's units or a price as a `value` multiplies them, with their error bound, which
+/// no price ends. L §5.10, §7.3.
+fn bounded(m: &Reality, v: &Value) -> Result<Approx, Stop> {
+    crate::eval::measured(m, v)?
+        .map(|(value, _)| value)
+        .ok_or_else(|| invariant("a quantity that isn't a number"))
+}
+
+/// A value's result: a `num CUR`, never rounded, so with the error bound its prices give it
+/// (L §5.10: `value` multiplies exactly; §7.3).
+fn in_currency(cur: &str, total: Approx) -> Result<Value, Stop> {
     let unit = crate::model::Unit::make(vec![(cur.to_owned(), 1)])
         .map_err(|_| invariant("a currency's unit"))?;
-    Ok(Value::Number(crate::model::Number::plain(total, unit)))
+    let class = Class::Num(unit, Shown::Plain);
+    Ok(Value::Number(Number::of(total, class)))
 }
 
 /// A position's linear part `lin` scaled by `factor`, a price or a number of units; none
@@ -560,5 +571,120 @@ fn scaled(m: &Reality, lin: Option<Linear>, factor: &Value) -> Result<Option<Lin
     match lin {
         Some(lin) => crate::eval::lin_times(m, lin, factor).map(Some),
         None => Ok(None),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::api::{Asks, Files, Given, Request, run};
+
+    /// A vault of gold and a till of euros valued at prices and rates that rest on `exp(1) to
+    /// 0.001`, ≈ 2.718 ± 0.0005, in every form `by` and `priced` take.
+    const PRICES: &str = r#"model prices
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+unit PLN: currency minor 0.01
+unit EUR: currency minor 0.01
+unit gold "an ounce"
+index ks = [k1, k2]
+kind vault: place gold signed
+kind tille: place EUR signed
+place safe: vault lives 2026-01-01..
+place store: vault priced px lives 2026-01-01..
+place flat: vault priced worth lives 2026-01-01..
+place late: vault lives 2026-01-01..
+place mine: vault lives 2026-01-01..
+kind gmove: event certain
+  leg g: gold
+place ekonto: tille lives 2026-01-01..
+
+input x: num
+input base_: num PLN/gold
+input fx0: num PLN/EUR
+input all_: num EUR
+input held: num gold
+input d1: date
+input d0: date
+
+def e: num = exp(x) to 0.001
+def px: num PLN/gold = base_ * e
+def pk[k in ks]: num PLN/gold = base_ * e * pos(k)
+def fx: num PLN/EUR = fx0 * e
+def worth: num EUR = all_ * e
+def few: num PLN = value(safe, d1) in PLN by px
+
+move sell: gmove
+  on d0
+  leg g from late to mine amount held
+
+ask by_def: value(safe, 2026-03-01) in PLN by px
+ask by_expr: value(safe, 2026-03-01) in PLN by pk[k1]
+ask by_exact: value(safe, 2026-03-01) in PLN by base_
+ask clause: value(store, 2026-03-01) in PLN
+ask whole: value(flat, 2026-03-01) in EUR
+ask whole_by: value(flat, 2026-03-01) in PLN by fx
+ask whole_exact: value(flat, 2026-03-01) in PLN by fx0
+ask rate: value(ekonto, 2026-03-01) in PLN by fx
+ask given_def: few, few + few
+ask missing: value(late, 2026-03-01) in PLN by px partial
+ask missing_exact: value(late, 2026-03-01) in PLN by base_ partial
+ask rounded: round(value(safe, 2026-03-01) in PLN by px, minor(PLN), half-up)
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  x = 1 "s"
+  base_ = 100 PLN/gold "s"
+  fx0 = 2 PLN/EUR "s"
+  all_ = 30 EUR "s"
+  held = ?"how much was sold" "s"
+  d1 = 2026-03-01 "s"
+  d0 = 2026-02-01 "s"
+  opening[safe] = 2 gold at 2026-01-01 start "s"
+  opening[mine] = 9 gold at 2026-01-01 start "s"
+  opening[store] = 3 gold at 2026-01-01 start "s"
+  opening[flat] = 1 gold at 2026-01-01 start "s"
+  opening[late] = 4 gold at 2026-01-01 start "s"
+  opening[ekonto] = 10 EUR at 2026-01-01 start "s"
+"#;
+
+    #[test]
+    fn a_value_keeps_the_error_bound_its_prices_give_it() {
+        // L §5.10: `value` multiplies exactly, nothing in it rounds, so a price's or a rate's
+        // bound goes on into the worth (§7.3; the gate's review B2, #268 item 39)
+        let given = vec![Given {
+            path: "prices.tally".to_owned(),
+            bytes: Some(PRICES.as_bytes().to_vec()),
+        }];
+        let answer = run(Files::new(given), &Request::new(Asks::Every)).expect("an answer");
+        let lines: Vec<&str> = answer
+            .lines()
+            .iter()
+            .filter(|line| !line.starts_with("  "))
+            .map(String::as_str)
+            .collect();
+        assert_eq!(
+            lines,
+            [
+                "by_def: ≈ 543.6 PLN ± 0.1 PLN",
+                "by_exact: 200 PLN",
+                "by_expr: ≈ 543.6 PLN ± 0.1 PLN",
+                "clause: ≈ 815.4 PLN ± 0.15 PLN",
+                "given_def: (≈ 543.6 PLN ± 0.1 PLN, ≈ 1 087.2 PLN ± 0.2 PLN)",
+                "missing: ≈ 1 087.2 PLN ± 0.2 PLN + ≈ -271.8 PLN/gold ± 0.05 PLN/gold × ?\"how much was sold\" (held)",
+                "missing_exact: 400 PLN + -100 PLN/gold × ?\"how much was sold\" (held)",
+                "rate: ≈ 54.36 PLN ± 0.01 PLN",
+                "rounded: 543.60 PLN",
+                "whole: ≈ 81.54 EUR ± 0.015 EUR",
+                "whole_by: ≈ 443.25144 PLN ± 0.17 PLN",
+                "whole_exact: ≈ 163.08 PLN ± 0.03 PLN"
+            ],
+            "each price's bound, times the units"
+        );
     }
 }

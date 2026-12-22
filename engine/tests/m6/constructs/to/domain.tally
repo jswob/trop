@@ -1,0 +1,56 @@
+model m6domain
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input zero: num
+
+input neg: num
+
+input half: num
+
+input mhalf: num
+
+input three: num
+
+input third: num
+
+input small: num
+
+input low: num
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  zero = 0 "s"
+  neg = -3 "s"
+  half = 0.5 "s"
+  mhalf = -0.5 "s"
+  three = 3 "s"
+  third = 1/3 "s"
+  small = 0.000000000000000000000000000001 "s"
+  low = -0.000000000000000000000000000001 "s"
+
+ask a_ln0: ln(zero) to 1e-3
+
+ask b_lnneg: ln(neg) to 1e-3
+
+ask c_sqrtneg: sqrt(low) to 1
+
+ask d_pownegbase: pow(neg, half) to 1e-3, pow(neg, third) to 1e-3
+
+ask e_powzero: pow(zero, mhalf) to 1e-3
+
+ask f_powwhole: pow(neg, three) to 1e-3, pow(neg, three) to 10, pow(zero, zero) to 1e-3
+
+ask g_guard: if neg > 0 then ln(neg) to 1e-3 else sqrt(three) to 1e-3
+
+ask h_nearzero: ln(small) to 1e-3, sqrt(small) to 1e-20, sqrt(small) to 1e-3
+
+ask i_first: (ln(zero) to 1e-3) + (sqrt(neg) to 1e-3), (sqrt(neg) to 1e-3) + (ln(zero) to 1e-3)

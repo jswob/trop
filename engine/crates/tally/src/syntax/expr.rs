@@ -545,22 +545,28 @@ impl P<'_> {
             return Err(self.err("a unit step"));
         };
         if tok.kind == Kind::Key
-            && let Some(places) = tok.text.strip_prefix("1e-")
-            && !places.is_empty()
-            && places.bytes().all(|b| b.is_ascii_digit())
+            && let Some(digits) = tok.text.strip_prefix("1e-")
+            && !digits.is_empty()
+            && digits.bytes().all(|b| b.is_ascii_digit())
         {
-            let power = places
-                .parse::<u32>()
-                .map_err(|_| self.cannot("a step too fine"))?;
-            let value = Num::int(1)
-                .checked_div(&ten_to(power).map_err(|_| self.cannot("a step too fine"))?)
-                .map_err(|_| self.cannot("a step too fine"))?;
+            let (power, text) = (digits.parse::<u32>(), tok.text.clone());
             self.skip(1)?;
+            let Ok(places) = power else {
+                // digits alone, so an N past a `u32`, finer than any step a value stands on
+                return Ok(Step::Fine {
+                    places: u32::MAX,
+                    text,
+                });
+            };
+            let value = ten_to(places).and_then(|ten| Num::int(1).checked_div(&ten));
+            let Ok(value) = value else {
+                return Ok(Step::Fine { places, text });
+            };
             return Ok(Step::Number(Number {
                 value,
                 whole: false,
                 unit: None,
-                text: tok.text.clone(),
+                text,
                 four: false,
                 fraction: false,
             }));

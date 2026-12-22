@@ -12,3 +12,16 @@ path = "benches/../src/lib.rs"
 harness = false
 --- run
 tools/check-rules
+
+# The `real` target reads inputs of the kernel's functions, no text of the language (M6, issue
+# #267, 2026-12-22): its seeds are the edge table's and T's proven rows, not the corpus's texts
+case: real-target-seeded-from-the-edge-table
+tool: run
+exit: any
+expect: inputs at an edge and
+expect: a tie of the edge table is a seed
+expect: a row of T's table is a seed
+--- run
+python3 -I -B fuzz/seeds.py real --into zz_seeds
+grep -qx 'sqrt 2.25 - 1 0 1' zz_seeds/* && echo "a tie of the edge table is a seed"
+grep -qx 'exp 25/2 - 1 0 50000' zz_seeds/* && echo "a row of T's table is a seed"

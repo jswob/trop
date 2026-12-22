@@ -8,12 +8,14 @@
 //! Twin: engine/tools/refcore/evaluate.py (`range_values` with its `too_many` and
 //! `date_arith`, `range_member`, `key_values` at a range's position, `check_range_lits`),
 //! loader.py (`range_literal`) and check3.py (`m_check_literal_ranges`).
-//! Invariants: a range is counted before any value is built; a range of literals past the
+//! Invariants: which values a range has, and a key at its position, go by the stated numbers of
+//! its ends and step; a value read as a number has the error bound of its start and of as many
+//! steps as it is from it (L §7.3); a range is counted before any value is built; a range of literals past the
 //! limit is refused at load with the bytes an ask that steps through it prints; a key at a
 //! range's position is one of its values, the same key whether a row writes it or a read
 //! computes it.
 
-use super::arith::{Kind, Op, Operand, arith, finish, int_of, operand};
+use super::arith::{Kind, Op, Operand, arith, currency_of, finish, int_of, operand};
 use super::bindings::Values;
 use super::expr::literal;
 use super::keys::Given;
@@ -28,7 +30,7 @@ use crate::model::{
     BindInfo, Class, KeyVal, Number, RangeValue, Reality, Shown, Unit, Value, currency,
     currency_id, num_money,
 };
-use crate::num::{Num, NumError};
+use crate::num::{Approx, Num, NumError};
 use crate::syntax::{Domain as Written, Expr, Lit, Stop};
 use crate::time::Day;
 use core::cmp::Ordering;
@@ -225,12 +227,12 @@ impl Engine {
 /// A stepped range of numbers or money in its first end's unit: its values are `lo + i·step`
 /// up to `stop` for a whole i ≥ 0 (refcore's `range_values`, its quantities). L §5.6, §2.5.
 struct Stepped {
-    /// The first end.
-    lo: Num,
+    /// The first end, with its error bound.
+    lo: Approx,
     /// The last end, in the first end's unit.
     stop: Num,
-    /// The step, in the first end's unit: 1 where none is written.
-    step: Num,
+    /// The step, in the first end's unit, with its error bound: 1 where none is written.
+    step: Approx,
     /// The values' unit, the first end's (a currency's for money).
     unit: Unit,
     /// The values' class: an int's where the ends and the step are integers of no unit,
@@ -253,8 +255,8 @@ impl Stepped {
         let Some(by) = by else {
             return Ok(Stepped {
                 lo: range_int(m, first)?,
-                stop: range_int(m, last)?,
-                step: Num::int(1),
+                stop: range_int(m, last)?.q,
+                step: Approx::exact(Num::int(1)),
                 unit: Unit::one(),
                 kind: Kind::Plain(Class::Int),
             });
@@ -263,7 +265,7 @@ impl Stepped {
         else {
             return Err(Stop::NotBuilt("a stepped range of values not numbers"));
         };
-        if s.q.is_negative() || s.q.is_zero() {
+        if s.value.q.is_negative() || s.value.q.is_zero() {
             let step = by.text(m).map_err(num_stop)?;
             return Err(refuse(
                 Run::Domain,
@@ -271,14 +273,14 @@ impl Stepped {
             ));
         }
         let unit = a.unit(m)?;
-        let (stop, step) = (in_unit(m, &b, &unit)?, in_unit(m, &s, &unit)?);
+        let (stop, step) = (in_unit(m, &b, &unit)?.q, in_unit(m, &s, &unit)?);
         let kind = if [first, last, by].iter().all(|v| is_int(v)) {
             Kind::Plain(Class::Int)
         } else {
             values_kind(a.kind)
         };
         Ok(Stepped {
-            lo: a.q,
+            lo: a.value,
             stop,
             step,
             unit,
@@ -290,7 +292,24 @@ impl Stepped {
     /// `⌊(b − a) ÷ s⌋ + 1 > limit` (refcore's `range_values`, before `too_many`). L §7.6 item 2.
     fn past(&self, limit: u64) -> Result<bool, Stop> {
         self.lo
-            .range_past(&self.stop, &self.step, limit)
+            .q
+            .range_past(&self.stop, &self.step.q, limit)
+            .map_err(num_stop)
+    }
+
+    /// Its value `a + i·s`, `q` its stated number: a sum and a product, so with the error
+    /// bound of the start and `i` times the step's; exact where both are. L §5.6, §7.3.
+    fn value(&self, i: usize, q: Num) -> Result<Approx, Stop> {
+        if !self.lo.is_approx() && !self.step.is_approx() {
+            return Ok(Approx::exact(q));
+        }
+        if i == 0 {
+            return Ok(self.lo.clone());
+        }
+        let steps = i64::try_from(i).map_err(|_| invariant("a range's position"))?;
+        self.step
+            .scaled(&Num::int(steps))
+            .and_then(|along| self.lo.checked_add(&along))
             .map_err(num_stop)
     }
 
@@ -301,21 +320,34 @@ impl Stepped {
         if self.kind == Kind::Plain(Class::Int) {
             let Some(keys) = self
                 .lo
-                .range_keys(&self.stop, &self.step, limit)
+                .q
+                .range_keys(&self.stop, &self.step.q, limit)
                 .map_err(num_stop)?
             else {
                 return Err(invariant("a range counted within the key limit"));
             };
-            return Ok(keys.into_iter().map(int_member).collect());
+            let mut out = Vec::with_capacity(keys.len());
+            for (i, key) in keys.into_iter().enumerate() {
+                let value = Number::of(self.value(i, key)?, Class::Int);
+                out.push((Value::Number(value), None));
+            }
+            return Ok(out);
         }
         let mut out = Vec::new();
-        let mut value = self.lo.clone();
+        let mut value = self.lo.q.clone();
         while value.compare(&self.stop).map_err(num_stop)? != Ordering::Greater {
-            let next = value.checked_add(&self.step).map_err(num_stop)?;
+            let next = value.checked_add(&self.step.q).map_err(num_stop)?;
             let member = match &self.kind {
                 // a value between two minor units: refcore has no form for it yet
                 Kind::Money(cur) => match num_money(m, &value, *cur) {
-                    Ok(money) => Value::Money(money),
+                    Ok(money) => {
+                        let member = self.value(out.len(), value)?;
+                        if member.is_approx() {
+                            finish(m, member, Kind::Money(*cur))?
+                        } else {
+                            Value::Money(money)
+                        }
+                    }
                     Err(NumError::Domain) => {
                         return Err(Stop::NotBuilt(
                             "a money range stepped finer than its minor unit",
@@ -323,7 +355,7 @@ impl Stepped {
                     }
                     Err(other) => return Err(num_stop(other)),
                 },
-                Kind::Plain(_) => finish(m, value, self.kind.clone())?,
+                Kind::Plain(_) => finish(m, self.value(out.len(), value)?, self.kind.clone())?,
             };
             out.push((member, None));
             value = next;
@@ -341,12 +373,14 @@ impl Stepped {
         if k.unit(m)? != self.unit {
             return Ok(false);
         }
-        let offset = k.q.checked_sub(&self.lo).map_err(num_stop)?;
-        if offset.is_negative() || k.q.compare(&self.stop).map_err(num_stop)? == Ordering::Greater {
+        let offset = k.value.q.checked_sub(&self.lo.q).map_err(num_stop)?;
+        if offset.is_negative()
+            || k.value.q.compare(&self.stop).map_err(num_stop)? == Ordering::Greater
+        {
             return Ok(false);
         }
         Ok(offset
-            .checked_div(&self.step)
+            .checked_div(&self.step.q)
             .map_err(num_stop)?
             .is_integer())
     }
@@ -363,22 +397,22 @@ fn values_kind(first: Kind) -> Kind {
     }
 }
 
-/// A range end with no step as an integer, whatever its unit, money's amount among them
-/// (refcore's `int_of` in `range_values`). L §5.11.
-fn range_int(m: &Reality, v: &Value) -> Result<Num, Stop> {
+/// A range end with no step as an integer with its error bound, whatever its unit, money's
+/// amount among them (refcore's `int_of` in `range_values`). L §5.11, §7.3.
+fn range_int(m: &Reality, v: &Value) -> Result<Approx, Stop> {
     match operand(m, v)? {
-        Some(o) if o.q.is_integer() => Ok(o.q),
+        Some(o) if o.value.q.is_integer() => Ok(o.value),
         Some(_) => Err(refuse(
             Run::NotInt,
             format!("{} is not an integer", v.text(m).map_err(num_stop)?),
         )),
-        None => int_of(m, v).map(Num::int),
+        None => int_of(m, v).map(|n| Approx::exact(Num::int(n))),
     }
 }
 
 /// A range's last end or step in its first end's unit (refcore's `U.conv` in
 /// `range_values`); `LOAD-UNIT` where they can't be brought together. L §3.2, §5.11.
-fn in_unit(m: &Reality, o: &Operand, unit: &Unit) -> Result<Num, Stop> {
+fn in_unit(m: &Reality, o: &Operand, unit: &Unit) -> Result<Approx, Stop> {
     let own = o.unit(m)?;
     let factor = if own == *unit {
         Some(Num::int(1))
@@ -391,12 +425,13 @@ fn in_unit(m: &Reality, o: &Operand, unit: &Unit) -> Result<Num, Stop> {
             "a range of quantities in different units".to_owned(),
         ));
     };
-    o.q.checked_mul(&factor).map_err(num_stop)
+    o.value.scaled(&factor).map_err(num_stop)
 }
 
 /// A value of a stepped range as a key: an integer of no unit an integer key, a day or a
-/// period itself, any other number of its unit, or money, by its value and its text; none for
-/// a value of another kind (refcore's `vkey` of a range's value). L §2.5, §5.6.
+/// period itself, any other number of its unit, or money, by its value and its text, the
+/// error bound of either no part of the key; none for a value of another kind (refcore's
+/// `vkey` of a range's value). L §2.5, §5.6, §7.3.
 ///
 /// # Errors
 ///
@@ -406,6 +441,12 @@ pub(crate) fn value_key(m: &Reality, v: &Value) -> Result<Option<KeyVal>, Stop> 
         Value::Day(day) => return Ok(Some(KeyVal::Day(*day))),
         Value::Period(period) => return Ok(Some(KeyVal::Period(*period))),
         Value::Money(money) => Value::Money(money.clone()),
+        // money with an error bound, or picked beside a `num`, is money: its key is the exact
+        // money's (refcore's `money` mark; L §3.2, §7.3)
+        Value::Number(n) if n.is_money() => {
+            let cur = currency_of(m, &n.unit().text())?;
+            finish(m, Approx::exact(n.q.clone()), Kind::Money(cur))?
+        }
         Value::Number(n) => {
             let unit = n.unit();
             let plain = matches!(n.class, Class::Int | Class::Flex | Class::Num(..));
@@ -420,6 +461,7 @@ pub(crate) fn value_key(m: &Reality, v: &Value) -> Result<Option<KeyVal>, Stop> 
             Value::Number(Number {
                 q: n.q.clone(),
                 class: Class::Num(unit, Shown::Plain),
+                bound: None,
             })
         }
         Value::Bool(_)
@@ -481,6 +523,7 @@ fn written_value(m: &Reality, lit: &Lit) -> Result<Value, Stop> {
         return Ok(Value::Number(Number {
             q: n.value.clone(),
             class,
+            bound: None,
         }));
     };
     let terms: Vec<(String, Num)> = unit
@@ -502,6 +545,7 @@ fn written_value(m: &Reality, lit: &Lit) -> Result<Value, Stop> {
     Ok(Value::Number(Number {
         q,
         class: Class::Num(u, Shown::Plain),
+        bound: None,
     }))
 }
 
@@ -519,17 +563,6 @@ fn key_literal(lit: &Lit) -> bool {
         | Lit::Name(_) => true,
         Lit::Quarter(..) | Lit::Bool(_) | Lit::Inf { .. } | Lit::Nominal(_) => false,
     }
-}
-
-/// An integer range's key as a binding's value, a member of no unknown. L §5.6.
-fn int_member(q: Num) -> (Value, Option<Hole>) {
-    (
-        Value::Number(Number {
-            q,
-            class: Class::Int,
-        }),
-        None,
-    )
 }
 
 /// Whether a value is an integer of no unit: an `int`, or a whole inline figure, which takes
@@ -710,6 +743,7 @@ fn nth_day(m: &Reality, start: Day, by: &Value, i: i64) -> Result<Day, Stop> {
         Value::Number(Number {
             q: n.q.checked_mul(&Num::int(i)).map_err(num_stop)?,
             class: n.class.clone(),
+            bound: None,
         })
     } else {
         by.clone()
@@ -737,4 +771,193 @@ fn day_at(m: &Reality, start: Day, by: &Value, i: i64) -> Result<Option<Day>, St
 fn range_last(m: &Reality, end: &Value) -> Result<Day, Stop> {
     one_day(m, end, "a range end")?
         .map_err(|_| invariant("a window as a range end, which `range_ends` makes a hole first"))
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::api::{Asks, Files, Given, Request, run};
+
+    /// A price list and a def keyed by a money range, read at `lim`, ≈ 200 ± 50 PLN.
+    const MONEY_KEYS: &str = r#"model money_keys
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+unit PLN: currency minor 0.01
+
+input five: num
+input p: money PLN
+input cap: money PLN
+input pn: num PLN
+input fee[g in 0 PLN .. cap step 1 PLN]: num
+
+def cnt: int = sqrt(five) to 1
+def lim: money PLN = p * cnt
+def nr[g in 0 PLN .. cap step 1 PLN]: num = g / p
+
+ask exact: fee[p + p], nr[p + p]
+ask bounded: fee[lim], nr[lim], fee[lim - lim]
+ask picked: fee[max(pn, p)], fee[max(p + p, pn)], fee[if cnt > 1 then lim else pn]
+ask pinned: nr[p + p] with nr[lim] = 0
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  five = 5 "s"
+  p = 100.00 PLN "s"
+  cap = 300.00 PLN "s"
+  pn = 100 PLN "s"
+  fee[*] = 10 "s"
+  fee[0 PLN] = 7 "s"
+  fee[100 PLN] = 11 "s"
+  fee[200 PLN] = 12 "s"
+"#;
+
+    #[test]
+    fn money_with_an_error_bound_reads_the_key_of_its_value() {
+        // L §2.5, §3.2, §7.3: a key at a money range is money by its type, with a bound or
+        // without, so `fee[lim]` is the row of 200.00 PLN (the gate's review B3)
+        let given = vec![Given {
+            path: "keys.tally".to_owned(),
+            bytes: Some(MONEY_KEYS.as_bytes().to_vec()),
+        }];
+        let answer = run(Files::new(given), &Request::new(Asks::Every)).expect("an answer");
+        let lines: Vec<&str> = answer
+            .lines()
+            .iter()
+            .filter(|line| !line.starts_with("  cut"))
+            .map(String::as_str)
+            .collect();
+        assert_eq!(
+            lines,
+            [
+                "bounded: (12, 2, 7)",
+                "exact: (12, 2)",
+                "picked: (10, 12, 12)",
+                "pinned: 0",
+                "  pinned: nr[200.00 PLN] = 0"
+            ],
+            "each key the exact money's"
+        );
+    }
+
+    /// Ranges whose start or step has an error bound, `lim` ≈ 200 ± 50 PLN and `cnt` ≈ 2 ± 0.5,
+    /// each read beside the same members written out; and one whose start has a bound under
+    /// one option of an axis only.
+    const BOUNDED: &str = r#"model bounded
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+unit PLN: currency minor 0.01
+axis how
+  low "four"
+  high "five"
+
+place konto: accounts PLN lives 2026-01-01..
+place work: accounts PLN lives 2026-01-01..
+kind pays: event certain
+  leg cash: PLN
+  attr amt: money PLN
+
+input d0: date
+input unset[g in lim .. cap step p]: num
+input four: num
+input five: num
+input three: int
+input p: money PLN
+input cap: money PLN
+input year_: num year
+input half: num month
+input fee[g in 0 PLN .. cap step 1 PLN]: num
+
+def cnt: int = sqrt(five) to 1
+def lim: money PLN = p * cnt
+def own[g in lim .. cap step p]: money PLN = g + p
+def c: num
+  rule base = four
+  rule hi beats base = five when how == high
+def rc: int = sqrt(c) to 1
+def either: money PLN = p * rc
+
+ask sums: sum(g for g in lim .. cap step p), lim + (lim + p), sum(j for j in cnt .. three), cnt + (cnt + 1)
+ask picks: min(g for g in lim .. cap step p), max(g for g in 0 PLN .. cap step lim), first(g in lim .. cap step p where g > p)
+ask units: sum(t for t in year_ .. (year_ + year_) step (half * cnt)), mean(j for j in cnt .. three)
+ask keys: fee[g], own[g], g == lim, g for g in lim .. cap step p
+ask counts: count(g in lim .. cap step p), sum(fee[g] for g in lim .. cap step p), sum(p for j in cnt .. three)
+ask shares: prorata(p, g for g in lim .. cap step p, k, minor(PLN), half-up, rest last) for k in lim .. cap step p
+move one[g in lim .. cap step p]: pays
+  on d0
+  leg cash from konto to work amount g
+  attr amt = g
+
+ask moved: one[p + p].amt, bal(work, 2026-03-01)
+ask named: sum(unset[g] for g in lim .. cap step p)
+ask tie_: prorata(p, 1 for g in lim .. (cap + p) step p, lim, minor(PLN), rest largest)
+ask tie: argmin(1 for g in lim .. cap step p, j in cnt .. three)
+ask exact: sum(z for z in p .. cap step p), sum(j for j in 1 .. three), g for g in p .. p step p
+ask axis_: g for g in either .. cap step cap
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  d0 = 2026-02-01 "s"
+  unset[*] = none "s"
+  opening[konto] = 1000 PLN at 2026-01-01 start "s"
+  opening[work] = 0 PLN at 2026-01-01 start "s"
+  four = 4 "s"
+  five = 5 "s"
+  three = 3 "s"
+  p = 100.00 PLN "s"
+  cap = 300.00 PLN "s"
+  year_ = 1 year "s"
+  half = 6 month "s"
+  fee[*] = 10 "s"
+  fee[200 PLN] = 12 "s"
+"#;
+
+    #[test]
+    fn a_ranges_member_keeps_the_bound_of_its_start_and_step() {
+        // L §5.6, §7.3: member i is a + i·s, a sum and a product, so it has the start's bound
+        // and i times the step's; which members there are, their labels and a member as a key
+        // go by the stated number (pick P43, #268 items 2 and 39)
+        let given = vec![Given {
+            path: "bounded.tally".to_owned(),
+            bytes: Some(BOUNDED.as_bytes().to_vec()),
+        }];
+        let answer = run(Files::new(given), &Request::new(Asks::Every)).expect("an answer");
+        let lines: Vec<&str> = answer
+            .lines()
+            .iter()
+            .filter(|line| !line.starts_with("  "))
+            .map(String::as_str)
+            .collect();
+        assert_eq!(
+            lines,
+            [
+                "axis_ (g = 200.00 PLN) [how = low]: 200.00 PLN",
+                "axis_ (g = 200.00 PLN) [how = high]: ≈ 200.00 PLN ± 50 PLN",
+                "counts: (2, 22, 200.00 PLN)",
+                "exact (g = 100.00 PLN): (600.00 PLN, 6, 100.00 PLN)",
+                "keys (g = 200.00 PLN): (12, 300.00 PLN, true, ≈ 200.00 PLN ± 50 PLN)",
+                "keys (g = 300.00 PLN): (10, 400.00 PLN, false, ≈ 300.00 PLN ± 50 PLN)",
+                "moved: (200.00 PLN, 500.00 PLN)",
+                "named: refused: RUN-NONE unset[200.00 PLN] is none here: sum",
+                "picks: (≈ 200.00 PLN ± 50 PLN, ≈ 200.00 PLN ± 50 PLN, ≈ 200.00 PLN ± 50 PLN)",
+                "shares (k = 200.00 PLN): 40.00 PLN",
+                "shares (k = 300.00 PLN): 60.00 PLN",
+                "sums: (≈ 500.00 PLN ± 100 PLN, ≈ 500.00 PLN ± 100 PLN, ≈ 5 ± 1, ≈ 5 ± 1)",
+                "tie: refused: RUN-TIE argmin has a tie at [200.00 PLN, 2], [200.00 PLN, 3], [300.00 PLN, 2], [300.00 PLN, 3] that changes the result, and no ties by",
+                "tie_: refused: RUN-TIE prorata has a tie at 200.00 PLN, 300.00 PLN, 400.00 PLN that changes the result, and no ties by",
+                "units: (≈ 3 year ± 0.25 year, ≈ 2.5 ± 0.5)"
+            ],
+            "each range beside its members written out"
+        );
+    }
 }

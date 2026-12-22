@@ -626,6 +626,14 @@ pub enum OfQ {
 pub enum Step {
     /// A positive number with a unit, or `1e-N`.
     Number(Number),
+    /// `1e-N` for an N whose step a number under the digit cap doesn't hold; the cap is on a
+    /// value at a key, never on a step (L §7.1; pick P17).
+    Fine {
+        /// N, or the most a `u32` holds.
+        places: u32,
+        /// The step as written.
+        text: String,
+    },
     /// `minor(CUR)`.
     Minor(String),
     /// A reference.

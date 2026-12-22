@@ -1,0 +1,109 @@
+model distfnunits
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input m: num
+
+input sd: num
+
+input pt: num
+
+input qp: num
+
+input n: num
+
+input pr: num
+
+input c3: num
+
+input c2: num
+
+input c400: num
+
+input nb: int
+
+input sm: num
+
+input lam: num
+
+input thr: num
+
+input ten: num
+
+input c40: num
+
+input dg: money PLN
+
+input t120: money PLN
+
+def nd: dist = normal(m, sd) to 1e-3 at reader
+
+def e: num = exp(sd) to 1e-3 at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  m = 0 "s"
+  sd = 1 "s"
+  pt = 1.96 "s"
+  qp = 97.5 % "s"
+  n = 10 "s"
+  pr = 0.3 "s"
+  c3 = 3 "s"
+  c2 = 2 "s"
+  c400 = 400 "s"
+  nb = 3000 "s"
+  sm = 0.123456789 "s"
+  lam = 2 "s"
+  thr = 0.6 "s"
+  ten = 0.1 "s"
+  c40 = 40 "s"
+  dg = 100.00 PLN "s"
+  t120 = 120.00 PLN "s"
+
+ask qa: cdf(normal(dg, dg), t120) to 1e-6 law 2026-06-30
+
+ask qb: cdf(binomial(n, pr), c3), pmf(binomial(n, pr), c3) law 2026-06-30
+
+ask qc: quantile(binomial(n, pr), 50 %), quantile(binomial(n, pr), 50 %) to 0.1 law 2026-06-30
+
+ask qd: cdf(poisson(lam), c2) to 1e-6, quantile(poisson(lam), 50 %) law 2026-06-30
+
+ask qf: cdf(negbin(lam, c3), c2), pmf(negbin(lam, c3), c2), quantile(negbin(lam, c3), 50 %) law 2026-06-30
+
+ask qg: cdf(uniform(m, c3), 1), quantile(uniform(m, c3), qp), pdf(uniform(m, c3), 1) law 2026-06-30 orient lower
+
+ask qh: quantile(uniform(m, c3), qp) to 0.1, cdf(uniform(m, c3), 1) to 0.01 law 2026-06-30
+
+ask qi: quantile(nd, qp) law 2026-06-30
+
+ask qj: quantile(nd, qp) to 1e-6 law 2026-06-30
+
+ask qk: quantile(normal(m, sd), 0) to 1e-6 law 2026-06-30
+
+ask ql: quantile(normal(m, sd), 1) to 1e-6 law 2026-06-30
+
+ask qo: quantile(uniform(m, c3), 1), quantile(uniform(m, c3), 0) law 2026-06-30
+
+ask qs: quantile(poisson(lam), 1), quantile(binomial(n, pr), 1) law 2026-06-30
+
+ask qt: cdf(normal(m, sd) to 1e-3, pt) to 1e-6 law 2026-06-30
+
+ask qu: quantile(normal(dg, dg), qp) to minor(PLN), quantile(normal(dg, dg), 50 %) to 1 law 2026-06-30
+
+ask qv: pdf(normal(dg, dg), dg) to 1e-6 law 2026-06-30 orient lower
+
+ask qw: mean(nd) law 2026-06-30
+
+ask qx: cdf(binomial(n, pr), pt), pmf(binomial(n, pr), pt) law 2026-06-30
+
+ask qy: cdf(gamma(c2, c3), c3) to 1e-6, quantile(gamma(c2, c3), 50 %) to 1e-6 law 2026-06-30
+
+ask qz: cdf(lognormal(m, sd), 1) to 1e-6, quantile(lognormal(m, sd), qp) to 1e-6 law 2026-06-30

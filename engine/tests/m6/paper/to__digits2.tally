@@ -1,0 +1,38 @@
+model todigits2
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input x: num
+
+input big: num
+
+input tiny: num
+
+input q: num
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  x = 1000000 "s"
+  big = 13000.5 "s"
+  tiny = 0.0000000000000000000000000000000000000001 "s"
+  q = 0.5 "s"
+
+ask qa: exp(x) to 1 law 2026-06-30
+
+ask qb: pow(x, big) to 1 law 2026-06-30
+
+ask qc: exp(tiny) to 1e-9, exp(tiny) to 1e-60 law 2026-06-30
+
+ask qd: ln(1 + tiny) to 1e-9 law 2026-06-30
+
+ask qe: sqrt(tiny) to 1e-9 law 2026-06-30
+
+ask qf: exp(-x) to 1e-4090 law 2026-06-30

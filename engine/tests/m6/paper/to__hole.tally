@@ -1,0 +1,48 @@
+model tohole
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input x: num
+
+input xh: num
+
+input z: num
+
+input neg: num
+
+input stp: num
+
+input q: num
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  x = 2 "s"
+  xh = ?"which x?"
+  z = 0 "s"
+  neg = -1 "s"
+  stp = ?"which step?"
+  q = 0.5 "s"
+
+ask a: exp(xh) to 1e-9
+
+ask b: exp(x) to stp
+
+ask c: pow(xh, q) to 1e-6, pow(neg, xh) to 1e-6
+
+ask d: pow(neg, q) to 1e-6
+
+ask e: ln(z) to 1e-6
+
+ask f: pow(z, xh) to 1e-6
+
+ask g: ln(neg) to stp
+
+ask h: exp(xh) to 1e-6 + ln(z) to 1e-6

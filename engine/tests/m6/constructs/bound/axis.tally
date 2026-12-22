@@ -1,0 +1,48 @@
+model m6baxis
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+axis how
+  h_a "one way"
+  h_b "the other"
+
+input k[o in how]: num
+
+input sel[o in how]: num
+
+input x: num
+
+input plain: num
+
+def e: num = exp(x) to 1e-3 at reader
+
+def w: num = e + k[how] * (e - e) at reader
+
+def v2: num = if sel[how] > 1 then e else plain at reader
+
+def z: num = if sel[how] > 1 then e else e + 0 at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  x = 1 "s"
+  plain = 2.718 "s"
+  k[h_a] = 0 "s"
+  k[h_b] = 1 "s"
+  sel[h_a] = 1 "s"
+  sel[h_b] = 2 "s"
+
+ask a_bounds: w law 2026-06-30
+
+ask b_plain: v2 law 2026-06-30
+
+ask c_same: z law 2026-06-30
+
+ask d_pinned: w with how = h_b law 2026-06-30

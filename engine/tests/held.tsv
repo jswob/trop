@@ -180,3 +180,293 @@ fixes/t231rv2/f10_two_day_parts/e8	m4_fixes	#259	tally 2.3.1 C6, for M5b by name
 fixes/t231rv2/f10_two_day_parts/k8	m4_fixes	#259	tally 2.3.1 C6, for M5b by name (the lead): a `same` group's two days through parts (statement B); the engine builds parts at M5b, `tally run: not implemented` here; refcore's bytes stored
 fixes/g5/p6_unc	m2_fixes	#261	tally 2.3.1 C6, P46 (#261): c1, a count with uncertain: refcore lists `held: owed[2026-02] = 500.00 PLN (v), read for 2026-02`, the engine doesn't (L §8.2 l.2251: a read lists only the amounts it sums, a count sums none); a register line, the values equal
 I:D:d11_not_follows_fund	m4_checks	#252	M4 (#252, T's plan Q4, the coordinator's pick P5): held to M7 by name, as paths are (brief §1): its ask, inputs-of r_path[2031] paths 1 seed 20261001 path 1, reads the zr draws (M7) through sqrt(…) to 1e-12 (M6), and D-11's edges name no RAND, so BUILD-ORDER's placement rule 4 left it at M4; refcore's bytes stay stored; M7's T session deletes this row
+paper/to__digits2/qa	m6_constructs	#268	M6 C1, #268 item 6: refcore's bytes stand, the text's answer is spec/paper/to__digits2/qa
+paper/to__digits3/qb	m6_constructs	#268	M6 C1, #268 item 6: refcore's bytes stand, the text's answer is spec/paper/to__digits3/qb
+paper/to__digits3/qc	m6_constructs	#268	M6 C1, #268 item 6: refcore's bytes stand, the text's answer is spec/paper/to__digits3/qc
+paper/to__check/qb	m6_constructs	#268	M6 C1, #268 item 19: refcore's bytes stand, the text's answer is spec/paper/to__check/qb
+constructs/to/bigroot/b_square	m6_constructs	#268	M6 C1, #268 item 24: refcore's bytes stand, the text's answer is spec/constructs/to/bigroot/b_square
+constructs/to/bigroot/c_tie	m6_constructs	#268	M6 C1, #268 item 24: refcore's bytes stand, the text's answer is spec/constructs/to/bigroot/c_tie
+constructs/to/bigroot/d_tieodd	m6_constructs	#268	M6 C1, #268 item 24: refcore's bytes stand, the text's answer is spec/constructs/to/bigroot/d_tieodd
+constructs/to/bigroot/e_cube	m6_constructs	#268	M6 C1, #268 item 24: refcore's bytes stand, the text's answer is spec/constructs/to/bigroot/e_cube
+paper/to__explain/qa	m6_constructs	#268	M6 C2, #268 item 14: refcore's bytes stand, the text's answer is spec/paper/to__explain/qa
+paper/to__explain/qb	m6_constructs	#268	M6 C2, #268 item 14: refcore's bytes stand, the text's answer is spec/paper/to__explain/qb
+I:M:LH-17	m6_checks	#268	M6 C1, #268 item 1 (picks P2, P6): refcore drops the interval of lam through cdf(gamma) and cdf(normal), so it prints the bound 0.5 of a step where the text gives up to 1; the text's whole output is spec/I:M:LH-17 (m6/lh17.py)
+digits/cdf_normal/b	m6_digits	#268	M6 C5, #268 item 1: refcore drops the ≈ argument's interval, so its bounds are half a step; its bytes stand, the text's answer is spec/digits/cdf_normal/b
+digits/cdf_lognormal/b	m6_digits	#268	M6 C5, #268 item 1: refcore drops the ≈ argument's interval, so its bounds are half a step; its bytes stand, the text's answer is spec/digits/cdf_lognormal/b
+digits/cdf_exponential/b	m6_digits	#268	M6 C5, #268 item 1: refcore drops the ≈ argument's interval, so its bounds are half a step; its bytes stand, the text's answer is spec/digits/cdf_exponential/b
+digits/cdf_gamma/b	m6_digits	#268	M6 C5, #268 item 1: refcore drops the ≈ argument's interval, so its bounds are half a step; its bytes stand, the text's answer is spec/digits/cdf_gamma/b
+digits/cdf_poisson/b	m6_digits	#268	M6 C5, #268 item 1: refcore drops the ≈ argument's interval, so its bounds are half a step; its bytes stand, the text's answer is spec/digits/cdf_poisson/b
+digits/pdf_normal/b	m6_digits	#268	M6 C5, #268 item 1: refcore drops the ≈ argument's interval, so its bounds are half a step; its bytes stand, the text's answer is spec/digits/pdf_normal/b
+digits/pdf_lognormal/b	m6_digits	#268	M6 C5, #268 item 1: refcore drops the ≈ argument's interval, so its bounds are half a step; its bytes stand, the text's answer is spec/digits/pdf_lognormal/b
+digits/pdf_exponential/b	m6_digits	#268	M6 C5, #268 item 1: refcore drops the ≈ argument's interval, so its bounds are half a step; its bytes stand, the text's answer is spec/digits/pdf_exponential/b
+digits/pdf_gamma/b	m6_digits	#268	M6 C5, #268 item 1: refcore drops the ≈ argument's interval, so its bounds are half a step; its bytes stand, the text's answer is spec/digits/pdf_gamma/b
+digits/pmf_poisson/b	m6_digits	#268	M6 C5, #268 item 1: refcore drops the ≈ argument's interval, so its bounds are half a step; its bytes stand, the text's answer is spec/digits/pmf_poisson/b
+digits/crps_normal/b	m6_digits	#268	M6 C5, #268 item 1: refcore drops the ≈ argument's interval, so its bounds are half a step; its bytes stand, the text's answer is spec/digits/crps_normal/b
+digits/quantile_normal/b	m6_digits	#268	M6 C5, #268 item 1: refcore drops the ≈ argument's interval, so its bounds are half a step; its bytes stand, the text's answer is spec/digits/quantile_normal/b
+digits/quantile_lognormal/b	m6_digits	#268	M6 C5, #268 item 1: refcore drops the ≈ argument's interval, so its bounds are half a step; its bytes stand, the text's answer is spec/digits/quantile_lognormal/b
+digits/quantile_exponential/b	m6_digits	#268	M6 C5, #268 item 1: refcore drops the ≈ argument's interval, so its bounds are half a step; its bytes stand, the text's answer is spec/digits/quantile_exponential/b
+digits/quantile_gamma/b	m6_digits	#268	M6 C5, #268 item 1: refcore drops the ≈ argument's interval, so its bounds are half a step; its bytes stand, the text's answer is spec/digits/quantile_gamma/b
+paper/to__digits3/qa	m6_constructs	#268	M6 C2, #268 item 5: refcore's bytes stand, the text's answer is spec/paper/to__digits3/qa
+paper/bound__slack/qf	m6_constructs	#268	M6 C2, #268 item 5: refcore's bytes stand, the text's answer is spec/paper/bound__slack/qf
+paper/bound__slack/qb	m6_constructs	#268	M6 C2, #268 item 4: refcore's bytes stand, the text's answer is spec/paper/bound__slack/qb
+paper/bound__slack/qc	m6_constructs	#268	M6 C2, #268 item 4: refcore's bytes stand, the text's answer is spec/paper/bound__slack/qc
+paper/bound__over2/qg	m6_constructs	#268	M6 C2, #268 item 2: refcore's bytes stand, the text's answer is spec/paper/bound__over2/qg
+paper/bound__over3/qa	m6_constructs	#268	M6 C2, #268 item 2: refcore's bytes stand, the text's answer is spec/paper/bound__over3/qa
+paper/bound__over3/qb	m6_constructs	#268	M6 C2, #268 item 2: refcore's bytes stand, the text's answer is spec/paper/bound__over3/qb
+paper/bound__over3/qf	m6_constructs	#268	M6 C2, #268 item 2: refcore's bytes stand, the text's answer is spec/paper/bound__over3/qf
+paper/bound__units/qb	m6_constructs	#268	M6 C2, #268 item 8: refcore's bytes stand, the text's answer is spec/paper/bound__units/qb
+paper/bound__units/qf	m6_constructs	#268	M6 C2, #268 item 8: refcore's bytes stand, the text's answer is spec/paper/bound__units/qf
+paper/bound__check/qc	m6_constructs	#268	M6 C2, #268 item 19: refcore's bytes stand, the text's answer is spec/paper/bound__check/qc
+paper/rates__views/qc	m6_constructs	#268	M6 C2, #268 item 14: refcore's bytes stand, the text's answer is spec/paper/rates__views/qc
+paper/distfn__bound/qa	m6_constructs	#268	M6 C3, #268 item 1: refcore's bytes stand, the text's answer is spec/paper/distfn__bound/qa
+paper/distfn__bound/qb	m6_constructs	#268	M6 C3, #268 item 1: refcore's bytes stand, the text's answer is spec/paper/distfn__bound/qb
+paper/distfn__bound/qc	m6_constructs	#268	M6 C3, #268 item 1: refcore's bytes stand, the text's answer is spec/paper/distfn__bound/qc
+paper/distfn__bound/qd	m6_constructs	#268	M6 C3, #268 item 1: refcore's bytes stand, the text's answer is spec/paper/distfn__bound/qd
+paper/distfn__bound/qf	m6_constructs	#268	M6 C3, #268 item 1: refcore's bytes stand, the text's answer is spec/paper/distfn__bound/qf
+paper/distfn__bound/qg	m6_constructs	#268	M6 C3, #268 item 1: refcore's bytes stand, the text's answer is spec/paper/distfn__bound/qg
+paper/distfn__bound/qh	m6_constructs	#268	M6 C3, #268 item 1: refcore's bytes stand, the text's answer is spec/paper/distfn__bound/qh
+paper/distfn__bound/qi	m6_constructs	#268	M6 C3, #268 item 1: refcore's bytes stand, the text's answer is spec/paper/distfn__bound/qi
+constructs/dists/approx/a_poisson	m6_constructs	#268	M6 C3, #268 item 1: refcore's bytes stand, the text's answer is spec/constructs/dists/approx/a_poisson
+constructs/dists/approx/b_binomialat	m6_constructs	#268	M6 C3, #268 item 1: refcore's bytes stand, the text's answer is spec/constructs/dists/approx/b_binomialat
+constructs/dists/approx/c_binomialp	m6_constructs	#268	M6 C3, #268 item 1: refcore's bytes stand, the text's answer is spec/constructs/dists/approx/c_binomialp
+constructs/dists/approx/d_uniform	m6_constructs	#268	M6 C3, #268 item 1: refcore's bytes stand, the text's answer is spec/constructs/dists/approx/d_uniform
+constructs/dists/approx/e_uniformq	m6_constructs	#268	M6 C3, #268 item 1: refcore's bytes stand, the text's answer is spec/constructs/dists/approx/e_uniformq
+constructs/dists/approx/g_negbin	m6_constructs	#268	M6 C3, #268 item 1: refcore's bytes stand, the text's answer is spec/constructs/dists/approx/g_negbin
+paper/to__percent/qa	m6_constructs	#268	M6 C3, #268 item 8: refcore's bytes stand, the text's answer is spec/paper/to__percent/qa
+paper/to__percent/qc	m6_constructs	#268	M6 C3, #268 item 8: refcore's bytes stand, the text's answer is spec/paper/to__percent/qc
+constructs/dists/far/a_forty	m6_constructs	#268	M6 C3, #268 item 21: refcore's bytes stand, the text's answer is spec/constructs/dists/far/a_forty
+constructs/dists/far/h_fine	m6_constructs	#268	M6 C3, #268 item 21: refcore's bytes stand, the text's answer is spec/constructs/dists/far/h_fine
+paper/closed__year/qb	m6_constructs	#268	M6 C3, #268 item 20: refcore's bytes stand, the text's answer is spec/paper/closed__year/qb
+fixes/g1/cap_exact/q_within	m6_fixes	#268	M6 G1's review, #268 item 26: refcore's bytes stand, the text's answer is spec/fixes/g1/cap_exact/q_within
+constructs/scores/approx/a_sd	m6_constructs	#268	M6 C4, #268 item 1: refcore's bytes stand, the text's answer is spec/constructs/scores/approx/a_sd
+constructs/scores/approx/b_outcome	m6_constructs	#268	M6 C4, #268 item 1: refcore's bytes stand, the text's answer is spec/constructs/scores/approx/b_outcome
+constructs/scores/approx/c_turn	m6_constructs	#268	M6 C4, #268 item 1: refcore's bytes stand, the text's answer is spec/constructs/scores/approx/c_turn
+paper/crps__over/qa	m6_constructs	#268	M6 C4, #268 item 15: refcore's bytes stand, the text's answer is spec/paper/crps__over/qa
+paper/crps__over/qb	m6_constructs	#268	M6 C4, #268 item 15: refcore's bytes stand, the text's answer is spec/paper/crps__over/qb
+constructs/scores/order/a_param	m6_constructs	#268	M6 C4, #268 item 15: refcore's bytes stand, the text's answer is spec/constructs/scores/order/a_param
+constructs/scores/order/b_meanfirst	m6_constructs	#268	M6 C4, #268 item 15: refcore's bytes stand, the text's answer is spec/constructs/scores/order/b_meanfirst
+constructs/scores/order/c_weight	m6_constructs	#268	M6 C4, #268 item 15: refcore's bytes stand, the text's answer is spec/constructs/scores/order/c_weight
+constructs/scores/order/d_member	m6_constructs	#268	M6 C4, #268 item 15: refcore's bytes stand, the text's answer is spec/constructs/scores/order/d_member
+paper/crps__views/qa	m6_constructs	#268	M6 C4, #268 item 14: refcore's bytes stand, the text's answer is spec/paper/crps__views/qa
+constructs/scores/explain/a_normal	m6_constructs	#268	M6 C4, #268 item 14: refcore's bytes stand, the text's answer is spec/constructs/scores/explain/a_normal
+constructs/scores/explain/b_inline	m6_constructs	#268	M6 C4, #268 item 14: refcore's bytes stand, the text's answer is spec/constructs/scores/explain/b_inline
+constructs/scores/explain/c_sample	m6_constructs	#268	M6 C4, #268 item 14: refcore's bytes stand, the text's answer is spec/constructs/scores/explain/c_sample
+paper/crps__views/qj	m6_constructs	#268	M6 C4, #268 item 18: refcore's bytes stand, the text's answer is spec/paper/crps__views/qj
+paper/crps__views/qk	m6_constructs	#268	M6 C4, #268 item 18: refcore's bytes stand, the text's answer is spec/paper/crps__views/qk
+paper/solve__money/qa	m6_constructs	#268	M6 C4, #268 item 12: refcore's bytes stand, the text's answer is spec/paper/solve__money/qa
+constructs/solve/load_finestep/qa	m6_constructs	#268	M6 C4, #268 item 12: refcore's bytes stand, the text's answer is spec/constructs/solve/load_finestep/qa
+constructs/solve/load_askfine/qa	m6_constructs	#268	M6 C4, #268 item 12: refcore's bytes stand, the text's answer is spec/constructs/solve/load_askfine/qa
+paper/solve__versions	m6_constructs	#268	M6 C4, #268 item 11: refcore refuses the text whole; the text's answers are spec/paper/solve__versions/qa to /qe
+paper/solve__versions_nov	m6_constructs	#268	M6 C4, #268 item 11: refcore refuses the text whole; the text's answer is spec/paper/solve__versions_nov/qa
+constructs/solve/replace	m6_constructs	#268	M6 C4, #268 item 11: refcore refuses the text whole; the text's answers are spec/constructs/solve/replace/a_before and /b_after
+constructs/dists/load_share/qa	m6_constructs	#268	M6 C6, #268 item 17: refcore's bytes stand, the text's answer is spec/constructs/dists/load_share/qa
+constructs/dists/load_sharedef/qa	m6_constructs	#268	M6 C6, #268 item 17: refcore's bytes stand, the text's answer is spec/constructs/dists/load_sharedef/qa
+constructs/dists/load_shareform/qa	m6_constructs	#268	M6 C6, #268 item 17: refcore's bytes stand, the text's answer is spec/constructs/dists/load_shareform/qa
+constructs/dists/load_cdffact/qa	m6_constructs	#268	M6 C6, #268 item 17: refcore's bytes stand, the text's answer is spec/constructs/dists/load_cdffact/qa
+fixes/g2/marginal/a_onlo	m6_fixes	#268	M6 G2's review, #268 item 2: refcore's bytes stand, the text's answer is spec/fixes/g2/marginal/a_onlo
+fixes/g2/marginal/b_zero	m6_fixes	#268	M6 G2's review, #268 item 2: refcore's bytes stand, the text's answer is spec/fixes/g2/marginal/b_zero
+fixes/g2/marginal/c_lower	m6_fixes	#268	M6 G2's review, #268 item 2: refcore's bytes stand, the text's answer is spec/fixes/g2/marginal/c_lower
+fixes/g2/marginal/d_reaches	m6_fixes	#268	M6 G2's review, #268 item 2: refcore's bytes stand, the text's answer is spec/fixes/g2/marginal/d_reaches
+fixes/g2/marginal/e_onhi	m6_fixes	#268	M6 G2's review, #268 item 2: refcore's bytes stand, the text's answer is spec/fixes/g2/marginal/e_onhi
+fixes/g2/marginal/f_wide	m6_fixes	#268	M6 G2's review, #268 item 2: refcore's bytes stand, the text's answer is spec/fixes/g2/marginal/f_wide
+fixes/g2/marginal/g_vrow	m6_fixes	#268	M6 G2's review, #268 item 2: refcore's bytes stand, the text's answer is spec/fixes/g2/marginal/g_vrow
+fixes/g2/marginal/h_money	m6_fixes	#268	M6 G2's review, #268 item 2: refcore's bytes stand, the text's answer is spec/fixes/g2/marginal/h_money
+fixes/g2/marginal/i_pin	m6_fixes	#268	M6 G2's review, #268 item 2: refcore's bytes stand, the text's answer is spec/fixes/g2/marginal/i_pin
+fixes/g2/marginal/k_carried	m6_fixes	#268	M6 G2's review, #268 item 2: refcore's bytes stand, the text's answer is spec/fixes/g2/marginal/k_carried
+fixes/g2/typed/a_min	m6_fixes	#268	M6 G2's review, #268 item 27: refcore's bytes stand, the text's answer is spec/fixes/g2/typed/a_min
+fixes/g2/typed/b_if	m6_fixes	#268	M6 G2's review, #268 item 27: refcore's bytes stand, the text's answer is spec/fixes/g2/typed/b_if
+fixes/g2/typed/c_band	m6_fixes	#268	M6 G2's review, #268 item 27: refcore's bytes stand, the text's answer is spec/fixes/g2/typed/c_band
+fixes/g2/typed/d_pin	m6_fixes	#268	M6 G2's review, #268 item 27: refcore's bytes stand, the text's answer is spec/fixes/g2/typed/d_pin
+fixes/g2/typed/e_explain	m6_fixes	#268	M6 G2's review, #268 item 27: refcore's bytes stand, the text's answer is spec/fixes/g2/typed/e_explain
+fixes/g2/typed/f_partial	m6_fixes	#268	M6 G2's review, #268 item 27: refcore's bytes stand, the text's answer is spec/fixes/g2/typed/f_partial
+fixes/g2/typed/g_check	m6_fixes	#268	M6 G2's review, #268 item 27: refcore's bytes stand, the text's answer is spec/fixes/g2/typed/g_check
+fixes/g2/digits/h_check	m6_fixes	#268	M6 G2's review, #268 item 28: refcore's bytes stand, the text's answer is spec/fixes/g2/digits/h_check
+fixes/g2/digits/i_rounded	m6_fixes	#268	M6 G2's review, #268 item 28: refcore's bytes stand, the text's answer is spec/fixes/g2/digits/i_rounded
+fixes/g2/digits/j_both	m6_fixes	#268	M6 G2's review, #268 item 28: refcore's bytes stand, the text's answer is spec/fixes/g2/digits/j_both
+fixes/g2/stops/a_pow	m6_fixes	#268	M6 G2's review, #268 item 27: refcore's bytes stand, the text's answer is spec/fixes/g2/stops/a_pow
+fixes/g2/stops/b_step	m6_fixes	#268	M6 G2's review, #268 item 27: refcore's bytes stand, the text's answer is spec/fixes/g2/stops/b_step
+fixes/g2/stops/c_zero	m6_fixes	#268	M6 G2's review, #268 item 27: refcore's bytes stand, the text's answer is spec/fixes/g2/stops/c_zero
+fixes/g2/stops/d_pole	m6_fixes	#268	M6 G2's review, #268 item 27: refcore's bytes stand, the text's answer is spec/fixes/g2/stops/d_pole
+fixes/g2/stops/e_rates	m6_fixes	#268	M6 G2's review, #268 item 27: refcore's bytes stand, the text's answer is spec/fixes/g2/stops/e_rates
+fixes/g2/stops/f_approx	m6_fixes	#268	M6 G2's review, #268 item 27: refcore's bytes stand, the text's answer is spec/fixes/g2/stops/f_approx
+fixes/g2/ends/f_first	m6_fixes	#268	M6 G2's review, #268 item 5: refcore's bytes stand, the text's answer is spec/fixes/g2/ends/f_first
+fixes/g2/ends/g_far	m6_fixes	#268	M6 G2's review, #268 item 5: refcore's bytes stand, the text's answer is spec/fixes/g2/ends/g_far
+fixes/g2/ends/h_pow	m6_fixes	#268	M6 G2's review, #268 item 5: refcore's bytes stand, the text's answer is spec/fixes/g2/ends/h_pow
+fixes/g2/name_lo/qa	m6_fixes	#268	M6 G2's review, #268 item 29: refcore's bytes stand, the text's answer is spec/fixes/g2/name_lo/qa
+fixes/g2/name_hi/qa	m6_fixes	#268	M6 G2's review, #268 item 29: refcore's bytes stand, the text's answer is spec/fixes/g2/name_hi/qa
+fixes/g2b/small/d_lnin	m6_fixes	#268	M6 G2's fix review, #268 item 5: refcore's bytes stand, the text's answer is spec/fixes/g2b/small/d_lnin
+fixes/g2b/small/f_rec71	m6_fixes	#268	M6 G2's fix review, #268 item 5: refcore's bytes stand, the text's answer is spec/fixes/g2b/small/f_rec71
+fixes/g2b/small/g_rec72	m6_fixes	#268	M6 G2's fix review, #268 item 5: refcore's bytes stand, the text's answer is spec/fixes/g2b/small/g_rec72
+fixes/g2b/small/h_rec73	m6_fixes	#268	M6 G2's fix review, #268 item 5: refcore's bytes stand, the text's answer is spec/fixes/g2b/small/h_rec73
+fixes/g2b/small/j_recout	m6_fixes	#268	M6 G2's fix review, #268 item 5: refcore's bytes stand, the text's answer is spec/fixes/g2b/small/j_recout
+fixes/g2b/small/k_power	m6_fixes	#268	M6 G2's fix review, #268 item 5: refcore's bytes stand, the text's answer is spec/fixes/g2b/small/k_power
+fixes/g2b/tiny/a_rec	m6_fixes	#268	M6 G2's fix review, #268 item 5: refcore's bytes stand, the text's answer is spec/fixes/g2b/tiny/a_rec
+fixes/g2b/tiny/b_ln	m6_fixes	#268	M6 G2's fix review, #268 item 5: refcore's bytes stand, the text's answer is spec/fixes/g2b/tiny/b_ln
+fixes/g2b/tiny/d_negpow	m6_fixes	#268	M6 G2's fix review, #268 item 5: refcore's bytes stand, the text's answer is spec/fixes/g2b/tiny/d_negpow
+fixes/g2b/tiny/e_step	m6_fixes	#268	M6 G2's fix review, #268 item 5: refcore's bytes stand, the text's answer is spec/fixes/g2b/tiny/e_step
+fixes/g2b/tiny/g_below	m6_fixes	#268	M6 G2's fix review, #268 item 5: refcore's bytes stand, the text's answer is spec/fixes/g2b/tiny/g_below
+fixes/g2b/long/b_floor	m6_fixes	#268	M6 G2's fix review, #268 item 5: refcore's bytes stand, the text's answer is spec/fixes/g2b/long/b_floor
+fixes/g2b/long/c_10400	m6_fixes	#268	M6 G2's fix review, #268 item 5: refcore's bytes stand, the text's answer is spec/fixes/g2b/long/c_10400
+fixes/g2b/long/d_10401	m6_fixes	#268	M6 G2's fix review, #268 item 5: refcore's bytes stand, the text's answer is spec/fixes/g2b/long/d_10401
+fixes/g2b/long/e_12500	m6_fixes	#268	M6 G2's fix review, #268 item 5: refcore's bytes stand, the text's answer is spec/fixes/g2b/long/e_12500
+fixes/g3/mode/a_one	m6_fixes	#268	M6 G3's review, #268 item 1: refcore's bytes stand, the text's answer is spec/fixes/g3/mode/a_one
+fixes/g3/mode/b_near	m6_fixes	#268	M6 G3's review, #268 item 1: refcore's bytes stand, the text's answer is spec/fixes/g3/mode/b_near
+fixes/g3/mode/c_nzero	m6_fixes	#268	M6 G3's review, #268 item 1: refcore's bytes stand, the text's answer is spec/fixes/g3/mode/c_nzero
+fixes/g3/mode/d_nzerohalf	m6_fixes	#268	M6 G3's review, #268 item 1: refcore's bytes stand, the text's answer is spec/fixes/g3/mode/d_nzerohalf
+fixes/g3/mode/e_pzero	m6_fixes	#268	M6 G3's review, #268 item 1: refcore's bytes stand, the text's answer is spec/fixes/g3/mode/e_pzero
+fixes/g3/mode/f_cdf	m6_fixes	#268	M6 G3's review, #268 item 1: refcore's bytes stand, the text's answer is spec/fixes/g3/mode/f_cdf
+fixes/g3/mode/g_half	m6_fixes	#268	M6 G3's review, #268 item 1: refcore's bytes stand, the text's answer is spec/fixes/g3/mode/g_half
+fixes/g3/mode/i_only	m6_fixes	#268	M6 G3's review, #268 item 1: refcore's bytes stand, the text's answer is spec/fixes/g3/mode/i_only
+fixes/g3/count/b_sizes	m6_fixes	#268	M6 G3's review, #268 items 1 and 34: refcore's bytes stand, the text's answer is spec/fixes/g3/count/b_sizes
+fixes/g3/count/d_ns	m6_fixes	#268	M6 G3's review, #268 items 1 and 34: refcore's bytes stand, the text's answer is spec/fixes/g3/count/d_ns
+fixes/g3/count/f_nbelow	m6_fixes	#268	M6 G3's review, #268 item 34: refcore's bytes stand, the text's answer is spec/fixes/g3/count/f_nbelow
+fixes/g3/count/g_sizezero	m6_fixes	#268	M6 G3's review, #268 item 34: refcore's bytes stand, the text's answer is spec/fixes/g3/count/g_sizezero
+fixes/g3/count/i_over	m6_fixes	#268	M6 G3's review, #268 item 34: refcore's bytes stand, the text's answer is spec/fixes/g3/count/i_over
+fixes/g3/count/j_under	m6_fixes	#268	M6 G3's review, #268 item 34: refcore's bytes stand, the text's answer is spec/fixes/g3/count/j_under
+fixes/g3/count/k_inside	m6_fixes	#268	M6 G3's review, #268 item 1: refcore's bytes stand, the text's answer is spec/fixes/g3/count/k_inside
+fixes/g3/first/a_gamma	m6_fixes	#268	M6 G3's review, #268 item 33: refcore's bytes stand, the text's answer is spec/fixes/g3/first/a_gamma
+fixes/g3/first/b_binomial	m6_fixes	#268	M6 G3's review, #268 item 33: refcore's bytes stand, the text's answer is spec/fixes/g3/first/b_binomial
+fixes/g3/first/c_notwhole	m6_fixes	#268	M6 G3's review, #268 item 33: refcore's bytes stand, the text's answer is spec/fixes/g3/first/c_notwhole
+fixes/g3/first/d_negbin	m6_fixes	#268	M6 G3's review, #268 item 33: refcore's bytes stand, the text's answer is spec/fixes/g3/first/d_negbin
+fixes/g3/first/e_none	m6_fixes	#268	M6 G3's review, #268 item 33: refcore's bytes stand, the text's answer is spec/fixes/g3/first/e_none
+fixes/g3/first/f_quantile	m6_fixes	#268	M6 G3's review, #268 item 33: refcore's bytes stand, the text's answer is spec/fixes/g3/first/f_quantile
+fixes/g3/first/g_pdf	m6_fixes	#268	M6 G3's review, #268 item 33: refcore's bytes stand, the text's answer is spec/fixes/g3/first/g_pdf
+fixes/g3/key_yearout	m6_fixes	#268	M6 G3's review, #268 item 36: refcore's bytes stand, the text's answer is spec/fixes/g3/key_yearout
+fixes/g3/weights/c_none	m6_fixes	#268	M6 G3's review, #268 item 36: refcore's bytes stand, the text's answer is spec/fixes/g3/weights/c_none
+fixes/g3/weights/d_noneparam	m6_fixes	#268	M6 G3's review, #268 item 36: refcore's bytes stand, the text's answer is spec/fixes/g3/weights/d_noneparam
+fixes/g3/weights/e_weights	m6_fixes	#268	M6 G3's review, #268 item 36: refcore's bytes stand, the text's answer is spec/fixes/g3/weights/e_weights
+fixes/g5/type_date/qa	m6_fixes	#268	M6 G5's review, #268 item 31: refcore's bytes stand, the text's answer is spec/fixes/g5/type_date/qa
+fixes/g5/type_bool/qa	m6_fixes	#268	M6 G5's review, #268 item 31: refcore's bytes stand, the text's answer is spec/fixes/g5/type_bool/qa
+fixes/g5/type_money/qa	m6_fixes	#268	M6 G5's review, #268 item 31: refcore's bytes stand, the text's answer is spec/fixes/g5/type_money/qa
+fixes/g5/type_rate/qa	m6_fixes	#268	M6 G5's review, #268 item 31: refcore's bytes stand, the text's answer is spec/fixes/g5/type_rate/qa
+fixes/g5/type_replace	m6_fixes	#268	M6 G5's review, #268 items 11 and 31: refcore's bytes stand, the text's answer is spec/fixes/g5/type_replace
+fixes/g5/pin_other/qa	m6_fixes	#268	M6 G5's review, #268 item 17: refcore's bytes stand, the text's answer is spec/fixes/g5/pin_other/qa
+fixes/g5/scen_base/qa	m6_fixes	#268	M6 G5's review, #268 item 17: refcore's bytes stand, the text's answer is spec/fixes/g5/scen_base/qa
+constructs/solve/load_finemoney/qa	m6_constructs	#268	M6 G5's review, #268 item 12: refcore's bytes stand, the text's answer is spec/constructs/solve/load_finemoney/qa
+fixes/g3/key_year	m6_fixes	#268	M6 G3's review, #268 item 36: refcore's refusal stands, the text's answers are spec/fixes/g3/key_year/qa and /qb
+fixes/g5/missing_v	m6_fixes	#268	M6 G5's review, #268 item 32: refcore's refusal stands, the text's answers are spec/fixes/g5/missing_v/qa and /qb
+fixes/g5/missing_plain	m6_fixes	#268	M6 G5's review, #268 item 32: refcore's refusal stands, the text's answers are spec/fixes/g5/missing_plain/qa and /qb
+fixes/g5/pin_ask/qb	m6_fixes	#267	M6 G5's review: a query over a random fact is M7's (pick P3); refcore's bytes, by L §5.16 and pick P33
+fixes/g5/pin_ask/qc	m6_fixes	#267	M6 G5's review: a query over a random fact is M7's (pick P3); refcore's bytes, by L §5.16 and pick P33
+fixes/g5/pin_ask/qd	m6_fixes	#267	M6 G5's review: a query over a random fact is M7's (pick P3); refcore's bytes, by L §5.16 and pick P33
+fixes/g5/pin_def/qb	m6_fixes	#267	M6 G5's review: a query over a random fact is M7's (pick P3); refcore's bytes, by L §5.16 and pick P33
+fixes/g5/pin_share/qb	m6_fixes	#267	M6 G5's review: a query over a random fact is M7's (pick P3); refcore's bytes, by L §5.16 and pick P33
+fixes/g5/sample	m6_fixes	#267	M6 G5's review: a query over a random fact is M7's (pick P3); refcore's bytes, by L §5.16 and pick P33
+fixes/g5/scen_asif/qb	m6_fixes	#267	M6 G5's review: a query over a random fact is M7's (pick P3); refcore's bytes, by L §5.16 and pick P33
+fixes/g5/scen_in/qb	m6_fixes	#267	M6 G5's review: a query over a random fact is M7's (pick P3); refcore's bytes, by L §5.16 and pick P33
+fixes/g5/scen_share/qb	m6_fixes	#267	M6 G5's review: a query over a random fact is M7's (pick P3); refcore's bytes, by L §5.16 and pick P33
+fixes/g3/hole/a_exp	m6_fixes	#268	M6 G3's review, P34 and P37, #268 item 33: refcore's bytes stand, the text's answer is spec/fixes/g3/hole/a_exp
+fixes/g3/hole/c_step	m6_fixes	#268	M6 G3's review, P34 and P37, #268 item 33: refcore's bytes stand, the text's answer is spec/fixes/g3/hole/c_step
+fixes/g3/hole/d_below	m6_fixes	#268	M6 G3's review, P34 and P37, #268 item 33: refcore's bytes stand, the text's answer is spec/fixes/g3/hole/d_below
+fixes/g3/hole/e_crps	m6_fixes	#268	M6 G3's review, P34 and P37, #268 item 33: refcore's bytes stand, the text's answer is spec/fixes/g3/hole/e_crps
+fixes/g3/hole/g_member	m6_fixes	#268	M6 G3's review, P34 and P37, #268 item 33: refcore's bytes stand, the text's answer is spec/fixes/g3/hole/g_member
+fixes/g3/hole/h_cancel	m6_fixes	#268	M6 G3's review, P34 and P37, #268 item 33: refcore's bytes stand, the text's answer is spec/fixes/g3/hole/h_cancel
+fixes/g3/hole/i_level	m6_fixes	#268	M6 G3's review, P34 and P37, #268 item 33: refcore's bytes stand, the text's answer is spec/fixes/g3/hole/i_level
+paper/distfn__hole/qf	m6_constructs	#268	M6 G3's review, P34 and P37, #268 item 33: refcore's bytes stand, the text's answer is spec/paper/distfn__hole/qf
+fixes/g4/near_one/c_back	m6_fixes	#268	M6 G4's review, #268 item 1: refcore's bytes stand, the text's answer is spec/fixes/g4/near_one/c_back
+fixes/g4/near_one/d_coarse	m6_fixes	#268	M6 G4's review, #268 item 1: refcore's bytes stand, the text's answer is spec/fixes/g4/near_one/d_coarse
+fixes/g4/wide/b_quantile	m6_fixes	#268	M6 G4's review, #268 item 34: refcore's bytes stand, the text's answer is spec/fixes/g4/wide/b_quantile
+fixes/g4/wide/c_cdf	m6_fixes	#268	M6 G4's review, #268 item 34: refcore's bytes stand, the text's answer is spec/fixes/g4/wide/c_cdf
+fixes/g4/wide/d_narrow	m6_fixes	#268	M6 G4's review, #268 items 1 and 34: refcore's bytes stand, the text's answer is spec/fixes/g4/wide/d_narrow
+fixes/g4/wide/e_zero	m6_fixes	#268	M6 G4's review, #268 item 34: refcore's bytes stand, the text's answer is spec/fixes/g4/wide/e_zero
+fixes/i275/pin/qb	m6_fixes	#268	M6 the gate review, #268 item 38: refcore's bytes stand, the text's answer is spec/fixes/i275/pin/qb
+fixes/g5b/rule_own/qb	m6_fixes	#267	M6 G5's fix review: a query over a random fact is M7's (pick P3); refcore's bytes, by L §5.16 and pick P33
+fixes/g5b/rule_pin/qb	m6_fixes	#267	M6 G5's fix review: a query over a random fact is M7's (pick P3); refcore's bytes, by L §5.16 and pick P33
+fixes/g5b/walk_modelled/qb	m6_fixes	#267	M6 G5's fix review: a query over a random fact is M7's (pick P3); refcore's bytes, by L §5.16 and pick P33
+fixes/g5b/walk_residuals/qb	m6_fixes	#267	M6 G5's fix review: a query over a random fact is M7's (pick P3); refcore's bytes, by L §5.16 and pick P33
+spec/fixes/g5b/given_in/qb	m6_fixes	#267	M6 G5's fix review: a query over a random fact is M7's (pick P3); the text's answer, by L §5.11 and pick P33
+spec/fixes/g5b/given_asif/qb	m6_fixes	#267	M6 G5's fix review: a query over a random fact is M7's (pick P3); the text's answer, by L §5.11 and pick P33
+spec/fixes/g5b/given_diff/qb	m6_fixes	#267	M6 G5's fix review: a query over a random fact is M7's (pick P3); the text's answer, by L §5.11 and pick P33
+spec/fixes/g5b/given_stack/qb	m6_fixes	#267	M6 G5's fix review: a query over a random fact is M7's (pick P3); the text's answer, by L §5.11 and pick P33
+spec/fixes/g5/scen_base/qa	m6_fixes	#267	M6 G5's review: a query over a random fact is M7's (pick P3); the text's answer, by pick P33
+fixes/g5b/member_in/qa	m6_fixes	#267	M6 G5's fix review: a joint model is run from M5c on (seam J); refcore's bytes, by L §6.4 and pick P33
+fixes/g5b/member_asif/qa	m6_fixes	#267	M6 G5's fix review: a joint model is run from M5c on (seam J); refcore's bytes, by L §6.4 and pick P33
+fixes/gate/last/a_last	m6_fixes	#268	M6 the gate review, #268 item 39: refcore's bytes stand, the text's answer is spec/fixes/gate/last/a_last
+fixes/gate/last/c_sum	m6_fixes	#268	M6 the gate review, #268 item 39: refcore's bytes stand, the text's answer is spec/fixes/gate/last/c_sum
+fixes/gate/share/b_last	m6_fixes	#268	M6 the gate review, #268 item 39: refcore's bytes stand, the text's answer is spec/fixes/gate/share/b_last
+fixes/gate/value/a_price	m6_fixes	#268	M6 the gate review, #268 item 39: refcore's bytes stand, the text's answer is spec/fixes/gate/value/a_price
+fixes/gate/value/c_priced	m6_fixes	#268	M6 the gate review, #268 item 39: refcore's bytes stand, the text's answer is spec/fixes/gate/value/c_priced
+fixes/gate/value/d_rate	m6_fixes	#268	M6 the gate review, #268 item 39: refcore's bytes stand, the text's answer is spec/fixes/gate/value/d_rate
+fixes/gate/value/e_sum	m6_fixes	#268	M6 the gate review, #268 item 39: refcore's bytes stand, the text's answer is spec/fixes/gate/value/e_sum
+fixes/gate/whole/b_pinpart	m6_fixes	#268	M6 the gate review, #268 item 40: refcore's bytes stand, the text's answer is spec/fixes/gate/whole/b_pinpart
+fixes/gate/whole/d_asifpart	m6_fixes	#268	M6 the gate review, #268 item 40: refcore's bytes stand, the text's answer is spec/fixes/gate/whole/d_asifpart
+fixes/gate/whole/e_scen	m6_fixes	#268	M6 the gate review, #268 item 27: refcore's bytes stand, the text's answer is spec/fixes/gate/whole/e_scen
+fixes/gate/whole_exact/b_pinpart	m6_fixes	#268	M6 the gate review, #268 item 40: refcore's bytes stand, the text's answer is spec/fixes/gate/whole_exact/b_pinpart
+fixes/gate/whole_exact/d_asifpart	m6_fixes	#268	M6 the gate review, #268 item 40: refcore's bytes stand, the text's answer is spec/fixes/gate/whole_exact/d_asifpart
+fixes/t231g3fix/min/int_pin_half/q4	m4_fixes	#268	#268 item 40 (M6's pick P42): a pin that gives an int 3.5; refcore's bytes stand, the text's answer is spec/t231g3fix/min/int_pin_half/q4
+fixes/t231g3fix/misc/int_pin/q2	m4_fixes	#268	#268 item 40 (M6's pick P42): a pin that gives an int 3.5; refcore's bytes stand, the text's answer is spec/t231g3fix/misc/int_pin/q2
+fixes/t231g3fix/misc/int_pin/q3	m4_fixes	#268	#268 item 40 (M6's pick P42): a pin that gives an int 3.5; refcore's bytes stand, the text's answer is spec/t231g3fix/misc/int_pin/q3
+fixes/t231g3fix/misc/int_pin/q4	m4_fixes	#268	#268 item 40 (M6's pick P42): a pin that gives an int 3.5; refcore's bytes stand, the text's answer is spec/t231g3fix/misc/int_pin/q4
+fixes/t231g3fix/n1/n1_p30/p30	m4_fixes	#268	#268 item 40 (M6's pick P42): a pin that gives an int 3.5; refcore's bytes stand, the text's answer is spec/t231g3fix/n1/n1_p30/p30
+fixes/gate/int/b_rowpart	m6_fixes	#268	M6 pick P42, #268 item 40: refcore's bytes stand, the text's answer is spec/fixes/gate/int/b_rowpart
+fixes/gate/int/d_argpart	m6_fixes	#268	M6 pick P42, #268 item 40: refcore's bytes stand, the text's answer is spec/fixes/gate/int/d_argpart
+fixes/gate/int/f_attrpart	m6_fixes	#268	M6 pick P42, #268 item 40: refcore's bytes stand, the text's answer is spec/fixes/gate/int/f_attrpart
+fixes/gate/int/h_fieldpart	m6_fixes	#268	M6 pick P42, #268 item 40: refcore's bytes stand, the text's answer is spec/fixes/gate/int/h_fieldpart
+fixes/gate/int/i_scendef	m6_fixes	#268	M6 pick P42, #268 (no item yet): refcore's bytes stand, the text's answer is spec/fixes/gate/int/i_scendef
+fixes/gate/int/j_scendefpart	m6_fixes	#268	M6 pick P42, #268 (no item yet): refcore's bytes stand, the text's answer is spec/fixes/gate/int/j_scendefpart
+fixes/gate8/hull_points/bino_pmf_1	m6_fixes	#268	M6 gate 8's sort, #268 item 1: refcore's bytes stand, the text's answer is spec/fixes/gate8/hull_points/bino_pmf_1
+fixes/gate8/hull_points/bino_pmf_2	m6_fixes	#268	M6 gate 8's sort, #268 item 1: refcore's bytes stand, the text's answer is spec/fixes/gate8/hull_points/bino_pmf_2
+fixes/gate8/hull_points/bino_pmf_3	m6_fixes	#268	M6 gate 8's sort, #268 item 1: refcore's bytes stand, the text's answer is spec/fixes/gate8/hull_points/bino_pmf_3
+fixes/gate8/hull_points/bino_pmf_4	m6_fixes	#268	M6 gate 8's sort, #268 item 1: refcore's bytes stand, the text's answer is spec/fixes/gate8/hull_points/bino_pmf_4
+fixes/gate8/hull_points/bino_pmf_5	m6_fixes	#268	M6 gate 8's sort, #268 item 1: refcore's bytes stand, the text's answer is spec/fixes/gate8/hull_points/bino_pmf_5
+fixes/gate8/hull_points/bino_pmf_6	m6_fixes	#268	M6 gate 8's sort, #268 item 1: refcore's bytes stand, the text's answer is spec/fixes/gate8/hull_points/bino_pmf_6
+fixes/gate8/hull_points/bino_pmf_7	m6_fixes	#268	M6 gate 8's sort, #268 item 1: refcore's bytes stand, the text's answer is spec/fixes/gate8/hull_points/bino_pmf_7
+fixes/gate8/hull_points/bino_pmf_8	m6_fixes	#268	M6 gate 8's sort, #268 item 1: refcore's bytes stand, the text's answer is spec/fixes/gate8/hull_points/bino_pmf_8
+fixes/gate8/hull_points/expo_pdf_1	m6_fixes	#268	M6 gate 8's sort, #268 item 1: refcore's bytes stand, the text's answer is spec/fixes/gate8/hull_points/expo_pdf_1
+fixes/gate8/hull_points/expo_pdf_2	m6_fixes	#268	M6 gate 8's sort, #268 item 1: refcore's bytes stand, the text's answer is spec/fixes/gate8/hull_points/expo_pdf_2
+fixes/gate8/hull_points/expo_pdf_3	m6_fixes	#268	M6 gate 8's sort, #268 item 1: refcore's bytes stand, the text's answer is spec/fixes/gate8/hull_points/expo_pdf_3
+fixes/gate8/hull_points/expo_pdf_4	m6_fixes	#268	M6 gate 8's sort, #268 item 1: refcore's bytes stand, the text's answer is spec/fixes/gate8/hull_points/expo_pdf_4
+fixes/gate8/hull_points/expo_quantile_1	m6_fixes	#268	M6 gate 8's sort, #268 item 1: refcore's bytes stand, the text's answer is spec/fixes/gate8/hull_points/expo_quantile_1
+fixes/gate8/hull_points/expo_quantile_2	m6_fixes	#268	M6 gate 8's sort, #268 item 1: refcore's bytes stand, the text's answer is spec/fixes/gate8/hull_points/expo_quantile_2
+fixes/gate8/hull_points/gamm_pdf_1	m6_fixes	#268	M6 gate 8's sort, #268 item 1: refcore's bytes stand, the text's answer is spec/fixes/gate8/hull_points/gamm_pdf_1
+fixes/gate8/hull_points/gamm_pdf_2	m6_fixes	#268	M6 gate 8's sort, #268 item 1: refcore's bytes stand, the text's answer is spec/fixes/gate8/hull_points/gamm_pdf_2
+fixes/gate8/hull_points/gamm_pdf_3	m6_fixes	#268	M6 gate 8's sort, #268 item 1: refcore's bytes stand, the text's answer is spec/fixes/gate8/hull_points/gamm_pdf_3
+fixes/gate8/hull_points/gamm_pdf_4	m6_fixes	#268	M6 gate 8's sort, #268 item 1: refcore's bytes stand, the text's answer is spec/fixes/gate8/hull_points/gamm_pdf_4
+fixes/gate8/hull_points/norm_pdf_1	m6_fixes	#268	M6 gate 8's sort, #268 item 1: refcore's bytes stand, the text's answer is spec/fixes/gate8/hull_points/norm_pdf_1
+fixes/gate8/hull_points/norm_pdf_2	m6_fixes	#268	M6 gate 8's sort, #268 item 1: refcore's bytes stand, the text's answer is spec/fixes/gate8/hull_points/norm_pdf_2
+fixes/gate8/hull_points/pois_pmf_1	m6_fixes	#268	M6 gate 8's sort, #268 item 1: refcore's bytes stand, the text's answer is spec/fixes/gate8/hull_points/pois_pmf_1
+fixes/gate8/hull_points/pois_pmf_2	m6_fixes	#268	M6 gate 8's sort, #268 item 1: refcore's bytes stand, the text's answer is spec/fixes/gate8/hull_points/pois_pmf_2
+fixes/gate8/hull_points/pois_pmf_3	m6_fixes	#268	M6 gate 8's sort, #268 item 1: refcore's bytes stand, the text's answer is spec/fixes/gate8/hull_points/pois_pmf_3
+fixes/gate8/hull_points/unif_cdf_1	m6_fixes	#268	M6 gate 8's sort, #268 item 1: refcore's bytes stand, the text's answer is spec/fixes/gate8/hull_points/unif_cdf_1
+fixes/gate8/hull_points/unif_pdf_1	m6_fixes	#268	M6 gate 8's sort, #268 item 1: refcore's bytes stand, the text's answer is spec/fixes/gate8/hull_points/unif_pdf_1
+fixes/gate8/hull_points/unif_pdf_2	m6_fixes	#268	M6 gate 8's sort, #268 item 1: refcore's bytes stand, the text's answer is spec/fixes/gate8/hull_points/unif_pdf_2
+fixes/gate8/hull_points/unif_pdf_3	m6_fixes	#268	M6 gate 8's sort, #268 item 1: refcore's bytes stand, the text's answer is spec/fixes/gate8/hull_points/unif_pdf_3
+fixes/gate8/hull_points/unif_pdf_4	m6_fixes	#268	M6 gate 8's sort, #268 item 1: refcore's bytes stand, the text's answer is spec/fixes/gate8/hull_points/unif_pdf_4
+fixes/gate8/hull_points/negb_quantile_1	m6_fixes	#268	M6 gate 8's sort, #268 item 1: refcore's bytes stand, the text's answer is spec/fixes/gate8/hull_points/negb_quantile_1
+fixes/gate8/hull_points/negb_quantile_2	m6_fixes	#268	M6 gate 8's sort, #268 item 1: refcore's bytes stand, the text's answer is spec/fixes/gate8/hull_points/negb_quantile_2
+fixes/gate8/hull_points/logn_quantile_1	m6_fixes	#268	M6 gate 8's sort, #268 item 1: refcore's bytes stand, the text's answer is spec/fixes/gate8/hull_points/logn_quantile_1
+fixes/gate8/hull_points/logn_quantile_2	m6_fixes	#268	M6 gate 8's sort, #268 item 1: refcore's bytes stand, the text's answer is spec/fixes/gate8/hull_points/logn_quantile_2
+fixes/gate8/hull_points/negb_pmf_1	m6_fixes	#268	M6 gate 8's sort, #268 item 1: refcore's bytes stand, the text's answer is spec/fixes/gate8/hull_points/negb_pmf_1
+fixes/gate8/hull_points/negb_pmf_2	m6_fixes	#268	M6 gate 8's sort, #268 item 1: refcore's bytes stand, the text's answer is spec/fixes/gate8/hull_points/negb_pmf_2
+fixes/gate8/hull_points/negb_pmf_3	m6_fixes	#268	M6 gate 8's sort, #268 item 1: refcore's bytes stand, the text's answer is spec/fixes/gate8/hull_points/negb_pmf_3
+fixes/gate8/hull_points/negb_pmf_4	m6_fixes	#268	M6 gate 8's sort, #268 item 1: refcore's bytes stand, the text's answer is spec/fixes/gate8/hull_points/negb_pmf_4
+fixes/gate8/hull_points/logn_pdf_10	m6_fixes	#268	M6 gate 8's sort, #268 item 1: refcore's bytes stand, the text's answer is spec/fixes/gate8/hull_points/logn_pdf_10
+fixes/gate8/hull_points/logn_pdf_11	m6_fixes	#268	M6 gate 8's sort, #268 item 1: refcore's bytes stand, the text's answer is spec/fixes/gate8/hull_points/logn_pdf_11
+fixes/gate8/hull_points/logn_pdf_12	m6_fixes	#268	M6 gate 8's sort, #268 item 1: refcore's bytes stand, the text's answer is spec/fixes/gate8/hull_points/logn_pdf_12
+fixes/gate8/hull_points/logn_pdf_13	m6_fixes	#268	M6 gate 8's sort, #268 item 1: refcore's bytes stand, the text's answer is spec/fixes/gate8/hull_points/logn_pdf_13
+fixes/gate8/hull_points/logn_pdf_1	m6_fixes	#268	M6 gate 8's sort, #268 item 1: refcore's bytes stand, the text's answer is spec/fixes/gate8/hull_points/logn_pdf_1
+fixes/gate8/hull_points/logn_pdf_2	m6_fixes	#268	M6 gate 8's sort, #268 item 1: refcore's bytes stand, the text's answer is spec/fixes/gate8/hull_points/logn_pdf_2
+fixes/gate8/hull_points/logn_pdf_3	m6_fixes	#268	M6 gate 8's sort, #268 item 1: refcore's bytes stand, the text's answer is spec/fixes/gate8/hull_points/logn_pdf_3
+fixes/gate8/hull_points/logn_pdf_4	m6_fixes	#268	M6 gate 8's sort, #268 item 1: refcore's bytes stand, the text's answer is spec/fixes/gate8/hull_points/logn_pdf_4
+fixes/gate8/hull_points/logn_pdf_5	m6_fixes	#268	M6 gate 8's sort, #268 item 1: refcore's bytes stand, the text's answer is spec/fixes/gate8/hull_points/logn_pdf_5
+fixes/gate8/hull_points/logn_pdf_6	m6_fixes	#268	M6 gate 8's sort, #268 item 1: refcore's bytes stand, the text's answer is spec/fixes/gate8/hull_points/logn_pdf_6
+fixes/gate8/hull_points/logn_pdf_7	m6_fixes	#268	M6 gate 8's sort, #268 item 1: refcore's bytes stand, the text's answer is spec/fixes/gate8/hull_points/logn_pdf_7
+fixes/gate8/hull_points/logn_pdf_8	m6_fixes	#268	M6 gate 8's sort, #268 item 1: refcore's bytes stand, the text's answer is spec/fixes/gate8/hull_points/logn_pdf_8
+fixes/gate8/hull_points/logn_pdf_9	m6_fixes	#268	M6 gate 8's sort, #268 item 1: refcore's bytes stand, the text's answer is spec/fixes/gate8/hull_points/logn_pdf_9
+fixes/gate8/held_ends/size_hi	m6_fixes	#268	M6 gate 8's sort, #268 item 4: refcore's bytes stand, the text's answer is spec/fixes/gate8/held_ends/size_hi
+fixes/gate8/held_ends/size_lo	m6_fixes	#268	M6 gate 8's sort, #268 item 4: refcore's bytes stand, the text's answer is spec/fixes/gate8/held_ends/size_lo
+fixes/gate8/held_ends/size_edge_hi	m6_fixes	#268	M6 gate 8's sort, #268 item 4: refcore's bytes stand, the text's answer is spec/fixes/gate8/held_ends/size_edge_hi
+fixes/gate8/held_ends/size_edge_lo	m6_fixes	#268	M6 gate 8's sort, #268 item 4: refcore's bytes stand, the text's answer is spec/fixes/gate8/held_ends/size_edge_lo
+fixes/gate8/held_ends/long_power	m6_fixes	#268	M6 gate 8's sort, #268 item 4: refcore's bytes stand, the text's answer is spec/fixes/gate8/held_ends/long_power
+fixes/gate8/held_ends/long_product	m6_fixes	#268	M6 gate 8's sort, #268 item 4: refcore's bytes stand, the text's answer is spec/fixes/gate8/held_ends/long_product
+fixes/gate8/held_ends/cell_first	m6_fixes	#268	M6 gate 8's sort, #268 item 1: refcore's bytes stand, the text's answer is spec/fixes/gate8/held_ends/cell_first
+fixes/gate8/held_ends/cell_over	m6_fixes	#268	M6 gate 8's sort, #268 item 1: refcore's bytes stand, the text's answer is spec/fixes/gate8/held_ends/cell_over
+fixes/gate8/held_ends/share_ok	m6_fixes	#268	M6 gate 8's sort, #268 item 36: refcore's bytes stand, the text's answer is spec/fixes/gate8/held_ends/share_ok
+fixes/gate8/held_ends/share_below	m6_fixes	#268	M6 gate 8's sort, #268 item 36: refcore's bytes stand, the text's answer is spec/fixes/gate8/held_ends/share_below
+fixes/gate8/held_ends/share_zero	m6_fixes	#268	M6 gate 8's sort, #268 item 36: refcore's bytes stand, the text's answer is spec/fixes/gate8/held_ends/share_zero
+fixes/gate8/held_ends/fine	m6_fixes	#268	M6 gate 8's sort, #268 item 27: refcore's bytes stand, the text's answer is spec/fixes/gate8/held_ends/fine
+fixes/gate8/far/g_farbound	m6_fixes	#268	M6 gate 8's sort, #268 item 1: refcore's bytes stand, the text's answer is spec/fixes/gate8/far/g_farbound
+fixes/gate8/far/h_peak	m6_fixes	#268	M6 gate 8's sort, #268 item 1: refcore's bytes stand, the text's answer is spec/fixes/gate8/far/h_peak
+fixes/gate8/far/k_peakbelow	m6_fixes	#268	M6 gate 8's sort, #268 item 1: refcore's bytes stand, the text's answer is spec/fixes/gate8/far/k_peakbelow
+fixes/gate8/far/l_nopeak	m6_fixes	#268	M6 gate 8's sort, #268 item 1: refcore's bytes stand, the text's answer is spec/fixes/gate8/far/l_nopeak
+fixes/gate8/quantile/g_wordbound	m6_fixes	#268	M6 gate 8's sort, #268 item 1: refcore's bytes stand, the text's answer is spec/fixes/gate8/quantile/g_wordbound

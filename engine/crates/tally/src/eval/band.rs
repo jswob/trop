@@ -13,7 +13,8 @@
 
 use core::cmp::Ordering;
 
-use super::convert::key_value;
+use super::arith::operand;
+use super::convert::{int_given, key_value};
 use super::expr::{hole_of, typed};
 use super::keys::Given;
 use super::memo::{LawClass, Read, may_hold, tables_class};
@@ -24,10 +25,10 @@ use super::windows::{single, unlisted};
 use crate::base::{Load, Run};
 use crate::hole::Hole;
 use crate::model::{
-    BandEnd, BandInfo, BandRow, BandTable, Class, KeyVal, Node, NodeKind, Number, Reality, Ty,
-    Unit, Value, currency_id, currency_unit, money_num,
+    BandEnd, BandInfo, BandRow, BandTable, Class, KeyVal, Node, NodeKind, Number, Reality, Shown,
+    Ty, Unit, Value, currency_id, currency_unit, money_num,
 };
-use crate::num::{Money, Num};
+use crate::num::{Approx, Extreme, Money, Num};
 use crate::read::{BandAt, band_no_row, band_no_table, band_origin, band_rows, table_held};
 use crate::syntax::{Call, Expr, Key, Lit, Postfix, RuleValue, Stop};
 use crate::time::Day;
@@ -129,11 +130,12 @@ impl Engine {
             return Ok(Value::Hole(self.no_row(m, band, key.as_ref(), &x, ctx)?));
         }
         let x_unit = quantity(m, &x)?.1;
-        let mut acc: Option<(Num, Unit)> = None;
+        let within = operand(m, &x)?.map_or_else(|| Approx::exact(point.clone()), |x| x.value);
+        let mut acc: Option<(Approx, Unit)> = None;
         let mut holes: Vec<Hole> = Vec::new();
         for at in rows {
             let (_, row) = band_row(band, at)?;
-            let Some(width) = width_below(row, &point)? else {
+            let Some(width) = width_below(row, &within)? else {
                 continue;
             };
             self.read(Read::BandRow {
@@ -156,7 +158,7 @@ impl Engine {
             let (unit, factor) = x_unit.mul(&unit).map_err(unit_stop)?;
             let term = q
                 .checked_mul(&width)
-                .and_then(|t| t.checked_mul(&factor))
+                .and_then(|t| t.scaled(&factor))
                 .map_err(num_stop)?;
             let sum = match acc {
                 None => term,
@@ -172,7 +174,8 @@ impl Engine {
             let (unit, _) = x_unit.mul(&ty_unit(m, &band.ty)?).map_err(unit_stop)?;
             return Ok(Value::Number(Number::plain(Num::zero(), unit)));
         };
-        Ok(Value::Number(Number::plain(q, unit)))
+        let class = Class::Num(unit, Shown::Plain);
+        Ok(Value::Number(Number::of(q, class)))
     }
 
     /// `band_lo(b, x)`, `band_hi(b, x)`: the lower or upper end of the row holding x, in the
@@ -250,7 +253,8 @@ impl Engine {
         let x = if let Value::Window(_) = x {
             single(&x).into_owned()
         } else {
-            x
+            // an `int` argument takes a whole number, any other is refused (L §3.2)
+            int_given(m, &band.arg_type, x)?
         };
         self.read(Read::Band {
             id: band.id.clone(),
@@ -370,7 +374,9 @@ impl Engine {
         let expr = match &row.value {
             RuleValue::Hole(text) => return Ok(Value::Hole(Hole::asked(text, figure))),
             RuleValue::Expr(e) => e,
-            RuleValue::Solve(_) => return Err(Stop::NotBuilt("`solve`")),
+            RuleValue::Solve(_) => {
+                return Err(invariant("a `solve` in a band's row, which load refuses"));
+            }
         };
         let outer = self.holding(Node::new(NodeKind::Band, &band.id));
         let v = self.ev(m, expr, &Env::band(&band.arg, x), ctx);
@@ -420,6 +426,7 @@ fn end_value(m: &Reality, band: &BandInfo, end: &BandEnd) -> Result<Value, Stop>
         return Ok(Value::Number(Number {
             q: q.clone(),
             class: Class::Num(unit.clone(), *shown),
+            bound: None,
         }));
     }
     if let Ty::Money(_) | Ty::Int = &band.arg_type {
@@ -446,14 +453,10 @@ fn band_written(e: &Expr) -> Result<(&str, Option<&Key>), Stop> {
 
 /// A number's value and unit; money's in its currency's units (refcore's `v.q`, `v.u`).
 /// L §3.2, §5.9.
-fn quantity(m: &Reality, v: &Value) -> Result<(Num, Unit), Stop> {
-    if let Value::Number(n) = v {
-        return Ok((n.q.clone(), n.unit()));
-    }
-    if let Value::Money(money) = v {
-        let q = money_num(m, money).map_err(num_stop)?;
-        let unit = currency_unit(m, money.currency()).map_err(num_stop)?;
-        return Ok((q, unit));
+fn quantity(m: &Reality, v: &Value) -> Result<(Approx, Unit), Stop> {
+    if let Some(x) = operand(m, v)? {
+        let unit = x.unit(m)?;
+        return Ok((x.value, unit));
     }
     Err(refuse_load(
         Load::Unit,
@@ -461,23 +464,32 @@ fn quantity(m: &Reality, v: &Value) -> Result<(Num, Unit), Stop> {
     ))
 }
 
-/// The part of a row's interval below x, `min(x, hi) − lo`; none for a row whose lower end
-/// isn't below x (refcore's `c_marginal`). L §5.9.
-fn width_below(row: &BandRow, x: &Num) -> Result<Option<Num>, Stop> {
+/// The part of a row's interval below x, `min(x, hi) − lo`, the `min` taken over x's interval,
+/// "over the expression as written" (L §7.3; pick P21); none for a row whose lower end isn't
+/// below x (refcore's `c_marginal`). L §5.9.
+fn width_below(row: &BandRow, x: &Approx) -> Result<Option<Approx>, Stop> {
     let Some(BandEnd::Num(lo)) = &row.lo else {
         return Ok(None);
     };
-    if lo.compare(x).map_err(num_stop)? != Ordering::Less {
+    if lo.compare(&x.q).map_err(num_stop)? != Ordering::Less {
         return Ok(None);
     }
-    let hi = match &row.hi {
-        Some(BandEnd::Num(hi)) if x.compare(hi).map_err(num_stop)? != Ordering::Less => hi,
-        Some(BandEnd::Num(_)) | None => x,
+    let least = match &row.hi {
+        None => x.clone(),
+        Some(BandEnd::Num(hi)) => {
+            let below = x.q.compare(hi).map_err(num_stop)? == Ordering::Less;
+            let q = if below { x.q.clone() } else { hi.clone() };
+            let terms = [x.clone(), Approx::exact(hi.clone())];
+            Approx::extreme(q, &terms, Extreme::Least).map_err(num_stop)?
+        }
         Some(BandEnd::Day(_) | BandEnd::Period(_) | BandEnd::Key(..)) => {
             return Err(Stop::NotBuilt("a band over days, periods or keys"));
         }
     };
-    hi.checked_sub(lo).map(Some).map_err(num_stop)
+    least
+        .checked_sub(&Approx::exact(lo.clone()))
+        .map(Some)
+        .map_err(num_stop)
 }
 
 /// The unit of a band's `num` or `money` type; 1 for another type (refcore's `info.type.u`).
@@ -531,20 +543,28 @@ fn interval_text(row: &BandRow) -> Result<String, Stop> {
     ))
 }
 
-/// A row's value in the band's type: a bare figure takes it, a key literal is a key of a
-/// `key` band, money's zero stands for a money band, a money value of a `num` band is its
-/// number (refcore's `band_value`, check.py's fit of a row's value). L §5.9, §3.2.
+/// A row's value in the band's type: a bare figure takes it, any other number of an `int`
+/// band is a whole one or `RUN-NOT-INT`, a key literal is a key of a `key` band, money's zero
+/// stands for a money band, a money value of a `num` band is its number (refcore's
+/// `band_value`, check.py's fit of a row's value). L §5.9, §3.2.
 fn band_typed(m: &Reality, band: &BandInfo, expr: &Expr, v: Value) -> Result<Value, Stop> {
     if let Value::Number(Number {
         q,
         class: Class::Flex,
+        ..
     }) = &v
         && bare_figure(expr)
     {
         return Ok(typed(m, q, &band.ty)?.unwrap_or(v));
     }
+    let v = int_given(m, &band.ty, v)?;
     if let (Ty::Key(ix), Value::Word(word)) = (&band.ty, &v) {
         return key_value(m, &Lit::Name(word.clone()), ix);
+    }
+    if let (Ty::Money(_), Value::Number(n)) = (&band.ty, &v)
+        && n.is_money()
+    {
+        return Ok(v);
     }
     if let (Ty::Money(cur), Value::Number(n)) = (&band.ty, &v) {
         if matches!(n.class, Class::Int | Class::Flex) && n.q.is_zero() {
@@ -560,6 +580,9 @@ fn band_typed(m: &Reality, band: &BandInfo, expr: &Expr, v: Value) -> Result<Val
         let q = money_num(m, money).map_err(num_stop)?;
         let unit = currency_unit(m, money.currency()).map_err(num_stop)?;
         return Ok(Value::Number(Number::plain(q, unit)));
+    }
+    if let Value::Number(n) = v {
+        return Ok(Value::Number(n.unmoneyed()));
     }
     Ok(v)
 }

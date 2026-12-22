@@ -1,0 +1,98 @@
+model iterplain
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index iters = int 0..20
+
+input tgt: num
+
+input tol: num
+
+input dv: num
+
+input th: num
+
+input st: num
+
+def d[i in iters]: num at reader
+  note "Newton's method for the square root, its steps in cents of a thousandth"
+  rule step = round((d[i - 1] + tgt / d[i - 1]) / dv, st, half-up)
+  rule init beats step = tgt when i == 0
+
+def stop: key iters = first(i in iters where i > 0 and abs(d[i] - d[i - 1]) < tol) at reader
+
+def settled: num = d[stop] at reader
+
+def raw[i in iters]: num at reader
+  rule step = (raw[i - 1] + tgt / raw[i - 1]) / dv
+  rule init beats step = tgt when i == 0
+
+def le[i in iters]: num at reader
+  rule step = ln(le[i - 1] + dv) to 1e-6
+  rule init beats step = 1 when i == 0
+
+def lstop: key iters = first(i in iters where i > 0 and abs(le[i] - le[i - 1]) < tol) at reader
+
+axis rd
+  r_a "tolerance a"
+  r_b "tolerance b"
+
+input tolx[a_r in rd]: num
+
+def stopx: key iters = first(i in iters where i > 0 and abs(d[i] - d[i - 1]) < tolx[rd]) at reader
+
+def onb: bool = settled > 1 at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  tgt = 2 "s"
+  tol = 0.001 "s"
+  dv = 2 "s"
+  th = ?"which target?" "s"
+  st = 0.0001 "s"
+  tolx[r_a] = 1 "s"
+  tolx[r_b] = 0.001 "s"
+
+ask qa: stop, settled, d[stop - 1] law 2026-06-30
+
+ask qb: settled with tgt = th law 2026-06-30
+
+ask qc: settled with tol = th law 2026-06-30
+
+ask qd: settled with tol = 0 law 2026-06-30
+
+ask qe: raw[4], raw[12] law 2026-06-30
+
+ask qf: raw[20] law 2026-06-30
+
+ask qg: lstop, le[lstop], le[20] law 2026-06-30
+
+ask qh: stopx, d[stopx] law 2026-06-30
+
+ask qi: settled with tgt = 0 law 2026-06-30
+
+ask qj: check settled * settled == tgt law 2026-06-30
+
+ask qk: explain stop law 2026-06-30
+
+ask ql: explain settled law 2026-06-30
+
+ask qm: inputs-of settled law 2026-06-30
+
+ask qn: settled with d[3] = 1.5 law 2026-06-30
+
+ask qo: settled as if {tgt = 1}, settled law 2026-06-30
+
+ask qp: readers-of d law 2026-06-30
+
+ask qq: d[i] for i in iters where i <= stop law 2026-06-30
+
+ask qr: settled law 2026-06-30 as known 2025-01-01

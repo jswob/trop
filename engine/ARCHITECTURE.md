@@ -4,8 +4,8 @@ The map of `engine/crates/`, for the owner, who audits the engine through this p
 file's `//!` header and the trace from code to spec (`engine/tools/trace --map`). It names
 modules and never links them. Written at milestone S (2026-11-02), brought to M0
 (2026-11-05), to M1 (2026-11-11), to M2 (2026-11-15), to tally 2.2's nine cuts
-(2026-11-18), to M3 (2026-11-19), to tally 2.3's windows (2026-11-22) and to M4
-(2026-11-23); updated only at a milestone (R-119). The spec is the
+(2026-11-18), to M3 (2026-11-19), to tally 2.3's windows (2026-11-22), to M4 (2026-11-23)
+and to M6 (2026-12-22, built before M5); updated only at a milestone (R-119). The spec is the
 authority: L is `spec/LANGUAGE.md`, E `spec/ENGINE.md`, P `spec/PERFORMANCE.md`. The twin of
 each file, refcore's file and functions it mirrors, is on its header's `Twin:` line; the
 load tables below repeat the main ones.
@@ -99,6 +99,19 @@ performance groups now share what they used to copy, and a new fence, F7, reads 
 day only the instances a read names. The 17 stage runs to 2059 still miss their budget and
 wait for a later milestone (the user's U2); P8-L10 is judged on `c1_r2`.
 
+**What M6 changed:** at M4, a value no fraction can write stopped the run "not implemented":
+`exp(1)`, a square root of 2, a month's rate taken from a yearly one, the chance that a normal
+amount stays under 100. At M6 the text says how fine it wants such a value, `to u`, and the
+engine gives it rounded correctly to the step u, every printed digit proven, with a mark that
+says how far the figure can stand from the truth: `≈ 1.64872 ± 0.000005`. That covers `exp`,
+`ln`, `sqrt` and `pow`; `periodic`, `factor` and `accrue` where the power isn't whole; `cdf`,
+`pdf`, `pmf` and `quantile` of a distribution written in the expression; and `crps`, the score
+of a forecast, with its `orient` line. A rule's whole value may be a `solve`. `explain` prints
+each `to u` step as a line of its own. Load refuses a missing `to u` (`LOAD-TO`) where it can
+see that one is needed. BUILD-ORDER's 36 checks are green: one, LH-17, by the text, because
+refcore's bounds are false there (#268 item 1). A fact that is itself random still waits for
+paths (M7).
+
 ## Codemap, by pipeline stage
 
 Paths are under `crates/tally/src/` unless they say otherwise. **K** marks the kernel, the
@@ -115,7 +128,11 @@ M4 added one kernel file, `walk/narrow.rs` (fence F7, new), and three outside th
 `eval/rates.rs` (the rate built-ins, split off `eval/builtin.rs` before `accrue` would pass
 1 000 lines), `eval/register.rs` (the register, moved out of `eval/state.rs` and shared
 instead of copied) and `eval/trace/parts.rs` (what a traced plan pass keeps for each read,
-new).
+new). M6 added eleven kernel files, all in `num/` and all new: `enclose.rs`, `series.rs`,
+`exact.rs`, `real.rs`, `bound.rs`, `normal.rs`, `gamma.rs`, `discrete.rs`, `hull.rs`,
+`quantile.rs` and `score.rs`; and five outside the kernel: `eval/trans.rs`, `eval/dists.rs`,
+`eval/scores.rs`, `load/stepless.rs`, and `ask/mentions.rs` (split off `ask/answer.rs`). It
+changed nothing in `read/`, `walk/` or `book/`.
 
 **The way in.**
 - `lib.rs`: the library's face; each module block names its files and its spec section.
@@ -200,7 +217,9 @@ walk's and the book's reads of a reading have no "not built" arm left: #221), un
 (`unit.rs`), static types (`ty.rs`), runtime values (`value.rs`;
 a window keeps the read it is the value of, so two reads of one item compare as one value;
 since M4 a tuple, `(k1, 1)`, which `argmin` and `argmax` over several bindings return and
-which only prints: load refuses one compared, used as a key or held by a def),
+which only prints: load refuses one compared, used as a key or held by a def; since M6 a
+number may carry a `bound`, the interval its true value lies in, and may be shown as money,
+since money itself, whole minor units, can't hold a bound),
 the scenarios a reality loads (`world.rs`), and the item graph (`graph.rs`: who reads what,
 with how the keys relate; the running reads; the random reads by role; what each projection
 leaves out; the decisions' strata; the kinds a binding ranges over).
@@ -226,6 +245,12 @@ the row index (fence F3) is opened when a budget row asks.
   `plans` too), the walk's days and the planted fault, which the run function's hook takes
   and load's own evaluations receive too, so a run on a twin uses the twin everywhere (#192
   row 64).
+- *Exact functions* (M6; L §5.15, §5.16, §7.3). These files read the arguments, in written
+  order and each checked before the next, and the step; `num/` computes. `trans.rs`: `… to u`
+  itself, for `exp`, `ln`, `sqrt`, `pow` and the rates, and the same calls without a step where
+  their value is exact; a value that isn't is `RUN-DOMAIN … needs to u`. `dists.rs`: `cdf`,
+  `pdf`, `pmf` and `quantile` of a distribution written in the expression, its parameters, and
+  a `discrete`'s keys. `scores.rs`: `crps`, its forecast read before its outcome.
 - *The register* (M4, `register.rs`; L §8.2, E §3.2). What a read met (its entries, the
   versions, scenario facts and rows): `Collected`, moved out of `state.rs`. Each entry's text
   is kept once per run in the run's table (`Entries`), under an id that is never an order: a
@@ -237,7 +262,12 @@ the row index (fence F3) is opened when a budget row asks.
 - *The context's layers* (E §3.2, §3.3; L §5.5, §5.11, §5.18, §6.4). `context.rs`: a layer,
   the pins, wording pins and axis options in force, interned as one small id, and trimmed
   for each def to what it can depend on, but for a def keyed by a movement, which keeps every
-  axis and pin of its context (`trimmed`, `keyed_by_movement`). `pins.rs`: `as if` and an
+  axis and pin of its context (`trimmed`, `keyed_by_movement`). Since M6 a step's pin of a
+  `solve` is trimmed away too where the def reads the solved item only inside a `solve` of its
+  own for it (`reads_past_solves`, `solved_only`), so a chain of `solve`s computes each link
+  once (below, "The ideas M6 added"); and the layers are a map by number, a freed one gone from
+  it, so the end of a scope compares its own layer alone with the open ones (`free_layers`) and
+  a recurrence under a `solve`'s pin costs what its length does. `pins.rs`: `as if` and an
   ask's `with` applied, each pin's keys, date and value, and the `pinned:` lines. Since M4 a
   pin is formed per binding tuple whatever its value names (several bindings, an aggregate's
   bound variable, a walk's read), its `for` list in refcore's walk order (`bindings.rs`
@@ -250,24 +280,33 @@ the row index (fence F3) is opened when a budget row asks.
   row at run, the base's items it names read in the base.
   `solve.rs`: `solve`'s exact bisection on its grid, each step a pin layer freed after it;
   since the gate's fix its centre a + u/2 is exact, a money e there may hold part of a minor
-  unit, and only the answer is on the grid (L §5.18 step 3; pick P36).
+  unit, and only the answer is on the grid (L §5.18 step 3; pick P36). Since M6 `rules.rs`
+  calls it for a rule whose whole value is a `solve`, its answer in the def's type.
 - *Reads and keys.* `read.rs`: an input read, the row the read rule takes and its value with
   its register entries, `last` and `since`. `keys.rs`: a read's keys, each made a key of its
   position's index, kind, axis, list or range, and checked against what the cut and the
-  world see. `convert.rs`: a row's value converted to its target's type. `ranges.rs`: a
-  binding's stepped ranges of numbers, money or days, counted against the key limit before a
-  value is built. `bindings.rs`: what a binding ranges over (an index's keys the cut sees, a
-  key list's, a kind's things alive on a day or over a span); since M4 also the order a
-  pin's bindings print in (`walk_order`) and `none_here`, the `RUN-NONE` line that names the
-  read that gave the `none` (`rate[k2] is none here: aggregate`, L §8.4's bare words; picks
-  P3, P29). `years.rs`: a four-digit figure
-  the checker read as a year, met at run as that year. `windows.rs`: a day not yet known (a
-  window, two days) and `READERS`, the one closed table of the readers that take it, each by
-  its class (by the ends, by order, a value every combination of ends agrees on, a def's
-  `at`, a print, a `with` pin); each reader's site asks the table (`listed`), and every other
-  read is `HOLE-IMPRECISE` (`unlisted`). No number is a range. A window a read gives carries
-  its unknown day, named by that read, for the register's `unknown day:`.
-- *Operations.* `arith.rs` (arithmetic and units at run), `time_arith.rs` (date, period and
+  world see; since M6 also `held_key`: a def or a pin of type `key IDX` that works out a value
+  outside its index is `RUN-KEY` where the value is given, not where it is used (#275).
+  `convert.rs`: a row's value converted to its target's type; since M6 also `int_given`, the
+  one place where a value an expression works out is given to an `int`, by a rule, a pin, a
+  scenario's row, a band's argument or row, an attribute or a record's field: a whole number is
+  that int, any other is `RUN-NOT-INT` (P41, P42). `ranges.rs`: a binding's stepped ranges of
+  numbers, money or days, counted against the key limit before a value is built; since M6 a
+  member of a range whose start or step is approximate carries their bound as a value, while
+  which members there are, a member as a key and its label go by the stated number (P43).
+  `bindings.rs`: what a binding ranges over (an index's keys the cut sees, a key list's, a
+  kind's things alive on a day or over a span); since M4 also the order a pin's bindings print
+  in (`walk_order`) and `none_here`, the `RUN-NONE` line that names the read that gave the
+  `none` (`rate[k2] is none here: aggregate`, L §8.4's bare words; picks P3, P29). `years.rs`: a
+  four-digit figure the checker read as a year, met at run as that year. `windows.rs`: a day not
+  yet known (a window, two days) and `READERS`, the one closed table of the readers that take
+  it, each by its class (by the ends, by order, a value every combination of ends agrees on, a
+  def's `at`, a print, a `with` pin); each reader's site asks the table (`listed`), and every
+  other read is `HOLE-IMPRECISE` (`unlisted`). No number is a range. A window a read gives
+  carries its unknown day, named by that read, for the register's `unknown day:`.
+- *Operations.* `arith.rs` (arithmetic and units at run; since M6 `measured`, a number or money
+  with its bound and unit as the walk multiplies or orders it, and `stated`, a member without
+  its bound as a key or a label reads it), `time_arith.rs` (date, period and
   key arithmetic: a day moved by days or a duration, a period by its periods, a key by
   positions, and the difference of two; split from `arith.rs` at M2), `aggregate.rs` (`sum`,
   `count`, `any`, `all`, the unknown members a hole `where` makes; a `min` of a projection
@@ -279,29 +318,33 @@ the row index (fence F3) is opened when a budget row asks.
   M3 `unit(x)` at run: a place's unit as a key, `currencies` for a currency, L §5.10),
   `rates.rs` (M4, split off `builtin.rs`: `periodic`, `factor` and `accrue`, a rate carried
   through a period or a span of days by a compounding code, exact where the power is an
-  integer and `to u`'s, M6, otherwise), `dates.rs` (the date built-ins, dispatched on
-  `READERS`), `business.rs` (the calendar built-ins, off that list: business days, rolls, a
-  period's n-th last; a shift that may pass the calendar's edge reads it once per law-date
-  class of its rows, not day by day, where no hole is on the way; a calendar read at a day
-  the line doesn't know waits, so its hole stands: P13), `prorata.rs` (`prorata`'s reading;
-  each share from `num/split.rs`), `ty.rs` (a sample of a read's class, made without
-  reading, for a `partial` line's coefficient and `unit(x)`'s operand; an empty sum's 0 and
-  a bare figure in an `if`'s branch take the type load's checker gave them instead, since
-  the gate's fix: pick P36),
-  `partial.rs` (a `partial` ask line: when its value is a hole, the known part and each
-  named hole's coefficient, carried through sums, differences, products and quotients by
-  known numbers, `sum` and a balance; any other operation makes it a plain hole naming
-  every hole, L §5.18).
+  integer, otherwise rounded by `trans.rs` under a `to u`), `dates.rs` (the date built-ins,
+  dispatched on `READERS`), `business.rs` (the calendar built-ins, off that list: business days,
+  rolls, a period's n-th last; a shift that may pass the calendar's edge reads it once per
+  law-date class of its rows, not day by day, where no hole is on the way; a calendar read at a
+  day the line doesn't know waits, so its hole stands: P13), `prorata.rs` (`prorata`'s reading;
+  each share from `num/split.rs`; money by its type, with a bound or without, and since M6 the
+  last share under `rest last` keeps the total's bound), `ty.rs` (a sample of a read's class,
+  made without reading, for a `partial` line's coefficient and `unit(x)`'s operand; an empty
+  sum's 0 and a bare figure
+  in an `if`'s branch take the type load's checker gave them instead, since the gate's fix: pick
+  P36), `partial.rs` (a `partial` ask line: when its value is a hole, the known part and each
+  named hole's coefficient, carried through sums, differences, products and quotients by known
+  numbers, `sum` and a balance; any other operation makes it a plain hole naming every hole, L
+  §5.18).
 - *Explanation.* `trace.rs`: the derivation `explain` prints, recorded while the value's
   cone is evaluated again with tracing on (E §10). Since M4 a read of a decision's `flows`
   or `count` prints, under its node, the runs that decided it, each read again where it ran
   (`walk/body.rs` `trace_counted`, `trace_ran`); and `trace/parts.rs` (new) keeps a traced
   plan pass's reads in parts, one per instance and cut, so a read that counts an instance
   takes that instance's part where it reads and no other: the one read set of picks P20 and
-  P22 (below, "The ideas M4 added").
+  P22 (below, "The ideas M4 added"). Since M6 a `to u` step inside an expression is a node of
+  its own, with what it read under it.
 
 **Holes** (`hole/`, K, L §8.1). `questions.rs`: a hole is its set of questions, each with the
-unknown days it carries; the one per-operator rule. Holes are built only here (R-116).
+unknown days it carries; the one per-operator rule. Holes are built only here (R-116). Since
+M6 a question is made once and shared by every hole it spreads to, never copied: one ask over
+hundreds of cohorts fell from 9.7 GB to 0.6 GB.
 
 **Numbers** (`num/`, K, L §7). `rational.rs`: `Num`, a reduced fraction, small or big, 16
 bytes. `small.rs`: the small tier (fence F4). `big.rs`: the big tier, the one file that
@@ -310,6 +353,28 @@ whole minor units, but at `solve`'s centre, the one place an amount holds a frac
 (a `Part`, P36). `round.rs`: the seven modes. `text.rs`: literals read and values printed.
 `split.rs`: a total split by weights to a step, `prorata`'s three rests; the
 largest-remainder split is written here once, for every later split that takes it (R-114).
+
+The real numbers (M6, L §7.3), from the ground up; the ideas behind them are below ("The
+ideas M6 added"):
+- *The ruler.* `enclose.rs`: a real number held as two whole numbers at a binary scale, one
+  at or below it and one at or above it; every operation rounds the low end down and the high
+  end up. `series.rs`: `exp`, `ln`, π and the two series the normal and the gamma rest on, each
+  a sum cut short with the most the rest can add put on its high end; also the one limit of
+  work, `MOST_WORK`. `exact.rs`: a power that is a fraction after all (the root of 9/4), found
+  exactly.
+- *The value.* `real.rs`: `Real`, a value kept as its formula (`exp` of this, `cdf` of that,
+  times a, plus b), and its rounding to a step: ever finer enclosures until both ends round to
+  one figure, or the limit is proven.
+- *The mark.* `bound.rs`: the interval behind `≈ v ± b`, carried through arithmetic and
+  through every function above, and how an interval's end is held.
+- *The distributions* (L §5.16). `normal.rs` (normal, lognormal), `gamma.rs` (gamma, Poisson)
+  and `discrete.rs` (binomial, negative binomial, exact fractions) compute; uniform and
+  exponential are one-line formulas. `hull.rs` is their one entry, `Law`: a family and a
+  reading of it, its value at a point, and where its least and greatest values stand when an
+  argument is only known to an interval. `quantile.rs`: the least x whose `cdf` reaches a
+  level, by a formula where there is one, else by a search, proven by the `cdf` on both sides.
+- *The scores* (L §5.15). `score.rs`: `crps` of a normal forecast, and of a sample with
+  weights or without.
 
 **The walk** (`walk/`, K, E §4).
 - *The plan pass* (E §4.1). `plan.rs`: the pass itself, each move's instances made over
@@ -321,7 +386,8 @@ largest-remainder split is written here once, for every later split that takes i
   legs, existence and status, its place in the movement order (day, stratum, move, keys),
   the amount a booked plan gives again. `body.rs` (split from `plan.rs` at M3): an
   instance's body (existence, legs, attributes, period, what it fulfils) read with its law
-  date in one frame (`law_and_day`). Since M4 a move's list is made once per cut and shared
+  date in one frame (`law_and_day`); an attribute typed `int` takes a whole number (M6,
+  `convert.rs` `int_given`). Since M4 a move's list is made once per cut and shared
   (`Rc`), never copied, by the walks that read it (G6a), and its loop body is one step,
   `tuple_instance`, which F7's narrow reads take too. `tuples.rs`: a move's binding tuples,
   bound depth first at its law date, and the tuple and places a link names;
@@ -349,7 +415,8 @@ largest-remainder split is written here once, for every later split that takes i
   sign rule's groups: the places a batch of legs touches tested together, a refused leg
   taken back at both its ends (E §4.2, §6.1; L §5.10). `order.rs`: a day's decisions, each
   run at its point against the balances as they stand, in their order: strata, `before` and
-  `after`, `ties by`, a cycle no written order breaks refused.
+  `after`, `ties by` (since M6 exact money and money with a bound compare by value), a cycle no
+  written order breaks refused.
   `state.rs`: each place's log of entries and the state after each; the monthly checkpoints
   (P §2.4).
 - *The reads.* `reads.rs`: `bal` (plain, running, `with uncertain`) with its register, and
@@ -364,7 +431,8 @@ largest-remainder split is written here once, for every later split that takes i
   model's own balance of the days a statement covers: x's last reading before d, plus every
   booked movement since, with the modelled-past instances in place of the observations
   (E §6.2); never booked. `value.rs`: `value(x, d) in CUR [by p]`, a place's positions at
-  the end of a day, each at its price, a price read from a record's field included.
+  the end of a day, each at its price, a price read from a record's field included; nothing in
+  it rounds, so since M6 the worth keeps the bound of a price, a rate or a `priced` value.
 - *The written projection* (E §4.3). `projection.rs`: `bal(x, d) from t`, a walk of its own
   from day t without its holder's dependents; and the `min` of it over a range of days
   (`min(bal(x, d) from t for d in a .. b step 1 day)`), its shape recognised by
@@ -428,7 +496,10 @@ their totals and their order.
   Since M3 the run's asks are first laid out as turns in the run's order, and `REQ-CLOCK`
   (an ask's `as known` after the model's `on`, E §11) is checked once over all of them,
   members' asks and both sides of a diff included, before any ask is answered: the request
-  is refused whole, never one ask.
+  is refused whole, never one ask. Since M6 `oriented` prints an ask's `orient` line under
+  every answer of every form of ask, a hole and a refusal included.
+- `mentions.rs` (M6, split off `answer.rs`): which variables a clause or a pin of an ask may
+  name, so whether it is formed once or for each binding tuple.
 - `worlds.rs`: the asks of a reality with scenarios: each ask in the world it names (`in s`,
   `diff … in s against b`, a `{scenario s}` pin); each refused scenario's line first, the
   worlds' warnings merged. `check`'s lines too (M3, OPERATIONS §2.3): `ok`, or each refused
@@ -445,7 +516,8 @@ their totals and their order.
   never by recursion (R-16). A joint model's own asks that read a member's items are M5c's.
 - `axes.rs`: an ask's fan-out over the axes it reaches: every combination of their options
   evaluated, the combinations that give one result printed as one line, each line a product
-  of options (`*` for an axis whose every option gives it).
+  of options (`*` for an axis whose every option gives it). Since M6 each combination's line
+  is read in its own scope, for a range's member may have a bound in one and none in another.
 - `check.rs`: `check e == f`: `ok`, or `differs` with both sides and the difference. Since
   M4 two sides that load typed as keys of one index (`Reality::keyed_checks`, filled by
   `load/check.rs` from the sides' static types, as refcore decides it; an open index left
@@ -521,7 +593,7 @@ refcore's `Checker.tc`, so within one item the first refusal is refcore's.
 | Part | Files | refcore twin |
 |---|---|---|
 | the walk, its scopes and variables, edges and marks; bands; asks; prices | `load/check.rs` | `check.py` `Checker.run`, `check_band`, `check_ask`, `check_prices` |
-| a def's rules: `when`, the value, labels, `beats` (never in a cycle), the key offsets of its arithmetic | `load/defs.rs` | `check.py` `check_def`, `_beats_cycle`, `item_offsets` |
+| a def's rules: `when`, the value (since M6 a `solve` too, its type the def's), labels, `beats` (never in a cycle), the key offsets of its arithmetic | `load/defs.rs` | `check.py` `check_def`, `_beats_cycle`, `item_offsets` |
 | names and literals | `load/types.rs` | `check.py` `tc`, `t_name`, `keylit` |
 | an input, a def, a place or a move read at keys, each key at its position; a postfix's index or field; a prefix that names nothing, a member's ask read as a value | `load/keyed.rs` | `check.py` `read`, `key_pos`, `key_conv`, `t_index`, `t_field` |
 | an expression as a load refusal names it | `load/texts.rs` | `check.py` `_txt`; `check3.py` `span_txt` |
@@ -535,6 +607,7 @@ refcore's `Checker.tc`, so within one item the first refusal is refcore's.
 | priced places, `value(x, d) in CUR` | `load/prices.rs` | `check3.py` `m_check_priced`, `m_t_value` |
 | fills and `prorata` | `load/fills.rs` | `check2.py` `m_check_fill`, `m_t_prorata` |
 | distributions, queries, `crps`, `cdf`/`pdf`/`pmf` | `load/random.rs` | `check2.py` `m_tc_dist`, `m_t_query_random`, `m_check_dist_rows` |
+| a function of a distribution that needs `to u` and hasn't one, by the rules of the def it reads (`LOAD-TO`; M6): refused only where no text of the run replaces that distribution | `load/stepless.rs` | none: refcore meets it at run (#268 item 17) |
 | `to u`, the transcendental and rate built-ins | `load/exact.rs` | `check2.py` `m_t_to`, `m_c_exp`, … |
 | pins, `as if`, an ask's axes; since M4 a pin's bare literal refused where the same literal in a row of its target would be (`LOAD-KEY`, `LOAD-UNIT`; pick P16) | `load/pins.rs`, `load/binds.rs` | `check.py` `pin`, `pin_literal` |
 | parts clauses, arrival and leaving rules, stated parts | `load/parts.rs` | `parts.py` `chk_check_parts` and its siblings |
@@ -759,6 +832,88 @@ refuses later, with another code or not at all (issues #72, #73, #75, and at M1 
   out to the horizon. Both change no printed byte: F7's twin is the whole list, compared on
   every store by T's `m4_narrow`.
 
+## The ideas M6 added
+
+- **An answer proven between two ends** (L §7.3). The engine has no floating point, and it
+  never needs a guess of how wrong a number may be. It holds `exp(1)` as a ruler does: "at
+  least 2.718, at most 2.719". Every operation keeps that promise by rounding the low end down
+  and the high end up, so an operation that loses detail gives a wider pair, never a wrong one.
+  To round to a step u, compute a pair: where both ends round to the same figure, that figure
+  is proven. Where they don't, compute again with twice the bits, from about 64 up to 65 536. One
+  kind of value would never settle that way and is looked for first: one that is a fraction
+  after all, as the root of 9/4 is, for it can stand exactly half-way between two figures (the
+  tie goes to the even one). T proves 2 740 printed figures of 23 families by a second method
+  that shares no series with the engine (`tests/m6/second.py`, `digits.py`). Where:
+  `num/enclose.rs`, `num/series.rs`, `num/exact.rs`, `num/real.rs`.
+- **The limit, 2^−65536** (L §7.3; picks P19, P32). A true value can lie so near the border
+  between two figures that no reasonable number of bits tells which side it is on. The rule is
+  about the value, not about the computation: a value on the border, or more than 2^−65536
+  from it, is answered; one nearer than that is refused, `RUN-UNDECIDED`. So the answer can't
+  depend on which formula the engine used or how many bits it started with, and another engine
+  that follows the text refuses the same texts. A fraction that is itself a multiple of the
+  step is given at any step, however fine.
+- **The ≈ mark, and where it ends** (L §7.3; picks P4, P21). `≈ v ± b` says: the true value
+  lies within b of v. Behind it the number carries its interval, and arithmetic, `min`, `sum`,
+  a band's `marginal`, a def, a pin, `value`, a stepped range's member, each function above hand
+  it on, taken over the expression as it is written. It ends in two ways only: where something
+  *rounds* (`round`, a new `to u`, a share of `prorata`, a `solve`'s answer at its step), and
+  where an amount is *booked*, since what a bank moves is the rounded amount. The last share
+  under `rest last` isn't rounded, it is what the others leave of the total, so it keeps the
+  mark (P41). A comparison, an `if`, a key and a band's row go by the printed figure v, never by
+  the interval; and money with a mark is money like any other, at a key, in `prorata` and in a
+  move's `ties by`. Where a mark was lost at the gate, the cause was the same each time: code
+  that matched the exact form of money, one of the two forms it has now. An
+  approximate argument of a function gives the interval of all its answers over that argument
+  (its *hull*), which `num/hull.rs` finds from where the function turns; refcore takes the
+  argument as exact there, so its bounds are too small (#268 item 1). Where the function has no
+  value, or no greatest one, somewhere in the interval, the mark says so: `± unbounded`.
+- **How an interval's end is held** (picks P12, P25, P29). An end is a fraction, and a long
+  expression makes its fractions long. One function decides for every end (`kept` in
+  `num/bound.rs`): it stays exact while neither part of the fraction passes 2^18 bits, and a
+  longer one is rounded outward to its leading digits, as many as keep the rounding far below
+  what `± b` prints. An end nearer to 0 than 2^−65536 becomes 0 or that limit, outward; one past
+  2^65536 makes the mark `± unbounded`. An end that is itself a transcendental is no
+  fraction, so it first goes outward to the grid u/2^64. Always outward, so the promise holds;
+  and always from the text alone, so two runs print the same bound.
+- **One limit of work** (picks P31, P36). Some calls are right but endless: the chance of at
+  most k successes in a billion trials is an exact fraction of a billion digits. A call of a
+  distribution's function is measured before it is computed, from the lengths and sizes of its
+  arguments, its value's work and its bound's together. Past `MOST_WORK` (`num/series.rs`; about
+  10 s on the reference Mac) it stops "not implemented" (exit 69). What needs no series and no
+  sum is given at any size. The limit is the engine's own; the spec sets none. The measure is an
+  estimate, and the reviews found its edges:
+  - It can be about 2 times too low: a gamma whose shape has 11 to 13 decimals took up to
+    17.3 s and was answered.
+  - It is too high for a binomial with p = 0.5 far from its middle, and for a negative binomial
+    whose mean equals its size (the same sum): `cdf(negbin(1, 1), 100000000) to 1e-9` is
+    refused though it would take 0.35 s.
+  - A refusal is nearly always at once, but a value within 2^−64 of a border needs a finer look,
+    counted only when it is reached: `cdf(poisson(10^10), 10^10)` to a step of twice its value,
+    written to 60 places, works 6.9 s and then stops.
+  - No family is free of it: a normal or a lognormal with three approximate arguments at a step
+    of 10^−19000 is refused too.
+  - It is a limit of one call, not of an ask that makes many.
+- **A chain of `solve`s, each link once** (E §3.2; L §4.6 step 2, §5.18). A yearly plan may
+  `solve` each year's payment from the year before's. A `solve` tries values of x, each try a pin
+  of x, and the memo keeps an answer by the pins in force: so the year before was solved anew
+  for every try of the year after, a dozen tries a link in the reviews' text and so a dozen times
+  the work for each link more, though its answer never saw those pins, for its own `solve` sets
+  x itself. Now such a pin is left out of the key. Five links took 2.3 s; a hundred now take
+  0.01 s. A chain whose def also reads x outside its `solve`, in a `when` for one, does depend
+  on the outer try, so it still grows a dozen times a link, and is left to the performance
+  work. Under `explain` the pin stays, for each try's cells are listed. Where:
+  `eval/context.rs`.
+- **`LOAD-TO` by names** (pick P33; #268 item 17). `cdf(x, 100)` needs a `to u` if x is normal
+  and none if x is binomial. Load can see the family in the def's rules, but a pin, an `as if`, a
+  scenario's `given` or a `replace rule` may put another distribution there. The first form
+  followed the ways one can reach a read, and the fifth group's fix review found four it had
+  missed, each a valid text refused. So load
+  doesn't follow anything: it gathers, from every file of the run, the names that any text
+  replaces, and refuses only where the def's name isn't among them. Otherwise the run decides,
+  at the read that needs the step (`RUN-DOMAIN … needs to u`). Like a linter that stays silent
+  about a function somebody monkey-patches: it can miss an early warning, never refuse a valid
+  text. Where: `load/stepless.rs`.
+
 ## Cross-cutting ideas
 
 - **Contexts.** Every value is computed in a context: a law date, a cut, inside the walk a
@@ -792,7 +947,8 @@ refuses later, with another code or not at all (issues #72, #73, #75, and at M1 
   (far above the parser's depth of 8, which every input meets first); deeper chains wait on
   an explicit work stack.
 - **"Not built."** A form the engine doesn't build stops the run with "not implemented"
-  (exit 69), never a guess. At M4 that is the run of forms later milestones build (below).
+  (exit 69), never a guess. At M6 that is the run of forms later milestones build (below), and
+  a distribution's call past the one limit of work.
   Load itself stops so only where the spec and refcore disagree and a STOP-REPORT is open, at
   a capacity limit the spec doesn't state, or at a form a later milestone owns. Each site and
   its owner is in `BUILD-LOG.md`'s entries ("M0 built", M1's G13, M2's census in G6's: 147
@@ -819,24 +975,26 @@ refuses later, with another code or not at all (issues #72, #73, #75, and at M1 
   generics, nesting at most 5 (R-122 to R-125, R-73, R-74). Enums and exhaustive `match`.
 - **No threads yet.** The run happens on the caller's thread. The thread module comes
   with Monte Carlo (M7): scoped threads, explicit stack size, merge in task order.
-- **Absent at M4, on purpose,** each stopping "not implemented": forks across timelines
+- **Absent at M6, on purpose,** each stopping "not implemented": forks across timelines
   (#188; with P8-10 at M5b); a past decision that reads parts (L §5.14.3's one exception,
   M5b); a joint model's header `same` (M5c); a joint model's own ask that reads a member's
-  item, and a member's ask when the member is itself a joint model (M5c, pick P21); a power
-  that isn't an integer in `accrue`, `periodic`, `factor` (`to u`, M6); an `explain` whose
-  cause the walk computes and that has no node of its own yet (`ask/explain.rs`'s
-  `trace.walked`; the reviews met a def that reads a projection; a `flows` read through a
-  past cut's adjustment or its settling movement is explained since the gate's fixes X3
-  and P37). Not built and not printed: the result's `hash` and
-  `version` (E §1), which nothing prints until VER-1 (pick P11, #224). Not built in M4 by
-  its picks: `held:` lines merged into runs (P2, for the spec round). The 17 stage runs of
-  P8-L10 (the seven changes' walks to 2059) still pass their budget (fitted at about 125 s
-  and 10.5 GB each; stopped at 8 GB when run): they wait for a later milestone
-  (`tests/m4/load/stages.tsv`, the user's U2). M5a: fills, holdings, ownership. M5b: parts
-  and labels at run. M5c: joint models' asks and a member's reads at run. M6: `to u`, the
-  transcendental calls, `cdf`/`pdf`/`pmf`/`crps` at run. M7: distributions, random asks,
-  queries, paths and timelines of paths. Fences F2's dense columns and F3 (the read index)
-  stay closed until a budget row asks (R-130).
+  item, and a member's ask when the member is itself a joint model (M5c, pick P21); an `explain`
+  whose cause the walk computes and that has no node of its own yet (`ask/explain.rs`'s
+  `trace.walked`; the reviews met a def that reads a projection; a `flows` read through a past
+  cut's adjustment or its settling movement is explained since the gate's fixes X3 and P37). Not
+  built and not printed: the result's `hash` and `version` (E §1), which nothing prints until
+  VER-1 (pick P11, #224). Not built in M4 by its picks: `held:` lines merged into runs (P2, for
+  the spec round). The 17 stage runs of P8-L10 (the seven changes' walks to 2059) still pass
+  their budget (fitted at about 125 s and 10.5 GB each; stopped at 8 GB when run): they wait for
+  a later milestone (`tests/m4/load/stages.tsv`, the user's U2). M5a: fills, holdings,
+  ownership. M5b: parts and labels at run. M5c: joint models' asks and a member's reads at run.
+  M7: a fact that is itself a distribution (its `cdf`, `quantile`, `mean`, `share` or `crps`,
+  with paths or without: M6's pick P3), random asks, paths and timelines of paths. From M6,
+  waiting for the spec (#268 item 23) or for a budget: the bound of a `pdf` or `pmf` with two or
+  more approximate arguments (a normal's `pdf` is built) or of a gamma with an approximate shape
+  (P13); the bound of a sample's `crps` past 2 000 members where a weight may be below 0; a call
+  past the limit of work, the median of `negbin(n, n)` past n of about 23 580 among them (P36).
+  Fences F2's dense columns and F3 (the read index) stay closed until a budget row asks (R-130).
 
 ## Boundaries
 
@@ -848,8 +1006,9 @@ refuses later, with another code or not at all (issues #72, #73, #75, and at M1 
   over, with an exception budget of its own; one exception (the big-integer wrapper in
   `num/big.rs`, R-29). M1 to M3 added thirteen kernel files and no exception; tally 2.3 none.
   M4 added one, `walk/narrow.rs` (fence F7, group G6c; R-85's record, under `walk/**`),
-  counted by the gate's mutation run, and no exception (`EXCEPTIONS.lock` unchanged).
-- **The parser and the library** have an exception budget of 0, kept at 0 through M4.
+  counted by the gate's mutation run, and no exception (`EXCEPTIONS.lock` unchanged). M6
+  added eleven, all under `num/`, and no exception.
+- **The parser and the library** have an exception budget of 0, kept at 0 through M6.
 - **The big-integer crate** is named in one file, `num/big.rs`; the hash uses the `sha2`
   crate, already a dependency, in `syntax/canon.rs`.
 - **Features.** `counters` (the `--stats` counts) and `fault-injection` (the planted fault)
@@ -912,9 +1071,13 @@ refuses later, with another code or not at all (issues #72, #73, #75, and at M1 
   every list (G6a's kept loop), and plans and cells are kept by the exact cut, not by
   P §3.2's cut class. A short study after M4 sizes the cut classes (the user, 2026-11-23);
   F5's tree at a projection's cut (site iii) waits with them.
+- **M6, exact functions and iteration,** is built (above), before M5. M7 finds the kernel's
+  side of its closed forms done: `hull.rs`'s `Law` answers for a distribution, whoever read it.
+  LH-10 is right but slow, over a minute of CPU for its 38 asks, in exact fractions that grow
+  along its schedules; it is left to the performance work (#256).
 - **Later milestones** find their load side done too: fills (M5a) are typed with their
   sides and arcs, parts clauses (M5b) checked, joint models (M5c) merged with their members
-  loaded alone and their asks known, distributions and queries (M6, M7) typed and their
+  loaded alone and their asks known, distributions and queries (M7) typed and their
   random cone computed. Their run is theirs. The forks across timelines come with P8-10 at
   M5b, once #188 rules where two timelines first differ.
 
@@ -943,8 +1106,12 @@ refuses later, with another code or not at all (issues #72, #73, #75, and at M1 
   four since S), `m4_constructs` (the corners of M4's forms and the paper check's 139 probes),
   `m4_items` (#238's, #245's and #250's in-scope items), `m4_fixes` (a vector per review fix
   and per ruling; refcore's misses held for their issue, the spec's answers beside them),
-  `m4_narrow` (F7 against its twin); `m4/load/runs.tsv`, the load rows' run list. The engine
-  never reads them (R-93).
+  `m4_narrow` (F7 against its twin); `m4/load/runs.tsv`, the load rows' run list. For M6
+  (`tests/MILESTONE-M6.md`): `m6_checks` and `m6_light` (the 36 checks but two; `m6_light` the
+  slow ones, in the release run alone), `m6_constructs` (the corners of M6's forms and the paper
+  check's probes), `m6_digits` (the figures proven by a second method, `m6/second.py`), `m6_real`
+  (the kernel's rounding itself), `m6_fixes` (a vector per review fix and per ruling). The
+  engine never reads them (R-93).
 - **The builder's tests** make the internals easy to get right and count toward no gate:
   inline `tests` modules, `crates/tally/tests/*_cases.rs` (small realities, refcore's lines),
   `crates/tally/tests/catalogue.rs` (the codes against the spec's tables),
@@ -953,11 +1120,13 @@ refuses later, with another code or not at all (issues #72, #73, #75, and at M1 
   `crates/tally-cli/tests/fork_oracle.rs` (F6 on and off on T's corpora, X's P8-14 check and
   F6's realities in `tally-cli/tests/forks/`, whose lines are refcore's) and
   `crates/tally-cli/tests/fault.rs` (the planted fault).
-- **The benches** (`crates/tally/benches/`): `p8_m1` to `p8_m4`, the micro rows; `p8_5`, a
+- **The benches** (`crates/tally/benches/`): `p8_m1` to `p8_m4`, the micro rows; `p8_m6`, a
+  transcendental to a step; `p8_5`, a
   read of a written projection; `b1_list`, a 100 000-key list.
 - **The fuzz targets** (`engine/fuzz/`): `parse`, `format` (a text it prints reprints as
   itself) and `load` (one to three files): every input a result or a coded refusal, never a
-  crash, a hang or `ENGINE-INVARIANT`; each crash found is kept in `fuzz/regressions/`.
+  crash, a hang or `ENGINE-INVARIANT`; since M6 also `real` (a transcendental's rounding at
+  arguments and steps of any size). Each crash found is kept in `fuzz/regressions/`.
 - **refcore** (`engine/tools/refcore/`) is the oracle of last resort, byte for byte.
 
 ## Where the engine does X
@@ -983,7 +1152,14 @@ refuses later, with another code or not at all (issues #72, #73, #75, and at M1 
 | a def's value and its memo cell | `eval/rules.rs`, `eval/memo.rs` |
 | a read's keys | `eval/keys.rs`, `eval/ranges.rs`, `eval/bindings.rs` |
 | a pin, `as if`, `with` | `eval/pins.rs`, `eval/context.rs`; a pin's bindings in order, `eval/bindings.rs` (`walk_order`) |
-| `accrue`, `periodic`, `factor` | `eval/rates.rs` |
+| `accrue`, `periodic`, `factor` | `eval/rates.rs`; a power that isn't whole, `eval/trans.rs` |
+| `… to u`, `exp`, `ln`, `sqrt`, `pow` | `eval/trans.rs`; the rounding, `num/real.rs`; the series, `num/series.rs` |
+| `≈ v ± b`, `± unbounded` | `num/bound.rs`; carried in `model/value.rs` (`Number.bound`); a function's, `num/hull.rs` |
+| `cdf`, `pdf`, `pmf`, `quantile` of a distribution | `eval/dists.rs`, then `num/hull.rs` (`Law`) and its family's file |
+| `crps`, `orient` | `eval/scores.rs`, `num/score.rs`; the `orient` line, `ask/answer.rs` (`oriented`) |
+| `RUN-UNDECIDED`; a call "not implemented" for its work | `num/real.rs`; `num/series.rs` (`MOST_WORK`) |
+| `LOAD-TO` | `load/exact.rs`, `load/random.rs`; by the names a text replaces, `load/stepless.rs` |
+| a key outside its def's index | `eval/keys.rs` (`held_key`) |
 | which of a built-in's refusals or holes wins | `eval/state.rs` (`given`), then the built-in's own file |
 | `RUN-NONE`'s line naming its read | `eval/bindings.rs` (`none_here`), its callers in `eval/aggregate.rs`, `eval/builtin.rs` |
 | `argmin`/`argmax` over several bindings, the tuple | `eval/extremes.rs`, `model/value.rs` |
@@ -999,7 +1175,7 @@ refuses later, with another code or not at all (issues #72, #73, #75, and at M1 
 | `mean`, `share`, `quantile` with `for` | `eval/queries.rs` |
 | a `partial` line | `eval/partial.rs` |
 | `prorata` | `eval/prorata.rs`, `num/split.rs` |
-| `solve`, `check`, `diff` | `eval/solve.rs`, `ask/check.rs`, `ask/diff.rs` |
+| `solve` (an ask's or a rule's), `check`, `diff` | `eval/solve.rs`, `ask/check.rs`, `ask/diff.rs` |
 | a hole's question | `hole/questions.rs`; where it is made, `read/gap.rs` |
 | a plan instance's day and amount | `walk/plan.rs`, `walk/instance.rs`, `walk/body.rs`, `walk/tuples.rs`, `walk/legs.rs` |
 | the movement order | `walk/instance.rs` |

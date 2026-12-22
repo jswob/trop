@@ -1,0 +1,64 @@
+model m6rdays
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input r: rate
+
+input p: money PLN
+
+input e27: date
+
+input a: date
+
+input b: date
+
+input l1: date
+
+input l2: date
+
+input l3: date
+
+input y5: date
+
+input w: date
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  r = 10 %/year "s"
+  p = 1000.00 PLN "s"
+  a = 2028-01-01 "s"
+  b = 2029-01-01 "s"
+  l1 = 2028-02-28 "s"
+  l2 = 2028-02-29 "s"
+  l3 = 2028-03-01 "s"
+  e27 = 2027-02-28 "s"
+  y5 = 2028-03-14 "s"
+  w = 2031-12-31 "s"
+
+ask a_leap: dcf(l1, l3, act365), dcf(l1, l2, act365), dcf(e27, l1, act365), dcf(e27, l2, act365) law 2026-06-30
+
+ask b_leapyear: dcf(a, b, act365), accrue(p, r, a, b, act365, effective) to 0.01 law 2026-06-30
+
+ask c_leapbare: accrue(p, r, a, b, act365, effective) law 2026-06-30
+
+ask d_whole: accrue(p, r, a, w, act365, effective), dcf(a, w, act365) law 2026-06-30
+
+ask e_nodays: accrue(p, r, a, a, act365, effective), accrue(p, r, a, a, act365, nominal 12), accrue(p, r, a, a, act365, simple), dcf(a, a, act365) law 2026-06-30
+
+ask f_nodaysto: accrue(p, r, a, a, act365, effective) to 0.01 law 2026-06-30
+
+ask g_fifth: dcf(a, y5, act365), accrue(p, r, a, y5, act365, nominal 5), accrue(p, r, y5, a, act365, nominal 5) law 2026-06-30
+
+ask h_twelfth: accrue(p, r, a, y5, act365, nominal 12) law 2026-06-30
+
+ask i_oneday: accrue(p, r, l1, l2, act365, effective) to 1e-6, accrue(p, r, l1, l2, act365, nominal 365) law 2026-06-30
+
+ask j_simple: accrue(p, r, a, b, act365, simple), accrue(p, r, b, a, act365, simple) law 2026-06-30

@@ -1,0 +1,72 @@
+model m6gkweights
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+index ks = [k1, k2, k3, k4]
+
+input one: num
+
+input u: num
+
+input y: num
+
+input four: num
+
+input nine: num
+
+input half: num
+
+input xs[k in ks]: num
+
+input w[k in ks]: num
+
+input r[k in ks]: num
+
+def z: num = (sqrt(u) to 1) - one at reader
+
+def e: num = sqrt(u) to 1 at reader
+
+def f: num = sqrt(nine) to 4 at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  one = 1 "s"
+  u = 1.1 "s"
+  y = 2 "s"
+  four = 4 "s"
+  nine = 9 "s"
+  half = 0.5 "s"
+  xs[k1] = 4 "s"
+  xs[k2] = 1 "s"
+  xs[k3] = 2.5 "s"
+  xs[k4] = 7 "s"
+  w[k1] = 9 "s"
+  w[k2] = 4 "s"
+  w[k3] = 2 "s"
+  w[k4] = 5 "s"
+  r[k1] = 1 "s"
+  r[k2] = 0 "s"
+  r[k3] = 1 "s"
+  r[k4] = -1 "s"
+
+ask a_below: crps(xs[k] weight w[k] * r[k] * r[k] + z for k in ks, y) law 2026-06-30 orient lower
+
+ask b_belowtwo: crps(xs[k] weight w[k] + four * z for k in ks where k == k1 or k == k2, y) law 2026-06-30 orient lower
+
+ask c_belowone: crps(xs[k] weight w[k] + four * z for k in ks where k == k2, y) law 2026-06-30 orient lower
+
+ask d_negative: crps(xs[k] weight w[k] * r[k] * e for k in ks, y) law 2026-06-30 orient lower
+
+ask e_values: crps(xs[k] * e weight w[k] * r[k] for k in ks, y) law 2026-06-30 orient lower
+
+ask f_outcome: crps(xs[k] weight w[k] * r[k] for k in ks, f) law 2026-06-30 orient lower
+
+ask g_all: crps(xs[k] + z weight w[k] * r[k] * e for k in ks, f) law 2026-06-30 orient lower
+
+ask h_above: crps(xs[k] weight w[k] * e for k in ks, y) law 2026-06-30 orient lower

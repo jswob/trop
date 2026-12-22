@@ -1,0 +1,45 @@
+model m6g5bwalkmodelled
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+input h: num
+
+input third: num
+
+input alt: dist
+
+def odds: dist = normal(h, h) to 1e-3 at reader
+
+unit PLN: currency minor 0.01
+
+input lo: money PLN
+
+input hi: money PLN
+
+place konto: accounts PLN lives 2026-01-01..
+
+place work: outside lives 1900-01-01..
+
+move pay[m in months]: transfers
+  on start_of(m)
+  at start_of(m)
+  leg cash from work to konto amount (if cdf(odds, h) > third then hi else lo)
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  h = 0.5 "s"
+  third = 0.3 "s"
+  alt = binomial(3, 0.5) "s"
+  lo = 10 PLN "s"
+  hi = 20 PLN "s"
+  opening[konto] = 0.00 PLN at 2026-01-01 start "own"
+
+ask qa: h law 2026-06-30
+
+ask qb: bal(konto, 2026-06-30) modelled with odds = alt law 2026-06-30

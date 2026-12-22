@@ -1,0 +1,45 @@
+model m6sexplain
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index ks = [k1, k2, k3]
+
+input fc: num
+
+input sd: num
+
+input ob: num
+
+input w: num
+
+input xs[k in ks]: num
+
+def sc: num = crps(normal(fc, sd), ob) to 1e-6 at reader
+
+def ws: num = w * (crps(normal(fc, sd), ob) to 1e-6) at reader
+
+def sm: num = crps(xs[k] weight w for k in ks, ob) at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  fc = 1 "s"
+  sd = 1.5 "s"
+  ob = 2 "s"
+  w = 3 "s"
+  xs[k1] = 1 "s"
+  xs[k2] = 2 "s"
+  xs[k3] = 4 "s"
+
+ask a_normal: explain sc law 2026-06-30 orient lower
+
+ask b_inline: explain ws law 2026-06-30 orient lower
+
+ask c_sample: explain sm law 2026-06-30 orient lower

@@ -163,7 +163,9 @@ pub(super) struct Scope {
     pub(super) stands: Stands,
     /// Whether a figure is allowed here (a key offset, a `pos` comparison, a step).
     pub(super) allow_lit: bool,
-    /// Whether it is in a rule with `v` (`missing()`).
+    /// Whether the rule it is in points at a version, by its `v` or, a `replace rule` line, by
+    /// the version that holds it: `missing()` and `solve` may stand in it (L §5.11 step 2,
+    /// §5.18; #268 items 11, 32).
     pub(super) cited: bool,
     /// Whether it is in a rule's `when`.
     pub(super) in_when: bool,
@@ -479,6 +481,9 @@ pub(super) struct Walked {
     /// The queries and path scores over random values, in the order typed (refcore's
     /// `queries`). L §5.16.
     pub(super) queries: Vec<QueryAt>,
+    /// The refusals of a `cdf`, `pdf` or `pmf` with no `to u`, held until the random cone is
+    /// checked (`stepless.rs`). L §5.16, §8.4.
+    pub(super) stepless: Vec<Stop>,
     /// The items that hold `crps` or `pdf` (refcore's `orient_items`). L §5.15.
     pub(super) orient_items: BTreeSet<Node>,
     /// The slot keys a range up to a value gives, in the order typed (refcore's
@@ -594,6 +599,8 @@ pub(super) struct Checker {
     pub(super) affx_hit: bool,
     /// The queries and path scores over random values, in the order typed.
     pub(super) queries: Vec<QueryAt>,
+    /// The refusals of a `cdf`, `pdf` or `pmf` with no `to u`.
+    pub(super) stepless: Vec<Stop>,
     /// The items that hold `crps` or `pdf`.
     pub(super) orient_items: BTreeSet<Node>,
     /// The slot keys a range up to a value gives.
@@ -720,6 +727,7 @@ pub(super) fn walk(m: &Reality, sections: &[(String, Section)]) -> Result<Walked
         range_keys: checker.range_keys,
         alone,
         queries: checker.queries,
+        stepless: checker.stepless,
         orient_items: checker.orient_items,
         draws: checker.draws,
         projs: checker.projs,

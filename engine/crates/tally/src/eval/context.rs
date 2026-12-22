@@ -12,7 +12,8 @@
 //! `keyed_by_movement`).
 //! Invariants: layer 0 is the unpinned context; two pin sets with the same targets and values
 //! are one layer, whatever their texts; a def's cell is kept under its context trimmed to the
-//! pins its def reaches, and to every pin the walk reaches where it reads the timeline, but
+//! pins its def reaches, less a `solve` step's on an item it reads only inside its own `solve`
+//! for it, and to every pin the walk reaches where it reads the timeline, but
 //! whole where its cone holds a def keyed by a movement (tally 2.2, 2.2-10); a
 //! layer no open scope holds is freed with its cells and timelines when the scope that made it
 //! ends, never while a read that unwound past the counted depth still needs it; a scope's
@@ -22,10 +23,11 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use super::bindings::names_in;
 use super::state::{Ctx, Engine, invariant, refuse};
 use crate::base::Run;
 use crate::model::{Domain, KeyVal, KindSpec, NameKind, Node, NodeKind, Reality, Value, World};
-use crate::syntax::Stop;
+use crate::syntax::{Domain as Ranges, Expr, LawDate, RuleValue, Step, Stop};
 use crate::time::Day;
 
 /// A context's layer above its law date and cut: an interned set of pins (E §3.2, P §3.1).
@@ -123,6 +125,7 @@ impl Pinned {
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) struct LayerData {
     /// The pins, in the order applied: a later pin of the same target replaces an earlier.
+    /// Each set of pins goes inside those in force, so they stand by depth, ascending.
     pub(super) pins: Vec<Pinned>,
     /// Each item a `wording D for […]` pin names, with D; the first pin naming an item holds
     /// (refcore's `wording_ok`).
@@ -148,9 +151,20 @@ impl LayerData {
                 .all(|(axis, option)| other.axes.get(axis) == Some(option))
     }
 
-    /// Whether `pin` is one of the layer's pins, by target and value.
+    /// Whether `pin` is one of the layer's pins, by target, value and depth: compared with the
+    /// pins of its own depth alone, so a layer nested n deep isn't searched n times over.
     pub(super) fn holds(&self, pin: &Pinned) -> bool {
-        self.pins.iter().any(|p| p.same(pin))
+        self.at_depth(pin.layer).iter().any(|p| p.same(pin))
+    }
+
+    /// The pins at depth `depth`: one run of the list, which stands by depth.
+    fn at_depth(&self, depth: u32) -> &[Pinned] {
+        let from = self.pins.partition_point(|p| p.layer < depth);
+        let until = self.pins.partition_point(|p| p.layer <= depth);
+        match self.pins.get(from..until) {
+            Some(run) => run,
+            None => &[],
+        }
     }
 
     /// Whether the two layers hold the same pins and axis options, as sets.
@@ -239,10 +253,14 @@ impl LayerData {
 /// layers the open scopes hold, and what the graph tells of the timeline (P §3.1, §3.5).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Layers {
-    /// Each layer by its id; a freed one is empty. The base is slot 0.
-    slots: Vec<Option<LayerData>>,
-    /// Each def's trimmed layer of a layer, by the def's id and the layer's number (E §3.2).
-    trimmed: BTreeMap<(String, u32), Layer>,
+    /// Each live layer by its number; the base is 0. A freed one is gone, so what a scope's
+    /// start and end look at is the layers live then, never the layers ever made (P §3.5).
+    slots: BTreeMap<u32, LayerData>,
+    /// The number of the last layer made: a freed layer's is never given again.
+    made: u32,
+    /// Each def's trimmed layer of a layer, by the def's id, the layer's number and whether a
+    /// trace is taken (E §3.2, §10).
+    trimmed: BTreeMap<(String, u32, bool), Layer>,
     /// The layers of the scopes open now: an ask's `with`, an `as if`, a `solve` step, a
     /// line's world.
     open: Vec<Layer>,
@@ -268,7 +286,8 @@ pub(crate) struct Layers {
 impl Default for Layers {
     fn default() -> Layers {
         Layers {
-            slots: vec![Some(LayerData::default())],
+            slots: BTreeMap::from([(0, LayerData::default())]),
+            made: 0,
             trimmed: BTreeMap::new(),
             open: Vec::new(),
             timeline: None,
@@ -304,6 +323,18 @@ const WALKERS: [NodeKind; 6] = [
     NodeKind::Fill,
 ];
 
+impl Layers {
+    /// The live layers but the base that no scope of `holders` names, by their numbers: one a
+    /// scope names is held by it, so these alone are compared with the scopes' pins (P §3.5).
+    fn unnamed(&self, holders: &BTreeSet<u32>) -> Vec<(u32, &LayerData)> {
+        self.slots
+            .iter()
+            .filter(|(number, _)| **number != 0 && !holders.contains(number))
+            .map(|(number, data)| (*number, data))
+            .collect()
+    }
+}
+
 impl Engine {
     /// What layer `layer` holds.
     ///
@@ -311,11 +342,9 @@ impl Engine {
     ///
     /// `ENGINE-INVARIANT` for a layer freed or never made.
     pub(super) fn layer_data(&self, layer: Layer) -> Result<&LayerData, Stop> {
-        let at = usize::try_from(layer.0).map_err(|_| invariant("a layer's number"))?;
         self.layers
             .slots
-            .get(at)
-            .and_then(Option::as_ref)
+            .get(&layer.0)
             .ok_or_else(|| invariant("a read in a layer that was freed"))
     }
 
@@ -325,21 +354,16 @@ impl Engine {
         if data.is_empty() {
             return Ok(Layer::BASE);
         }
-        for (at, slot) in self.layers.slots.iter().enumerate() {
-            if let Some(held) = slot
-                && held.same(&data)
-            {
-                return layer_at(at);
-            }
+        if let Some((number, _)) = self.layers.slots.iter().find(|(_, held)| held.same(&data)) {
+            return Ok(Layer(*number));
         }
-        self.layers.slots.push(Some(data));
-        let at = self
+        self.layers.made = self
             .layers
-            .slots
-            .len()
-            .checked_sub(1)
+            .made
+            .checked_add(1)
             .ok_or_else(|| invariant("a count of layers"))?;
-        layer_at(at)
+        self.layers.slots.insert(self.layers.made, data);
+        Ok(Layer(self.layers.made))
     }
 
     /// The value a pin of the context gives `item` at `keys`: of the pins that hold there,
@@ -427,8 +451,12 @@ impl Engine {
     /// item the def reaches and the options of the axes it reaches, and where the def reads
     /// the timeline every one the walk reaches too, so a def no pin or axis reaches shares
     /// the unpinned cell (E §3.2: "an item that reaches no axis has no axis options", §3.3;
-    /// P §3.1). The world is kept whole: a cell of one world is never another's. A def whose
-    /// cone holds a def keyed by a movement keeps `ctx` whole (tally 2.2, 2.2-10).
+    /// P §3.1). A `solve` step's pin on a whole item the def reads only inside `solve`s of its
+    /// own for that item is dropped too: the pin read there is always that inner one (L §4.6
+    /// step 2), so a chain of `solve`s computes each link once; not under a trace, which lists
+    /// each step's cells (E §10). The world is kept whole: a cell of one world is never
+    /// another's. A def whose cone holds a def keyed by a movement keeps `ctx` whole (tally 2.2,
+    /// 2.2-10).
     ///
     /// # Errors
     ///
@@ -437,7 +465,8 @@ impl Engine {
         if ctx.layer.is_base() || self.movement_keyed_cone(m, def) {
             return Ok(ctx);
         }
-        let key = (def.to_owned(), ctx.layer.number());
+        let traced = self.tracing();
+        let key = (def.to_owned(), ctx.layer.number(), traced);
         if let Some(layer) = self.layers.trimmed.get(&key) {
             return Ok(Ctx {
                 layer: *layer,
@@ -453,12 +482,19 @@ impl Engine {
         }
         let data = self.layer_data(ctx.layer)?;
         let mut items = BTreeSet::new();
+        let mut solved = BTreeSet::new();
         for item in data.items() {
-            if reaches_item(m, &from, item) || (walks && in_cone(m, &cone, item)) {
+            let walked = walks && in_cone(m, &cone, item);
+            if walked || reaches_item(m, &from, item) {
                 items.insert(item);
             }
+            if !walked && !traced && !reads_past_solves(m, &from, item) {
+                solved.insert(item);
+            }
         }
-        let kept = data.kept(&items, &axes);
+        let mut kept = data.kept(&items, &axes);
+        kept.pins
+            .retain(|p| !(p.solve && p.keys.is_empty() && solved.contains(p.item.as_str())));
         self.layers.timeline = Some(cone);
         let layer = self.intern(kept)?;
         self.layers.trimmed.insert(key, layer);
@@ -732,31 +768,32 @@ impl Engine {
     /// Frees every layer that no open scope, no scope a read unwound through and no cell on
     /// the work stack holds, with its cells and the timelines kept under it (P §3.5).
     fn free_layers(&mut self) -> Result<(), Stop> {
-        let mut holders: Vec<Layer> = self.layers.open.clone();
-        holders.extend(&self.layers.kept);
+        let mut holders: BTreeSet<u32> = BTreeSet::new();
+        for layer in self.layers.open.iter().chain(&self.layers.kept) {
+            holders.insert(layer.number());
+        }
         for task in &self.work {
-            holders.push(task.ctx.layer);
+            holders.insert(task.ctx.layer.number());
         }
         let mut held = Vec::with_capacity(holders.len());
-        for layer in holders {
-            held.push(self.layer_data(layer)?.clone());
+        for number in &holders {
+            held.push(self.layer_data(Layer(*number))?);
         }
         let mut freed = BTreeSet::new();
-        for (at, slot) in self.layers.slots.iter_mut().enumerate().skip(1) {
-            let Some(data) = slot else {
-                continue;
-            };
+        for (number, data) in self.layers.unnamed(&holders) {
             if !held.iter().any(|o| data.within(o)) {
-                freed.insert(layer_at(at)?.number());
-                *slot = None;
+                freed.insert(number);
             }
         }
         if freed.is_empty() {
             return Ok(());
         }
         self.layers
+            .slots
+            .retain(|number, _| !freed.contains(number));
+        self.layers
             .trimmed
-            .retain(|(_, from), to| !freed.contains(from) && !freed.contains(&to.number()));
+            .retain(|(_, from, _), to| !freed.contains(from) && !freed.contains(&to.number()));
         self.layers
             .walk_pins
             .retain(|from, to| !freed.contains(from) && !freed.contains(&to.number()));
@@ -804,6 +841,81 @@ fn reaches_item(m: &Reality, from: &Node, item: &str) -> bool {
     }
 }
 
+/// Whether the def at `from` can read a pin of the whole item `item` made outside it: it
+/// reaches the item by a read that isn't inside a `solve` for the item, whose own step pins it
+/// there (L §5.18, §4.6 step 2; E §3.2: a cell is keyed by the pins it reads).
+fn reads_past_solves(m: &Reality, from: &Node, item: &str) -> bool {
+    let Some(to) = item_node(m, item) else {
+        return true;
+    };
+    let mut seen = BTreeSet::new();
+    let mut stack = vec![from];
+    while let Some(next) = stack.pop() {
+        if *next == to {
+            return true;
+        }
+        if let Some(reads) = m.graph.edges.get(next)
+            && seen.insert(next)
+        {
+            let inside = solved_only(m, next, item);
+            for read in reads.keys() {
+                if !inside
+                    .as_ref()
+                    .is_some_and(|names| names.contains(&read.id))
+                {
+                    stack.push(read);
+                }
+            }
+        }
+    }
+    false
+}
+
+/// The names the def at `at` reads only in the two sides of its rules' `solve … for item`, the
+/// whole item; none for another node, and where the def holds a form whose names aren't walked,
+/// so that every read of it counts. L §5.18, §5.11.
+fn solved_only(m: &Reality, at: &Node, item: &str) -> Option<BTreeSet<String>> {
+    let def = m.defs.get(&at.id).filter(|_| at.kind == NodeKind::Def)?;
+    let mut inside: Vec<&Expr> = Vec::new();
+    let mut outside: Vec<&Expr> = Vec::new();
+    for bind in &def.decl.binds {
+        if bind.on.is_some() || bind.over.is_some() || matches!(bind.domain, Ranges::Range(_)) {
+            return None;
+        }
+        outside.extend(&bind.filter);
+    }
+    if let Some(LawDate::Expr(e)) = &def.at {
+        outside.push(e);
+    }
+    for version in def.rules.iter().flat_map(|(_, versions)| versions) {
+        outside.extend(&version.rule.when);
+        match &version.rule.value {
+            RuleValue::Hole(_) => {}
+            RuleValue::Expr(e) => outside.push(e),
+            RuleValue::Solve(solve) => {
+                if let Step::Ref(e) = &solve.unit {
+                    outside.push(e);
+                }
+                if matches!(&solve.target, Expr::Name(name) if name == item) {
+                    inside.extend([&solve.left, &solve.right]);
+                } else {
+                    outside.extend([&solve.left, &solve.right, &solve.target]);
+                }
+            }
+        }
+    }
+    let mut names = BTreeSet::new();
+    for e in inside {
+        names.extend(names_in(e)?.into_iter().map(str::to_owned));
+    }
+    for e in outside {
+        for name in names_in(e)? {
+            names.remove(name);
+        }
+    }
+    Some(names)
+}
+
 /// Whether item `item` is in the timeline's cone `cone`; an item the graph has no node for is
 /// taken as in it.
 fn in_cone(m: &Reality, cone: &BTreeSet<Node>, item: &str) -> bool {
@@ -847,13 +959,6 @@ fn conflict(a: &str, b: &str, item: &str, keys: &[KeyVal]) -> Stop {
     )
 }
 
-/// The layer at slot `at`.
-fn layer_at(at: usize) -> Result<Layer, Stop> {
-    Ok(Layer(
-        u32::try_from(at).map_err(|_| invariant("a count of layers"))?,
-    ))
-}
-
 /// Every item the walk's readers reach: the moves, their days, the places, the prices, the
 /// parts and the fills, with all they read (E §3.1 step 5, §3.3).
 fn timeline_cone(m: &Reality) -> BTreeSet<Node> {
@@ -894,4 +999,156 @@ fn reads_timeline(m: &Reality, holder: &Node) -> bool {
         }
     }
     false
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Ctx, LayerData, Layers, Pinned};
+    use crate::model::KeyVal;
+    use crate::model::Value;
+    use crate::time::Day;
+    use std::collections::BTreeSet;
+
+    /// Chains of `solve`s for one item: `own` reads it nowhere else; `mid`, between the links
+    /// of `far`, reads the step of the link after it; each link of `gate` does, in its `when`.
+    const CHAINS: &str = r#"model chains
+  tally 2
+  on 2026-12-31
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+index ns = 1..200
+input x: num
+input y: num
+
+def own[n in ns]: num at reader
+  rule base = y
+  rule next beats base v v = solve x == own[n - 1] for x in [0, 9] to 0.01 when pos(n) > 1
+def mid[n in ns]: num = far[n] + x at reader
+def far[n in ns]: num at reader
+  rule base = y
+  rule next beats base v v = solve x + x == mid[n - 1] for x in [0, 9] to 0.01 when pos(n) > 1
+def gate[n in ns]: num at reader
+  rule base = y
+  rule next beats base v v = solve x == gate[n - 1] for x in [0, 9] to 0.01 when pos(n) > 1 and x < y + y
+
+ask q: own[1] law 2026-06-30
+
+version v
+  cite s
+  governs always
+  known 2025-12-01
+  x = 1 "s"
+  y = 2 "s"
+"#;
+
+    /// The value of link `link` of chain `def`, the layers its evaluation made (one a `solve`
+    /// step) and the layers live after it.
+    fn chain(def: &str, link: i64) -> (Value, u32, usize) {
+        let files = crate::syntax::parse_reality(&[crate::api::Source {
+            path: "chains.tally".to_owned(),
+            text: CHAINS.to_owned(),
+        }])
+        .expect("parses");
+        let m = crate::load::load(files).expect("loads");
+        let info = m.defs.get(def).expect("the def");
+        let law = Day::from_ymd(2026, 6, 30).expect("a day");
+        let mut engine = crate::eval::Engine::new(m.on);
+        let value = engine
+            .read_def(&m, info, &[KeyVal::Int(link)], Ctx::new(Some(law), m.on))
+            .expect("a value");
+        (value, engine.layers.made, engine.layers.slots.len())
+    }
+
+    #[test]
+    fn a_chain_of_solves_computes_each_link_once() {
+        // L §4.6 step 2: a link's `x` is its own solve's, so no outer step's pin keys its cell
+        let (_, a_link, _) = chain("own", 2);
+        assert!(
+            a_link <= 14,
+            "two ends, the halvings and the centre: {a_link}"
+        );
+        for (def, link, times) in [("own", 5, 4), ("own", 20, 19), ("far", 10, 9)] {
+            let (value, made, live) = chain(def, link);
+            assert_eq!(
+                value,
+                chain(def, 1).0,
+                "{def}[{link}]: the first link's value"
+            );
+            let most = chain(def, 2).1.checked_mul(times).expect("a small count");
+            assert!(
+                made <= most,
+                "{def}[{link}]: {made} steps, {most} at a link's each"
+            );
+            assert_eq!(live, 1, "the base alone outlives the read");
+        }
+        let (_, made, _) = chain("own", 100);
+        assert!(
+            made < 3000,
+            "past the counted depth, 100 links: {made} steps"
+        );
+    }
+
+    #[test]
+    fn a_solve_steps_pin_stays_where_the_def_reads_it_outside_its_own_solve() {
+        // `gate` reads `x` in its `when`, so each link is computed under each step above it
+        let (_, two, _) = chain("gate", 2);
+        let (value, four, live) = chain("gate", 4);
+        assert_eq!(value, chain("gate", 1).0, "the first link's value");
+        let squared = two.checked_mul(two).expect("a small count");
+        assert!(four > squared, "{four} steps, {two} a link");
+        assert_eq!(live, 1, "every layer made is freed, none left to look at");
+    }
+
+    /// The layer a recurrence opens `n` scopes deep: one cell pinned at each depth.
+    fn nested(n: u32) -> LayerData {
+        let mut data = LayerData::default();
+        for layer in 1..=n {
+            data.pin(Pinned {
+                solve: true,
+                item: "x".to_owned(),
+                keys: vec![Some(KeyVal::Int(i64::from(layer)))],
+                fields: Vec::new(),
+                value: Value::int(i64::from(layer)),
+                text: String::new(),
+                layer,
+                tied: None,
+            });
+        }
+        data
+    }
+
+    /// The layers live when the scope `n` deep closes, each scope outside it holding its own,
+    /// and the numbers those scopes name.
+    fn closing(n: u32) -> (Layers, BTreeSet<u32>) {
+        let mut layers = Layers::default();
+        layers
+            .slots
+            .extend((1..=n).map(|depth| (depth, nested(depth))));
+        (layers, (1..n).collect())
+    }
+
+    #[test]
+    fn a_scopes_end_compares_its_own_layer_alone() {
+        // P §3.5: the layers open scopes name are held by them; comparing each with each made
+        // a recurrence n deep cost n to the fifth
+        for n in [10, 100, 200] {
+            let (layers, holders) = closing(n);
+            let unnamed = layers.unnamed(&holders);
+            let numbers: Vec<u32> = unnamed.iter().map(|(number, _)| *number).collect();
+            assert_eq!(numbers, [n], "{n} deep: one layer compared, the one closed");
+        }
+    }
+
+    #[test]
+    fn a_pin_is_compared_with_the_pins_of_its_own_depth() {
+        let data = nested(200);
+        let compared = data.pins.iter().flat_map(|pin| data.at_depth(pin.layer));
+        assert_eq!(compared.count(), 200, "one comparison a pin, not 200");
+        assert!(data.at_depth(201).is_empty(), "no pin past the deepest");
+        assert!(nested(60).within(&data), "a layer outside lies within it");
+        assert!(!data.within(&nested(60)), "and not the other way");
+        assert!(data.same(&nested(200)), "the same pins");
+    }
 }

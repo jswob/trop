@@ -11,7 +11,7 @@
 //! read by the row reader, load's and the run's one (`eval::convert`).
 
 use super::check::{Checker, Figure, Files, Scope, Stands};
-use super::random::sample_type;
+use super::random::{dist_whole, sample_type};
 use super::steps::refuse;
 use super::texts::text;
 use super::types::{is_bool, is_date, lit_rule, numcls, refused, uerr};
@@ -121,12 +121,13 @@ pub(super) fn ask_files(m: &Reality, files: &Files) -> Result<BTreeMap<String, S
 
 /// A count of axis combinations past the number kernel's digit cap, which refcore prints whole
 /// in its `LOAD-FORKS`: a capacity limit, "not built" until issue #89 rules; the kernel's own
-/// invariant stays `ENGINE-INVARIANT`. L §5.5.
+/// invariant stays `ENGINE-INVARIANT`, as is `Undecided`, for a count is never rounded. L §5.5.
 fn too_many(error: NumError) -> Stop {
     match error {
-        NumError::Invariant => super::check::invariant(
+        NumError::Invariant | NumError::Undecided => super::check::invariant(
             "the number kernel's invariant, counting combinations".to_owned(),
         ),
+        NumError::NotBuilt(what) => Stop::NotBuilt(what),
         NumError::Div | NumError::Digits | NumError::Domain => {
             Stop::NotBuilt("axis combinations past 4096 digits")
         }
@@ -414,7 +415,8 @@ impl Checker {
     /// value that is its target's row ([`crate::eval::pin_row`]) is read by the row reader, each
     /// literal it reaches through brackets, a sign and both arms of an `if`; any other is typed
     /// at `ty` and assigned to it (refcore's `pin`: `pin_row`, then `tc` and `assign`; tally
-    /// 2.3.1 statement G). L §5.11 A pin is a row, §2.5 Keys, §3.2.
+    /// 2.3.1 statement G); a distribution's stands whole, as a rule's does. L §5.11 A pin is a
+    /// row, §2.5 Keys, §3.2, §5.16.
     fn pin_value(
         &mut self,
         m: &Reality,
@@ -424,8 +426,13 @@ impl Checker {
         depth: u32,
     ) -> Result<(), Stop> {
         if matches!(ty, Ty::Dist(_)) {
-            self.expr(m, sc, value, None, depth)?;
-            return Ok(());
+            // a distribution stands here, not its sample: the pin doesn't make its reader random
+            let what = format!("the pin of {name}");
+            let t = self.expr(m, &sc.dist_scope(), value, Some(ty), depth)?;
+            dist_whole(value, &what).map_err(|stop| sc.place(stop))?;
+            return self
+                .assign(m, sc, ty, value, &t, &what)
+                .map_err(|stop| sc.place(stop));
         }
         if crate::eval::pin_row(value, ty) {
             return self.row_pin(m, sc, (name, value), (ty, factor), depth);

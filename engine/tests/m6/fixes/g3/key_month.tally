@@ -1,0 +1,19 @@
+model m6g3keymonth
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+index ms = month 2026-01..2026-06
+
+input vm[m in ms]: num
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  vm[*] = 1 "s"
+
+ask qa: cdf(discrete(vm[m] for m in ms), 2026-09) law 2026-06-30

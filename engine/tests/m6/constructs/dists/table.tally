@@ -1,0 +1,62 @@
+model m6dtable
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input z: num
+
+input o: num
+
+input x: num
+
+input m: num
+
+input q: num
+
+input w[k in ks]: num
+
+index ks = [ka, kb, kc]
+
+input p: money PLN
+
+input sg: money PLN
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  z = 0 "s"
+  o = 1 "s"
+  x = 1.25 "s"
+  m = 0.5 "s"
+  q = 0.05 "s"
+  w[ka] = 1 "s"
+  w[kb] = 0 "s"
+  w[kc] = 3 "s"
+  p = 100.00 PLN "s"
+  sg = 15.00 PLN "s"
+
+ask a_lognormal: pdf(lognormal(z, m), x) to 1e-9, cdf(lognormal(z, m), x) to 1e-9 law 2026-06-30 orient lower
+
+ask b_gammafrac: cdf(gamma(x, m), x) to 1e-9, pdf(gamma(x, m), x) to 1e-9 law 2026-06-30 orient lower
+
+ask c_poissonfrac: cdf(poisson(x), x) to 1e-9, pmf(poisson(x), x) to 1e-9 law 2026-06-30
+
+ask d_discrete: pmf(discrete(w[k] for k in ks), kb), cdf(discrete(w[k] for k in ks), kb), pmf(discrete(w[k] for k in ks), kc) law 2026-06-30
+
+ask e_discreteq: quantile(discrete(w[k] for k in ks), 25 %), quantile(discrete(w[k] for k in ks), 26 %) law 2026-06-30
+
+ask f_money: cdf(normal(p, sg), p + sg) to 1e-6, quantile(normal(p, sg), q) to minor(PLN) law 2026-06-30
+
+ask g_moneypdf: pdf(normal(p, sg), p + sg) to 1e-9 law 2026-06-30 orient lower
+
+ask h_quantiles: quantile(lognormal(z, m), q) to 1e-9, quantile(exponential(x), q) to 1e-9, quantile(gamma(x, m), q) to 1e-9 law 2026-06-30
+
+ask i_poissonq: quantile(poisson(x), q), quantile(poisson(x), 1 - q), quantile(poisson(x), z) law 2026-06-30
+
+ask j_uniform: cdf(uniform(z, x), o), pdf(uniform(z, x), x), pdf(uniform(z, x), x + o), quantile(uniform(z, x), q) law 2026-06-30 orient lower

@@ -27,18 +27,17 @@ use super::check::{Printed, check_line, hole_days};
 use super::diff::{Cells, cells_lines, crossed, diff_cells, diff_result};
 use super::explain::{explain_line, inputs_line, readers_line};
 use super::members;
+use super::mentions::{extra_parts, names_a_for, pin_parts, pins_name_for};
 use super::register::{check_register_lines, name_unknown_days, register_lines, warning_lines};
 use super::residuals::residual_result;
 use super::worlds::refused_line;
 use crate::base::{Code, Load, Place, Reach, Refusal, Req, Run, Warn};
 use crate::eval::{
-    Collected, Ctx, Engine, Entries, Entry, Env, How, Item, Member, Memo, after_on, names_in,
-    num_stop, one_day, past_days, world_named,
+    Collected, Ctx, Engine, Entries, Entry, Env, How, Item, Member, Memo, after_on, num_stop,
+    one_day, past_days, world_named,
 };
 use crate::model::{Reality, Value};
-use crate::syntax::{
-    Ask, AskBody, Bind, Diff, Domain, Expr, Key, Lit, OfQ, Pin, PinForm, Step, Stop,
-};
+use crate::syntax::{Ask, AskBody, Bind, Diff, Domain, Expr, Lit, Orient, PinForm, Stop};
 use crate::time::Day;
 use crate::walk::{Bookings, Forks, Lows, invariant};
 use crate::{Asks, Days};
@@ -371,7 +370,10 @@ fn cross_lines(
         return Err(no_turn());
     };
     match side_cells(realities, worlds, (sides, days), entries)? {
-        Ok(got) => crossed_tuples(m, (ask, diff), &got, entries),
+        Ok(got) => Ok(oriented(
+            ask,
+            crossed_tuples(m, (ask, diff), &got, entries)?,
+        )),
         Err(lines) => Ok(lines),
     }
 }
@@ -554,7 +556,7 @@ impl World {
         if let Some(form) = unbuilt_at_run(m, ask) {
             return Err(Stop::NotBuilt(form));
         }
-        answer_one(m, ask, days, &mut self.seen)
+        answer_one(m, ask, days, &mut self.seen).map(|lines| oriented(ask, lines))
     }
 }
 
@@ -569,14 +571,11 @@ fn keeps_parts(m: &Reality) -> bool {
 }
 
 /// A form load checks (M0) that the run doesn't evaluate yet, where the ask meets it: a random
-/// ask, `orient`, a fill, or a joint model's merged reality (L §5.12, §5.16, §5.18, §6.1). A
+/// ask, a fill, or a joint model's merged reality (L §5.12, §5.16, §5.18, §6.1). A
 /// version's rows and movements stated `same` are built (`eval/read.rs`, `book/same.rs`).
 fn unbuilt_at_run(m: &Reality, ask: &Ask) -> Option<&'static str> {
     if ask.random.is_some() || ask.paths.is_some() || ask.path.is_some() {
         return Some("a random ask at run");
-    }
-    if ask.orient.is_some() {
-        return Some("orient at run");
     }
     if !m.fills.is_empty() {
         return Some("fills at run");
@@ -615,6 +614,28 @@ fn answer_in(
     seen: &mut Seen,
 ) -> Result<Vec<String>, Stop> {
     refusal_line(ask, ask_lines(m, ask, env, days, seen))
+}
+
+/// Ask `ask`'s lines with `orient lower|higher` last under each of its results, where it states
+/// it: whatever the ask prints, a hole or a refusal included. A result is its head's line and
+/// the lines set in under it (refcore's `print_line`). L §5.15.
+fn oriented(ask: &Ask, lines: Vec<String>) -> Vec<String> {
+    let last = match ask.orient {
+        None => return lines,
+        Some(Orient::Lower) => "  orient lower",
+        Some(Orient::Higher) => "  orient higher",
+    };
+    let mut out = Vec::with_capacity(lines.len());
+    for line in lines {
+        if !line.starts_with(' ') && !out.is_empty() {
+            out.push(last.to_owned());
+        }
+        out.push(line);
+    }
+    if !out.is_empty() {
+        out.push(last.to_owned());
+    }
+    out
 }
 
 /// Ask `ask`'s lines `lines`, or the one line of the run-time refusal its reading met; a load
@@ -1118,15 +1139,16 @@ pub(super) fn tuple_key(m: &Reality, binds: &[Bind], env: &Env) -> Result<String
     Ok(format!("({})", parts.join(", ")))
 }
 
-/// A bound value as a line's head prints it: an integer key of a key list as written, any
-/// other value as it prints (refcore's `fmt_bind`). L §2.5.
+/// A bound value as a line's head prints it: an integer key of a key list as written, a
+/// number of a stepped range as stated, with no error bound, any other value as it prints
+/// (refcore's `fmt_bind`). L §2.5, §5.6.
 fn bound_text(m: &Reality, bind: &Bind, v: &Value) -> Result<String, Stop> {
     if let (Domain::List(_), Value::Number(n)) = (&bind.domain, v)
         && let Some(whole) = n.q.to_i64()
     {
         return Ok(whole.to_string());
     }
-    shown(m, v)
+    shown(m, &crate::eval::stated(m, v.clone())?)
 }
 
 /// Whether ask `ask`'s `as known`, `law` or a `with` pin names a variable of its own `for`:
@@ -1203,169 +1225,4 @@ fn tuple_asks(m: &Reality, ask: &Ask, days: Days, seen: &mut Seen) -> Result<Vec
         out.extend(answer_in(m, &one, &member.env, days, seen)?);
     }
     Ok(out)
-}
-
-/// Whether one of ask `ask`'s `with` pins names a variable of its own `for`, by its value, a
-/// key or a date: a pin formed per binding tuple (L §8.2), which the ask's pins, evaluated
-/// once outside the line, can't take. A form whose names aren't walked keeps its path.
-fn pins_name_for(ask: &Ask) -> bool {
-    for pin in &ask.pins {
-        let named = match &pin.form {
-            PinForm::Set { target, value, .. } => {
-                names_a_for(ask, value)
-                    || target
-                        .keys
-                        .iter()
-                        .flatten()
-                        .any(|key| matches!(key, Key::Expr(e) if names_a_for(ask, e)))
-            }
-            PinForm::Law(e) | PinForm::Known(e) | PinForm::Wording(e, _) => names_a_for(ask, e),
-            PinForm::Scenario(_) => false,
-        };
-        if named {
-            return true;
-        }
-    }
-    false
-}
-
-/// Whether expression `e` names a variable of ask `ask`'s own `for`, by the walk of the names
-/// it reads; a form whose names that walk doesn't follow (an aggregate, a walk's read) is
-/// walked by [`mentions`]. L §8.2.
-pub(super) fn names_a_for(ask: &Ask, e: &Expr) -> bool {
-    let Some(names) = names_in(e) else {
-        return ask.binds.iter().any(|b| mentions(e, &b.var));
-    };
-    for name in names {
-        if ask.binds.iter().any(|b| b.var == name) {
-            return true;
-        }
-    }
-    false
-}
-
-/// Whether expression `e` may name variable `var`: every part walked, those [`extra_parts`]
-/// adds to the walk's children included, a binding of its own of that name too; a form whose
-/// parts aren't walked here may (a conservative test: such a pin stops "not implemented"
-/// rather than read the variable as a key literal). L §8.2.
-fn mentions(e: &Expr, var: &str) -> bool {
-    let mut work = vec![e];
-    while let Some(x) = work.pop() {
-        if let Expr::Name(n) = x
-            && n == var
-        {
-            return true;
-        }
-        if matches!(
-            x,
-            Expr::Calendar(_)
-                | Expr::Query(_)
-                | Expr::Crps(_)
-                | Expr::DistFn(_)
-                | Expr::Dist(_)
-                | Expr::Prorata(_)
-        ) {
-            return true;
-        }
-        work.extend(extra_parts(x));
-        work.extend(crate::load::expr_children(x));
-    }
-    false
-}
-
-/// The parts of read form `x` the walk's children leave out: an aggregate's bindings' ranges,
-/// `on` and `where` and its `ties by`; a balance's `from` and `of`; a value's `by` and `of`;
-/// a leg's `of`; a step read from an expression; a span's ends; an `as if`'s pins. L §8.2.
-fn extra_parts(x: &Expr) -> Vec<&Expr> {
-    let mut out: Vec<&Expr> = Vec::new();
-    match x {
-        Expr::Agg(agg) => {
-            for bind in &agg.binds {
-                if let Domain::Range(ends) = &bind.domain {
-                    out.extend([&ends.0, &ends.1]);
-                    out.extend(ends.2.iter());
-                }
-                out.extend(bind.on.iter());
-                out.extend(bind.filter.iter());
-            }
-            out.extend(agg.ties.iter().flatten());
-        }
-        Expr::Bal(bal) => {
-            out.extend(bal.proj.from.iter());
-            out.extend(bal.of.iter().flat_map(of_parts));
-        }
-        Expr::Value(v) => {
-            out.extend(v.by.iter().map(|p| &p.input));
-            out.extend(v.of.iter().flat_map(of_parts));
-        }
-        Expr::LegOf(_, of) => out.extend(of_parts(of)),
-        Expr::To(_, step) => {
-            if let Step::Ref(e) = step.as_ref() {
-                out.push(e);
-            }
-        }
-        Expr::Flows(flows) => {
-            out.extend([&flows.span.from, &flows.span.to].into_iter().flatten());
-            out.extend(flows.for_key.iter());
-        }
-        Expr::Covered(pair) => out.extend([&pair.1.from, &pair.1.to].into_iter().flatten()),
-        Expr::AsIf(_, pins) => {
-            for pin in pins {
-                out.extend(pin_parts(pin));
-            }
-        }
-        Expr::Last(_)
-        | Expr::Calendar(_)
-        | Expr::Query(_)
-        | Expr::Crps(_)
-        | Expr::DistFn(_)
-        | Expr::Dist(_)
-        | Expr::Prorata(_)
-        | Expr::Lit(_)
-        | Expr::Str(_)
-        | Expr::Name(_)
-        | Expr::None
-        | Expr::Never
-        | Expr::Cut
-        | Expr::List(_)
-        | Expr::If(..)
-        | Expr::Or(_)
-        | Expr::And(_)
-        | Expr::Not(_)
-        | Expr::Neg(_)
-        | Expr::Paren(_)
-        | Expr::Cmp(_)
-        | Expr::In(_)
-        | Expr::Sum(..)
-        | Expr::Prod(..)
-        | Expr::Post(..)
-        | Expr::Call(_)
-        | Expr::Record(_) => {}
-    }
-    out
-}
-
-/// The expressions of an `of q`: one reference, or a pair's two.
-fn of_parts(of: &OfQ) -> Vec<&Expr> {
-    match of {
-        OfQ::Ref(e) => vec![e],
-        OfQ::Pair(a, b) => vec![a, b],
-    }
-}
-
-/// The expressions of pin `pin`: a value pin's value and keys, a date pin's date.
-fn pin_parts(pin: &Pin) -> Vec<&Expr> {
-    match &pin.form {
-        PinForm::Set { target, value, .. } => {
-            let mut out = vec![value];
-            for key in target.keys.iter().flatten() {
-                if let Key::Expr(e) = key {
-                    out.push(e);
-                }
-            }
-            out
-        }
-        PinForm::Law(e) | PinForm::Known(e) | PinForm::Wording(e, _) => vec![e],
-        PinForm::Scenario(_) => Vec::new(),
-    }
 }

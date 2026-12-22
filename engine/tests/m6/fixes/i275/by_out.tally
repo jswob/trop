@@ -1,0 +1,22 @@
+model m6i275byout
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+index ks = 0..10 by 5
+
+input n: int
+
+def tier: key ks at reader
+  rule law v v = n
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  n = 4 "s"
+
+ask qa: tier law 2026-06-30

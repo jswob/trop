@@ -1,0 +1,47 @@
+model toedges
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input a[k in ks]: num
+
+index ks = [k1, k2, k3, k4, k5]
+
+input half: num
+
+input mhalf: num
+
+input th: num
+
+input step1: num
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  a[k1] = 2.25 "s"
+  a[k2] = 6.25 "s"
+  a[k3] = 0.0225 "s"
+  a[k4] = 4/9 "s"
+  a[k5] = 4 "s"
+  half = 0.5 "s"
+  mhalf = -0.5 "s"
+  th = 1/3 "s"
+  step1 = 1 "s"
+
+ask r: sqrt(a[k]) to step1 for k in ks
+
+ask r2: sqrt(a[k]) to 1e-2 for k in ks
+
+ask r3: sqrt(a[k]) to 0.1 for k in ks
+
+ask p: pow(a[k], mhalf) to 1e-2 for k in ks
+
+ask p2: pow(a[k], th) to 1e-3 for k in ks
+
+ask z: sqrt(a[k]) to step1 + 1 for k in ks

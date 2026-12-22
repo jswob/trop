@@ -102,13 +102,16 @@ impl Loader {
                 mv.dated_wheres = keys;
             }
         }
-        let random = finish_random(
+        let (random, shares) = finish_random(
             &self.m,
             &walked.queries,
             &walked.orient_items,
             &walked.draws,
             &files,
         )?;
+        if let Some(stop) = walked.stepless.iter().chain(&shares).next() {
+            return Err(stop.clone());
+        }
         check_proj_seen(&self.m, &walked.projs, &random, self.how)?;
         check_srow_reads(&self.m, &walked.srows, &walked.read_order)?;
         check_schedules(&self.m, &files, self.how)?;

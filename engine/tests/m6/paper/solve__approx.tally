@@ -1,0 +1,58 @@
+model solveapprox
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input tgt: num
+
+input xx: num
+
+input md: num
+
+input one: num
+
+def ez: num = exp(xx) to 0.1 at reader
+
+def flatroot: num at reader
+  rule law v lawv = solve ez == tgt for xx in [0, 1] to 0.001
+
+def ne: num = exp(one) to 1e-3 at reader
+
+def nt: num at reader
+  rule law v lawv = solve xx == ne for xx in [0, 10] to 0.001
+
+def qn: num at reader
+  rule law v lawv = solve (cdf(normal(xx, one), md) to 1e-6) == tgt for xx in [-5, 5] to 0.001
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  tgt = 0.5 "s"
+  xx = ?"solved for" "s"
+  md = 1 "s"
+  one = 1 "s"
+
+source act "Invented act, art. 5"
+
+version lawv
+  cite act
+  governs 2026..
+  known 2026-01-01
+
+ask qa: flatroot with tgt = 2 law 2026-06-30
+
+ask qb: nt law 2026-06-30
+
+ask qc: qn law 2026-06-30
+
+ask qd: nt * one law 2026-06-30
+
+ask qe: flatroot law 2026-06-30
+
+ask qf: qn law 2026-06-30 partial

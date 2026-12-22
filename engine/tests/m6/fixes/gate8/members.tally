@@ -1,0 +1,31 @@
+model m6gkmembers
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+input one: num
+
+input u: num
+
+input y: num
+
+input seven: num
+
+input most: num
+
+def z: num = (sqrt(u) to 1) - one at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  one = 1 "s"
+  u = 1.1 "s"
+  y = 9 "s"
+  seven = 7 "s"
+  most = 2000 "s"
+
+ask a_most: crps(one weight (if k == seven then one + z + z + z + z else one) for k in one .. most step one, y) law 2026-06-30 orient lower

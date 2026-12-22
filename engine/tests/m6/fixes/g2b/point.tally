@@ -1,0 +1,30 @@
+model m6g2bpoint
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+input one: num
+
+input two: num
+
+def e60: num = exp(one) to 1e-60 at reader
+
+def three: num = exp(one) to 1 at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  one = 1 "s"
+  two = 2 "s"
+
+ask a_min: pow(e60, min(three, two)) law 2026-06-30
+
+ask b_two: pow(e60, two) law 2026-06-30
+
+ask c_alone: min(three, two), pow(min(three, two), min(three, two)) law 2026-06-30
+
+ask d_neg: pow(e60, -min(three, two)) law 2026-06-30

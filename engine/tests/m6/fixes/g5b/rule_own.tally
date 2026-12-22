@@ -1,0 +1,28 @@
+model m6g5bruleown
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+input h: num
+
+input n3: num
+
+def odds: dist = normal(h, h) to 1e-3 at reader
+
+def risk: num = cdf(odds, h) at reader
+
+def g: num = h at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  h = 0.5 "s"
+  n3 = 3 "s"
+
+ask qa: h law 2026-06-30
+
+ask qb: g in sc law 2026-06-30
