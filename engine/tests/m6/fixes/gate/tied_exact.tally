@@ -1,0 +1,50 @@
+model m6gatetiedexact
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index box = [first, second, third]
+
+place konto: accounts PLN lives 2026-01-01..
+place jar[b in box]: accounts PLN lives 2026-01-01..
+
+input dec_day: date
+input cn[b in box]: int
+input put_amt: money PLN
+input mark: money PLN
+input one: money PLN
+
+def avail: money PLN = bal(konto) at dec_day
+def tk[b in box]: money PLN = one * cn[b] at reader
+
+move put[b in box]: transfers
+  on dec_day
+  at dec_day
+  reads konto
+  ties by tk[b]
+  leg cash from konto to jar[b] amount if avail > mark then put_amt else 0.00 PLN
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  dec_day = 2026-01-20 "s"
+  cn[first] = 3 "s"
+  cn[second] = 2 "s"
+  cn[third] = 2 "s"
+  put_amt = 100.00 PLN "s"
+  mark = 850.00 PLN "s"
+  one = 1.00 PLN "s"
+  opening[konto] = 1000.00 PLN at 2026-01-01 start "s"
+  opening[jar[first]] = 0.00 PLN at 2026-01-01 start "s"
+  opening[jar[second]] = 0.00 PLN at 2026-01-01 start "s"
+  opening[jar[third]] = 0.00 PLN at 2026-01-01 start "s"
+
+ask a_left: bal(konto, 2026-01-20)
+
+ask b_puts: put[b].cash.amount for b in box

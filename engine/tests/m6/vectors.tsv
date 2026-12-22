@@ -1237,3 +1237,67 @@ fixes/g3/hole/i_level	fixes-g3		engine/tests/m6/fixes/g3	engine/tests/m6/fixes/g
 fixes/g3/hole/j_levelknown	fixes-g3		engine/tests/m6/fixes/g3	engine/tests/m6/fixes/g3/hole.tally	j_levelknown		-
 fixes/g3/hole/k_levelzero	fixes-g3		engine/tests/m6/fixes/g3	engine/tests/m6/fixes/g3/hole.tally	k_levelzero		-
 fixes/g3/hole/l_inside	fixes-g3		engine/tests/m6/fixes/g3	engine/tests/m6/fixes/g3/hole.tally	l_inside		-
+fixes/gate/key/a_row	fixes-gate		engine/tests/m6/fixes/gate	engine/tests/m6/fixes/gate/key.tally	a_row		gate
+fixes/gate/key/b_zero	fixes-gate		engine/tests/m6/fixes/gate	engine/tests/m6/fixes/gate/key.tally	b_zero		gate
+fixes/gate/key/c_pinned	fixes-gate		engine/tests/m6/fixes/gate	engine/tests/m6/fixes/gate/key.tally	c_pinned		gate
+fixes/gate/key/d_pinkey	fixes-gate		engine/tests/m6/fixes/gate	engine/tests/m6/fixes/gate/key.tally	d_pinkey		gate
+fixes/gate/key/e_rowpin	fixes-gate		engine/tests/m6/fixes/gate	engine/tests/m6/fixes/gate/key.tally	e_rowpin		gate
+fixes/gate/key/f_range	fixes-gate		engine/tests/m6/fixes/gate	engine/tests/m6/fixes/gate/key.tally	f_range		-
+fixes/gate/key_exact/a_row	fixes-gate		engine/tests/m6/fixes/gate	engine/tests/m6/fixes/gate/key_exact.tally	a_row		-
+fixes/gate/key_exact/b_zero	fixes-gate		engine/tests/m6/fixes/gate	engine/tests/m6/fixes/gate/key_exact.tally	b_zero		-
+fixes/gate/key_exact/c_pinned	fixes-gate		engine/tests/m6/fixes/gate	engine/tests/m6/fixes/gate/key_exact.tally	c_pinned		-
+fixes/gate/key_exact/d_pinkey	fixes-gate		engine/tests/m6/fixes/gate	engine/tests/m6/fixes/gate/key_exact.tally	d_pinkey		-
+fixes/gate/key_exact/e_rowpin	fixes-gate		engine/tests/m6/fixes/gate	engine/tests/m6/fixes/gate/key_exact.tally	e_rowpin		-
+fixes/gate/key_exact/f_range	fixes-gate		engine/tests/m6/fixes/gate	engine/tests/m6/fixes/gate/key_exact.tally	f_range		-
+fixes/gate/last/a_last	fixes-gate		engine/tests/m6/fixes/gate	engine/tests/m6/fixes/gate/last.tally	a_last		gate
+fixes/gate/last/b_byhand	fixes-gate		engine/tests/m6/fixes/gate	engine/tests/m6/fixes/gate/last.tally	b_byhand		-
+fixes/gate/last/c_sum	fixes-gate		engine/tests/m6/fixes/gate	engine/tests/m6/fixes/gate/last.tally	c_sum		gate
+fixes/gate/last/d_first	fixes-gate		engine/tests/m6/fixes/gate	engine/tests/m6/fixes/gate/last.tally	d_first		-
+fixes/gate/last/e_none	fixes-gate		engine/tests/m6/fixes/gate	engine/tests/m6/fixes/gate/last.tally	e_none		-
+fixes/gate/last/f_largest	fixes-gate		engine/tests/m6/fixes/gate	engine/tests/m6/fixes/gate/last.tally	f_largest		-
+fixes/gate/last_exact/a_last	fixes-gate		engine/tests/m6/fixes/gate	engine/tests/m6/fixes/gate/last_exact.tally	a_last		-
+fixes/gate/last_exact/b_byhand	fixes-gate		engine/tests/m6/fixes/gate	engine/tests/m6/fixes/gate/last_exact.tally	b_byhand		-
+fixes/gate/last_exact/c_sum	fixes-gate		engine/tests/m6/fixes/gate	engine/tests/m6/fixes/gate/last_exact.tally	c_sum		-
+fixes/gate/last_exact/d_first	fixes-gate		engine/tests/m6/fixes/gate	engine/tests/m6/fixes/gate/last_exact.tally	d_first		-
+fixes/gate/last_exact/e_none	fixes-gate		engine/tests/m6/fixes/gate	engine/tests/m6/fixes/gate/last_exact.tally	e_none		-
+fixes/gate/last_exact/f_largest	fixes-gate		engine/tests/m6/fixes/gate	engine/tests/m6/fixes/gate/last_exact.tally	f_largest		-
+fixes/gate/share/a_first	fixes-gate		engine/tests/m6/fixes/gate	engine/tests/m6/fixes/gate/share.tally	a_first		gate
+fixes/gate/share/b_last	fixes-gate		engine/tests/m6/fixes/gate	engine/tests/m6/fixes/gate/share.tally	b_last		gate
+fixes/gate/share/c_booked	fixes-gate		engine/tests/m6/fixes/gate	engine/tests/m6/fixes/gate/share.tally	c_booked		gate
+fixes/gate/share/d_left	fixes-gate		engine/tests/m6/fixes/gate	engine/tests/m6/fixes/gate/share.tally	d_left		gate
+fixes/gate/share_exact/a_first	fixes-gate		engine/tests/m6/fixes/gate	engine/tests/m6/fixes/gate/share_exact.tally	a_first		-
+fixes/gate/share_exact/b_last	fixes-gate		engine/tests/m6/fixes/gate	engine/tests/m6/fixes/gate/share_exact.tally	b_last		-
+fixes/gate/share_exact/c_booked	fixes-gate		engine/tests/m6/fixes/gate	engine/tests/m6/fixes/gate/share_exact.tally	c_booked		-
+fixes/gate/share_exact/d_left	fixes-gate		engine/tests/m6/fixes/gate	engine/tests/m6/fixes/gate/share_exact.tally	d_left		-
+fixes/gate/tied/a_left	fixes-gate		engine/tests/m6/fixes/gate	engine/tests/m6/fixes/gate/tied.tally	a_left		gate
+fixes/gate/tied/b_puts	fixes-gate		engine/tests/m6/fixes/gate	engine/tests/m6/fixes/gate/tied.tally	b_puts		gate
+fixes/gate/tied_exact/a_left	fixes-gate		engine/tests/m6/fixes/gate	engine/tests/m6/fixes/gate/tied_exact.tally	a_left		-
+fixes/gate/tied_exact/b_puts	fixes-gate		engine/tests/m6/fixes/gate	engine/tests/m6/fixes/gate/tied_exact.tally	b_puts		-
+fixes/gate/ties/a_left	fixes-gate		engine/tests/m6/fixes/gate	engine/tests/m6/fixes/gate/ties.tally	a_left		gate
+fixes/gate/ties/b_puts	fixes-gate		engine/tests/m6/fixes/gate	engine/tests/m6/fixes/gate/ties.tally	b_puts		gate
+fixes/gate/ties_exact/a_left	fixes-gate		engine/tests/m6/fixes/gate	engine/tests/m6/fixes/gate/ties_exact.tally	a_left		-
+fixes/gate/ties_exact/b_puts	fixes-gate		engine/tests/m6/fixes/gate	engine/tests/m6/fixes/gate/ties_exact.tally	b_puts		-
+fixes/gate/value/a_price	fixes-gate		engine/tests/m6/fixes/gate	engine/tests/m6/fixes/gate/value.tally	a_price		gate
+fixes/gate/value/b_byhand	fixes-gate		engine/tests/m6/fixes/gate	engine/tests/m6/fixes/gate/value.tally	b_byhand		-
+fixes/gate/value/c_priced	fixes-gate		engine/tests/m6/fixes/gate	engine/tests/m6/fixes/gate/value.tally	c_priced		gate
+fixes/gate/value/d_rate	fixes-gate		engine/tests/m6/fixes/gate	engine/tests/m6/fixes/gate/value.tally	d_rate		gate
+fixes/gate/value/e_sum	fixes-gate		engine/tests/m6/fixes/gate	engine/tests/m6/fixes/gate/value.tally	e_sum		gate
+fixes/gate/value_exact/a_price	fixes-gate		engine/tests/m6/fixes/gate	engine/tests/m6/fixes/gate/value_exact.tally	a_price		-
+fixes/gate/value_exact/b_byhand	fixes-gate		engine/tests/m6/fixes/gate	engine/tests/m6/fixes/gate/value_exact.tally	b_byhand		-
+fixes/gate/value_exact/c_priced	fixes-gate		engine/tests/m6/fixes/gate	engine/tests/m6/fixes/gate/value_exact.tally	c_priced		-
+fixes/gate/value_exact/d_rate	fixes-gate		engine/tests/m6/fixes/gate	engine/tests/m6/fixes/gate/value_exact.tally	d_rate		-
+fixes/gate/value_exact/e_sum	fixes-gate		engine/tests/m6/fixes/gate	engine/tests/m6/fixes/gate/value_exact.tally	e_sum		-
+fixes/gate/whole/a_pin	fixes-gate		engine/tests/m6/fixes/gate	engine/tests/m6/fixes/gate/whole.tally engine/tests/m6/fixes/gate/whole_scen.tally engine/tests/m6/fixes/gate/whole_scen_over.tally	a_pin		gate
+fixes/gate/whole/b_pinpart	fixes-gate		engine/tests/m6/fixes/gate	engine/tests/m6/fixes/gate/whole.tally engine/tests/m6/fixes/gate/whole_scen.tally engine/tests/m6/fixes/gate/whole_scen_over.tally	b_pinpart		gate
+fixes/gate/whole/c_asif	fixes-gate		engine/tests/m6/fixes/gate	engine/tests/m6/fixes/gate/whole.tally engine/tests/m6/fixes/gate/whole_scen.tally engine/tests/m6/fixes/gate/whole_scen_over.tally	c_asif		gate
+fixes/gate/whole/d_asifpart	fixes-gate		engine/tests/m6/fixes/gate	engine/tests/m6/fixes/gate/whole.tally engine/tests/m6/fixes/gate/whole_scen.tally engine/tests/m6/fixes/gate/whole_scen_over.tally	d_asifpart		gate
+fixes/gate/whole/e_scen	fixes-gate		engine/tests/m6/fixes/gate	engine/tests/m6/fixes/gate/whole.tally engine/tests/m6/fixes/gate/whole_scen.tally engine/tests/m6/fixes/gate/whole_scen_over.tally	e_scen		gate
+fixes/gate/whole/f_scenpart	fixes-gate		engine/tests/m6/fixes/gate	engine/tests/m6/fixes/gate/whole.tally engine/tests/m6/fixes/gate/whole_scen.tally engine/tests/m6/fixes/gate/whole_scen_over.tally	f_scenpart		-
+fixes/gate/whole/g_ruled	fixes-gate		engine/tests/m6/fixes/gate	engine/tests/m6/fixes/gate/whole.tally engine/tests/m6/fixes/gate/whole_scen.tally engine/tests/m6/fixes/gate/whole_scen_over.tally	g_ruled		-
+fixes/gate/whole_exact/a_pin	fixes-gate		engine/tests/m6/fixes/gate	engine/tests/m6/fixes/gate/whole_exact.tally engine/tests/m6/fixes/gate/whole_exact_scen.tally engine/tests/m6/fixes/gate/whole_exact_scen_over.tally	a_pin		gate
+fixes/gate/whole_exact/b_pinpart	fixes-gate		engine/tests/m6/fixes/gate	engine/tests/m6/fixes/gate/whole_exact.tally engine/tests/m6/fixes/gate/whole_exact_scen.tally engine/tests/m6/fixes/gate/whole_exact_scen_over.tally	b_pinpart		gate
+fixes/gate/whole_exact/c_asif	fixes-gate		engine/tests/m6/fixes/gate	engine/tests/m6/fixes/gate/whole_exact.tally engine/tests/m6/fixes/gate/whole_exact_scen.tally engine/tests/m6/fixes/gate/whole_exact_scen_over.tally	c_asif		gate
+fixes/gate/whole_exact/d_asifpart	fixes-gate		engine/tests/m6/fixes/gate	engine/tests/m6/fixes/gate/whole_exact.tally engine/tests/m6/fixes/gate/whole_exact_scen.tally engine/tests/m6/fixes/gate/whole_exact_scen_over.tally	d_asifpart		gate
+fixes/gate/whole_exact/e_scen	fixes-gate		engine/tests/m6/fixes/gate	engine/tests/m6/fixes/gate/whole_exact.tally engine/tests/m6/fixes/gate/whole_exact_scen.tally engine/tests/m6/fixes/gate/whole_exact_scen_over.tally	e_scen		-
+fixes/gate/whole_exact/f_scenpart	fixes-gate		engine/tests/m6/fixes/gate	engine/tests/m6/fixes/gate/whole_exact.tally engine/tests/m6/fixes/gate/whole_exact_scen.tally engine/tests/m6/fixes/gate/whole_exact_scen_over.tally	f_scenpart		-
+fixes/gate/whole_exact/g_ruled	fixes-gate		engine/tests/m6/fixes/gate	engine/tests/m6/fixes/gate/whole_exact.tally engine/tests/m6/fixes/gate/whole_exact_scen.tally engine/tests/m6/fixes/gate/whole_exact_scen_over.tally	g_ruled		-

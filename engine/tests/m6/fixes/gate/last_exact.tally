@@ -1,0 +1,43 @@
+model m6gatelastexact
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index ks = [a, b]
+
+input fx: num
+input fr: num
+input ten: num PLN
+input wt[k in ks]: num
+
+def t: num PLN = ten * fx at reader
+def g[k in ks]: num PLN = prorata(t, 1 for j in ks, k, minor(PLN), half-up, rest last) at reader
+def n[k in ks]: num PLN = prorata(t, 1 for j in ks, k, minor(PLN), half-up, rest none) at reader
+def h[k in ks]: num PLN = prorata(ten * fr, wt[j] for j in ks, k, minor(PLN), rest largest) at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  fx = 2.7183 "s"
+  fr = 2.718 "s"
+  ten = 10 PLN "s"
+  wt[a] = 2 "s"
+  wt[b] = 3 "s"
+
+ask a_last: g[b] law 2026-06-30
+
+ask b_byhand: t - g[a] law 2026-06-30
+
+ask c_sum: sum(g[k] for k in ks) law 2026-06-30
+
+ask d_first: g[a] law 2026-06-30
+
+ask e_none: n[b] law 2026-06-30
+
+ask f_largest: h[b] law 2026-06-30

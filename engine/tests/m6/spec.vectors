@@ -20654,4 +20654,686 @@ version v
 ask a_median: quantile(negbin(n, n), half) law 2026-06-30
 ,,1:0,55:a_median: 19 999
   law date 2026-06-30, cut 2026-10-25
+,27:spec/fixes/gate/last/a_last,9:spec-gate,27:run last.tally --ask a_last,982:10:last.tally,963:model m6gatelast
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index ks = [a, b]
+
+input x: num
+input ten: num PLN
+input wt[k in ks]: num
+
+def fx: num = exp(x) to 0.0001 at reader
+def fr: num = exp(x) to 0.001 at reader
+def t: num PLN = ten * fx at reader
+def g[k in ks]: num PLN = prorata(t, 1 for j in ks, k, minor(PLN), half-up, rest last) at reader
+def n[k in ks]: num PLN = prorata(t, 1 for j in ks, k, minor(PLN), half-up, rest none) at reader
+def h[k in ks]: num PLN = prorata(ten * fr, wt[j] for j in ks, k, minor(PLN), rest largest) at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  x = 1 "s"
+  ten = 10 PLN "s"
+  wt[a] = 2 "s"
+  wt[b] = 3 "s"
+
+ask a_last: g[b] law 2026-06-30
+
+ask b_byhand: t - g[a] law 2026-06-30
+
+ask c_sum: sum(g[k] for k in ks) law 2026-06-30
+
+ask d_first: g[a] law 2026-06-30
+
+ask e_none: n[b] law 2026-06-30
+
+ask f_largest: h[b] law 2026-06-30
+,,1:0,75:a_last: ≈ 13.593 PLN ± 0.0005 PLN
+  law date 2026-06-30, cut 2026-06-30
+,26:spec/fixes/gate/last/c_sum,9:spec-gate,26:run last.tally --ask c_sum,982:10:last.tally,963:model m6gatelast
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index ks = [a, b]
+
+input x: num
+input ten: num PLN
+input wt[k in ks]: num
+
+def fx: num = exp(x) to 0.0001 at reader
+def fr: num = exp(x) to 0.001 at reader
+def t: num PLN = ten * fx at reader
+def g[k in ks]: num PLN = prorata(t, 1 for j in ks, k, minor(PLN), half-up, rest last) at reader
+def n[k in ks]: num PLN = prorata(t, 1 for j in ks, k, minor(PLN), half-up, rest none) at reader
+def h[k in ks]: num PLN = prorata(ten * fr, wt[j] for j in ks, k, minor(PLN), rest largest) at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  x = 1 "s"
+  ten = 10 PLN "s"
+  wt[a] = 2 "s"
+  wt[b] = 3 "s"
+
+ask a_last: g[b] law 2026-06-30
+
+ask b_byhand: t - g[a] law 2026-06-30
+
+ask c_sum: sum(g[k] for k in ks) law 2026-06-30
+
+ask d_first: g[a] law 2026-06-30
+
+ask e_none: n[b] law 2026-06-30
+
+ask f_largest: h[b] law 2026-06-30
+,,1:0,74:c_sum: ≈ 27.183 PLN ± 0.0005 PLN
+  law date 2026-06-30, cut 2026-06-30
+,28:spec/fixes/gate/share/b_last,9:spec-gate,28:run share.tally --ask b_last,1018:11:share.tally,998:model m6gateshare
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index ks = [k1, k2]
+
+input five: num
+input p: money PLN
+input wt[k in ks]: num
+input pay_day: date
+
+def cnt: int = sqrt(five) to 1 at reader
+def sp[k in ks]: money PLN = prorata(p * cnt, wt[j] for j in ks, k, minor(PLN), down, rest last) at reader
+
+place konto: accounts PLN lives 2026-01-01..
+place jar: accounts PLN lives 2026-01-01..
+
+move pay[k in ks]: transfers
+  on pay_day
+  at pay_day
+  leg cash from konto to jar amount sp[k]
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  five = 5 "s"
+  p = 100.00 PLN "s"
+  wt[k1] = 1 "s"
+  wt[k2] = 2 "s"
+  pay_day = 2026-01-20 "s"
+  opening[konto] = 1000.00 PLN at 2026-01-01 start "s"
+  opening[jar] = 0.00 PLN at 2026-01-01 start "s"
+
+ask a_first: sp[k1] law 2026-06-30
+
+ask b_last: sp[k2] law 2026-06-30
+
+ask c_booked: pay[k2].cash.amount law 2026-06-30
+
+ask d_left: bal(konto, 2026-01-20) law 2026-06-30
+,,1:0,71:b_last: ≈ 133.34 PLN ± 50 PLN
+  law date 2026-06-30, cut 2026-06-30
+,29:spec/fixes/gate/value/a_price,9:spec-gate,29:run value.tally --ask a_price,1190:11:value.tally,1169:model m6gatevalue
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+unit EUR: currency minor 0.01
+unit gold "an ounce"
+
+input x: num
+input p0: num PLN/gold
+input r0: num PLN/EUR
+
+def fx: num = exp(x) to 0.001 at reader
+def px: num PLN/gold = p0 * fx at reader
+def rate: num PLN/EUR = r0 * fx at reader
+
+kind vault: place gold signed
+kind chest: place gold signed priced px
+
+place safe: vault lives 2026-01-01..
+place box: chest lives 2026-01-01..
+place wallet: accounts EUR lives 2026-01-01..
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  x = 1 "s"
+  p0 = 100 PLN/gold "s"
+  r0 = 2 PLN/EUR "s"
+  opening[safe] = 2 gold at 2026-01-01 start "s"
+  opening[box] = 3 gold at 2026-01-01 start "s"
+  opening[wallet] = 10.00 EUR at 2026-01-01 start "s"
+
+ask a_price: value(safe, 2026-01-15) in PLN by px law 2026-06-30
+
+ask b_byhand: bal(safe, 2026-01-15) * px law 2026-06-30
+
+ask c_priced: value(box, 2026-01-15) in PLN law 2026-06-30
+
+ask d_rate: value(wallet, 2026-01-15) in PLN by rate law 2026-06-30
+
+ask e_sum: value(safe, 2026-01-15) in PLN by px + value(box, 2026-01-15) in PLN law 2026-06-30
+,,1:0,72:a_price: ≈ 543.6 PLN ± 0.1 PLN
+  law date 2026-06-30, cut 2026-06-30
+,30:spec/fixes/gate/value/c_priced,9:spec-gate,30:run value.tally --ask c_priced,1190:11:value.tally,1169:model m6gatevalue
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+unit EUR: currency minor 0.01
+unit gold "an ounce"
+
+input x: num
+input p0: num PLN/gold
+input r0: num PLN/EUR
+
+def fx: num = exp(x) to 0.001 at reader
+def px: num PLN/gold = p0 * fx at reader
+def rate: num PLN/EUR = r0 * fx at reader
+
+kind vault: place gold signed
+kind chest: place gold signed priced px
+
+place safe: vault lives 2026-01-01..
+place box: chest lives 2026-01-01..
+place wallet: accounts EUR lives 2026-01-01..
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  x = 1 "s"
+  p0 = 100 PLN/gold "s"
+  r0 = 2 PLN/EUR "s"
+  opening[safe] = 2 gold at 2026-01-01 start "s"
+  opening[box] = 3 gold at 2026-01-01 start "s"
+  opening[wallet] = 10.00 EUR at 2026-01-01 start "s"
+
+ask a_price: value(safe, 2026-01-15) in PLN by px law 2026-06-30
+
+ask b_byhand: bal(safe, 2026-01-15) * px law 2026-06-30
+
+ask c_priced: value(box, 2026-01-15) in PLN law 2026-06-30
+
+ask d_rate: value(wallet, 2026-01-15) in PLN by rate law 2026-06-30
+
+ask e_sum: value(safe, 2026-01-15) in PLN by px + value(box, 2026-01-15) in PLN law 2026-06-30
+,,1:0,74:c_priced: ≈ 815.4 PLN ± 0.15 PLN
+  law date 2026-06-30, cut 2026-06-30
+,28:spec/fixes/gate/value/d_rate,9:spec-gate,28:run value.tally --ask d_rate,1190:11:value.tally,1169:model m6gatevalue
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+unit EUR: currency minor 0.01
+unit gold "an ounce"
+
+input x: num
+input p0: num PLN/gold
+input r0: num PLN/EUR
+
+def fx: num = exp(x) to 0.001 at reader
+def px: num PLN/gold = p0 * fx at reader
+def rate: num PLN/EUR = r0 * fx at reader
+
+kind vault: place gold signed
+kind chest: place gold signed priced px
+
+place safe: vault lives 2026-01-01..
+place box: chest lives 2026-01-01..
+place wallet: accounts EUR lives 2026-01-01..
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  x = 1 "s"
+  p0 = 100 PLN/gold "s"
+  r0 = 2 PLN/EUR "s"
+  opening[safe] = 2 gold at 2026-01-01 start "s"
+  opening[box] = 3 gold at 2026-01-01 start "s"
+  opening[wallet] = 10.00 EUR at 2026-01-01 start "s"
+
+ask a_price: value(safe, 2026-01-15) in PLN by px law 2026-06-30
+
+ask b_byhand: bal(safe, 2026-01-15) * px law 2026-06-30
+
+ask c_priced: value(box, 2026-01-15) in PLN law 2026-06-30
+
+ask d_rate: value(wallet, 2026-01-15) in PLN by rate law 2026-06-30
+
+ask e_sum: value(safe, 2026-01-15) in PLN by px + value(box, 2026-01-15) in PLN law 2026-06-30
+,,1:0,72:d_rate: ≈ 54.36 PLN ± 0.01 PLN
+  law date 2026-06-30, cut 2026-06-30
+,27:spec/fixes/gate/value/e_sum,9:spec-gate,27:run value.tally --ask e_sum,1190:11:value.tally,1169:model m6gatevalue
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+unit EUR: currency minor 0.01
+unit gold "an ounce"
+
+input x: num
+input p0: num PLN/gold
+input r0: num PLN/EUR
+
+def fx: num = exp(x) to 0.001 at reader
+def px: num PLN/gold = p0 * fx at reader
+def rate: num PLN/EUR = r0 * fx at reader
+
+kind vault: place gold signed
+kind chest: place gold signed priced px
+
+place safe: vault lives 2026-01-01..
+place box: chest lives 2026-01-01..
+place wallet: accounts EUR lives 2026-01-01..
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  x = 1 "s"
+  p0 = 100 PLN/gold "s"
+  r0 = 2 PLN/EUR "s"
+  opening[safe] = 2 gold at 2026-01-01 start "s"
+  opening[box] = 3 gold at 2026-01-01 start "s"
+  opening[wallet] = 10.00 EUR at 2026-01-01 start "s"
+
+ask a_price: value(safe, 2026-01-15) in PLN by px law 2026-06-30
+
+ask b_byhand: bal(safe, 2026-01-15) * px law 2026-06-30
+
+ask c_priced: value(box, 2026-01-15) in PLN law 2026-06-30
+
+ask d_rate: value(wallet, 2026-01-15) in PLN by rate law 2026-06-30
+
+ask e_sum: value(safe, 2026-01-15) in PLN by px + value(box, 2026-01-15) in PLN law 2026-06-30
+,,1:0,71:e_sum: ≈ 1 359 PLN ± 0.25 PLN
+  law date 2026-06-30, cut 2026-06-30
+,31:spec/fixes/gate/whole/b_pinpart,9:spec-gate,70:run whole.tally whole_scen.tally whole_scen_over.tally --ask b_pinpart,1210:11:whole.tally,761:model m6gatewhole
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input five: num
+input nn: int
+input p: money PLN
+
+def cnt: int = nn at reader
+def mc: money PLN = p * cnt at reader
+def ruled: int = sqrt(five) to 0.1 at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  five = 5 "s"
+  nn = 3 "s"
+  p = 100.00 PLN "s"
+
+ask a_pin: mc with cnt = sqrt(five) to 1 law 2026-06-30
+
+ask b_pinpart: cnt with cnt = sqrt(five) to 0.1 law 2026-06-30
+
+ask c_asif: mc as if {cnt = sqrt(five) to 1} law 2026-06-30
+
+ask d_asifpart: mc as if {cnt = sqrt(five) to 0.1} law 2026-06-30
+
+ask e_scen: mc in sc law 2026-06-30
+
+ask f_scenpart: mc in sd law 2026-06-30
+
+ask g_ruled: ruled law 2026-06-30
+,16:whole_scen.tally,186:scenario sc over m6gatewhole
+  tally 2
+  from 2026-01-01
+
+source scs "guess"
+
+version scv
+  cite scs
+  governs 2026-01-01..
+  known 2026-01-01
+  replace nn = sqrt(m6gatewhole.five) to 1
+,21:whole_scen_over.tally,188:scenario sd over m6gatewhole
+  tally 2
+  from 2026-01-01
+
+source sds "guess"
+
+version sdv
+  cite sds
+  governs 2026-01-01..
+  known 2026-01-01
+  replace nn = sqrt(m6gatewhole.five) to 0.1
+,,1:0,66:b_pinpart: refused: RUN-NOT-INT ≈ 2.2 ± 0.05 is not an integer
+,32:spec/fixes/gate/whole/d_asifpart,9:spec-gate,71:run whole.tally whole_scen.tally whole_scen_over.tally --ask d_asifpart,1210:11:whole.tally,761:model m6gatewhole
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input five: num
+input nn: int
+input p: money PLN
+
+def cnt: int = nn at reader
+def mc: money PLN = p * cnt at reader
+def ruled: int = sqrt(five) to 0.1 at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  five = 5 "s"
+  nn = 3 "s"
+  p = 100.00 PLN "s"
+
+ask a_pin: mc with cnt = sqrt(five) to 1 law 2026-06-30
+
+ask b_pinpart: cnt with cnt = sqrt(five) to 0.1 law 2026-06-30
+
+ask c_asif: mc as if {cnt = sqrt(five) to 1} law 2026-06-30
+
+ask d_asifpart: mc as if {cnt = sqrt(five) to 0.1} law 2026-06-30
+
+ask e_scen: mc in sc law 2026-06-30
+
+ask f_scenpart: mc in sd law 2026-06-30
+
+ask g_ruled: ruled law 2026-06-30
+,16:whole_scen.tally,186:scenario sc over m6gatewhole
+  tally 2
+  from 2026-01-01
+
+source scs "guess"
+
+version scv
+  cite scs
+  governs 2026-01-01..
+  known 2026-01-01
+  replace nn = sqrt(m6gatewhole.five) to 1
+,21:whole_scen_over.tally,188:scenario sd over m6gatewhole
+  tally 2
+  from 2026-01-01
+
+source sds "guess"
+
+version sdv
+  cite sds
+  governs 2026-01-01..
+  known 2026-01-01
+  replace nn = sqrt(m6gatewhole.five) to 0.1
+,,1:0,105:d_asifpart: refused: RUN-NOT-INT ≈ 2.2 ± 0.05 is not an integer
+  law date 2026-06-30, cut 2026-06-30
+,28:spec/fixes/gate/whole/e_scen,9:spec-gate,67:run whole.tally whole_scen.tally whole_scen_over.tally --ask e_scen,1210:11:whole.tally,761:model m6gatewhole
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input five: num
+input nn: int
+input p: money PLN
+
+def cnt: int = nn at reader
+def mc: money PLN = p * cnt at reader
+def ruled: int = sqrt(five) to 0.1 at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  five = 5 "s"
+  nn = 3 "s"
+  p = 100.00 PLN "s"
+
+ask a_pin: mc with cnt = sqrt(five) to 1 law 2026-06-30
+
+ask b_pinpart: cnt with cnt = sqrt(five) to 0.1 law 2026-06-30
+
+ask c_asif: mc as if {cnt = sqrt(five) to 1} law 2026-06-30
+
+ask d_asifpart: mc as if {cnt = sqrt(five) to 0.1} law 2026-06-30
+
+ask e_scen: mc in sc law 2026-06-30
+
+ask f_scenpart: mc in sd law 2026-06-30
+
+ask g_ruled: ruled law 2026-06-30
+,16:whole_scen.tally,186:scenario sc over m6gatewhole
+  tally 2
+  from 2026-01-01
+
+source scs "guess"
+
+version scv
+  cite scs
+  governs 2026-01-01..
+  known 2026-01-01
+  replace nn = sqrt(m6gatewhole.five) to 1
+,21:whole_scen_over.tally,188:scenario sd over m6gatewhole
+  tally 2
+  from 2026-01-01
+
+source sds "guess"
+
+version sdv
+  cite sds
+  governs 2026-01-01..
+  known 2026-01-01
+  replace nn = sqrt(m6gatewhole.five) to 0.1
+,,1:0,83:e_scen: ≈ 200.00 PLN ± 50 PLN
+  world: sc
+  law date 2026-06-30, cut 2026-06-30
+,37:spec/fixes/gate/whole_exact/b_pinpart,9:spec-gate,88:run whole_exact.tally whole_exact_scen.tally whole_exact_scen_over.tally --ask b_pinpart,1238:17:whole_exact.tally,752:model m6gatewholeexact
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input five: num
+input two: num
+input nn: int
+input p: money PLN
+
+def cnt: int = nn at reader
+def mc: money PLN = p * cnt at reader
+def ruled: int = five / two at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  five = 5 "s"
+  two = 2 "s"
+  nn = 3 "s"
+  p = 100.00 PLN "s"
+
+ask a_pin: mc with cnt = five law 2026-06-30
+
+ask b_pinpart: cnt with cnt = five / two law 2026-06-30
+
+ask c_asif: mc as if {cnt = five} law 2026-06-30
+
+ask d_asifpart: mc as if {cnt = five / two} law 2026-06-30
+
+ask e_scen: mc in sc law 2026-06-30
+
+ask f_scenpart: mc in sd law 2026-06-30
+
+ask g_ruled: ruled law 2026-06-30
+,22:whole_exact_scen.tally,185:scenario sc over m6gatewholeexact
+  tally 2
+  from 2026-01-01
+
+source scs "guess"
+
+version scv
+  cite scs
+  governs 2026-01-01..
+  known 2026-01-01
+  replace nn = m6gatewholeexact.five
+,27:whole_exact_scen_over.tally,208:scenario sd over m6gatewholeexact
+  tally 2
+  from 2026-01-01
+
+source sds "guess"
+
+version sdv
+  cite sds
+  governs 2026-01-01..
+  known 2026-01-01
+  replace nn = m6gatewholeexact.five / m6gatewholeexact.two
+,,1:0,54:b_pinpart: refused: RUN-NOT-INT 2.5 is not an integer
+,38:spec/fixes/gate/whole_exact/d_asifpart,9:spec-gate,89:run whole_exact.tally whole_exact_scen.tally whole_exact_scen_over.tally --ask d_asifpart,1238:17:whole_exact.tally,752:model m6gatewholeexact
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input five: num
+input two: num
+input nn: int
+input p: money PLN
+
+def cnt: int = nn at reader
+def mc: money PLN = p * cnt at reader
+def ruled: int = five / two at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  five = 5 "s"
+  two = 2 "s"
+  nn = 3 "s"
+  p = 100.00 PLN "s"
+
+ask a_pin: mc with cnt = five law 2026-06-30
+
+ask b_pinpart: cnt with cnt = five / two law 2026-06-30
+
+ask c_asif: mc as if {cnt = five} law 2026-06-30
+
+ask d_asifpart: mc as if {cnt = five / two} law 2026-06-30
+
+ask e_scen: mc in sc law 2026-06-30
+
+ask f_scenpart: mc in sd law 2026-06-30
+
+ask g_ruled: ruled law 2026-06-30
+,22:whole_exact_scen.tally,185:scenario sc over m6gatewholeexact
+  tally 2
+  from 2026-01-01
+
+source scs "guess"
+
+version scv
+  cite scs
+  governs 2026-01-01..
+  known 2026-01-01
+  replace nn = m6gatewholeexact.five
+,27:whole_exact_scen_over.tally,208:scenario sd over m6gatewholeexact
+  tally 2
+  from 2026-01-01
+
+source sds "guess"
+
+version sdv
+  cite sds
+  governs 2026-01-01..
+  known 2026-01-01
+  replace nn = m6gatewholeexact.five / m6gatewholeexact.two
+,,1:0,93:d_asifpart: refused: RUN-NOT-INT 2.5 is not an integer
+  law date 2026-06-30, cut 2026-06-30
+,22:spec/fixes/i275/pin/qb,9:spec-gate,22:run pin.tally --ask qb,434:9:pin.tally,417:model m6i275pin
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+index ks = 1..3
+
+input n: int
+
+def tier: key ks at reader
+  rule law v v = n
+
+def twice: int = tier + tier at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  n = 3 "s"
+
+ask qa: tier with n = 4 law 2026-06-30
+
+ask qb: twice with tier = n + n law 2026-06-30
+
+ask qc: twice with tier = 2 law 2026-06-30
+,,1:0,37:qb: refused: RUN-KEY 6 is outside ks
 ,
