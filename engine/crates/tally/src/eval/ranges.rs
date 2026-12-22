@@ -13,7 +13,7 @@
 //! range's position is one of its values, the same key whether a row writes it or a read
 //! computes it.
 
-use super::arith::{Kind, Op, Operand, arith, finish, int_of, operand};
+use super::arith::{Kind, Op, Operand, arith, currency_of, finish, int_of, operand};
 use super::bindings::Values;
 use super::expr::literal;
 use super::keys::Given;
@@ -397,8 +397,9 @@ fn in_unit(m: &Reality, o: &Operand, unit: &Unit) -> Result<Num, Stop> {
 }
 
 /// A value of a stepped range as a key: an integer of no unit an integer key, a day or a
-/// period itself, any other number of its unit, or money, by its value and its text; none for
-/// a value of another kind (refcore's `vkey` of a range's value). L §2.5, §5.6.
+/// period itself, any other number of its unit, or money, by its value and its text, the
+/// error bound of either no part of the key; none for a value of another kind (refcore's
+/// `vkey` of a range's value). L §2.5, §5.6, §7.3.
 ///
 /// # Errors
 ///
@@ -408,6 +409,12 @@ pub(crate) fn value_key(m: &Reality, v: &Value) -> Result<Option<KeyVal>, Stop> 
         Value::Day(day) => return Ok(Some(KeyVal::Day(*day))),
         Value::Period(period) => return Ok(Some(KeyVal::Period(*period))),
         Value::Money(money) => Value::Money(money.clone()),
+        // money with an error bound, or picked beside a `num`, is money: its key is the exact
+        // money's (refcore's `money` mark; L §3.2, §7.3)
+        Value::Number(n) if n.is_money() => {
+            let cur = currency_of(m, &n.unit().text())?;
+            finish(m, Approx::exact(n.q.clone()), Kind::Money(cur))?
+        }
         Value::Number(n) => {
             let unit = n.unit();
             let plain = matches!(n.class, Class::Int | Class::Flex | Class::Num(..));
@@ -744,4 +751,78 @@ fn day_at(m: &Reality, start: Day, by: &Value, i: i64) -> Result<Option<Day>, St
 fn range_last(m: &Reality, end: &Value) -> Result<Day, Stop> {
     one_day(m, end, "a range end")?
         .map_err(|_| invariant("a window as a range end, which `range_ends` makes a hole first"))
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::api::{Asks, Files, Given, Request, run};
+
+    /// A price list and a def keyed by a money range, read at `lim`, ≈ 200 ± 50 PLN.
+    const MONEY_KEYS: &str = r#"model money_keys
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+unit PLN: currency minor 0.01
+
+input five: num
+input p: money PLN
+input cap: money PLN
+input pn: num PLN
+input fee[g in 0 PLN .. cap step 1 PLN]: num
+
+def cnt: int = sqrt(five) to 1
+def lim: money PLN = p * cnt
+def nr[g in 0 PLN .. cap step 1 PLN]: num = g / p
+
+ask exact: fee[p + p], nr[p + p]
+ask bounded: fee[lim], nr[lim], fee[lim - lim]
+ask picked: fee[max(pn, p)], fee[max(p + p, pn)], fee[if cnt > 1 then lim else pn]
+ask number: fee[pn + pn]
+ask pinned: nr[p + p] with nr[lim] = 0
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  five = 5 "s"
+  p = 100.00 PLN "s"
+  cap = 300.00 PLN "s"
+  pn = 100 PLN "s"
+  fee[*] = 10 "s"
+  fee[0 PLN] = 7 "s"
+  fee[100 PLN] = 11 "s"
+  fee[200 PLN] = 12 "s"
+"#;
+
+    #[test]
+    fn money_with_an_error_bound_reads_the_key_of_its_value() {
+        // L §2.5, §3.2, §7.3: a key at a money range is money by its type, with a bound or
+        // without, so `fee[lim]` is the row of 200.00 PLN (the gate's review B3)
+        let given = vec![Given {
+            path: "keys.tally".to_owned(),
+            bytes: Some(MONEY_KEYS.as_bytes().to_vec()),
+        }];
+        let answer = run(Files::new(given), &Request::new(Asks::Every)).expect("an answer");
+        let lines: Vec<&str> = answer
+            .lines()
+            .iter()
+            .filter(|line| !line.starts_with("  cut"))
+            .map(String::as_str)
+            .collect();
+        assert_eq!(
+            lines,
+            [
+                "bounded: (12, 2, 7)",
+                "exact: (12, 2)",
+                "number: 10",
+                "picked: (10, 12, 12)",
+                "pinned: 0",
+                "  pinned: nr[200.00 PLN] = 0"
+            ],
+            "each key the exact money's"
+        );
+    }
 }
