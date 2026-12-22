@@ -95,6 +95,20 @@ baseline="$(tools/milestones args)"
 echo "$shards"
 case "$shards $baseline" in *s_slow*) echo "s_slow is selected" ;; *) echo "s_slow is left out of both" ;; esac
 
+# The marker's `release_only` targets (R-77, 2026-12-22, issue #267, pick P7) stay out of the
+# mutation runs too: they run in the release test run alone
+case: mutants-leave-out-release-only-targets
+tool: run
+exit: any
+expect: m4_checks is selected, m4_items is left out of both
+--- replace tools/milestones.toml
+release_only = ["m6_light"]
+--- with
+release_only = ["m4_items"]
+--- run
+both="$(tools/milestones args --mutants) $(tools/milestones args)"
+case "$both" in *m4_items*) echo "m4_items is selected" ;; *m4_checks*) echo "m4_checks is selected, m4_items is left out of both" ;; esac
+
 case: mutants-leave-out-names-a-gating-target
 tool: run
 expect: FAIL milestones: tools/milestones.toml: mutants_leave_out names m0_planted, which is no gating milestone's test target
