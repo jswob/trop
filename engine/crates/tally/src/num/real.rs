@@ -14,6 +14,8 @@
 use super::big::{Big, BigRat};
 use super::enclose::{Enclosure, bits_of, length, level, total, whole_bits, words_for};
 use super::exact::rational_power;
+use super::gamma::Gamma;
+use super::normal::Normal;
 use super::rational::{Num, NumError};
 use super::series;
 use core::cmp::Ordering;
@@ -62,6 +64,10 @@ enum Form {
         /// The whole numbers around y.
         span: Span,
     },
+    /// A normal's or a lognormal's, at no point where it is known to be rational.
+    Normal(Normal),
+    /// A gamma's or a Poisson's, at no point where it is known to be rational.
+    Gamma(Gamma),
 }
 
 /// The exponent y of a value e^y.
@@ -183,6 +189,29 @@ impl Real {
     /// The rational `v` as a value: what exact arithmetic gives and a `to u` rounds. L §7.3.
     pub(super) fn known(v: BigRat) -> Real {
         Real::plain(Form::Known(v))
+    }
+
+    /// A normal's function, its value at 0 taken out by the caller. L §5.16, §7.3.
+    pub(super) fn normal(v: Normal) -> Real {
+        Real::plain(Form::Normal(v))
+    }
+
+    /// A gamma's function, its value at 0 taken out by the caller. L §5.16, §7.3.
+    pub(super) fn gamma(v: Gamma) -> Real {
+        Real::plain(Form::Gamma(v))
+    }
+
+    /// The value where it was a known rational when it was made, so that it needs no `to u`;
+    /// none for another. L §5.16, §7.3.
+    ///
+    /// # Errors
+    ///
+    /// `NumError::Digits` for one past the 4 096-digit cap.
+    pub fn exact(&self) -> Result<Option<Num>, NumError> {
+        let Form::Known(v) = &self.form else {
+            return Ok(None);
+        };
+        Num::from_big(v.mul(&self.a)?.add(&self.b)?).map(Some)
     }
 
     /// a × self + b, exactly: `periodic` is E − 1, `accrue` p × (E − 1). A tie is judged on
@@ -390,8 +419,11 @@ impl Real {
                 exponent: Exponent::OfLog { x, q },
                 ..
             } => rational_power(x, q, longest)?,
-            // e^x for x ≠ 0 and ln x for x ≠ 1 are transcendental (Lindemann)
+            // e^x for x ≠ 0 and ln x for x ≠ 1 are transcendental (Lindemann); a normal's or a
+            // gamma's value isn't known to be, and one on an edge ends refused, never guessed
             Form::Ln(_)
+            | Form::Normal(_)
+            | Form::Gamma(_)
             | Form::Power {
                 exponent: Exponent::Plain(_),
                 ..
@@ -412,6 +444,8 @@ impl Real {
             Form::Ln(x) => series::ln(x, finer)?,
             Form::Sqrt(x) => Enclosure::root(x, words_for(finer)?)?,
             Form::Power { exponent, span } => exponential(exponent, span, finer)?,
+            Form::Normal(v) => v.enclosure(finer)?,
+            Form::Gamma(v) => v.enclosure(finer)?,
         };
         let b = Enclosure::rational(&self.b, e.words())?;
         e.times(&self.a)?.add(&b)

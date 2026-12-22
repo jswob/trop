@@ -37,7 +37,7 @@ use crate::eval::{
 };
 use crate::model::{Reality, Value};
 use crate::syntax::{
-    Ask, AskBody, Bind, Diff, Domain, Expr, Key, Lit, OfQ, Pin, PinForm, Step, Stop,
+    Ask, AskBody, Bind, Diff, Domain, Expr, Key, Lit, OfQ, Orient, Pin, PinForm, Step, Stop,
 };
 use crate::time::Day;
 use crate::walk::{Bookings, Forks, Lows, invariant};
@@ -575,8 +575,8 @@ fn unbuilt_at_run(m: &Reality, ask: &Ask) -> Option<&'static str> {
     if ask.random.is_some() || ask.paths.is_some() || ask.path.is_some() {
         return Some("a random ask at run");
     }
-    if ask.orient.is_some() {
-        return Some("orient at run");
+    if ask.orient.is_some() && !matches!(ask.body, AskBody::Exprs(_)) {
+        return Some("orient on a form that prints no values");
     }
     if !m.fills.is_empty() {
         return Some("fills at run");
@@ -614,7 +614,20 @@ fn answer_in(
     days: Days,
     seen: &mut Seen,
 ) -> Result<Vec<String>, Stop> {
-    refusal_line(ask, ask_lines(m, ask, env, days, seen))
+    let lines = refusal_line(ask, ask_lines(m, ask, env, days, seen))?;
+    if ask.orient.is_some() && lines.len() == 1 {
+        return Err(Stop::NotBuilt("orient under a line that stands alone"));
+    }
+    Ok(lines)
+}
+
+/// `orient lower|higher` under an ask's line, last, where the ask states it (refcore's
+/// `print_line`). L §5.15.
+fn orient_line(ask: &Ask) -> Option<&'static str> {
+    ask.orient.map(|orient| match orient {
+        Orient::Lower => "  orient lower",
+        Orient::Higher => "  orient higher",
+    })
 }
 
 /// Ask `ask`'s lines `lines`, or the one line of the run-time refusal its reading met; a load
@@ -892,7 +905,11 @@ fn tuple_lines(
     engine: &mut Engine,
     (ctx, pinned): (Ctx, &Collected),
 ) -> Result<Vec<String>, Stop> {
+    let orient = orient_line(ask);
     if let Some(axes) = Axes::of(m, ask)? {
+        if orient.is_some() {
+            return Err(Stop::NotBuilt("orient on an ask fanned out over axes"));
+        }
         return fanned_lines(m, ask, engine, (ctx, pinned), &axes);
     }
     let tuples = if ask.binds.is_empty() {
@@ -911,6 +928,9 @@ fn tuple_lines(
     for tuple in tuples {
         let head = format!("{}{}", ask.id, env_text(m, &ask.binds, &tuple.env)?);
         if let Some(hole) = tuple.unknown {
+            if orient.is_some() {
+                return Err(Stop::NotBuilt("orient under a tuple that is a hole"));
+            }
             out.push(format!("{head}: {}", hole.text()));
             continue;
         }
@@ -929,6 +949,7 @@ fn tuple_lines(
             None => register_lines(printed, ctx)?,
         };
         out.extend(register.into_iter().map(|l| format!("  {l}")));
+        out.extend(orient.map(str::to_owned));
     }
     Ok(out)
 }

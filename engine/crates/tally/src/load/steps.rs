@@ -61,6 +61,7 @@ pub(super) fn num_stop(error: NumError) -> Stop {
             Code::Run(Run::Undecided),
             "not decided within the precision cap",
         ),
+        NumError::NotBuilt(what) => return Stop::NotBuilt(what),
         NumError::Invariant => (Code::EngineInvariant, "the number kernel's invariant"),
     };
     Stop::Refused(Refusal::new(code, message.to_owned()))

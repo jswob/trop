@@ -127,6 +127,7 @@ fn too_many(error: NumError) -> Stop {
         NumError::Invariant => super::check::invariant(
             "the number kernel's invariant, counting combinations".to_owned(),
         ),
+        NumError::NotBuilt(what) => Stop::NotBuilt(what),
         NumError::Div | NumError::Digits | NumError::Domain | NumError::Undecided => {
             Stop::NotBuilt("axis combinations past 4096 digits")
         }

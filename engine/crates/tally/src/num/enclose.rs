@@ -160,6 +160,98 @@ impl Enclosure {
         })
     }
 
+    /// The product with `n / d`, `n` 0 or more and `d` positive, the fraction not reduced: a
+    /// series' step from one term to the next. L §7.3.
+    pub(super) fn by_fraction(&self, n: &Big, d: &Big) -> Result<Enclosure, NumError> {
+        Ok(Enclosure {
+            lo: self.lo.mul(n)?.div_to(d, Side::Below)?,
+            hi: self.hi.mul(n)?.div_to(d, Side::Above)?,
+            words: self.words,
+        })
+    }
+
+    /// The product with `o`, which may stand at another scale, at the scale of `words` words,
+    /// at most the two scales together. Neither goes below 0, as in [`Enclosure::mul`]. L §7.3.
+    pub(super) fn product(&self, o: &Enclosure, words: u32) -> Result<Enclosure, NumError> {
+        if self.lo.is_negative() || o.lo.is_negative() {
+            return Err(NumError::Invariant);
+        }
+        let both = self.words.checked_add(o.words);
+        let past = both
+            .and_then(|sum| sum.checked_sub(words))
+            .ok_or(NumError::Invariant)?;
+        Ok(Enclosure {
+            lo: self.lo.mul(&o.lo)?.lower(past, Side::Below)?,
+            hi: self.hi.mul(&o.hi)?.lower(past, Side::Above)?,
+            words,
+        })
+    }
+
+    /// The quotient by `o` at the scale of `words` words, for a value of 0 or more and an `o`
+    /// above 0, both checked: the least is the low end over o's high one. With the ends in
+    /// units of their own scales, (n / 2^V) / (d / 2^U) × 2^W = n × 2^(U + W) / (d × 2^V).
+    /// L §7.3.
+    pub(super) fn divided_by(&self, o: &Enclosure, words: u32) -> Result<Enclosure, NumError> {
+        if self.lo.is_negative() || o.lo.is_negative() || o.lo.is_zero() {
+            return Err(NumError::Invariant);
+        }
+        let raised = o.words.checked_add(words).ok_or(NumError::Invariant)?;
+        let at =
+            |n: &Big, d: &Big, side: Side| n.raise(raised)?.div_to(&d.raise(self.words)?, side);
+        Ok(Enclosure {
+            lo: at(&self.lo, &o.hi, Side::Below)?,
+            hi: at(&self.hi, &o.lo, Side::Above)?,
+            words,
+        })
+    }
+
+    /// The size of the value: itself where it is 0 or more, its negative where it is 0 or
+    /// less, and from 0 to the farther end where it may be either. L §7.3.
+    pub(super) fn size(&self) -> Result<Enclosure, NumError> {
+        if !self.lo.is_negative() {
+            return Ok(self.clone());
+        }
+        let turned = self.neg()?;
+        if !turned.lo.is_negative() {
+            return Ok(turned);
+        }
+        let farther = if turned.hi.order(&self.hi) == Ordering::Less {
+            self.hi.clone()
+        } else {
+            turned.hi
+        };
+        Ok(Enclosure {
+            lo: Big::zero(),
+            hi: farther,
+            words: self.words,
+        })
+    }
+
+    /// Whether the value may be on either side of 0. L §7.3.
+    pub(super) fn straddles(&self) -> bool {
+        self.lo.is_negative() && !self.hi.is_negative() && !self.hi.is_zero()
+    }
+
+    /// Its two ends, each as an enclosure of that one number. L §7.3.
+    pub(super) fn ends(&self) -> (Enclosure, Enclosure) {
+        let at = |end: &Big| Enclosure {
+            lo: end.clone(),
+            hi: end.clone(),
+            words: self.words,
+        };
+        (at(&self.lo), at(&self.hi))
+    }
+
+    /// From this value's low end to `o`'s high one, for a value known to lie between the two.
+    /// L §7.3.
+    pub(super) fn up_to(&self, o: &Enclosure) -> Result<Enclosure, NumError> {
+        Ok(Enclosure {
+            lo: self.lo.clone(),
+            hi: o.hi.clone(),
+            words: self.shared(o)?,
+        })
+    }
+
     /// The quotient by the positive whole number `k`. L §7.3.
     pub(super) fn over(&self, k: &Big) -> Result<Enclosure, NumError> {
         Ok(Enclosure {
@@ -405,6 +497,54 @@ mod tests {
         assert_eq!(back, coarse, "a finer scale is exact");
         assert_eq!(coarse.add(&fine), Err(NumError::Invariant), "two scales");
         assert_eq!(fine.words(), 3, "its words");
+    }
+
+    #[test]
+    fn a_product_and_a_quotient_cross_scales_outward() {
+        // L §7.3: 1/3 at one word and 1/7 at three, their product and quotient at two and one
+        let seventh = Enclosure::rational(&rat(1, 7), 3).expect("1/7");
+        let product = at(1, 3).product(&seventh, 2).expect("1/21");
+        let third = i128::from(1_u32 << 31).checked_mul(1 << 33).expect("2^64");
+        let exact = third.checked_div(21).expect("2^64 / 21");
+        let (lo, hi) = ends(&product);
+        assert!(lo <= exact && exact < hi, "{lo} to {hi} hold {exact}");
+        assert!(
+            hi - lo < 1 << 31,
+            "no wider than 1/3 is known: {lo} to {hi}"
+        );
+        let quotient = seventh.divided_by(&at(1, 3), 1).expect("3/7");
+        assert_eq!(ends(&quotient), (1_840_700_268, 1_840_700_271), "3/7");
+        let zero = at(1, 3).divided_by(&at(0, 1), 1);
+        assert_eq!(zero, Err(NumError::Invariant), "over 0");
+        let below = at(-1, 3).product(&seventh, 1);
+        assert_eq!(below, Err(NumError::Invariant), "below 0");
+        let past = at(1, 3).product(&seventh, 5);
+        assert_eq!(past, Err(NumError::Invariant), "finer than both scales");
+        let step = at(1, 1).by_fraction(&Big::from_u128(2), &Big::from_u128(6));
+        assert_eq!(step.map(|e| ends(&e)), Ok((THIRD, THIRD + 1)), "1 × 2/6");
+    }
+
+    #[test]
+    fn a_size_is_taken_from_either_side_of_0() {
+        let about = |n, by: u128| at(n, 1).with_tail(&Big::from_u128(by)).expect("a tail");
+        let size = |e: &Enclosure| ends(&e.size().expect("a size"));
+        let one = 1_i128 << 32;
+        assert_eq!(size(&about(-1, 5)), (one - 5, one + 5), "below 0");
+        assert_eq!(size(&about(1, 5)), (one - 5, one + 5), "above 0");
+        assert_eq!(size(&about(0, 5)), (0, 5), "either side of 0");
+        let more_above = about(0, 5).with_tail_above(&Big::from_u128(2)).expect("7");
+        assert_eq!(size(&more_above), (0, 7), "farther above 0");
+        let straddling = [about(0, 5), about(1, 5), about(-1, 5), at(0, 1)];
+        let got: Vec<bool> = straddling.iter().map(Enclosure::straddles).collect();
+        assert_eq!(got, [true, false, false, false], "only the first");
+        let (low, high) = about(0, 5).ends();
+        assert_eq!(
+            (ends(&low), ends(&high)),
+            ((-5, -5), (5, 5)),
+            "its two ends"
+        );
+        let across = low.up_to(&high).expect("one scale");
+        assert_eq!(across, about(0, 5), "and back");
     }
 
     #[test]

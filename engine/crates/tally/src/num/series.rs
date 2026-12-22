@@ -1,15 +1,18 @@
-//! `exp` and `ln` as enclosures: each a truncated series with its tail's bound added.
-//! Spec: L §7.3 (`exp(x)`, `ln(x)`, `pow(x, q)`, decided by interval arithmetic).
-//! Twin: engine/tools/refcore/reals.py (`exp_q`, `ln_q`, `ln2`).
+//! `exp`, `ln`, π and the rising series of Φ and the gamma as enclosures: each a truncated
+//! series with its tail's bound added.
+//! Spec: L §7.3 (`exp(x)`, `ln(x)`, `pow(x, q)`, `cdf`, `pdf` and `pmf`, decided by interval
+//! arithmetic).
+//! Twin: engine/tools/refcore/reals.py (`exp_q`, `ln_q`, `ln2`, `pi`, `Phi_q`, `lower_P_q`).
 //! Invariants: the enclosure given holds the true value at every scale; each series checks its
-//! argument against the bound its tail needs, and adds at most as many terms as the scale has
-//! bits, both else `ENGINE-INVARIANT`.
+//! argument against the bound its tail needs, and adds at most a number of terms fixed before
+//! the first (the scale's bits; [`rising`]'s its argument's too), both else
+//! `ENGINE-INVARIANT`.
 //!
 //! The scale a function works at (its "guard" bits past those asked for) decides only how
 //! narrow the enclosure is. "A unit" is 2^−V at the working scale V.
 
 use super::NumError;
-use super::big::{Big, BigRat};
+use super::big::{Big, BigRat, Side};
 use super::enclose::{Enclosure, bits_of, length, level, total, within_half, words_for};
 use core::cmp::Ordering;
 
@@ -44,6 +47,53 @@ pub(super) fn exp(y: &Enclosure, halvings: u32) -> Result<Enclosure, NumError> {
         value = value.mul(&value)?;
     }
     Ok(value)
+}
+
+/// e^y for every y that `y` holds, between two ends about 2^−`bits` apart where y's own are
+/// at most 2^−(`bits` + 1 + the bits of e^y before the point).
+///
+/// - Where y ≤ −V, V the scale, no series: 0 < e^y < 2^−V, a value under a unit.
+/// - Where y may be on either side of 0, e^y lies between its values at the two ends, since it
+///   grows with y.
+/// - Else [`exp`], y halved until |y| / 2^s ≤ 2^−√V, with the guard bits its width needs.
+///
+/// L §7.3.
+pub(super) fn power_of(y: &Enclosure, bits: u32) -> Result<Enclosure, NumError> {
+    let (floor, ceil) = y.whole_numbers()?;
+    let words = words_for(bits)?;
+    let least = Big::from_i128(i128::from(bits_of(words)?)).neg()?;
+    if ceil.order(&least) != Ordering::Greater {
+        return Ok(Enclosure::under_a_unit(words));
+    }
+    let own = bits_before_point(&ceil)?;
+    let farthest = whole(&floor.abs())?.max(whole(&ceil.abs())?);
+    let halvings = total(&[length(farthest)?, total(&[bits, own])?.isqrt(), 1])?;
+    let working = total(&[bits, own, halvings, length(bits.into())?, 2])?;
+    let y = y.rescale(words_for(working)?)?;
+    if y.straddles() {
+        let (low, high) = y.ends();
+        return exp(&low, halvings)?.up_to(&exp(&high, halvings)?);
+    }
+    exp(&y, halvings)
+}
+
+/// The bits of e^y before the point for a y of at most `ceil`: 3/2 × `ceil` rounded up, since
+/// log₂ e < 3/2; none below 0. L §7.3.
+pub(super) fn bits_before_point(ceil: &Big) -> Result<u32, NumError> {
+    if ceil.is_negative() {
+        return Ok(0);
+    }
+    let half = whole(ceil)?
+        .checked_add(1)
+        .and_then(|up| up.checked_div_euclid(2))
+        .ok_or(NumError::Invariant)?;
+    let bits = half.checked_mul(3).ok_or(NumError::Invariant)?;
+    u32::try_from(bits).map_err(|_| NumError::Invariant)
+}
+
+/// `v` as a 64-bit count; past that no series is started. L §7.3.
+pub(super) fn whole(v: &Big) -> Result<u64, NumError> {
+    v.to_u64().ok_or(NumError::Invariant)
 }
 
 /// The terms t^k / k! of [`exp`]'s series, summed.
@@ -181,6 +231,237 @@ fn atanh(z: &Enclosure, square: &Square) -> Result<Enclosure, NumError> {
     Err(NumError::Invariant)
 }
 
+/// π, about 2^−`bits` wide: 16 × arctan(1/5) − 4 × arctan(1/239), Machin's identity, exact.
+/// L §7.3 (the normal's density).
+pub(super) fn pi(bits: u32) -> Result<Enclosure, NumError> {
+    let words = words_for(total(&[bits, length(bits.into())?, 6])?)?;
+    let near = arctan_of_one_over(5, words)?.times(&BigRat::from_reduced_i128(16, 1))?;
+    near.sub(&arctan_of_one_over(239, words)?.times(&BigRat::from_reduced_i128(4, 1))?)
+}
+
+/// arctan(1/k) = Σ (−1)^j / ((2j + 1) × k^(2j+1)) for a whole k ≥ 2. The terms fall and change
+/// sign, so what is left out is smaller than the first term left out, whichever its sign: the
+/// series stops at a power 1/k^(2j+1) of at most a unit, and its high end, no less than that
+/// term, is added at both ends. Each power is at most a quarter of the one before, so the
+/// scale's bits are more steps than it takes. L §7.3.
+fn arctan_of_one_over(k: u32, words: u32) -> Result<Enclosure, NumError> {
+    let k = Big::from_u128(k.into());
+    let square = k.mul(&k)?;
+    let mut power = Enclosure::quotient(&Big::from_u128(1), &k, words)?;
+    let mut sum = power.clone();
+    for j in 1..=bits_of(words)? {
+        power = power.over(&square)?;
+        if at_most_a_unit(&power) {
+            return sum.with_tail(power.hi());
+        }
+        let odd = u64::from(j)
+            .checked_mul(2)
+            .and_then(|twice| twice.checked_add(1))
+            .ok_or(NumError::Invariant)?;
+        let term = power.over(&Big::from_u128(odd.into()))?;
+        sum = if j & 1 == 1 {
+            sum.sub(&term)?
+        } else {
+            sum.add(&term)?
+        };
+    }
+    Err(NumError::Invariant)
+}
+
+/// The argument w of [`rising`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) enum Argument {
+    /// A rational.
+    Rational(BigRat),
+    /// An enclosure of a value that isn't one.
+    Enclosed(Enclosure),
+}
+
+/// The bits either part of a rational argument may have and still be multiplied by at each
+/// term: more, and its powers are taken in blocks. L §7.3 (which only sets the time).
+const SHORT_BITS: u64 = 128;
+
+impl Argument {
+    /// The whole number at or above it. L §7.3.
+    pub(super) fn ceil(&self) -> Result<Big, NumError> {
+        match self {
+            Argument::Rational(q) => q.numer().div_to(q.denom(), Side::Above),
+            Argument::Enclosed(e) => Ok(e.whole_numbers()?.1),
+        }
+    }
+
+    /// It as an enclosure at the scale of `words` words. L §7.3.
+    fn enclosed(&self, words: u32) -> Result<Enclosure, NumError> {
+        match self {
+            Argument::Rational(q) => Enclosure::rational(q, words),
+            Argument::Enclosed(e) => e.rescale(words),
+        }
+    }
+}
+
+/// The bits a series' scale is coarsened by at a time, in words: seldom enough to cost
+/// nothing. L §7.3 (which only sets the time).
+const COARSER_WORDS: u32 = 8;
+
+/// K(a, w) = Σ_(n≥0) w^n / ((a + 1)(a + 2)…(a + n)) for a rational a ≥ 0 and a w of 0 or more
+/// (else `ENGINE-INVARIANT`), about K × 2^−`bits` wide where w is known as well: every term is
+/// 0 or more, so no digit is lost between them.
+///
+/// - **What it is for:** the gamma's P(a, x) and Γ itself (`gamma.rs`), and Φ (`normal.rs`).
+/// - **The tail:** the term n + 1 is the term n times w / (a + n + 1). Where 2w ≤ a + n + 1,
+///   each term after t, the term n, is at most half the one before it, so t and all after it
+///   sum to at most 2t. The series stops at such a t with nothing more to add, and 2t is added
+///   at the high end alone, since every term is 0 or more.
+/// - **How many terms:** from n = 2w each term is at most half the last, and none is over
+///   `e^w` < `2^(3w/2)`, so 2w + 3w/2 + V + a block are enough: the limit is fixed before the
+///   first.
+/// - **Blocks:** a long w is multiplied by once in m terms. Term n is t × w^j, j being n's
+///   place in its block and t having w's powers of whole blocks alone, so K is the sum over j
+///   of w^j × (the sum of the t at j): m sums, joined at the end. An error in the sum at j
+///   grows by w^j, and the guard bits hold that. A t is looked at before a block's w^m is put
+///   in: its high end is never under a unit, nor under w^m units after it.
+/// - **The scale** starts at the bits asked for and is coarsened as the terms grow, for the
+///   error that counts is measured against the largest.
+///
+/// L §7.3.
+pub(super) fn rising(a: &BigRat, w: &Argument, bits: u32) -> Result<Enclosure, NumError> {
+    let ceil = w.ceil()?;
+    let top = whole(&ceil)?;
+    let grown = u64::from(bits_before_point(&ceil)?);
+    let block = w.block(bits, top)?;
+    let guard = block.checked_mul(length(top)?).ok_or(NumError::Invariant)?;
+    let most = [
+        top,
+        top,
+        grown,
+        bits.into(),
+        guard.into(),
+        block.into(),
+        128,
+    ]
+    .iter()
+    .try_fold(0_u64, |sum, part| sum.checked_add(*part))
+    .ok_or(NumError::Invariant)?;
+    let words = words_for(total(&[bits, guard, length(most)?, 3])?)?;
+    let halving_from = Big::from_u128(top.into())
+        .mul(&Big::from_u128(2))?
+        .sub(&a.numer().div_floor(a.denom())?)?;
+    let step = w.step(block, words)?;
+    let mut term = Enclosure::quotient(&Big::from_u128(1), &Big::from_u128(1), words)?;
+    let nothing = Enclosure::quotient(&Big::zero(), &Big::from_u128(1), words)?;
+    let mut sums = vec![nothing; usize::try_from(block).map_err(|_| NumError::Invariant)?];
+    let mut divisor = a.numer().clone();
+    let mut n = 0_u64;
+    while n <= most {
+        for sum in &mut sums {
+            *sum = sum.add(&term)?;
+            divisor = divisor.add(a.denom())?;
+            term = match &step {
+                Step::Fraction(num, den) => {
+                    term.by_fraction(&num.mul(a.denom())?, &den.mul(&divisor)?)?
+                }
+                Step::Block(_) => term.by_fraction(a.denom(), &divisor)?,
+            };
+            n = n.checked_add(1).ok_or(NumError::Invariant)?;
+        }
+        let spent = at_most_a_unit(&term);
+        if let Step::Block(power) = &step {
+            term = term.product(power, term.words())?;
+        }
+        // the term n is next, and 2w ≤ a + n + 1 halves each after it
+        let next = Big::from_u128(n.into()).add(&Big::from_u128(1))?;
+        if spent && next.order(&halving_from) != Ordering::Less {
+            let tail = term.hi().add(term.hi())?;
+            return w.joined(&sums)?.with_tail_above(&tail);
+        }
+        if let Some(coarser) = coarser_scale(&term, words)? {
+            term = term.rescale(coarser)?;
+            for sum in &mut sums {
+                *sum = sum.rescale(coarser)?;
+            }
+        }
+    }
+    Err(NumError::Invariant)
+}
+
+/// The scale for a term that has grown, where that is some words coarser than its own: `words`
+/// less its whole words, at least one. L §7.3 (which only sets the time).
+fn coarser_scale(term: &Enclosure, words: u32) -> Result<Option<u32>, NumError> {
+    let held = u32::try_from(term.lo().bits()).map_err(|_| NumError::Invariant)?;
+    let held = held.checked_div_euclid(32).ok_or(NumError::Invariant)?;
+    let Some(grown) = held.checked_sub(term.words()) else {
+        return Ok(None);
+    };
+    let enough = match words.checked_sub(grown) {
+        Some(left) => left.max(1),
+        None => 1,
+    };
+    let least = enough
+        .checked_add(COARSER_WORDS)
+        .ok_or(NumError::Invariant)?;
+    Ok((least <= term.words()).then_some(enough))
+}
+
+/// What a term of [`rising`] is multiplied by, besides 1 / (a + n + 1).
+enum Step {
+    /// w itself, its two parts, at each term.
+    Fraction(Big, Big),
+    /// w^m, once in m terms.
+    Block(Enclosure),
+}
+
+impl Argument {
+    /// The terms of a block: 1 for a short rational, else about the root of the number of
+    /// terms, which makes the products of a block and those that join the sums as many, and
+    /// no more than keeps the guard bits under the bits asked for. L §7.3 (which only sets the
+    /// time).
+    fn block(&self, bits: u32, top: u64) -> Result<u32, NumError> {
+        if let Argument::Rational(q) = self
+            && q.numer().bits().max(q.denom().bits()) <= SHORT_BITS
+        {
+            return Ok(1);
+        }
+        let terms = top.checked_add(bits.into()).ok_or(NumError::Invariant)?;
+        let few = u64::from(bits)
+            .checked_div(u64::from(length(top)?).max(1))
+            .ok_or(NumError::Invariant)?;
+        u32::try_from(terms.isqrt().min(few).max(1)).map_err(|_| NumError::Invariant)
+    }
+
+    /// The factor of a block of `block` terms. L §7.3.
+    fn step(&self, block: u32, words: u32) -> Result<Step, NumError> {
+        if let Argument::Rational(q) = self
+            && block == 1
+        {
+            return Ok(Step::Fraction(q.numer().clone(), q.denom().clone()));
+        }
+        let w = self.enclosed(words)?;
+        let mut power = w.clone();
+        for _ in 1..block {
+            power = power.mul(&w)?;
+        }
+        Ok(Step::Block(power))
+    }
+
+    /// The sum over j of w^j × the j-th of `sums`, from the last to the first, at their scale.
+    /// L §7.3.
+    fn joined(&self, sums: &[Enclosure]) -> Result<Enclosure, NumError> {
+        let Some((last, others)) = sums.split_last() else {
+            return Err(NumError::Invariant);
+        };
+        let mut whole = last.clone();
+        if others.is_empty() {
+            return Ok(whole);
+        }
+        let own = u32::try_from(last.hi().bits()).map_err(|_| NumError::Invariant)?;
+        let w = self.enclosed(words_for(own)?.max(last.words()))?;
+        for sum in others.iter().rev() {
+            whole = whole.product(&w, sum.words())?.add(sum)?;
+        }
+        Ok(whole)
+    }
+}
+
 /// Whether the enclosure's high end is at most one unit: a series has nothing more to add.
 /// L §7.3.
 fn at_most_a_unit(term: &Enclosure) -> bool {
@@ -189,7 +470,7 @@ fn at_most_a_unit(term: &Enclosure) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::{exp, ln, near_one};
+    use super::{Argument, exp, ln, near_one, pi, power_of, rising};
     use crate::num::NumError;
     use crate::num::big::{Big, BigRat};
     use crate::num::enclose::Enclosure;
@@ -253,4 +534,74 @@ mod tests {
             .expect("-½ to 2½");
         assert_eq!(exp(&across, 4), Err(NumError::Invariant), "both sides of 0");
     }
+
+    /// The whole numbers of 10^−18 around the value.
+    fn at_18_places(e: &Enclosure) -> (i128, i128) {
+        let scaled = e.times(&rat(1_000_000_000_000_000_000, 1)).expect("scaled");
+        let (lo, hi) = scaled.whole_numbers().expect("two ends");
+        (lo.to_i128().expect("small"), hi.to_i128().expect("small"))
+    }
+
+    #[test]
+    fn pi_has_its_published_digits() {
+        let digits = (3_141_592_653_589_793_238, 3_141_592_653_589_793_239);
+        for bits in [64, 100, 1_000] {
+            let e = pi(bits).expect("an enclosure");
+            assert_eq!(at_18_places(&e), digits, "{bits} bits");
+        }
+    }
+
+    #[test]
+    fn a_power_on_both_sides_of_0_is_taken_at_both_ends() {
+        // e^y for y in [−2^−32, 2^−32] holds 1 and is about 2^−31 wide; under the scale, none
+        let y = Enclosure::rational(&BigRat::integer(Big::zero()), 1).expect("0");
+        let y = y.with_tail(&Big::from_u128(1)).expect("a unit each way");
+        let (lo, hi) = at_18_places(&power_of(&y, 64).expect("an enclosure"));
+        assert_eq!(
+            (lo, hi),
+            (999_999_999_767_169_356, 1_000_000_000_232_830_644),
+            "e^±2^−32"
+        );
+        let far = Enclosure::rational(&rat(-64, 1), 1).expect("−64");
+        let under = power_of(&far, 64).expect("an enclosure");
+        assert_eq!(under, Enclosure::under_a_unit(2), "e^−64 at 64 bits");
+    }
+
+    #[test]
+    fn the_rising_series_in_and_out_of_blocks() {
+        // L §7.3: K(0, w) = e^w and K(1, w) = (e^w − 1) / w, at e's published digits; a w of
+        // over 128 bits, 1 + 10^−38 thrice, goes by blocks, whose high ends must come down to
+        // a unit again though each is multiplied by w^m
+        let near = rat(1, 1)
+            .add(&rat(1, 100_000_000_000_000_000_000_000_000_000_000_000_000))
+            .expect("1 + 1e-38");
+        let long = near.power(3).expect("its cube");
+        let ten = long.mul(&rat(10, 1)).expect("ten times it");
+        let e_1 = (2_718_281_828_459_045_235, 2_718_281_828_459_045_236);
+        let less_1 = (1_718_281_828_459_045_235, 1_718_281_828_459_045_236);
+        let e_10 = (
+            22_026_465_794_806_716_516_957,
+            22_026_465_794_806_716_516_958,
+        );
+        let rows = [
+            (0, Argument::Rational(rat(1, 1)), e_1),
+            (1, Argument::Rational(rat(1, 1)), less_1),
+            (0, Argument::Rational(long), e_1),
+            (0, Argument::Rational(rat(10, 1)), e_10),
+            (0, Argument::Rational(ten), e_10),
+            (0, Argument::Rational(rat(0, 1)), (ONE, ONE)),
+        ];
+        for (a, w, expected) in rows {
+            for bits in [100, 700] {
+                let k = rising(&rat(a, 1), &w, bits).expect("an enclosure");
+                assert_eq!(at_18_places(&k), expected, "K({a}, {w:?}) at {bits}");
+            }
+        }
+        let enclosed = Enclosure::rational(&rat(10, 1), 8).expect("10");
+        let k = rising(&rat(0, 1), &Argument::Enclosed(enclosed), 100).expect("an enclosure");
+        assert_eq!(at_18_places(&k), e_10, "K(0, 10), 10 as an enclosure");
+    }
+
+    /// 1 in units of 10^−18.
+    const ONE: i128 = 1_000_000_000_000_000_000;
 }

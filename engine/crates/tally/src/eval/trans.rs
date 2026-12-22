@@ -19,6 +19,7 @@ use super::state::{Ctx, Engine, Env, num_stop, refuse, refuse_load, unit_stop};
 use super::windows::{single, unlisted};
 use crate::base::{Load, Run};
 use crate::hole::{Hole, spread};
+use crate::load::fn_word;
 use crate::model::{Class, Number, Reality, Shown, Unit, Value};
 use crate::num::{Approx, Function, Money, Num, NumError, Precision};
 use crate::syntax::{Call, Expr, Step, Stop};
@@ -33,14 +34,15 @@ pub(super) struct RealCall {
 }
 
 impl Engine {
-    /// `e to u`: the call's value correctly rounded to the step, with its error bound; the
-    /// hole of an argument or of the step (refcore's `m_e_to`, its `call` form). L §7.3, §7.1.
+    /// `e to u`: the value of a call, or of a distribution's `cdf`, `pdf` or `pmf`, correctly
+    /// rounded to the step, with its error bound; the hole of an argument or of the step
+    /// (refcore's `m_e_to`, its `call` and `distfn` forms). L §7.3, §7.1, §5.16.
     ///
     /// # Errors
     ///
     /// The arguments' refusals; `RUN-DOMAIN` outside the function's domain or for a step that
-    /// isn't positive; `RUN-UNDECIDED`, `RUN-DIGITS`; `NotBuilt` for a distribution, a
-    /// function of one or a query over one.
+    /// isn't positive; `RUN-UNDECIDED`, `RUN-DIGITS`; `NotBuilt` for a distribution or a
+    /// query over one.
     pub(super) fn rounded_to(
         &mut self,
         m: &Reality,
@@ -48,14 +50,15 @@ impl Engine {
         env: &Env,
         ctx: Ctx,
     ) -> Result<Value, Stop> {
-        let mut inner = e;
-        while let Expr::Paren(x) = inner {
-            inner = x;
-        }
-        let Expr::Call(call) = inner else {
+        let inner = unbracketed(e);
+        let (made, name) = if let Expr::Call(call) = inner {
+            (self.real_call(m, call, env, ctx)?, call.name.as_str())
+        } else if let Expr::DistFn(f) = inner {
+            (self.dist_call(m, f, env, ctx)?, fn_word(f.func))
+        } else {
             return Err(Stop::NotBuilt("`to u` on what reads a distribution"));
         };
-        let made = match self.real_call(m, call, env, ctx)? {
+        let made = match made {
             Err(hole) => return Ok(Value::Hole(hole)),
             Ok(made) => made,
         };
@@ -67,7 +70,7 @@ impl Engine {
         };
         match function.rounded(&real, &u) {
             Ok(value) => Ok(real_value(value, made.unit)),
-            Err(NumError::Undecided) => Err(undecided(&call.name, step, &u)?),
+            Err(NumError::Undecided) => Err(undecided(name, step, &u)?),
             Err(error) => Err(num_stop(error)),
         }
     }
@@ -99,9 +102,12 @@ impl Engine {
                 of.q.checked_mul(&gained).map_err(num_stop)?
             }
             Function::Exact(value) => value.q.clone(),
-            Function::Exp(_) | Function::Ln(_) | Function::Sqrt(_) => {
-                return Err(needs_step(&call.name));
-            }
+            // a distribution's functions are no calls (`dists.rs`)
+            Function::Exp(_)
+            | Function::Ln(_)
+            | Function::Sqrt(_)
+            | Function::Law { .. }
+            | Function::Share { .. } => return Err(needs_step(&call.name)),
         };
         let value = made.function.unrounded(q).map_err(num_stop)?;
         Ok(real_value(value, made.unit))
@@ -205,7 +211,7 @@ impl Engine {
 
     /// The step of `to u` as a number of the value's unit `unit`; the hole of a read that is
     /// one (refcore's `m_step_value`). L §7.1, §7.2.
-    fn step_in(
+    pub(super) fn step_in(
         &mut self,
         m: &Reality,
         step: &Step,
@@ -241,6 +247,15 @@ impl Engine {
         };
         Ok(Ok(Precision::of(&u)))
     }
+}
+
+/// The expression inside any brackets (refcore's `strip`). L §7.3.
+pub(super) fn unbracketed(e: &Expr) -> &Expr {
+    let mut inner = e;
+    while let Expr::Paren(x) = inner {
+        inner = x;
+    }
+    inner
 }
 
 /// `RUN-UNDECIDED`: a rounding no precision within the cap decides, by its function and its
@@ -322,14 +337,15 @@ fn inexact(function: &Function, what: &str) -> Stop {
 
 /// `RUN-DOMAIN <function> needs to u`: a value that isn't exact, with no step. L §7.3, §8.4
 /// (#256).
-fn needs_step(what: &str) -> Stop {
+pub(super) fn needs_step(what: &str) -> Stop {
     refuse(Run::Domain, format!("{what} needs to u"))
 }
 
 /// A function's refusal at arguments where it has no value: `ln(0) outside its domain`,
-/// `RUN-DIV` for 0 to a power below 0 (refcore's `real_ln`, `real_sqrt`, `real_pow`). L §7.3,
-/// §8.4.
-fn outside(function: &Function, error: NumError) -> Stop {
+/// `RUN-DIV` for 0 to a power below 0 (refcore's `real_ln`, `real_sqrt`, `real_pow`); of the
+/// distributions' functions a gamma's `pdf` alone has such a point, 0 (its `pdf`). L §7.3,
+/// §5.16, §8.4.
+pub(super) fn outside(function: &Function, error: NumError) -> Stop {
     if error != NumError::Domain {
         return num_stop(error);
     }
@@ -341,6 +357,15 @@ fn outside(function: &Function, error: NumError) -> Stop {
             named("pow", &[base, power])
         }
         Function::Exact(x) => named("a value", &[x]),
+        Function::Law { args, .. } | Function::Share { weights: args, .. } => {
+            // the shape is above 0 and below 1: a fraction, written as one
+            let Some(shape) = args.first() else {
+                return arity();
+            };
+            let (over, under) = shape.q.fraction_parts();
+            let why = format!("pdf of gamma with shape {over}/{under} at 0");
+            return refuse(Run::Domain, why);
+        }
     };
     match written {
         Ok(written) => refuse(Run::Domain, format!("{written} outside its domain")),
@@ -358,7 +383,7 @@ fn named(name: &str, args: &[&Approx]) -> Result<String, NumError> {
 }
 
 /// A call's value, a `num` of its unit. L §7.3.
-fn real_value(value: Approx, unit: Unit) -> Value {
+pub(super) fn real_value(value: Approx, unit: Unit) -> Value {
     Value::Number(Number::of(value, Class::Num(unit, Shown::Plain)))
 }
 

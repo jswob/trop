@@ -11,6 +11,7 @@
 //! a rounding was decided at (#268 items 4, 22).
 
 use super::big::{Big, BigRat};
+use super::hull::Law;
 use super::rational::{Num, NumError};
 use super::real::{CAP_BITS, Real};
 use super::text::two_digits_up;
@@ -40,11 +41,11 @@ pub struct Precision(BigRat);
 
 /// An interval's two ends, the low one first.
 #[derive(Debug, Clone, PartialEq, Eq)]
-struct Ends {
+pub(super) struct Ends {
     /// The low end.
-    lo: BigRat,
+    pub(super) lo: BigRat,
     /// The high end.
-    hi: BigRat,
+    pub(super) hi: BigRat,
 }
 
 /// A value and the interval that holds its true real value, none for one that is exact. L §7.3.
@@ -65,7 +66,7 @@ pub enum Extreme {
     Greatest,
 }
 
-/// A function of L §7.3 or §3.3 at its arguments, each a value with its bound.
+/// A function of L §7.3, §3.3 or §5.16 at its arguments, each a value with its bound.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Function {
     /// `exp(x)`.
@@ -92,6 +93,20 @@ pub enum Function {
     },
     /// A value exact arithmetic gives: the rate built-ins under `simple`.
     Exact(Approx),
+    /// A `cdf`, `pdf` or `pmf` of a family of the closed list.
+    Law {
+        /// Which function of which family.
+        law: Law,
+        /// The parameters in the order written, valid ones, then the point.
+        args: Vec<Approx>,
+    },
+    /// A `cdf` or `pmf` of `discrete`: the share some of its weights are of all.
+    Share {
+        /// The weights, the ones counted first: none below 0, and not all 0.
+        weights: Vec<Approx>,
+        /// How many are counted.
+        counted: usize,
+    },
 }
 
 impl Precision {
@@ -194,8 +209,13 @@ impl Ends {
         (low.is_zero() || low.is_negative()) && !high.is_negative()
     }
 
+    /// Whether `v` lies in it, its ends included. L §7.3.
+    pub(super) fn holds(&self, v: &BigRat) -> Result<bool, NumError> {
+        Ok(self.lo.compare(v)? != Ordering::Greater && v.compare(&self.hi)? != Ordering::Greater)
+    }
+
     /// The one point it is, if it is one. L §7.3.
-    fn as_point(&self) -> Option<&BigRat> {
+    pub(super) fn as_point(&self) -> Option<&BigRat> {
         (self.lo == self.hi).then_some(&self.lo)
     }
 
@@ -527,6 +547,17 @@ impl Function {
                 Real::pow(&base.q, &power.q)?.affine(&of.q, &of.q.checked_neg()?)
             }
             Function::Exact(v) => Ok(Real::known(v.q.to_big())),
+            Function::Law { law, args } => {
+                let args: Vec<BigRat> = args.iter().map(|x| x.q.to_big()).collect();
+                let (y, params) = args.split_last().ok_or(NumError::Invariant)?;
+                law.at(params, y)
+            }
+            Function::Share { weights, counted } => {
+                let weights: Vec<BigRat> = weights.iter().map(|w| w.q.to_big()).collect();
+                let split = weights.split_at_checked(*counted);
+                let (of, others) = split.ok_or(NumError::Invariant)?;
+                share(&sum(of)?, &sum(others)?).map(Real::known)
+            }
         }
     }
 
@@ -538,6 +569,9 @@ impl Function {
             }
             Function::Power { base, power } => vec![base, power],
             Function::Growth { of, base, power } => vec![of, base, power],
+            Function::Law { args, .. } | Function::Share { weights: args, .. } => {
+                args.iter().collect()
+            }
         }
     }
 
@@ -545,8 +579,9 @@ impl Function {
     /// isn't a known rational rounded outward to `grid` (pick P12); none where the function
     /// has no value somewhere in them. L §7.3.
     ///
-    /// Each function is monotone in each argument, so its extremes stand at the intervals'
-    /// ends; a whole power's stands at a base of 0 too, where that lies inside.
+    /// Each function but a distribution's ([`Law::extremes`]) is monotone in each argument, so
+    /// its extremes stand at the intervals' ends; a whole power's stands at a base of 0 too,
+    /// where that lies inside.
     fn hull(&self, grid: &BigRat) -> Result<Option<Ends>, NumError> {
         let mut held = Vec::with_capacity(3);
         for x in self.arguments() {
@@ -557,6 +592,14 @@ impl Function {
         }
         let corners = match (self, held.as_slice()) {
             (Function::Exact(_), [v]) => return Ok(Some(v.clone())),
+            (Function::Law { law, .. }, held) => match law.extremes(held)? {
+                Some(corners) => corners,
+                None => return Ok(None),
+            },
+            (Function::Share { counted, .. }, held) => match shares(held, *counted)? {
+                Some(corners) => corners,
+                None => return Ok(None),
+            },
             (Function::Exp(_), [x]) => at_ends(x, Real::exp_at)?,
             (Function::Ln(_), [x]) if above_zero(&x.lo) => at_ends(x, Real::ln_at)?,
             (Function::Sqrt(_), [x]) if !x.lo.numer().is_negative() => at_ends(x, Real::sqrt_at)?,
@@ -625,6 +668,33 @@ fn grown(of: &Ends, corners: &[Real]) -> Result<Vec<Real>, NumError> {
         }
     }
     Ok(out)
+}
+
+/// The least and the greatest share of the first `counted` weights: a share rises with a
+/// weight counted and falls with another, so the ones stand at one end and the others at the
+/// other. None where a weight may be below 0 or all of them may be 0. L §5.16, §7.3.
+fn shares(held: &[Ends], counted: usize) -> Result<Option<Vec<Real>>, NumError> {
+    let split = held.split_at_checked(counted);
+    let (of, others) = split.ok_or(NumError::Invariant)?;
+    let lows = |ends: &[Ends]| sum(&ends.iter().map(|w| w.lo.clone()).collect::<Vec<_>>());
+    let highs = |ends: &[Ends]| sum(&ends.iter().map(|w| w.hi.clone()).collect::<Vec<_>>());
+    let below = held.iter().any(|w| w.lo.numer().is_negative());
+    if below || !above_zero(&lows(held)?) {
+        return Ok(None);
+    }
+    let least = share(&lows(of)?, &highs(others)?)?;
+    let greatest = share(&highs(of)?, &lows(others)?)?;
+    Ok(Some(vec![Real::known(least), Real::known(greatest)]))
+}
+
+/// `of` / (`of` + `others`). L §5.16.
+fn share(of: &BigRat, others: &BigRat) -> Result<BigRat, NumError> {
+    of.mul(&of.add(others)?.recip()?)
+}
+
+/// The sum of the values. L §5.16.
+fn sum(values: &[BigRat]) -> Result<BigRat, NumError> {
+    values.iter().try_fold(zero(), |sum, v| sum.add(v))
 }
 
 /// 0 as a fraction. L §7.1.

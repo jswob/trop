@@ -92,7 +92,7 @@ impl Engine {
             Expr::Value(v) => self.valuation(m, v, env, ctx),
             Expr::Query(query) => self.key_query(m, query, env, ctx),
             Expr::Crps(..) => Err(Stop::NotBuilt("`crps`")),
-            Expr::DistFn(..) => Err(Stop::NotBuilt("`cdf`, `pdf` and `pmf`")),
+            Expr::DistFn(f) => self.dist_value(m, f, env, ctx),
             Expr::Dist(..) => Err(Stop::NotBuilt("distributions")),
             Expr::Prorata(p) => self.prorata(m, p, env, ctx),
             Expr::AsIf(inner, pins) => self.as_if(m, (inner, pins), env, ctx),

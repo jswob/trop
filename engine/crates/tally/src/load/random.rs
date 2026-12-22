@@ -130,8 +130,8 @@ fn strip_to(e: &Expr) -> &Expr {
     inner
 }
 
-/// A distribution's name as written.
-pub(super) fn dist_word(kind: DistKind) -> &'static str {
+/// A distribution's name as written, which the run's refusals name it by too. L §5.16.
+pub(crate) fn dist_word(kind: DistKind) -> &'static str {
     match kind {
         DistKind::Normal => "normal",
         DistKind::Lognormal => "lognormal",
@@ -157,8 +157,8 @@ pub(super) fn continuous(kind: DistKind) -> bool {
     )
 }
 
-/// A function's name as written.
-fn fn_word(kind: DistFnKind) -> &'static str {
+/// A function's name as written, which the run's refusals name it by too. L §5.16.
+pub(crate) fn fn_word(kind: DistFnKind) -> &'static str {
     match kind {
         DistFnKind::Cdf => "cdf",
         DistFnKind::Pdf => "pdf",

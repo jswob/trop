@@ -1,0 +1,960 @@
+//! A distribution's `cdf`, `pdf` and `pmf` at a point, and the values that hold their extremes
+//! where a parameter or the point is known only to an interval.
+//! Spec: L §5.16 (the closed list and its parameters), §7.3 (a transcendental of an interval
+//! takes the hull of its exact values over it).
+//! Twin: engine/tools/refcore/dists.py (`cdf`, `pdf`, `pmf`, `validate_known`); refcore gives
+//! no hull here (#268 item 1).
+//! Invariants: a value is one `Real`, never a rounded number; every extreme over the intervals
+//! is among the values [`Law::extremes`] gives, or it gives none or refuses as not built.
+
+use super::big::{Big, BigRat, Side};
+use super::bound::Ends;
+use super::discrete::{binomial_at, binomial_up_to, negbin_at, negbin_up_to};
+use super::gamma::Gamma;
+use super::normal::{Normal, Score};
+use super::rational::{Num, NumError};
+use super::real::{CAP_BITS, Real};
+use super::series;
+use core::cmp::Ordering;
+
+/// The most whole numbers inside an interval of a count whose values don't only rise or only
+/// fall with it. L §7.3.
+const MOST_COUNTS: u64 = 1_000;
+
+/// Which function of a distribution. L §5.16.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Reading {
+    /// The chance of at most the point.
+    Cdf,
+    /// The density at the point.
+    Pdf,
+    /// The chance of the point.
+    Pmf,
+}
+
+/// A family of the closed list, `discrete` apart, its parameters in the order written.
+/// L §5.16.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Family {
+    /// `normal(m, s)`.
+    Normal,
+    /// `lognormal(m, s)`.
+    Lognormal,
+    /// `exponential(rate)`.
+    Exponential,
+    /// `gamma(shape, scale)`.
+    Gamma,
+    /// `uniform(a, b)`.
+    Uniform,
+    /// `poisson(mean)`.
+    Poisson,
+    /// `binomial(n, p)`.
+    Binomial,
+    /// `negbin(mean, size)`.
+    Negbin,
+}
+
+/// A function of a family.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Law {
+    /// Which function.
+    pub reading: Reading,
+    /// Of which family.
+    pub family: Family,
+}
+
+/// What a parameter must be. L §5.16.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Domain {
+    /// Any number.
+    Any,
+    /// Above 0.
+    Positive,
+    /// From 0 to 1.
+    Chance,
+    /// A whole number, 0 or more.
+    Count,
+    /// A whole number, 1 or more.
+    CountFromOne,
+}
+
+impl Domain {
+    /// Whether it holds `v`. L §5.16.
+    fn holds(self, v: &BigRat) -> Result<bool, NumError> {
+        Ok(match self {
+            Domain::Any => true,
+            Domain::Positive => is_positive(v),
+            Domain::Chance => !v.numer().is_negative() && v.compare(&rat(1))? != Ordering::Greater,
+            Domain::Count => is_whole(v) && !v.numer().is_negative(),
+            Domain::CountFromOne => is_whole(v) && is_positive(v),
+        })
+    }
+
+    /// Whether a value of `ends` may be outside it, a count's fractions apart: a count has
+    /// values at the whole numbers alone. L §7.3.
+    fn may_miss(self, ends: &Ends) -> Result<bool, NumError> {
+        Ok(match self {
+            Domain::Any => false,
+            Domain::Positive => !is_positive(&ends.lo),
+            Domain::Chance => !self.holds(&ends.lo)? || !self.holds(&ends.hi)?,
+            Domain::Count => ends.lo.numer().is_negative(),
+            Domain::CountFromOne => ends.lo.compare(&rat(1))? == Ordering::Less,
+        })
+    }
+}
+
+impl Family {
+    /// The parameters' names and what each must be, in the order written. L §5.16.
+    fn parameters(self) -> &'static [(&'static str, Domain)] {
+        match self {
+            Family::Normal | Family::Lognormal => &[("m", Domain::Any), ("s", Domain::Positive)],
+            Family::Exponential => &[("rate", Domain::Positive)],
+            Family::Gamma => &[("shape", Domain::Positive), ("scale", Domain::Positive)],
+            Family::Uniform => &[("a", Domain::Any), ("b", Domain::Any)],
+            Family::Poisson => &[("mean", Domain::Positive)],
+            Family::Binomial => &[("n", Domain::Count), ("p", Domain::Chance)],
+            Family::Negbin => &[("mean", Domain::Positive), ("size", Domain::CountFromOne)],
+        }
+    }
+
+    /// The first parameter that is invalid, by its place and name, `None` standing for one
+    /// that isn't known: each by itself, then a uniform's b, which must be over a known a.
+    /// L §5.16 (`RUN-PARAM`), §8.4.
+    ///
+    /// # Errors
+    ///
+    /// A number error of the kernel's own.
+    pub fn invalid(
+        self,
+        params: &[Option<Num>],
+    ) -> Result<Option<(usize, &'static str)>, NumError> {
+        for (at, ((name, domain), v)) in self.parameters().iter().zip(params).enumerate() {
+            if let Some(v) = v
+                && !domain.holds(&v.to_big())?
+            {
+                return Ok(Some((at, name)));
+            }
+        }
+        if let (Family::Uniform, [Some(a), Some(b)]) = (self, params)
+            && a.to_big().compare(&b.to_big())? != Ordering::Less
+        {
+            return Ok(Some((1, "b")));
+        }
+        Ok(None)
+    }
+
+    /// Whether some value of the parameters' intervals is no distribution. L §7.3.
+    fn may_be_invalid(self, params: &[Ends]) -> Result<bool, NumError> {
+        for ((_, domain), ends) in self.parameters().iter().zip(params) {
+            if domain.may_miss(ends)? {
+                return Ok(true);
+            }
+        }
+        match (self, params) {
+            (Family::Uniform, [a, b]) => Ok(a.hi.compare(&b.lo)? != Ordering::Less),
+            _ => Ok(false),
+        }
+    }
+}
+
+impl Law {
+    /// The function of the family with these valid parameters at `y`. L §5.16.
+    ///
+    /// # Errors
+    ///
+    /// `NumError::Domain` for a gamma's density at 0 with a shape below 1, which has none;
+    /// `NumError::NotBuilt` for a sum too long.
+    pub(super) fn at(self, params: &[BigRat], y: &BigRat) -> Result<Real, NumError> {
+        match self.reading {
+            Reading::Cdf => self.family.cdf(params, y),
+            Reading::Pdf => self.family.pdf(params, y),
+            Reading::Pmf => self.family.pmf(params, y),
+        }
+    }
+
+    /// Values among which stand the least and the greatest of the function over the
+    /// intervals, the point's last; none where it has no value, or no greatest one, somewhere
+    /// in them. L §5.16, §7.3.
+    ///
+    /// - **A `cdf`** rises or falls with each argument while the others stand still, so its
+    ///   extremes are at the corners; which way a normal's s turns it depends on the point's
+    ///   side of m, and at a corner that is settled. A negbin's `size` is the exception: the
+    ///   mean stands still while it changes, so every whole one inside is taken.
+    /// - **A normal's `pdf`** falls as the point leaves m, and over s rises to s = |y − m| and
+    ///   falls from there: the greatest is at the least distance and the s nearest it, the
+    ///   least at the greatest distance and an end of s.
+    /// - **Another `pdf` or `pmf`** of one interval has its extremes at the interval's ends or
+    ///   where it turns ([`Family::turns`]). Of more, or over a gamma's shape, it isn't built
+    ///   (pick P13).
+    ///
+    /// # Errors
+    ///
+    /// `NumError::NotBuilt`.
+    pub(super) fn extremes(self, held: &[Ends]) -> Result<Option<Vec<Real>>, NumError> {
+        let Some((at, params)) = held.split_last() else {
+            return Err(NumError::Invariant);
+        };
+        if self.family.may_be_invalid(params)? {
+            return Ok(None);
+        }
+        match (self.reading, self.family, params) {
+            (Reading::Cdf, _, _) => self.corners(params, at).map(Some),
+            (Reading::Pdf, Family::Normal, [m, s]) => self.bell_extremes((m, s), at).map(Some),
+            (Reading::Pdf | Reading::Pmf, _, _) => self.along_one(params, at),
+        }
+    }
+
+    /// A `cdf` at every corner of the box. L §7.3.
+    fn corners(self, params: &[Ends], at: &Ends) -> Result<Vec<Real>, NumError> {
+        let mut rows: Vec<Vec<BigRat>> = vec![Vec::new()];
+        for ((_, domain), ends) in self.family.parameters().iter().zip(params) {
+            let points = match (self.family, domain) {
+                (Family::Negbin, Domain::CountFromOne) => every_whole(ends)?,
+                (_, Domain::Count | Domain::CountFromOne) => end_wholes(ends)?,
+                (_, Domain::Any | Domain::Positive | Domain::Chance) => end_points(ends),
+            };
+            rows = crossed(&rows, &points);
+        }
+        let mut out = Vec::new();
+        for row in &rows {
+            for y in end_points(at) {
+                out.push(self.at(row, &y)?);
+            }
+        }
+        Ok(out)
+    }
+
+    /// The extremes of a normal's density. L §7.3.
+    fn bell_extremes(self, (m, s): (&Ends, &Ends), at: &Ends) -> Result<Vec<Real>, NumError> {
+        let (low, high) = (at.lo.add(&m.hi.neg()?)?, at.hi.add(&m.lo.neg()?)?);
+        let (below, above) = (low.neg()?, high.clone());
+        let farthest = if below.compare(&above)? == Ordering::Greater {
+            below
+        } else {
+            above
+        };
+        let nearest = if is_positive(&low) {
+            low
+        } else if high.numer().is_negative() {
+            high.neg()?
+        } else {
+            rat(0)
+        };
+        let turn = if s.holds(&nearest)? {
+            nearest.clone()
+        } else if nearest.compare(&s.lo)? == Ordering::Less {
+            s.lo.clone()
+        } else {
+            s.hi.clone()
+        };
+        Ok(vec![
+            self.at(&[rat(0), turn], &nearest)?,
+            self.at(&[rat(0), s.lo.clone()], &farthest)?,
+            self.at(&[rat(0), s.hi.clone()], &farthest)?,
+        ])
+    }
+
+    /// The extremes of a density or a chance of at most one interval: at its points, and a
+    /// lognormal's at the turn that is no rational. L §7.3 (pick P13).
+    fn along_one(self, params: &[Ends], at: &Ends) -> Result<Option<Vec<Real>>, NumError> {
+        let mut spread = params
+            .iter()
+            .chain([at])
+            .enumerate()
+            .filter(|(_, ends)| ends.as_point().is_none());
+        let row: Vec<BigRat> = params.iter().map(|ends| ends.lo.clone()).collect();
+        let Some((which, ends)) = spread.next() else {
+            return Ok(Some(vec![self.at(&row, &at.lo)?]));
+        };
+        if spread.next().is_some() {
+            return Err(NumError::NotBuilt(
+                "the bound of a `pdf` or `pmf` of more than one approximate argument",
+            ));
+        }
+        let Some(points) = self
+            .family
+            .turns(self.reading, (&row, &at.lo), (which, ends))?
+        else {
+            return Ok(None);
+        };
+        let mut out = Vec::with_capacity(points.len());
+        for v in points {
+            let mut row = row.clone();
+            match row.get_mut(which) {
+                Some(slot) => {
+                    *slot = v;
+                    out.push(self.at(&row, &at.lo)?);
+                }
+                None => out.push(self.at(&row, &v)?),
+            }
+        }
+        if self.family == Family::Lognormal {
+            out.extend(lognormal_peak((&row, &at.lo), (which, ends))?);
+        }
+        Ok(Some(out))
+    }
+}
+
+impl Family {
+    /// `cdf`. L §5.16.
+    fn cdf(self, params: &[BigRat], y: &BigRat) -> Result<Real, NumError> {
+        let one_less = |r: Real| r.affine_at(&rat(-1), &rat(1));
+        match (self, params) {
+            (Family::Normal, [m, s]) => Ok(standard(y.add(&m.neg()?)?.mul(&s.recip()?)?)),
+            (Family::Poisson | Family::Binomial | Family::Negbin, _) if y.numer().is_negative() => {
+                Ok(known(0))
+            }
+            (Family::Lognormal | Family::Exponential | Family::Gamma, _) if !is_positive(y) => {
+                Ok(known(0))
+            }
+            (Family::Lognormal, [m, s]) if y == &rat(1) => Ok(standard(m.neg()?.mul(&s.recip()?)?)),
+            (Family::Lognormal, [m, s]) => Ok(Real::normal(Normal::Below(of_log(y, m, s)))),
+            (Family::Exponential, [rate]) => one_less(Real::exp_at(&rate.mul(y)?.neg()?)?),
+            (Family::Gamma, [a, scale]) => Ok(Real::gamma(Gamma::Lower {
+                a: a.clone(),
+                x: y.mul(&scale.recip()?)?,
+            })),
+            (Family::Uniform, [a, b]) => {
+                if y.compare(a)? != Ordering::Greater {
+                    return Ok(known(0));
+                }
+                if y.compare(b)? != Ordering::Less {
+                    return Ok(known(1));
+                }
+                let below = y.add(&a.neg()?)?;
+                Ok(Real::known(below.mul(&width(a, b)?.recip()?)?))
+            }
+            // at most k arrivals by the time `mean` when the (k + 1)-th comes after it
+            (Family::Poisson, [mean]) => one_less(Real::gamma(Gamma::Lower {
+                a: BigRat::integer(floor(y)?).add(&rat(1))?,
+                x: mean.clone(),
+            })),
+            (Family::Binomial, [n, _]) if y.compare(n)? != Ordering::Less => Ok(known(1)),
+            (Family::Binomial, [n, p]) => binomial_up_to(count(n)?, p, count(y)?).map(Real::known),
+            (Family::Negbin, [mean, size]) => {
+                negbin_up_to(mean, count(size)?, count(y)?).map(Real::known)
+            }
+            _ => Err(NumError::Invariant),
+        }
+    }
+
+    /// `pdf`. L §5.16.
+    fn pdf(self, params: &[BigRat], y: &BigRat) -> Result<Real, NumError> {
+        match (self, params) {
+            (Family::Normal, [m, s]) => {
+                let per = s.recip()?;
+                let z = Score::Rational(y.add(&m.neg()?)?.mul(&per)?);
+                Real::normal(Normal::Density(z)).affine_at(&per, &rat(0))
+            }
+            (Family::Lognormal, _) if !is_positive(y) => Ok(known(0)),
+            (Family::Lognormal, [m, s]) => {
+                let z = if y == &rat(1) {
+                    Score::Rational(m.neg()?.mul(&s.recip()?)?)
+                } else {
+                    of_log(y, m, s)
+                };
+                Real::normal(Normal::Density(z)).affine_at(&y.mul(s)?.recip()?, &rat(0))
+            }
+            (Family::Exponential | Family::Gamma, _) if y.numer().is_negative() => Ok(known(0)),
+            (Family::Exponential, [rate]) => {
+                Real::exp_at(&rate.mul(y)?.neg()?)?.affine_at(rate, &rat(0))
+            }
+            (Family::Gamma, [a, scale]) if y.numer().is_zero() => match a.compare(&rat(1))? {
+                Ordering::Less => Err(NumError::Domain),
+                Ordering::Equal => Ok(Real::known(scale.recip()?)),
+                Ordering::Greater => Ok(known(0)),
+            },
+            (Family::Gamma, [a, scale]) => Real::gamma(Gamma::Mass {
+                a: a.clone(),
+                x: y.mul(&scale.recip()?)?,
+            })
+            .affine_at(&a.mul(&y.recip()?)?, &rat(0)),
+            (Family::Uniform, [a, b]) => {
+                let outside = y.compare(a)? == Ordering::Less || y.compare(b)? == Ordering::Greater;
+                if outside {
+                    return Ok(known(0));
+                }
+                Ok(Real::known(width(a, b)?.recip()?))
+            }
+            _ => Err(NumError::Invariant),
+        }
+    }
+
+    /// `pmf`: 0 at a point that is no whole number of 0 or more. L §5.16.
+    fn pmf(self, params: &[BigRat], y: &BigRat) -> Result<Real, NumError> {
+        if !is_whole(y) || y.numer().is_negative() {
+            return Ok(known(0));
+        }
+        match (self, params) {
+            (Family::Poisson, [mean]) => Ok(Real::gamma(Gamma::Mass {
+                a: y.clone(),
+                x: mean.clone(),
+            })),
+            (Family::Binomial, [n, _]) if y.compare(n)? == Ordering::Greater => Ok(known(0)),
+            (Family::Binomial, [n, p]) => binomial_at(count(n)?, p, count(y)?).map(Real::known),
+            (Family::Negbin, [mean, size]) => {
+                negbin_at(mean, count(size)?, count(y)?).map(Real::known)
+            }
+            _ => Err(NumError::Invariant),
+        }
+    }
+
+    /// The points of argument `which` over `ends` that hold a density's or a chance's
+    /// extremes, the others standing at `row` and `y`: the ends, and each rational inside
+    /// where the function turns or jumps; none where it has no greatest value. L §7.3.
+    ///
+    /// With the others still, by the sign of the logarithm's slope:
+    ///
+    /// - exponential: r·e^(−r·y) rises in r to 1/y; in y it jumps up at 0 and falls;
+    /// - gamma: in the scale it rises to y / shape, in y to (shape − 1)·scale, with a jump at
+    ///   0; a shape below 1 has no greatest value at 0; over the shape it isn't built (P13);
+    /// - uniform: a jump where an end meets y, and it falls with the width;
+    /// - lognormal: over s, at a point of 1, it turns at |m|; its other turns are no rationals
+    ///   ([`lognormal_peak`]);
+    /// - poisson and negbin in the mean: to y; binomial in p: to y / n;
+    /// - a chance over the point is 0 between whole numbers, and over the whole ones rises to
+    ///   the family's mode and falls;
+    /// - binomial's n and negbin's size: every whole one inside.
+    fn turns(
+        self,
+        reading: Reading,
+        (row, y): (&[BigRat], &BigRat),
+        (which, ends): (usize, &Ends),
+    ) -> Result<Option<Vec<BigRat>>, NumError> {
+        if reading == Reading::Pmf && which == row.len() {
+            return self.whole_points(row, ends).map(Some);
+        }
+        let turns = match (self, row, which) {
+            (Family::Exponential, [_], 0) if is_positive(y) => vec![y.recip()?],
+            (Family::Gamma, [_, _], 0) => {
+                return Err(NumError::NotBuilt(
+                    "the bound of a gamma's `pdf` over an approximate shape",
+                ));
+            }
+            (Family::Gamma, [a, _], 1) => vec![y.mul(&a.recip()?)?],
+            (Family::Gamma, [a, scale], 2) => {
+                let less = a.add(&rat(-1))?;
+                if less.numer().is_negative() && ends.holds(&rat(0))? {
+                    return Ok(None);
+                }
+                vec![rat(0), less.mul(scale)?]
+            }
+            (Family::Lognormal, [m, _], 1) if y == &rat(1) => {
+                vec![if m.numer().is_negative() {
+                    m.neg()?
+                } else {
+                    m.clone()
+                }]
+            }
+            (Family::Uniform, [_, _], 0 | 1)
+            | (Family::Poisson, [_], 0)
+            | (Family::Negbin, [_, _], 0) => vec![y.clone()],
+            (Family::Uniform, [a, b], 2) => vec![a.clone(), b.clone()],
+            (Family::Binomial, [_, _], 0) | (Family::Negbin, [_, _], 1) => {
+                return every_whole(ends).map(Some);
+            }
+            (Family::Binomial, [n, _], 1) if is_positive(n) => vec![y.mul(&n.recip()?)?],
+            // falling, still, or a lognormal's
+            _ => vec![rat(0)],
+        };
+        let mut points = end_points(ends);
+        for turn in turns {
+            if ends.holds(&turn)? {
+                points.push(turn);
+            }
+        }
+        Ok(Some(points))
+    }
+
+    /// The points of a chance over an interval of its point: the first and the last whole
+    /// number inside, the mode where it lies between them, and ½ for the fractions inside,
+    /// where the chance is 0 as it is there. L §7.3.
+    fn whole_points(self, row: &[BigRat], ends: &Ends) -> Result<Vec<BigRat>, NumError> {
+        let mut points = vec![BigRat::from_reduced_i128(1, 2)];
+        let (first, last) = (ceil(&ends.lo)?, floor(&ends.hi)?);
+        if first.order(&last) == Ordering::Greater {
+            return Ok(points);
+        }
+        let mode = match (self, row) {
+            (Family::Poisson, [mean]) => floor(mean)?,
+            (Family::Binomial, [n, p]) => floor(&n.add(&rat(1))?.mul(p)?)?,
+            (Family::Negbin, [mean, size]) => {
+                floor(&size.add(&rat(-1))?.mul(mean)?.mul(&size.recip()?)?)?
+            }
+            _ => return Err(NumError::Invariant),
+        };
+        if mode.order(&first) == Ordering::Greater && mode.order(&last) == Ordering::Less {
+            points.push(BigRat::integer(mode));
+        }
+        points.extend([BigRat::integer(first), BigRat::integer(last)]);
+        Ok(points)
+    }
+}
+
+/// The greatest density of a lognormal over the interval `ends` of argument `which`, where
+/// that stands inside it and is no value at a rational: over m at m = ln x, over s at
+/// s = |ln x − m| for an x that isn't 1, over x at x = e^(m − s²). L §5.16, §7.3.
+fn lognormal_peak(
+    (row, x): (&[BigRat], &BigRat),
+    (which, ends): (usize, &Ends),
+) -> Result<Option<Real>, NumError> {
+    let [m, s] = row else {
+        return Err(NumError::Invariant);
+    };
+    if which < row.len() && !is_positive(x) {
+        return Ok(None);
+    }
+    match which {
+        // φ(0) / (x·s)
+        0 => {
+            if !log_is_inside(x, &ends.lo, &ends.hi)? {
+                return Ok(None);
+            }
+            let top = Real::normal(Normal::Bell(rat(0)));
+            top.affine_at(&x.mul(s)?.recip()?, &rat(0)).map(Some)
+        }
+        1 if x == &rat(1) => Ok(None),
+        // e^(−½) / (x·√(2π)·|ln x − m|)
+        1 => {
+            let above = log_is_inside(x, &m.add(&ends.lo)?, &m.add(&ends.hi)?)?;
+            let low = m.add(&ends.hi.neg()?)?;
+            if !above && !log_is_inside(x, &low, &m.add(&ends.lo.neg()?)?)? {
+                return Ok(None);
+            }
+            let top = Real::normal(Normal::Spread {
+                x: x.clone(),
+                m: m.clone(),
+                least: ends.lo.clone(),
+            });
+            top.affine_at(&x.recip()?, &rat(0)).map(Some)
+        }
+        // e^(s²/2 − m) / (s·√(2π))
+        _ => {
+            let turn = m.add(&s.mul(s)?.neg()?)?;
+            let below = !is_positive(&ends.lo) || log_order(&ends.lo, &turn)? != Ordering::Greater;
+            let above = is_positive(&ends.hi) && log_order(&ends.hi, &turn)? != Ordering::Less;
+            if !below || !above {
+                return Ok(None);
+            }
+            let y = s.mul(s)?.mul(&BigRat::from_reduced_i128(1, 2))?;
+            let top = Real::normal(Normal::Bell(y.add(&m.neg()?)?));
+            top.affine_at(&s.recip()?, &rat(0)).map(Some)
+        }
+    }
+}
+
+/// Whether ln x is from `lo` to `hi`. L §7.3.
+fn log_is_inside(x: &BigRat, lo: &BigRat, hi: &BigRat) -> Result<bool, NumError> {
+    let (from_lo, from_hi) = (log_order(x, lo)?, log_order(x, hi)?);
+    Ok(from_lo != Ordering::Less && from_hi != Ordering::Greater)
+}
+
+/// ln x against the rational c, for x above 0: exact at x = 1; elsewhere ln x is no rational
+/// (Lindemann), so an enclosure fine enough tells them apart. One the last precision leaves
+/// undecided is given as equal, which only adds a value to a hull. L §7.3.
+fn log_order(x: &BigRat, c: &BigRat) -> Result<Ordering, NumError> {
+    if x == &rat(1) {
+        return rat(0).compare(c);
+    }
+    let mut bits = 64;
+    while bits <= CAP_BITS {
+        let log = series::ln(x, bits)?;
+        let one = log.one()?;
+        let at = |end: &Big| end.mul(c.denom());
+        let against = one.mul(c.numer())?;
+        if at(log.lo())?.order(&against) == Ordering::Greater {
+            return Ok(Ordering::Greater);
+        }
+        if at(log.hi())?.order(&against) == Ordering::Less {
+            return Ok(Ordering::Less);
+        }
+        bits = bits.checked_mul(2).ok_or(NumError::Invariant)?;
+    }
+    Ok(Ordering::Equal)
+}
+
+/// Φ(z), ½ at 0. L §7.3.
+fn standard(z: BigRat) -> Real {
+    if z.numer().is_zero() {
+        return Real::known(BigRat::from_reduced_i128(1, 2));
+    }
+    Real::normal(Normal::Below(Score::Rational(z)))
+}
+
+/// (ln y − m) / s. L §5.16.
+fn of_log(y: &BigRat, m: &BigRat, s: &BigRat) -> Score {
+    Score::OfLog {
+        x: y.clone(),
+        m: m.clone(),
+        s: s.clone(),
+    }
+}
+
+/// b − a. L §5.16.
+fn width(a: &BigRat, b: &BigRat) -> Result<BigRat, NumError> {
+    b.add(&a.neg()?)
+}
+
+/// Each row with each point added at its end. L §7.3.
+fn crossed(rows: &[Vec<BigRat>], points: &[BigRat]) -> Vec<Vec<BigRat>> {
+    let mut out = Vec::new();
+    for row in rows {
+        for point in points {
+            let mut longer = row.clone();
+            longer.push(point.clone());
+            out.push(longer);
+        }
+    }
+    out
+}
+
+/// The interval's ends, one where they are the same. L §7.3.
+fn end_points(ends: &Ends) -> Vec<BigRat> {
+    if ends.as_point().is_some() {
+        return vec![ends.lo.clone()];
+    }
+    vec![ends.lo.clone(), ends.hi.clone()]
+}
+
+/// The first and the last whole number inside; the value's own is one, so there is one.
+/// L §7.3.
+fn end_wholes(ends: &Ends) -> Result<Vec<BigRat>, NumError> {
+    let (first, last) = (ceil(&ends.lo)?, floor(&ends.hi)?);
+    if first == last {
+        return Ok(vec![BigRat::integer(first)]);
+    }
+    Ok(vec![BigRat::integer(first), BigRat::integer(last)])
+}
+
+/// Every whole number inside, at most [`MOST_COUNTS`]. L §7.3.
+fn every_whole(ends: &Ends) -> Result<Vec<BigRat>, NumError> {
+    let (mut next, last) = (ceil(&ends.lo)?, floor(&ends.hi)?);
+    let many = last.sub(&next)?.to_u64().filter(|n| *n < MOST_COUNTS);
+    if many.is_none() {
+        return Err(NumError::NotBuilt(
+            "the bound of a distribution over so many counts",
+        ));
+    }
+    let mut out = Vec::new();
+    while next.order(&last) != Ordering::Greater {
+        out.push(BigRat::integer(next.clone()));
+        next = next.add(&Big::from_u128(1))?;
+    }
+    Ok(out)
+}
+
+/// The whole number at or below `v`, 0 or more, as a count. L §5.16.
+fn count(v: &BigRat) -> Result<u64, NumError> {
+    floor(v)?
+        .to_u64()
+        .ok_or(NumError::NotBuilt("a distribution at a count past 64 bits"))
+}
+
+/// The whole number at or below `v`. L §7.1.
+fn floor(v: &BigRat) -> Result<Big, NumError> {
+    v.numer().div_floor(v.denom())
+}
+
+/// The whole number at or above `v`. L §7.1.
+fn ceil(v: &BigRat) -> Result<Big, NumError> {
+    v.numer().div_to(v.denom(), Side::Above)
+}
+
+/// Whether `v` is a whole number. L §7.1.
+fn is_whole(v: &BigRat) -> bool {
+    v.denom() == &Big::from_u128(1)
+}
+
+/// Whether `v` is above 0. L §7.1.
+fn is_positive(v: &BigRat) -> bool {
+    !v.numer().is_zero() && !v.numer().is_negative()
+}
+
+/// The whole number `v` as a fraction. L §7.1.
+fn rat(v: i128) -> BigRat {
+    BigRat::from_reduced_i128(v, 1)
+}
+
+/// The whole number `v` as a value. L §7.3.
+fn known(v: i128) -> Real {
+    Real::known(rat(v))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Family, Law, Reading};
+    use crate::num::big::{Big, BigRat};
+    use crate::num::bound::Ends;
+    use crate::num::real::{CAP_BITS, Real};
+    use crate::num::{Num, NumError};
+    use Family::{Binomial, Exponential, Gamma, Lognormal, Negbin, Normal, Poisson, Uniform};
+    use Reading::{Cdf, Pdf, Pmf};
+
+    /// A test's number: `2.5` or `1/3`, exactly.
+    fn n(text: &str) -> Num {
+        if let Some((top, bottom)) = text.split_once('/') {
+            return n(top).checked_div(&n(bottom)).expect("a fraction");
+        }
+        Num::parse_decimal(text).expect("a decimal")
+    }
+
+    /// The function at the arguments of `at`, `0, 1, -1`: the parameters, then the point.
+    fn law(reading: Reading, family: Family, at: &str) -> Result<Real, NumError> {
+        let at: Vec<BigRat> = at.split(", ").map(|text| n(text).to_big()).collect();
+        let (y, params) = at.split_last().expect("a point");
+        Law { reading, family }.at(params, y)
+    }
+
+    /// The extremes over the arguments of `held`, `0, 1..2, 3`, to six places: the least, the
+    /// greatest.
+    fn hull(
+        reading: Reading,
+        family: Family,
+        held: &str,
+    ) -> Result<Option<(String, String)>, NumError> {
+        let held: Vec<Ends> = held
+            .split(", ")
+            .map(|text| {
+                let (lo, hi) = text.split_once("..").unwrap_or((text, text));
+                let (lo, hi) = (n(lo).to_big(), n(hi).to_big());
+                Ends { lo, hi }
+            })
+            .collect();
+        let Some(values) = (Law { reading, family }).extremes(&held)? else {
+            return Ok(None);
+        };
+        let step = Num::ratio(1, 1_000_000)?;
+        let mut sorted = Vec::new();
+        for v in &values {
+            sorted.push(v.nearest(&step, CAP_BITS)?.q);
+        }
+        sorted.sort_by(|a, b| a.compare(b).expect("an order"));
+        let text = |v: Option<&Num>| v.expect("a value").to_text();
+        Ok(Some((text(sorted.first())?, text(sorted.last())?)))
+    }
+
+    #[test]
+    fn known_digits() {
+        // L §5.16, §7.3; the digits by T's second method, which shares no series with these
+        let rows = [
+            (Cdf, Normal, "0, 1, 1", "0.841344746068542948585232545632"),
+            (Cdf, Normal, "0, 1, -1", "0.158655253931457051414767454368"),
+            (
+                Cdf,
+                Normal,
+                "1, 2, 4.92",
+                "0.975002104851779565863415730959",
+            ),
+            (Cdf, Normal, "0, 1, -6", "0.000000000986587645037698140701"),
+            (
+                Cdf,
+                Normal,
+                "0, 1, 0.001",
+                "0.500398942213911062584590322444",
+            ),
+            (Pdf, Normal, "1, 2, 3", "0.120985362259571674898915096468"),
+            (Pdf, Normal, "0, 1, 0", "0.398942280401432677939946059934"),
+            (
+                Cdf,
+                Lognormal,
+                "0, 0.5, 1.25",
+                "0.672305064288457541736943607917",
+            ),
+            (
+                Pdf,
+                Lognormal,
+                "0, 0.5, 1.25",
+                "0.577803754559389487120967176866",
+            ),
+            (
+                Cdf,
+                Lognormal,
+                "-0.5, 0.5, 1",
+                "0.841344746068542948585232545632",
+            ),
+            (
+                Pdf,
+                Lognormal,
+                "-1, 1, 1",
+                "0.241970724519143349797830192936",
+            ),
+            (
+                Cdf,
+                Exponential,
+                "2, 0.5",
+                "0.632120558828557678404476229839",
+            ),
+            (Cdf, Gamma, "2, 3, 3", "0.264241117657115356808952459677"),
+            (Cdf, Gamma, "0.5, 1, 1", "0.842700792949714869341220635083"),
+            (Cdf, Gamma, "2.5, 2, 6", "0.693781081586721599120609708903"),
+            (Cdf, Gamma, "0.01, 1, 5", "0.999988246480587249151380726384"),
+            (Pdf, Gamma, "2.5, 2, 6", "0.097304346659282920451180828225"),
+            (Pdf, Gamma, "0.01, 1, 5", "0.000013772683123789680405433128"),
+            (Pmf, Poisson, "1, 0", "0.367879441171442321595523770161"),
+            (Pmf, Poisson, "2.5, 3", "0.213763017249736445753980923092"),
+            (Pmf, Poisson, "30, 40", "0.013943463479967737322723071313"),
+            (Cdf, Poisson, "1, 0.9", "0.367879441171442321595523770161"),
+            (Cdf, Poisson, "2.5, 3", "0.757576133133065963752108391436"),
+            (Cdf, Poisson, "30, 40.5", "0.967690425834125700933062064337"),
+        ];
+        let half = Num::ratio(1, 1_000_000_000_000_000).expect("1e-15");
+        let step = half.checked_mul(&half).expect("1e-30");
+        for (reading, family, at, expected) in rows {
+            let real = law(reading, family, at).expect("a value");
+            let got = real.nearest(&step, CAP_BITS).map(|rounded| rounded.q);
+            assert_eq!(got, Ok(n(expected)), "{reading:?} {family:?} {at}");
+        }
+    }
+
+    #[test]
+    fn a_rational_value_is_exact() {
+        // L §5.16: 0 below the support, 1 past it, ½ in a normal's middle, the exact families
+        let rows = [
+            (Cdf, Normal, "3, 2, 3", "0.5"),
+            (Cdf, Lognormal, "0, 2, 1", "0.5"),
+            (Cdf, Lognormal, "0, 2, 0", "0"),
+            (Pdf, Lognormal, "0, 2, 0", "0"),
+            (Cdf, Exponential, "2, 0", "0"),
+            (Pdf, Exponential, "2, 0", "2"),
+            (Pdf, Exponential, "2, -1", "0"),
+            (Cdf, Gamma, "2, 1, -1", "0"),
+            (Pdf, Gamma, "1, 4, 0", "0.25"),
+            (Pdf, Gamma, "2, 4, 0", "0"),
+            (Cdf, Uniform, "1, 3, 1", "0"),
+            (Cdf, Uniform, "1, 3, 1.5", "0.25"),
+            (Cdf, Uniform, "1, 3, 3", "1"),
+            (Pdf, Uniform, "1, 3, 3", "0.5"),
+            (Pdf, Uniform, "1, 3, 3.1", "0"),
+            (Cdf, Poisson, "1, -1", "0"),
+            (Pmf, Poisson, "1, 0.5", "0"),
+            (Cdf, Binomial, "2, 0.5, 1.5", "0.75"),
+            (Cdf, Binomial, "2, 0.5, 2", "1"),
+            (
+                Cdf,
+                Binomial,
+                "1000000000000000000000, 0.5, 1000000000000000000000",
+                "1",
+            ),
+            (Pmf, Binomial, "2, 0.5, 1", "0.5"),
+            (Pmf, Binomial, "2, 0.5, 3", "0"),
+            (Cdf, Negbin, "2, 2, 1", "0.5"),
+            (Pmf, Negbin, "2, 2, 1", "0.25"),
+        ];
+        for (reading, family, at, expected) in rows {
+            let real = law(reading, family, at).expect("a value");
+            let got = real.exact().expect("digits");
+            assert_eq!(got, Some(n(expected)), "{reading:?} {family:?} {at}");
+        }
+        let none = law(Pdf, Gamma, "0.5, 1, 0");
+        assert_eq!(none, Err(NumError::Domain), "a density with no value at 0");
+    }
+
+    #[test]
+    fn an_invalid_parameter_is_named() {
+        // L §5.16: each by itself, in the order written; one that isn't known is passed over
+        let rows = [
+            (Normal, "0, 0", Some((1, "s"))),
+            (Exponential, "-1", Some((0, "rate"))),
+            (Gamma, "0, -1", Some((0, "shape"))),
+            (Gamma, "?, -1", Some((1, "scale"))),
+            (Uniform, "1, 1", Some((1, "b"))),
+            (Uniform, "?, 1", None),
+            (Poisson, "0", Some((0, "mean"))),
+            (Binomial, "2.5, 2", Some((0, "n"))),
+            (Binomial, "0, 1", None),
+            (Binomial, "0, 1.1", Some((1, "p"))),
+            (Negbin, "1, 0", Some((1, "size"))),
+            (Negbin, "1, 1", None),
+        ];
+        for (family, params, expected) in rows {
+            let given: Vec<Option<Num>> = params
+                .split(", ")
+                .map(|text| (text != "?").then(|| n(text)))
+                .collect();
+            assert_eq!(family.invalid(&given), Ok(expected), "{family:?} {params}");
+        }
+    }
+
+    #[test]
+    fn the_extremes_hold_every_turn() {
+        // L §7.3, by textbook formulas in Python's decimal: a density's top inside its
+        // interval, a jump at the support's edge, a mode between two counts
+        let rows = [
+            (Cdf, Normal, "0, 1, -1..1", "0.158655", "0.841345"),
+            (Cdf, Normal, "0, 1..2, 0", "0.5", "0.5"),
+            // the top at the mean, the least at the far point and s = 1
+            (Pdf, Normal, "0, 1, -1..1", "0.241971", "0.398942"),
+            (Pdf, Normal, "0, 1..2, -1..3", "0.004432", "0.398942"),
+            // at a distance of 1.5, s turns at 1.5
+            (Pdf, Normal, "0, 1..2, 1.5", "0.129518", "0.161314"),
+            // r × e^(−r) tops at r = 1; the density jumps up at 0
+            (Pdf, Exponential, "0.5..2, 1", "0.270671", "0.367879"),
+            (Pdf, Exponential, "2, -1..1", "0", "2"),
+            // the mode (shape − 1) × scale, and the scale y / shape
+            (Pdf, Gamma, "2, 1, 0.5..2", "0.270671", "0.367879"),
+            (Pdf, Gamma, "2, 0.25..1, 1", "0.29305", "0.541341"),
+            // the mode e^(m − s²); at 1, s turns at |m|; at 2, s at ln 2 and m at ln 2
+            (Pdf, Lognormal, "0, 1, 0.1..1", "0.28159", "0.657745"),
+            (Pdf, Lognormal, "-1, 0.5..2, 1", "0.107982", "0.241971"),
+            (Pdf, Lognormal, "0, 0.5..2, 2", "0.093922", "0.174545"),
+            (Pdf, Lognormal, "0..1, 1, 2", "0.156874", "0.199471"),
+            (Pdf, Uniform, "1, 2..5, 3", "0", "0.5"),
+            (Pdf, Uniform, "0..2, 5, 1", "0", "0.25"),
+            (Pdf, Uniform, "1, 3, 2..4", "0", "0.5"),
+            // a mean of 2 is the top at a point of 2; between whole counts there is no chance
+            (Pmf, Poisson, "1..3, 2", "0.18394", "0.270671"),
+            (Pmf, Poisson, "2.5, 2.2..2.8", "0", "0"),
+            (Pmf, Poisson, "2.5, 0..5", "0", "0.256516"),
+            (Pmf, Binomial, "4, 0.25..1, 2", "0", "0.375"),
+            (Pmf, Binomial, "2..6, 0.5, 2", "0.234375", "0.375"),
+            (Pmf, Negbin, "2, 1..3, 1", "0.222222", "0.2592"),
+            (Pmf, Negbin, "1..3, 2, 2", "0.148148", "0.1875"),
+            (Cdf, Negbin, "2, 1..3, 1", "0.4752", "0.555556"),
+        ];
+        for (reading, family, held, lo, hi) in rows {
+            let expected = Some((lo.to_owned(), hi.to_owned()));
+            let got = hull(reading, family, held);
+            assert_eq!(got, Ok(expected), "{reading:?} {family:?} {held}");
+        }
+    }
+
+    #[test]
+    fn some_intervals_have_no_hull() {
+        // L §7.3: a parameter that may be invalid, or a density with no greatest value, holds
+        // nothing
+        let unbounded = [
+            (Cdf, Normal, "0, 0..1, 1"),
+            (Cdf, Uniform, "0..2, 1..3, 1"),
+            (Cdf, Binomial, "2, 0.5..1.1, 1"),
+            (Cdf, Negbin, "2, 0.5..1.5, 1"),
+            (Pdf, Gamma, "0.5, 1, 0..1"),
+        ];
+        for (reading, family, held) in unbounded {
+            let got = hull(reading, family, held);
+            assert_eq!(got, Ok(None), "{reading:?} {family:?} {held}");
+        }
+        // pick P13: two intervals of a density or a chance, and a gamma's shape
+        let not_built = [
+            (Pdf, Exponential, "1..2, 1..2"),
+            (Pmf, Binomial, "2, 0.5..0.6, 1..2"),
+            (Pdf, Gamma, "1..2, 1, 1"),
+            (Pmf, Binomial, "1..2000, 0.5, 1"),
+        ];
+        for (reading, family, held) in not_built {
+            let got = hull(reading, family, held);
+            let stopped = matches!(got, Err(NumError::NotBuilt(_)));
+            assert!(stopped, "{reading:?} {family:?} {held}");
+        }
+        let past = Ends {
+            lo: BigRat::integer(Big::zero()),
+            hi: BigRat::integer(Big::from_u128(1)),
+        };
+        let law = Law {
+            reading: Cdf,
+            family: Normal,
+        };
+        assert_eq!(law.extremes(&[]), Err(NumError::Invariant), "no argument");
+        let short = law.extremes(&[past]);
+        assert_eq!(short, Err(NumError::Invariant), "no parameter");
+    }
+}

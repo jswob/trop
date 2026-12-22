@@ -162,6 +162,7 @@ pub mod eval {
     mod context;
     mod convert;
     mod dates;
+    mod dists;
     mod expr;
     mod extremes;
     mod keys;
@@ -380,6 +381,7 @@ pub mod load {
     pub use keys::index_key_of;
     pub(crate) use keys::literal_end;
     pub(crate) use pins::reach_axes;
+    pub(crate) use random::{dist_word, fn_word};
     pub(crate) use srows::ask_worlds;
     pub use steps::load;
     pub(crate) use texts::{
@@ -414,16 +416,20 @@ pub mod read {
 /// Exact numbers (L §7.1, §7.2): `Num`, a reduced fraction held small or big; `Money`, a
 /// whole number of a currency's minor units; rounding by the seven modes; the split of a
 /// total by weights to a step (L §5.13), the largest remainder written once; `Real`, a
-/// transcendental value held as its closed form and rounded correctly to a step (L §7.3).
-/// The module's code is its files under `num/`, the kernel's (gate 8); this block only names
+/// transcendental value held as its closed form and rounded correctly to a step (L §7.3), a
+/// distribution's `cdf`, `pdf` and `pmf` among them (L §5.16). The module's code is its files under `num/`, the kernel's (gate 8); this block only names
 /// them.
 pub mod num {
     mod big;
     mod bound;
+    mod discrete;
     mod enclose;
     mod exact;
+    mod gamma;
     mod gcd;
+    mod hull;
     mod money;
+    mod normal;
     mod rational;
     mod real;
     mod round;
@@ -433,6 +439,7 @@ pub mod num {
     mod text;
 
     pub use bound::{Approx, Bound, Extreme, Function, Precision};
+    pub use hull::{Family, Law, Reading};
     pub use money::{Currency, Money};
     pub(crate) use rational::CAP_SURE_BITS;
     pub use rational::{Num, NumError};

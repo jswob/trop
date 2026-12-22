@@ -59,6 +59,7 @@ pub(super) fn unit_stop(error: NumError) -> Stop {
             Code::EngineInvariant,
             "the unit algebra's invariant".to_owned(),
         )),
+        NumError::NotBuilt(what) => Stop::NotBuilt(what),
         NumError::Div | NumError::Digits | NumError::Domain | NumError::Undecided => {
             Stop::NotBuilt("a unit past the 64-bit powers or the digit cap")
         }

@@ -1046,6 +1046,7 @@ pub(crate) fn num_stop(error: NumError) -> Stop {
             Run::Undecided,
             "not decided within the precision cap".to_owned(),
         ),
+        NumError::NotBuilt(what) => Stop::NotBuilt(what),
         NumError::Invariant => invariant("the number kernel's invariant"),
     }
 }
