@@ -90,7 +90,9 @@ impl Trials {
     /// sets what isn't built).
     ///
     /// A step passes some times over numbers of half that length on average; a power of L
-    /// words costs about L·√L, by the library's fast products, and the reduction L.
+    /// words costs about L·√L, by the library's fast products, and the reduction L. The
+    /// measure is far too high for a p of 1/2 away from the middle, a negbin whose mean is its
+    /// size among them: `cdf(negbin(1, 1), 100000000) to 1e-9` isn't built, and would take 0.35 s.
     fn work(&self, steps: u64, grown: u64) -> Result<u64, NumError> {
         let length = self.length()?;
         let parts = || {

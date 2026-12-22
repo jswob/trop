@@ -10736,3 +10736,15 @@ No row that was right before the merge is wrong now: the 19 others that moved ar
 **Exceptions:** delta 0; report-only 8. **Mutants:** none run. **STOP-REPORTs open:** none.
 
 **Usage:** about 0.4 % of the week. **Checks:** `check commit: green, 24 steps (231s)`; only this line was written after it.
+
+## 2026-12-22 M6, the gate, part 1: the map, and sentences that said too much (issue #267)
+
+`engine/ARCHITECTURE.md` is brought to M6 on 6e36d7a0: the sixteen new files, and "The ideas M6 added". No code changed: this commit touches doc comments, the map and this log.
+
+**Corrections to "M6 G3, the review's fixes",** from its fix review (its notes 1 to 5):
+
+- **"7 to 12 ns a unit"** (`MOST_WORK`'s doc): 15 to 20 ns for a gamma whose shape has 11 to 13 decimals. The slowest call that is answered takes 17.3 s: `pdf(gamma(515252781.000392577052, 1), 515252781.001 + 5 * (exp(1) to 1 - 3)) to 1e-300`.
+- **"Refusals took 0.1 s at most":** one that needs a finer look comes late. `cdf(poisson(10^10), 10^10)` to a step of twice its value, written to 60 places, works 6.9 s and is then not implemented.
+- **"Where the measure is too high":** a negbin whose mean is its size too, the same sum. `cdf(negbin(1, 1), 100000000) to 1e-9` is refused and would take 0.35 s.
+- **"Never refused in any text tried: normal and lognormal, 0.7 s at most":** with three ≈ arguments at 1e-19000 both are refused; with exact ones they take 0.6 to 2.6 s.
+- **`Law::at`'s doc,** "for a sum too long": it refuses a count past 64 bits, or a quantile of too much work.

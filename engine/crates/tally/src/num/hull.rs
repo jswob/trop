@@ -208,7 +208,8 @@ impl Law {
     /// # Errors
     ///
     /// `NumError::Domain` for a gamma's density at 0 with a shape below 1, which has none;
-    /// `NumError::NotBuilt` for a sum too long.
+    /// `NumError::NotBuilt` for a count past 64 bits or a quantile of too much work; a sum's
+    /// work is told where it is worked out.
     pub(super) fn at(self, params: &[BigRat], y: &BigRat) -> Result<Real, NumError> {
         match self.reading {
             Reading::Cdf => self.family.cdf(params, y),
