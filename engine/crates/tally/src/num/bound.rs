@@ -147,7 +147,7 @@ impl Bound {
         let q = q.to_big();
         let below = q.add(&ends.lo.neg()?)?;
         let above = ends.hi.add(&q.neg()?)?;
-        let farthest = greater(&below, &above)?.mul(&scale.to_big())?;
+        let farthest = greater(below, above)?.mul(&scale.to_big())?;
         if farthest.numer().is_zero() || farthest.numer().is_negative() {
             return Ok(None);
         }
@@ -172,8 +172,8 @@ impl Ends {
         let mut ends = Ends::point(first.clone());
         for p in rest {
             ends = Ends {
-                lo: lesser(&ends.lo, p)?.clone(),
-                hi: greater(&ends.hi, p)?.clone(),
+                lo: lesser(ends.lo, p.clone())?,
+                hi: greater(ends.hi, p.clone())?,
             };
         }
         Ok(Some(ends))
@@ -460,12 +460,12 @@ impl Approx {
             ends = Some(match ends {
                 None => next,
                 Some(held) if side == Extreme::Least => Ends {
-                    lo: lesser(&held.lo, &next.lo)?.clone(),
-                    hi: lesser(&held.hi, &next.hi)?.clone(),
+                    lo: lesser(held.lo, next.lo)?,
+                    hi: lesser(held.hi, next.hi)?,
                 },
                 Some(held) => Ends {
-                    lo: greater(&held.lo, &next.lo)?.clone(),
-                    hi: greater(&held.hi, &next.hi)?.clone(),
+                    lo: greater(held.lo, next.lo)?,
+                    hi: greater(held.hi, next.hi)?,
                 },
             });
         }
@@ -643,8 +643,8 @@ fn finer(step: &BigRat, bits: u32) -> Result<BigRat, NumError> {
 }
 
 /// The lesser of two, the first of equals. L §7.1.
-fn lesser<'a>(a: &'a BigRat, b: &'a BigRat) -> Result<&'a BigRat, NumError> {
-    Ok(if a.compare(b)? == Ordering::Greater {
+fn lesser(a: BigRat, b: BigRat) -> Result<BigRat, NumError> {
+    Ok(if a.compare(&b)? == Ordering::Greater {
         b
     } else {
         a
@@ -652,8 +652,8 @@ fn lesser<'a>(a: &'a BigRat, b: &'a BigRat) -> Result<&'a BigRat, NumError> {
 }
 
 /// The greater of two, the first of equals. L §7.1.
-fn greater<'a>(a: &'a BigRat, b: &'a BigRat) -> Result<&'a BigRat, NumError> {
-    Ok(if a.compare(b)? == Ordering::Less {
+fn greater(a: BigRat, b: BigRat) -> Result<BigRat, NumError> {
+    Ok(if a.compare(&b)? == Ordering::Less {
         b
     } else {
         a
