@@ -400579,4 +400579,2516 @@ pinned: (9, 7, 9, 7)
 pinned_num: (125, 9, 125, 9)
   pinned: g[1.25 PLN] = 9
   cut 2026-06-30
+,30:fixes/m4p/standing/hole_before,10:fixes-m4pw,36:run standing.tally --ask hole_before,1107:14:standing.tally,1083:model standing
+  tally 2
+  on 2026-03-20
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+place konto: accounts PLN lives 2026-01-01..
+
+place sav: accounts PLN lives 2026-01-01..
+
+place world: outside lives 1900-01-01..
+
+input amt: money PLN
+
+input gd: date
+
+input go: bool
+
+input ud: date
+
+input zero: int
+
+input fd: date
+
+move gift: transfers
+  on gd
+  when go
+  leg cash from world to konto amount amt
+
+move undated: transfers
+  on ud
+  leg cash from konto to sav amount amt
+
+move broken: transfers
+  on fd
+  leg cash from sav to world amount round(amt / zero, minor(PLN), down)
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  amt = 10.00 PLN
+  gd = 2026-02-10
+  go = ? "does it come?"
+  ud = ? "which day?"
+  zero = 0
+  fd = 2026-02-20
+  opening[konto] = 50.00 PLN at 2026-01-01 start
+  opening[sav] = 0.00 PLN at 2026-01-01 start
+
+ask hole_before: explain bal(konto, 2026-04-30) from 2026-03-25
+
+ask at_past_cut: bal(konto, 2026-04-30) from 2026-03-01, bal(sav, 2026-04-30) from 2026-02-15, bal(sav, 2026-04-30) from 2026-02-21
+,,1:0,468:hole_before: ?"does it come?" (go) ?"which day?" (ud)
+  projection of konto (PLN) from 2026-03-25 to the end of 2026-04-30
+  holder: ask hole_before (an ask line leaves out nothing, L §5.14.1)
+  clauses: random none, without uncertain
+  start: ?"does it come?" (go) ?"which day?" (ud) at the start of 2026-03-25
+  counted:
+    2026-03-25:
+      undated (hole): hole: ?"which day?" (ud)
+      gift (hole): hole: ?"does it come?" (go)
+  left out: none
+  cut 2026-03-20
+,30:fixes/m4p/standing/at_past_cut,10:fixes-m4pw,36:run standing.tally --ask at_past_cut,1107:14:standing.tally,1083:model standing
+  tally 2
+  on 2026-03-20
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+place konto: accounts PLN lives 2026-01-01..
+
+place sav: accounts PLN lives 2026-01-01..
+
+place world: outside lives 1900-01-01..
+
+input amt: money PLN
+
+input gd: date
+
+input go: bool
+
+input ud: date
+
+input zero: int
+
+input fd: date
+
+move gift: transfers
+  on gd
+  when go
+  leg cash from world to konto amount amt
+
+move undated: transfers
+  on ud
+  leg cash from konto to sav amount amt
+
+move broken: transfers
+  on fd
+  leg cash from sav to world amount round(amt / zero, minor(PLN), down)
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  amt = 10.00 PLN
+  gd = 2026-02-10
+  go = ? "does it come?"
+  ud = ? "which day?"
+  zero = 0
+  fd = 2026-02-20
+  opening[konto] = 50.00 PLN at 2026-01-01 start
+  opening[sav] = 0.00 PLN at 2026-01-01 start
+
+ask hole_before: explain bal(konto, 2026-04-30) from 2026-03-25
+
+ask at_past_cut: bal(konto, 2026-04-30) from 2026-03-01, bal(sav, 2026-04-30) from 2026-02-15, bal(sav, 2026-04-30) from 2026-02-21
+,,1:0,143:at_past_cut: (?"does it come?" (go) ?"which day?" (ud), refused: RUN-DIV division by zero, refused: RUN-DIV division by zero)
+  cut 2026-03-20
+,28:fixes/m4p/edgedays/first_day,10:fixes-m4pw,34:run edgedays.tally --ask first_day,938:14:edgedays.tally,915:model edgedays
+  tally 2
+  on 2026-03-20
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+place konto: accounts PLN lives 2026-01-01..
+
+place sav: accounts PLN lives 2026-01-01..
+
+place world: outside lives 1900-01-01..
+
+input amt: money PLN
+
+input gd: date
+
+move gift: transfers
+  on gd
+  leg cash from world to konto amount amt
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  amt = 10.00 PLN
+  gd = 2026-05-10 assumed "the day is a guess"
+  opening[konto] = 50.00 PLN at 2026-01-01 start
+  opening[sav] = 0.00 PLN at 2026-01-01 start
+
+ask first_day: bal(konto, 2026-05-31) from 2026-05-10
+
+ask last_day: bal(konto, 2026-05-10) from 2026-05-01
+
+ask one_day: bal(konto, 2026-05-10) from 2026-05-10
+
+ask day_before: bal(konto, 2026-05-09) from 2026-05-01
+
+ask day_after: bal(konto, 2026-05-31) from 2026-05-11
+
+ask to_the_end: bal(konto, 2026-12-31) from 2026-12-31
+,,1:0,123:first_day: 60.00 PLN
+  assumed: the day is a guess (gd)
+  cut 2026-03-20
+warning: WARN-UNREAD place sav is read by nothing
+,27:fixes/m4p/edgedays/last_day,10:fixes-m4pw,33:run edgedays.tally --ask last_day,938:14:edgedays.tally,915:model edgedays
+  tally 2
+  on 2026-03-20
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+place konto: accounts PLN lives 2026-01-01..
+
+place sav: accounts PLN lives 2026-01-01..
+
+place world: outside lives 1900-01-01..
+
+input amt: money PLN
+
+input gd: date
+
+move gift: transfers
+  on gd
+  leg cash from world to konto amount amt
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  amt = 10.00 PLN
+  gd = 2026-05-10 assumed "the day is a guess"
+  opening[konto] = 50.00 PLN at 2026-01-01 start
+  opening[sav] = 0.00 PLN at 2026-01-01 start
+
+ask first_day: bal(konto, 2026-05-31) from 2026-05-10
+
+ask last_day: bal(konto, 2026-05-10) from 2026-05-01
+
+ask one_day: bal(konto, 2026-05-10) from 2026-05-10
+
+ask day_before: bal(konto, 2026-05-09) from 2026-05-01
+
+ask day_after: bal(konto, 2026-05-31) from 2026-05-11
+
+ask to_the_end: bal(konto, 2026-12-31) from 2026-12-31
+,,1:0,122:last_day: 60.00 PLN
+  assumed: the day is a guess (gd)
+  cut 2026-03-20
+warning: WARN-UNREAD place sav is read by nothing
+,26:fixes/m4p/edgedays/one_day,10:fixes-m4pw,32:run edgedays.tally --ask one_day,938:14:edgedays.tally,915:model edgedays
+  tally 2
+  on 2026-03-20
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+place konto: accounts PLN lives 2026-01-01..
+
+place sav: accounts PLN lives 2026-01-01..
+
+place world: outside lives 1900-01-01..
+
+input amt: money PLN
+
+input gd: date
+
+move gift: transfers
+  on gd
+  leg cash from world to konto amount amt
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  amt = 10.00 PLN
+  gd = 2026-05-10 assumed "the day is a guess"
+  opening[konto] = 50.00 PLN at 2026-01-01 start
+  opening[sav] = 0.00 PLN at 2026-01-01 start
+
+ask first_day: bal(konto, 2026-05-31) from 2026-05-10
+
+ask last_day: bal(konto, 2026-05-10) from 2026-05-01
+
+ask one_day: bal(konto, 2026-05-10) from 2026-05-10
+
+ask day_before: bal(konto, 2026-05-09) from 2026-05-01
+
+ask day_after: bal(konto, 2026-05-31) from 2026-05-11
+
+ask to_the_end: bal(konto, 2026-12-31) from 2026-12-31
+,,1:0,121:one_day: 60.00 PLN
+  assumed: the day is a guess (gd)
+  cut 2026-03-20
+warning: WARN-UNREAD place sav is read by nothing
+,29:fixes/m4p/edgedays/day_before,10:fixes-m4pw,35:run edgedays.tally --ask day_before,938:14:edgedays.tally,915:model edgedays
+  tally 2
+  on 2026-03-20
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+place konto: accounts PLN lives 2026-01-01..
+
+place sav: accounts PLN lives 2026-01-01..
+
+place world: outside lives 1900-01-01..
+
+input amt: money PLN
+
+input gd: date
+
+move gift: transfers
+  on gd
+  leg cash from world to konto amount amt
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  amt = 10.00 PLN
+  gd = 2026-05-10 assumed "the day is a guess"
+  opening[konto] = 50.00 PLN at 2026-01-01 start
+  opening[sav] = 0.00 PLN at 2026-01-01 start
+
+ask first_day: bal(konto, 2026-05-31) from 2026-05-10
+
+ask last_day: bal(konto, 2026-05-10) from 2026-05-01
+
+ask one_day: bal(konto, 2026-05-10) from 2026-05-10
+
+ask day_before: bal(konto, 2026-05-09) from 2026-05-01
+
+ask day_after: bal(konto, 2026-05-31) from 2026-05-11
+
+ask to_the_end: bal(konto, 2026-12-31) from 2026-12-31
+,,1:0,124:day_before: 50.00 PLN
+  assumed: the day is a guess (gd)
+  cut 2026-03-20
+warning: WARN-UNREAD place sav is read by nothing
+,28:fixes/m4p/edgedays/day_after,10:fixes-m4pw,34:run edgedays.tally --ask day_after,938:14:edgedays.tally,915:model edgedays
+  tally 2
+  on 2026-03-20
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+place konto: accounts PLN lives 2026-01-01..
+
+place sav: accounts PLN lives 2026-01-01..
+
+place world: outside lives 1900-01-01..
+
+input amt: money PLN
+
+input gd: date
+
+move gift: transfers
+  on gd
+  leg cash from world to konto amount amt
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  amt = 10.00 PLN
+  gd = 2026-05-10 assumed "the day is a guess"
+  opening[konto] = 50.00 PLN at 2026-01-01 start
+  opening[sav] = 0.00 PLN at 2026-01-01 start
+
+ask first_day: bal(konto, 2026-05-31) from 2026-05-10
+
+ask last_day: bal(konto, 2026-05-10) from 2026-05-01
+
+ask one_day: bal(konto, 2026-05-10) from 2026-05-10
+
+ask day_before: bal(konto, 2026-05-09) from 2026-05-01
+
+ask day_after: bal(konto, 2026-05-31) from 2026-05-11
+
+ask to_the_end: bal(konto, 2026-12-31) from 2026-12-31
+,,1:0,123:day_after: 60.00 PLN
+  assumed: the day is a guess (gd)
+  cut 2026-03-20
+warning: WARN-UNREAD place sav is read by nothing
+,29:fixes/m4p/edgedays/to_the_end,10:fixes-m4pw,35:run edgedays.tally --ask to_the_end,938:14:edgedays.tally,915:model edgedays
+  tally 2
+  on 2026-03-20
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+place konto: accounts PLN lives 2026-01-01..
+
+place sav: accounts PLN lives 2026-01-01..
+
+place world: outside lives 1900-01-01..
+
+input amt: money PLN
+
+input gd: date
+
+move gift: transfers
+  on gd
+  leg cash from world to konto amount amt
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  amt = 10.00 PLN
+  gd = 2026-05-10 assumed "the day is a guess"
+  opening[konto] = 50.00 PLN at 2026-01-01 start
+  opening[sav] = 0.00 PLN at 2026-01-01 start
+
+ask first_day: bal(konto, 2026-05-31) from 2026-05-10
+
+ask last_day: bal(konto, 2026-05-10) from 2026-05-01
+
+ask one_day: bal(konto, 2026-05-10) from 2026-05-10
+
+ask day_before: bal(konto, 2026-05-09) from 2026-05-01
+
+ask day_after: bal(konto, 2026-05-31) from 2026-05-11
+
+ask to_the_end: bal(konto, 2026-12-31) from 2026-12-31
+,,1:0,124:to_the_end: 60.00 PLN
+  assumed: the day is a guess (gd)
+  cut 2026-03-20
+warning: WARN-UNREAD place sav is read by nothing
+,26:fixes/m4p/absent/in_window,10:fixes-m4pw,32:run absent.tally --ask in_window,915:12:absent.tally,894:model absent
+  tally 2
+  on 2026-03-20
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+place konto: accounts PLN lives 2026-01-01..
+
+place sav: accounts PLN lives 2026-01-01..
+
+place world: outside lives 1900-01-01..
+
+input amt: money PLN
+
+input gd: date
+
+input go: bool
+
+move gift: transfers
+  on gd
+  when go
+  leg cash from world to konto amount amt
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  amt = 10.00 PLN
+  gd = 2026-05-10
+  go = false assumed "it may not come"
+  opening[konto] = 50.00 PLN at 2026-01-01 start
+  opening[sav] = 0.00 PLN at 2026-01-01 start
+
+ask in_window: bal(konto, 2026-05-31) from 2026-05-01
+
+ask on_first: bal(konto, 2026-05-31) from 2026-05-10
+
+ask on_last: bal(konto, 2026-05-10) from 2026-05-01
+
+ask before_start: bal(konto, 2026-05-31) from 2026-05-11
+
+ask past_end: bal(konto, 2026-05-09) from 2026-05-01
+,,1:0,120:in_window: 50.00 PLN
+  assumed: it may not come (go)
+  cut 2026-03-20
+warning: WARN-UNREAD place sav is read by nothing
+,25:fixes/m4p/absent/on_first,10:fixes-m4pw,31:run absent.tally --ask on_first,915:12:absent.tally,894:model absent
+  tally 2
+  on 2026-03-20
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+place konto: accounts PLN lives 2026-01-01..
+
+place sav: accounts PLN lives 2026-01-01..
+
+place world: outside lives 1900-01-01..
+
+input amt: money PLN
+
+input gd: date
+
+input go: bool
+
+move gift: transfers
+  on gd
+  when go
+  leg cash from world to konto amount amt
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  amt = 10.00 PLN
+  gd = 2026-05-10
+  go = false assumed "it may not come"
+  opening[konto] = 50.00 PLN at 2026-01-01 start
+  opening[sav] = 0.00 PLN at 2026-01-01 start
+
+ask in_window: bal(konto, 2026-05-31) from 2026-05-01
+
+ask on_first: bal(konto, 2026-05-31) from 2026-05-10
+
+ask on_last: bal(konto, 2026-05-10) from 2026-05-01
+
+ask before_start: bal(konto, 2026-05-31) from 2026-05-11
+
+ask past_end: bal(konto, 2026-05-09) from 2026-05-01
+,,1:0,119:on_first: 50.00 PLN
+  assumed: it may not come (go)
+  cut 2026-03-20
+warning: WARN-UNREAD place sav is read by nothing
+,24:fixes/m4p/absent/on_last,10:fixes-m4pw,30:run absent.tally --ask on_last,915:12:absent.tally,894:model absent
+  tally 2
+  on 2026-03-20
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+place konto: accounts PLN lives 2026-01-01..
+
+place sav: accounts PLN lives 2026-01-01..
+
+place world: outside lives 1900-01-01..
+
+input amt: money PLN
+
+input gd: date
+
+input go: bool
+
+move gift: transfers
+  on gd
+  when go
+  leg cash from world to konto amount amt
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  amt = 10.00 PLN
+  gd = 2026-05-10
+  go = false assumed "it may not come"
+  opening[konto] = 50.00 PLN at 2026-01-01 start
+  opening[sav] = 0.00 PLN at 2026-01-01 start
+
+ask in_window: bal(konto, 2026-05-31) from 2026-05-01
+
+ask on_first: bal(konto, 2026-05-31) from 2026-05-10
+
+ask on_last: bal(konto, 2026-05-10) from 2026-05-01
+
+ask before_start: bal(konto, 2026-05-31) from 2026-05-11
+
+ask past_end: bal(konto, 2026-05-09) from 2026-05-01
+,,1:0,118:on_last: 50.00 PLN
+  assumed: it may not come (go)
+  cut 2026-03-20
+warning: WARN-UNREAD place sav is read by nothing
+,29:fixes/m4p/absent/before_start,10:fixes-m4pw,35:run absent.tally --ask before_start,915:12:absent.tally,894:model absent
+  tally 2
+  on 2026-03-20
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+place konto: accounts PLN lives 2026-01-01..
+
+place sav: accounts PLN lives 2026-01-01..
+
+place world: outside lives 1900-01-01..
+
+input amt: money PLN
+
+input gd: date
+
+input go: bool
+
+move gift: transfers
+  on gd
+  when go
+  leg cash from world to konto amount amt
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  amt = 10.00 PLN
+  gd = 2026-05-10
+  go = false assumed "it may not come"
+  opening[konto] = 50.00 PLN at 2026-01-01 start
+  opening[sav] = 0.00 PLN at 2026-01-01 start
+
+ask in_window: bal(konto, 2026-05-31) from 2026-05-01
+
+ask on_first: bal(konto, 2026-05-31) from 2026-05-10
+
+ask on_last: bal(konto, 2026-05-10) from 2026-05-01
+
+ask before_start: bal(konto, 2026-05-31) from 2026-05-11
+
+ask past_end: bal(konto, 2026-05-09) from 2026-05-01
+,,1:0,123:before_start: 50.00 PLN
+  assumed: it may not come (go)
+  cut 2026-03-20
+warning: WARN-UNREAD place sav is read by nothing
+,25:fixes/m4p/absent/past_end,10:fixes-m4pw,31:run absent.tally --ask past_end,915:12:absent.tally,894:model absent
+  tally 2
+  on 2026-03-20
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+place konto: accounts PLN lives 2026-01-01..
+
+place sav: accounts PLN lives 2026-01-01..
+
+place world: outside lives 1900-01-01..
+
+input amt: money PLN
+
+input gd: date
+
+input go: bool
+
+move gift: transfers
+  on gd
+  when go
+  leg cash from world to konto amount amt
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  amt = 10.00 PLN
+  gd = 2026-05-10
+  go = false assumed "it may not come"
+  opening[konto] = 50.00 PLN at 2026-01-01 start
+  opening[sav] = 0.00 PLN at 2026-01-01 start
+
+ask in_window: bal(konto, 2026-05-31) from 2026-05-01
+
+ask on_first: bal(konto, 2026-05-31) from 2026-05-10
+
+ask on_last: bal(konto, 2026-05-10) from 2026-05-01
+
+ask before_start: bal(konto, 2026-05-31) from 2026-05-11
+
+ask past_end: bal(konto, 2026-05-09) from 2026-05-01
+,,1:0,87:past_end: 50.00 PLN
+  cut 2026-03-20
+warning: WARN-UNREAD place sav is read by nothing
+,27:fixes/m4p/leftout/both_ends,10:fixes-m4pw,33:run leftout.tally --ask both_ends,933:13:leftout.tally,911:model leftout
+  tally 2
+  on 2026-03-20
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+place konto: accounts PLN lives 2026-01-01..
+
+place sav: accounts PLN lives 2026-01-01..
+
+place world: outside lives 1900-01-01..
+
+input amt: money PLN
+
+input a: date
+
+input z: date
+
+index month = month 2026-05..2026-07
+
+input dn: int
+
+def room: money PLN = bal(konto, z) from a
+
+move save[m in month]: transfers
+  on day_of(m, dn)
+  reads konto
+  leg cash from konto to sav amount min(amt, max(0 PLN, room))
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  amt = 10.00 PLN
+  dn = 10
+  a = 2026-05-10
+  z = 2026-06-10
+  opening[konto] = 50.00 PLN at 2026-01-01 start
+  opening[sav] = 0.00 PLN at 2026-01-01 start
+
+ask both_ends: room
+
+ask from_before: room with a = 2026-05-09
+
+ask ends_before: room with z = 2026-06-09
+
+ask counted: bal(konto, 2026-06-10) from 2026-05-10
+,,1:0,138:both_ends: 50.00 PLN
+  left out: save, 2 instances, first 2026-05-10
+  cut 2026-03-20
+warning: WARN-UNREAD place world is read by nothing
+,29:fixes/m4p/leftout/from_before,10:fixes-m4pw,35:run leftout.tally --ask from_before,933:13:leftout.tally,911:model leftout
+  tally 2
+  on 2026-03-20
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+place konto: accounts PLN lives 2026-01-01..
+
+place sav: accounts PLN lives 2026-01-01..
+
+place world: outside lives 1900-01-01..
+
+input amt: money PLN
+
+input a: date
+
+input z: date
+
+index month = month 2026-05..2026-07
+
+input dn: int
+
+def room: money PLN = bal(konto, z) from a
+
+move save[m in month]: transfers
+  on day_of(m, dn)
+  reads konto
+  leg cash from konto to sav amount min(amt, max(0 PLN, room))
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  amt = 10.00 PLN
+  dn = 10
+  a = 2026-05-10
+  z = 2026-06-10
+  opening[konto] = 50.00 PLN at 2026-01-01 start
+  opening[sav] = 0.00 PLN at 2026-01-01 start
+
+ask both_ends: room
+
+ask from_before: room with a = 2026-05-09
+
+ask ends_before: room with z = 2026-06-09
+
+ask counted: bal(konto, 2026-06-10) from 2026-05-10
+,,1:0,165:from_before: 50.00 PLN
+  pinned: a = 2026-05-09
+  left out: save, 2 instances, first 2026-05-10
+  cut 2026-03-20
+warning: WARN-UNREAD place world is read by nothing
+,29:fixes/m4p/leftout/ends_before,10:fixes-m4pw,35:run leftout.tally --ask ends_before,933:13:leftout.tally,911:model leftout
+  tally 2
+  on 2026-03-20
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+place konto: accounts PLN lives 2026-01-01..
+
+place sav: accounts PLN lives 2026-01-01..
+
+place world: outside lives 1900-01-01..
+
+input amt: money PLN
+
+input a: date
+
+input z: date
+
+index month = month 2026-05..2026-07
+
+input dn: int
+
+def room: money PLN = bal(konto, z) from a
+
+move save[m in month]: transfers
+  on day_of(m, dn)
+  reads konto
+  leg cash from konto to sav amount min(amt, max(0 PLN, room))
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  amt = 10.00 PLN
+  dn = 10
+  a = 2026-05-10
+  z = 2026-06-10
+  opening[konto] = 50.00 PLN at 2026-01-01 start
+  opening[sav] = 0.00 PLN at 2026-01-01 start
+
+ask both_ends: room
+
+ask from_before: room with a = 2026-05-09
+
+ask ends_before: room with z = 2026-06-09
+
+ask counted: bal(konto, 2026-06-10) from 2026-05-10
+,,1:0,165:ends_before: 50.00 PLN
+  pinned: z = 2026-06-09
+  left out: save, 1 instances, first 2026-05-10
+  cut 2026-03-20
+warning: WARN-UNREAD place world is read by nothing
+,25:fixes/m4p/leftout/counted,10:fixes-m4pw,31:run leftout.tally --ask counted,933:13:leftout.tally,911:model leftout
+  tally 2
+  on 2026-03-20
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+place konto: accounts PLN lives 2026-01-01..
+
+place sav: accounts PLN lives 2026-01-01..
+
+place world: outside lives 1900-01-01..
+
+input amt: money PLN
+
+input a: date
+
+input z: date
+
+index month = month 2026-05..2026-07
+
+input dn: int
+
+def room: money PLN = bal(konto, z) from a
+
+move save[m in month]: transfers
+  on day_of(m, dn)
+  reads konto
+  leg cash from konto to sav amount min(amt, max(0 PLN, room))
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  amt = 10.00 PLN
+  dn = 10
+  a = 2026-05-10
+  z = 2026-06-10
+  opening[konto] = 50.00 PLN at 2026-01-01 start
+  opening[sav] = 0.00 PLN at 2026-01-01 start
+
+ask both_ends: room
+
+ask from_before: room with a = 2026-05-09
+
+ask ends_before: room with z = 2026-06-09
+
+ask counted: bal(konto, 2026-06-10) from 2026-05-10
+,,1:0,136:counted: 30.00 PLN
+  left out: save, 2 instances, first 2026-05-10
+  cut 2026-03-20
+warning: WARN-UNREAD place world is read by nothing
+,19:fixes/m4p/months/up,10:fixes-m4pw,25:run months.tally --ask up,1877:12:months.tally,1855:model months
+  tally 2
+  on 2026-03-20
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+place konto: accounts PLN lives 2026-01-01..
+
+place sav: accounts PLN lives 2026-01-01..
+
+place world: outside lives 1900-01-01..
+
+input amt: money PLN
+
+input lim: money PLN
+
+index month = month 2026-04..2026-07
+
+input open_day[m in month]: date
+
+input shut_day[m in month]: date
+
+move wage[m in month]: transfers
+  on open_day[m]
+  leg cash from world to konto amount amt
+
+move save[m in month]: transfers
+  on shut_day[m]
+  reads konto
+  leg cash from konto to sav amount min(lim, bal(konto))
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  amt = 10.00 PLN
+  lim = 1.00 PLN
+  open_day[2026-04] = 2026-04-01 assumed "wage 4"
+  shut_day[2026-04] = 2026-04-30 assumed "save 4"
+  open_day[2026-05] = 2026-05-01 assumed "wage 5"
+  shut_day[2026-05] = 2026-05-31 assumed "save 5"
+  open_day[2026-06] = 2026-06-01 assumed "wage 6"
+  shut_day[2026-06] = 2026-06-30 assumed "save 6"
+  open_day[2026-07] = 2026-07-01 assumed "wage 7"
+  shut_day[2026-07] = 2026-07-31 assumed "save 7"
+  opening[konto] = 50.00 PLN at 2026-01-01 start
+  opening[sav] = 0.00 PLN at 2026-01-01 start
+
+ask up: bal(konto, 2026-04-15) from 2026-04-01, bal(konto, 2026-04-30) from 2026-04-01, bal(konto, 2026-05-01) from 2026-04-01, bal(konto, 2026-05-30) from 2026-04-01, bal(konto, 2026-05-31) from 2026-04-01
+
+ask down: bal(konto, 2026-05-31) from 2026-04-01, bal(konto, 2026-05-30) from 2026-04-01, bal(konto, 2026-05-01) from 2026-04-01, bal(konto, 2026-04-30) from 2026-04-01, bal(konto, 2026-04-15) from 2026-04-01
+
+ask mid: bal(konto, 2026-04-30) from 2026-04-30, bal(konto, 2026-05-01) from 2026-04-30, bal(konto, 2026-05-30) from 2026-04-30, bal(konto, 2026-05-31) from 2026-04-30
+
+ask lines: explain bal(konto, 2026-05-31) from 2026-04-30
+,,1:0,381:up: (60.00 PLN, 59.00 PLN, 69.00 PLN, 69.00 PLN, 68.00 PLN)
+  assumed: save 4 (shut_day[2026-04])
+  assumed: save 5 (shut_day[2026-05])
+  assumed: save 6 (shut_day[2026-06])
+  assumed: save 7 (shut_day[2026-07])
+  assumed: wage 4 (open_day[2026-04])
+  assumed: wage 5 (open_day[2026-05])
+  assumed: wage 6 (open_day[2026-06])
+  assumed: wage 7 (open_day[2026-07])
+  cut 2026-03-20
+,21:fixes/m4p/months/down,10:fixes-m4pw,27:run months.tally --ask down,1877:12:months.tally,1855:model months
+  tally 2
+  on 2026-03-20
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+place konto: accounts PLN lives 2026-01-01..
+
+place sav: accounts PLN lives 2026-01-01..
+
+place world: outside lives 1900-01-01..
+
+input amt: money PLN
+
+input lim: money PLN
+
+index month = month 2026-04..2026-07
+
+input open_day[m in month]: date
+
+input shut_day[m in month]: date
+
+move wage[m in month]: transfers
+  on open_day[m]
+  leg cash from world to konto amount amt
+
+move save[m in month]: transfers
+  on shut_day[m]
+  reads konto
+  leg cash from konto to sav amount min(lim, bal(konto))
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  amt = 10.00 PLN
+  lim = 1.00 PLN
+  open_day[2026-04] = 2026-04-01 assumed "wage 4"
+  shut_day[2026-04] = 2026-04-30 assumed "save 4"
+  open_day[2026-05] = 2026-05-01 assumed "wage 5"
+  shut_day[2026-05] = 2026-05-31 assumed "save 5"
+  open_day[2026-06] = 2026-06-01 assumed "wage 6"
+  shut_day[2026-06] = 2026-06-30 assumed "save 6"
+  open_day[2026-07] = 2026-07-01 assumed "wage 7"
+  shut_day[2026-07] = 2026-07-31 assumed "save 7"
+  opening[konto] = 50.00 PLN at 2026-01-01 start
+  opening[sav] = 0.00 PLN at 2026-01-01 start
+
+ask up: bal(konto, 2026-04-15) from 2026-04-01, bal(konto, 2026-04-30) from 2026-04-01, bal(konto, 2026-05-01) from 2026-04-01, bal(konto, 2026-05-30) from 2026-04-01, bal(konto, 2026-05-31) from 2026-04-01
+
+ask down: bal(konto, 2026-05-31) from 2026-04-01, bal(konto, 2026-05-30) from 2026-04-01, bal(konto, 2026-05-01) from 2026-04-01, bal(konto, 2026-04-30) from 2026-04-01, bal(konto, 2026-04-15) from 2026-04-01
+
+ask mid: bal(konto, 2026-04-30) from 2026-04-30, bal(konto, 2026-05-01) from 2026-04-30, bal(konto, 2026-05-30) from 2026-04-30, bal(konto, 2026-05-31) from 2026-04-30
+
+ask lines: explain bal(konto, 2026-05-31) from 2026-04-30
+,,1:0,383:down: (68.00 PLN, 69.00 PLN, 69.00 PLN, 59.00 PLN, 60.00 PLN)
+  assumed: save 4 (shut_day[2026-04])
+  assumed: save 5 (shut_day[2026-05])
+  assumed: save 6 (shut_day[2026-06])
+  assumed: save 7 (shut_day[2026-07])
+  assumed: wage 4 (open_day[2026-04])
+  assumed: wage 5 (open_day[2026-05])
+  assumed: wage 6 (open_day[2026-06])
+  assumed: wage 7 (open_day[2026-07])
+  cut 2026-03-20
+,20:fixes/m4p/months/mid,10:fixes-m4pw,26:run months.tally --ask mid,1877:12:months.tally,1855:model months
+  tally 2
+  on 2026-03-20
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+place konto: accounts PLN lives 2026-01-01..
+
+place sav: accounts PLN lives 2026-01-01..
+
+place world: outside lives 1900-01-01..
+
+input amt: money PLN
+
+input lim: money PLN
+
+index month = month 2026-04..2026-07
+
+input open_day[m in month]: date
+
+input shut_day[m in month]: date
+
+move wage[m in month]: transfers
+  on open_day[m]
+  leg cash from world to konto amount amt
+
+move save[m in month]: transfers
+  on shut_day[m]
+  reads konto
+  leg cash from konto to sav amount min(lim, bal(konto))
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  amt = 10.00 PLN
+  lim = 1.00 PLN
+  open_day[2026-04] = 2026-04-01 assumed "wage 4"
+  shut_day[2026-04] = 2026-04-30 assumed "save 4"
+  open_day[2026-05] = 2026-05-01 assumed "wage 5"
+  shut_day[2026-05] = 2026-05-31 assumed "save 5"
+  open_day[2026-06] = 2026-06-01 assumed "wage 6"
+  shut_day[2026-06] = 2026-06-30 assumed "save 6"
+  open_day[2026-07] = 2026-07-01 assumed "wage 7"
+  shut_day[2026-07] = 2026-07-31 assumed "save 7"
+  opening[konto] = 50.00 PLN at 2026-01-01 start
+  opening[sav] = 0.00 PLN at 2026-01-01 start
+
+ask up: bal(konto, 2026-04-15) from 2026-04-01, bal(konto, 2026-04-30) from 2026-04-01, bal(konto, 2026-05-01) from 2026-04-01, bal(konto, 2026-05-30) from 2026-04-01, bal(konto, 2026-05-31) from 2026-04-01
+
+ask down: bal(konto, 2026-05-31) from 2026-04-01, bal(konto, 2026-05-30) from 2026-04-01, bal(konto, 2026-05-01) from 2026-04-01, bal(konto, 2026-04-30) from 2026-04-01, bal(konto, 2026-04-15) from 2026-04-01
+
+ask mid: bal(konto, 2026-04-30) from 2026-04-30, bal(konto, 2026-05-01) from 2026-04-30, bal(konto, 2026-05-30) from 2026-04-30, bal(konto, 2026-05-31) from 2026-04-30
+
+ask lines: explain bal(konto, 2026-05-31) from 2026-04-30
+,,1:0,371:mid: (59.00 PLN, 69.00 PLN, 69.00 PLN, 68.00 PLN)
+  assumed: save 4 (shut_day[2026-04])
+  assumed: save 5 (shut_day[2026-05])
+  assumed: save 6 (shut_day[2026-06])
+  assumed: save 7 (shut_day[2026-07])
+  assumed: wage 4 (open_day[2026-04])
+  assumed: wage 5 (open_day[2026-05])
+  assumed: wage 6 (open_day[2026-06])
+  assumed: wage 7 (open_day[2026-07])
+  cut 2026-03-20
+,22:fixes/m4p/months/lines,10:fixes-m4pw,28:run months.tally --ask lines,1877:12:months.tally,1855:model months
+  tally 2
+  on 2026-03-20
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+place konto: accounts PLN lives 2026-01-01..
+
+place sav: accounts PLN lives 2026-01-01..
+
+place world: outside lives 1900-01-01..
+
+input amt: money PLN
+
+input lim: money PLN
+
+index month = month 2026-04..2026-07
+
+input open_day[m in month]: date
+
+input shut_day[m in month]: date
+
+move wage[m in month]: transfers
+  on open_day[m]
+  leg cash from world to konto amount amt
+
+move save[m in month]: transfers
+  on shut_day[m]
+  reads konto
+  leg cash from konto to sav amount min(lim, bal(konto))
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  amt = 10.00 PLN
+  lim = 1.00 PLN
+  open_day[2026-04] = 2026-04-01 assumed "wage 4"
+  shut_day[2026-04] = 2026-04-30 assumed "save 4"
+  open_day[2026-05] = 2026-05-01 assumed "wage 5"
+  shut_day[2026-05] = 2026-05-31 assumed "save 5"
+  open_day[2026-06] = 2026-06-01 assumed "wage 6"
+  shut_day[2026-06] = 2026-06-30 assumed "save 6"
+  open_day[2026-07] = 2026-07-01 assumed "wage 7"
+  shut_day[2026-07] = 2026-07-31 assumed "save 7"
+  opening[konto] = 50.00 PLN at 2026-01-01 start
+  opening[sav] = 0.00 PLN at 2026-01-01 start
+
+ask up: bal(konto, 2026-04-15) from 2026-04-01, bal(konto, 2026-04-30) from 2026-04-01, bal(konto, 2026-05-01) from 2026-04-01, bal(konto, 2026-05-30) from 2026-04-01, bal(konto, 2026-05-31) from 2026-04-01
+
+ask down: bal(konto, 2026-05-31) from 2026-04-01, bal(konto, 2026-05-30) from 2026-04-01, bal(konto, 2026-05-01) from 2026-04-01, bal(konto, 2026-04-30) from 2026-04-01, bal(konto, 2026-04-15) from 2026-04-01
+
+ask mid: bal(konto, 2026-04-30) from 2026-04-30, bal(konto, 2026-05-01) from 2026-04-30, bal(konto, 2026-05-30) from 2026-04-30, bal(konto, 2026-05-31) from 2026-04-30
+
+ask lines: explain bal(konto, 2026-05-31) from 2026-04-30
+,,1:0,766:lines: 68.00 PLN
+  projection of konto (PLN) from 2026-04-30 to the end of 2026-05-31
+  holder: ask lines (an ask line leaves out nothing, L §5.14.1)
+  clauses: random none, without uncertain
+  start: 60.00 PLN at the start of 2026-04-30
+  counted:
+    2026-04-30:
+      save[2026-04].cash (plan): -1.00 PLN
+    2026-05-01:
+      wage[2026-05].cash (plan): +10.00 PLN
+    2026-05-31:
+      save[2026-05].cash (plan): -1.00 PLN
+  left out: none
+  assumed: save 4 (shut_day[2026-04])
+  assumed: save 5 (shut_day[2026-05])
+  assumed: save 6 (shut_day[2026-06])
+  assumed: save 7 (shut_day[2026-07])
+  assumed: wage 4 (open_day[2026-04])
+  assumed: wage 5 (open_day[2026-05])
+  assumed: wage 6 (open_day[2026-06])
+  assumed: wage 7 (open_day[2026-07])
+  cut 2026-03-20
+,21:fixes/m4p/served/pins,10:fixes-m4pw,43:run served.tally served_up.tally --ask pins,2328:12:served.tally,2031:model sides
+  tally 2
+  on 2026-03-20
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+place konto: accounts PLN lives 2026-01-01..
+
+place sav: accounts PLN lives 2026-01-01..
+
+place world: outside lives 1900-01-01..
+
+input amt: money PLN
+
+input lim: money PLN
+
+index month = month 2026-04..2026-07
+
+input open_day[m in month]: date
+
+input shut_day[m in month]: date
+
+move wage[m in month]: transfers
+  on open_day[m]
+  leg cash from world to konto amount amt
+
+move save[m in month]: transfers
+  on shut_day[m]
+  reads konto
+  leg cash from konto to sav amount min(lim, bal(konto))
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  amt = 10.00 PLN
+  lim = 1.00 PLN
+  open_day[2026-04] = 2026-04-01 assumed "wage 4"
+  shut_day[2026-04] = 2026-04-30 assumed "save 4"
+  open_day[2026-05] = 2026-05-01 assumed "wage 5"
+  shut_day[2026-05] = 2026-05-31 assumed "save 5"
+  open_day[2026-06] = 2026-06-01 assumed "wage 6"
+  shut_day[2026-06] = 2026-06-30 assumed "save 6"
+  open_day[2026-07] = 2026-07-01 assumed "wage 7"
+  shut_day[2026-07] = 2026-07-31 assumed "save 7"
+  opening[konto] = 50.00 PLN at 2026-01-01 start
+  opening[sav] = 0.00 PLN at 2026-01-01 start
+
+version later
+  cite s
+  governs always
+  known 2026-03-10
+  replace open_day[2026-06] = 2026-05-05 assumed "wage moved"
+
+ask pins: bal(konto, 2026-05-31) from 2026-04-15, (bal(konto, 2026-05-31) from 2026-04-15) as if {open_day[2026-07] = 2026-05-20}, (bal(konto, 2026-05-31) from 2026-04-15) as if {open_day[2026-05] = 2026-04-14}, bal(konto, 2026-05-31) from 2026-04-15
+
+ask cuts: bal(konto, 2026-05-31) from 2026-04-15, (bal(konto, 2026-05-31) from 2026-04-15) as if {known 2026-03-09}, bal(konto, 2026-05-31) from 2026-04-15
+
+ask past_starts: bal(konto, 2026-06-30) from 2026-03-09, bal(konto, 2026-06-30) from 2026-03-10, bal(konto, 2026-06-30) from 2026-03-20
+
+ask known_before: bal(konto, 2026-05-31) from 2026-04-15 as known 2026-03-09
+
+ask sides: diff(bal(konto, 2026-05-31) from 2026-04-15) in up against sides
+,15:served_up.tally,251:scenario up over sides
+  tally 2
+  from 2026-05-10
+
+input gift_day: date
+
+move gift: transfers
+  on gift_day
+  leg cash from world to konto amount amt
+
+version up_v
+  cite s
+  governs always
+  known 2026-01-01
+  gift_day = 2026-05-10 assumed "a gift"
+,,1:0,458:pins: (78.00 PLN, 88.00 PLN, 78.00 PLN, 78.00 PLN)
+  assumed: save 4 (shut_day[2026-04])
+  assumed: save 5 (shut_day[2026-05])
+  assumed: save 6 (shut_day[2026-06])
+  assumed: save 7 (shut_day[2026-07])
+  assumed: wage 4 (open_day[2026-04])
+  assumed: wage 5 (open_day[2026-05])
+  assumed: wage 7 (open_day[2026-07])
+  assumed: wage moved (open_day[2026-06])
+  pinned: open_day[2026-05] = 2026-04-14
+  pinned: open_day[2026-07] = 2026-05-20
+  cut 2026-03-20
+,21:fixes/m4p/served/cuts,10:fixes-m4pw,43:run served.tally served_up.tally --ask cuts,2328:12:served.tally,2031:model sides
+  tally 2
+  on 2026-03-20
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+place konto: accounts PLN lives 2026-01-01..
+
+place sav: accounts PLN lives 2026-01-01..
+
+place world: outside lives 1900-01-01..
+
+input amt: money PLN
+
+input lim: money PLN
+
+index month = month 2026-04..2026-07
+
+input open_day[m in month]: date
+
+input shut_day[m in month]: date
+
+move wage[m in month]: transfers
+  on open_day[m]
+  leg cash from world to konto amount amt
+
+move save[m in month]: transfers
+  on shut_day[m]
+  reads konto
+  leg cash from konto to sav amount min(lim, bal(konto))
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  amt = 10.00 PLN
+  lim = 1.00 PLN
+  open_day[2026-04] = 2026-04-01 assumed "wage 4"
+  shut_day[2026-04] = 2026-04-30 assumed "save 4"
+  open_day[2026-05] = 2026-05-01 assumed "wage 5"
+  shut_day[2026-05] = 2026-05-31 assumed "save 5"
+  open_day[2026-06] = 2026-06-01 assumed "wage 6"
+  shut_day[2026-06] = 2026-06-30 assumed "save 6"
+  open_day[2026-07] = 2026-07-01 assumed "wage 7"
+  shut_day[2026-07] = 2026-07-31 assumed "save 7"
+  opening[konto] = 50.00 PLN at 2026-01-01 start
+  opening[sav] = 0.00 PLN at 2026-01-01 start
+
+version later
+  cite s
+  governs always
+  known 2026-03-10
+  replace open_day[2026-06] = 2026-05-05 assumed "wage moved"
+
+ask pins: bal(konto, 2026-05-31) from 2026-04-15, (bal(konto, 2026-05-31) from 2026-04-15) as if {open_day[2026-07] = 2026-05-20}, (bal(konto, 2026-05-31) from 2026-04-15) as if {open_day[2026-05] = 2026-04-14}, bal(konto, 2026-05-31) from 2026-04-15
+
+ask cuts: bal(konto, 2026-05-31) from 2026-04-15, (bal(konto, 2026-05-31) from 2026-04-15) as if {known 2026-03-09}, bal(konto, 2026-05-31) from 2026-04-15
+
+ask past_starts: bal(konto, 2026-06-30) from 2026-03-09, bal(konto, 2026-06-30) from 2026-03-10, bal(konto, 2026-06-30) from 2026-03-20
+
+ask known_before: bal(konto, 2026-05-31) from 2026-04-15 as known 2026-03-09
+
+ask sides: diff(bal(konto, 2026-05-31) from 2026-04-15) in up against sides
+,15:served_up.tally,251:scenario up over sides
+  tally 2
+  from 2026-05-10
+
+input gift_day: date
+
+move gift: transfers
+  on gift_day
+  leg cash from world to konto amount amt
+
+version up_v
+  cite s
+  governs always
+  known 2026-01-01
+  gift_day = 2026-05-10 assumed "a gift"
+,,1:0,430:cuts: (78.00 PLN, 68.00 PLN, 78.00 PLN)
+  assumed: save 4 (shut_day[2026-04])
+  assumed: save 5 (shut_day[2026-05])
+  assumed: save 6 (shut_day[2026-06])
+  assumed: save 7 (shut_day[2026-07])
+  assumed: wage 4 (open_day[2026-04])
+  assumed: wage 5 (open_day[2026-05])
+  assumed: wage 6 (open_day[2026-06])
+  assumed: wage 7 (open_day[2026-07])
+  assumed: wage moved (open_day[2026-06])
+  pinned: known 2026-03-09
+  cut 2026-03-20
+,28:fixes/m4p/served/past_starts,10:fixes-m4pw,50:run served.tally served_up.tally --ask past_starts,2328:12:served.tally,2031:model sides
+  tally 2
+  on 2026-03-20
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+place konto: accounts PLN lives 2026-01-01..
+
+place sav: accounts PLN lives 2026-01-01..
+
+place world: outside lives 1900-01-01..
+
+input amt: money PLN
+
+input lim: money PLN
+
+index month = month 2026-04..2026-07
+
+input open_day[m in month]: date
+
+input shut_day[m in month]: date
+
+move wage[m in month]: transfers
+  on open_day[m]
+  leg cash from world to konto amount amt
+
+move save[m in month]: transfers
+  on shut_day[m]
+  reads konto
+  leg cash from konto to sav amount min(lim, bal(konto))
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  amt = 10.00 PLN
+  lim = 1.00 PLN
+  open_day[2026-04] = 2026-04-01 assumed "wage 4"
+  shut_day[2026-04] = 2026-04-30 assumed "save 4"
+  open_day[2026-05] = 2026-05-01 assumed "wage 5"
+  shut_day[2026-05] = 2026-05-31 assumed "save 5"
+  open_day[2026-06] = 2026-06-01 assumed "wage 6"
+  shut_day[2026-06] = 2026-06-30 assumed "save 6"
+  open_day[2026-07] = 2026-07-01 assumed "wage 7"
+  shut_day[2026-07] = 2026-07-31 assumed "save 7"
+  opening[konto] = 50.00 PLN at 2026-01-01 start
+  opening[sav] = 0.00 PLN at 2026-01-01 start
+
+version later
+  cite s
+  governs always
+  known 2026-03-10
+  replace open_day[2026-06] = 2026-05-05 assumed "wage moved"
+
+ask pins: bal(konto, 2026-05-31) from 2026-04-15, (bal(konto, 2026-05-31) from 2026-04-15) as if {open_day[2026-07] = 2026-05-20}, (bal(konto, 2026-05-31) from 2026-04-15) as if {open_day[2026-05] = 2026-04-14}, bal(konto, 2026-05-31) from 2026-04-15
+
+ask cuts: bal(konto, 2026-05-31) from 2026-04-15, (bal(konto, 2026-05-31) from 2026-04-15) as if {known 2026-03-09}, bal(konto, 2026-05-31) from 2026-04-15
+
+ask past_starts: bal(konto, 2026-06-30) from 2026-03-09, bal(konto, 2026-06-30) from 2026-03-10, bal(konto, 2026-06-30) from 2026-03-20
+
+ask known_before: bal(konto, 2026-05-31) from 2026-04-15 as known 2026-03-09
+
+ask sides: diff(bal(konto, 2026-05-31) from 2026-04-15) in up against sides
+,15:served_up.tally,251:scenario up over sides
+  tally 2
+  from 2026-05-10
+
+input gift_day: date
+
+move gift: transfers
+  on gift_day
+  leg cash from world to konto amount amt
+
+version up_v
+  cite s
+  governs always
+  known 2026-01-01
+  gift_day = 2026-05-10 assumed "a gift"
+,,1:0,410:past_starts: (77.00 PLN, 77.00 PLN, 77.00 PLN)
+  assumed: save 4 (shut_day[2026-04])
+  assumed: save 5 (shut_day[2026-05])
+  assumed: save 6 (shut_day[2026-06])
+  assumed: save 7 (shut_day[2026-07])
+  assumed: wage 4 (open_day[2026-04])
+  assumed: wage 5 (open_day[2026-05])
+  assumed: wage 6 (open_day[2026-06])
+  assumed: wage 7 (open_day[2026-07])
+  assumed: wage moved (open_day[2026-06])
+  cut 2026-03-20
+,29:fixes/m4p/served/known_before,10:fixes-m4pw,51:run served.tally served_up.tally --ask known_before,2328:12:served.tally,2031:model sides
+  tally 2
+  on 2026-03-20
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+place konto: accounts PLN lives 2026-01-01..
+
+place sav: accounts PLN lives 2026-01-01..
+
+place world: outside lives 1900-01-01..
+
+input amt: money PLN
+
+input lim: money PLN
+
+index month = month 2026-04..2026-07
+
+input open_day[m in month]: date
+
+input shut_day[m in month]: date
+
+move wage[m in month]: transfers
+  on open_day[m]
+  leg cash from world to konto amount amt
+
+move save[m in month]: transfers
+  on shut_day[m]
+  reads konto
+  leg cash from konto to sav amount min(lim, bal(konto))
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  amt = 10.00 PLN
+  lim = 1.00 PLN
+  open_day[2026-04] = 2026-04-01 assumed "wage 4"
+  shut_day[2026-04] = 2026-04-30 assumed "save 4"
+  open_day[2026-05] = 2026-05-01 assumed "wage 5"
+  shut_day[2026-05] = 2026-05-31 assumed "save 5"
+  open_day[2026-06] = 2026-06-01 assumed "wage 6"
+  shut_day[2026-06] = 2026-06-30 assumed "save 6"
+  open_day[2026-07] = 2026-07-01 assumed "wage 7"
+  shut_day[2026-07] = 2026-07-31 assumed "save 7"
+  opening[konto] = 50.00 PLN at 2026-01-01 start
+  opening[sav] = 0.00 PLN at 2026-01-01 start
+
+version later
+  cite s
+  governs always
+  known 2026-03-10
+  replace open_day[2026-06] = 2026-05-05 assumed "wage moved"
+
+ask pins: bal(konto, 2026-05-31) from 2026-04-15, (bal(konto, 2026-05-31) from 2026-04-15) as if {open_day[2026-07] = 2026-05-20}, (bal(konto, 2026-05-31) from 2026-04-15) as if {open_day[2026-05] = 2026-04-14}, bal(konto, 2026-05-31) from 2026-04-15
+
+ask cuts: bal(konto, 2026-05-31) from 2026-04-15, (bal(konto, 2026-05-31) from 2026-04-15) as if {known 2026-03-09}, bal(konto, 2026-05-31) from 2026-04-15
+
+ask past_starts: bal(konto, 2026-06-30) from 2026-03-09, bal(konto, 2026-06-30) from 2026-03-10, bal(konto, 2026-06-30) from 2026-03-20
+
+ask known_before: bal(konto, 2026-05-31) from 2026-04-15 as known 2026-03-09
+
+ask sides: diff(bal(konto, 2026-05-31) from 2026-04-15) in up against sides
+,15:served_up.tally,251:scenario up over sides
+  tally 2
+  from 2026-05-10
+
+input gift_day: date
+
+move gift: transfers
+  on gift_day
+  leg cash from world to konto amount amt
+
+version up_v
+  cite s
+  governs always
+  known 2026-01-01
+  gift_day = 2026-05-10 assumed "a gift"
+,,1:0,345:known_before: 68.00 PLN
+  assumed: save 4 (shut_day[2026-04])
+  assumed: save 5 (shut_day[2026-05])
+  assumed: save 6 (shut_day[2026-06])
+  assumed: save 7 (shut_day[2026-07])
+  assumed: wage 4 (open_day[2026-04])
+  assumed: wage 5 (open_day[2026-05])
+  assumed: wage 6 (open_day[2026-06])
+  assumed: wage 7 (open_day[2026-07])
+  cut 2026-03-09
+,22:fixes/m4p/served/sides,10:fixes-m4pw,44:run served.tally served_up.tally --ask sides,2328:12:served.tally,2031:model sides
+  tally 2
+  on 2026-03-20
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+place konto: accounts PLN lives 2026-01-01..
+
+place sav: accounts PLN lives 2026-01-01..
+
+place world: outside lives 1900-01-01..
+
+input amt: money PLN
+
+input lim: money PLN
+
+index month = month 2026-04..2026-07
+
+input open_day[m in month]: date
+
+input shut_day[m in month]: date
+
+move wage[m in month]: transfers
+  on open_day[m]
+  leg cash from world to konto amount amt
+
+move save[m in month]: transfers
+  on shut_day[m]
+  reads konto
+  leg cash from konto to sav amount min(lim, bal(konto))
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  amt = 10.00 PLN
+  lim = 1.00 PLN
+  open_day[2026-04] = 2026-04-01 assumed "wage 4"
+  shut_day[2026-04] = 2026-04-30 assumed "save 4"
+  open_day[2026-05] = 2026-05-01 assumed "wage 5"
+  shut_day[2026-05] = 2026-05-31 assumed "save 5"
+  open_day[2026-06] = 2026-06-01 assumed "wage 6"
+  shut_day[2026-06] = 2026-06-30 assumed "save 6"
+  open_day[2026-07] = 2026-07-01 assumed "wage 7"
+  shut_day[2026-07] = 2026-07-31 assumed "save 7"
+  opening[konto] = 50.00 PLN at 2026-01-01 start
+  opening[sav] = 0.00 PLN at 2026-01-01 start
+
+version later
+  cite s
+  governs always
+  known 2026-03-10
+  replace open_day[2026-06] = 2026-05-05 assumed "wage moved"
+
+ask pins: bal(konto, 2026-05-31) from 2026-04-15, (bal(konto, 2026-05-31) from 2026-04-15) as if {open_day[2026-07] = 2026-05-20}, (bal(konto, 2026-05-31) from 2026-04-15) as if {open_day[2026-05] = 2026-04-14}, bal(konto, 2026-05-31) from 2026-04-15
+
+ask cuts: bal(konto, 2026-05-31) from 2026-04-15, (bal(konto, 2026-05-31) from 2026-04-15) as if {known 2026-03-09}, bal(konto, 2026-05-31) from 2026-04-15
+
+ask past_starts: bal(konto, 2026-06-30) from 2026-03-09, bal(konto, 2026-06-30) from 2026-03-10, bal(konto, 2026-06-30) from 2026-03-20
+
+ask known_before: bal(konto, 2026-05-31) from 2026-04-15 as known 2026-03-09
+
+ask sides: diff(bal(konto, 2026-05-31) from 2026-04-15) in up against sides
+,15:served_up.tally,251:scenario up over sides
+  tally 2
+  from 2026-05-10
+
+input gift_day: date
+
+move gift: transfers
+  on gift_day
+  leg cash from world to konto amount amt
+
+version up_v
+  cite s
+  governs always
+  known 2026-01-01
+  gift_day = 2026-05-10 assumed "a gift"
+,,1:0,584:sides: diff in up against sides: 1 changed, 0 added, 0 removed, 0 unchanged
+  changed bal(konto, 2026-05-31) from 2026-04-15: 88.00 PLN against 78.00 PLN
+  assumed: a gift (gift_day)
+  assumed: save 4 (shut_day[2026-04])
+  assumed: save 5 (shut_day[2026-05])
+  assumed: save 6 (shut_day[2026-06])
+  assumed: save 7 (shut_day[2026-07])
+  assumed: wage 4 (open_day[2026-04])
+  assumed: wage 5 (open_day[2026-05])
+  assumed: wage 7 (open_day[2026-07])
+  assumed: wage moved (open_day[2026-06])
+  world: sides
+  world: up
+  before from: save on 2026-04-30 reads gift_day
+  cut 2026-03-20
+,25:fixes/m4p/walked/last_day,10:fixes-m4pw,31:run walked.tally --ask last_day,1611:12:walked.tally,1589:model walked
+  tally 2
+  on 2026-03-20
+  start 2026-01-01
+  end 2026-12-31
+  note "a decision each month makes every projection walk its own window: a plan on its first and last day, one that isn't"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+place konto: accounts PLN lives 2026-01-01..
+
+place sav: accounts PLN lives 2026-01-01..
+
+place world: outside lives 1900-01-01..
+
+input amt: money PLN
+
+input lim: money PLN
+
+input gd: date
+
+input yd: date
+
+input nd: date
+
+input go: bool
+
+index month = month 2026-04..2026-12
+
+input sd: int
+
+move gift: transfers
+  on gd
+  leg cash from world to konto amount amt
+
+move yearly: transfers
+  on yd
+  leg cash from world to konto amount amt
+
+move maybe: transfers
+  on nd
+  when go
+  leg cash from world to konto amount amt
+
+move save[m in month]: transfers
+  on day_of(m, sd)
+  reads konto
+  leg cash from konto to sav amount min(lim, bal(konto))
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  amt = 10.00 PLN
+  lim = 1.00 PLN
+  gd = 2026-05-31 assumed "the gift's day is a guess"
+  yd = 2026-12-31 assumed "the yearly day is a guess"
+  nd = 2026-06-20
+  go = false assumed "it may not come"
+  sd = 15
+  opening[konto] = 50.00 PLN at 2026-01-01 start
+  opening[sav] = 0.00 PLN at 2026-01-01 start
+
+ask last_day: bal(konto, 2026-05-31) from 2026-05-01
+
+ask run_end: bal(konto, 2026-12-31) from 2026-12-01
+
+ask last_line: explain bal(konto, 2026-05-31) from 2026-05-01
+
+ask first_day: bal(konto, 2026-06-30) from 2026-05-31
+
+ask no_last: bal(konto, 2026-06-20) from 2026-06-01
+
+ask no_after: bal(konto, 2026-06-19) from 2026-06-01
+,,1:0,121:last_day: 58.00 PLN
+  assumed: the gift's day is a guess (gd)
+  assumed: the yearly day is a guess (yd)
+  cut 2026-03-20
+,24:fixes/m4p/walked/run_end,10:fixes-m4pw,30:run walked.tally --ask run_end,1611:12:walked.tally,1589:model walked
+  tally 2
+  on 2026-03-20
+  start 2026-01-01
+  end 2026-12-31
+  note "a decision each month makes every projection walk its own window: a plan on its first and last day, one that isn't"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+place konto: accounts PLN lives 2026-01-01..
+
+place sav: accounts PLN lives 2026-01-01..
+
+place world: outside lives 1900-01-01..
+
+input amt: money PLN
+
+input lim: money PLN
+
+input gd: date
+
+input yd: date
+
+input nd: date
+
+input go: bool
+
+index month = month 2026-04..2026-12
+
+input sd: int
+
+move gift: transfers
+  on gd
+  leg cash from world to konto amount amt
+
+move yearly: transfers
+  on yd
+  leg cash from world to konto amount amt
+
+move maybe: transfers
+  on nd
+  when go
+  leg cash from world to konto amount amt
+
+move save[m in month]: transfers
+  on day_of(m, sd)
+  reads konto
+  leg cash from konto to sav amount min(lim, bal(konto))
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  amt = 10.00 PLN
+  lim = 1.00 PLN
+  gd = 2026-05-31 assumed "the gift's day is a guess"
+  yd = 2026-12-31 assumed "the yearly day is a guess"
+  nd = 2026-06-20
+  go = false assumed "it may not come"
+  sd = 15
+  opening[konto] = 50.00 PLN at 2026-01-01 start
+  opening[sav] = 0.00 PLN at 2026-01-01 start
+
+ask last_day: bal(konto, 2026-05-31) from 2026-05-01
+
+ask run_end: bal(konto, 2026-12-31) from 2026-12-01
+
+ask last_line: explain bal(konto, 2026-05-31) from 2026-05-01
+
+ask first_day: bal(konto, 2026-06-30) from 2026-05-31
+
+ask no_last: bal(konto, 2026-06-20) from 2026-06-01
+
+ask no_after: bal(konto, 2026-06-19) from 2026-06-01
+,,1:0,152:run_end: 61.00 PLN
+  assumed: it may not come (go)
+  assumed: the gift's day is a guess (gd)
+  assumed: the yearly day is a guess (yd)
+  cut 2026-03-20
+,26:fixes/m4p/walked/last_line,10:fixes-m4pw,32:run walked.tally --ask last_line,1611:12:walked.tally,1589:model walked
+  tally 2
+  on 2026-03-20
+  start 2026-01-01
+  end 2026-12-31
+  note "a decision each month makes every projection walk its own window: a plan on its first and last day, one that isn't"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+place konto: accounts PLN lives 2026-01-01..
+
+place sav: accounts PLN lives 2026-01-01..
+
+place world: outside lives 1900-01-01..
+
+input amt: money PLN
+
+input lim: money PLN
+
+input gd: date
+
+input yd: date
+
+input nd: date
+
+input go: bool
+
+index month = month 2026-04..2026-12
+
+input sd: int
+
+move gift: transfers
+  on gd
+  leg cash from world to konto amount amt
+
+move yearly: transfers
+  on yd
+  leg cash from world to konto amount amt
+
+move maybe: transfers
+  on nd
+  when go
+  leg cash from world to konto amount amt
+
+move save[m in month]: transfers
+  on day_of(m, sd)
+  reads konto
+  leg cash from konto to sav amount min(lim, bal(konto))
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  amt = 10.00 PLN
+  lim = 1.00 PLN
+  gd = 2026-05-31 assumed "the gift's day is a guess"
+  yd = 2026-12-31 assumed "the yearly day is a guess"
+  nd = 2026-06-20
+  go = false assumed "it may not come"
+  sd = 15
+  opening[konto] = 50.00 PLN at 2026-01-01 start
+  opening[sav] = 0.00 PLN at 2026-01-01 start
+
+ask last_day: bal(konto, 2026-05-31) from 2026-05-01
+
+ask run_end: bal(konto, 2026-12-31) from 2026-12-01
+
+ask last_line: explain bal(konto, 2026-05-31) from 2026-05-01
+
+ask first_day: bal(konto, 2026-06-30) from 2026-05-31
+
+ask no_last: bal(konto, 2026-06-20) from 2026-06-01
+
+ask no_after: bal(konto, 2026-06-19) from 2026-06-01
+,,1:0,486:last_line: 58.00 PLN
+  projection of konto (PLN) from 2026-05-01 to the end of 2026-05-31
+  holder: ask last_line (an ask line leaves out nothing, L §5.14.1)
+  clauses: random none, without uncertain
+  start: 49.00 PLN at the start of 2026-05-01
+  counted:
+    2026-05-15:
+      save[2026-05].cash (plan): -1.00 PLN
+    2026-05-31:
+      gift.cash (plan): +10.00 PLN
+  left out: none
+  assumed: the gift's day is a guess (gd)
+  assumed: the yearly day is a guess (yd)
+  cut 2026-03-20
+,26:fixes/m4p/walked/first_day,10:fixes-m4pw,32:run walked.tally --ask first_day,1611:12:walked.tally,1589:model walked
+  tally 2
+  on 2026-03-20
+  start 2026-01-01
+  end 2026-12-31
+  note "a decision each month makes every projection walk its own window: a plan on its first and last day, one that isn't"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+place konto: accounts PLN lives 2026-01-01..
+
+place sav: accounts PLN lives 2026-01-01..
+
+place world: outside lives 1900-01-01..
+
+input amt: money PLN
+
+input lim: money PLN
+
+input gd: date
+
+input yd: date
+
+input nd: date
+
+input go: bool
+
+index month = month 2026-04..2026-12
+
+input sd: int
+
+move gift: transfers
+  on gd
+  leg cash from world to konto amount amt
+
+move yearly: transfers
+  on yd
+  leg cash from world to konto amount amt
+
+move maybe: transfers
+  on nd
+  when go
+  leg cash from world to konto amount amt
+
+move save[m in month]: transfers
+  on day_of(m, sd)
+  reads konto
+  leg cash from konto to sav amount min(lim, bal(konto))
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  amt = 10.00 PLN
+  lim = 1.00 PLN
+  gd = 2026-05-31 assumed "the gift's day is a guess"
+  yd = 2026-12-31 assumed "the yearly day is a guess"
+  nd = 2026-06-20
+  go = false assumed "it may not come"
+  sd = 15
+  opening[konto] = 50.00 PLN at 2026-01-01 start
+  opening[sav] = 0.00 PLN at 2026-01-01 start
+
+ask last_day: bal(konto, 2026-05-31) from 2026-05-01
+
+ask run_end: bal(konto, 2026-12-31) from 2026-12-01
+
+ask last_line: explain bal(konto, 2026-05-31) from 2026-05-01
+
+ask first_day: bal(konto, 2026-06-30) from 2026-05-31
+
+ask no_last: bal(konto, 2026-06-20) from 2026-06-01
+
+ask no_after: bal(konto, 2026-06-19) from 2026-06-01
+,,1:0,154:first_day: 57.00 PLN
+  assumed: it may not come (go)
+  assumed: the gift's day is a guess (gd)
+  assumed: the yearly day is a guess (yd)
+  cut 2026-03-20
+,24:fixes/m4p/walked/no_last,10:fixes-m4pw,30:run walked.tally --ask no_last,1611:12:walked.tally,1589:model walked
+  tally 2
+  on 2026-03-20
+  start 2026-01-01
+  end 2026-12-31
+  note "a decision each month makes every projection walk its own window: a plan on its first and last day, one that isn't"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+place konto: accounts PLN lives 2026-01-01..
+
+place sav: accounts PLN lives 2026-01-01..
+
+place world: outside lives 1900-01-01..
+
+input amt: money PLN
+
+input lim: money PLN
+
+input gd: date
+
+input yd: date
+
+input nd: date
+
+input go: bool
+
+index month = month 2026-04..2026-12
+
+input sd: int
+
+move gift: transfers
+  on gd
+  leg cash from world to konto amount amt
+
+move yearly: transfers
+  on yd
+  leg cash from world to konto amount amt
+
+move maybe: transfers
+  on nd
+  when go
+  leg cash from world to konto amount amt
+
+move save[m in month]: transfers
+  on day_of(m, sd)
+  reads konto
+  leg cash from konto to sav amount min(lim, bal(konto))
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  amt = 10.00 PLN
+  lim = 1.00 PLN
+  gd = 2026-05-31 assumed "the gift's day is a guess"
+  yd = 2026-12-31 assumed "the yearly day is a guess"
+  nd = 2026-06-20
+  go = false assumed "it may not come"
+  sd = 15
+  opening[konto] = 50.00 PLN at 2026-01-01 start
+  opening[sav] = 0.00 PLN at 2026-01-01 start
+
+ask last_day: bal(konto, 2026-05-31) from 2026-05-01
+
+ask run_end: bal(konto, 2026-12-31) from 2026-12-01
+
+ask last_line: explain bal(konto, 2026-05-31) from 2026-05-01
+
+ask first_day: bal(konto, 2026-06-30) from 2026-05-31
+
+ask no_last: bal(konto, 2026-06-20) from 2026-06-01
+
+ask no_after: bal(konto, 2026-06-19) from 2026-06-01
+,,1:0,152:no_last: 57.00 PLN
+  assumed: it may not come (go)
+  assumed: the gift's day is a guess (gd)
+  assumed: the yearly day is a guess (yd)
+  cut 2026-03-20
+,25:fixes/m4p/walked/no_after,10:fixes-m4pw,31:run walked.tally --ask no_after,1611:12:walked.tally,1589:model walked
+  tally 2
+  on 2026-03-20
+  start 2026-01-01
+  end 2026-12-31
+  note "a decision each month makes every projection walk its own window: a plan on its first and last day, one that isn't"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+place konto: accounts PLN lives 2026-01-01..
+
+place sav: accounts PLN lives 2026-01-01..
+
+place world: outside lives 1900-01-01..
+
+input amt: money PLN
+
+input lim: money PLN
+
+input gd: date
+
+input yd: date
+
+input nd: date
+
+input go: bool
+
+index month = month 2026-04..2026-12
+
+input sd: int
+
+move gift: transfers
+  on gd
+  leg cash from world to konto amount amt
+
+move yearly: transfers
+  on yd
+  leg cash from world to konto amount amt
+
+move maybe: transfers
+  on nd
+  when go
+  leg cash from world to konto amount amt
+
+move save[m in month]: transfers
+  on day_of(m, sd)
+  reads konto
+  leg cash from konto to sav amount min(lim, bal(konto))
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  amt = 10.00 PLN
+  lim = 1.00 PLN
+  gd = 2026-05-31 assumed "the gift's day is a guess"
+  yd = 2026-12-31 assumed "the yearly day is a guess"
+  nd = 2026-06-20
+  go = false assumed "it may not come"
+  sd = 15
+  opening[konto] = 50.00 PLN at 2026-01-01 start
+  opening[sav] = 0.00 PLN at 2026-01-01 start
+
+ask last_day: bal(konto, 2026-05-31) from 2026-05-01
+
+ask run_end: bal(konto, 2026-12-31) from 2026-12-01
+
+ask last_line: explain bal(konto, 2026-05-31) from 2026-05-01
+
+ask first_day: bal(konto, 2026-06-30) from 2026-05-31
+
+ask no_last: bal(konto, 2026-06-20) from 2026-06-01
+
+ask no_after: bal(konto, 2026-06-19) from 2026-06-01
+,,1:0,121:no_after: 57.00 PLN
+  assumed: the gift's day is a guess (gd)
+  assumed: the yearly day is a guess (yd)
+  cut 2026-03-20
+,21:fixes/m4p/spans/after,10:fixes-m4pw,27:run spans.tally --ask after,1097:11:spans.tally,1076:model spans
+  tally 2
+  on 2026-03-20
+  start 2026-01-01
+  end 2026-12-31
+  note "what decided a movement that a span leaves out: one before it, one after it, one that isn't"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+place konto: accounts PLN lives 2026-01-01..
+
+place world: outside lives 1900-01-01..
+
+input amt: money PLN
+
+input gd: date
+
+input yd: date
+
+input nd: date
+
+input go: bool
+
+move gift: transfers
+  on gd
+  leg cash from world to konto amount amt
+
+move yearly: transfers
+  on yd
+  leg cash from world to konto amount amt
+
+move maybe: transfers
+  on nd
+  when go
+  leg cash from world to konto amount amt
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  amt = 10.00 PLN
+  gd = 2026-05-31 assumed "the gift's day is a guess"
+  yd = 2026-12-31 assumed "the yearly day is a guess"
+  nd = 2026-06-20
+  go = false assumed "it may not come"
+  opening[konto] = 50.00 PLN at 2026-01-01 start
+
+ask after: flows(konto, 2026-06-01..2026-06-10)
+
+ask till_absent: flows(konto, 2026-06-01..2026-06-20)
+
+ask past_absent: flows(konto, 2026-06-21..2026-06-30)
+,,1:0,117:after: 0.00 PLN
+  assumed: the gift's day is a guess (gd)
+  assumed: the yearly day is a guess (yd)
+  cut 2026-03-20
+,27:fixes/m4p/spans/till_absent,10:fixes-m4pw,33:run spans.tally --ask till_absent,1097:11:spans.tally,1076:model spans
+  tally 2
+  on 2026-03-20
+  start 2026-01-01
+  end 2026-12-31
+  note "what decided a movement that a span leaves out: one before it, one after it, one that isn't"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+place konto: accounts PLN lives 2026-01-01..
+
+place world: outside lives 1900-01-01..
+
+input amt: money PLN
+
+input gd: date
+
+input yd: date
+
+input nd: date
+
+input go: bool
+
+move gift: transfers
+  on gd
+  leg cash from world to konto amount amt
+
+move yearly: transfers
+  on yd
+  leg cash from world to konto amount amt
+
+move maybe: transfers
+  on nd
+  when go
+  leg cash from world to konto amount amt
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  amt = 10.00 PLN
+  gd = 2026-05-31 assumed "the gift's day is a guess"
+  yd = 2026-12-31 assumed "the yearly day is a guess"
+  nd = 2026-06-20
+  go = false assumed "it may not come"
+  opening[konto] = 50.00 PLN at 2026-01-01 start
+
+ask after: flows(konto, 2026-06-01..2026-06-10)
+
+ask till_absent: flows(konto, 2026-06-01..2026-06-20)
+
+ask past_absent: flows(konto, 2026-06-21..2026-06-30)
+,,1:0,155:till_absent: 0.00 PLN
+  assumed: it may not come (go)
+  assumed: the gift's day is a guess (gd)
+  assumed: the yearly day is a guess (yd)
+  cut 2026-03-20
+,27:fixes/m4p/spans/past_absent,10:fixes-m4pw,33:run spans.tally --ask past_absent,1097:11:spans.tally,1076:model spans
+  tally 2
+  on 2026-03-20
+  start 2026-01-01
+  end 2026-12-31
+  note "what decided a movement that a span leaves out: one before it, one after it, one that isn't"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+place konto: accounts PLN lives 2026-01-01..
+
+place world: outside lives 1900-01-01..
+
+input amt: money PLN
+
+input gd: date
+
+input yd: date
+
+input nd: date
+
+input go: bool
+
+move gift: transfers
+  on gd
+  leg cash from world to konto amount amt
+
+move yearly: transfers
+  on yd
+  leg cash from world to konto amount amt
+
+move maybe: transfers
+  on nd
+  when go
+  leg cash from world to konto amount amt
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  amt = 10.00 PLN
+  gd = 2026-05-31 assumed "the gift's day is a guess"
+  yd = 2026-12-31 assumed "the yearly day is a guess"
+  nd = 2026-06-20
+  go = false assumed "it may not come"
+  opening[konto] = 50.00 PLN at 2026-01-01 start
+
+ask after: flows(konto, 2026-06-01..2026-06-10)
+
+ask till_absent: flows(konto, 2026-06-01..2026-06-20)
+
+ask past_absent: flows(konto, 2026-06-21..2026-06-30)
+,,1:0,123:past_absent: 0.00 PLN
+  assumed: the gift's day is a guess (gd)
+  assumed: the yearly day is a guess (yd)
+  cut 2026-03-20
+,22:fixes/m4p/quirk/before,10:fixes-m4pw,28:run quirk.tally --ask before,825:11:quirk.tally,805:model quirk
+  tally 2
+  on 2026-02-01
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+place konto: accounts PLN lives 2026-01-01..
+
+place world: outside lives 1900-01-01..
+
+input gd: date
+
+input gb: bool
+
+input ga: money PLN
+
+input pd: date
+
+move gift: transfers
+  on gd
+  when gb
+  leg cash from world to konto amount ga
+
+move sure: transfers
+  on pd
+  leg cash from world to konto amount ga
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  opening[konto] = 40.00 PLN at 2026-01-01 start
+  gd = 2026-04-20 assumed "the gift's day is a guess"
+  gb = ? "will there be a gift?"
+  ga = 10.00 PLN
+  pd = 2026-04-22 assumed "the sure day is a guess"
+
+ask before: bal(konto, 2026-04-10) from 2026-03-01
+
+ask month_before: bal(konto, 2026-03-31) from 2026-03-01
+,,1:0,75:before: 40.00 PLN
+  assumed: the sure day is a guess (pd)
+  cut 2026-02-01
+,28:fixes/m4p/quirk/month_before,10:fixes-m4pw,34:run quirk.tally --ask month_before,825:11:quirk.tally,805:model quirk
+  tally 2
+  on 2026-02-01
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+place konto: accounts PLN lives 2026-01-01..
+
+place world: outside lives 1900-01-01..
+
+input gd: date
+
+input gb: bool
+
+input ga: money PLN
+
+input pd: date
+
+move gift: transfers
+  on gd
+  when gb
+  leg cash from world to konto amount ga
+
+move sure: transfers
+  on pd
+  leg cash from world to konto amount ga
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  opening[konto] = 40.00 PLN at 2026-01-01 start
+  gd = 2026-04-20 assumed "the gift's day is a guess"
+  gb = ? "will there be a gift?"
+  ga = 10.00 PLN
+  pd = 2026-04-22 assumed "the sure day is a guess"
+
+ask before: bal(konto, 2026-04-10) from 2026-03-01
+
+ask month_before: bal(konto, 2026-03-31) from 2026-03-01
+,,1:0,81:month_before: 40.00 PLN
+  assumed: the sure day is a guess (pd)
+  cut 2026-02-01
+,20:fixes/m4p/perline/c1,10:fixes-m4pw,26:run perline.tally --ask c1,856:13:perline.tally,834:model xm
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "x"
+
+unit PLN: currency minor 0.01
+
+index month = month 2026-01..2026-12
+
+place konto: accounts PLN lives 2026-01-01..
+
+place world: outside lives 1900-01-01..
+
+input perm[m in month]: money PLN
+
+input dd: int
+
+def mk[e in transfers]: money PLN = e.cash.amount at e.day
+
+move pay[m in month]: transfers
+  on day_of(m, dd)
+  leg cash from world to konto amount perm[m]
+
+version ver
+  cite s
+  governs always
+  known 2025-01-01
+  perm = 50.00 PLN
+  dd = 10
+  opening[konto] = 0.00 PLN at 2026-01-01 start
+
+ask a1: explain mk[e] for e in transfers over 2026-02 with known e.day law 2026-03-01
+
+ask c1: explain mk[pay[2026-02]] with known 2026-02-10 law 2026-03-01
+
+ask c2: explain mk[e] for e in transfers over 2026-02 with known 2026-02-10 law 2026-03-01
+,,1:0,617:c1: 50.00 PLN
+  [1] the pins, evaluated outside them
+    [2] pin known 2026-02-10
+  [3] inside the pins: 50.00 PLN
+    [4] row ver:dd = 10
+        version ver, source s, "x", governs always, known 2025-01-01
+    [5] row ver:perm = 50.00 PLN
+        version ver, source s, "x", governs always, known 2025-01-01
+    [6] mk[pay[2026-02]] = 50.00 PLN, law date 2026-02-10
+        rule base: won
+  [7] outside the pins: 50.00 PLN
+    (ver:dd: see [4])
+    (ver:perm: see [5])
+    [8] mk[pay[2026-02]] = 50.00 PLN, law date 2026-02-10
+        rule base: won
+  pinned: known 2026-02-10
+  law date 2026-03-01, cut 2026-02-10
+,20:fixes/m4p/perline/c2,10:fixes-m4pw,26:run perline.tally --ask c2,856:13:perline.tally,834:model xm
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "x"
+
+unit PLN: currency minor 0.01
+
+index month = month 2026-01..2026-12
+
+place konto: accounts PLN lives 2026-01-01..
+
+place world: outside lives 1900-01-01..
+
+input perm[m in month]: money PLN
+
+input dd: int
+
+def mk[e in transfers]: money PLN = e.cash.amount at e.day
+
+move pay[m in month]: transfers
+  on day_of(m, dd)
+  leg cash from world to konto amount perm[m]
+
+version ver
+  cite s
+  governs always
+  known 2025-01-01
+  perm = 50.00 PLN
+  dd = 10
+  opening[konto] = 0.00 PLN at 2026-01-01 start
+
+ask a1: explain mk[e] for e in transfers over 2026-02 with known e.day law 2026-03-01
+
+ask c1: explain mk[pay[2026-02]] with known 2026-02-10 law 2026-03-01
+
+ask c2: explain mk[e] for e in transfers over 2026-02 with known 2026-02-10 law 2026-03-01
+,,1:0,395:c2 (e = pay[2026-02]): 50.00 PLN
+  [1] the pins, evaluated outside them
+    [2] pin known 2026-02-10
+  [3] inside the pins: 50.00 PLN
+    [4] mk[pay[2026-02]] = 50.00 PLN, law date 2026-02-10
+        rule base: won
+  [5] outside the pins: 50.00 PLN
+    [6] mk[pay[2026-02]] = 50.00 PLN, law date 2026-02-10
+        rule base: won
+  pinned: known 2026-02-10
+  law date 2026-03-01, cut 2026-02-10
 ,

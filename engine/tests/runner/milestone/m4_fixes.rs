@@ -18,7 +18,7 @@ mod tests {
 
     /// The groups this target tests, one `#[test]` each: refcore's (`fixes-…`) and the
     /// spec's (`spec-…`).
-    const GROUPS: [&str; 48] = [
+    const GROUPS: [&str; 50] = [
         "fixes-g1",
         "fixes-g2",
         "fixes-g2fix",
@@ -34,6 +34,7 @@ mod tests {
         "fixes-gatelead",
         "fixes-m4p",
         "fixes-m4pk",
+        "fixes-m4pw",
         "fixes-m4px",
         "fixes-narrow",
         "fixes-p12",
@@ -63,6 +64,7 @@ mod tests {
         "spec-g3fix",
         "spec-gate",
         "spec-p12",
+        "spec-m4pw",
         "spec-m4px",
         "spec-p21",
         "spec-p22",
@@ -457,6 +459,23 @@ mod tests {
     #[test]
     fn m4_fixes_m4p() {
         group_holds(VECTORS, "fixes-m4p");
+    }
+
+    /// The M4p run's G4, a projection's window of its cut's plan (#270; `m4/fixes/m4p/standing`,
+    /// `edgedays`, `absent`, `leftout`, `months`, `served`, its review's texts, and `walked`,
+    /// `spans`, T's): holes before the window and on no day, a plan and a decision on its first
+    /// and last day, a false `when`, what decided a movement outside a span (E §4.2, §4.3, L
+    /// §8.2); `perline`, `explain` under a pin's day as written.
+    #[test]
+    fn m4_fixes_m4pw() {
+        group_holds(VECTORS, "fixes-m4pw");
+    }
+
+    /// `perline`'s `a1`, `explain` under a `known` pin formed per tuple, which refcore stops at
+    /// (`REFCORE-NOT-YET`; #271, pick P13). L §5.11, §8.2.
+    #[test]
+    fn m4_fixes_spec_m4pw() {
+        group_holds(SPEC, "spec-m4pw");
     }
 
     /// The M4p run's G2 review, F1 (#270; `m4/fixes/m4p/f1_min`, `f1_forms`, `alike`): two keys

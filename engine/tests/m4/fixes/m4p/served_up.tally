@@ -1,0 +1,15 @@
+scenario up over sides
+  tally 2
+  from 2026-05-10
+
+input gift_day: date
+
+move gift: transfers
+  on gift_day
+  leg cash from world to konto amount amt
+
+version up_v
+  cite s
+  governs always
+  known 2026-01-01
+  gift_day = 2026-05-10 assumed "a gift"

@@ -3191,3 +3191,42 @@ fixes/m4p/alike/marked	fixes-m4pk		engine/tests/m4/fixes/m4p	engine/tests/m4/fix
 fixes/m4p/alike/pinned_in	fixes-m4pk		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/alike.tally	pinned_in		readkeys
 fixes/m4p/alike/ranges	fixes-m4pk		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/alike.tally	ranges		readkeys
 fixes/m4p/alike/safe	fixes-m4pk		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/alike.tally	int_num rate_num mass month_day range_day pinned pinned_num		-
+fixes/m4p/standing/hole_before	fixes-m4pw		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/standing.tally	hole_before		-
+fixes/m4p/standing/at_past_cut	fixes-m4pw		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/standing.tally	at_past_cut		-
+fixes/m4p/edgedays/first_day	fixes-m4pw		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/edgedays.tally	first_day		-
+fixes/m4p/edgedays/last_day	fixes-m4pw		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/edgedays.tally	last_day		-
+fixes/m4p/edgedays/one_day	fixes-m4pw		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/edgedays.tally	one_day		-
+fixes/m4p/edgedays/day_before	fixes-m4pw		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/edgedays.tally	day_before		-
+fixes/m4p/edgedays/day_after	fixes-m4pw		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/edgedays.tally	day_after		-
+fixes/m4p/edgedays/to_the_end	fixes-m4pw		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/edgedays.tally	to_the_end		-
+fixes/m4p/absent/in_window	fixes-m4pw		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/absent.tally	in_window		-
+fixes/m4p/absent/on_first	fixes-m4pw		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/absent.tally	on_first		-
+fixes/m4p/absent/on_last	fixes-m4pw		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/absent.tally	on_last		-
+fixes/m4p/absent/before_start	fixes-m4pw		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/absent.tally	before_start		-
+fixes/m4p/absent/past_end	fixes-m4pw		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/absent.tally	past_end		-
+fixes/m4p/leftout/both_ends	fixes-m4pw		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/leftout.tally	both_ends		-
+fixes/m4p/leftout/from_before	fixes-m4pw		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/leftout.tally	from_before		-
+fixes/m4p/leftout/ends_before	fixes-m4pw		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/leftout.tally	ends_before		-
+fixes/m4p/leftout/counted	fixes-m4pw		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/leftout.tally	counted		-
+fixes/m4p/months/up	fixes-m4pw		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/months.tally	up		-
+fixes/m4p/months/down	fixes-m4pw		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/months.tally	down		-
+fixes/m4p/months/mid	fixes-m4pw		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/months.tally	mid		-
+fixes/m4p/months/lines	fixes-m4pw		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/months.tally	lines		-
+fixes/m4p/served/pins	fixes-m4pw		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/served.tally engine/tests/m4/fixes/m4p/served_up.tally	pins		-
+fixes/m4p/served/cuts	fixes-m4pw		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/served.tally engine/tests/m4/fixes/m4p/served_up.tally	cuts		-
+fixes/m4p/served/past_starts	fixes-m4pw		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/served.tally engine/tests/m4/fixes/m4p/served_up.tally	past_starts		-
+fixes/m4p/served/known_before	fixes-m4pw		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/served.tally engine/tests/m4/fixes/m4p/served_up.tally	known_before		-
+fixes/m4p/served/sides	fixes-m4pw		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/served.tally engine/tests/m4/fixes/m4p/served_up.tally	sides		-
+fixes/m4p/walked/last_day	fixes-m4pw		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/walked.tally	last_day		-
+fixes/m4p/walked/run_end	fixes-m4pw		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/walked.tally	run_end		-
+fixes/m4p/walked/last_line	fixes-m4pw		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/walked.tally	last_line		-
+fixes/m4p/walked/first_day	fixes-m4pw		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/walked.tally	first_day		-
+fixes/m4p/walked/no_last	fixes-m4pw		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/walked.tally	no_last		-
+fixes/m4p/walked/no_after	fixes-m4pw		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/walked.tally	no_after		-
+fixes/m4p/spans/after	fixes-m4pw		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/spans.tally	after		-
+fixes/m4p/spans/till_absent	fixes-m4pw		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/spans.tally	till_absent		-
+fixes/m4p/spans/past_absent	fixes-m4pw		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/spans.tally	past_absent		-
+fixes/m4p/quirk/before	fixes-m4pw		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/quirk.tally	before		-
+fixes/m4p/quirk/month_before	fixes-m4pw		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/quirk.tally	month_before		-
+fixes/m4p/perline/c1	fixes-m4pw		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/perline.tally	c1		-
+fixes/m4p/perline/c2	fixes-m4pw		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/perline.tally	c2		-
