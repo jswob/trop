@@ -255,6 +255,22 @@ fn aid(r: &BigRat) -> Result<String, NumError> {
     Ok(format!("{sign}{text}"))
 }
 
+/// The value `b`, above 0, in two significant digits, rounded up, as its shortest exact
+/// decimal: `0.00079`, `2 900` (refcore's `round_up_2sig`, `fmt_dec`). L §7.3.
+pub(super) fn two_digits_up(b: &BigRat) -> Result<String, NumError> {
+    let shift = 1_i64
+        .checked_sub(decimal_exponent(b)?)
+        .ok_or(NumError::Invariant)?;
+    // b × 10^shift lies in [10, 100): its ceiling is the two digits
+    let (numer, denom) = scaled(b, shift)?;
+    let digits = numer.neg()?.div_floor(&denom)?.neg()?;
+    let back = shift.checked_neg().ok_or(NumError::Invariant)?;
+    let (top, bottom) = scaled(&BigRat::integer(digits), back)?;
+    let value = BigRat::new(&top, &bottom)?;
+    let places = decimal_places(value.denom())?.ok_or(NumError::Invariant)?;
+    fixed(&value, places)
+}
+
 /// `a × 10^shift` as a numerator and a positive denominator. L §5.18.
 fn scaled(a: &BigRat, shift: i64) -> Result<(Big, Big), NumError> {
     let power = u32::try_from(shift.unsigned_abs()).map_err(|_| NumError::Invariant)?;

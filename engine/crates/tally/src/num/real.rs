@@ -94,10 +94,15 @@ impl Real {
     ///
     /// A number error of the kernel's own.
     pub fn exp(x: &Num) -> Result<Real, NumError> {
-        if x.is_zero() {
+        Real::exp_at(&x.to_big())
+    }
+
+    /// [`Real::exp`] at an uncapped rational, an interval's end. L §7.3.
+    pub(super) fn exp_at(x: &BigRat) -> Result<Real, NumError> {
+        if x.numer().is_zero() {
             return Ok(Real::known(whole(1)));
         }
-        Real::power(Exponent::Plain(x.to_big()))
+        Real::power(Exponent::Plain(x.clone()))
     }
 
     /// `ln(x)`; `RUN-DOMAIN` for an x of 0 or less. L §7.3.
@@ -106,13 +111,18 @@ impl Real {
     ///
     /// `NumError::Domain`.
     pub fn ln(x: &Num) -> Result<Real, NumError> {
-        if x.is_zero() || x.is_negative() {
+        Real::ln_at(&x.to_big())
+    }
+
+    /// [`Real::ln`] at an uncapped rational, an interval's end. L §7.3.
+    pub(super) fn ln_at(x: &BigRat) -> Result<Real, NumError> {
+        if x.numer().is_zero() || x.numer().is_negative() {
             return Err(NumError::Domain);
         }
-        if x == &Num::int(1) {
+        if x == &whole(1) {
             return Ok(Real::known(whole(0)));
         }
-        Ok(Real::plain(Form::Ln(x.to_big())))
+        Ok(Real::plain(Form::Ln(x.clone())))
     }
 
     /// `sqrt(x)`; `RUN-DOMAIN` for an x below 0. L §7.3.
@@ -121,13 +131,18 @@ impl Real {
     ///
     /// `NumError::Domain`.
     pub fn sqrt(x: &Num) -> Result<Real, NumError> {
-        if x.is_negative() {
+        Real::sqrt_at(&x.to_big())
+    }
+
+    /// [`Real::sqrt`] at an uncapped rational, an interval's end. L §7.3.
+    pub(super) fn sqrt_at(x: &BigRat) -> Result<Real, NumError> {
+        if x.numer().is_negative() {
             return Err(NumError::Domain);
         }
-        if x.is_zero() {
+        if x.numer().is_zero() {
             return Ok(Real::known(whole(0)));
         }
-        Ok(Real::plain(Form::Sqrt(x.to_big())))
+        Ok(Real::plain(Form::Sqrt(x.clone())))
     }
 
     /// `pow(x, q)` for any rational q; a whole one takes an x below 0 too, whose power is its
@@ -138,26 +153,36 @@ impl Real {
     ///
     /// `NumError::Div`, `NumError::Domain`.
     pub fn pow(x: &Num, q: &Num) -> Result<Real, NumError> {
-        if q.is_zero() {
+        Real::pow_at(&x.to_big(), &q.to_big())
+    }
+
+    /// [`Real::pow`] at uncapped rationals, intervals' ends. L §7.3.
+    pub(super) fn pow_at(x: &BigRat, q: &BigRat) -> Result<Real, NumError> {
+        if q.numer().is_zero() {
             return Ok(Real::known(whole(1)));
         }
-        if x.is_zero() {
-            if q.is_negative() {
+        if x.numer().is_zero() {
+            if q.numer().is_negative() {
                 return Err(NumError::Div);
             }
             return Ok(Real::known(whole(0)));
         }
-        if !x.is_negative() {
-            return Real::positive_power(x, q);
+        if !x.numer().is_negative() {
+            return Real::positive_power(x.clone(), q.clone());
         }
-        if !q.is_integer() {
+        if q.denom() != &Big::from_u128(1) {
             return Err(NumError::Domain);
         }
-        let size = Real::positive_power(&x.checked_neg()?, q)?;
-        if is_odd(q.to_big().numer())? {
-            return size.affine(&Num::int(-1), &Num::zero());
+        let size = Real::positive_power(x.neg()?, q.clone())?;
+        if is_odd(q.numer())? {
+            return size.affine_at(&whole(1).neg()?, &whole(0));
         }
         Ok(size)
+    }
+
+    /// The rational `v` as a value: what exact arithmetic gives and a `to u` rounds. L §7.3.
+    pub(super) fn known(v: BigRat) -> Real {
+        Real::plain(Form::Known(v))
     }
 
     /// a × self + b, exactly: `periodic` is E − 1, `accrue` p × (E − 1). A tie is judged on
@@ -167,15 +192,56 @@ impl Real {
     ///
     /// A number error of the kernel's own.
     pub fn affine(self, a: &Num, b: &Num) -> Result<Real, NumError> {
-        let (a, b) = (a.to_big(), b.to_big());
+        self.affine_at(&a.to_big(), &b.to_big())
+    }
+
+    /// [`Real::affine`] at uncapped rationals, an interval's ends. L §3.3, §7.3.
+    pub(super) fn affine_at(self, a: &BigRat, b: &BigRat) -> Result<Real, NumError> {
         if a.numer().is_zero() {
-            return Ok(Real::known(b));
+            return Ok(Real::known(b.clone()));
         }
         Ok(Real {
             form: self.form,
-            a: self.a.mul(&a)?,
-            b: self.b.mul(&a)?.add(&b)?,
+            a: self.a.mul(a)?,
+            b: self.b.mul(a)?.add(b)?,
         })
+    }
+
+    /// The value between two ends, for an interval: itself twice where it is a known rational,
+    /// else the two multiples of `grid` around it, found as [`Real::nearest`] finds a cell, so
+    /// the ends are the value's and the grid's alone. None for a value of 2^[`CAP_BITS`] or
+    /// more, or one the last precision leaves on two sides of a multiple. An end is no value at
+    /// a key, so the digit cap isn't asked (L §7.1; pick P16). L §7.3.
+    ///
+    /// # Errors
+    ///
+    /// A number error of the kernel's own.
+    pub(super) fn between(&self, grid: &BigRat) -> Result<Option<(BigRat, BigRat)>, NumError> {
+        if self.at_least(i64::from(CAP_BITS))? {
+            return Ok(None);
+        }
+        if let Some(value) = self.known_rational(grid)? {
+            return Ok(Some((value.clone(), value)));
+        }
+        let own = whole_bits(&grid.recip()?)?;
+        let mut bits = total(&[FIRST_BITS, own])?.min(CAP_BITS);
+        loop {
+            let e = self.enclosure(bits)?;
+            let one = e.one()?;
+            let below = floor_in(e.lo(), &one, grid)?;
+            if below == floor_in(e.hi(), &one, grid)? {
+                let above = below.add(&Big::from_u128(1))?;
+                let low = BigRat::integer(below).mul(grid)?;
+                return Ok(Some((low, BigRat::integer(above).mul(grid)?)));
+            }
+            if bits == CAP_BITS {
+                return Ok(None);
+            }
+            bits = bits
+                .checked_mul(2)
+                .ok_or(NumError::Invariant)?
+                .min(CAP_BITS);
+        }
     }
 
     /// Two rationals around the value, at most 2^(3 − `bits`) apart, each a whole number of
@@ -208,19 +274,24 @@ impl Real {
     /// `NumError::Domain` for a step that isn't positive, `NumError::Digits` for a result past
     /// the 4 096-digit cap, `NumError::Undecided` past `cap_bits`.
     pub fn nearest(&self, step: &Num, cap_bits: u32) -> Result<Rounded, NumError> {
-        if step.is_zero() || step.is_negative() {
+        self.nearest_at(&step.to_big(), cap_bits)
+    }
+
+    /// [`Real::nearest`] at an uncapped step, which is no value at a key (L §7.1; pick P17).
+    /// L §7.3.
+    pub(super) fn nearest_at(&self, step: &BigRat, cap_bits: u32) -> Result<Rounded, NumError> {
+        if step.numer().is_zero() || step.numer().is_negative() {
             return Err(NumError::Domain);
         }
-        let step = step.to_big();
         self.under_the_cap()?;
-        if let Some(value) = self.known_rational(&step)? {
-            return rounded_exactly(&value, &step);
+        if let Some(value) = self.known_rational(step)? {
+            return rounded_exactly(&value, step);
         }
         let own = whole_bits(&step.recip()?)?;
         let mut bits = total(&[FIRST_BITS, own])?.min(cap_bits);
         loop {
-            if let Some(k) = decided(&self.enclosure(bits)?, &step)? {
-                let q = Num::from_big(BigRat::integer(k).mul(&step)?)?;
+            if let Some(k) = decided(&self.enclosure(bits)?, step)? {
+                let q = Num::from_big(BigRat::integer(k).mul(step)?)?;
                 return Ok(Rounded { q, exact: false });
             }
             if bits == cap_bits {
@@ -231,11 +302,6 @@ impl Real {
                 .ok_or(NumError::Invariant)?
                 .min(cap_bits);
         }
-    }
-
-    /// The rational `v` as a value. L §7.3.
-    fn known(v: BigRat) -> Real {
-        Real::plain(Form::Known(v))
     }
 
     /// 1 × E + 0. L §7.3.
@@ -256,43 +322,53 @@ impl Real {
     }
 
     /// x^q for an x above 0 and a q that isn't 0. L §7.3.
-    fn positive_power(x: &Num, q: &Num) -> Result<Real, NumError> {
-        if x == &Num::int(1) {
+    fn positive_power(x: BigRat, q: BigRat) -> Result<Real, NumError> {
+        if x == whole(1) {
             return Ok(Real::known(whole(1)));
         }
-        let (x, q) = (x.to_big(), q.to_big());
         Real::power(Exponent::OfLog { x, q })
     }
 
-    /// `RUN-DIGITS` for a value certain to round past the cap, before it is computed. From
-    /// y ≥ floor and log₂ e > 36/25, |a × e^y| ≥ 2^p with p = 36/25 × floor + a whole number
-    /// at most log₂|a|. Where p ≥ 13 612 and |b| < 2^(p − 1), the value is over 2^13 611, and
-    /// half a step less is still over 10^4096. L §7.1.
+    /// `RUN-DIGITS` for a value certain to round past the cap, before it is computed: over
+    /// 2^13 611, half a step less is still over 10^4096. L §7.1.
     fn under_the_cap(&self) -> Result<(), NumError> {
-        let Form::Power { span, .. } = &self.form else {
-            return Ok(());
-        };
-        if span.floor.is_negative() {
-            return Ok(());
-        }
-        // a floor too long for these products is past every cap by itself
-        let floor = span.floor.to_i128().ok_or(NumError::Digits)?;
-        let floor = i64::try_from(floor).map_err(|_| NumError::Digits)?;
-        let e_least = floor
-            .checked_mul(36)
-            .and_then(|scaled| scaled.checked_div_euclid(25))
-            .ok_or(NumError::Digits)?;
-        let least = e_least
-            .checked_add(level(&self.a)?)
-            .and_then(|sum| sum.checked_sub(1))
-            .ok_or(NumError::Digits)?;
-        let past_b = i64::from(whole_bits(&self.b)?)
-            .checked_add(1)
-            .ok_or(NumError::Invariant)?;
-        if least >= past_b.max(PAST_CAP_BITS) {
+        if self.at_least(PAST_CAP_BITS)? {
             return Err(NumError::Digits);
         }
         Ok(())
+    }
+
+    /// Whether a power's value is certain to be over 2^(`bits` − 1), before it is computed.
+    /// From y ≥ floor and log₂ e > 36/25, |a × e^y| ≥ 2^p with p = 36/25 × floor + a whole
+    /// number at most log₂|a|. Where p ≥ `bits` and |b| < 2^(p − 1), the value is over
+    /// 2^(p − 1). L §7.1.
+    fn at_least(&self, bits: i64) -> Result<bool, NumError> {
+        let Form::Power { span, .. } = &self.form else {
+            return Ok(false);
+        };
+        if span.floor.is_negative() {
+            return Ok(false);
+        }
+        // a floor too long for these products is past every size by itself
+        let scaled = span
+            .floor
+            .to_i128()
+            .and_then(|floor| i64::try_from(floor).ok())
+            .and_then(|floor| floor.checked_mul(36))
+            .and_then(|scaled| scaled.checked_div_euclid(25));
+        let Some(e_least) = scaled else {
+            return Ok(true);
+        };
+        let least = e_least
+            .checked_add(level(&self.a)?)
+            .and_then(|sum| sum.checked_sub(1));
+        let Some(least) = least else {
+            return Ok(true);
+        };
+        let past_b = i64::from(whole_bits(&self.b)?)
+            .checked_add(1)
+            .ok_or(NumError::Invariant)?;
+        Ok(least >= past_b.max(bits))
     }
 
     /// The value where it is a rational that can stand on an edge or on a multiple of `step`.
@@ -433,6 +509,11 @@ fn cell(n: &Big, d: &Big, step: &BigRat) -> Result<Cell, NumError> {
     let k = shifted.div_floor(&two)?;
     let on_edge = k.mul(&two)? == shifted;
     Ok(Cell { k, on_edge })
+}
+
+/// The whole number of `grid`s at or below n / d, d positive. L §7.3.
+fn floor_in(n: &Big, d: &Big, grid: &BigRat) -> Result<Big, NumError> {
+    n.mul(grid.denom())?.div_floor(&d.mul(grid.numer())?)
 }
 
 /// Whether a whole number is odd. L §7.3 (ties half-even).

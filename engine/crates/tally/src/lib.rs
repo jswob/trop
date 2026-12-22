@@ -182,6 +182,7 @@ pub mod eval {
     mod time_arith;
     mod timelines;
     mod trace;
+    mod trans;
     mod ty;
     mod windows;
     mod years;
@@ -431,7 +432,7 @@ pub mod num {
     mod split;
     mod text;
 
-    pub use bound::Bound;
+    pub use bound::{Approx, Bound, Extreme, Function, Precision};
     pub use money::{Currency, Money};
     pub(crate) use rational::CAP_SURE_BITS;
     pub use rational::{Num, NumError};

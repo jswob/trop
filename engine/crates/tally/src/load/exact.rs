@@ -150,6 +150,8 @@ impl Checker {
                 }
                 return Ok(Some(value));
             }
+            // above 0 and bare, so it takes the value's unit; no number holds its value
+            Step::Fine { .. } => return Ok(None),
             Step::Minor(cur) => (format!("minor({cur})"), Ty::Money(cur.clone())),
             Step::Ref(e) => {
                 let mut stepped = scope.child();
@@ -229,21 +231,14 @@ impl Checker {
             return Err(uerr(format!("sqrt of {}", t.show())));
         }
         let unit = num_unit(m, &t)?;
-        let mut halves = Vec::new();
-        for (base, power) in unit.terms() {
-            if power.checked_rem_euclid(2) != Some(0) {
-                return Err(uerr(format!(
-                    "sqrt of {}: its unit has an odd power",
-                    t.show()
-                )));
-            }
-            let half = power
-                .checked_div_euclid(2)
-                .ok_or_else(|| invariant("a unit power that doesn't halve".to_owned()))?;
-            halves.push((base.clone(), half));
-        }
+        let Some(root) = unit.halved().map_err(unit_stop)? else {
+            return Err(uerr(format!(
+                "sqrt of {}: its unit has an odd power",
+                t.show()
+            )));
+        };
         under_to(under, "sqrt")?;
-        Ok(num(Unit::make(halves).map_err(unit_stop)?))
+        Ok(num(root))
     }
 
     /// `pow(x, n)`: an integer power, a literal where x has a unit; a power that may not be

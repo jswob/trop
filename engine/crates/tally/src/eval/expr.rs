@@ -83,7 +83,7 @@ impl Engine {
             Expr::List(items) => self.list(m, items, env, ctx),
             Expr::Agg(agg) => self.aggregate(m, agg, env, ctx),
             Expr::LegOf(..) => Err(Stop::NotBuilt("a leg's amount of a party or a batch")),
-            Expr::To(..) => Err(Stop::NotBuilt("`to u`, a transcendental value")),
+            Expr::To(e, step) => self.rounded_to(m, (e, step), env, ctx),
             Expr::Last(last) => self.last_read(m, (&last.0, &last.1), env, ctx),
             Expr::Bal(b) => self.bal(m, b, env, ctx),
             Expr::Flows(f) => self.flows(m, f, env, ctx),

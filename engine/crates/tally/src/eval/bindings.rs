@@ -932,7 +932,7 @@ fn of_exprs(of: &OfQ) -> Vec<&Expr> {
 fn step_expr(step: &Step) -> Option<&Expr> {
     match step {
         Step::Ref(e) => Some(e),
-        Step::Number(_) | Step::Minor(_) => None,
+        Step::Number(_) | Step::Fine { .. } | Step::Minor(_) => None,
     }
 }
 

@@ -784,7 +784,8 @@ fn pin_typed(
         return Ok(typed);
     }
     match (ty, v) {
-        (Some(Ty::Money(cur)), Value::Number(n)) => {
+        // a value with an error bound keeps it, which money doesn't hold (L §7.3)
+        (Some(Ty::Money(cur)), Value::Number(n)) if n.bound.is_none() => {
             let minor = m
                 .currencies
                 .get(cur)
@@ -819,6 +820,7 @@ fn pin_typed(
             let unit: Unit = crate::model::currency_unit(m, money.currency()).map_err(num_stop)?;
             Ok(Value::Number(Number::plain(q, unit)))
         }
+        (Some(Ty::Num(..)), Value::Number(n)) => Ok(Value::Number(n.unmoneyed())),
         (_, v) => Ok(v),
     }
 }

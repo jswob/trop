@@ -21,7 +21,7 @@
 //! bindings in binding order read no `where` past it (#117).
 
 use super::aggregate::{Brings, Candidate, Kept, Step, Way};
-use super::arith::{Test, compare};
+use super::arith::{Test, compare, compare_factor, finish, operand};
 use super::bindings::{reads_name, span_reads};
 use super::expr::hole_of;
 use super::state::{Ctx, Engine, Env, a_day, invariant, num_stop, refuse};
@@ -32,6 +32,7 @@ use crate::base::Run;
 use crate::book::Reading;
 use crate::hole::{Hole, spread};
 use crate::model::{IndexForm, KindSpec, Reality, Value};
+use crate::num::{Approx, Extreme};
 use crate::syntax::{Agg, AggFn, Bind, Domain as Over, Expr, Stop};
 use core::cmp::Ordering;
 
@@ -131,9 +132,41 @@ fn extreme_order(m: &Reality, a: &Value, b: &Value) -> Result<Ordering, Stop> {
     }
 }
 
-/// The least (`End::Low`) or greatest of values none of which is a window, the first of
-/// equals (refcore's `extreme`). L §5.11, §3.1.
+/// The least (`End::Low`) or greatest of values none of which is a window, with its error
+/// bound where a value has one (refcore's `extreme`). L §5.11, §3.1, §7.3.
 fn extreme_of(m: &Reality, vals: Vec<Value>, pick: End) -> Result<Value, Stop> {
+    if vals
+        .iter()
+        .any(|v| matches!(v, Value::Number(n) if n.bound.is_some()))
+    {
+        let best = first_extreme(m, vals.clone(), pick)?;
+        return bounded_extreme(m, &best, &vals, pick);
+    }
+    first_extreme(m, vals, pick)
+}
+
+/// The extreme `best` of numbers of one unit, one at least of which is approximate: its
+/// interval runs from the extreme of their low ends to that of their high ones, each in the
+/// extreme's unit (refcore's `extreme`, its `encs`). L §7.3.
+fn bounded_extreme(m: &Reality, best: &Value, vals: &[Value], pick: End) -> Result<Value, Stop> {
+    let held = operand(m, best)?.ok_or_else(|| invariant("an extreme of numbers"))?;
+    let mut terms = Vec::with_capacity(vals.len());
+    for v in vals {
+        let term = operand(m, v)?.ok_or_else(|| invariant("a value ordered beside numbers"))?;
+        let factor = compare_factor(m, &term, &held, (v, best))?;
+        terms.push(term.value.scaled(&factor).map_err(num_stop)?);
+    }
+    let side = match pick {
+        End::Low => Extreme::Least,
+        End::High => Extreme::Greatest,
+    };
+    let value = Approx::extreme(held.value.q, &terms, side).map_err(num_stop)?;
+    finish(m, value, held.kind)
+}
+
+/// The least or greatest of values as it stands, the first of equals (refcore's `extreme`).
+/// L §5.11, §3.1.
+fn first_extreme(m: &Reality, vals: Vec<Value>, pick: End) -> Result<Value, Stop> {
     let mut best: Option<Value> = None;
     for v in vals {
         best = Some(match best {

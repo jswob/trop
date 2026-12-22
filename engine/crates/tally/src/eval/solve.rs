@@ -24,7 +24,7 @@ use crate::model::{
     Class, KeyVal, NameKind, Number, Reality, Shown, Ty, Unit, Value, currency_unit, money_num,
     num_money,
 };
-use crate::num::{Mode, Money, Num};
+use crate::num::{Mode, Money, Num, NumError};
 use crate::syntax::{Expr, Key, Lit, Postfix, Solve, Step, Stop};
 
 /// The type of a solve's grid points, with the unit its numbers are in (L §5.18: "The
@@ -332,6 +332,8 @@ impl Engine {
                 Value::Money(Money::from_minor(1, currency_of(m, cur)?)),
                 false,
             ),
+            // the answer would stand on it, past the cap (L §7.1; pick P9)
+            Step::Fine { .. } => return Err(num_stop(NumError::Digits)),
             Step::Ref(e) => {
                 let read = self.value(m, e, env, ctx)?;
                 if let Value::Hole(hole) = read {
@@ -407,7 +409,7 @@ impl Engine {
 /// # Errors
 ///
 /// `LOAD-UNIT`, `RUN-DOMAIN`, as above.
-fn step_number(m: &Reality, v: &Value) -> Result<(Num, Unit), Stop> {
+pub(super) fn step_number(m: &Reality, v: &Value) -> Result<(Num, Unit), Stop> {
     let (q, unit) = if let Value::Money(money) = v {
         (
             money_num(m, money).map_err(num_stop)?,
@@ -440,12 +442,20 @@ fn step_in_grid(m: &Reality, (v, q, unit): (&Value, Num, Unit), grid: &Grid) -> 
     if let Grid::Rate(_) = grid {
         return grid_number(m, (v, false), grid);
     }
-    let to = grid.unit(m)?;
-    if unit == Unit::one() || unit == to {
+    converted((&v.text(m).map_err(num_stop)?, q, &unit), &grid.unit(m)?)
+}
+
+/// A step `q` of `unit`, written or printed as `text`, as a number of the value's unit `to`: a
+/// step with no unit as it is (refcore's `m_step_value`). L §7.1.
+///
+/// # Errors
+///
+/// `LOAD-UNIT to <v>: the step and the value (<unit>) have different units`.
+pub(super) fn converted((text, q, unit): (&str, Num, &Unit), to: &Unit) -> Result<Num, Stop> {
+    if unit.is_one() || unit == to {
         return Ok(q);
     }
-    let Some(factor) = unit.conv(&to).map_err(num_stop)? else {
-        let text = v.text(m).map_err(num_stop)?;
+    let Some(factor) = unit.conv(to).map_err(num_stop)? else {
         return Err(refuse_load(
             Load::Unit,
             format!(

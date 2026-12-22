@@ -952,6 +952,8 @@ fn coerce_def(m: &Reality, def: &DefInfo, v: Value) -> Result<Value, Stop> {
             let unit = crate::model::currency_unit(m, money.currency()).map_err(num_stop)?;
             Ok(Value::Number(Number::plain(q, unit)))
         }
+        (Ty::Num(..), Value::Number(n)) if n.is_money() => Ok(Value::Number(n.unmoneyed())),
+        (Ty::Money(_), Value::Number(n)) if n.is_money() => Ok(Value::Number(n)),
         (Ty::Money(cur), Value::Number(n)) => {
             if n.q.is_zero() && matches!(n.class, Class::Int | Class::Flex) {
                 let id = super::arith::currency_of(m, cur)?;

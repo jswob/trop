@@ -1,39 +1,41 @@
 //! The rate built-ins: `periodic`, `factor` and `accrue`, a rate's arithmetic through a period and a compounding code.
 //! Spec: L §3.3 (`periodic`, `factor`, `accrue`: exact where the power is an integer, else
 //! `to u`; a day's share of a longer period is a day count; `accrue` takes a yearly rate,
-//! states `simple`, `effective` and `nominal m`, and rounds nothing), §7.3 (a power that
-//! isn't an integer needs `to u`), §8.4 (`RUN-DOMAIN` for an argument outside a row's
-//! domain that load couldn't see), §4.4 (`accrue` off the list: a ranged date is the hole).
+//! states `simple`, `effective` and `nominal m`, and rounds nothing), §7.3 (the error bound of
+//! a rate that has one; the rounding itself is `trans.rs`'s), §8.4 (`RUN-DOMAIN` for an
+//! argument outside a row's domain that load couldn't see), §4.4 (`accrue` off the list: a
+//! ranged date is the hole).
 //! Twin: engine/tools/refcore/eval2.py (`m_trans_call`, `m_rate_parts`, `m_periodic_real`,
 //! `m_accrue_real`, `m_dcf_q`).
 //! Invariants: a refusal outranks a hole: `none`, then each known argument's own refusal,
-//! then a hole argument makes the call that hole (L §8); a power by an integer is exact; a
-//! power that isn't an integer stops `NotBuilt` (`to u`, the transcendental kernel, is M6's);
-//! nothing here rounds.
+//! then a hole argument makes the call that hole (L §8); a call gives its function at its
+//! arguments, which `trans.rs` computes, exactly or to a step; nothing here rounds.
 
-use super::builtin::{named_none, power_past_64_bits};
+use super::arith::operand;
+use super::builtin::{arity, named_none};
 use super::dates::{daycount_of, year_fraction_of};
-use super::expr::hole_of;
 use super::state::{
     Ctx, Engine, Env, day_given, given, invariant, num_stop, refuse, refuse_load, wrong_type,
 };
+use super::trans::RealCall;
 use super::windows::{single, unlisted};
 use crate::base::{Load, Run};
-use crate::model::{Class, Code, Number, Reality, Unit, Value, currency_unit, money_num};
-use crate::num::Num;
+use crate::hole::{Hole, spread};
+use crate::model::{Class, Code, Reality, Unit, Value};
+use crate::num::{Approx, Function, Num};
 use crate::syntax::{Call, Stop};
 
 impl Engine {
     /// `periodic(r, P, c)`, the rate per period P under compounding c, and `factor(r, n, P,
-    /// c)`, (1 + periodic)^n; exact when the power is an integer (refcore's `rate_parts`,
-    /// `periodic_real`). L §3.3.
+    /// c)`, (1 + periodic)^n, each as the function of its known arguments (refcore's
+    /// `rate_parts`, `periodic_real`). L §3.3.
     pub(super) fn rate_call(
         &mut self,
         m: &Reality,
         call: &Call,
         env: &Env,
         ctx: Ctx,
-    ) -> Result<Value, Stop> {
+    ) -> Result<Result<RealCall, Hole>, Stop> {
         let vals = self.args(m, call, env, ctx)?;
         let (rate, count, period, code) = match vals.as_slice() {
             [rate, period, code] if call.name == "periodic" => (rate, None, period, code),
@@ -61,45 +63,48 @@ impl Engine {
             .then(|| compounding(m, what, code).and_then(nominal_positive))
             .transpose()?;
         let parts = match (share, how) {
-            (Some((rq, share)), Some(how)) => Some(parts_under(&rq, share, how)?),
+            (Some((r, share)), Some(how)) => Some(parts_under(&r, share, how)?),
             _ => None,
         };
-        let holes: Vec<Option<&crate::hole::Hole>> = vals.iter().map(Value::as_hole).collect();
-        if holes.iter().any(Option::is_some) {
-            return hole_of(&holes);
+        let holes: Vec<Option<&Hole>> = vals.iter().map(Value::as_hole).collect();
+        if let Some(hole) = spread(&holes) {
+            return Ok(Err(hole));
         }
         let parts = parts.ok_or_else(|| invariant("a known rate's parts"))?;
-        let q = match (parts, times) {
-            (Parts::Linear(per), None) => per,
-            (Parts::Power(base, exponent), None) => power(&base, &exponent)?
-                .checked_sub(&Num::int(1))
-                .map_err(num_stop)?,
-            (Parts::Linear(per), Some(times)) => {
-                let base = Num::int(1).checked_add(&per).map_err(num_stop)?;
-                power(&base, &times)?
-            }
-            (Parts::Power(base, exponent), Some(times)) => {
-                let exponent = exponent.checked_mul(&times).map_err(num_stop)?;
-                power(&base, &exponent)?
-            }
+        let function = match (parts, times) {
+            (Parts::Linear(per), None) => Function::Exact(per),
+            (Parts::Power(base, power), None) => Function::Growth {
+                of: Approx::exact(Num::int(1)),
+                base,
+                power,
+            },
+            (Parts::Linear(per), Some(power)) => Function::Power {
+                base: grown_by(&per)?,
+                power,
+            },
+            (Parts::Power(base, power), Some(times)) => Function::Power {
+                base,
+                power: power.checked_mul(&times).map_err(num_stop)?,
+            },
         };
-        Ok(Value::Number(Number::plain(q, Unit::one())))
+        let unit = Unit::one();
+        Ok(Ok(RealCall { function, unit }))
     }
 
     /// `accrue(p, r, a, b, dc, c)`: the interest on principal p at yearly rate r from day a
     /// to day b, of p's unit: p × r × dcf(a, b, dc) under `simple`, p × ((1 + r)^dcf − 1)
-    /// under `effective`, p × ((1 + r/m)^(m·dcf) − 1) under `nominal m`; exact where the power
-    /// is an integer, otherwise it needs `to u`; nothing rounds. `discount` is outside the
-    /// row's codes, `RUN-DOMAIN` (refcore's `m_accrue_real`); a rate whose period isn't a
-    /// year, met at run, is `RUN-DOMAIN` too (L §8.4: an argument outside the row's domain
-    /// load couldn't see). Off the list, so a ranged date is the hole. L §3.3, §4.4, §7.3.
+    /// under `effective`, p × ((1 + r/m)^(m·dcf) − 1) under `nominal m`, as the function of
+    /// its known arguments; nothing rounds. `discount` is outside the row's codes,
+    /// `RUN-DOMAIN` (refcore's `m_accrue_real`); a rate whose period isn't a year, met at run,
+    /// is `RUN-DOMAIN` too (L §8.4: an argument outside the row's domain load couldn't see).
+    /// Off the list, so a ranged date is the hole. L §3.3, §4.4, §7.3.
     pub(super) fn accrue(
         &mut self,
         m: &Reality,
         call: &Call,
         env: &Env,
         ctx: Ctx,
-    ) -> Result<Value, Stop> {
+    ) -> Result<Result<RealCall, Hole>, Stop> {
         let vals = self.args(m, call, env, ctx)?;
         let [principal, rate, from, to, daycount, code] = vals.as_slice() else {
             return Err(arity());
@@ -126,52 +131,47 @@ impl Engine {
         let how = given(code, what)?
             .then(|| compounding(m, what, code).and_then(accrual))
             .transpose()?;
-        let holes: Vec<Option<&crate::hole::Hole>> = vals.iter().map(Value::as_hole).collect();
-        if holes.iter().any(Option::is_some) {
-            return hole_of(&holes);
+        let holes: Vec<Option<&Hole>> = vals.iter().map(Value::as_hole).collect();
+        if let Some(hole) = spread(&holes) {
+            return Ok(Err(hole));
         }
         if let Some(hole) = unlisted(&[from, to], "accrue") {
-            return Ok(Value::Hole(hole));
+            return Ok(Err(hole));
         }
         let (Some((p, unit)), Some(r), Some(how)) = (principal, r, how) else {
             return Err(invariant("accrue's known arguments"));
         };
         let years = year_fraction_of(m, (&single(from), &single(to)), daycount)?;
-        let interest = accrued((&p, &r), &years, how)?;
-        Ok(Value::Number(Number::plain(interest, unit)))
+        let function = accrued(p, &r, years, how)?;
+        Ok(Ok(RealCall { function, unit }))
     }
-}
-
-/// A call with the wrong number of arguments: load refuses it, so here it is an invariant.
-fn arity() -> Stop {
-    invariant("a built-in called with the wrong number of arguments")
 }
 
 /// `accrue`'s principal as a number with its unit: money in its currency's unit, a number
 /// in its own, an int in none (refcore's `args[0].u`). L §3.3.
-pub(super) fn principal_of(m: &Reality, p: &Value) -> Result<(Num, Unit), Stop> {
-    if let Value::Money(money) = p {
-        return Ok((
-            money_num(m, money).map_err(num_stop)?,
-            currency_unit(m, money.currency()).map_err(num_stop)?,
-        ));
+pub(super) fn principal_of(m: &Reality, p: &Value) -> Result<(Approx, Unit), Stop> {
+    let Some(x) = operand(m, p)? else {
+        return Err(wrong_type(m, "accrue: the principal is", p));
+    };
+    let unit = x.unit(m)?;
+    Ok((x.value, unit))
+}
+
+/// A rate's figure and its unit; none for a value that is no rate. L §3.3.
+fn rate_of(rate: &Value) -> Option<(Approx, &Unit)> {
+    if let Value::Number(n) = rate
+        && let Class::Rate(unit) = &n.class
+    {
+        return Some((n.approx(), unit));
     }
-    if let Value::Number(x) = p {
-        return Ok((x.q.clone(), x.unit()));
-    }
-    Err(wrong_type(m, "accrue: the principal is", p))
+    None
 }
 
 /// `accrue`'s rate, a yearly rate's figure (refcore's `m_accrue_real`): another period met
 /// at run is `RUN-DOMAIN`, an argument outside the row's domain load couldn't see. L §3.3,
 /// §8.4.
-fn yearly(m: &Reality, rate: &Value) -> Result<Num, Stop> {
-    let Value::Number(Number {
-        q,
-        class: Class::Rate(unit),
-        ..
-    }) = rate
-    else {
+fn yearly(m: &Reality, rate: &Value) -> Result<Approx, Stop> {
+    let Some((r, unit)) = rate_of(rate) else {
         let shown = rate.text(m).map_err(num_stop)?;
         return Err(refuse_load(
             Load::Unit,
@@ -179,7 +179,7 @@ fn yearly(m: &Reality, rate: &Value) -> Result<Num, Stop> {
         ));
     };
     if unit.period_of() == Some("year") {
-        return Ok(q.clone());
+        return Ok(r);
     }
     let shown = rate.text(m).map_err(num_stop)?;
     Err(refuse(
@@ -190,26 +190,32 @@ fn yearly(m: &Reality, rate: &Value) -> Result<Num, Stop> {
 
 /// The interest on `p` at yearly rate `r` over `years` under `how` (refcore's
 /// `m_accrue_real`). L §3.3.
-fn accrued((p, r): (&Num, &Num), years: &Num, how: Accrual) -> Result<Num, Stop> {
-    let one = Num::int(1);
-    let (base, exponent) = match how {
+fn accrued(p: Approx, r: &Approx, years: Num, how: Accrual) -> Result<Function, Stop> {
+    let years = Approx::exact(years);
+    let (base, power) = match how {
         Accrual::Simple => {
-            let per = r.checked_mul(years).map_err(num_stop)?;
-            return p.checked_mul(&per).map_err(num_stop);
+            let interest = r.checked_mul(&years).and_then(|per| p.checked_mul(&per));
+            return interest.map(Function::Exact).map_err(num_stop);
         }
-        Accrual::Effective => (one.checked_add(r).map_err(num_stop)?, years.clone()),
-        Accrual::Nominal(times) => {
-            let times = Num::int(times);
-            let base = one
-                .checked_add(&r.checked_div(&times).map_err(num_stop)?)
-                .map_err(num_stop)?;
-            (base, times.checked_mul(years).map_err(num_stop)?)
-        }
+        Accrual::Effective => (grown_by(r)?, years),
+        Accrual::Nominal(times) => nominal(r, times, &years)?,
     };
-    let grown = power(&base, &exponent)?
-        .checked_sub(&one)
-        .map_err(num_stop)?;
-    p.checked_mul(&grown).map_err(num_stop)
+    Ok(Function::Growth { of: p, base, power })
+}
+
+/// 1 + `per`: what 1 grows to in one period. L §3.3.
+fn grown_by(per: &Approx) -> Result<Approx, Stop> {
+    let one = Approx::exact(Num::int(1));
+    one.checked_add(per).map_err(num_stop)
+}
+
+/// `nominal m` over `share` of the rate's period: the base 1 + r/m and the power m × share.
+/// L §3.3.
+fn nominal(r: &Approx, times: i64, share: &Approx) -> Result<(Approx, Approx), Stop> {
+    let times = Num::int(times);
+    let part = Num::int(1).checked_div(&times).map_err(num_stop)?;
+    let base = grown_by(&r.scaled(&part).map_err(num_stop)?)?;
+    Ok((base, share.scaled(&times).map_err(num_stop)?))
 }
 
 /// The compounding codes `accrue`'s row states (L §3.3).
@@ -290,9 +296,9 @@ fn compounding(m: &Reality, what: &str, code: &Value) -> Result<Compounding, Sto
 #[derive(Debug, Clone, PartialEq, Eq)]
 enum Parts {
     /// The rate per period itself.
-    Linear(Num),
+    Linear(Approx),
     /// `base^e - 1`.
-    Power(Num, Num),
+    Power(Approx, Approx),
 }
 
 /// The months of a period word of the one dimension (L §3.2).
@@ -318,13 +324,13 @@ fn no_compounding(m: &Reality, what: &str, code: &Value) -> Result<Stop, Stop> {
 
 /// Rate `r`'s figure and the share of its period that period `p` is, a day only over a day
 /// (refcore's `rate_parts`, its rate and period checks). L §3.3.
-fn rate_share(m: &Reality, rate: &Value, period: &Value, what: &str) -> Result<(Num, Num), Stop> {
-    let Value::Number(Number {
-        q: rq,
-        class: Class::Rate(unit),
-        ..
-    }) = rate
-    else {
+fn rate_share(
+    m: &Reality,
+    rate: &Value,
+    period: &Value,
+    what: &str,
+) -> Result<(Approx, Num), Stop> {
+    let Some((r, unit)) = rate_of(rate) else {
         return Err(refuse_load(
             Load::Unit,
             format!("{what}: {} is not a rate", rate.text(m).map_err(num_stop)?),
@@ -359,61 +365,45 @@ fn rate_share(m: &Reality, rate: &Value, period: &Value, what: &str) -> Result<(
         let per_months = period_months(per).ok_or_else(|| invariant("a rate's period"))?;
         Num::ratio(months, per_months).map_err(num_stop)?
     };
-    Ok((rq.clone(), share))
+    Ok((r, share))
 }
 
-/// `periodic`'s parts of rate figure `rq` over `share` of its period under compounding `how`
+/// `periodic`'s parts of rate `r` over `share` of its period under compounding `how`
 /// (refcore's `rate_parts`, its compounding): a discount rate of 1 divides by zero. L §3.3.
-fn parts_under(rq: &Num, share: Num, how: Compounding) -> Result<Parts, Stop> {
-    let one = Num::int(1);
-    let plus = |x: &Num| one.checked_add(x).map_err(num_stop);
+fn parts_under(r: &Approx, share: Num, how: Compounding) -> Result<Parts, Stop> {
+    let one = Approx::exact(Num::int(1));
+    let share = Approx::exact(share);
     match how {
         Compounding::Nominal(times) => {
-            let times = Num::int(times);
-            let base = plus(&rq.checked_div(&times).map_err(num_stop)?)?;
-            Ok(Parts::Power(
-                base,
-                times.checked_mul(&share).map_err(num_stop)?,
-            ))
+            let (base, power) = nominal(r, times, &share)?;
+            Ok(Parts::Power(base, power))
         }
-        Compounding::Simple => Ok(Parts::Linear(rq.checked_mul(&share).map_err(num_stop)?)),
-        Compounding::Effective => Ok(Parts::Power(plus(rq)?, share)),
+        Compounding::Simple => Ok(Parts::Linear(r.checked_mul(&share).map_err(num_stop)?)),
+        Compounding::Effective => Ok(Parts::Power(grown_by(r)?, share)),
         Compounding::Discount => {
-            if *rq == one {
+            if r.q == one.q {
                 return Err(refuse(
                     Run::Div,
                     "division by zero: a rate of discount of 1".to_owned(),
                 ));
             }
-            let interest = rq
-                .checked_div(&one.checked_sub(rq).map_err(num_stop)?)
-                .map_err(num_stop)?;
-            Ok(Parts::Power(plus(&interest)?, share))
+            // 1 + r/(1 − r), written with r once, so its interval is met once (L §7.3)
+            let left = one.checked_sub(r).map_err(num_stop)?;
+            let base = one.checked_div(&left).map_err(num_stop)?;
+            Ok(Parts::Power(base, share))
         }
     }
 }
 
 /// `factor`'s n: a number with no unit (L §3.3).
-fn plain_count(m: &Reality, n: &Value) -> Result<Num, Stop> {
+fn plain_count(m: &Reality, n: &Value) -> Result<Approx, Stop> {
     if let Value::Number(x) = n
         && x.unit().is_one()
         && !matches!(x.class, Class::Rate(_))
     {
-        return Ok(x.q.clone());
+        return Ok(x.approx());
     }
     Err(wrong_type(m, "factor: n is", n))
-}
-
-/// `base^e` exactly, for a whole e; a power that isn't whole needs `to u`, the
-/// transcendental kernel, which M6 builds (L §3.3, §7.3).
-fn power(base: &Num, e: &Num) -> Result<Num, Stop> {
-    if !e.is_integer() {
-        return Err(Stop::NotBuilt("a power that isn't an integer (`to u`)"));
-    }
-    let Some(k) = e.to_i64() else {
-        return power_past_64_bits(base, e);
-    };
-    base.checked_pow(k).map_err(num_stop)
 }
 
 #[cfg(test)]
