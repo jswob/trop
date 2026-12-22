@@ -15,14 +15,14 @@ use std::collections::BTreeMap;
 use std::rc::Rc;
 
 use super::state::{
-    Binding, Cell, Ctx, DEPTH_LIMIT, Engine, Env, Task, Var, a_day, invariant, num_stop, refuse,
-    refuse_load,
+    Binding, Cell, Ctx, DEPTH_LIMIT, DefShare, Engine, Env, Task, Var, a_day, invariant, num_stop,
+    refuse, refuse_load,
 };
 use crate::base::{Load, Run};
 use crate::hole::{Hole, spread};
 use crate::model::{
-    BindInfo, Class, DefInfo, KeyVal, Node, NodeKind, Number, Reality, RuleVer, Shown, Ty, Unit,
-    Value, Window,
+    BindInfo, Class, DefInfo, Domain, KeyVal, Node, NodeKind, Number, Reality, RuleVer, Shown, Ty,
+    Unit, Value, Window,
 };
 use crate::read::{Clocks, Test, candidates, choose, held, origin, rule_in_force, worded};
 use crate::syntax::{LawDate, RuleValue, Stop};
@@ -54,8 +54,9 @@ impl Engine {
         // a def whose cell's context reads nothing holds nothing here, and binds its keys only
         // where its rules run
         let read = if reads_first(def) {
-            let env = self.key_env(def, keys);
-            let outer = self.holding(Node::new(NodeKind::Def, &def.id));
+            let share = self.def_share(m, def);
+            let env = key_env(&share, keys);
+            let outer = self.holder.replace(Rc::clone(&share.node));
             let read = self.read_def_held(m, def, (keys, Some(&env)), ctx);
             self.holder = outer;
             read
@@ -154,7 +155,9 @@ impl Engine {
         } else {
             Ctx { at: None, ..ctx }
         };
-        self.index_assumed(m, &def.binds)?;
+        if self.def_share(m, def).assumed {
+            self.index_assumed(m, &def.binds)?;
+        }
         // a pin wins over the def's rules and givens (L §5.11); the def's cell keeps only the
         // pins its def reaches (E §3.2)
         if let Some(pinned) = self.pin_of(&def.id, keys, ctx)? {
@@ -272,22 +275,23 @@ impl Engine {
         Ok(imprecise)
     }
 
-    /// A def's scope at its keys: each key variable bound to its key, with its domain
-    /// (refcore's `read_def`, the env it builds). L §5.11.
-    fn key_env(&mut self, def: &DefInfo, keys: &Keys) -> Env {
-        let bindings = self
-            .def_binds
-            .entry(def.symbol.number())
-            .or_insert_with(|| def.binds.iter().map(key_binding).collect());
-        let mut env = Env::empty();
-        for (at, (binding, key)) in bindings.iter().zip(keys.iter()).enumerate() {
-            env.push(Var {
-                binding: Rc::clone(binding),
-                value: Value::of_key(key),
-                key: keys.bound(at),
-            });
+    /// What the reads of def `def` share, made at the first. L §5.11, §5.14.1.
+    fn def_share(&mut self, m: &Reality, def: &DefInfo) -> Rc<DefShare> {
+        let number = def.symbol.number();
+        if let Some(share) = self.def_shares.get(&number) {
+            return Rc::clone(share);
         }
-        env
+        let assumed = |bind: &BindInfo| {
+            matches!(&bind.domain, Domain::Index(id)
+                if m.indexes.get(id).is_some_and(|ix| ix.assumed.is_some()))
+        };
+        let share = Rc::new(DefShare {
+            node: Rc::new(Node::new(NodeKind::Def, &def.id)),
+            bindings: def.binds.iter().map(key_binding).collect(),
+            assumed: def.binds.iter().any(assumed),
+        });
+        self.def_shares.insert(number, Rc::clone(&share));
+        share
     }
 
     /// A def's cell: the memo's result, or the rules evaluated now and kept (refcore's
@@ -306,9 +310,10 @@ impl Engine {
             Err(read) => return read,
             Ok(id) => id,
         };
-        let outer = self.holding(Node::new(NodeKind::Def, &def.id));
+        let share = self.def_share(m, def);
+        let outer = self.holder.replace(Rc::clone(&share.node));
         let node = self.trace_def(id, (&def.id, keys), ctx.law);
-        let env = self.key_env(def, keys);
+        let env = key_env(&share, keys);
         let result = self
             .rules(m, def, (keys, &env, ctx), node)
             .and_then(|v| coerce_def(m, def, v));
@@ -390,7 +395,7 @@ impl Engine {
     fn close_cell(
         &mut self,
         id: CellId,
-        (node, outer): (Option<usize>, Option<Node>),
+        (node, outer): (Option<usize>, Option<Rc<Node>>),
         ctx: Ctx,
         result: Result<Value, Stop>,
     ) -> Result<Value, Stop> {
@@ -1002,6 +1007,20 @@ fn reads_first(def: &DefInfo) -> bool {
 /// A def whose `where` or `at` reads (`reads_first`) without its keys bound.
 fn unbound() -> Stop {
     invariant("a def's `where` or `at` read with its keys unbound")
+}
+
+/// A def's scope at its keys, `share` what its reads share: each key variable bound to its
+/// key, with its domain (refcore's `read_def`, the env it builds). L §5.11.
+fn key_env(share: &DefShare, keys: &Keys) -> Env {
+    let mut env = Env::with_room(share.bindings.len());
+    for (at, (binding, key)) in share.bindings.iter().zip(keys.iter()).enumerate() {
+        env.push(Var {
+            binding: Rc::clone(binding),
+            value: Value::of_key(key),
+            key: keys.bound(at),
+        });
+    }
+    env
 }
 
 /// What key bind `bind` of a def binds. L §5.11.

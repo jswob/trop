@@ -178,6 +178,17 @@ pub struct Binding {
     pub written: Option<String>,
 }
 
+/// What every read of one def shares, so a read makes none of it anew.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) struct DefShare {
+    /// The def as the holder of the projections its expressions write (L §5.14.1).
+    pub(super) node: Rc<Node>,
+    /// What binds each of its keys, in their order (L §5.11).
+    pub(super) bindings: Vec<Rc<Binding>>,
+    /// Whether an index of its keys is `assumed`, which every read of it notes (L §5.6).
+    pub(super) assumed: bool,
+}
+
 /// A bound variable: its binding, and the value it has.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Var {
@@ -232,6 +243,14 @@ impl Env {
     pub fn empty() -> Env {
         Env {
             vars: Vec::new(),
+            figures: Figures::Rule,
+        }
+    }
+
+    /// No variables, in a def's scope, with room for `count`.
+    pub(super) fn with_room(count: usize) -> Env {
+        Env {
+            vars: Vec::with_capacity(count),
             figures: Figures::Rule,
         }
     }
@@ -484,7 +503,7 @@ pub struct Engine {
     pub(crate) trees: crate::walk::Trees,
     /// The item whose expression is evaluated now: a projection's holder, whose dependents
     /// it leaves out (L §5.14.1).
-    pub(crate) holder: Option<Node>,
+    pub(crate) holder: Option<Rc<Node>>,
     /// The observations each cut sees (L §5.19).
     pub(crate) observed: BTreeMap<Day, Vec<Obs>>,
     /// The versions each cut sees that cover each place (L §5.19 Coverage).
@@ -569,9 +588,8 @@ pub struct Engine {
     /// The pins the ask's reads took, and those they met under an inner or narrower claim:
     /// an ask's `with` pin is listed where a read takes it (L §8.2 One read set).
     pub(crate) pins_read: PinsRead,
-    /// The bindings of each def's keys, by the def's symbol, made where its keys are first
-    /// bound: every scope of the def shares them (L §5.11).
-    pub(super) def_binds: BTreeMap<u32, Rc<[Rc<Binding>]>>,
+    /// What every read of a def shares, by the def's symbol, made at its first read (L §5.11).
+    pub(super) def_shares: BTreeMap<u32, Rc<DefShare>>,
     /// The run's register entries, each once: lent to this engine by the run and handed back
     /// after its ask (E §1; `eval/register.rs`).
     pub(crate) entries: Entries,
@@ -708,7 +726,7 @@ impl Engine {
             ask_env: Env::empty(),
             unset_axis: None,
             pins_read: PinsRead::default(),
-            def_binds: BTreeMap::new(),
+            def_shares: BTreeMap::new(),
             entries: Entries::default(),
             #[cfg(feature = "counters")]
             counts: crate::Counters::default(),
@@ -763,7 +781,7 @@ impl Engine {
     #[must_use]
     pub fn for_ask(self, ask: &Ask) -> Engine {
         Engine {
-            holder: Some(Node::new(NodeKind::Ask, &ask.id)),
+            holder: Some(Rc::new(Node::new(NodeKind::Ask, &ask.id))),
             // `explain` prints the row a balance's reading came from (E §10)
             keep_rows: match ask.body {
                 AskBody::InputsOf(_) | AskBody::Explain(_) => Rows::Kept,
@@ -790,8 +808,8 @@ impl Engine {
 
     /// Evaluates with `item` as the holder of the projections met, the outer holder back
     /// after (L §5.14.1: a projection leaves out what depends on the item holding it).
-    pub(crate) fn holding(&mut self, item: Node) -> Option<Node> {
-        self.holder.replace(item)
+    pub(crate) fn holding(&mut self, item: Node) -> Option<Rc<Node>> {
+        self.holder.replace(Rc::new(item))
     }
 
     /// The warnings the walks met, in the order met (L §8.5).
