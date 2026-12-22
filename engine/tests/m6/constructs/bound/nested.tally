@@ -1,0 +1,63 @@
+model m6bnested
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input x: num
+
+input tenth: num
+
+input twelve: num
+
+input half: num
+
+input lo: num
+
+input four: num
+
+input three: int
+
+def e: num = exp(x) to 1e-3 at reader
+
+def e20: num = exp(x) to 1e-20 at reader
+
+def b: num = exp(tenth) to 0.22 at reader
+
+def q: num = ln(twelve) to 0.5 at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  x = 1 "s"
+  tenth = 0.1 "s"
+  twelve = 12 "s"
+  half = 0.5 "s"
+  lo = 0.975 "s"
+  four = 4 "s"
+  three = 3 "s"
+
+ask a_exp: exp(e) to 1e-6, exp(-e) to 1e-6 law 2026-06-30
+
+ask b_pow: pow(e, e) to 1e-6, pow(e, half) to 1e-6 law 2026-06-30
+
+ask c_down: pow(half, e) to 1e-6, pow(half, -e) to 1e-6 law 2026-06-30
+
+ask d_thin: ln(e20) to 1e-3, sqrt(e20) to 1e-3 law 2026-06-30
+
+ask e_corner: pow(b, q) to 1e-3 law 2026-06-30
+
+ask f_low: 1 / ((pow(b, q) to 1e-3) - lo) law 2026-06-30
+
+ask g_edge: exp(e - e) to 1e-3, sqrt(e - e + four) to 1e-3 law 2026-06-30
+
+ask h_coarse: ln(exp(x) to 1) to 1e-3, ln(exp(x) to 1) to 1 law 2026-06-30
+
+ask i_deep: ln(exp(ln(exp(x) to 1e-3) to 1e-3) to 1e-3) to 1e-3 law 2026-06-30
+
+ask j_whole: pow(e, three * x) to 1e-3, pow(e, three) law 2026-06-30

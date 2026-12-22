@@ -1,0 +1,31 @@
+model crpsdigits
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index ks = [k1, k2, k3]
+
+input xs[k in ks]: num
+
+input nb: int
+
+input ob: num
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  xs[k1] = 1.0000001 "s"
+  xs[k2] = 2.0000001 "s"
+  xs[k3] = 4.0000001 "s"
+  nb = 700 "s"
+  ob = 2 "s"
+
+ask qa: crps(pow(xs[k], nb) for k in ks, ob) law 2026-06-30 orient lower
+
+ask qb: crps(1 / pow(xs[k], nb) for k in ks, ob) law 2026-06-30 orient lower

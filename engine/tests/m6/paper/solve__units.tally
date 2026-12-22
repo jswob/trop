@@ -1,0 +1,50 @@
+model solveunits
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input net_t: money PLN
+
+input rr: rate
+
+input bb0: money PLN
+
+input xm: money PLN
+
+def grown: num PLN = bb0 * (1 + (periodic(rr, month, effective) to 1e-9)) at reader
+
+def rs: rate at reader
+  rule law v lawv = solve grown == net_t for rr in [0 %/year, 100 %/year] to 0.01 %/year
+
+def ms: money PLN at reader
+  rule law v lawv = solve xm + xm == net_t for xm in [0 PLN, 1000 PLN] to minor(PLN)
+
+def ms2: money PLN at reader
+  rule law v lawv = solve xm + xm == net_t for xm in [0 PLN, 1000 PLN] to 0.001 PLN
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  net_t = 101.00 PLN "s"
+  rr = ?"which rate?" "s"
+  bb0 = 100.00 PLN "s"
+  xm = ?"solved for" "s"
+
+source act "Invented act, art. 5"
+
+version lawv
+  cite act
+  governs 2026..
+  known 2026-01-01
+
+ask qa: rs law 2026-06-30
+
+ask qb: ms law 2026-06-30
+
+ask qc: round(ms, 1, half-up) law 2026-06-30

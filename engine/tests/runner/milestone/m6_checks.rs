@@ -2,8 +2,8 @@
 //! checks of BUILD-ORDER § M6's "Green (36)", each refcore's whole output in
 //! `m6/vectors.refcore`, the engine's held to it byte for byte. The two light models' 23 are
 //! `m6_light`'s, `U:rand/RAND-02` gates in `s_kernel` since S, and `I:M:LH-11~key` is a key
-//! script that runs no engine (`run.py` runs it). One test per group (`checks-…` in `m6/vectors.tsv`); every failure of a group is collected
-//! before it fails.
+//! script that runs no engine (`run.py` runs it). One test per group (`checks-…` in
+//! `m6/vectors.tsv`); every failure of a group is collected before it fails.
 
 #![forbid(unsafe_code)]
 

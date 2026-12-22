@@ -1,0 +1,69 @@
+model dcfhole
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input r: rate
+
+input rm: rate
+
+input d0: date
+
+input d1: date
+
+input d2: date
+
+input wn: date
+
+input c12: compounding
+
+input ceff: compounding
+
+input dcode: daycount
+
+input p: money PLN
+
+input half: num
+
+input n: int
+
+input rh: rate
+
+input ch: compounding
+
+input dh: date
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  r = 5 %/year "s"
+  rm = 1 %/month "s"
+  d0 = 2025-01-01 "s"
+  d1 = 2026-01-01 "s"
+  d2 = 2026-07-02 "s"
+  wn = window(2026-05-20, 2026-06-10) "s"
+  c12 = nominal 12 "s"
+  ceff = effective "s"
+  dcode = act365 "s"
+  p = 1000.00 PLN "s"
+  half = 0.5 "s"
+  n = 2 "s"
+  rh = ?"which rate?" "s"
+  ch = ?"which compounding?" "s"
+  dh = ?"which day?" "s"
+
+ask qa: dcf(d1, dh, act365) law 2026-06-30
+
+ask qb: dcf(d1, wn, act365) law 2026-06-30
+
+ask qc: dcf(wn, wn, act365) law 2026-06-30
+
+ask qd: dcf(d1, d2, dcode), dcf(d2, d1, act365), dcf(d1, d1, act365) law 2026-06-30
+
+ask qg: sum(dcf(d1, d2, act365) for k in [k1, k2]) law 2026-06-30

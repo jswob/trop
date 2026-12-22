@@ -11,11 +11,11 @@ M6 is built before M5a. A later rules step moves it in `engine/tools/milestones.
 | # | What | Ids, vectors | Run by | Gate | Today |
 |---|---|---|---|---|---|
 | 1 | BUILD-ORDER § M6's 36 checks | 34 in `m6/vectors.tsv`, groups `checks-…` and `light-…` (§ Row 1); `U:rand/RAND-02` gates in `s_kernel` since S; `I:M:LH-11~key` is a key script that runs no engine and stays run.py's | `m6_checks` (4 tests), `m6_light` (3 tests) | 1, 3 | 25 green; 8 red (`checks-to` 4, `checks-dists` 2, `light-to` 2); `I:M:LH-17` held for #268 |
-| 2 | the corners of M6's constructs, and the paper check | in `m6/vectors.tsv`, groups `constructs-…`: T's own texts in `m6/constructs/`, the paper check's probes in `m6/paper/` (§ Row 2). Chunk C1: `to u` for `exp`, `ln`, `sqrt`, `pow`, 132. To come: the bound and the rates (C2), distributions and quantiles (C3), scores, iteration and `solve` (C4) | `m6_constructs` | 1, 5 | 17 green; 105 red; 10 held for #268 |
-| 3 | § M6's property: every transcendental's printed digits are correct, against a second method | `m6/digits/`, `m6/second.py`, `m6/digits.py` (chunk C5) | `m6_digits` | 1 | to come |
-| 4 | where the text is clear and refcore differs: the text's answers | `m6/spec.tsv`, group `spec-…` (§ Row 4) | `m6_fixes` | 1 | 10 red |
+| 2 | the corners of M6's constructs, and the paper check | in `m6/vectors.tsv`, groups `constructs-…`: T's own texts in `m6/constructs/`, the paper check's probes in `m6/paper/` (§ Row 2). Chunk C1: `to u` for `exp`, `ln`, `sqrt`, `pow`; C2: the bound and the rates; C3: distributions and quantiles; C4: scores, iteration, `solve` in a def; 802 in all | `m6_constructs` (12 tests) | 1, 5 | 166 green; 574 red; 62 held for #268 |
+| 3 | § M6's property: every transcendental's printed digits are correct, against a second method | 72 in `m6/vectors.tsv`, groups `digits-…` (§ Row 3, chunk C5), 2 740 printed figures; `m6/real.tsv`, the same inputs for the kernel alone | `m6_digits` (8 tests), `m6_real` (8 tests) | 1 | `m6_digits`: 57 red, all "not implemented"; 15 held for #268. `m6_real`: green on G1's fix (45a18187); on G1's kernel (47107566) the cap's test is red (row 6) |
+| 4 | where the text is clear and refcore differs: the text's answers | 87 in `m6/spec.tsv`, groups `spec-to` 9, `spec-digits` 15, `spec-bound` 10, `spec-rates` 3, `spec-dists` 15, `spec-quantiles` 4, `spec-scores` 11, `spec-solve` 11, `spec-listings` 9 (§ Row 4) | `m6_fixes` (11 tests, row 6's one among them) | 1 | 87 red |
 | 5 | LH-17's whole output with the text's bounds (Q1, pick P6) | `m6/lh17.py` (chunk C6) | `m6_checks` | 1, 3 | to come |
-| 6 | the group reviews' findings; gate 8 | `m6/fixes/<group>/` | `m6_fixes` | 1, 8 | to come |
+| 6 | the group reviews' findings; gate 8 | `m6/fixes/<group>/`, groups `fixes-…`: G1's 9 (§ Row 6) | `m6_fixes`; `m6_real` for what no text reaches | 1, 8 | 8 red; 1 held for #268 |
 
 ## Row 1: the 36 checks (chunk C1)
 
@@ -41,12 +41,66 @@ Every text is invented. One vector is one ask; a file refused whole is one vecto
 |---|---|---|---|
 | `constructs-to` (`to`) | 68: 65 wait for `to`, 3 (`-`) answered today | 62 red | `exp`, `ln`, `sqrt`, `pow` rounded once to the step (L §7.3), `≈ v ± b`, the domains (`RUN-DOMAIN`), the step's unit |
 | `constructs-edges` (`to`) | 33: 32 and 1 | 28 red, 4 held | the roundings on and beside a cell's edge: exact ties half-even, a perfect power printed plain |
-| `constructs-digits` (`to`) | 18 | 15 red, 3 held | the 4 096-digit cap (`RUN-DIGITS`, L §7.1), on the result alone |
-| `constructs-loads` (`-`) | 13 | green | kept green: the loader's refusals |
+| `constructs-digits` (`to`) | 21 | 17 red, 4 held | the 4 096-digit cap (`RUN-DIGITS`, L §7.1), on the result alone |
+| `constructs-bound` (`bound`) | 127: 124 and 3 | 114 red, 10 held | the interval behind `≈` (L §7.3), through every operation in the order written, and its two digits |
+| `constructs-rates` (`rates`) | 134: 99 and 35 | 35 green, 98 red, 1 held | `periodic`, `factor`, `accrue` `to u` where the power isn't whole (L §3.3); `<function> needs to u` without a step (#256). Every `dcf` vector is green today |
+| `constructs-dists` (`dists`) | 81: 79 and 2 | 2 green, 64 red, 15 held | `cdf`, `pdf`, `pmf` of L §5.16's families, their parameters (`RUN-PARAM`) and supports |
+| `constructs-quantiles` (`quantile`, `scores`) | 38: 37 and 1 | 34 red, 4 held | `quantile`; one `crps` of a normal with a rounded mean |
+| `constructs-scores` (`scores`) | 85: 83 and 2 | 2 green, 68 red, 15 held | `crps` of a normal, a sample, a weighted sample (L §5.15); `orient` printed on every form |
+| `constructs-iter` (`to`) | 53: 5 and 48 | 48 green, 5 red | `exp` and `ln` `to u` alone: the iteration itself (`first`, `last` over an index) is built |
+| `constructs-solve` (`solve`) | 98: 87 and 11 | 11 green, 84 red, 3 held | `solve` as a rule's value (L §5.18), its pin of the variable while the rule is evaluated |
+| `constructs-loads` (`-`) | 64 | 61 green, 3 held | kept green: the loader's refusals. The 3 held are texts the engine must learn to load (#268 item 11) |
 
 **T's own texts** (`m6/constructs/to/`): `step` (steps of 1/3, larger than the value, 0 and negative through a row), `step_unit` (a step in the value's unit and in another currency), `domain`, `exact` (exact results and ties below 0), `bigroot` (perfect squares and cubes past 2^53), `digits` (the cap from both sides), `order` (one def asked in both orders: a coarser answer must not be kept for a finer one).
 
-**A step's own digits.** `to 1e-4200` is `RUN-DIGITS` on that ask alone, an ordinary vector (Q4): today the engine refuses the whole file. `ln(2) to 1e-4096` answers on refcore, whose cap doesn't reach the step; T's vector uses 1e-4100, so nothing here pins that reading.
+**A step's own digits** (Q4; pick P17, #268 item 25): the cap is on the result alone. `ln(2) to 1e-4096` answers, `exp(0) to 1e-4200` is a plain 1, `ln(2) to 1e-4100` and `to 1e-4200` are `RUN-DIGITS` on that ask alone. The engine before M6 refuses a file with such a step whole, so every ask of `digits.tally` waits for that too.
+
+**T's texts for the bound** (`m6/constructs/bound/`): `digits` (two digits rounded up over a power of ten: 0.0995 is ± 0.1, 0.9905 is ± 1; bounds of 100, 130 and 10 000), `hull` (an interval that holds 0: `pow(d, 2)` never goes below 0 but `d * d` does, so a root of the first has a bound and of the second none; operations in the order written), `nested` (each function of a rounded value, rising and falling; a power whose base lies on both sides of 1; an interval far thinner than the step), `axis` (two options that differ in the bound alone print two lines), `units`. The second method gives every bound of `digits`, `hull`, `nested` and `units` that isn't plain arithmetic as refcore prints it.
+
+**T's texts for the rates** (`m6/constructs/rates/`): `below` (a rate of −0.25 and −0.15 to 0.1, ties to the even step; a debt as principal; the days backwards), `days` (29 February under `act365`, a leap year's 366/365, 1 460 days as the whole power 4, no days, a power whole under `nominal 5` alone), `kinds` (each compounding over each period, a rate of 0, a power that isn't whole and no step), `approx` (a rounded rate, count or principal in each function, rising, falling and with an interval that holds 0; every bound worked again with the second method). `m6/later/r5_accrue_yearly` (#144) waited in `tests/later/` for `accrue`; its bytes are the same, and the engine prints them already.
+
+**T's texts for the distributions** (`m6/constructs/dists/`): `far` (Φ(±40), Φ(±302), an exponential 40 000 and 45 500 means out: decided where the value lies more than 2^-65536 from an edge, `RUN-UNDECIDED` where it lies nearer, and both decided at a step with no edge there), `params` (each family's invalid parameter, a binomial with p of 0 and 1 and with n of 0, levels outside [0, 1]), `table` (each family at arguments of a quarter, a `discrete` with a weight of 0, money), `approx` (a rounded argument under each discrete family and `uniform`, one interval holding a step of the binomial and one holding none), five loads refused.
+
+**T's texts for the scores** (`m6/constructs/scores/`): `sample` (one member, equal, repeated and unsorted members, an outcome outside them all, weights with a 0 and weights that sum to 0, money, a score a key), `normal` (an outcome 40 deviations out, 30 digits at the mean, steps wider than the value, an invalid sd), `approx` (a rounded sd, mean, outcome, member and weight; one interval that holds the score's least value), `order` (which of two refusals prints, and holes beside them), `reach` (`orient` through two defs, over a hole, a refusal, a branch not taken, `inputs-of`, `check`; an interval score that may state it), `explain`.
+
+**For the iteration** (`m6/constructs/iter/`): `stops` (a stop at the first key, the last, none; keys past the stop that would refuse or be a hole), `chain` (a keyed iteration, and one that starts where another settles and runs down its index), `approx` (a fixed point of `exp(-x)`, its bound growing with each step).
+
+**For `solve`** (`m6/constructs/solve/`): `ends` (a root on either end, on the grid, halfway, under a jump; a falling F; brackets of one step, of one point, below 0; three roots), `types` (an int, a rate, money, a num of money), `keyed` (one key of a keyed input, a def as the variable, a solve a key), `rules` (two laws' solves in one def, a solve inside another's F), `replace` (#268 item 11), `walk` (a solved gross booked each month and `accrue … to 1e-6` on the balance it leaves: 445.18 PLN on 2026-03-31, 903.50 on 2026-06-30), and what load refuses. Refcore lists every point the bisection tried in `explain` (#268 item 13): the spec is silent, so its bytes are ordinary vectors.
+
+Every figure of these texts but the walk's was worked again: the scores by the double sums of L §5.15 in fractions and by the second method's normal, the roots in closed form, the iterations by plain loops (95 figures, none differs).
+
+**Asks with no vector here.** An ask over a random fact is M7's (pick P3): `distfn__units/qi`, `/qj`, `/qw`, `distfn__explain/qb`, `/qc`, `to__percent/qb`, `closed__year/qa`. Their texts are here for their other asks, so M6 must load them. The probe `bound__args` reads one in three of its five asks; `dists/approx/a_poisson` and `bound/nested` ask the rest. `distfn__units_qp` declares a name twice, so it shows nothing of its cell; `dists/load_pdf_discrete` asks it.
+
+## Row 3: every printed digit, proven by a second method (chunk C5)
+
+BUILD-ORDER § M6's property "every transcendental's printed digits are correct (against a second method at higher precision)".
+
+**The method** (`m6/second.py`, standard library only) works in whole numbers at a fixed scale, every operation rounded outward, so each result is a pair of ends that holds the true value; the precision doubles until both ends fall in one cell. It shares no code and no series with refcore, nor with the kernel's plan: `exp` by Lambert's continued fraction of tanh, with no reduction and no squaring; `ln` as a guess proven through `exp`; π by the Bailey-Borwein-Plouffe sum; Φ and the gamma by alternating series, and by Laplace's continued fraction far out; a tie of `sqrt`, `pow` or a rate decided in whole numbers.
+
+**The corpus** (`m6/digits/`, written from a seed by `m6/digits.py`): 23 families, a text each for the random inputs and for those beside an edge.
+
+| Ask | Inputs | What it holds |
+|---|---|---|
+| `q` | 84 a family, exact arguments | the rounding, with steps from the value's own size to 25 digits below it, among them 1/3 and 3/7 |
+| `b` | 16 a family, one argument `≈` | the bound: the hull over the argument's interval, its turning point inside it once, then half a step, two digits rounded up |
+| `e` | 20 a family | the argument whose value is (k + ½) steps, cut at 30, 120 or 600 digits: the value lies that close to the edge (some are exact ties); the gammas, poisson, `crps` and the quantiles stop at 120 |
+| `exact/…` | 100 | the binomial, the negative binomial and the uniform against exact fractions |
+
+| Group (`for`) | Vectors | What turns it green |
+|---|---|---|
+| `digits-functions` (`to`) | 8 | `exp`, `ln`, `sqrt`, `pow` `to u` |
+| `digits-bound` (`bound`) | 7 | the bound of the four functions and the three rates |
+| `digits-rates` (`rates`) | 6 | `factor`, `periodic`, `accrue` `to u` |
+| `digits-dists` (`dists`) | 30, 10 of them held | `cdf`, `pdf`, `pmf` `to u` |
+| `digits-quantiles` (`quantile`) | 12, 4 held | `quantile` `to u` |
+| `digits-scores` (`scores`) | 3, 1 held | `crps` of a normal |
+| `digits-exact` (`dists`, `quantile`) | 6 | the discrete families and `uniform`, with no `to u` |
+
+**What it found.** refcore rounds all 2 740 figures right. Of its bounds, 239 are too small, in the 15 `b` asks of the distribution functions, the quantiles and `crps`: #268 item 1, whose list of functions the corpus confirms. Those asks are held, and `spec-digits` holds the proven bounds. For the seven functions and rates its bounds are all right.
+
+`run.py --self-test` (8x) redraws the corpus from its seed and proves every figure again.
+
+**The kernel alone** (`m6/real.tsv`, 732 rows): the inputs of `exp`, `ln`, `sqrt`, `pow` and the three rates, and four of `ln` for row 6, as a × fn(x, q) + b, with the rounding, whether it is the value itself, and the second method's ends at 2^-256. `m6_real` holds G1's `Real` to it, which no text reaches before G2: `nearest` gives every rounding and its exact flag; `enclose` at 1, 40, 128 and 300 bits meets the second method's ends and is at most 2^(8 − bits) wide; at a cap of 128 bits an input 600 digits from its edge is `Undecided`, never a guess. It also holds the four texts on which refcore never ends (`paper/to__root`, `to__digits5`, `near__root`, `rates__digits2`), and perfect squares and cubes past 2^53. Two faults planted in the table, a rounding off by a step and a pair of ends moved by 2^-100, each turned its test red.
 
 ## Row 4: the text's answers (`m6/spec.tsv`)
 
@@ -55,10 +109,35 @@ Where the spec's text is clear and refcore differs, refcore's bytes stay in `m6/
 | #268 | Held | The text's answer |
 |---|---|---|
 | item 6, `RUN-UNDECIDED` where the text says `RUN-DIGITS` | `paper/to__digits2/qa`, `to__digits3/qb`, `/qc` | stored; also `to__digits5/qa`, on which refcore never ends |
-| item 6, a perfect-root test that never ends | none: refcore never answers `to__root/qa` | stored |
-| item 14, `explain` leaves out a `to u` step | `paper/to__explain/qa`, `/qb` | not stored: how the step's line prints isn't settled |
-| item 19, `check` names a side "to" | `paper/to__check/qb` | stored |
-| new (C1): a perfect root past 2^53 is missed | `constructs/to/bigroot/b_square`, `c_tie`, `d_tieodd`, `e_cube` | stored: a perfect power is detected exactly (L §7.3), so it prints plain, and its tie goes to the even multiple |
-| item 1, `≈` lost through a distribution's arguments | `I:M:LH-17` | row 5 |
+| item 6, a perfect-root test that never ends | none: refcore never answers `to__root/qa`, `near__root/qa`, `rates__digits2/qa` | stored |
+| item 2, `marginal` prints plain | `paper/bound__over2/qg`, `bound__over3/qa`, `/qb`, `/qf` | stored: interval arithmetic over L §5.9's sum, value × (min(x, hi) − lo) |
+| item 4, a bound no finer than 96 bits | `paper/bound__slack/qb`, `/qc` | stored |
+| item 5, no bound where a hull exists (pick P16) | `paper/to__digits3/qa`, `bound__slack/qf` | stored: ± 0.00051; the other `± unbounded` lines are ordinary vectors |
+| item 8, a `≈` of a `num %` without its `%` | `paper/bound__units/qb`, `/qf`, `to__percent/qa`, `/qc` | stored |
+| item 11, a `replace rule` that holds a `solve` is refused | the texts `paper/solve__versions`, `solve__versions_nov`, `constructs/solve/replace` | stored, 8 asks: each loads. Refcore gives the same answers for the same law written with `beats` |
+| item 12, a money `solve` with a step finer than the minor unit | `paper/solve__money/qa`, `constructs/solve/load_finestep/qa`, `load_askfine/qa` | stored: `LOAD-PRECISION` at the step's line, as refcore refuses a bracket's end. In an ask today's engine ends in `ENGINE-INVARIANT` |
+| item 14, `explain` leaves out a `to u` step (pick P18), lists a `crps`'s outcome first | `paper/to__explain/qa`, `/qb`, `rates__views/qc`; `crps__views/qa`, three of `constructs/scores/explain/` | stored (below) |
+| item 15, `crps` reads its outcome before its forecast | `paper/crps__over/qa`, `/qb`, four of `constructs/scores/order/` | stored: the normal's mean, its sd and their check, or the members and weights, then the outcome |
+| item 18, `orient` left out | `paper/crps__views/qj`, `/qk` | stored: the line last, under a `diff` and under a law date that is a hole |
+| item 19, `check` names a side "to" | `paper/to__check/qb`, `bound__check/qc` | stored |
+| item 26, a known rational within 2^-65536 of an edge is answered (pick P19) | `fixes/g1/cap_exact/q_within` | stored: `RUN-UNDECIDED`, as any value there |
+| item 24, a perfect root past 2^53 is missed | `constructs/to/bigroot/b_square`, `c_tie`, `d_tieodd`, `e_cube` | stored: a perfect power is detected exactly (L §7.3), so it prints plain, and its tie goes to the even multiple |
+| item 1, `≈` lost through a distribution's arguments | `I:M:LH-17`; the 15 asks `b` of `m6/digits/` over a distribution, a quantile or `crps`; `paper/distfn__bound/qa` to `/qi`; six of `constructs/dists/approx/`, three of `constructs/scores/approx/` | row 5; `spec-digits`; `spec-dists`, `spec-quantiles` and `spec-scores`, stored |
+| item 20, a count of four digits read as a year | `paper/closed__year/qb` | stored: the text loads |
+| item 21, a far tail refused as undecided | `constructs/dists/far/a_forty`, `/h_fine` | stored: `≈ 0 ± 1`; Φ(−40) to 1e-360 is 36 558 935 409 steps (new here, the same refusal in the lower tail) |
 
-Item 21 (`cdf(normal(0, 1), 40) to 2` is `≈ 0 ± 1`, Q3) comes with the distributions (C3).
+**A step's line in `explain`** (item 14, pick P18): `[3] exp(x) to 1e-3 = ≈ 2.718 ± 0.0005`, at its term's place, the expression as written. The bound prints as everywhere else (L §2.4: one form wherever a value prints), so ± 0.0005, not the pick's ± 0.00050. What it read is nested two spaces under it, as under every cause that has no rule line. A step that is a def's whole expression is the def's own line.
+
+**`marginal` where x's interval holds a row's edge** (`bound__over3/qa`: x in [1.095, 1.105], the edge 1.099): the sum as L §5.9 writes it, `min(x, hi)` an operation on the interval, gives ± 0.0021, the answer stored; a first slice taken as passed whole would give ± 0.0017. Both hold the true value. The other three asks give one answer either way.
+
+## Row 6: the group reviews
+
+**G1 `interval kernel`** (`tmp/m6/review-g1.md`; its fix 45a18187 on build/m6-fix1). Pick P19 is the rule: a value exactly on a cell's edge, or more than 2^-65536 from every edge of its cell, is answered; any other is `RUN-UNDECIDED`.
+
+| Finding | Held by |
+|---|---|
+| B1, the kernel answers to about 2^-65856 | `fixes/g1/cap_cdf`: 1 − e^−y to 2 at y = 45 420 and 45 426 answers, at 45 427 and 45 500 is refused, and answers at a step with no edge there; `cap_accrue`: 2^-65534.2 and 2^-65537.0 above −1 PLN. `m6_real_the_cap_is_measured_from_the_value`: the same pairs on the kernel, the review's own `accrue` powers, 2^-65535 and 2^-65536, both sides of an edge, pairs at caps of 2^-128 and 2^-8, a step of 2e9 and one of 2e-9. On G1's kernel 9 of its 20 rows are wrong |
+| non-blocking 1, a known rational beside an edge | `cap_exact/q_within`, 1e-100^200, held for #268 item 26 with the text's answer stored; `q_clear`, 1e-100^20, answers |
+| non-blocking 7, faults no unit test would show | the power's denominator going away against b, a or the step: `m6_real_a_known_value_on_an_edge_is_found_at_any_cap`; two terms past the digit cap whose sum is within it: `m6_real_the_digit_cap_is_the_value_s_not_a_term_s`; `ln`'s tail: `real.tsv`'s `ln/tail1` to `/tail4` |
+
+Each fault of non-blocking 7 was planted in a scratch copy of the fixed kernel and turned its test red, but one: `exp` without its tail. A model of its algorithm tried 12 million arguments at 1 to 60 bits and no enclosure missed the value (the squarings' own rounding always covers the tail), so no test here can show it. `cap_accrue` stands for the review's text of that name: the same pair at 1 + r = 2^-10, 20 s an ask on refcore instead of 51 s. `fixes-g1` turns green with the group that builds the distributions; its rows for `accrue` are the rates group's.

@@ -1,0 +1,52 @@
+model boundlawver
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input x: num
+
+input y: num
+
+input bal0: money PLN
+
+input two: int
+
+def e: num = exp(x) to 1e-3 at reader
+
+input z: num
+
+def ez: num = exp(z) to 1e-3 at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  x = 1 "s"
+  y = 2.7 "s"
+  bal0 = 100.00 PLN "s"
+  two = 2 "s"
+
+version z26
+  cite s
+  governs 2026
+  known 2026-01-01
+  z = 1 "s"
+
+version z27
+  cite s
+  governs 2027..
+  known 2026-05-01
+  z = 0 "s"
+
+ask qa: ez law 2026-06-30
+
+ask qb: ez law 2027-02-01
+
+ask qc: ez law 2027-02-01 as known 2026-02-01
+
+ask qd: ez with z = 0 law 2026-06-30

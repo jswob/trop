@@ -1,0 +1,57 @@
+model boundworlds
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input x: num
+
+input y: num
+
+input bal0: money PLN
+
+input two: int
+
+def e: num = exp(x) to 1e-3 at reader
+
+axis stp
+  fine "one reading"
+  same_v "the same value by another way"
+
+input xa[a in stp]: num
+
+def ea: num = exp(xa[stp]) to 1e-3 at reader
+
+def eb: num at reader
+  rule base = exp(x) to 1e-3
+  rule exact beats base = ev when stp == same_v
+
+input ev: num
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  x = 1 "s"
+  y = 2.7 "s"
+  bal0 = 100.00 PLN "s"
+  two = 2 "s"
+  xa[fine] = 1 "s"
+  xa[same_v] = 1.00001 "s"
+  ev = 2.718 "s"
+
+ask qa: ea law 2026-06-30
+
+ask qb: eb law 2026-06-30
+
+ask qc: e with x = y law 2026-06-30
+
+ask qd: e with e = 2.718 law 2026-06-30
+
+ask qf: e as if {x = e} law 2026-06-30
+
+ask qg: e with x = 1.0001 law 2026-06-30

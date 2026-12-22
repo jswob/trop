@@ -1,0 +1,58 @@
+model m6dapprox
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input x: num
+
+input t: num
+
+input tenth: num
+
+input p3: num
+
+input hi: num
+
+input one: num
+
+input half: num
+
+input n: int
+
+def e: num = exp(x) to 1e-3 at reader
+
+def three: num = exp(x) to 1 at reader
+
+def p: num = exp(-x) to 0.1 at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  x = 1 "s"
+  t = 2 "s"
+  tenth = 0.1 "s"
+  p3 = 0.3 "s"
+  hi = 5 "s"
+  one = 1 "s"
+  half = 0.5 "s"
+  n = 10 "s"
+
+ask a_poisson: cdf(poisson(e), t) to 1e-6, pmf(poisson(e), t) to 1e-6 law 2026-06-30
+
+ask b_binomialat: cdf(binomial(n, p3), three) law 2026-06-30
+
+ask c_binomialp: cdf(binomial(n, p), t) law 2026-06-30
+
+ask d_uniform: cdf(uniform(one, hi), e), cdf(uniform(one, e + one), t) law 2026-06-30
+
+ask e_uniformq: quantile(uniform(one, e), half), quantile(uniform(one, hi), p) law 2026-06-30
+
+ask f_kept: cdf(binomial(n, p3), e) law 2026-06-30
+
+ask g_negbin: cdf(negbin(e, n), t) law 2026-06-30

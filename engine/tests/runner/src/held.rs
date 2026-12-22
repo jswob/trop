@@ -13,7 +13,7 @@ pub const HELD: &str = include_str!("../../held.tsv");
 /// targets gate from M1's marker, M2's (issue #167), whose targets gate from M2's, M3's
 /// (issue #226), whose targets gate from M3's, M4's (issue #252), whose targets gate from
 /// M4's, and M6's (issue #267), whose targets gate from M6's.
-pub const TARGETS: [&str; 30] = [
+pub const TARGETS: [&str; 31] = [
     "s_kernel",
     "m0_codes",
     "m0_format",
@@ -43,6 +43,7 @@ pub const TARGETS: [&str; 30] = [
     "m6_checks",
     "m6_light",
     "m6_constructs",
+    "m6_digits",
     "m6_fixes",
 ];
 
@@ -211,7 +212,7 @@ mod tests {
                 "m3_check" => &m3_check,
                 "m3_changes" | "m3_run" | "m3_fixes" => &m3_runs,
                 "m4_checks" | "m4_constructs" | "m4_items" | "m4_fixes" => &m4,
-                "m6_checks" | "m6_light" | "m6_constructs" | "m6_fixes" => &m6,
+                "m6_checks" | "m6_light" | "m6_constructs" | "m6_digits" | "m6_fixes" => &m6,
                 _ => &cases,
             };
             assert!(

@@ -1,0 +1,118 @@
+model solveplain
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input cost: num
+
+input net_t: num
+
+input rt: num
+
+input xx: num
+
+input w: date
+
+input lohi: num
+
+input rnd: num
+
+def net: num = xx - xx * rt at reader
+
+def flat: num = max(net, net_t + 1) at reader
+
+def gross: num at reader
+  rule base = ?"which method?"
+  rule law beats base v lawv = solve net == net_t for xx in [0, 1000] to 0.01
+
+def gross_r: num = round(gross, 1, half-up) at reader
+
+def ex: num = exp(xx) to 1e-3 at reader
+
+def lnr: num at reader
+  rule law v lawv = solve ex == net_t for xx in [0, 10] to 0.001
+
+def noroot: num at reader
+  rule law v lawv = solve flat == net_t for xx in [0, 1000] to 0.01
+
+def half_t: num at reader
+  rule law v lawv = solve net == net_t for xx in [0, 1000] to 1
+
+index ks = [k1, k2]
+
+input tk[k in ks]: num
+
+input xk[k in ks]: num
+
+def nk[k in ks]: num = xk[k] - xk[k] * rt at reader
+
+def gk[k in ks]: num at reader
+  rule law v lawv = solve nk[k] == tk[k] for xk[k] in [0, 1000] to 0.01
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  cost = 1 "s"
+  net_t = 100 "s"
+  rt = 0.32 "s"
+  xx = ?"solved for" "s"
+  w = window(2026-05-20, 2026-06-10) "s"
+  lohi = 1 "s"
+  rnd = 1 "s"
+  tk[k1] = 10 "s"
+  tk[k2] = 20 "s"
+  xk[*] = ?"solved for each" "s"
+
+source act "Invented act, art. 5: the gross is solved by bisection to the grosz"
+
+version lawv
+  cite act
+  governs 2026..
+  known 2026-01-01
+  note "names the method"
+
+ask qa: gross, gross_r law 2026-06-30
+
+ask qb: lnr law 2026-06-30
+
+ask qc: noroot law 2026-06-30
+
+ask qd: half_t law 2026-06-30
+
+ask qe: gk[k] for k in ks law 2026-06-30
+
+ask qf: sum(gk[k] for k in ks) law 2026-06-30
+
+ask qg: explain gross law 2026-06-30
+
+ask qh: inputs-of gross law 2026-06-30
+
+ask qi: check gross == net_t law 2026-06-30
+
+ask qj: gross with net_t = 0 law 2026-06-30
+
+ask qk: gross with rt = 0.999999 law 2026-06-30
+
+ask ql: gross with xx = 5 law 2026-06-30
+
+ask qm: gross law 2025-06-30
+
+ask qn: gross law w
+
+ask qo: gross with rt = 0.5 law 2026-06-30
+
+ask qp: xx, net law 2026-06-30
+
+ask qq: gross as if {net_t = 50}, gross law 2026-06-30
+
+ask qr: readers-of xx law 2026-06-30
+
+ask qs: gross law 2026-06-30 as known 2025-06-30
+
+ask qt: explain gk[k1] law 2026-06-30

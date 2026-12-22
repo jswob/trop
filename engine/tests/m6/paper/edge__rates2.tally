@@ -1,0 +1,43 @@
+model edgerates2
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input r5: rate
+
+input r4: rate
+
+input r6: rate
+
+input p: money PLN
+
+input d0: date
+
+input d1: date
+
+input fifth: num
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  r5 = 61.051 %/year "s"
+  r4 = 46.41 %/year "s"
+  r6 = 154.3122 %/year "s"
+  p = 100.00 PLN "s"
+  d0 = 2025-01-01 "s"
+  d1 = 2025-03-15 "s"
+  fifth = 0.2 "s"
+
+ask qa: accrue(p, r5, d0, d1, act365, effective) to 4 PLN, accrue(p, r5, d0, d1, act365, effective) to 20 PLN, accrue(p, r5, d0, d1, act365, effective) to 0.01 PLN law 2026-06-30
+
+ask qb: periodic(r4, quarter, effective) to 0.04, periodic(r4, quarter, effective) to 0.2, periodic(r4, quarter, effective) to 1e-9 law 2026-06-30
+
+ask qc: periodic(r6, month, nominal 2) to 0.04, periodic(r6, month, nominal 2) to 1e-9 law 2026-06-30
+
+ask qd: factor(r5, fifth, year, effective) to 0.2, factor(r5, fifth, year, effective) to 1e-9 law 2026-06-30

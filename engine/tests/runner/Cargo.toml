@@ -296,6 +296,20 @@ name = "m6_constructs"
 path = "milestone/m6_constructs.rs"
 test = false
 
+# M6: the seeded corpus whose every printed figure a second method proves (m6/digits.py, m6/second.py;
+# MILESTONE-M6.md row 3), one test per group; `test = false` until M6 gates.
+[[test]]
+name = "m6_digits"
+path = "milestone/m6_digits.rs"
+test = false
+
+# M6: the kernel's exp, ln, sqrt, pow and a x E + b without a text, against the corpus's proven table
+# (m6/real.tsv; MILESTONE-M6.md row 3); `test = false` until M6 gates.
+[[test]]
+name = "m6_real"
+path = "milestone/m6_real.rs"
+test = false
+
 # M6: the text's answers where refcore answers otherwise or never ends (#268; m6/spec.vectors;
 # MILESTONE-M6.md row 4); `test = false` until M6 gates.
 [[test]]

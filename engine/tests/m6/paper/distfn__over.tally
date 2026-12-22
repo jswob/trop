@@ -1,0 +1,62 @@
+model distfnover
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input m: num
+
+input sd: num
+
+input hm: num
+
+input pt: num
+
+input qq: num
+
+input n: num
+
+input z: num
+
+input wn: date
+
+def nd: dist = normal(m, sd) to 1e-3 at reader
+
+def e: num = exp(m) to 1e-3 at reader
+
+index ks = [k1, k2]
+
+input aa[k in ks]: num
+
+band bb(v: num): num
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  m = 0 "s"
+  sd = 1 "s"
+  hm = ?"which mean?" "s"
+  pt = 1.96 "s"
+  qq = 97.5 % "s"
+  n = 10 "s"
+  z = 0 "s"
+  wn = window(2026-05-20, 2026-06-10) "s"
+  aa[k1] = 0 "s"
+  aa[k2] = 1 "s"
+  bb: [0, 0.6) = 1 "s"
+  bb: [0.6, inf) = 0.5 * v "s"
+
+ask qa: sum(cdf(normal(m, sd), aa[k]) to 1e-6 for k in ks) law 2026-06-30
+
+ask qb: if (cdf(normal(m, sd), pt) to 1e-6) > qq then 1 else 0 law 2026-06-30
+
+ask qc: bb(cdf(normal(m, sd), pt) to 1e-6) law 2026-06-30
+
+ask qd: argmax(cdf(normal(m, sd), aa[k]) to 1e-6 for k in ks) law 2026-06-30
+
+ask qf: cdf(normal(m, sd), aa[k]) to 1e-6 for k in ks law 2026-06-30

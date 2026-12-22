@@ -1,0 +1,60 @@
+model distfnlawverqc
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input m: num
+
+input sd: num
+
+input hm: num
+
+input pt: num
+
+input qq: num
+
+input n: num
+
+input z: num
+
+input wn: date
+
+def nd: dist = normal(m, sd) to 1e-3 at reader
+
+def e: num = exp(m) to 1e-3 at reader
+
+input mu: num
+
+def cc: num = cdf(normal(mu, sd), pt) to 1e-6 at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  m = 0 "s"
+  sd = 1 "s"
+  hm = ?"which mean?" "s"
+  pt = 1.96 "s"
+  qq = 97.5 % "s"
+  n = 10 "s"
+  z = 0 "s"
+  wn = window(2026-05-20, 2026-06-10) "s"
+
+version z26
+  cite s
+  governs 2026
+  known 2026-01-01
+  mu = 0 "s"
+
+version z27
+  cite s
+  governs 2027..
+  known 2026-05-01
+  mu = 1 "s"
+
+ask qc: cdf(normal(mu, sd), wn) to 1e-6 law 2026-06-30

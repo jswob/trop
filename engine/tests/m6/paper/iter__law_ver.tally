@@ -1,0 +1,61 @@
+model iterlawver
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index iters = int 0..20
+
+input tgt: num
+
+input tol: num
+
+input dv: num
+
+input st: num
+
+input wn: date
+
+def d[i in iters]: num at reader
+  rule step = round((d[i - 1] + tgt / d[i - 1]) / dv, st, half-up)
+  rule init beats step = tgt when i == 0
+
+def stop: key iters = first(i in iters where i > 0 and abs(d[i] - d[i - 1]) < tol) at reader
+
+def settled: num = d[stop] at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  tgt = 2 "s"
+  dv = 2 "s"
+  st = 0.0001 "s"
+  wn = window(2026-12-20, 2027-01-10) "s"
+
+version z26
+  cite s
+  governs 2026
+  known 2026-01-01
+  tol = 0.1 "s"
+
+version z27
+  cite s
+  governs 2027..
+  known 2026-05-01
+  tol = 0.0001 "s"
+  replace rule d.step v z27 = round(d[i - 1] * dv / dv + tgt / d[i - 1] - 1, st, half-up)
+
+ask qa: stop, settled law 2026-06-30
+
+ask qb: stop, settled law 2027-02-01
+
+ask qc: settled law 2027-02-01 as known 2026-02-01
+
+ask qd: settled law wn
+
+ask qe: diff(settled) in sc against iterlawver law 2026-06-30

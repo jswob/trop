@@ -3,10 +3,12 @@
 //! netstrings and read by [`crate::kernel::vectors`]. The milestone targets
 //! `milestone/m6_checks.rs` and `milestone/m6_light.rs` (BUILD-ORDER § M6's 36 checks) and
 //! `milestone/m6_constructs.rs` (the corners of M6's constructs: the paper check's probes and
-//! T's own) hold the engine's whole output to them, byte for byte, and
-//! `milestone/m6_fixes.rs` holds it to the text's answers.
+//! T's own) and `milestone/m6_digits.rs` (the corpus of `m6/digits.py`, each figure proven by a
+//! second method) hold the engine's whole output to them, byte for byte;
+//! `milestone/m6_fixes.rs` holds it to the group reviews' findings and to the text's answers.
 //!
 //! - [`VECTORS`]: the stored vectors.
+//! - [`REAL`]: the kernel's own table, which `milestone/m6_real.rs` holds `Real` to.
 //! - [`SPEC`]: the text's answers where refcore answers otherwise or never ends (#268;
 //!   `m6/spec.py`); refcore's bytes beside them are held "for #268" in `held.tsv`.
 
@@ -17,6 +19,11 @@ pub const VECTORS: &[u8] = include_bytes!("../../m6/vectors.refcore");
 /// `spec.tsv`).
 pub const SPEC: &[u8] = include_bytes!("../../m6/spec.vectors");
 
+/// The corpus's inputs of `exp`, `ln`, `sqrt`, `pow` and the rates as a table for the kernel
+/// alone, each rounding and each pair of ends proven by `m6/digits.py`'s second method: a
+/// header, then `case fn x q a b step value exact lo hi`, tab-separated.
+pub const REAL: &str = include_str!("../../m6/real.tsv");
+
 #[cfg(test)]
 mod tests {
     use super::{SPEC, VECTORS};
@@ -26,8 +33,9 @@ mod tests {
     use std::collections::{BTreeMap, BTreeSet};
 
     /// The runner tests' groups, `<target>-<group>`: `checks-…` for `m6_checks`, `light-…` for
-    /// `m6_light`, `constructs-…` for `m6_constructs`.
-    const TARGETS: [&str; 3] = ["checks-", "light-", "constructs-"];
+    /// `m6_light`, `constructs-…` for `m6_constructs`, `digits-…` for `m6_digits`, `fixes-…` for
+    /// `m6_fixes`.
+    const TARGETS: [&str; 5] = ["checks-", "light-", "constructs-", "digits-", "fixes-"];
 
     /// Every path `v`'s command line names is in its file table.
     fn table_holds_its_paths(v: &Vector) {
@@ -117,7 +125,11 @@ mod tests {
             assert!(v.group.starts_with("spec-"), "{}", v.id);
             table_holds_its_paths(v);
             if let Some(r) = refcore.get(of) {
-                assert!(is_held("m6_constructs", of), "{of}: refcore's isn't held");
+                let held = ["m6_constructs", "m6_digits", "m6_fixes"];
+                assert!(
+                    held.iter().any(|t| is_held(t, of)),
+                    "{of}: refcore's isn't held"
+                );
                 assert_eq!((&r.args, &r.files), (&v.args, &v.files), "{of}");
                 assert_ne!(r.refcore, v.refcore, "{of}: the text's answer is refcore's");
             }

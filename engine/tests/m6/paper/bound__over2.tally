@@ -1,0 +1,77 @@
+model boundover2
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input x: num
+
+input y: num
+
+input bal0: money PLN
+
+input two: int
+
+def e: num = exp(x) to 1e-3 at reader
+
+input ks_a[k in ks]: num
+
+index ks = [k1, k2, k3]
+
+def l[k in ks]: num = ln(ks_a[k]) to 1e-2 at reader
+
+band tax(v: num): num
+
+input near: num
+
+input near2: num
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  x = 1 "s"
+  y = 2.7 "s"
+  bal0 = 100.00 PLN "s"
+  two = 2 "s"
+  near = 2.7182 "s"
+  near2 = 2.7181 "s"
+  ks_a[k1] = 1 "s"
+  ks_a[k2] = 2 "s"
+  ks_a[k3] = 3 "s"
+  tax: [0, 1.099) = 0.1 * v "s"
+  tax: [1.099, inf) = 0.2 * v "s"
+
+ask qa: sum(l[k] for k in ks), mean(l[k] for k in ks), count(k in ks where l[k] > 1) law 2026-06-30
+
+ask qb: min(l[k] for k in ks), max(l[k] for k in ks) law 2026-06-30
+
+ask qb2: argmax(l[k] for k in ks) law 2026-06-30
+
+ask qc: quantile(l[k] for k in ks, 50 %), share(l[k] > 0 for k in ks) law 2026-06-30
+
+ask qd: first(k in ks where l[k] > 0) law 2026-06-30
+
+ask qf: tax(l[k3]) law 2026-06-30
+
+ask qg: marginal(tax, l[k3]) law 2026-06-30
+
+ask qh: any(l[k] > 1 for k in ks), l[k1] law 2026-06-30
+
+ask qi: e > near, if e > near then x else y, if e > near then e else 0 law 2026-06-30
+
+ask qj: 1 / (e - near2) law 2026-06-30
+
+ask qj2: 1 / (e - near2) - 1 law 2026-06-30
+
+ask qk: min(e, near), max(e, near) law 2026-06-30
+
+ask ql: ln(e - near2) to 1e-3 law 2026-06-30
+
+ask qm: sqrt(near2 - e) to 1e-3 law 2026-06-30
+
+ask qn: ln(near2 - e) to 1e-3 law 2026-06-30

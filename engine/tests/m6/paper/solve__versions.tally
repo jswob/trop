@@ -1,0 +1,57 @@
+model solveversions
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input xx: num
+
+input net_t: num
+
+input rt: num
+
+input y26: year
+
+def net: num = xx - xx * rt at reader
+
+def gross: num at reader
+  rule law v lawv = solve net == net_t for xx in [0, 1000] to 0.01
+
+def gross26: num at start_of(y26)
+  rule law v lawv = solve net == net_t for xx in [0, 1000] to 0.01
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  xx = ?"solved for" "s"
+  net_t = 100 "s"
+  rt = 0.32 "s"
+  y26 = 2026 "s"
+
+source act "Invented act, art. 5"
+
+version lawv
+  cite act
+  governs 2026..
+  known 2026-01-01
+
+version law27
+  cite act
+  governs 2027..
+  known 2026-05-01
+  replace rule gross.law v law27 = solve net == net_t for xx in [0, 1000] to 1
+
+ask qa: gross, gross26 law 2026-06-30
+
+ask qb: gross, gross26 law 2027-02-01
+
+ask qc: gross law 2027-02-01 as known 2026-02-01
+
+ask qd: gross as if {law 2027-02-01} law 2026-06-30
+
+ask qe: gross with xx = 3 law 2026-06-30

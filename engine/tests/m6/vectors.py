@@ -9,7 +9,8 @@ with M4's file table): a vector names a check of checks.tsv (`check`; the other 
 own. `group` is the runner test that holds it: `checks-…` in milestone/m6_checks.rs, `light-…` in
 milestone/m6_light.rs (the two light models, a target of their own because they are slow), `constructs-…` in
 milestone/m6_constructs.rs (the corners of M6's constructs: the paper check's probes in paper/, unchanged, and T's
-own in constructs/), one test per group. `for` is the construct that turns the vector green (`to`, `bound`, `rates`,
+own in constructs/), `digits-…` in milestone/m6_digits.rs (digits.py's corpus, each figure proven by second.py),
+`fixes-…` in milestone/m6_fixes.rs (the group reviews' findings, fixes/<group>/), one test per group. `for` is the construct that turns the vector green (`to`, `bound`, `rates`,
 `dists`, `quantile`, `scores`, `solve`), `M7` for one held to M7 by name, or `-` for a vector the engine already
 answers; it is the builder's work list and is not stored.
 
@@ -42,7 +43,7 @@ KV, R = M4.KV, M4.R
 LIST = os.path.join(HERE, 'vectors.tsv')
 STORED = os.path.join(HERE, 'vectors.refcore')
 FOR = {'-', 'to', 'bound', 'rates', 'dists', 'quantile', 'scores', 'solve', 'M7'}
-GROUPS = ('checks-', 'light-', 'constructs-')
+GROUPS = ('checks-', 'light-', 'constructs-', 'digits-', 'fixes-')
 
 
 def rows():
