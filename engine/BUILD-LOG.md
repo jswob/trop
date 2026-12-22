@@ -10142,3 +10142,38 @@ Turned green: `constructs/solve*` 44, `paper/solve*` 35, `fixes/g2/*` 7; by the 
 - **What I tried:** nothing in the code. The three print the expected bytes once `ms2` is out of the text (340ffd3e's engine stopped at `solve` itself).
 - **What I ask:** T takes `ms2` out of `solve__units.tally`, or holds the three "for #268" with the load refusal as their answer.
 - **State:** 8b1ca97c is green on `check quick`; nothing uncommitted but this log.
+
+## 2026-12-22: M6 G5, the review's fixes (issues #267, #268)
+
+The review's B1, B2, its non-blocking 2 and 3, and `missing()` (picks P30; #268 items 17, 31, 32). Commits: `fix(load)` and `perf(eval)`, this entry in the second.
+
+- **B1, a rule's `solve` takes its def's type** (`load/defs.rs`): the solve's type goes through the assignment `= x` goes through. Of 14 pairs of a def's type and a solve, all give the refusal or the answer's kind that `= x` gives, in a `replace rule` line too: `date`, `bool`, `dist`, a key, money or a rate for a `num`, a `num` for money. refcore answers them (item 31).
+- **`missing()` in a `replace rule` line** (`load/calls.rs`, `check.rs`): allowed with `v` and without; `Points` is one flag again, `cited`.
+- **B2, P30's sentence** (`load/stepless.rs`, new, 260 lines of code). Typing records each `share`, `cdf`, `pdf` or `pmf` with no `to u` of a def whose rules need one, and each `as if`: what its pins replace and what its value reads. After the random cone each read is judged, so `LOAD-RANDOM` comes first (non-blocking 3):
+  - in an ask: left to the run by an `as if` around it, the line's pins, its `in`, a diff's worlds, a `{scenario s}`;
+  - in any other item: by an ask or an `as if` that replaces the def and reaches the item through the graph or the walk;
+  - a scenario replaces a def where it, or one it is over, holds a `replace rule` of it.
+- **Three wrong refusals the crosses found, mended with it:**
+  - `def low = cdf(odds, h) as if {odds = alt}` was `LOAD-RANDOM`: the pin's value was typed as a sample. It is typed as a distribution (`load/pins.rs`), and `with odds = normal(h, h)` is now `LOAD-TO continuous distribution …`, as in refcore.
+  - A scenario's file may hold the ask or the def that pins what a base def reads; the base's load doesn't see it. `Reality.outside` names those defs.
+  - A joint's member was refused in its load alone, before the root's pin was seen. A member's defs are left to the run; its own asks are judged.
+- **Where load now says less than it could.** The run refuses these instead: a def's read in a scenario's file or in a member; a base def's read where a scenario's file names the def; a def read under a pin of one key of a keyed def, at its other keys.
+
+**The slow recurrence:** `eval/context.rs` `free_layers`. At each scope's end it cloned every open layer and compared every live layer with every open one, pin by pin: about n⁴ comparisons a scope for n nested scopes, n⁵ in all. A layer that an open scope names is held without a comparison, and a pin is looked for among the pins of its own depth. Quick profile, seconds:
+
+| Keys | `solve` before | now | `as if` before | now | refcore |
+|---|---|---|---|---|---|
+| 110 | 3.5 | 0.02 | 2.9 to 6.1 | 0.02 to 0.06 | 0.4 to 0.5 |
+| 200 | over 12, stopped | 0.02 to 0.08 | over 12, stopped | 0.04 | 0.5 to 0.6 |
+
+The answers are refcore's bytes. Two tests hold counts: one layer compared at a scope's end at 10, 100 and 200 deep, and 200 pin comparisons for 200 pins. The cell `explain` prints twice has another cause, so it stays.
+
+**The sweep** (T's vectors at 0bf9fb5f): the same 885 runs give 672 green and 213 red against refcore's bytes, the same 126 give 77 and 49 by the text; nothing turned red or green. 33 runs of the `checks` and `light` groups, not in the last sweep, add 30 green and 3 red. `I:M:CH-01` and `CH-03` aren't built (G4), before and now; `I:M:LH-10` gives refcore's bytes but takes over 60 s in the quick profile, and over 25 s before this change too. Beside them: 42 `solve` texts, 34 pin crosses, 19 with scenarios, 7 of `missing()`, 5 joints, and last turn's probes, where only `miss_rep` changed, as meant.
+
+**Not tried:** the values of `cdf`, `pdf` and `share` under these pins, since they aren't built in this base: here "left to the run" is seen as "not implemented". A read by a band, a move or a place under a pin has no text of its own.
+
+**Exceptions:** delta 0; report-only 8, as before. **Mutants:** none run. No line in `walk/`, `book/`, `read/`, `num/`, `eval/dists.rs`, `eval/trans.rs` or `eval/builtin.rs`. **STOP-REPORTs open:** `paper/solve__units`, above.
+
+**Usage:** about 0.31 % of the week for this turn, 0.85 % for the session. **Next:** the coordinator's merge into `build/m6`; `load/pins.rs`, `random.rs`, `types.rs` and `steps.rs` changed there too.
+
+**Checks:** `check commit: green, 24 steps (336s)`; only these two lines and one count above were written after it.

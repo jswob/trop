@@ -123,6 +123,7 @@ impl Pinned {
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) struct LayerData {
     /// The pins, in the order applied: a later pin of the same target replaces an earlier.
+    /// Each set of pins goes inside those in force, so they stand by depth, ascending.
     pub(super) pins: Vec<Pinned>,
     /// Each item a `wording D for […]` pin names, with D; the first pin naming an item holds
     /// (refcore's `wording_ok`).
@@ -148,9 +149,20 @@ impl LayerData {
                 .all(|(axis, option)| other.axes.get(axis) == Some(option))
     }
 
-    /// Whether `pin` is one of the layer's pins, by target and value.
+    /// Whether `pin` is one of the layer's pins, by target, value and depth: compared with the
+    /// pins of its own depth alone, so a layer nested n deep isn't searched n times over.
     pub(super) fn holds(&self, pin: &Pinned) -> bool {
-        self.pins.iter().any(|p| p.same(pin))
+        self.at_depth(pin.layer).iter().any(|p| p.same(pin))
+    }
+
+    /// The pins at depth `depth`: one run of the list, which stands by depth.
+    fn at_depth(&self, depth: u32) -> &[Pinned] {
+        let from = self.pins.partition_point(|p| p.layer < depth);
+        let until = self.pins.partition_point(|p| p.layer <= depth);
+        match self.pins.get(from..until) {
+            Some(run) => run,
+            None => &[],
+        }
     }
 
     /// Whether the two layers hold the same pins and axis options, as sets.
@@ -303,6 +315,23 @@ const WALKERS: [NodeKind; 6] = [
     NodeKind::Parts,
     NodeKind::Fill,
 ];
+
+impl Layers {
+    /// The live layers but the base that no scope of `holders` names, by their numbers: one a
+    /// scope names is held by it, so these alone are compared with the scopes' pins (P §3.5).
+    fn unnamed(&self, holders: &BTreeSet<u32>) -> Result<Vec<(u32, &LayerData)>, Stop> {
+        let mut out = Vec::new();
+        for (at, slot) in self.slots.iter().enumerate().skip(1) {
+            let number = layer_at(at)?.number();
+            if let Some(data) = slot
+                && !holders.contains(&number)
+            {
+                out.push((number, data));
+            }
+        }
+        Ok(out)
+    }
+}
 
 impl Engine {
     /// What layer `layer` holds.
@@ -732,27 +761,30 @@ impl Engine {
     /// Frees every layer that no open scope, no scope a read unwound through and no cell on
     /// the work stack holds, with its cells and the timelines kept under it (P §3.5).
     fn free_layers(&mut self) -> Result<(), Stop> {
-        let mut holders: Vec<Layer> = self.layers.open.clone();
-        holders.extend(&self.layers.kept);
+        let mut holders: BTreeSet<u32> = BTreeSet::new();
+        for layer in self.layers.open.iter().chain(&self.layers.kept) {
+            holders.insert(layer.number());
+        }
         for task in &self.work {
-            holders.push(task.ctx.layer);
+            holders.insert(task.ctx.layer.number());
         }
         let mut held = Vec::with_capacity(holders.len());
-        for layer in holders {
-            held.push(self.layer_data(layer)?.clone());
+        for number in &holders {
+            held.push(self.layer_data(Layer(*number))?);
         }
         let mut freed = BTreeSet::new();
-        for (at, slot) in self.layers.slots.iter_mut().enumerate().skip(1) {
-            let Some(data) = slot else {
-                continue;
-            };
+        for (number, data) in self.layers.unnamed(&holders)? {
             if !held.iter().any(|o| data.within(o)) {
-                freed.insert(layer_at(at)?.number());
-                *slot = None;
+                freed.insert(number);
             }
         }
         if freed.is_empty() {
             return Ok(());
+        }
+        for (at, slot) in self.layers.slots.iter_mut().enumerate() {
+            if freed.contains(&layer_at(at)?.number()) {
+                *slot = None;
+            }
         }
         self.layers
             .trimmed
@@ -894,4 +926,63 @@ fn reads_timeline(m: &Reality, holder: &Node) -> bool {
         }
     }
     false
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{LayerData, Layers, Pinned};
+    use crate::model::KeyVal;
+    use crate::model::Value;
+    use std::collections::BTreeSet;
+
+    /// The layer a recurrence opens `n` scopes deep: one cell pinned at each depth.
+    fn nested(n: u32) -> LayerData {
+        let mut data = LayerData::default();
+        for layer in 1..=n {
+            data.pin(Pinned {
+                solve: true,
+                item: "x".to_owned(),
+                keys: vec![Some(KeyVal::Int(i64::from(layer)))],
+                fields: Vec::new(),
+                value: Value::int(i64::from(layer)),
+                text: String::new(),
+                layer,
+                tied: None,
+            });
+        }
+        data
+    }
+
+    /// The layers live when the scope `n` deep closes, each scope outside it holding its own,
+    /// and the numbers those scopes name.
+    fn closing(n: u32) -> (Layers, BTreeSet<u32>) {
+        let mut layers = Layers::default();
+        layers
+            .slots
+            .extend((1..=n).map(|depth| Some(nested(depth))));
+        (layers, (1..n).collect())
+    }
+
+    #[test]
+    fn a_scopes_end_compares_its_own_layer_alone() {
+        // P §3.5: the layers open scopes name are held by them; comparing each with each made
+        // a recurrence n deep cost n to the fifth
+        for n in [10, 100, 200] {
+            let (layers, holders) = closing(n);
+            let unnamed = layers.unnamed(&holders).expect("the layers");
+            let numbers: Vec<u32> = unnamed.iter().map(|(number, _)| *number).collect();
+            assert_eq!(numbers, [n], "{n} deep: one layer compared, the one closed");
+        }
+    }
+
+    #[test]
+    fn a_pin_is_compared_with_the_pins_of_its_own_depth() {
+        let data = nested(200);
+        let compared = data.pins.iter().flat_map(|pin| data.at_depth(pin.layer));
+        assert_eq!(compared.count(), 200, "one comparison a pin, not 200");
+        assert!(data.at_depth(201).is_empty(), "no pin past the deepest");
+        assert!(nested(60).within(&data), "a layer outside lies within it");
+        assert!(!data.within(&nested(60)), "and not the other way");
+        assert!(data.same(&nested(200)), "the same pins");
+    }
 }
