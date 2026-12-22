@@ -52,14 +52,14 @@ pub(super) fn unit_error(error: UnitError) -> Stop {
 
 /// A number error met while typing a unit: a literal scaled by its unit past the digit cap is
 /// "not built" (refcore's scales are unbounded); the number kernel's own invariant stays
-/// `ENGINE-INVARIANT`. L §3.2, §7.1.
+/// `ENGINE-INVARIANT`, as is `Undecided`, for a scale is never rounded. L §3.2, §7.1.
 pub(super) fn unit_stop(error: NumError) -> Stop {
     match error {
-        NumError::Invariant => Stop::Refused(Refusal::new(
+        NumError::Invariant | NumError::Undecided => Stop::Refused(Refusal::new(
             Code::EngineInvariant,
             "the unit algebra's invariant".to_owned(),
         )),
-        NumError::Div | NumError::Digits | NumError::Domain | NumError::Undecided => {
+        NumError::Div | NumError::Digits | NumError::Domain => {
             Stop::NotBuilt("a unit past the 64-bit powers or the digit cap")
         }
     }
