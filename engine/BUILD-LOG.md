@@ -9906,3 +9906,36 @@ T's fifth re-run, on the eighth pin, is in the build (de4030b0). This turn takes
 - **Exceptions:** delta 0. **STOP-REPORTs open:** none from this group. **Mutants:** none run (one run at the gate).
 - **Next:** the group's review, then G2 (reads).
 - `check commit: green, 24 steps (344s)`.
+
+## 2026-12-22, M4p G2: an input's read is a cell of the memo
+
+- **What changed:** a read of an input met again takes its value, its register entries, its rows and its law dates from the memo, as a def's read does: one store, one lifetime, one way to narrow the reader's class (`eval/{read,memo}.rs`). Its key is the input, its keys, the cut and the world, and the pins' layer only where a `wording` pin names the input. A pin is looked up first, so a kept read is an unpinned one. `Memo::Exact`, the plain twin, keeps none.
+- **Where the build differs from the plan (§2, build 2):**
+  - A calendar read has no flag of its own: it isn't kept, nor is a reading. Both hold for their law date alone.
+  - Also computed each time, past the plan's three (a scenario's expression row, a priced figure, a trace): a read that is refused; one that holds for one law date (a `held` row read by law date, a hole that names the day, `none` past a lifespan); one keyed by a movement, whose number tells its id alone.
+  - A read is kept from the second read of any input at its keys on. Keeping the first cost the `b1_list` text 0.7 G for nothing (100 000 values, each read once); it now costs what it did after group 1.
+  - `eval/register.rs`: a register that gains one entry puts it in its place, where it made a whole new list. Nearly every kept `fee` read past the cut brings one `held:` line, and R − H was 11.7 k with the lists made anew.
+  - `ask/answer.rs` and `eval/band.rs` needed nothing.
+- **Kept values checked against the code (plan §3, rows 5 and 6):** all hold. New probes in `tmp/m4p/probes/`, refcore's bytes each: `reads` (law date class, an earlier cut, a value pin, a pin on another input, a `wording` pin, `held`, `assumed` on a row and on an index, a hole's question, `missing`, `inputs-of`) and `mixed` with `mixed_up` (two worlds with an expression row, `none` past a lifespan, `last`, `explain`). `reads` is also a test here (`memo_cases.rs`), under both memos. Its text's output goes wrong with the register left out on a hit, with the class left out, and with the `wording` pin left out of the key (three trials, taken back).
+- **For T:** `reads` and `mixed`; the plan has no probe of a `wording` pin, a lifespan's `none`, a scenario's expression row or `missing`.
+
+**The measurement** (instructions, release binary; every output's hash is the one before):
+
+| Run | Before | After G1 | After G2 |
+|---|---|---|---|
+| micro at 2033, per test: Q, no read | 15.8 k | 15.8 k | 15.8 k |
+| H − Q, two kept reads | 25.1 k | 7.8 k | 7.7 k |
+| R − H, one input read (fails over 7 k) | 38.5 k | 26.5 k | 6.4 k |
+| `b1` 2030 | 61.3 G, 560 MB | 49.3 G, 321 MB | 40.5 G, 322 MB |
+| `b1` 2034 | 155.7 G, 1 166 MB | 121.9 G, 586 MB | 91.8 G, 582 MB |
+| `b1` 2038 (fails over 185 G) | 307.2 G, 1 905 MB | 238.5 G, 842 MB | 170.7 G, 889 MB |
+| `b5` 2034 | 283.5 G, 2 326 MB | 231.1 G, 1 433 MB | 198.0 G, 1 434 MB |
+| `c4` 2030 | 122.6 G, 1 038 MB | 103.5 G, 681 MB | 92.8 G, 681 MB |
+| `b1_list`'s text, on the Mac | 3.16 G, 95 MB | 3.44 G, 121 MB | 3.44 G, 118 MB |
+
+- **CI is expected to stay red on `b1_list`** (2.97 G against its limit of 2.78 G on 46c365ed). This group adds nothing to it; what is left is group 1's numbering of 100 000 keys, whose fix comes next with that group's review.
+- **Size** (`git diff --shortstat 46c365ed -- engine/crates`): 7 files, +494 −86, 198 of the added lines in tests/memo_cases.rs; under the plan's 0.9 to 1.3 k.
+- **Checked:** the 12 short runs, `b1` at 2038, the probes above and group 1's.
+- **Exceptions:** delta 0. **STOP-REPORTs open:** none from this group. **Mutants:** none run (one run at the gate).
+- **Next:** group 1's fixes, this group's review, then G3 (slots).
+- `check commit: green, 24 steps (457s)`.

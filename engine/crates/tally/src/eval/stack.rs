@@ -307,7 +307,7 @@ impl Engine {
                 }
                 continue;
             }
-            let kept = self.cell_key(def, &keys, ctx)?;
+            let kept = self.cell_key(def.symbol, &keys, ctx)?;
             if self.cells.get(kept, ctx.law).is_none() {
                 return Err(invariant("a task finished with no cell in the memo"));
             }
