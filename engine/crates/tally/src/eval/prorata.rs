@@ -442,6 +442,8 @@ impl Engine {
                 Value::Money(Money::from_minor(1, currency_of(m, cur)?)),
                 false,
             ),
+            // a share would stand on it, past the cap (L §7.1; pick P9)
+            Step::Fine { .. } => return Err(num_stop(NumError::Digits)),
             Step::Ref(e) => (self.ev(m, e, env, ctx)?, false),
         };
         if let Value::Hole(h) = written {

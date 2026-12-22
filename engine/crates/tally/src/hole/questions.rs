@@ -8,9 +8,12 @@
 //! never 0 and never a default (R-27). The bound a later milestone adds to a hole has its slot
 //! here, empty at S (seam U). The unknown days a hole carries (L §4.4, which the register's
 //! `unknown day:` lines name, §8.2) are kept by question, spread with them, go with a question
-//! a hole loses, and are no part of its identity.
+//! a hole loses, and are no part of its identity. A question is made once and shared by every
+//! hole it spreads to: an ask over hundreds of cohorts spreads a thousand questions through
+//! each of its cells.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::rc::Rc;
 
 /// One question of a hole and the figure it was asked of (`pay[ana, 2026-01]`), or the empty
 /// text for a hole no figure names (a record's field written `?"…"`). L §8.1.
@@ -42,7 +45,7 @@ impl PartialOrd for Asked {
 #[derive(Debug, Clone, Eq)]
 pub struct Hole {
     /// The questions, sorted by their text, then the figure (code point order).
-    questions: BTreeSet<Asked>,
+    questions: BTreeSet<Rc<Asked>>,
     /// A bound on the unknown, which a later milestone states; empty at S (L §8.1 "a bound on
     /// the unknown can be added later", seam U).
     bound: Bound,
@@ -53,7 +56,7 @@ pub struct Hole {
     /// either carries them too"; §8.2). Kept by question, as refcore's `CARRY` keys them, so a
     /// hole that loses a question loses the days only it carried. No part of the hole's
     /// identity.
-    carry: BTreeMap<Asked, Vec<Unknown>>,
+    carry: BTreeMap<Rc<Asked>, Vec<Unknown>>,
 }
 
 /// An unknown day a value or a hole carries: its identity (the read that gave it, or the
@@ -152,10 +155,10 @@ impl Hole {
     #[must_use]
     pub fn asked(text: &str, figure: &str) -> Hole {
         let mut questions = BTreeSet::new();
-        questions.insert(Asked {
+        questions.insert(Rc::new(Asked {
             text: text.to_owned(),
             figure: figure.to_owned(),
-        });
+        }));
         Hole {
             questions,
             bound: Bound::Unbounded,
@@ -172,7 +175,7 @@ impl Hole {
             return self;
         }
         for q in &self.questions {
-            let days = self.carry.entry(q.clone()).or_insert_with(Vec::new);
+            let days = self.carry.entry(Rc::clone(q)).or_insert_with(Vec::new);
             carry_union(days, unknowns);
         }
         self
@@ -380,7 +383,8 @@ pub fn spread(operands: &[Option<&Hole>]) -> Option<Hole> {
             Some(acc) => {
                 acc.questions.extend(hole.questions.iter().cloned());
                 for (q, days) in &hole.carry {
-                    carry_union(acc.carry.entry(q.clone()).or_insert_with(Vec::new), days);
+                    let held = acc.carry.entry(Rc::clone(q)).or_insert_with(Vec::new);
+                    carry_union(held, days);
                 }
             }
         }

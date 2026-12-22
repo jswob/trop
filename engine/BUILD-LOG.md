@@ -9933,3 +9933,104 @@ Nothing is over 10 s.
 **Checks:** `check commit: green, 24 steps (577s)`, beside T's own `check commit` on the same Mac. After it only this entry's last lines changed.
 
 **Next:** the group's review; then G2 (`to u` evaluated, the bound, P9).
+
+- 2026-12-22T00:05:53Z CONFIG-CHANGE BLOCKED: source skills /Users/jswob/.claude-personal/skills/synced/eea50a48-ef05-45fd-a077-2f30fee77fdd_b08d67ee-f5da-4e8a-8360-24723a436a14/android-widget-builder/SKILL.md (R-81)
+
+## 2026-12-22 M6 G2 `to u, ≈ and rates`: values rounded to a step, with their bound (issue #267)
+
+The plan's §1.8 and §4 G2, on 7a372849. Six commits: 3332f436 (the field alone), 28c61877 (`to u`, the bound, the rates, P9), then by subject, since their shas will change (see **Not pushed** below): "share a question between the holes that carry it", "to u through what reads it" (tests), "the lesser and greater of two ends" (two report-only lines out), and this entry's.
+
+**Built:**
+
+- `num/bound.rs`: `Approx` (a value and its interval), `Bound`, `Function`, `Precision`; the hull of a function over its arguments' intervals, its ends rounded outward to u/2^64 (P12).
+- `eval/trans.rs`: `Expr::To` over `exp`, `ln`, `sqrt`, `pow`; the same calls and the rates with no `to`, where `RUN-DOMAIN <function> needs to u` is #256's.
+- `eval/rates.rs`: `periodic`, `factor`, `accrue` give a `Function`, exact or rounded.
+- The bound runs through arithmetic, `abs`, `min`, `max`, `sum`, `mean`, `pow`, `marginal`, bands, indexed figures, declared types and pins. `round`, `prorata` and a booked amount end it (D-24, P4). Comparisons, `if`, keys and a band's row read the rounded value (#268 item 2).
+- `Shown::Money`: money with a bound is a number shown as money. `walk/plan.rs`'s `quantity` already reads a number of one currency unit as money, so nothing in `walk/`, `book/` or `read/` changed. A leg amount with a bound books plain and prints refcore's bytes (probed: a unit leg of `g * e`, a money leg through `round`).
+- P9: `Step::Fine` holds a step no number holds. `ln(1) to 1e-4200` is 0; `ln(2) to 1e-4200`, and `prorata` and `solve` with that step, refuse `RUN-DIGITS` at their own key; the file loads.
+
+**G1's interface as used:** `Real::exp`, `ln`, `sqrt`, `pow`, `affine`. `num/real.rs` is extended (+136 −55), so G1's P20 fix has a merge point: `nearest`'s body moved whole into a new `nearest_at(&BigRat, cap)`, and `nearest` calls it. New beside it: `exp_at`, `ln_at`, `sqrt_at`, `pow_at`, `affine_at`, `known`, `between`.
+
+**Green:** of the 36 checks, 33: all but `I:M:CH-01` (`quantile` of a distribution), `I:M:CH-03` (scores) and `I:M:LH-17` (distributions), which stop "not implemented" for later groups. `I:M:LH-10` matches, but not every time: see its time below. `later/M6/r5_accrue_yearly` matches.
+
+**T's work list** (`m6/vectors.py --engine`, 166 vectors): 124 differed at 3332f436, 11 now, 12 when LH-10 runs out of time. Three are the checks above; the other eight follow the text:
+
+- `paper/to__digits2/qa`, `to__digits3/qb`, `qc`: #268 item 6.
+- `paper/to__digits3/qa`: P16.
+- `constructs/to/bigroot/b_square`, `c_tie`, `d_tieodd`, `e_cube`: item 24.
+
+`m6/spec.py --engine`: 1 of 10, `paper/to__check/qb`, item 19 (G5).
+
+**The sweep** over the paper check's probes, ask by ask, without the four texts that hang refcore: 331 the same, 231 not built yet (distributions, scores, `solve` in a def), 13 differ, each by an item:
+
+| Asks | Item |
+|---|---|
+| `bound__over2/qg`, `bound__over3/qa`, `qb`, `qf` | 2: `marginal` carries its slices' bound |
+| `bound__slack/qb`, `qc` | 4: the hull is as fine as its step (P12) |
+| `to__digits2/qa`, `to__digits3/qb`, `qc` | 6: `RUN-DIGITS` past the cap |
+| `bound__units/qb`, `qf` | 8: `≈ 271.8 % ± 0.05 %` |
+| `bound__slack/qf`, `to__digits3/qa` | P16: `± 0.00051`, not unbounded |
+
+**For #268, not on its list yet.** What the engine does comes first:
+
+- `pow(4, 0.5)` with no `to u` is `RUN-DOMAIN pow needs to u` (L §7.3 lists every non-integer q); refcore prints 2.
+- `solve … to 1e-4200` is `RUN-DIGITS` (P9); refcore prints a root that lands on the grid, 0.5.
+- `RUN-UNDECIDED ln to 1e-99999 …` names a step past the cap as written; refcore writes out its decimals.
+- A whole power over an interval with 0 inside takes 0 into its hull, and a discount rate's interval that holds 1 has no bound; refcore's corners miss both.
+- A value stored in a typed def keeps its bound, as does a sum of terms of one unit; refcore drops it in two places (`coerce_def`, `lin_add`).
+- An end past 2^65 536 prints `± unbounded`.
+
+**Random texts:** 100 nested expressions over rounded values, one by one in both engines. Two passed the 4 CPU seconds given to refcore; of the other 98, 85 with a bound, none differs.
+
+**`t6a_sd` was over memory.** At 28c61877 it reached 9.7 GB and the watchdog stopped it: each cell carries about a thousand questions, and every hole copied their texts. They are shared now (`Rc`): 0.61 GB, 13.6 s, refcore's bytes.
+
+**Times against T's targets** (release, the whole text; the Mac was loaded, so read the CPU seconds and instructions):
+
+| Text | Target | CPU | Instructions | Peak |
+|---|---|---|---|---|
+| `LH-10` | 3 s | 74 to 77 s | 995 G | 97 MB |
+| `LH-15-light` | 20 s | 24 to 27 s | 358 G | 408 MB |
+
+- **LH-10 misses by about 25 times.** In 2 of 3 runs of the list on the loaded Mac it was stopped by the runner's limit, so its check will be unreliable at the gate. The cost isn't `to u`: its ask `t8_ckk`, with none in it, takes 203 G instructions on this commit and on 7a372849 alike. It is exact annuities over 300 months; a sample shows gcds and products of long fractions. refcore takes 81 s in T's list. Not tuned, as asked.
+- LH-15-light's sample shows memo keys and joined holes, not the kernel.
+
+**Budget rows**, 7a372849 → 3332f436 → now (`perf row`, 3 runs; load rows 1):
+
+| Row | Peak, MB | Instructions |
+|---|---|---|
+| P8-10 | 76.0 → 75.9 → 76.0 | 3.317 → 3.317 → 3.306 G |
+| P8-11 | 18.6 → 19.0 → 18.2 | 0.805 → 0.806 → 0.798 G |
+| P8-12 | 72.8 → 71.5 → 72.2 | 3.223 → 3.223 → 3.201 G |
+| P8-13 | 72.9 → 71.2 → 73.4 | 3.223 → 3.225 → 3.204 G |
+| P8-14 | 102.9 → 103.6 → 103.1 | 8.328 → 8.329 → 8.322 G |
+| P8-15 | 3.2 → 3.1 → 3.1 | 44.5 → 44.3 → 43.1 M |
+| P8-L2 | 36.4 → 36.2 → 36.2 | 4.717 → 4.686 → 4.703 G |
+| P8-L10 | 197.3 → 197.3 → 196.6 | 81.65 → 81.61 → 81.71 G |
+
+- `Value` is 64 bytes before and after, `Number` 48 → 56; both are pinned in a unit test.
+- P8-14 takes 0.59 s of 1 s, P8-L2 1.2 s and P8-L10 8.9 s of 10 s: in budget.
+- **Not this group's:** P8-10 to P8-13 and P8-15 print `WRONG … (exit 69)` before and after: their texts hold a form not built yet. The F6 rows printed `WRONG … (exit 0)` at 7a372849 too; `perf-digests.tsv` was last written on 2026-11-22, before tally 2.3.1 changed refcore's prints, so it looks stale. T's to check.
+
+**Forms added, and the built forms they meet:** `f(…) to u`, `≈` values, `Shown::Money`, `Step::Fine`; with units and `%`, holes and `none`, `min`/`max`/`sum`/`mean`/`abs`, bands and `marginal`, `round` and `prorata`, `if` and comparisons, pins and `as if`, law dates and versions, scenarios, `solve`, legs, `explain`, `check`.
+
+**Size:** `git diff --shortstat 7a372849 -- engine/crates`: 35 files, +2 252 −446, against the plan's 1 550. About 530 of the added lines are unit tests.
+
+**Exceptions:** delta 0 (kernel 1 of 3); report-only 8, as before.
+
+**Mutants:** none run.
+
+**A slip:** `m6/vectors.py --help` runs the script's default action, which rewrites `m6/vectors.refcore`. I ran it twice; the file is byte-identical both times. T may want an unknown flag refused.
+
+**CI:** none has run on these commits yet; it runs on pull request #269 once they are pushed.
+
+**The `CONFIG-CHANGE BLOCKED` line above this entry** is a hook's own note about a skill synced to this machine, not mine.
+
+**STOP-REPORTs open:** none from this group.
+
+**Usage:** about 1 % of the week (`engine/tools/usage`), before this entry's commit.
+
+**Checks:** `check commit: green, 24 steps (316s)`, on the commit before this entry's. This entry was written while it ran; nothing under `crates/` changed after it.
+
+**Not pushed:** `commit-check origin/master` is red on one commit of this group, "perf(hole): share a question …": `hole` isn't a scope of `CONVENTIONS.md`; it should read `perf(eval)`. It has three commits above it, and the guard refuses a build session every git command that reaches it (`reset`, `rebase`, `cherry-pick`). The coordinator rewords it, then pushes.
+
+**Next:** the group's review, with G1's P20 fix merged; then G3. For the coordinator: LH-10's time against its 3 s target.

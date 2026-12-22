@@ -577,6 +577,7 @@ fn convert_number(
             Ok(Value::Number(Number {
                 q,
                 class: Class::Num(unit.clone(), *shown),
+                bound: None,
             }))
         }
         Ty::Int => {
@@ -586,6 +587,7 @@ fn convert_number(
             Ok(Value::Number(Number {
                 q: n.value.clone(),
                 class: Class::Int,
+                bound: None,
             }))
         }
         Ty::Rate => {
@@ -598,6 +600,7 @@ fn convert_number(
             Ok(Value::Number(Number {
                 q: n.value.checked_mul(&f).map_err(num_stop)?,
                 class: Class::Rate(unit),
+                bound: None,
             }))
         }
         Ty::Period(PeriodWord::Year) if written.is_none() && n.whole && n.four => {

@@ -28,7 +28,7 @@ use crate::model::{
     BindInfo, Class, KeyVal, Number, RangeValue, Reality, Shown, Unit, Value, currency,
     currency_id, num_money,
 };
-use crate::num::{Num, NumError};
+use crate::num::{Approx, Num, NumError};
 use crate::syntax::{Domain as Written, Expr, Lit, Stop};
 use crate::time::Day;
 use core::cmp::Ordering;
@@ -263,7 +263,7 @@ impl Stepped {
         else {
             return Err(Stop::NotBuilt("a stepped range of values not numbers"));
         };
-        if s.q.is_negative() || s.q.is_zero() {
+        if s.value.q.is_negative() || s.value.q.is_zero() {
             let step = by.text(m).map_err(num_stop)?;
             return Err(refuse(
                 Run::Domain,
@@ -278,7 +278,7 @@ impl Stepped {
             values_kind(a.kind)
         };
         Ok(Stepped {
-            lo: a.q,
+            lo: a.value.q,
             stop,
             step,
             unit,
@@ -323,7 +323,7 @@ impl Stepped {
                     }
                     Err(other) => return Err(num_stop(other)),
                 },
-                Kind::Plain(_) => finish(m, value, self.kind.clone())?,
+                Kind::Plain(_) => finish(m, Approx::exact(value), self.kind.clone())?,
             };
             out.push((member, None));
             value = next;
@@ -341,8 +341,10 @@ impl Stepped {
         if k.unit(m)? != self.unit {
             return Ok(false);
         }
-        let offset = k.q.checked_sub(&self.lo).map_err(num_stop)?;
-        if offset.is_negative() || k.q.compare(&self.stop).map_err(num_stop)? == Ordering::Greater {
+        let offset = k.value.q.checked_sub(&self.lo).map_err(num_stop)?;
+        if offset.is_negative()
+            || k.value.q.compare(&self.stop).map_err(num_stop)? == Ordering::Greater
+        {
             return Ok(false);
         }
         Ok(offset
@@ -367,7 +369,7 @@ fn values_kind(first: Kind) -> Kind {
 /// (refcore's `int_of` in `range_values`). L §5.11.
 fn range_int(m: &Reality, v: &Value) -> Result<Num, Stop> {
     match operand(m, v)? {
-        Some(o) if o.q.is_integer() => Ok(o.q),
+        Some(o) if o.value.q.is_integer() => Ok(o.value.q),
         Some(_) => Err(refuse(
             Run::NotInt,
             format!("{} is not an integer", v.text(m).map_err(num_stop)?),
@@ -391,7 +393,7 @@ fn in_unit(m: &Reality, o: &Operand, unit: &Unit) -> Result<Num, Stop> {
             "a range of quantities in different units".to_owned(),
         ));
     };
-    o.q.checked_mul(&factor).map_err(num_stop)
+    o.value.q.checked_mul(&factor).map_err(num_stop)
 }
 
 /// A value of a stepped range as a key: an integer of no unit an integer key, a day or a
@@ -420,6 +422,7 @@ pub(crate) fn value_key(m: &Reality, v: &Value) -> Result<Option<KeyVal>, Stop> 
             Value::Number(Number {
                 q: n.q.clone(),
                 class: Class::Num(unit, Shown::Plain),
+                bound: None,
             })
         }
         Value::Bool(_)
@@ -481,6 +484,7 @@ fn written_value(m: &Reality, lit: &Lit) -> Result<Value, Stop> {
         return Ok(Value::Number(Number {
             q: n.value.clone(),
             class,
+            bound: None,
         }));
     };
     let terms: Vec<(String, Num)> = unit
@@ -502,6 +506,7 @@ fn written_value(m: &Reality, lit: &Lit) -> Result<Value, Stop> {
     Ok(Value::Number(Number {
         q,
         class: Class::Num(u, Shown::Plain),
+        bound: None,
     }))
 }
 
@@ -527,6 +532,7 @@ fn int_member(q: Num) -> (Value, Option<Hole>) {
         Value::Number(Number {
             q,
             class: Class::Int,
+            bound: None,
         }),
         None,
     )
@@ -710,6 +716,7 @@ fn nth_day(m: &Reality, start: Day, by: &Value, i: i64) -> Result<Day, Stop> {
         Value::Number(Number {
             q: n.q.checked_mul(&Num::int(i)).map_err(num_stop)?,
             class: n.class.clone(),
+            bound: None,
         })
     } else {
         by.clone()

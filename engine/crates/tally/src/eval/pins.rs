@@ -688,8 +688,8 @@ fn written_typed(
         };
         return Ok((unit_figure(written) && n.unit() == *unit).then(|| {
             Value::Number(Number {
-                q: n.q.clone(),
                 class: Class::Num(unit.clone(), *shown),
+                ..n.clone()
             })
         }));
     }
@@ -697,6 +697,7 @@ fn written_typed(
         return Ok(Some(Value::Number(Number {
             q: n.q.checked_mul(factor).map_err(num_stop)?,
             class: Class::Num(unit.clone(), *shown),
+            bound: None,
         })));
     }
     if matches!(ty, Ty::Money(_) | Ty::Int) {
@@ -783,7 +784,8 @@ fn pin_typed(
         return Ok(typed);
     }
     match (ty, v) {
-        (Some(Ty::Money(cur)), Value::Number(n)) => {
+        // a value with an error bound keeps it, which money doesn't hold (L §7.3)
+        (Some(Ty::Money(cur)), Value::Number(n)) if n.bound.is_none() => {
             let minor = m
                 .currencies
                 .get(cur)
@@ -798,8 +800,8 @@ fn pin_typed(
             if matches!(n.class, Class::Int | Class::Flex) =>
         {
             Ok(Value::Number(Number {
-                q: n.q,
                 class: Class::Num(unit.clone(), *shown),
+                ..n
             }))
         }
         // a figure with a period's unit pinned on a rate is that rate, as a row's figure is
@@ -809,8 +811,8 @@ fn pin_typed(
         {
             let unit = n.unit();
             Ok(Value::Number(Number {
-                q: n.q,
                 class: Class::Rate(unit),
+                ..n
             }))
         }
         (Some(Ty::Num(..)), Value::Money(money)) => {
@@ -818,6 +820,7 @@ fn pin_typed(
             let unit: Unit = crate::model::currency_unit(m, money.currency()).map_err(num_stop)?;
             Ok(Value::Number(Number::plain(q, unit)))
         }
+        (Some(Ty::Num(..)), Value::Number(n)) => Ok(Value::Number(n.unmoneyed())),
         (_, v) => Ok(v),
     }
 }

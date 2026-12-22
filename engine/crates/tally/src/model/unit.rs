@@ -293,6 +293,24 @@ impl Unit {
         Unit::make_within(terms)
     }
 
+    /// The unit of a square root, each power halved; none where one is odd (refcore's
+    /// `c_sqrt`, `real_of_call`). L §7.3.
+    ///
+    /// # Errors
+    ///
+    /// A number error of its own.
+    pub fn halved(&self) -> Result<Option<Unit>, NumError> {
+        let mut halves = Vec::with_capacity(self.terms.len());
+        for (base, power) in &self.terms {
+            if power.checked_rem_euclid(2) != Some(0) {
+                return Ok(None);
+            }
+            let half = power.checked_div_euclid(2).ok_or(NumError::Invariant)?;
+            halves.push((base.clone(), half));
+        }
+        Unit::make(halves).map(Some)
+    }
+
     /// The unit with its periods of the one dimension as months, and the factor (refcore's
     /// `canon`).
     fn canon(&self) -> Result<Scaled, NumError> {
