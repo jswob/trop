@@ -76,7 +76,7 @@ LOGS = os.path.join(ENGINE, "target", "check-logs")
 WALLS_GREEN = os.path.join(ENGINE, "target", "walls-green")
 FRESH = False  # `--fresh`: the walls' self-tests run whatever their inputs' hash says
 NIGHTLY = "nightly-2026-10-21"
-FUZZ_SECONDS = 20  # per target; three targets keep the step near its one-target time (R-91, 2026-11-04)
+FUZZ_SECONDS = 20  # per target, so four take little more than one did at 60 (R-91; `real` since 2026-12-22)
 FUZZ_TIMEOUT = 10  # seconds one input may run before it counts as a hang
 MODES = ("quick", "commit", "full")  # each runs at least what the one before it runs
 # the modes that stop at their first red step (R-82, 2026-11-16); full and CI's groups don't
@@ -508,11 +508,12 @@ def gating(profile, part=None):
     default targets, beside them; while none gates, the marker and the targets' names are
     still checked. `part` 1 or 2 takes every other target by name, from the first or the
     second: in the release profile each target is a binary of its own under fat LTO, so the
-    build's time grows with the targets, and CI runs the halves as two jobs (2026-11-19)."""
+    build's time grows with the targets, and CI runs the halves as two jobs (2026-11-19). Only
+    those halves run the targets the marker's `release_only` names (2026-12-22)."""
 
     def step(env, log):
         try:
-            gates, names = milestones.gating_targets(env)
+            gates, names = milestones.gating_targets(env, release=part is not None)
         except milestones.MilestoneError as e:
             return str(e)
         if part is not None:
@@ -634,7 +635,8 @@ def walls(name, argv, kept=None, salt=""):
 
 def milestone_report(profile):
     """The next milestone's tests, the builder's work list: a line such as `S: 3/7 green`,
-    never a failure (issue #14); in quick's profile there (R-82, 2026-11-13)."""
+    never a failure (issue #14); in quick's profile there (R-82, 2026-11-13). The marker's
+    `release_only` targets don't run in it; the line names them."""
 
     def step(env, log):
         return next_report(profile, env, log)
@@ -645,18 +647,20 @@ def milestone_report(profile):
 def next_report(profile, env, log):
     try:
         m, names = milestones.next_milestone(env)
+        slow = milestones.next_release_only(env)
     except milestones.MilestoneError as e:
         return Report(f"no report: {e}")
     if m is None:
         return Report("every milestone gates")
+    left = f"; {', '.join(slow)} left to the release run" if slow else ""
     if not names:
-        return Report(f"{m}: no test target (gates once {m} is tagged)")
+        return Report(f"{m}: no test target (gates once {m} is tagged{left})")
     _, out = run([*RUNNER, *profile, *(f"--test={t}" for t in names)], env, log)
     counted = milestones.tally(out)
     if counted is None:
-        return Report(f"{m}: its tests don't run: {first_error(out)} (gates once {m} is tagged)")
+        return Report(f"{m}: its tests don't run: {first_error(out)} (gates once {m} is tagged{left})")
     total, passed = counted
-    return Report(f"{m}: {passed}/{total} green (gates once {m} is tagged)")
+    return Report(f"{m}: {passed}/{total} green (gates once {m} is tagged{left})")
 
 
 def fault_injection_probe(env, log):
@@ -688,7 +692,8 @@ def tree_probe(env, log):
 
 def fuzz(env, log):
     """Each fuzz target for FUZZ_SECONDS, its regressions replayed first (gate 9's PR part); its
-    corpus seeded with M0's texts (fuzz/seeds.py), the dictionary of L §2.2-§2.3's tokens, and
+    corpus seeded by fuzz/seeds.py (M0's texts, or the `real` target's inputs), the dictionary
+    of L §2.2-§2.3's tokens, and
     an input that runs FUZZ_TIMEOUT seconds a finding, a hang (R-91). The corpus is fresh on
     every run, the seeds alone in target/fuzz-corpus/<target>/, as on CI: fuzz/corpus/, which
     long runs grow, is never read, so its size can't exhaust libFuzzer's memory (issue #78)."""
