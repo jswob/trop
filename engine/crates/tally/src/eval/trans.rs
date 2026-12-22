@@ -66,7 +66,10 @@ impl Engine {
             return Err(Stop::NotBuilt("`to u` on what reads a distribution"));
         };
         let made = match made {
-            Err(hole) => return Ok(Value::Hole(hole)),
+            Err(hole) => {
+                self.known_step(m, step, env, ctx)?;
+                return Ok(Value::Hole(hole));
+            }
             Ok(made) => made,
         };
         let function = &made.function;
@@ -249,6 +252,43 @@ impl Engine {
             }
         };
         Ok(Ok(Precision::of(&u)))
+    }
+
+    /// Refuses the step of a value that is a hole, where the step is known to be none: a check
+    /// on one operand refuses it whatever the others are (refcore stops at the hole: #268 item
+    /// 33). Load has refused one that is written. A step that may stand decides nothing, so what
+    /// its read met is neither listed nor explained. L §8 What an operation decides, §7.1.
+    ///
+    /// # Errors
+    ///
+    /// The step's own refusal; `RUN-DOMAIN to <v>: a step that is not positive`.
+    pub(super) fn known_step(
+        &mut self,
+        m: &Reality,
+        step: &Step,
+        env: &Env,
+        ctx: Ctx,
+    ) -> Result<(), Stop> {
+        let Step::Ref(e) = step else {
+            return Ok(());
+        };
+        let snap = self.trace_snap();
+        self.push();
+        let read = self.ev(m, e, env, ctx);
+        let met = self.pop_alone();
+        let bad = match read {
+            Ok(v) if v.as_hole().is_some() => None,
+            Ok(v) => step_number(m, &v).err(),
+            Err(stop) => Some(stop),
+        };
+        if let Some(stop) = bad {
+            self.absorb(&met);
+            return Err(stop);
+        }
+        if let Some(snap) = snap {
+            self.trace_drop(snap);
+        }
+        Ok(())
     }
 }
 

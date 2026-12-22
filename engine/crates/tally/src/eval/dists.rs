@@ -152,7 +152,12 @@ impl Engine {
         (env, ctx): (&Env, Ctx),
     ) -> Result<Result<RealCall, Hole>, Stop> {
         let known = match self.known_dist(m, dist, env, ctx)? {
-            Err(hole) => Err(hole),
+            Err(hole) => {
+                if let Some(step) = step {
+                    self.known_step(m, step, env, ctx)?;
+                }
+                Err(hole)
+            }
             Ok(known) => self.at_step(m, known, step, env, ctx)?,
         };
         let point = self.number(m, at, what, env, ctx)?;
@@ -789,6 +794,31 @@ version v1
                 "crps(w[k] weight w[k] - w[k] for k in ks where w[k] < lost, one)",
                 hole,
             ),
+        ]);
+    }
+
+    #[test]
+    fn a_step_known_to_be_bad_is_refused_beside_a_hole() {
+        // L §8 What an operation decides, whose list names a step (#268 item 33)
+        let bad = "refused: RUN-DOMAIN to 0: a step that is not positive";
+        let hole = "?\"how much is lost?\" (lost)";
+        all_print(&[
+            ("exp(lost) to nought", bad),
+            ("pow(one, lost) to nought", bad),
+            ("cdf(normal(one, lost), two) to nought", bad),
+            ("cdf(normal(one, lost) to nought, two) to 0.1", bad),
+            ("quantile(normal(one, lost), one / two) to nought", bad),
+            ("crps(normal(one, lost), two) to nought", bad),
+            ("cdf(normal(one, two), lost) to nought", bad),
+            (
+                "exp(lost) to one / nought",
+                "refused: RUN-DIV division by zero",
+            ),
+            // nothing is known to be bad
+            ("exp(lost) to one", hole),
+            ("exp(lost) to lost", hole),
+            ("exp(lost) to 0.1", hole),
+            ("cdf(normal(one, lost) to two, two) to 0.1", hole),
         ]);
     }
 

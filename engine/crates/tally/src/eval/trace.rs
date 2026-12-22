@@ -995,7 +995,7 @@ impl Engine {
     /// again alone; the cells they traced are set aside, each node taken back where its cell
     /// is met again, never traced a second time (refcore's `trace_winner`, its drop, which
     /// traces them anew). L §5.18, E §10, §3.2; P7.
-    fn trace_drop(&mut self, snap: Snap) {
+    pub(super) fn trace_drop(&mut self, snap: Snap) {
         let Some(trace) = self.trace.as_mut() else {
             return;
         };
