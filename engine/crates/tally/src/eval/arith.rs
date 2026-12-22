@@ -106,6 +106,22 @@ pub(super) fn operand(m: &Reality, v: &Value) -> Result<Option<Operand>, Stop> {
     Ok(None)
 }
 
+/// A number or money as the walk multiplies or orders it: its value with its error bound and
+/// its unit, money's its currency; none for any other value (L §3.2, §5.10, §7.3).
+///
+/// # Errors
+///
+/// `ENGINE-INVARIANT` for a currency load didn't declare.
+pub(crate) fn measured(m: &Reality, v: &Value) -> Result<Option<(Approx, Unit)>, Stop> {
+    match operand(m, v)? {
+        None => Ok(None),
+        Some(read) => {
+            let unit = read.unit(m)?;
+            Ok(Some((read.value, unit)))
+        }
+    }
+}
+
 /// An operand of class `kind` and value `value` as a value: money in its minor units, exactly
 /// (a money result is off them only where an operand is, as `solve`'s centre is: refcore's
 /// `arith` keeps the money it types; L §3.2, §5.18 step 3), or, where it has an error bound, a

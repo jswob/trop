@@ -17,7 +17,7 @@
 //! where the engine spreads them, L §8.1).
 
 use super::aggregate::{Brings, Member, Way};
-use super::arith::{currency_of, same_value};
+use super::arith::{Kind, currency_of, finish, operand, same_value};
 use super::bindings::bind_domain;
 use super::builtin::rounding_mode;
 use super::expr::{hole_of, literal};
@@ -27,55 +27,60 @@ use super::state::{Ctx, Engine, Env, invariant, num_stop, refuse, refuse_load};
 use super::years::year_literal;
 use crate::base::{Load, Run};
 use crate::hole::Hole;
-use crate::model::{Number, Reality, Unit, Value, currency_unit, money_num, num_money};
-use crate::num::{Largest, Money, Num, NumError, SplitError, Tie, Weights};
+use crate::model::{Class, Number, Reality, Shown, Unit, Value};
+use crate::num::{Approx, Largest, Money, Num, NumError, SplitError, Tie, Weights};
 use crate::syntax::{Lit, Prorata, Rest, Step, Stop};
 use std::collections::BTreeMap;
 
-/// A number or money as `prorata` reads it: its value in its unit, the unit, and whether it is
-/// money (L §5.13: "The total is money or a `num CUR`").
+/// A number or money as `prorata` reads it: its value in its unit with its error bound, the
+/// unit, and whether it is money, by its type (L §5.13: "The total is money or a `num CUR`",
+/// §7.3).
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct Amount {
     /// The value in its unit.
-    q: Num,
+    value: Approx,
     /// Its unit.
     unit: Unit,
-    /// Whether it is money.
+    /// Whether it is money, with an error bound or without.
     money: bool,
 }
 
 impl Amount {
     /// The amount of a number or money (refcore's `Num.q` and `Num.u`). L §5.13, §7.1.
     fn of(m: &Reality, v: &Value) -> Result<Amount, Stop> {
-        if let Value::Money(money) = v {
-            return Ok(Amount {
-                q: money_num(m, money).map_err(num_stop)?,
-                unit: currency_unit(m, money.currency()).map_err(num_stop)?,
-                money: true,
-            });
-        }
-        let Value::Number(n) = v else {
+        let Some(read) = operand(m, v)? else {
             // a value that is no number among them, whose answer here no section gives
             return Err(Stop::NotBuilt(
                 "a prorata amount that is no number, met at run",
             ));
         };
         Ok(Amount {
-            q: n.q.clone(),
-            unit: n.unit(),
-            money: false,
+            unit: read.unit(m)?,
+            money: matches!(read.kind, Kind::Money(_)),
+            value: read.value,
         })
     }
 
     /// The value in unit `to`, or none where the units don't convert. L §3.2.
     fn in_unit(&self, to: &Unit) -> Result<Option<Num>, Stop> {
         if self.unit == *to {
-            return Ok(Some(self.q.clone()));
+            return Ok(Some(self.value.q.clone()));
         }
         let Some(factor) = self.unit.conv(to).map_err(num_stop)? else {
             return Ok(None);
         };
-        Ok(Some(self.q.checked_mul(&factor).map_err(num_stop)?))
+        Ok(Some(self.value.q.checked_mul(&factor).map_err(num_stop)?))
+    }
+
+    /// The amount as a value in its type, money or a `num` of its unit, its error bound kept.
+    /// L §3.2, §5.13, §7.3.
+    fn typed(self, m: &Reality) -> Result<Value, Stop> {
+        let kind = if self.money {
+            Kind::Money(currency_id_of(m, &self.unit)?)
+        } else {
+            Kind::Plain(Class::Num(self.unit, Shown::Plain))
+        };
+        finish(m, self.value, kind)
     }
 }
 
@@ -350,8 +355,8 @@ impl Engine {
     }
 
     /// `rest none` and `rest last`: key k's share rounded by the mode, the last key's the
-    /// remainder under `rest last`; 0 for a key the binding leaves out; or the hole of a mode
-    /// that is one. L §5.13 step 2.
+    /// remainder under `rest last`, with the total's error bound; 0 for a key the binding
+    /// leaves out; or the hole of a mode that is one. L §5.13 step 2, §7.3.
     fn rest_rounded(
         &mut self,
         m: &Reality,
@@ -359,7 +364,7 @@ impl Engine {
         split: &ToShare,
         env: &Env,
         ctx: Ctx,
-    ) -> Result<Result<Num, Hole>, Stop> {
+    ) -> Result<Result<Approx, Hole>, Stop> {
         let mode_expr = p
             .mode
             .as_ref()
@@ -370,11 +375,14 @@ impl Engine {
         }
         let mode = rounding_mode(m, "prorata", &mode)?;
         let Some(j) = split.at else {
-            return Ok(Ok(Num::zero()));
+            return Ok(Ok(Approx::exact(Num::zero())));
         };
-        let (total, step) = (&split.total.q, &split.step.q);
+        let (total, step) = (&split.total.value, &split.step.q);
         let made = if p.rest == Rest::None {
-            split.weights.rounded(total, j, step, mode)
+            split
+                .weights
+                .rounded(&total.q, j, step, mode)
+                .map(Approx::exact)
         } else {
             split.weights.last_rest(total, j, step, mode)
         };
@@ -395,10 +403,10 @@ impl Engine {
         split: &ToShare,
         shared: &Shared,
         ctx: Ctx,
-    ) -> Result<Result<Num, Hole>, Stop> {
+    ) -> Result<Result<Approx, Hole>, Stop> {
         let kept = match self
             .splits
-            .made(&split.weights, &split.total.q, &split.step.q)
+            .made(&split.weights, &split.total.value.q, &split.step.q)
         {
             Err(SplitError::NotWhole) => {
                 let message = format!(
@@ -419,7 +427,7 @@ impl Engine {
             },
         };
         let share = self.splits.kept(&kept)?.share(&chosen, split.at);
-        Ok(Ok(share.map_err(split_stop)?))
+        Ok(Ok(Approx::exact(share.map_err(split_stop)?)))
     }
 
     /// The step as `round` reads it (refcore's `_stepflex`): `minor(CUR)`, a figure, or a
@@ -453,7 +461,7 @@ impl Engine {
         let mut u = Amount::of(m, &written)?;
         let shown = if bare {
             u.unit = total.unit.clone();
-            Value::Number(Number::plain(u.q.clone(), total.unit.clone()))
+            Value::Number(Number::plain(u.value.q.clone(), total.unit.clone()))
         } else {
             written
         };
@@ -478,7 +486,7 @@ impl Engine {
         }
         Ok(Ok(StepIn {
             q,
-            whole: u.money || (bare && whole_minor(m, &u.q, &total.unit)?),
+            whole: u.money || (bare && whole_minor(m, &u.value.q, &total.unit)?),
             shown,
         }))
     }
@@ -672,12 +680,7 @@ fn weights_text(m: &Reality, amounts: &[Amount], unit: &Unit) -> Result<String, 
 
 /// The total as refusals print it (refcore's `fmt` of the total). L §2.4.
 fn total_text(m: &Reality, total: &Amount) -> Result<String, Stop> {
-    let v = if total.money {
-        Value::Money(num_money(m, &total.q, currency_id_of(m, &total.unit)?).map_err(num_stop)?)
-    } else {
-        Value::Number(Number::plain(total.q.clone(), total.unit.clone()))
-    };
-    v.text(m).map_err(num_stop)
+    total.clone().typed(m)?.text(m).map_err(num_stop)
 }
 
 /// The currency of a currency unit. L §3.2.
@@ -710,7 +713,7 @@ fn split_stop(error: SplitError) -> Stop {
     }
 }
 
-/// The share `q` in its type: money when the step is a whole number of minor units, under
+/// The share in its type, its error bound kept where it has one: money when the step is a whole number of minor units, under
 /// `rest last` only when the total is money too; else a `num` of the total's unit (refcore's
 /// `n._money`, check2.py's `t_prorata`). L §5.13.
 fn share_value(
@@ -718,28 +721,139 @@ fn share_value(
     p: &Prorata,
     total: &Amount,
     step: &StepIn,
-    q: Num,
+    share: Approx,
 ) -> Result<Value, Stop> {
-    if step.whole && (p.rest != Rest::Last || total.money) {
-        let cur = currency_id_of(m, &total.unit)?;
-        if !whole_minor(m, &q, &total.unit)? {
-            return Err(refuse_load(
-                Load::Unit,
-                format!(
-                    "prorata to money: the step {} is not a whole number of minor units",
-                    step.shown.text(m).map_err(num_stop)?
-                ),
-            ));
-        }
-        return Ok(Value::Money(num_money(m, &q, cur).map_err(num_stop)?));
+    let money = step.whole && (p.rest != Rest::Last || total.money);
+    if money && !whole_minor(m, &share.q, &total.unit)? {
+        return Err(refuse_load(
+            Load::Unit,
+            format!(
+                "prorata to money: the step {} is not a whole number of minor units",
+                step.shown.text(m).map_err(num_stop)?
+            ),
+        ));
     }
-    Ok(Value::Number(Number::plain(q, total.unit.clone())))
+    let share = Amount {
+        value: share,
+        unit: total.unit.clone(),
+        money,
+    };
+    share.typed(m)
 }
 
 #[cfg(test)]
 mod tests {
     use super::Splits;
+    use crate::api::{Asks, Files, Given, Request, run};
     use crate::num::{Num, Weights};
+
+    /// Totals that are money and a `num PLN` with an error bound, `lim` ≈ 200 ± 50 PLN and
+    /// `ex` ≈ 27.18 ± 0.05 PLN, and the same total exact, split 1 : 2 : 3.
+    const TOTALS: &str = r#"model totals
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+unit PLN: currency minor 0.01
+index ks = [k1, k2, k3]
+
+input x: num
+input five: num
+input ten: num PLN
+input p: money PLN
+input flat: money PLN
+input w[k in ks]: num
+
+def cnt: int = sqrt(five) to 1
+def lim: money PLN = p * cnt
+def ex: num PLN = ten * (exp(x) to 0.01)
+def kept: money PLN = prorata(lim, w[j] for j in ks, k3, minor(PLN), half-up, rest last)
+
+ASK
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  x = 1 "s"
+  five = 5 "s"
+  ten = 10 PLN "s"
+  p = 100.00 PLN "s"
+  flat = 200.00 PLN "s"
+  w[k1] = 1 "s"
+  w[k2] = 2 "s"
+  w[k3] = 3 "s"
+"#;
+
+    /// Ask `q: ask` of `TOTALS`, its value lines.
+    fn values(ask: &str) -> Vec<String> {
+        let text = TOTALS.replace("ASK", &format!("ask q: {ask}"));
+        let given = vec![Given {
+            path: "totals.tally".to_owned(),
+            bytes: Some(text.into_bytes()),
+        }];
+        let answer = run(Files::new(given), &Request::new(Asks::Every)).expect("an answer");
+        let values = answer.lines().iter().filter(|line| line.starts_with('q'));
+        values.cloned().collect()
+    }
+
+    #[test]
+    fn the_last_share_keeps_the_totals_error_bound() {
+        // L §5.13 step 2: under `rest last` the last takes whatever remains of the total, which
+        // nothing rounds, so it keeps the total's bound; the others' ends in their rounding
+        // (§7.3; the gate's review B1, #268 item 39)
+        assert_eq!(
+            values("prorata(ex, w[j] for j in ks, k, minor(PLN), half-up, rest last) for k in ks"),
+            [
+                "q (k = k1): 4.53 PLN",
+                "q (k = k2): 9.07 PLN",
+                "q (k = k3): ≈ 13.6 PLN ± 0.05 PLN"
+            ],
+            "a num total"
+        );
+        assert_eq!(
+            values("prorata(lim, w[j] for j in ks, k, minor(PLN), half-up, rest last) for k in ks"),
+            [
+                "q (k = k1): 33.33 PLN",
+                "q (k = k2): 66.67 PLN",
+                "q (k = k3): ≈ 100.00 PLN ± 50 PLN"
+            ],
+            "a money total: its shares are money"
+        );
+        assert_eq!(
+            values("prorata(flat, w[j] for j in ks, k3, minor(PLN), half-up, rest last)"),
+            ["q: 100.00 PLN"],
+            "an exact total's last share is exact"
+        );
+        assert_eq!(
+            values("prorata(lim, w[j] for j in ks, k3, minor(PLN), half-up, rest none)"),
+            ["q: 100.00 PLN"],
+            "a share rounded on its own is exact"
+        );
+        assert_eq!(
+            values("prorata(lim, w[j] for j in ks, k3, minor(PLN), rest largest)"),
+            ["q: 100.00 PLN"],
+            "and so is one of whole steps"
+        );
+    }
+
+    #[test]
+    fn money_with_an_error_bound_is_a_money_total() {
+        // L §5.13 step 2: a share under `rest last` is money when the total is, and money with
+        // a bound is money (§3.2, §7.3; the gate's review B4)
+        assert_eq!(values("kept"), ["q: ≈ 100.00 PLN ± 50 PLN"], "a money def");
+        assert_eq!(
+            values("prorata(lim, w[j] for j in ks, k, 1, half-up, rest last) for k in ks"),
+            [
+                "q (k = k1): 33.00 PLN",
+                "q (k = k2): 67.00 PLN",
+                "q (k = k3): ≈ 100.00 PLN ± 50 PLN"
+            ],
+            "a bare step of whole minor units"
+        );
+    }
 
     #[test]
     fn a_split_is_made_once_per_total_step_and_weights() {
