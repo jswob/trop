@@ -364,9 +364,13 @@ impl Family {
     /// None, asked before any is listed, where a parameter may be invalid or a level have no
     /// quantile: such a bound has no ends. L §5.16, §7.3.
     fn quantile_corners(self, params: &[Ends], at: &Ends) -> Result<Option<Vec<Corner>>, NumError> {
-        let none = |level: &BigRat| NoQuantile::at(Some(self), level).map(|why| why.is_some());
-        if self.may_be_invalid(params)? || none(&at.lo)? || none(&at.hi)? {
+        if self.may_be_invalid(params)? {
             return Ok(None);
+        }
+        for level in [&at.lo, &at.hi] {
+            if NoQuantile::at(Some(self), level)?.is_some() {
+                return Ok(None);
+            }
         }
         let mut out = Vec::new();
         for (level, extreme) in [(&at.lo, Extreme::Least), (&at.hi, Extreme::Greatest)] {

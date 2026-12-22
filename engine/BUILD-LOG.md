@@ -10190,3 +10190,48 @@ A `crps` of 10 000 members takes 25 s, and so does a plain `sum` over them (26 s
 **Checks:** `check commit: green, 24 steps (347s)`; only this line and three figures of this entry were written after it.
 
 **Next:** the merge; the group's review; the gate.
+
+## 2026-12-22 M6 G4, the review's fixes: B1, N1, a check beside a hole, a tie (issue #267)
+
+The review of 38701521..522c9bd7 and picks P34 and P36. Each finding's text was red first.
+
+- **B1.** `exponential` (`num/real.rs`) ends in `series::power_of`, which splits a y whose two ends stand on either side of 0. The code that did the same without the split is gone, `length_of_power` with it.
+- **N1.** A quantile's corners are listed only where its bound has any: `quantile(negbin(m, ≈ 5 ± 2000), h)` is `≈ 4 ± unbounded`.
+- **P34.** A quantile's level is checked beside a parameter or a weight that is a hole: `RUN-DOMAIN`. **A `crps` has one such check,** weights that sum to 0: it is made once every member and every weight is known, though a value is a hole (`RUN-DIV`); it was already made beside an outcome that is one. refcore prints the hole in both: #268 item 33.
+- **B2** isn't built, as P36 rules. A level that is exactly one of the sums now goes from the near misses straight to the look that proves it, measured before it is begun. So `negbin(n, n)` at ½ is refused within 0.2 s, and answers up to an n of about 23 580 (17 000 before): the review's own text, n = 20 000, prints `19 999`.
+
+**B1's shape, looked for wherever an enclosure may hold 0 and the next step wants one side:**
+
+| Where | What holds it |
+|---|---|
+| `exp`, `pow`, a rate's step | a rational's y stands on one side; ln x keeps its sign beside 1 (`atanh`'s tail is added above alone) |
+| a lognormal's quantile, and its bound's corners | **B1**, both by the one function; a corner beside 1 is the likelier way in |
+| `cdf`, `pdf` of a lognormal at ln x = m | split, or by the size, since G3 |
+| Φ's quantile at 0, a gamma's beside 0 | the search compares F with q alone; a gamma's points stay above 0 |
+| `crps` at its low point, `sqrt` at 0 | a rational argument, taken by its size |
+
+Nothing else was found.
+
+**Random rows.** B1's shape, a value 10^−20 to 10^−60 from 0, from 1 or from the family's mean: 6 100 rows, 305 of each of 20 kinds (the quantiles of eight families, `exp`, `ln`, `pow`, `sqrt`, three `cdf`, a `pdf`, both `crps`, a lognormal's quantile at its own `cdf`, a bound with a corner beside 1), each judged by T's second method or by exact fractions: none wrong. The code before the fix fails 14 of the first 500, all B1. The two earlier sweeps on three new seeds, 1 440 quantiles and 1 080 scores and bounds: none wrong. refcore prints the same but for item 1's bounds and two exact roots, √(49·10^−56) and √(36·10^−58), which it gives as ≈.
+
+**T's 144 rows:** 25 differ from refcore, the last sweep's 24 and `distfn__hole/qf` (P34). The text's 15 match.
+
+**The limits of `quantile` and `crps`, for the pull request.** Past one the engine says "not implemented" (exit 69); it never gives a wrong digit.
+
+1. **Given whatever the size:** a `quantile` of a uniform, an exponential or a `discrete`, a normal's and a lognormal's median, and a binomial's at a chance of 0 or 1, at a level of 1, or at ½ and ½.
+2. **Measured first, the whole call with its bound's corners, and refused within 0.2 s past about 10 s of work.** At a level of 0.3 that is a gamma's shape of about 2·10^8 (a step of 10^−6), a poisson's mean of 4·10^11, 2·10^12 trials at 0.3, and a negbin's mean of 6·10^5 at a size of 5 and of 1.5·10^5 at a size of 1 (the review's N3). Inside it one call passes 10 s: a gamma with a level and a step of 4 000 digits, 10.9 s.
+3. **A level that is exactly one of a count's sums** needs as many bits as the sums' denominator: the median of `negbin(n, n)` is refused past an n of about 23 580, though it is n − 1 (P36).
+4. **The measure is too high** for a chance that falls very fast: `quantile(poisson(m), 1 − m)` at m = 10^−4000 is refused though its walk is short (the review's N2; its mend isn't one line).
+5. **A bound over a negbin's size known only to an interval** takes at most 1 000 whole sizes; one that may be 0 is `± unbounded`.
+6. **A `crps` over ≈ values with a weight that may be below 0** has its bound up to 2 000 members.
+7. **A random value's** `quantile` and `crps` come with M7.
+
+**Seen, not changed:** a step of 0 beside a hole, `exp(hm) to 0`, `quantile(normal(m, hm), h) to 0` and `cdf(normal(m, hm) to 0, y)`, prints the hole on both engines, though L §8 names a step among the checks on one operand. It is G1's and G3's code and P34 doesn't speak of it: a case for item 33.
+
+**Lines changed in files older than this group:** `num/real.rs`: the `use` of `enclose`, the first line of `exponential`'s comment, its last three lines, `length_of_power` removed. `num/hull.rs`: the type `Corner`, the last lines of `Law::value`, the quantile's arm of `extremes`, the head of `quantile_corners`. `eval/dists.rs`: the level's check in `law_call` and `key_reaching`. With build/m6 at 6a3676a9 `num/real.rs` merges as text, its new name `power_of_e` kept, and none of the others is touched there.
+
+**Size:** 5 files, +198 −85: of the added lines 85 are code, 24 comments and 85 unit tests. **Exceptions:** delta 0; report-only 8, as before. **Mutants:** none run. **STOP-REPORTs open:** none from this group.
+
+**Usage:** about 0.3 % of the week for this turn.
+
+**Checks:** `check commit: green, 24 steps (316s)`; after it only this entry changed: this line, the count of random rows, and limits 2 and 4.

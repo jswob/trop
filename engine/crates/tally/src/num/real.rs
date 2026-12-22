@@ -492,11 +492,13 @@ impl Exponent {
     }
 }
 
-/// e^y between two ends about 2^−`bits` apart, from y ≤ ceil.
+/// e^y between two ends about 2^−`bits` apart, from y ≤ ceil, by [`series::power_of`].
 ///
-/// - Where y ≤ −V, V the scale, y isn't worked out: 0 < e^y < 2^−V, a value under a unit.
-/// - Else [`series::power_of`], which takes a y that may be on either side of 0 too.
-/// - **The guard:** e^y < 2^(3/2 × ceil) multiplies y's own width. L §7.3.
+/// - Where y ≤ −V, V the scale, no series: 0 < e^y < 2^−V, a value under a unit.
+/// - Else y is halved until |y| / 2^s ≤ 2^−√W, which makes the terms and the squarings about
+///   as many, about √W each.
+/// - **The guard:** e^y < 2^(3/2 × ceil) multiplies y's own width, and each of the s squarings
+///   doubles the series' width, some units a term. L §7.3.
 fn exponential(exponent: &Exponent, span: &Span, bits: u32) -> Result<Enclosure, NumError> {
     let words = words_for(bits)?;
     let floor_of_scale = Big::from_i128(i128::from(bits_of(words)?)).neg()?;
