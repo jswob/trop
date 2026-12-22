@@ -202,22 +202,27 @@ would help it wasn't looked at.
 | Beside the plan: a long register copied in runs (G5, pick P19) | built |
 | Beside the plan: a run's asks sharing one engine (ask 1, Answer 2) | **tried, not built** (#279) |
 
-**T's rows** (`MILESTONE-M4.md` § M4p): 143 of refcore's vectors and 6 of the text's answers, 128 gating and 21 held, in
+**T's rows** (`MILESTONE-M4.md` § M4p): 162 of refcore's vectors and 7 of the text's answers, 143 gating and 26 held, in
 `m4_fixes` and under F7's two forms in `m4_narrow`. Each is a text that prints a stale value if something kept is read past
-what it was kept for.
+what it was kept for, or one that catches a survivor of gate 8.
 
-**Held rows this run adds, 21:** #273 15 (what the text doesn't settle, or refcore's fault), #262 2 (a row standing in for
+**Held rows this run adds, 26:** #273 18 (what the text doesn't settle, or refcore's fault), #262 2 (a row standing in for
 a movement whose day is refused), #277 2 (`explain` of a def over a projection isn't built), #279 2 (an earlier read of a
-line changes a later value, on both engines). Not storable: #276, a text that overflows the engine's stack.
+line changes a later value, on both engines), #284 2 (a doubt that a statement closed comes back in a later projection).
+Not storable: #276, a text that overflows the engine's stack.
 
 ## Gate 8, mutation (the kernel as it stands)
 
 - **The floor is 87.9 %** (R-88: no more than 2 points under tally 2.3's 89.9 %). M6's was 88.3 %.
 - **Run 51089847239** on eef8724b, the code that merges: **88.0 %,** caught 3 279 /
   (3 279 + missed 630 + timed out 2 − equivalent 183), unviable 922: 0.1 points over the floor, 0.3 under M6, so no
-  second run. Its job is red all the same: it compares with the final 90 %, and 128 survivors have no
-  row yet, 80 of them older than the run (#281) and 48 new (46 in `walk/window.rs`, 2 in `walk/instance.rs`). Their sort is under way as this is written, and one row to take out (`agenda.rs`, `Planned::order`,
-  now caught).
+  second run. Its job is red all the same: it compares with the final 90 %, and 78 survivors have no row in
+  `MUTANTS-SURVIVORS.md`: they are older than the run, in files it didn't change (#281).
+- **This run's own survivors,** 48 new names and 2 of M6's in `walk/modelled.rs`, are sorted. T's new rows catch 13 of them. The
+  other 37 have a row: 12 equivalent, 11 held for #273 and 1 for #284, 2 of `zero_leg`'s that T's vectors cover though the
+  gate's map misses the function, and 11 open. `walk/window.rs`, the run's new kernel file, had 117 of its 169 viable mutants caught (69 %)
+  in that run. 40 rows for code that is gone, or now caught, are out. No whole run came after these rows, so the score doesn't
+  count them.
 
 ## The advisory fuzz (gate 9's PR part; the skill's §8 step 3)
 
@@ -293,24 +298,22 @@ through one hand-written text alone, so random texts say little about those thre
 
 ## Open issues M4p leaves
 
-- **For the user:** the green line isn't met. Do the six stage runs over 4 GB hold the run back, or do five wait for build 5
-  (#262) and `c7` for a build of its own?
+- **The six stage runs over 4 GB** hold nothing back: the run's brief takes a run over it when it is named with its reason (pick
+  P30). Five wait for build 5 (#262), `c7` for a build of its own (#285).
 - **For the links' design** (#262): build 5, and the two rows this run adds to those held there.
 - **For the next spec round:** #273 (the text's open questions), #279 (an earlier read of a line can change a later value, on both
-  engines; until it is settled a run's asks can't share work), #280 (a table keyed by money reads the wrong row).
+  engines; until it is settled a run's asks can't share work), #280 (a table keyed by money reads the wrong row), #284 (a doubt
+  that a statement closed comes back), #286 (a decision after the run's end gets no `left out:` line).
 - **To build:** #277 (`explain` of a def over a projection), #276 (a payment that reads its own balance overflows the stack,
   also without `partial`), #283 (a pin's sum can't see the ask's `for` variable).
-- **To test:** #281 and the 48 new survivors; the two safeguards no test reaches, `stated` (`eval/aggregate.rs`) and
-  `lists_stand` (`walk/window.rs`, a unit test alone); a fuzz target that runs asks.
-- **Small:** P8-2's budget; held rows that name closed issues (#267 20, #259 6, #252 1, #211 1); three comments that name
-  `linked_instance`, which is gone (`walk/tuples.rs:10`, `walk/narrow.rs:23`, `:305`); `insts_at` (`walk/window.rs:268`) passes over a
-  missing place without a word; a chain of `solve`s costs about 20 times more with each link; `check commit`'s median of 296 s, past
-  its 3 minutes (the playbook's D14 asks for an issue).
+- **To test:** #281; this run's 11 open survivors, in `MUTANTS-SURVIVORS.md`; the rest in #285.
+- **For the user:** P8-2's budget (#285): the row stays a report at 1.00 s, since a higher limit is the user's to set (pick P29).
+- **Small:** #285, which lists them.
 
 ## The run's time and cost
 
-As `engine/tools/timeline tmp/m4p/ids.txt` printed them while this report was written; the run isn't closed, so its
-last hours are missing. `timeline: 18 sessions (0 with no transcript) from tmp/m4p/ids.txt; 12-22 01:48 to 12-22 18:32, 16.7 h, local time`
+As `engine/tools/timeline tmp/m4p/ids.txt` printed them after the last builder's turn; the coordinator's closing is missing.
+`timeline: 18 sessions (0 with no transcript) from tmp/m4p/ids.txt; 12-22 01:48 to 12-22 19:54, 18.1 h, local time`
 
 **The builders' turns, by kind**
 
@@ -320,16 +323,16 @@ last hours are missing. `timeline: 18 sessions (0 with no transcript) from tmp/m
 | build | 13 | 4.0 | 0.8 (21%) | 2.25 |
 | fix | 5 | 1.2 | 0.5 (38%) | 0.43 |
 | last fix | 1 | 0.7 | 0.1 (10%) | 0.12 |
-| gate | 2 | 0.2 | 0.0 (0%) | 0.25 |
+| gate | 4 | 0.6 | 0.1 (17%) | 0.43 |
 | other | 5 | 1.7 | 0.0 (2%) | 0.71 |
-| all | 29 | 8.1 | 1.4 (18%) | 4.14 |
+| all | 31 | 8.4 | 1.5 (18%) | 4.31 |
 
 **The checks inside builder turns**
 
 | Check | Runs | Median, s | Red runs | Red, min |
 | --- | --- | --- | --- | --- |
 | `check quick` | 38 | 41 | 24 | 15 |
-| `check commit` | 10 | 296 | 2 | 4 |
+| `check commit` | 12 | 268 | 2 | 4 |
 
 **The build worktree's gaps over 10 minutes** (no builder turn running)
 
@@ -339,24 +342,26 @@ last hours are missing. `timeline: 18 sessions (0 with no transcript) from tmp/m
 | 12-22 08:47 | 09:48 | 61 | fix-review 38, unknown 24, tests 5 |
 | 12-22 11:00 | 15:29 | 269 | unknown 14, rules-step 10, tests 9 |
 | 12-22 16:01 | 18:11 | 131 | gate 53, gate-review 25, unknown 14, rules-step 11 |
+| 12-22 18:25 | 19:05 | 40 | tests 36, gate 10, unknown 3 |
+| 12-22 19:21 | 19:48 | 27 | tests 26, unknown 1 |
 
-4 gaps, 477 min; 323 min of them with no session but the coordinator's running (a gate-8 run, CI, the user); after the last builder turn, 7 min to the run's last entry
+6 gaps, 545 min; 325 min of them with no session but the coordinator's running (a gate-8 run, CI, the user); after the last builder turn, 0 min to the run's last entry
 
 **The cost by job**
 
 | Job | Sessions | Cost, % | Share |
 | --- | --- | --- | --- |
-| builder: build | 4 | 2.25 | 21.9% |
-| tests | 1 | 1.52 | 14.7% |
-| group-review | 5 | 1.34 | 13.0% |
-| unknown | 1 | 1.30 | 12.6% |
-| builder: other | 1 | 0.71 | 6.9% |
-| gate | 1 | 0.64 | 6.2% |
-| gate-review | 1 | 0.57 | 5.6% |
-| fix-review | 2 | 0.57 | 5.6% |
-| builder: fix | 3 | 0.43 | 4.1% |
-| builder: plan | 1 | 0.38 | 3.6% |
-| builder: gate | 1 | 0.25 | 2.5% |
-| rules-step | 2 | 0.23 | 2.2% |
-| builder: last fix | 1 | 0.12 | 1.2% |
-| all | 18 | 10.31 | 100 % |
+| builder: build | 4 | 2.25 | 21.1% |
+| tests | 1 | 1.63 | 15.2% |
+| unknown | 1 | 1.39 | 13.0% |
+| group-review | 5 | 1.34 | 12.5% |
+| builder: other | 1 | 0.71 | 6.6% |
+| gate | 1 | 0.66 | 6.1% |
+| gate-review | 1 | 0.57 | 5.4% |
+| fix-review | 2 | 0.57 | 5.3% |
+| builder: gate | 1 | 0.43 | 4.0% |
+| builder: fix | 3 | 0.43 | 4.0% |
+| builder: plan | 1 | 0.38 | 3.5% |
+| rules-step | 2 | 0.23 | 2.1% |
+| builder: last fix | 1 | 0.12 | 1.1% |
+| all | 18 | 10.70 | 100 % |
