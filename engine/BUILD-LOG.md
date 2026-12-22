@@ -10137,3 +10137,32 @@ Of T's 15 answers of the text's, 14 match; `closed__year/qb` is item 20, G5's. T
 **Checks:** `check commit: green, 24 steps (357s)`; only this line was written after it.
 
 **Next:** the coordinator's merge of G1's fix, then `finer`'s commit; the group's review; G4.
+
+## 2026-12-22 M6 G3, G1's fix merged, and the rungs past the cap (issue #267)
+
+Two commits: d15e6ee6, the merge the last entry waited for, and this entry's, `finer`'s.
+
+**The merge** went as the last entry says. **One line was decided in it:** a known rational that is a multiple of the step is itself at any step. P19 to the letter refuses it where the step is finer than 2^−65535, since both edges of its cell are then within the limit: `sqrt(4) to 1e-30000`. P17, refcore and T's answer of the text's (`fixes/g2/nostop/a_sqrt`) give 2. The value alone still decides. G1's unit test held the letter, on 1 to 0.1 with a limit of 1/16; it holds it on 1 to 0.3 now, which does need rounding.
+
+**Past the cap, a quarter of it a rung** (the fix review's finding 1): 65 536, 81 920, 98 304 bits, and from there as much more as W is past the cap, so that a ladder no run needs still ends. `worst.py`, the slowest values found, the same answers from both:
+
+| Row | Before | After |
+|---|---|---|
+| 0: x and q of 4 000 digits | 25.4 s | 8.2 s |
+| 1: x a long fraction | 25.7 s | 8.1 s |
+| 2: a, b and the step long too | 21.8 s | 9.2 s |
+| 3: x = 2 | 1.1 s | 1.0 s |
+
+**A step of at most twice the limit is refused at once** where the value is neither on an edge nor a multiple: no point of such a cell is farther than the limit from an edge. This is finding 3's shape, which no run had until P17 let a step past the digit cap in. With the merge alone, `ln(two) to 1e-30000` took 13.5 s, and a gamma's `cdf` to it ended "not implemented" after 56 s, a wrong outcome. Now both are `RUN-UNDECIDED` in no measurable time, as before the merge.
+
+**`nearest`'s doc** says when W passes the cap (finding 3), and why the ladder ends in a run, with the bound on the twos in b's and the step's denominators; so at most two `affine` calls on one value (finding 2).
+
+**This group's functions a hair off the limit**, a point and a scale of 4 080 digits (user CPU): a gamma's `cdf` 6.1 s where answered and 6.2 s where refused, an exponential's 0.7 s and 0.3 s, right on both sides. A gamma of a long shape there wasn't measured; from its 3.8 s at the cap, I judge about 15 s.
+
+**Green:** four of the five vectors that waited print refcore's bytes: `fixes/g1/cap_cdf/q_past`, `q_first`, `constructs/dists/far/f_exppast`, `fixes/g1/cap_accrue/q_past`. The fifth, `fixes/g1/cap_exact/q_within`, prints the text's answer (#268 item 26). `m6_real`: 8 of 8. T's `dists` rows: 25 of 120 differ, each by its item in the last entry's table.
+
+**The reviews' batches again:** the first review's and the fix review's, 24 runs, 96 052 values, each put to G1's fix alone, to the merge and to this code. The last two agree on all of them. They differ from the first on 128, each a multiple of its step, answered as itself, and none at the limit of a run; the scripts that judge P19 by its letter flag those and nothing else.
+
+**Exceptions:** delta 0; report-only 8, as before. **Mutants:** none run. **STOP-REPORTs open:** none.
+
+**Checks:** `check commit: green, 24 steps (395s)`; after it only this line and the one on the batches were written.

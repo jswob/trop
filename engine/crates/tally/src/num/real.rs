@@ -296,11 +296,19 @@ impl Real {
     ///
     /// 1. A value past the digit cap whatever its rounding is refused before any refining.
     /// 2. A value that is a known rational is judged by itself.
-    /// 3. Else its enclosure at W bits is, W growing from 64 more than the step's own bits
-    ///    (`finer`) until the enclosure proves on which side of the limit the value is. That
-    ///    ends: a value exactly at the limit is a rational, looked for once W is `cap_bits`, and
-    ///    any other is some way off it. W passes `cap_bits` only where that way is shorter than
-    ///    the enclosure is wide.
+    /// 3. Any other is off every edge, and no multiple. Where half of `step` is at most the limit,
+    ///    no point of a cell is farther than that from an edge: it is refused.
+    /// 4. Else its enclosure at W bits is judged, W growing from 64 more than the step's own bits
+    ///    (`finer`) until the enclosure proves on which side of the limit the value is. W passes
+    ///    `cap_bits` only for a value nearer to the limit itself than the enclosure is wide.
+    ///
+    /// **That ends in a run.** A value exactly at the limit is a rational, looked for once W is
+    /// `cap_bits`; any other is some way off it, and W stops about there. (A normal's or a
+    /// gamma's value isn't known to be irrational; none is known at the limit.) The way would be
+    /// as short as a × E can be only where b alone is at the limit, and then 2^65536 divides
+    /// 2 × (the step's denominator) × (b's). In a run it can't: a step this far has fewer than
+    /// 19 730 twos, and b fewer than 40 822 after two [`Real::affine`] calls. So no more than two
+    /// on one value.
     ///
     /// # Errors
     ///
@@ -319,6 +327,10 @@ impl Real {
         self.under_the_cap()?;
         if let Some(value) = self.known_rational(step, 0)? {
             return rounded_exactly(&value, step, cap_bits);
+        }
+        let twice = step.denom().mul(&Big::from_u128(2))?;
+        if within_limit(step.numer(), &twice, cap_bits)? {
+            return Err(NumError::Undecided);
         }
         let own = whole_bits(&step.recip()?)?;
         let mut bits = total(&[FIRST_BITS, own])?.min(cap_bits);
@@ -504,11 +516,15 @@ fn length_of_power(ceil: u64) -> Result<u32, NumError> {
     u32::try_from(bits).map_err(|_| NumError::Invariant)
 }
 
-/// The precision after `bits`: twice it, up to `cap_bits` itself; then 64 bits more, 128 more
-/// and on, for a value beside the limit. L §7.3.
+/// The precision after `bits`: twice it, up to `cap_bits` itself; then, for a value beside the
+/// limit, a quarter of `cap_bits` more, and again, and from there as much more as it is past.
+/// A rung past the cap costs at least the cap's own, seconds for long arguments, so a few long
+/// rungs are cheaper than many short ones: values of 4 000 digits a side that a text can put
+/// nearest the limit are settled by the second. L §7.3 (which only sets the time).
 fn finer(bits: u32, cap_bits: u32) -> Result<u32, NumError> {
+    let quarter = cap_bits.checked_div(4).ok_or(NumError::Invariant)?;
     let next = match bits.checked_sub(cap_bits) {
-        Some(past) => bits.checked_add(past.max(FIRST_BITS)),
+        Some(past) => bits.checked_add(past.max(quarter).max(FIRST_BITS)),
         None => bits.checked_mul(2).map(|twice| twice.min(cap_bits)),
     };
     next.ok_or(NumError::Invariant)
@@ -609,7 +625,7 @@ fn whole(v: u128) -> BigRat {
 
 #[cfg(test)]
 mod tests {
-    use super::{CAP_BITS, Real, Rounded};
+    use super::{CAP_BITS, Real, Rounded, finer};
     use crate::num::{Num, NumError};
     use core::cmp::Ordering;
 
@@ -954,6 +970,36 @@ mod tests {
         assert_eq!(one("0.3", 5), Ok(false), "a known rational, 1/32");
         // to 0.1 both edges are as near, but 1 is a multiple of it: nothing is rounded
         assert_eq!(one("0.1", 4), Ok(true), "a multiple of the step");
+    }
+
+    #[test]
+    fn a_step_of_twice_the_limit_or_less_decides_nothing_but_exact_values() {
+        // L §7.3: half of 2^-15 is the limit of 16 bits, so every point of a cell is that near
+        // an edge. e is 27 182.818… steps of 1e-4, 3.2e-5 or more from both: over 1.5e-5
+        let least = |x: &str, step: &str| to_limit(&exp(x), step, 16);
+        assert_eq!(least("1", "1/32768"), Err(NumError::Undecided), "e");
+        assert_eq!(least("1", "1/50000"), Err(NumError::Undecided), "finer yet");
+        assert_eq!(least("1", "1/10000"), Ok(n("2.7183")), "e, coarser");
+        assert_eq!(least("0", "1/50000"), Ok(n("1")), "a multiple");
+        let tie = |step: &str| to_limit(&sqrt("0.25"), step, 0);
+        assert_eq!(tie("1"), Ok(n("0")), "an edge, to the even step");
+        assert_eq!(tie("0.9"), Err(NumError::Undecided), "beside one");
+    }
+
+    /// The value to `step` under the limit 2^-`cap_bits`.
+    fn to_limit(real: &Real, step: &str, cap_bits: u32) -> Result<Num, NumError> {
+        real.nearest(&n(step), cap_bits).map(|r| r.q)
+    }
+
+    #[test]
+    fn past_the_cap_a_rung_is_a_quarter_of_it() {
+        // L §7.3 only sets the time: 65 536, 81 920, 98 304, 131 072; 64 bits at least
+        let after = |bits, cap_bits| finer(bits, cap_bits).expect("a precision");
+        assert_eq!(after(40_000, CAP_BITS), CAP_BITS, "up to the cap");
+        assert_eq!(after(CAP_BITS, CAP_BITS), 81_920, "a quarter");
+        assert_eq!(after(81_920, CAP_BITS), 98_304, "another");
+        assert_eq!(after(98_304, CAP_BITS), 131_072, "as much as it is past");
+        assert_eq!(after(0, 0), 64, "a low cap");
     }
 
     /// Rounds each value of the cell from -1 to 1 to 2, under its limit 2^-`cap_bits`: 0 where
