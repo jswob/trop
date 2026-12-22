@@ -21,7 +21,7 @@
 //! bindings in binding order read no `where` past it (#117).
 
 use super::aggregate::{Brings, Candidate, Kept, Step, Way};
-use super::arith::{Test, compare, compare_factor, finish, is_num, operand, picked};
+use super::arith::{Test, compare, compare_factor, finish, is_num, operand, picked, stated};
 use super::bindings::{reads_name, span_reads};
 use super::expr::hole_of;
 use super::state::{Ctx, Engine, Env, a_day, invariant, num_stop, refuse};
@@ -210,12 +210,19 @@ pub(super) fn bare_key(agg: &Agg, env: &Env) -> Result<Value, Stop> {
     }
 }
 
-/// The keys of tied candidates as `RUN-TIE` lists them, `b, c` (refcore's `fmt` of each
-/// `bare_key`). L §8.4.
+/// The keys of tied candidates as `RUN-TIE` lists them, `b, c`, each by its stated number
+/// (refcore's `fmt` of each `bare_key`). L §8.4, §2.5.
 fn tied_keys(m: &Reality, agg: &Agg, envs: &[&Env]) -> Result<String, Stop> {
     let mut out = Vec::with_capacity(envs.len());
     for env in envs {
-        out.push(bare_key(agg, env)?.text(m).map_err(num_stop)?);
+        let key = bare_key(agg, env)?;
+        let key = if let Value::Tuple(each) = key {
+            let each: Result<Vec<Value>, Stop> = each.into_iter().map(|v| stated(m, v)).collect();
+            Value::Tuple(each?)
+        } else {
+            stated(m, key)?
+        };
+        out.push(key.text(m).map_err(num_stop)?);
     }
     Ok(out.join(", "))
 }

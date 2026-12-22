@@ -818,6 +818,8 @@ band whole(v: num): int
 
 def cnt: int = sqrt(five) to 1 at reader
 def rec: (a int, b num) = (a: five, b: five / two) at reader
+def nums: (a num, b num) = (a: five, b: five) at reader
+def halves: (a num, b num) = (a: five / two, b: five) at reader
 def bad: (a int, b num) = (a: five / two, b: five) at reader
 def cost: money PLN = p * n at reader
 
@@ -838,6 +840,8 @@ ask row: whole(two) * p, whole(five + five) law 2026-06-30
 ask pin: cost with n = five law 2026-06-30
 ask pin_bound: cost with n = cnt law 2026-06-30
 ask pin_half: cost with n = five / two law 2026-06-30
+ask pin_record: rec.a * p with rec = nums law 2026-06-30
+ask pin_record_half: rec.b with rec = halves law 2026-06-30
 ask pin_def: cnt * p with cnt = five law 2026-06-30
 ask inner: (cost as if {n = five}), (cost as if {n = five / two}) law 2026-06-30
 
@@ -904,6 +908,8 @@ version trial
                 "pin_bound: ≈ 200.00 PLN ± 50 PLN",
                 "pin_def: 500.00 PLN",
                 "pin_half: refused: RUN-NOT-INT 2.5 is not an integer",
+                "pin_record: 500.00 PLN",
+                "pin_record_half: refused: RUN-NOT-INT 2.5 is not an integer",
                 "row: (500.00 PLN, refused: RUN-NOT-INT 2.5 is not an integer)",
                 "scen: (500.00 PLN, 5)"
             ],

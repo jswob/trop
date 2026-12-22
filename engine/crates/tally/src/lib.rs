@@ -191,8 +191,8 @@ pub mod eval {
 
     pub(crate) use aggregate::Kept;
     pub use aggregate::Member;
-    pub(crate) use arith::measured;
     pub use arith::{Op, Test, arith, compare, currency_of, int_of, negate, same_value};
+    pub(crate) use arith::{measured, stated};
     pub(crate) use bindings::{names_in, order_text, reads_name, reads_var, written_bound};
     pub use context::Layer;
     pub(crate) use context::{GUARDED, UNSET_AXIS, world_named};

@@ -10817,3 +10817,40 @@ Pick P41 rules the gate review's six findings in two sentences and one for `int`
 
 **The merge of T's bbede646, with the pinned fraction refused** (P42; `pin_typed` in `eval/pins.rs`, one arm; the test in `eval/convert.rs`). T's rows on the quick build, one by one, none red and none I read differently: the gate's 74 in M6 are 56 as stored and 18 held, its 19 text answers all as stored; `fixes-t231g3fix` is 240 as stored and the five held, their five text answers as stored.
 All of M6's: 1 096 as stored, 214 held, `LH-10` and `LH-15-light` past 20 s and not compared here. M4's fixes: 2 628 as stored, 145 held. `check commit: green, 24 steps (294s)`, M6's report 53/53; only this step's lines were written after it.
+
+- 2026-12-22T10:18:13Z CONFIG-CHANGE BLOCKED: source skills /Users/jswob/.claude-personal/skills/synced/eea50a48-ef05-45fd-a077-2f30fee77fdd_b08d67ee-f5da-4e8a-8360-24723a436a14/iphone-widget-builder/SKILL.md (R-81)
+
+## 2026-12-22 M6, the gate's last fix: a range's members keep their bound (issues #267, #268)
+
+Pick P43, the fix review's finding 1 (`tmp/m6/gate-review-fix.md`). The `CONFIG-CHANGE BLOCKED` line above this entry is the hook's own.
+
+**A stepped range's member is a + i·s,** a sum and a product, so read as a number it has the start's bound and i times the step's (L §5.6, §7.3). `eval/ranges.rs`: `Stepped` holds its start and step with their bounds, `value` makes member i, member 0 the start itself. An exact range takes the way it took.
+
+**A member as a key is its stated number,** by one helper, `eval/arith.rs::stated`: which members there are, their order, the head of an ask's line and of a `diff`'s, the keys a `RUN-TIE` lists, the key a message names (`unset[200.00 PLN] is none here`), `prorata`'s keys, a def's own key, and a move's own key in its body, as a def's.
+
+**Found on the way:** over an axis, a tuple was read in the scope of the first option that binds it. Two options can now give one key two bounds, so each keeps its scope (`ask/axes.rs`, `Bound::combos`): `g` prints `200.00 PLN` where `how = low` and `≈ 200.00 PLN ± 50 PLN` where `how = high`.
+
+**Forms:** 101 asks on the build before, this one and refcore. Each range beside its members written out: `sum` over money, ints, numbers, kilograms, years stepped by months and rates, `mean`, `min`, `max` give the same line. So do, by hand: `first`, `last`, `argmin`, `argmax`, `quantile`, `crps`, `count` and `share`, `any` and `all`, `where`, nested and paired ranges, `prorata`'s weights, total and keys, a `for`, `solve`, `check`, `diff`, `explain`, `partial`, `as if`, a pin, a band, `marginal`, `exp`, a move. Refcore drops each bound (#268 item 39).
+
+**The 29 sites judged "no bound can reach it", once more,** each reason with what was tried:
+
+- **A range's members (1):** false, mended above.
+- **`minor(CUR)` (4; `round`, `prorata`, `solve`, `to u`):** a constant. `round(p + p, minor(PLN) * cnt, half-up)` has its bound on the product, and is right.
+- **A zero over nothing (2; an empty sum, `marginal`):** `sum(lim for k in ks where pos(k) > cnt)` is `0.00 PLN`: no term, and which terms there are is a decision. `marginal(kk, zi)`, zi ≈ 0 ± 0.5 over a row from 0, prints `0` for the same reason: L §5.9 sums the rows whose lower end is below x, and a row is picked by the stated number (#268 item 2). A narrow call: `marginal(kk, zi + 1)` is `≈ 0.1 ± 0.05`.
+- **A 0 for money (2; `coerce_def`, `band_typed`):** an int ≈ 0 ± 0.5 would lose its bound here, but load refuses it first, in five wordings (a def, an `if`, a `min`, a band's row, a pin): `LOAD-UNIT … is int, not money PLN`.
+- **A literal (9; a written figure, a bare step, load's band ends, readings and parameters):** `ck: [0, cnt)` and a scenario's `replace opening[konto] = rg.lim` are `LOAD-UNIT`.
+- **A count of days or of decisions (3; `dcf`, `add_months`, `share`):** `add_months(d0, cnt)` is a date, picked by the stated number, and `dcf` of it exact; `share(g > lim for g in …)` counts comparisons.
+- **A sample load types with (7):** never read at run.
+- **A refusal's text (1):** `prorata weights [-2, 1] are negative or sum to 0` for a weight ≈ −2 ± 0.5: the stated number, refcore's bytes.
+
+**Tests:** `eval/ranges.rs` `a_ranges_member_keeps_the_bound_of_its_start_and_step`; `fee[pn + pn]` is out of the test beside it (#280); `eval/convert.rs`'s test pins a record whose `int` field is given 5 and 2.5.
+
+**Random:** 3 400 texts, 50 951 lines, starts and steps each with a bound or without, eleven aggregates and every member and label against exact fractions: 0 wrong.
+
+**What stood still:** T's 5 233 runs against the build before, 0 moved; T's rows of M6 and M4's fixes, 0 red. `perf counts` on both trees, the same: `F7-c1r2` 180 970 def misses, 6 918 days, 4 290 walks; `P8-14` 22 744, 960, 582. A sum over a million members: exact 0.33 s on both; with a bound 2.1 s.
+
+**Not tried:** a range in a joint file; a range of rates past a sum, `min` and `max`; `perf counts` on the rows the engine can't answer yet.
+
+**Exceptions:** delta 0; report-only 8. **Mutants:** none run. **STOP-REPORTs open:** none.
+
+**Usage:** about 0.33 % of the week. **Checks:** `check commit: green, 24 steps (190s)`; only this line was written after it.

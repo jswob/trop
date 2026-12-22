@@ -17,7 +17,7 @@
 //! where the engine spreads them, L §8.1).
 
 use super::aggregate::{Brings, Member, Way};
-use super::arith::{Kind, currency_of, finish, operand, same_value};
+use super::arith::{Kind, currency_of, finish, operand, same_value, stated};
 use super::bindings::bind_domain;
 use super::builtin::rounding_mode;
 use super::expr::{hole_of, literal};
@@ -337,7 +337,7 @@ impl Engine {
                 continue;
             }
             no_none(&w)?;
-            keys.push(bound_key(p, &member.env)?);
+            keys.push(bound_key(m, p, &member.env)?);
             weights.push(w);
         }
         if !holes.is_empty() {
@@ -599,14 +599,15 @@ struct StepIn {
     shown: Value,
 }
 
-/// The key a member binds (refcore's `e2[b.var]`). L §5.13.
-fn bound_key(p: &Prorata, env: &Env) -> Result<Value, Stop> {
+/// The key a member binds, by its stated number (refcore's `e2[b.var]`). L §5.13, §2.5.
+fn bound_key(m: &Reality, p: &Prorata, env: &Env) -> Result<Value, Stop> {
     let [bind] = p.binds.as_slice() else {
         return Err(Stop::NotBuilt("prorata over a tuple of bindings"));
     };
-    env.get(&bind.var)
-        .map(|v| v.value.clone())
-        .ok_or_else(|| invariant("a bound variable the scope lacks"))
+    let var = env
+        .get(&bind.var)
+        .ok_or_else(|| invariant("a bound variable the scope lacks"))?;
+    stated(m, var.value.clone())
 }
 
 /// The key k as the binding's keys are: a key literal (`q1`), or a key in a year form
@@ -713,9 +714,9 @@ fn split_stop(error: SplitError) -> Stop {
     }
 }
 
-/// The share in its type, its error bound kept where it has one: money when the step is a whole number of minor units, under
-/// `rest last` only when the total is money too; else a `num` of the total's unit (refcore's
-/// `n._money`, check2.py's `t_prorata`). L §5.13.
+/// The share in its type, its error bound kept where it has one: money when the step is a whole
+/// number of minor units, under `rest last` only when the total is money too; else a `num` of
+/// the total's unit (refcore's `n._money`, check2.py's `t_prorata`). L §5.13.
 fn share_value(
     m: &Reality,
     p: &Prorata,
