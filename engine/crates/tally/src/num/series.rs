@@ -448,11 +448,12 @@ impl Plan {
     }
 }
 
-/// The most work of one call of a distribution's function, its value's and its bound's
-/// together, in units of about 10 ns: about 10 s on the reference Mac (the texts of every form
-/// that took over 3 s took 7 to 12 ns a unit, 2026-12-22). The work is told before any of it is done, from the
-/// arguments' lengths and sizes alone, and a call of more isn't built. The one limit of the
-/// engine's own here; L §5.16 and §7.3 set none.
+/// The most work of one call of a distribution's function, its value's and its bound's together,
+/// in units of about 10 ns: about 10 s on the reference Mac (7 to 12 ns a unit on most forms, 15
+/// to 20 for a gamma whose shape has 11 to 13 decimals, the slowest answered 17.3 s, 2026-12-22).
+/// It is told from the arguments' lengths and sizes alone, before any of it is done, but for a
+/// value within 2^−64 of a cell's edge, whose finer looks are each told when they are reached. A
+/// call of more isn't built. The one limit of the engine's own here; L §5.16 and §7.3 set none.
 pub(super) const MOST_WORK: u64 = 1_000_000_000;
 /// The least work a value is counted as, whatever it takes. L §7.3 (as [`MOST_WORK`]).
 pub(super) const LEAST_WORK: u64 = 5_000;

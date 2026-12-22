@@ -304,11 +304,10 @@ fn list_value(items: &[Lit], ty: &Ty, target: &str) -> Result<Value, Stop> {
     Ok(Value::List(days))
 }
 
-/// Value `v` given to a place of type `ty` by an expression, a rule's, a scenario row's, a
-/// band's argument or row, an attribute's, a whole number's pin: at an `int` a whole number
-/// is that int, its error bound kept, and any other number is `RUN-NOT-INT`; a record's
-/// fields each so; any other value stands. A record nests as deep as its type is written.
-/// L §3.2, §5.11, §7.3.
+/// Value `v` given to a place of type `ty` by an expression, a rule's, a pin's, a scenario
+/// row's, a band's argument or row, an attribute's: at an `int` a whole number is that int,
+/// its error bound kept, and any other number is `RUN-NOT-INT`; a record's fields each so;
+/// any other value stands. A record nests as deep as its type is written. L §3.2, §5.11, §7.3.
 ///
 /// # Errors
 ///
@@ -838,8 +837,9 @@ ask argument: steps(five), steps(cnt), steps(five / two) law 2026-06-30
 ask row: whole(two) * p, whole(five + five) law 2026-06-30
 ask pin: cost with n = five law 2026-06-30
 ask pin_bound: cost with n = cnt law 2026-06-30
+ask pin_half: cost with n = five / two law 2026-06-30
 ask pin_def: cnt * p with cnt = five law 2026-06-30
-ask inner: cost as if {n = five} law 2026-06-30
+ask inner: (cost as if {n = five}), (cost as if {n = five / two}) law 2026-06-30
 
 version v
   cite s
@@ -891,18 +891,19 @@ version trial
     #[test]
     fn an_int_takes_a_whole_number_with_its_bound_and_refuses_any_other() {
         // L §3.2: a `num` that is an integer is accepted where an `int` is expected, any other
-        // is refused at that key; so 5 × 100.00 PLN is money and 2.5 is RUN-NOT-INT (the
-        // gate's review B5, #268 item 40)
+        // is refused at that key; so 5 × 100.00 PLN is money and 2.5 is RUN-NOT-INT, by a pin
+        // as by a row (the gate's review B5, #268 item 40)
         assert_eq!(
             values("ints.five"),
             [
                 "argument: (500.00 PLN, ≈ 200.00 PLN ± 50 PLN, refused: RUN-NOT-INT 2.5 is not an integer)",
                 "attribute: (500.00 PLN, refused: RUN-NOT-INT 2.5 is not an integer)",
                 "field: (500.00 PLN, 2.5, refused: RUN-NOT-INT 2.5 is not an integer)",
-                "inner: 500.00 PLN",
+                "inner: (500.00 PLN, refused: RUN-NOT-INT 2.5 is not an integer)",
                 "pin: 500.00 PLN",
                 "pin_bound: ≈ 200.00 PLN ± 50 PLN",
                 "pin_def: 500.00 PLN",
+                "pin_half: refused: RUN-NOT-INT 2.5 is not an integer",
                 "row: (500.00 PLN, refused: RUN-NOT-INT 2.5 is not an integer)",
                 "scen: (500.00 PLN, 5)"
             ],

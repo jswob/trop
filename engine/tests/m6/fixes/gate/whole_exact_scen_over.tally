@@ -1,0 +1,11 @@
+scenario sd over m6gatewholeexact
+  tally 2
+  from 2026-01-01
+
+source sds "guess"
+
+version sdv
+  cite sds
+  governs 2026-01-01..
+  known 2026-01-01
+  replace nn = m6gatewholeexact.five / m6gatewholeexact.two

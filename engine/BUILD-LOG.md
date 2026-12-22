@@ -10737,6 +10737,18 @@ No row that was right before the merge is wrong now: the 19 others that moved ar
 
 **Usage:** about 0.4 % of the week. **Checks:** `check commit: green, 24 steps (231s)`; only this line was written after it.
 
+## 2026-12-22 M6, the gate, part 1: the map, and sentences that said too much (issue #267)
+
+`engine/ARCHITECTURE.md` is brought to M6 on 6e36d7a0: the sixteen new files, and "The ideas M6 added". No code changed: this commit touches doc comments, the map and this log.
+
+**Corrections to "M6 G3, the review's fixes",** from its fix review (its notes 1 to 5):
+
+- **"7 to 12 ns a unit"** (`MOST_WORK`'s doc): 15 to 20 ns for a gamma whose shape has 11 to 13 decimals. The slowest call that is answered takes 17.3 s: `pdf(gamma(515252781.000392577052, 1), 515252781.001 + 5 * (exp(1) to 1 - 3)) to 1e-300`.
+- **"Refusals took 0.1 s at most":** one that needs a finer look comes late. `cdf(poisson(10^10), 10^10)` to a step of twice its value, written to 60 places, works 6.9 s and is then not implemented.
+- **"Where the measure is too high":** a negbin whose mean is its size too, the same sum. `cdf(negbin(1, 1), 100000000) to 1e-9` is refused and would take 0.35 s.
+- **"Never refused in any text tried: normal and lognormal, 0.7 s at most":** with three ≈ arguments at 1e-19000 both are refused; with exact ones they take 0.6 to 2.6 s.
+- **`Law::at`'s doc,** "for a sum too long": it refuses a count past 64 bits, or a quantile of too much work.
+
 - 2026-12-22T09:14:34Z CONFIG-CHANGE BLOCKED: source skills /Users/jswob/.claude-personal/skills/synced/eea50a48-ef05-45fd-a077-2f30fee77fdd_b08d67ee-f5da-4e8a-8360-24723a436a14/android-widget-builder/SKILL.md (R-81)
 
 ## 2026-12-22 M6, the gate's fixes: a bound is kept, and money is money by its type (issues #267, #268)
@@ -10801,3 +10813,7 @@ Pick P41 rules the gate review's six findings in two sentences and one for `int`
 - **What I tried:** the full form, built and swept: these five rows are all that move among T's texts.
 - **What I ask:** T holds the five rows for #268 item 40. Then `tmp/g2/int-pin.patch` in this worktree goes in: one arm of `eval/pins.rs::pin_typed`, `(Some(ty @ (Ty::Int | Ty::Record(_))), v) => int_given(m, ty, v)`, and two asks of the unit test in `eval/convert.rs`.
 - **State:** the rest is committed and green. Until then a whole number pinned on an `int` is that int, its bound kept (`mc with cnt = five` is `500.00 PLN`), and a pinned fraction prints as before.
+- **Closed** 2026-12-22 by pick P42: T holds the five rows for #268 item 40 with the text's answers (bbede646), and the full rule goes in with this merge.
+
+**The merge of T's bbede646, with the pinned fraction refused** (P42; `pin_typed` in `eval/pins.rs`, one arm; the test in `eval/convert.rs`). T's rows on the quick build, one by one, none red and none I read differently: the gate's 74 in M6 are 56 as stored and 18 held, its 19 text answers all as stored; `fixes-t231g3fix` is 240 as stored and the five held, their five text answers as stored.
+All of M6's: 1 096 as stored, 214 held, `LH-10` and `LH-15-light` past 20 s and not compared here. M4's fixes: 2 628 as stored, 145 held. `check commit: green, 24 steps (294s)`, M6's report 53/53; only this step's lines were written after it.

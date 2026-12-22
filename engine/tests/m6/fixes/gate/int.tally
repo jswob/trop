@@ -1,0 +1,75 @@
+model m6gateint
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+kind pays: event certain
+  leg cash: PLN
+  attr seq: int
+
+place konto: accounts PLN lives 2026-01-01..
+place jar: accounts PLN lives 2026-01-01..
+
+input two: num
+input five: num
+input nn: int
+input p: money PLN
+input pay_day: date
+
+band fee(v: int): money PLN
+band whole(v: num): int
+
+def cnt: int = nn at reader
+def odd: int = nn at reader
+def rec: (n int, share num) = (n: five, share: five / two) at reader
+def bad: (n int, share num) = (n: five / two, share: five) at reader
+
+move good: pays
+  on pay_day
+  leg cash from konto to jar amount p
+  attr seq = five
+
+move wrong: pays
+  on pay_day
+  leg cash from konto to jar amount p
+  attr seq = five / two
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  two = 2 "s"
+  five = 5 "s"
+  nn = 3 "s"
+  p = 100.00 PLN "s"
+  pay_day = 2026-02-01 "s"
+  fee: [0, inf) = v * p "s"
+  whole: [0, 5) = five "s"
+  whole: [5, inf) = five / two "s"
+  opening[konto] = 1000.00 PLN at 2026-01-01 start "s"
+  opening[jar] = 0.00 PLN at 2026-01-01 start "s"
+
+ask a_row: whole(two) * p law 2026-06-30
+
+ask b_rowpart: whole(five) law 2026-06-30
+
+ask c_arg: fee(five) law 2026-06-30
+
+ask d_argpart: fee(five / two) law 2026-06-30
+
+ask e_attr: good.seq * p law 2026-06-30
+
+ask f_attrpart: wrong.seq law 2026-06-30
+
+ask g_field: rec.n * p law 2026-06-30
+
+ask h_fieldpart: bad.n law 2026-06-30
+
+ask i_scendef: cnt * p in sc law 2026-06-30
+
+ask j_scendefpart: odd in sc law 2026-06-30
