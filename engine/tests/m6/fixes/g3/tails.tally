@@ -1,0 +1,92 @@
+model m6g3tails
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+input z: num
+
+input one: num
+
+input ten: num
+
+input sixty: num
+
+input b22: num
+
+input s25: num
+
+input v64: num
+
+input v70: num
+
+input v23: num
+
+input v20: num
+
+input hun: num
+
+input cent: num
+
+input v99: num
+
+input half: num
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  z = 0 "s"
+  one = 1 "s"
+  ten = 10 "s"
+  sixty = 60 "s"
+  b22 = 22026 "s"
+  s25 = 2.5 "s"
+  v64 = 64 "s"
+  v70 = 70 "s"
+  v23 = 23 "s"
+  v20 = 20 "s"
+  hun = 100 "s"
+  cent = 0.01 "s"
+  v99 = 99 "s"
+  half = 0.5 "s"
+
+ask a_normal: cdf(normal(z, one), ten) to 1.9999999999999999999999848, cdf(normal(z, one), ten) to 1.9999999999999999999999846 law 2026-06-30
+
+ask b_normallow: cdf(normal(z, one), -ten) to 0.0000000000000000000000152, cdf(normal(z, one), -ten) to 0.0000000000000000000000154 law 2026-06-30
+
+ask c_normalpdf: pdf(normal(z, one), ten) to 0.000000000000000000000152, pdf(normal(z, one), ten) to 0.000000000000000000000154 law 2026-06-30 orient lower
+
+ask d_lognormal: cdf(lognormal(z, one), b22) to 1.9999999999999999999999848, cdf(lognormal(z, one), b22) to 1.9999999999999999999999846 law 2026-06-30
+
+ask e_lognormalpdf: pdf(lognormal(z, one), b22) to 0.0000000000000000000000000068, pdf(lognormal(z, one), b22) to 0.000000000000000000000000007 law 2026-06-30 orient lower
+
+ask f_exponential: cdf(exponential(one), sixty) to 1.9999999999999999999999999826, cdf(exponential(one), sixty) to 1.9999999999999999999999999824 law 2026-06-30
+
+ask g_exponentialpdf: pdf(exponential(one), sixty) to 0.0000000000000000000000000174, pdf(exponential(one), sixty) to 0.0000000000000000000000000176 law 2026-06-30 orient lower
+
+ask h_gammaone: cdf(gamma(one, one), v64) to 1.99999999999999999999999999968, cdf(gamma(one, one), v64) to 1.99999999999999999999999999966 law 2026-06-30
+
+ask i_gamma: cdf(gamma(s25, one), v70) to 1.99999999999999999999999999966, cdf(gamma(s25, one), v70) to 1.99999999999999999999999999964 law 2026-06-30
+
+ask j_gammalow: cdf(gamma(v20, one), cent) to 0.00000000000000000000000000000000000000000000000000000000008, cdf(gamma(v20, one), cent) to 0.000000000000000000000000000000000000000000000000000000000082 law 2026-06-30
+
+ask k_gammapdf: pdf(gamma(s25, one), v70) to 0.00000000000000000000000000034, pdf(gamma(s25, one), v70) to 0.00000000000000000000000000036 law 2026-06-30 orient lower
+
+ask l_poisson: cdf(poisson(one), v23) to 1.99999999999999999999999878, cdf(poisson(one), v23) to 1.99999999999999999999999876 law 2026-06-30
+
+ask m_poissonlow: cdf(poisson(sixty), z) to 0.0000000000000000000000000174, cdf(poisson(sixty), z) to 0.0000000000000000000000000176 law 2026-06-30
+
+ask n_poissonpmf: pmf(poisson(one), v23) to 0.000000000000000000000028, pmf(poisson(one), v23) to 0.00000000000000000000003 law 2026-06-30
+
+ask o_binomial: cdf(binomial(hun, half), v99) to 1.99999999999999999999999999999844, cdf(binomial(hun, half), v99) to 1.99999999999999999999999999999842 law 2026-06-30
+
+ask p_negbin: cdf(negbin(half, one), v99) to 1.9999999999999999999999999999999999999999999999962, cdf(negbin(half, one), v99) to 1.999999999999999999999999999999999999999999999996 law 2026-06-30
+
+ask q_normalwide: cdf(normal(z, one), ten) to 1.9999999999999999999999998, cdf(normal(z, one), ten) to 1.99999999999999999999998 law 2026-06-30
+
+ask r_gammawide: cdf(gamma(one, one), v64) to 1.9999999999999999999999999999, cdf(gamma(one, one), v64) to 1.99999999999999999999999999 law 2026-06-30
+
+ask s_poissonwide: cdf(poisson(one), v23) to 1.99999999999999999999999998, cdf(poisson(one), v23) to 1.99999999999999999999998 law 2026-06-30

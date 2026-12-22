@@ -1,0 +1,28 @@
+model m6g5pinask
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+input h: num
+
+input alt: dist
+
+def odds: dist = normal(h, h) to 1e-3 at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  h = 0.5 "s"
+  alt = binomial(3, 0.5) "s"
+
+ask qa: h law 2026-06-30
+
+ask qb: cdf(odds, h) as if {odds = alt} law 2026-06-30
+
+ask qc: cdf(odds, h) with odds = alt law 2026-06-30
+
+ask qd: cdf(odds, h) to 1e-6 law 2026-06-30

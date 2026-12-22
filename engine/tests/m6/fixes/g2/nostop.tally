@@ -1,0 +1,24 @@
+model m6g2nostop
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+input two: num
+
+input four: num
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  two = 2 "s"
+  four = 4 "s"
+
+ask a_sqrt: sqrt(four) to 1e-99999999999999 law 2026-06-30
+
+ask b_ln: ln(two) to 1e-99999999999999 law 2026-06-30
+
+ask c_bound: exp(ln(four) to 1000000000) to 1 law 2026-06-30

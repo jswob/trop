@@ -17,8 +17,13 @@ mod tests {
     use tally_runner::m6::{SPEC, VECTORS};
 
     /// The groups this target tests, one `#[test]` each.
-    const GROUPS: [&str; 10] = [
+    const GROUPS: [&str; 15] = [
+        "spec-checks",
         "fixes-g1",
+        "fixes-g2",
+        "fixes-g2b",
+        "fixes-g3",
+        "fixes-g5",
         "spec-to",
         "spec-digits",
         "spec-bound",
@@ -79,9 +84,50 @@ mod tests {
         group_holds(VECTORS, "fixes-g1");
     }
 
+    /// G2's review (`tmp/m6/review-g2.md`; picks P21 and P23): `marginal`'s bound (B1; held, the
+    /// text's answers in `spec-bound`), a rate with no `to` over a rounded rate at a fine step
+    /// (B2, `bare`), a bound with long ends is kept (B3, `ends`), a `solve` to a step past the
+    /// digit cap (B4, `fine`), money beside a num of its currency prints as a num (`digits`);
+    /// and the forms its probes crossed that no other text reads, each over a rounded value
+    /// (`reads`, `given`, `pins`, `walk`: L §7.3 through them).
+    #[test]
+    fn m6_fixes_g2() {
+        group_holds(VECTORS, "fixes-g2");
+    }
+
+    /// The review of G2's fix (`tmp/m6/review-g2-fix.md`; pick P25, how an interval's end is
+    /// held): an end nearer 0 than 2^-65536, under `ln` and a reciprocal and as a bound of
+    /// tens of thousands of decimals (`small`, `long`), an end far under 2^-96 that keeps its
+    /// sign (`tiny`), an exponent that is `≈` and yet one point (`point`), `solve` to a step
+    /// past the digit cap over two brackets (`bracket`, #268 item 30).
+    #[test]
+    fn m6_fixes_g2b() {
+        group_holds(VECTORS, "fixes-g2b");
+    }
+
+    /// G3's late fix and its review (`tmp/m6/review-g3.md`; pick P31): a tail just under and
+    /// just over half a coarse step, in every family that has one (`tails`); the likeliest
+    /// count of a binomial at p = 1 (B1, `mode`); which parameter is refused first (B2,
+    /// `first`); answers that need no series and no sum (B3, `huge`); an `≈` count or chance
+    /// (N2, `count`); a `discrete`'s keys and weights (`weights`, `key_year`, `key_yearout`).
+    #[test]
+    fn m6_fixes_g3() {
+        group_holds(VECTORS, "fixes-g3");
+    }
+
+    /// G5's review (`tmp/m6/review-g5.md`; pick P30): a rule's `solve` against its def's type
+    /// (B1, `type_…`), `LOAD-TO` where a pin or a scenario replaces the distribution (B2,
+    /// `pin_…`, `scen_…`; their queries over a random fact are held to M7, pick P3),
+    /// `missing()` in a `replace rule` line (`missing_…`).
+    #[test]
+    fn m6_fixes_g5() {
+        group_holds(VECTORS, "fixes-g5");
+    }
+
     /// `to u` where refcore and the text differ (#268): `RUN-DIGITS`, not `RUN-UNDECIDED`, for
-    /// a value past 4 096 digits, and an answer where refcore never ends (item 6); a perfect
-    /// root past 2^53 found exactly (item 24).
+    /// a value past 4 096 digits, and an answer where refcore never ends (items 6 and 27); a
+    /// perfect root past 2^53 found exactly (item 24); a root with no step refused, and a step
+    /// in a message printed as written (item 27).
     #[test]
     fn m6_fixes_spec_to() {
         group_holds(SPEC, "spec-to");
@@ -97,8 +143,11 @@ mod tests {
 
     /// The bound where refcore and the text differ (#268, L §7.3): `marginal` carries its
     /// slices' bound (item 2), a nested bound's two digits are decided past 96 bits (item 4),
-    /// a hull whose ends pass the digits cap is still a hull (item 5), a `≈` of a `num %`
-    /// prints value and bound in `%` (item 8).
+    /// a hull whose ends pass the digits cap is still a hull, and one whose end passes 2^65536
+    /// is `unbounded` (item 5, pick P23), one nearer 0 than 2^-65536 is held as 0 or 2^-65536,
+    /// whichever is outward (item 5, pick P25), a `≈` of a `num %` prints value and bound in `%`
+    /// (item 8), a value keeps its bound through a typed def, a band's row and a sum (item 27),
+    /// `check`'s difference of money and a num prints as a num (item 28).
     #[test]
     fn m6_fixes_spec_bound() {
         group_holds(SPEC, "spec-bound");
@@ -107,7 +156,7 @@ mod tests {
     /// Two `factor`s on which refcore never ends (#268 item 6, L §3.3, §7.3): a power 1e-60
     /// above 1/2, just above a cell's edge, and 10 to 5 000.5, past the digits cap; and an
     /// `accrue` whose whole power is known, 1e-20000 above an edge: refused, as any value that
-    /// near (item 26, pick P19).
+    /// near (item 26, pick P19); and a `sum` of rates over keys, which refcore refuses (item 27).
     #[test]
     fn m6_fixes_spec_rates() {
         group_holds(SPEC, "spec-rates");
@@ -116,16 +165,30 @@ mod tests {
     /// `cdf`, `pdf` and `pmf` where refcore and the text differ (#268, L §5.16, §7.3): the hull
     /// over a rounded argument (item 1; a binomial's steps inside the interval included), a
     /// probability in `%` (item 8), a count of four digits as a parameter (item 20), a normal's
-    /// far tail, decided on either side (item 21).
+    /// far tail, decided on either side (item 21) and answered whatever its size (item 6); an
+    /// `≈` count read at its whole numbers alone, a chance past 0 or 1 `unbounded` (item 34); the
+    /// first invalid parameter refused before the next is read (item 33); a `discrete`'s keys,
+    /// `none` and weights (item 36); a normal's step asked for at load where the def's own rules
+    /// are all that can give it (item 17).
     #[test]
     fn m6_fixes_spec_dists() {
         group_holds(SPEC, "spec-dists");
     }
 
-    /// `quantile` and `crps` of a rounded argument (#268 item 1): the hull, then half a step.
+    /// `quantile` and `crps` of a rounded argument (#268 item 1): the hull, then half a step;
+    /// and a `quantile`'s first invalid parameter, refused first (item 33).
     #[test]
     fn m6_fixes_spec_quantiles() {
         group_holds(SPEC, "spec-quantiles");
+    }
+
+    /// The whole output of `I:M:LH-17` with the text's bounds (#268 item 1, L §7.3): the 136
+    /// ruin probabilities whose shape and scale rest on `ln(2) to 1e-30` print the hull's bound,
+    /// and 136 lines refcore merges over `lam_round` print once per reading. Built by
+    /// `m6/lh17.py`, which first works every figure and bound of refcore's output again.
+    #[test]
+    fn m6_fixes_spec_checks() {
+        group_holds(SPEC, "spec-checks");
     }
 
     /// `crps` and `orient` where the text and refcore differ (#268, L §5.15, §8): the hull over
@@ -139,7 +202,9 @@ mod tests {
 
     /// `solve` in a rule where the text and refcore differ (#268, L §5.11, §5.18): a `replace
     /// rule` that holds a `solve` loads, with its version named or not (item 11); a money step
-    /// finer than the minor unit is `LOAD-PRECISION`, in a rule and in an ask (item 12).
+    /// finer than the minor unit is `LOAD-PRECISION`, in a rule and in an ask (item 12); a name
+    /// where the bracket takes a literal is refused at load (item 29); the `solve`'s type is
+    /// checked against its def's (item 31); `missing()` in a `replace rule` line (item 32).
     #[test]
     fn m6_fixes_spec_solve() {
         group_holds(SPEC, "spec-solve");

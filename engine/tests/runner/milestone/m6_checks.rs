@@ -62,8 +62,8 @@ mod tests {
         group_holds("checks-green");
     }
 
-    /// CH-06, LH-10, LH-11 and LH-18: `exp`, `ln` and `pow` `to u` (L §7.3), `pow` under an
-    /// ask's `solve` in LH-10, `ln` inside `exp` in LH-18. Stopped "not implemented" today.
+    /// CH-06, LH-11 and LH-18: `exp` and `ln` `to u` (L §7.3), `ln` inside `exp` in LH-18.
+    /// Stopped "not implemented" today. LH-10, `pow` under an ask's `solve`, is `m6_light`'s.
     #[test]
     fn m6_checks_to() {
         group_holds("checks-to");
@@ -71,7 +71,7 @@ mod tests {
 
     /// CH-01 and CH-03: distribution functions, quantiles and `crps` (L §5.15, §5.16).
     /// LH-17 is held for #268 item 1: the text gives its ruin probabilities a wider bound than
-    /// refcore prints, and its own test holds the engine to that (pick P6).
+    /// refcore prints, and `m6_fixes_spec_checks` holds the engine to that (pick P6).
     #[test]
     fn m6_checks_dists() {
         group_holds("checks-dists");

@@ -1,0 +1,59 @@
+model m6g2bare
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input x: num
+
+input two: int
+
+input back: int
+
+input r: rate
+
+input mp: money PLN
+
+input d0: date
+
+input d1: date
+
+def e30: num = exp(x) to 1e-30 at reader
+
+def e40: num = exp(x) to 1e-40 at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  x = 1 "s"
+  two = 2 "s"
+  back = -2 "s"
+  r = 5 %/year "s"
+  mp = 100 PLN "s"
+  d0 = 2026-01-01 "s"
+  d1 = 2028-01-01 "s"
+
+ask a_periodic: periodic(r * e30, year, effective) law 2026-06-30
+
+ask b_factor: factor(r * e40, two, year, effective) law 2026-06-30
+
+ask c_back: factor(r * e30, back, year, effective) law 2026-06-30
+
+ask d_accrue: accrue(mp, r * e40, d0, d1, act365, effective) law 2026-06-30
+
+ask e_nominal: periodic(r * e40, year, nominal 2) law 2026-06-30
+
+ask f_discount: periodic(r * e40, year, discount) law 2026-06-30
+
+ask g_simple: periodic(r * e30, year, simple), factor(r * e30, two, year, simple) law 2026-06-30
+
+ask h_accnom: accrue(mp, r * e30, d0, d1, act365, nominal 1) law 2026-06-30
+
+ask i_step: periodic(r * e30, year, effective) to 1e-30 law 2026-06-30
+
+ask j_byhand: r * e30 * (1 year), pow(r * e40 * (1 year) + x, two) law 2026-06-30

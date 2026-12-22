@@ -1,0 +1,63 @@
+model m6g2fine
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+input y: num
+
+input half: num
+
+input one: num
+
+input zero: num
+
+input three: num
+
+input four: num
+
+input small: num
+
+def g: num at reader
+  rule law v lawv = solve y == half for y in [0, 1] to 1e-4200
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  y = ?"solved for" "s"
+  half = 0.5 "s"
+  one = 1 "s"
+  zero = 0 "s"
+  three = 3 "s"
+  four = 4 "s"
+  small = 0.0009765625 "s"
+
+source act "Invented act, art. 5: solved by bisection"
+
+version lawv
+  cite act
+  governs 2026..
+  known 2026-01-01
+
+ask a_short: solve y == half for y in [0, 1] to 1e-4200 law 2026-06-30
+
+ask b_long: solve y * three == one for y in [0, 1] to 1e-4200 law 2026-06-30
+
+ask c_hi: solve y == one for y in [0, 1] to 1e-4200 law 2026-06-30
+
+ask d_lo: solve y == zero for y in [0, 1] to 1e-4200 law 2026-06-30
+
+ask e_four: solve y == four for y in [0, 8] to 1e-4200 law 2026-06-30
+
+ask f_below: solve y == -half for y in [-1, 0] to 1e-4200 law 2026-06-30
+
+ask g_scaled: solve y * four == one for y in [0, 1] to 1e-4200 law 2026-06-30
+
+ask h_small: solve y == small for y in [0, 1] to 1e-4200 law 2026-06-30
+
+ask i_none: solve y == four for y in [0, 1] to 1e-4200 law 2026-06-30
+
+ask j_def: g law 2026-06-30

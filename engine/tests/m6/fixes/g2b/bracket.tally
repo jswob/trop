@@ -1,0 +1,33 @@
+model m6g2bbracket
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+input ten: num
+
+input one: num
+
+input dd: num
+
+def tw: num = dd * ten at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  ten = 10 "s"
+  one = 1 "s"
+  dd = 0 "s"
+
+ask a_eight: solve tw == ten for dd in [0, 8] to 1e-4200 law 2026-06-30
+
+ask b_three: solve tw == ten for dd in [0, 3] to 1e-4200 law 2026-06-30
+
+ask c_end: solve tw == ten for dd in [0, 1] to 1e-4200 law 2026-06-30
+
+ask d_tenth: solve tw == one for dd in [0, 1] to 1e-4200 law 2026-06-30
+
+ask e_coarse: solve tw == ten for dd in [0, 3] to 1e-9 law 2026-06-30

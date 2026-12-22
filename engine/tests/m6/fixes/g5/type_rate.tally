@@ -1,0 +1,25 @@
+model m6g5typerate
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+input p: num
+
+input r: rate
+
+def gr: num = r * (1 year) at reader
+
+def sv: num at reader
+  rule law v v = solve gr == p for r in [0 %/year, 100 %/year] to 1 %/year
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  p = 0.5 "s"
+  r = 5 %/year "s"
+
+ask qa: sv law 2026-06-30

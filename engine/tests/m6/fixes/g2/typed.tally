@@ -1,0 +1,72 @@
+model m6g2typed
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index ks = [k1, k2, k3]
+
+input x: num
+
+input y: num
+
+input two: int
+
+input mp: money PLN
+
+input mq: money PLN
+
+input w[k in ks]: num
+
+def e: num = exp(x) to 1e-3 at reader
+
+def es[k in ks]: num = exp(w[k]) to 1e-2 at reader
+
+def due: num PLN = mp * e at reader
+
+input ex: num PLN
+
+input lost: num
+
+band nb(v: num PLN): num PLN
+
+def md: num PLN = min(mq, due) at reader
+
+def nd: num PLN = if e > y then min(mq, due) else mq at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  x = 1 "s"
+  y = 2.7 "s"
+  two = 2 "s"
+  mp = 100 PLN "s"
+  mq = 271.80 PLN "s"
+  w[k1] = 1 "s"
+  w[k2] = 0 "s"
+  w[k3] = -1.5 "s"
+  ex = 300 PLN "s"
+  lost = ?"how much is lost?" "s"
+  nb: [0 PLN, 10 PLN) = v "s"
+  nb: [10 PLN, inf) = min(mq, v) "s"
+
+ask a_min: md law 2026-06-30
+
+ask b_if: nd, nd * two law 2026-06-30
+
+ask c_band: nb(due), nb(mq), nb(mp * (e - e)) law 2026-06-30
+
+ask d_pin: md as if {due = min(mq, due)}, md as if {due = mq} law 2026-06-30
+
+ask e_explain: explain md law 2026-06-30
+
+ask f_partial: sum(es[k] * lost for k in ks) law 2026-06-30 partial
+
+ask g_check: check ex == md law 2026-06-30
+
+ask h_order: min(mq, due), min(due, mq), max(mq, due) law 2026-06-30
