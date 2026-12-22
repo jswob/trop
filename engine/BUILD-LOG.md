@@ -10034,3 +10034,82 @@ The plan's §1.8 and §4 G2, on 7a372849. Six commits: 3332f436 (the field alone
 **Not pushed:** `commit-check origin/master` is red on one commit of this group, "perf(hole): share a question …": `hole` isn't a scope of `CONVENTIONS.md`; it should read `perf(eval)`. It has three commits above it, and the guard refuses a build session every git command that reaches it (`reset`, `rebase`, `cherry-pick`). The coordinator rewords it, then pushes.
 
 **Next:** the group's review, with G1's P20 fix merged; then G3. For the coordinator: LH-10's time against its 3 s target.
+
+## 2026-12-22 M6 G3 `distributions`: cdf, pdf and pmf of the closed list, with their bound (issue #267)
+
+The plan's §1.3, §1.5, §1.8 and §4 G3, on 939b50b5. The commits: 8079f8bb (the functions and their bound), 4b19ef44 (a second series for far tails), 35d1cd5f and b4e9e553 (years, months and integers as a discrete's keys), 8890edc1 (a far tail held to what is proven of it), and this entry's.
+
+**Not done: the first step, the merge of G1's fix (45a18187).** The guard refuses `git merge` to a build session (R-79), so nothing of it is in. With it wait:
+
+- the commit of its own for `finer` (a quarter of `cap_bits` a rung) and `nearest`'s doc;
+- P19's statement for every caller of `nearest_at`;
+- five vectors: `fixes/g1/cap_cdf/q_past`, `q_first`, `constructs/dists/far/f_exppast`, `fixes/g1/cap_accrue/q_past` and `fixes/g1/cap_exact/q_within`.
+
+The conflicts, read with `git merge-tree`:
+
+- **G1's fix:** `num/real.rs`, four. Its body goes into `nearest_at`; `known_rational` takes its second argument in `nearest_at` and in `between` (0 there); `at_least` and the arms `Form::Normal`, `Form::Gamma` stay; `power_of_e` is the new name. `load/pins.rs`, `load/types.rs`, one each: keep the `NotBuilt` arm and drop `Undecided` from the next one.
+- **G2's fix (340ffd3e):** `num/bound.rs`, two, both sides kept. `between` has that fix's words already.
+- **Both:** this log, every entry kept.
+
+**Built:**
+
+- `num/gamma.rs`: P(a, x) and the mass x^a·e^(−x)/Γ(a + 1), for the gamma and the poisson. Γ comes from the same series at a far whole X, not from Stirling's, as the plan had it: the Bernoulli numbers at 2^16 bits would take about 100 s.
+- `num/normal.rs`: Φ, φ and a lognormal's, at a rational or at (ln x − m)/s.
+- `num/series.rs`: `rising` (K), `falling` (the tail's own asymptotic series, used only where its rest is proven small enough), π.
+- `num/discrete.rs`: binomial and negbin, exact.
+- `num/hull.rs`: the closed list, its domains, and where the extremes of each function stand over ≈ arguments.
+- `eval/dists.rs`: the parameters and the point read, their units, `RUN-PARAM`, `discrete`.
+- `NumError::NotBuilt`, exit 69: the bound of a `pdf` or `pmf` of two or more ≈ arguments, a normal's apart, and of a gamma's over an ≈ shape (P13); a gamma or poisson past about 10^11; a binomial or negbin past 2^22 bits.
+- **A line planned for G4:** `orient` in `ask/answer.rs`, over plain value lines. Still "not implemented", for G4: a body that isn't a list of expressions, an ask over axes, a tuple that is a hole, an `orient` that stands alone.
+- **A change to G2's code:** `Real::between` at the last precision gives the multiples around the enclosure, not none. G2's fix makes the same change.
+
+Nothing in `walk/`, `book/` or `read/` changed.
+
+**G2's functions as used:** `Function::rounded`, `unrounded`, `real`, `hull`; `Approx` (`scaled`, `exact`); `Ends` (`hull`, `as_point`); `Precision` through `step_in`; `Real::known`, `affine_at`, `exp_at`, `between`, `nearest_at`; `RealCall`, `needs_step`, `outside`, `real_value`, `undecided`, `operand`.
+
+**A fault of this group's own, found on rereading and fixed (8890edc1).** A tail proven to be at most 2^−bits was held as "under a unit", up to 31 bits finer. With a coarse step whose edge fell between the two, the wrong cell was printed: `cdf(normal(0, 1), 10) to 1.9999999999999999999999998` gave the step, not 0. A hunt aimed at that shape gets 9 of 90 rows wrong on the binary before the fix, and none of 1 668 after it. **For T:** no vector sees it; the unit test `a_far_tail_and_the_edge_of_a_coarse_step` has four rows.
+
+**Green:** `I:M:LH-17` prints the text's whole output, 2 697 lines, byte for byte (T's `spec/I:M:LH-17`, on tests/m6). So 34 of the 36 checks match; red are `I:M:CH-01` (quantile) and `I:M:CH-03` (scores), G4's.
+
+**The sweep** of T's 120 `dists` rows: 92 as refcore, 28 differ.
+
+| Rows | Item |
+|---|---|
+| `I:M:LH-17`, ten `digits/*/b`, `distfn__bound` qa, qb, qc, qf, qg, `dists/approx` a, b, c, d, g | 1: the bound over ≈ arguments |
+| `to__percent` qa, qc | 8: `%` on a ≈ |
+| `dists/far` a_forty, h_fine | 21 |
+| `dists/far/f_exppast`, `cap_cdf` q_past, q_first | wait for G1's fix |
+
+Of T's 15 answers of the text's, 14 match; `closed__year/qb` is item 20, G5's. The other groups' rows changed nowhere. My own 103 asks across the built forms: 9 differ, by items 1 and 8 and the new ones below.
+
+**Digits and bounds:**
+
+- 564 random rows against T's second method, both tails, small and large parameters, half of them 1e-45 of a step from an edge: none differs. With the tail hunt, 2 232.
+- 22 360 random bounds over ≈ arguments, by sampling: none false, none wider than two digits' rounding.
+- Edges: an interval that reaches a jump, a mean or a scale rounded to 0, a chance below 0, a gamma's density at 0 with shapes below, at and above 1, a score on both sides of 0.
+
+**Worst times at the cap** (user CPU, release): Φ 0.6 s, a lognormal's cdf 2.2 s, both densities 0.1 s, exponential 0.26 s, gamma's cdf 3.8 s (a shape and a point of 3 960 digits), its density 0.23 s, poisson's cdf 2.0 s, its pmf 0.01 s, binomial 2.0 s (100 000 trials), negbin 3.6 s, discrete none. "Not implemented" for a mean of 10^12 comes after 5 s. Nothing is over 10 s. Before the second series Φ took 11 s and a gamma over 20 s.
+
+**For #268, not on its list yet.** What the engine does comes first:
+
+- A four-digit year is a key at a `discrete`'s point; refcore refuses it (`LOAD-KEY … is year4`).
+- A month outside the index is `LOAD-KEY`; refcore stops with a `TypeError`.
+- A `none` at the point is refused before a parameter's hole (L §8.4); refcore gives the hole.
+- A share over ≈ weights takes each weight's interval alone, so `pmf(discrete(near * w[k] …))` is 0.75 ± 0.069 where one cause moves them all; refcore prints 0.75.
+- Of an ≈ count (`n`, `size`) only the whole numbers inside its interval are read.
+- An interval that reaches an invalid chance prints `± unbounded`.
+- Where a parameter is a hole, the unit comes from the known ones.
+
+**Not from this group:** `spec-bound` has 3 of its 10 rows red, `bound__over2/qg` and `bound__over3/qa` (G2's fix turns them) and `bound__slack/qb` (T's stored line, P23).
+
+**Forms added, and the built forms they meet:** `cdf`, `pdf`, `pmf` × the nine families; with `to u` and without, ≈ parameters and points, units and money, `%`, holes and `none`, `if`, indexed figures, bands, pins and `as if`, law versions, scenarios, `solve`, `explain`, `check`, `orient`.
+
+**Size:** `git diff --shortstat 939b50b5 -- engine/crates`: 20 files, +3 258 −58, against the plan's 1 400. About 1 890 of the added lines are code, 520 comments and 840 unit tests. Over the plan: the error lines in the doc comments, the second series, and the extremes of the densities (`num/hull.rs`, 560 lines of code).
+
+**Exceptions:** delta 0 (kernel 1 of 3); report-only 8, as before. **Mutants:** none run. **STOP-REPORTs open:** none from this group.
+
+**Usage:** about 1.1 % of the week.
+
+**Checks:** `check commit: green, 24 steps (357s)`; only this line was written after it.
+
+**Next:** the coordinator's merge of G1's fix, then `finer`'s commit; the group's review; G4.

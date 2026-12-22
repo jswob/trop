@@ -676,15 +676,23 @@ fn grown(of: &Ends, corners: &[Real]) -> Result<Vec<Real>, NumError> {
 fn shares(held: &[Ends], counted: usize) -> Result<Option<Vec<Real>>, NumError> {
     let split = held.split_at_checked(counted);
     let (of, others) = split.ok_or(NumError::Invariant)?;
-    let lows = |ends: &[Ends]| sum(&ends.iter().map(|w| w.lo.clone()).collect::<Vec<_>>());
-    let highs = |ends: &[Ends]| sum(&ends.iter().map(|w| w.hi.clone()).collect::<Vec<_>>());
+    let (of, others) = (total_of(of)?, total_of(others)?);
     let below = held.iter().any(|w| w.lo.numer().is_negative());
-    if below || !above_zero(&lows(held)?) {
+    if below || !above_zero(&of.lo.add(&others.lo)?) {
         return Ok(None);
     }
-    let least = share(&lows(of)?, &highs(others)?)?;
-    let greatest = share(&highs(of)?, &lows(others)?)?;
+    let (least, greatest) = (share(&of.lo, &others.hi)?, share(&of.hi, &others.lo)?);
     Ok(Some(vec![Real::known(least), Real::known(greatest)]))
+}
+
+/// The interval of the sum of the values held. L §7.3.
+fn total_of(held: &[Ends]) -> Result<Ends, NumError> {
+    let (mut lo, mut hi) = (zero(), zero());
+    for ends in held {
+        lo = lo.add(&ends.lo)?;
+        hi = hi.add(&ends.hi)?;
+    }
+    Ok(Ends { lo, hi })
 }
 
 /// `of` / (`of` + `others`). L §5.16.

@@ -172,9 +172,9 @@ fn depth(a: &BigRat, x: &BigRat, bits: u32) -> Result<u32, NumError> {
 }
 
 /// A whole X from which on −ln c of [`lower`] is at least l = [`nats`]: X ≥ a + l + √(2·a·l).
-/// At x = a·(1 + h) it is a·(h − ln(1 + h)). With s = √(2l/a) that is h ≥ s + s²/2; there ln(1 + s + s²/2) ≤ s, since
-/// e^s ≥ 1 + s + s²/2, so a·(h − ln(1 + h)) ≥ a·s²/2 = l, and it grows with h. At a = 0 it is
-/// X ≥ l. L §7.3.
+/// At x = a·(1 + h) it is a·(h − ln(1 + h)), which grows with h. With s = √(2l/a), X stands at
+/// an h of s + s²/2 or more, and there ln(1 + s + s²/2) ≤ s, since e^s ≥ 1 + s + s²/2: so it is
+/// at least a·s²/2 = l. At a = 0 it is X ≥ l. L §7.3.
 fn far_above(a: &BigRat, bits: u32) -> Result<Big, NumError> {
     let (whole, l) = (a.numer().div_to(a.denom(), Side::Above)?, nats(bits)?);
     let root = whole.mul(&l)?.mul(&Big::from_u128(2))?.iroot(2)?;

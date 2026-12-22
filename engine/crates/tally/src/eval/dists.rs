@@ -142,16 +142,15 @@ impl Engine {
         }
         let unit = unit_of(family, &reads)?;
         let mut params: Vec<Option<Approx>> = Vec::with_capacity(reads.len());
+        let mut values: Vec<Option<Num>> = Vec::with_capacity(reads.len());
         for (at, read) in reads.iter().enumerate() {
-            params.push(match read {
+            let param = match read {
                 Err(_) => None,
                 Ok((v, own)) => Some(in_unit(name, v.clone(), own, &takes(family, at, &unit)?)?),
-            });
+            };
+            values.push(param.as_ref().map(|v| v.q.clone()));
+            params.push(param);
         }
-        let values: Vec<Option<Num>> = params
-            .iter()
-            .map(|p| p.as_ref().map(|v| v.q.clone()))
-            .collect();
         if let Some((at, param)) = family.invalid(&values).map_err(num_stop)? {
             let v = values.get(at).and_then(Option::as_ref);
             let v = v.ok_or_else(|| invariant("an invalid parameter that isn't known"))?;
@@ -364,17 +363,26 @@ fn family_of(kind: DistKind) -> Result<Family, Stop> {
 /// parameters' that is one, a gamma's its scale's, an exponential's its rate's inverse; the
 /// others are counts or plain numbers. L §5.16.
 fn unit_of(family: Family, params: &[Read]) -> Result<Unit, Stop> {
-    let from = |at: usize| {
-        let known = params.iter().skip(at).filter_map(|p| p.as_ref().ok());
-        let mut units = known.map(|(_, unit)| unit).filter(|unit| !unit.is_one());
-        units.next().cloned().unwrap_or_else(Unit::one)
-    };
-    match family {
-        Family::Normal | Family::Uniform => Ok(from(0)),
-        Family::Gamma => Ok(from(1)),
-        Family::Exponential => from(0).inv().map_err(num_stop),
-        Family::Lognormal | Family::Poisson | Family::Binomial | Family::Negbin => Ok(Unit::one()),
+    match (family, params) {
+        (Family::Normal | Family::Uniform, _) => Ok(first_unit(params)),
+        (Family::Gamma, [_, scale @ ..]) => Ok(first_unit(scale)),
+        (Family::Exponential, _) => first_unit(params).inv().map_err(num_stop),
+        (
+            Family::Gamma | Family::Lognormal | Family::Poisson | Family::Binomial | Family::Negbin,
+            _,
+        ) => Ok(Unit::one()),
     }
+}
+
+/// The first unit other than a plain number's among the known ones of `params`, a plain
+/// number's where there is none. L §5.16.
+fn first_unit(params: &[Read]) -> Unit {
+    for (_, unit) in params.iter().flatten() {
+        if !unit.is_one() {
+            return unit.clone();
+        }
+    }
+    Unit::one()
 }
 
 /// The unit parameter `at` takes in a distribution of unit `unit`. L §5.16.
