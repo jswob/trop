@@ -309,7 +309,7 @@ Performance is core, and it comes from the structure (§3, §4, §7; PERFORMANCE
   - a plain twin: the simple version of the same code, kept beside it;
   - an equivalence test: twin and fence agree on generated input (proptest with a fixed seed), and the whole run still prints refcore's bytes.
 - A twin is kept where it is cheap; refcore is the twin of last resort.
-- The fences expected from `tmp/session8/shape.md`: the walk (skipping empty days, checkpoints), the memo, the read index, the number tiers, the threads. Closures for day-dense asks (D1-1) would be one more, only if a measured ask misses.
+- The fences expected from `tmp/session8/shape.md`: the walk (skipping empty days, checkpoints), the memo, the read index (since M4p a part of the memo's fence: an input's read is a cell of the memo, F3), the number tiers, the threads. Closures for day-dense asks (D1-1) would be one more, only if a measured ask misses.
 - `#[inline(always)]` and `#[cold]` (hints that steer the compiler's inlining) belong inside fences.
 
 ### 13.2 Counters and `--stats` (D4-8, K8-15)

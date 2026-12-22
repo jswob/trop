@@ -1238,19 +1238,34 @@ def launch_orca_checks(root, prompt, launch, expect, failures):
                 "env | grep -E '^(TALLY_ROLE|TALLY_TURN_LOG|CARGO_BUILD_JOBS|CARGO_INCREMENTAL|CLAUDE_CONFIG_DIR)=' | sort\npwd\n")
     for name in ("orca", "orca-down", "nice"):
         os.chmod(os.path.join(fakes, name), 0o755)
-    r = launch("tests", prompt, root, "--ids", ids, "--dry-run", extra={"TALLY_ORCA": orca_ok})
+    # beside two cargo jobs whose own words hold ` -p ` (a planted `ps`): the warning quotes
+    # them, so the form is read from launch's other lines (M4p, 2026-12-22, issue #270)
+    busy, picked = os.path.join(fakes, "busy"), os.path.join(fakes, "picked")
+    for folder in (busy, picked):
+        os.makedirs(folder, exist_ok=True)
+    with open(os.path.join(busy, "ps"), "w", encoding="utf-8") as f:
+        f.write("#!/usr/bin/env bash\nprintf '%s\\n' COMMAND 'cargo test --locked -p zz-one' 'cargo build -p zz-two'\n")
+    os.chmod(os.path.join(busy, "ps"), 0o755)
+
+    def own_lines(out):
+        return "\n".join(line for line in out.splitlines() if not line.startswith("launch: warning:"))
+
+    r = launch("tests", prompt, root, "--ids", ids, "--dry-run",
+               extra={"TALLY_ORCA": orca_ok, "PATH": busy + os.pathsep + os.environ.get("PATH", "")})
     expect("launch --dry-run, a tab by default", r.returncode, 0, r.stderr)
+    if "2 heavy jobs already run" not in r.stdout or "cargo test --locked -p zz-one" not in r.stdout:
+        failures.append(f"launch --dry-run beside two cargo jobs: no warning quotes them: {r.stdout.strip()[-400:]}")
     for says in (f"orca terminal create --worktree path:{os.path.realpath(root)}", "'run-orca · tests · 1'",
                  "--exec <spec>", "TALLY_ROLE=tests", "TALLY_TURN_LOG=", "nice -n 10 claude --model claude-opus-5-6",
                  "--effort xhigh --permission-mode auto", "--session-id", "dry run: nothing started"):
         if says not in r.stdout:
             failures.append(f"launch --dry-run, a tab: lacks {says!r}: {r.stdout.strip()[:400]}")
-    if " -p " in r.stdout or os.path.exists(ids):
+    if " -p " in own_lines(r.stdout) or os.path.exists(ids):
         failures.append(f"launch --dry-run, a tab: headless, or wrote the ids file: {r.stdout.strip()[:300]}")
     for label, orca in (("Orca down", orca_down), ("no orca binary", os.path.join(fakes, "none"))):
         r = launch("tests", prompt, root, "--ids", ids, "--dry-run", extra={"TALLY_ORCA": orca})
         expect(f"launch --dry-run with {label}", r.returncode, 0, r.stderr)
-        if "`orca status` failed" not in r.stdout or "claude -p" not in r.stdout:
+        if "`orca status` failed" not in r.stdout or "claude -p" not in own_lines(r.stdout):
             failures.append(f"launch with {label}: doesn't fall back to the headless form: {r.stdout.strip()[:300]}")
     for label, args, extra, says in (
             ("--max-usd without --headless", ("--max-usd", "5"), {}, "needs the headless form"),
@@ -1314,9 +1329,15 @@ def launch_orca_checks(root, prompt, launch, expect, failures):
     with open(counted, "w", encoding="utf-8") as f:
         f.write(f"{lead_id} lead coordinator claude-opus-5-6\n{tests_id} tests tests claude-opus-5-6\n")
     names = ("claude --model m -n zz-heavy · builder · 7", f"claude --session-id {tests_id}", f"claude --session-id {lead_id}")
+    # the warning quotes four jobs at most, so the real `ps` is cut to the stand-ins: the Mac's
+    # own jobs would push them out of the line
+    with open(os.path.join(picked, "ps"), "w", encoding="utf-8") as f:
+        f.write(f"#!/usr/bin/env bash\n/bin/ps \"$@\" | grep -E '^COMMAND|zz-heavy|{tests_id}|{lead_id}'\n")
+    os.chmod(os.path.join(picked, "ps"), 0o755)
     stand_ins = [subprocess.Popen(["bash", "-c", f"exec -a {shlex.quote(n)} sleep 60"]) for n in names]
     try:
-        r = launch("tests", prompt, root, "--ids", counted, "--dry-run")
+        r = launch("tests", prompt, root, "--ids", counted, "--dry-run",
+                   extra={"PATH": picked + os.pathsep + os.environ.get("PATH", "")})
         again = launch("tests", prompt, root, "--ids", counted, "--dry-run", "--resume", tests_id)
     finally:
         for p in stand_ins:
@@ -1710,6 +1731,10 @@ def main():
     with tempfile.TemporaryDirectory(prefix="tally-guard-test-") as tmp:
         root = os.path.realpath(tmp)
         setup(root)
+        # the Stop hooks run here log their turns' ends in the throwaway, never in the turn log
+        # of the session whose `check commit` runs this test (M4p, 2026-12-22, issue #270)
+        own_turns = os.path.join(root, "engine", "target", "own-turns.log")
+        os.environ["TALLY_TURN_LOG"] = own_turns
         # the guard's judgments of single calls change nothing on disk, so they run side by
         # side (issue #6); each row is checked in its own order
         rows = []  # (label, payload, role, want)
@@ -2012,6 +2037,11 @@ def main():
             f.write("\n## STOP-REPORT 2026-10-22: the spec seems wrong\n")
         code, err = call(root, ["stop-check"], stop, "build", {"FAKE_CHECK": "red"})
         expect("Stop as build, red, with a new STOP-REPORT", code, 0, err)
+        with open(own_turns, encoding="utf-8") as f:
+            ended = [line.split()[1:] for line in f]
+        if ["unknown", "build", "turn-end"] not in ended or ["unknown", "lead", "turn-end"] not in ended:
+            failures.append(f"Stop: the turns ended here aren't in this test's own turn log: {ended}")
+        total += 1
         git = ["git", "-C", root, "-c", "user.name=guard-test", "-c", "user.email=guard-test@example.invalid"]
         subprocess.run([*git, "commit", "-q", "-am", "report"], check=True)
         code, err = call(root, ["stop-check"], stop, "build", {"FAKE_CHECK": "red"})
