@@ -125,6 +125,7 @@ pub mod model {
         AxisId, BandId, DefId, FillId, IndexId, InputId, KindId, MoveId, Name, Names, PlaceId,
         SourceId, ThingId, VersionId,
     };
+    pub(crate) use index::lookup_order;
     pub use index::{GapRole, IndexForm, IndexInfo, Moved, OwnTime, VersionInfo};
     pub use key::{KeyVal, Pat, RangeValue, Span, pattern_text};
     pub use kind::{Entry, KindInfo, KindSpec, Labels, PRELUDE_KINDS, PlaceKeys, Thing, prelude};
@@ -164,6 +165,7 @@ pub mod eval {
     mod dates;
     mod expr;
     mod extremes;
+    mod ids;
     mod keys;
     mod memo;
     mod partial;

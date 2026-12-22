@@ -11,10 +11,9 @@
 
 use super::aggregate::{Brings, Member};
 use super::keys::Given;
-use super::memo::{CellId, CellKey};
+use super::memo::CellId;
 use super::pins::Pinning;
 use super::register::Collected;
-use super::rules::key_env;
 use super::state::{Ctx, Engine, Env, invariant};
 use crate::base::{Code, Refusal};
 use crate::book::Ledger;
@@ -79,9 +78,10 @@ impl Engine {
         keys: &[KeyVal],
         ctx: Ctx,
     ) -> Result<Value, Stop> {
+        let keys = self.ids.keys(m, &def.binds, keys.to_vec())?;
         let mark = self.mark();
         loop {
-            match self.read_def_at(m, def, keys, ctx) {
+            match self.read_def_at(m, def, &keys, ctx) {
                 Err(Stop::Deep) if mark.outermost => self.replay(m, &mark)?,
                 result => {
                     self.read_ended(&mark);
@@ -293,13 +293,12 @@ impl Engine {
                 .defs
                 .get(&id)
                 .ok_or_else(|| invariant("a task of a def load didn't build"))?;
-            let env = key_env(def, &keys);
             let waiting = self.work.len();
             self.depth = 0;
             self.push();
             // the task's own timeline, whatever scope it unwound through (E §3.3)
             self.replay_timeline(m, ctx)?;
-            let result = self.def_cell(m, def, &keys, &env, ctx);
+            let result = self.def_cell(m, def, &keys, ctx);
             self.leave_timeline()?;
             self.stack.truncate(mark.collectors);
             if result == Err(Stop::Deep) {
@@ -308,8 +307,8 @@ impl Engine {
                 }
                 continue;
             }
-            let kept = CellKey::new(&id, &keys, ctx);
-            if self.cells.get(&kept, ctx.law).is_none() {
+            let kept = self.cell_key(def, &keys, ctx)?;
+            if self.cells.get(kept, ctx.law).is_none() {
                 return Err(invariant("a task finished with no cell in the memo"));
             }
             let done = self

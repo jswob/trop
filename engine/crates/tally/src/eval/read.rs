@@ -15,6 +15,7 @@
 use super::arith::{Op, arith};
 use super::builtin::read_parts;
 use super::convert::{ConvertFor, Converted, convert_read};
+use super::ids::Keys;
 use super::keys::Given;
 use super::memo::{LawClass, Read, may_hold, rows_class};
 use super::state::{Ctx, Engine, Env, invariant, num_stop, refuse, refuse_load};
@@ -61,7 +62,7 @@ struct Latest {
     /// The input x.
     input: String,
     /// Its keys, made.
-    keys: Vec<KeyVal>,
+    keys: Keys,
     /// The row's position among the input's rows.
     at: usize,
     /// The day d.
@@ -150,7 +151,7 @@ impl Engine {
         &mut self,
         m: &Reality,
         input: &InputInfo,
-        keys: &[KeyVal],
+        keys: &Keys,
         ctx: Ctx,
         asked: Asked,
     ) -> Result<Value, Stop> {
@@ -164,10 +165,7 @@ impl Engine {
         #[cfg(feature = "counters")]
         self.counts
             .read(format!("{}|{}", origin(&input.id, keys), ctx.key()));
-        self.read(Read::Input {
-            id: input.id.clone(),
-            keys: keys.to_vec(),
-        });
+        self.read(Read::Input(input.symbol, keys.tuple()));
         // every row's span decides the read's class
         let by_law = self.read_class(m, input, ctx, asked)?;
         let found = read_input(m, input, keys, clocks, asked)?;
@@ -181,10 +179,7 @@ impl Engine {
                     .rows
                     .get(at)
                     .ok_or_else(|| invariant("the read rule took a row the input lacks"))?;
-                self.read(Read::Row {
-                    version: row.version.clone(),
-                    sid: row.sid.clone(),
-                });
+                self.read(Read::row(input.symbol, at)?);
                 let value = self.row_value(m, input, row, keys, ctx)?;
                 let value = self.priced(m, input, keys, ctx, value)?;
                 Ok(Self::row_window(value, (input, keys), row))
@@ -396,7 +391,7 @@ impl Engine {
             .get(name)
             .ok_or_else(|| invariant("an input of last load didn't build"))?;
         let given = self.given_keys(m, written, env, ctx)?;
-        let keys = match self.make_keys(m, name, &input.binds, given, ctx)? {
+        let keys = match self.numbered_keys(m, (name, &input.binds), given, ctx)? {
             Err(hole) => return Ok(Err(Value::Hole(hole))),
             Ok(keys) => keys,
         };
@@ -418,7 +413,7 @@ impl Engine {
     fn latest_at(
         &mut self,
         m: &Reality,
-        (input, keys): (&InputInfo, Vec<KeyVal>),
+        (input, keys): (&InputInfo, Keys),
         day: Day,
         past: Past,
         ctx: Ctx,
@@ -438,15 +433,12 @@ impl Engine {
     fn latest_read(
         &mut self,
         m: &Reality,
-        (input, keys): (&InputInfo, Vec<KeyVal>),
+        (input, keys): (&InputInfo, Keys),
         day: Day,
         past: Past,
         ctx: Ctx,
     ) -> Result<Result<Latest, Value>, Stop> {
-        self.read(Read::Input {
-            id: input.id.clone(),
-            keys: keys.clone(),
-        });
+        self.read(Read::Input(input.symbol, keys.tuple()));
         let clocks = self.clocks(ctx, &input.id)?;
         let found = match past {
             // `since` reads only the day the latest rows began, which they share (L §4.6
@@ -478,11 +470,7 @@ impl Engine {
                 return Ok(Err(Value::Hole(Hole::asked(&q.text, &q.origin))));
             }
         };
-        let row = latest_of(input, at)?;
-        self.read(Read::Row {
-            version: row.version.clone(),
-            sid: row.sid.clone(),
-        });
+        self.read(Read::row(input.symbol, at)?);
         Ok(Ok(Latest {
             input: input.id.clone(),
             keys,
@@ -562,10 +550,11 @@ impl Engine {
             ..ctx
         };
         if let Some(input) = m.inputs.get(id) {
+            let keys = self.ids.keys(m, &input.binds, keys.to_vec())?;
             if !last {
-                return self.read_input_at(m, input, keys, at, Asked::Plain);
+                return self.read_input_at(m, input, &keys, at, Asked::Plain);
             }
-            return match self.latest_at(m, (input, keys.to_vec()), day, Past::Price, at)? {
+            return match self.latest_at(m, (input, keys), day, Past::Price, at)? {
                 Err(value) => Ok(value),
                 Ok(latest) => self.last_value(m, &latest, at),
             };
@@ -574,7 +563,8 @@ impl Engine {
             .defs
             .get(id)
             .ok_or_else(|| invariant("a price that is neither an input nor a def"))?;
-        self.read_def_at(m, def, keys, at)
+        let keys = self.ids.keys(m, &def.binds, keys.to_vec())?;
+        self.read_def_at(m, def, &keys, at)
     }
 
     /// A chosen row's value with the register entries every read of it makes: `assumed`, its
@@ -715,8 +705,10 @@ impl Engine {
             .holding(day)
             .cloned()
             .ok_or_else(|| refuse(Run::Key, format!("{} is outside {}", day.text(), ix.id)))?;
-        let a = self.read_def_at(m, def, &[at_day], ctx)?;
-        let b = self.read_def_at(m, def, &[at_year], ctx)?;
+        let at_day = self.ids.keys(m, &def.binds, vec![at_day])?;
+        let at_year = self.ids.keys(m, &def.binds, vec![at_year])?;
+        let a = self.read_def_at(m, def, &at_day, ctx)?;
+        let b = self.read_def_at(m, def, &at_year, ctx)?;
         for v in [&a, &b] {
             if *v == Value::None {
                 return Err(refuse(

@@ -11,6 +11,7 @@
 use super::graph::Target;
 use super::key::{KeyVal, Pat, Span, written_pattern_text};
 use super::ty::Ty;
+use crate::base::Symbol;
 use crate::num::Num;
 use crate::syntax::{
     Bind, Def, Edge, FieldValue, Instant, Lit, Move, Place, Price, Rule, RuleValue,
@@ -134,6 +135,8 @@ pub struct BalanceRow {
 /// An input (refcore's `InputInfo`).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct InputInfo {
+    /// Its name's symbol, its number in the memo (E §3.2).
+    pub symbol: Symbol,
     /// Its id.
     pub id: String,
     /// Its key binds.
@@ -168,10 +171,11 @@ pub struct InputInfo {
 }
 
 impl InputInfo {
-    /// An input with no key, type or row yet.
+    /// An input with no key, type or row yet, its name interned as `symbol`.
     #[must_use]
-    pub fn new(id: &str, line: Option<u32>) -> InputInfo {
+    pub fn new((id, symbol): (&str, Symbol), line: Option<u32>) -> InputInfo {
         InputInfo {
+            symbol,
             id: id.to_owned(),
             binds: Vec::new(),
             ty: None,
@@ -211,6 +215,8 @@ pub struct RuleVer {
 /// A def (refcore's `DefInfo`).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DefInfo {
+    /// Its name's symbol, its number in the memo (E §3.2).
+    pub symbol: Symbol,
     /// Its id.
     pub id: String,
     /// Its key binds.
@@ -285,6 +291,8 @@ pub struct Table {
 /// A band (refcore's `BandInfo`).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct BandInfo {
+    /// Its name's symbol, its number in the memo (E §3.2).
+    pub symbol: Symbol,
     /// Its id.
     pub id: String,
     /// Its key binds (at most one).

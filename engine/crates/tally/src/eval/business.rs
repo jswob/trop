@@ -19,6 +19,7 @@ use super::arith::whole_of;
 use super::builtin::{named_none, read_parts};
 use super::dates::period_arg;
 use super::expr::hole_of;
+use super::ids::Keys;
 use super::state::{
     Ctx, Engine, Env, day_given, given, invariant, not_typed, num_stop, past_days, refuse,
     refuse_load,
@@ -26,7 +27,7 @@ use super::state::{
 use super::windows::{one_day, single, unlisted};
 use crate::base::{Load, Run};
 use crate::hole::{Hole, spread};
-use crate::model::{Code, KeyVal, Reality, Value};
+use crate::model::{Code, Reality, Value};
 use crate::num::Num;
 use crate::read::{Asked, row_span};
 use crate::syntax::{Call, Expr, Postfix, Stop, Value as Written};
@@ -470,7 +471,7 @@ impl Engine {
         &mut self,
         m: &Reality,
         (cal, env, ctx): (&Expr, &Env, Ctx),
-    ) -> Result<Result<(String, Vec<KeyVal>), Hole>, Stop> {
+    ) -> Result<Result<(String, Keys), Hole>, Stop> {
         let Some((name, written)) = read_parts(cal) else {
             return Err(Stop::NotBuilt("a calendar that isn't an input's read"));
         };
@@ -479,7 +480,7 @@ impl Engine {
             .get(name)
             .ok_or(Stop::NotBuilt("a calendar that isn't an input's read"))?;
         let given = self.given_keys(m, written, env, ctx)?;
-        let keys = self.make_keys(m, name, &input.binds, given, ctx)?;
+        let keys = self.numbered_keys(m, (name, &input.binds), given, ctx)?;
         Ok(keys.map(|made| (input.id.clone(), made)))
     }
 
@@ -489,7 +490,7 @@ impl Engine {
     fn calendar_on(
         &mut self,
         m: &Reality,
-        (name, keys): (&str, &[KeyVal]),
+        (name, keys): (&str, &Keys),
         ctx: Ctx,
         (day, seek): (Day, bool),
     ) -> Result<Value, Stop> {
