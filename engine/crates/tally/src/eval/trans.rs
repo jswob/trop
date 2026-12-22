@@ -1,4 +1,5 @@
-//! `f(…) to u`: the transcendental built-ins and the rate built-ins rounded correctly to a step, and the same built-ins without one, where their value is exact.
+//! `f(…) to u`: the transcendental built-ins and the rate built-ins rounded correctly to a
+//! step, and the same built-ins without one, where their value is exact.
 //! Spec: L §7.3 (`exp`, `ln`, `sqrt`, `pow` and the rates to `u`, ties half-even; exact where
 //! the power is an integer; the error bound), §7.1 (precision steps: a literal in the value's
 //! unit, or one read at run; the 4 096-digit cap), §7.2 (`UNIT`), §3.3 (the rates, in
@@ -359,4 +360,191 @@ fn named(name: &str, args: &[&Approx]) -> Result<String, NumError> {
 /// A call's value, a `num` of its unit. L §7.3.
 fn real_value(value: Approx, unit: Unit) -> Value {
     Value::Number(Number::of(value, Class::Num(unit, Shown::Plain)))
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::api::{Asks, Files, Given, Request, run};
+
+    /// Values rounded to a step, and what reads them (§7.3).
+    const TO_U: &str = r#"model tou
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "probe"
+unit PLN: currency minor 0.01
+unit hour "an hour"
+index ks = [k1, k2]
+
+input x: num
+input nought: num
+input half: num
+input two: num
+input lost: num
+input r: rate
+input area: num hour^2
+input amt: money PLN
+input day0: date
+input day1: date
+input w[k in ks]: num
+input steps[k in ks]: num
+
+band scale(v: num): num
+
+def e: num = exp(x) to 0.001 at reader
+def es[k in ks]: num = exp(w[k]) to steps[k] at reader
+def piece: num % = ln(two) to 0.001 at reader
+def due: num PLN = amt * e at reader
+
+ask q: ASK law 2026-06-30
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  x = 1 "s"
+  nought = 0 "s"
+  half = 0.5 "s"
+  two = 2 "s"
+  lost = ?"how much is lost?" "s"
+  r = 5 %/year "s"
+  area = 9 hour^2 "s"
+  amt = 100 PLN "s"
+  day0 = 2026-01-15 "s"
+  day1 = 2026-07-15 "s"
+  w[k1] = 1 "s"
+  w[k2] = 2 "s"
+  steps[k1] = 0.1 "s"
+  steps[k2] = 0.01 "s"
+  scale: [0, 1) = 0.1 * v "s"
+  scale: [1, inf) = 0.2 * v "s"
+"#;
+
+    /// The first line of an ask of `TO_U`.
+    fn asked(what: &str) -> String {
+        let given = vec![Given {
+            path: "tou.tally".to_owned(),
+            bytes: Some(TO_U.replace("ASK", what).into_bytes()),
+        }];
+        let ran = run(Files::new(given), &Request::new(Asks::Every)).expect("an answer");
+        ran.lines().first().expect("a line").clone()
+    }
+
+    /// Each ask of `rows` prints its line.
+    fn all_print(rows: &[(&str, &str)]) {
+        for (what, line) in rows {
+            assert_eq!(asked(what), format!("q: {line}"), "{what}");
+        }
+    }
+
+    #[test]
+    fn a_bound_runs_through_what_reads_the_value() {
+        // L §7.3 the error bound, by interval arithmetic; §2.4 a `num %` prints with its unit
+        all_print(&[
+            (
+                "due, due / amt",
+                "(≈ 271.8 PLN ± 0.05 PLN, ≈ 2.718 ± 0.0005)",
+            ),
+            (
+                "-due, abs(-due)",
+                "(≈ -271.8 PLN ± 0.05 PLN, ≈ 271.8 PLN ± 0.05 PLN)",
+            ),
+            (
+                "min(due, amt), max(due, amt)",
+                "(100.00 PLN, ≈ 271.8 PLN ± 0.05 PLN)",
+            ),
+            ("due > amt", "true"),
+            (
+                "round(due, minor(PLN), half-up), round(e, 1, half-up)",
+                "(271.80 PLN, 3)",
+            ),
+            ("es[k1], es[k2]", "(≈ 2.7 ± 0.05, ≈ 7.39 ± 0.005)"),
+            (
+                "sum(es[k] for k in ks), mean(es[k] for k in ks)",
+                "(≈ 10.09 ± 0.055, ≈ 5.045 ± 0.028)",
+            ),
+            (
+                "piece, piece + piece",
+                "(≈ 69.3 % ± 0.05 %, ≈ 138.6 % ± 0.1 %)",
+            ),
+            (
+                "scale(e), marginal(scale, e)",
+                "(≈ 0.5436 ± 0.0001, ≈ 1.2057048 ± 0.0005)",
+            ),
+            ("pow(two, two), pow(e, two)", "(4, ≈ 7.387524 ± 0.0028)"),
+        ]);
+    }
+
+    #[test]
+    fn a_step_rounds_or_the_call_refuses() {
+        // L §7.3 correct rounding, exact values plain; §3.3 the rates; #256 no step
+        all_print(&[
+            ("pow(two, half) to 0.01", "≈ 1.41 ± 0.005"),
+            (
+                "sqrt(two + two) to 0.01, sqrt(area) to 0.1 hour",
+                "(2, 3 hour)",
+            ),
+            (
+                "factor(r, half, year, effective) to 0.0001",
+                "≈ 1.0247 ± 0.00005",
+            ),
+            (
+                "accrue(amt, r, day0, day1, act365, simple) to 0.01",
+                "≈ 2.48 PLN ± 0.005 PLN",
+            ),
+            (
+                "accrue(amt, r, day0, day1, act365, simple)",
+                "181/73 (2.47945205479452) PLN",
+            ),
+            (
+                "accrue(amt, r, day0, day1, act365, effective)",
+                "refused: RUN-DOMAIN accrue needs to u",
+            ),
+            (
+                "ln(nought) to 0.01",
+                "refused: RUN-DOMAIN ln(0) outside its domain",
+            ),
+            (
+                "sqrt(-two) to 0.01",
+                "refused: RUN-DOMAIN sqrt(-2) outside its domain",
+            ),
+            (
+                "pow(-two, half) to 0.01",
+                "refused: RUN-DOMAIN pow(-2, 0.5) outside its domain",
+            ),
+            (
+                "pow(nought, -half) to 0.01",
+                "refused: RUN-DIV division by zero",
+            ),
+        ]);
+    }
+
+    #[test]
+    fn a_step_is_read_after_the_domain() {
+        // §7.1 a precision step, §8 a hole of the argument or the step; P9: a step no number
+        // holds refuses at its own key alone
+        all_print(&[
+            (
+                "exp(x) to nought",
+                "refused: RUN-DOMAIN to 0: a step that is not positive",
+            ),
+            ("exp(lost) to 0.01", "?\"how much is lost?\" (lost)"),
+            ("exp(x) to lost", "?\"how much is lost?\" (lost)"),
+            (
+                "ln(nought) to lost",
+                "refused: RUN-DOMAIN ln(0) outside its domain",
+            ),
+            (
+                "ln(x) to 1e-4200, ln(two) to 1e-4200, x",
+                "(0, refused: RUN-DIGITS a value passes 4 096 digits; round where the law \
+                 rounds, 1)",
+            ),
+            (
+                "ln(two) to 1e-20000",
+                "refused: RUN-UNDECIDED ln to 1e-20000 not decided within the precision cap",
+            ),
+        ]);
+    }
 }
