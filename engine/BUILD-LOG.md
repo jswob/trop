@@ -10530,3 +10530,40 @@ Two commits: 6a3676a9, the merge of G2's ends held by their size, and this entry
 **Usage:** about 0.6 % of the week.
 
 **Checks:** `check commit: green, 24 steps (210s)`; after it only this line and the figures of N1's table and the limit's wording were edited.
+
+## 2026-12-22 M6, G5 merged into `build/m6` (issues #267, #268)
+
+bd4daace merges G5 (05a6cacf) after G1 to G3 and the two merges of T's vectors and the rules.
+
+**Decided in it:**
+
+- `eval/dists.rs`: the read of the step a distribution is stated with is `at_step` now. G5's `stepped`, the `to u` step in an `explain`, had taken the name; git saw no conflict there.
+- `load/random.rs`, `lib.rs`: `fn_word` stays the crate's, with G3's doc, since the run's refusals name a function by it; `strip` goes out as `unwrapped`, G5's.
+- `ask/answer.rs`: the names G5 moved to `ask/mentions.rs` go from its imports, `Orient` stays for G3's `orient` line.
+- This log: the entries of both sides by the time of their commits.
+
+**G5's texts "For after the merge"** still have no values under a pin. The entry expected them from the merge, but a `cdf`, `pdf` or `share` of a `dist` fact is M7's by pick P3, and G3 built the functions of a distribution written in the expression alone. The 31 texts hold 57 asks. Each was run by itself, on the engine and on refcore:
+
+| Asks | Outcome |
+|---|---|
+| 26 | the same bytes as refcore |
+| 17 | not built: `cdf`, `pdf` or `pmf` of a random fact |
+| 9 | not built: a distribution as a value, the pin's or the rule's |
+| 3 | not built: an ask over two stacks of scenarios (refcore stops there too) |
+| 2 | not built: a joint model's asks |
+
+None is refused at load, as P33 asks. `RUN-DOMAIN … needs to u` for these reads can only be seen in M7.
+
+**T's vectors at 324759c5,** 1 345 rows: 1 033 as stored. 175 are held and differ. The other 137:
+
+- 43 `crps`, 61 `to u` on `quantile` or `crps`, 18 `quantile` or `share`, 12 `orient` on the forms these print: G4's, not merged yet.
+- `spec/fixes/g5/scen_base/qa` is stored as `LOAD-TO`; by P33 the run decides, and there it is M7's. The row needs T.
+- `I:M:LH-10` and `I:light/LH-15-light` pass 60 s in the quick profile. The release build prints the stored bytes for both; `LH-10` takes 83 s, and took 77 s before the merge.
+
+No row that was right before the merge is wrong now: the 19 others that moved are held for #268, and each prints the text's answer. `fixes/g5`: 28 rows, 10 as stored, 18 held (9 of them for M7). The three asks of the STOP-REPORT on `paper/solve__units` are green with T's new text, so it is closed.
+
+**The two groups' features together,** 15 asks: `solve` over a normal, exponential, binomial and gamma function, its `explain`, pins, an invalid parameter inside a `solve`, a hole. 14 give refcore's bytes; an `explain` with two `to u` steps differs by #268 item 14.
+
+**Exceptions:** delta 0; report-only 8. **Mutants:** none run. **STOP-REPORTs open:** none.
+
+**Usage:** about 0.1 % of the week. **Checks:** `check commit: green, 24 steps (413s)`; only this line was written after it.
