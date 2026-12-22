@@ -42,7 +42,7 @@ mutants_leave_out = ["m0_load"]
 # The milestones' targets that only the release test run runs, once their milestone gates
 # (`gating-release` and `-2`; R-77, the M6 coordinator's pick P7 on #267, 2026-12-22): too slow
 # on the other binaries. `check commit`, `check full`'s dev run, the next milestone's report
-# (which names them) and the mutation runs leave them out. M6's two light models, 23 of its 36
+# (which names them) and the mutation runs leave them out. M6's two light models, 24 of its 36
 # checks: over a minute on the quick binary, each ask loading its model afresh
 release_only = ["m6_light"]
 # The fences' equivalence tests (R-130), catchers of a local mutation batch only, with
