@@ -208,40 +208,89 @@ impl Real {
     }
 
     /// The value between two ends, for an interval: itself twice where it is a known rational,
-    /// else the two multiples of `grid` around it, found as [`Real::nearest`] finds a cell, so
-    /// the ends are the value's and the grid's alone; where the last precision still leaves it
-    /// on two sides of a multiple, those around its enclosure there. None for a value certain to
-    /// pass 2^[`CAP_BITS`]; the caller judges one near it (pick P23). An end is no value at a
-    /// key, so the digit cap isn't asked (L §7.1; pick P16). L §7.3.
+    /// else the two multiples of `grid` around it. None for a value certain to pass
+    /// 2^[`CAP_BITS`]; the caller judges one near it (pick P25). An end is no value at a key, so
+    /// the digit cap isn't asked (L §7.1; pick P16). L §7.3.
     ///
     /// # Errors
     ///
     /// A number error of the kernel's own.
     pub(super) fn between(&self, grid: &BigRat) -> Result<Option<(BigRat, BigRat)>, NumError> {
-        let past = CAP_BITS.checked_add(1).ok_or(NumError::Invariant)?;
-        if self.at_least(past.into())? {
+        if self.passes()? {
             return Ok(None);
         }
         if let Some(value) = self.known_rational(grid)? {
             return Ok(Some((value.clone(), value)));
         }
+        self.around(grid, CAP_BITS).map(Some)
+    }
+
+    /// The value between two ends where no `to u` gives a grid: itself twice where it is a
+    /// rational that can stand on a multiple of 2^−`longest`, else the two numbers of `bits`
+    /// leading bits around it; none as [`Real::between`]. One that [`CAP_BITS`] bits after the
+    /// point don't tell from 0 is left between that precision's ends, for the caller's floor.
+    /// L §7.3 (pick P25).
+    ///
+    /// # Errors
+    ///
+    /// A number error of the kernel's own.
+    pub(super) fn leading(
+        &self,
+        bits: u32,
+        longest: u32,
+    ) -> Result<Option<(BigRat, BigRat)>, NumError> {
+        if self.passes()? {
+            return Ok(None);
+        }
+        let finest = two_to(
+            i64::from(longest)
+                .checked_neg()
+                .ok_or(NumError::Invariant)?,
+        )?;
+        if let Some(value) = self.known_rational(&finest)? {
+            return Ok(Some((value.clone(), value)));
+        }
+        let mut near = FIRST_BITS;
+        loop {
+            let e = self.enclosure(near)?;
+            if let Some(size) = size(&e)? {
+                // the grid is 2^−(CAP_BITS + bits) at the finest, and is tried 64 bits past it
+                let last = CAP_BITS.checked_mul(2).ok_or(NumError::Invariant)?;
+                return self.around(&leading_grid(size, bits)?, last).map(Some);
+            }
+            if near == CAP_BITS {
+                let one = e.one()?;
+                let low = BigRat::new(e.lo(), &one)?;
+                return Ok(Some((low, BigRat::new(e.hi(), &one)?)));
+            }
+            near = doubled(near, CAP_BITS)?;
+        }
+    }
+
+    /// The two multiples of `grid` around the value, found as [`Real::nearest`] finds a cell, so
+    /// they are the value's and the grid's alone; where the precision `last` still leaves it on
+    /// two sides of a multiple, those around its enclosure there. L §7.3.
+    fn around(&self, grid: &BigRat, last: u32) -> Result<(BigRat, BigRat), NumError> {
         let own = whole_bits(&grid.recip()?)?;
-        let mut bits = total(&[FIRST_BITS, own])?.min(CAP_BITS);
+        let mut bits = total(&[FIRST_BITS, own])?.min(last);
         loop {
             let e = self.enclosure(bits)?;
             let one = e.one()?;
             let below = floor_in(e.lo(), &one, grid)?;
-            let last = floor_in(e.hi(), &one, grid)?;
-            if below == last || bits == CAP_BITS {
-                let above = last.add(&Big::from_u128(1))?;
+            let top = floor_in(e.hi(), &one, grid)?;
+            if below == top || bits == last {
+                let above = top.add(&Big::from_u128(1))?;
                 let low = BigRat::integer(below).mul(grid)?;
-                return Ok(Some((low, BigRat::integer(above).mul(grid)?)));
+                return Ok((low, BigRat::integer(above).mul(grid)?));
             }
-            bits = bits
-                .checked_mul(2)
-                .ok_or(NumError::Invariant)?
-                .min(CAP_BITS);
+            bits = doubled(bits, last)?;
         }
+    }
+
+    /// Whether the value is certain to pass 2^[`CAP_BITS`]. L §7.3.
+    fn passes(&self) -> Result<bool, NumError> {
+        let past = CAP_BITS.checked_add(1).ok_or(NumError::Invariant)?;
+        self.at_least(past.into())
     }
 
     /// Two rationals around the value, at most 2^(3 − `bits`) apart, each a whole number of
@@ -514,6 +563,38 @@ fn cell(n: &Big, d: &Big, step: &BigRat) -> Result<Cell, NumError> {
 /// The whole number of `grid`s at or below n / d, d positive. L §7.3.
 fn floor_in(n: &Big, d: &Big, grid: &BigRat) -> Result<Big, NumError> {
     n.mul(grid.denom())?.div_floor(&d.mul(grid.numer())?)
+}
+
+/// The precision tried after `bits`: twice it, at most `last`. L §7.3.
+fn doubled(bits: u32, last: u32) -> Result<u32, NumError> {
+    let twice = bits.checked_mul(2).ok_or(NumError::Invariant)?;
+    Ok(twice.min(last))
+}
+
+/// The e with 2^(e − 1) ≤ |v| < 2^e for every v the enclosure holds; none where it holds 0 or
+/// reaches over a power of two. L §7.3 (pick P25).
+fn size(e: &Enclosure) -> Result<Option<i64>, NumError> {
+    let bits = e.lo().bits();
+    let one_side = e.lo().is_negative() == e.hi().is_negative();
+    if bits == 0 || bits != e.hi().bits() || !one_side {
+        return Ok(None);
+    }
+    let bits = i64::try_from(bits).map_err(|_| NumError::Invariant)?;
+    let after = i64::from(bits_of(e.words())?);
+    bits.checked_sub(after).map(Some).ok_or(NumError::Invariant)
+}
+
+/// 2^(`size` − `bits`): the grid of the numbers of `bits` leading bits from 2^(`size` − 1) to
+/// 2^`size`. L §7.3 (pick P25).
+pub(super) fn leading_grid(size: i64, bits: u32) -> Result<BigRat, NumError> {
+    two_to(size.checked_sub(bits.into()).ok_or(NumError::Invariant)?)
+}
+
+/// 2^`power`, `power` of either sign. L §7.1.
+pub(super) fn two_to(power: i64) -> Result<BigRat, NumError> {
+    let size = u32::try_from(power.unsigned_abs()).map_err(|_| NumError::Invariant)?;
+    let whole = BigRat::integer(Big::pow(2, size)?);
+    if power < 0 { whole.recip() } else { Ok(whole) }
 }
 
 /// Whether a whole number is odd. L §7.3 (ties half-even).

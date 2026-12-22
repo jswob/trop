@@ -10075,3 +10075,49 @@ The review's four blocking findings, each as pick P23 rules it. One commit on 93
 **Usage:** about 0.3 % of the week.
 
 **Checks:** `check commit: green, 24 steps (345s)`; only this line was written after it.
+
+## 2026-12-22 M6 G2, the fix review's fix: how an interval's end is held (issue #267)
+
+Pick P25 is built as one statement, and F1, F2 and F3 of the second review follow from it or stand beside it. One commit on 340ffd3e.
+
+**The statement, `outward` (`num/bound.rs`),** through which every end of every bound goes, whatever made it:
+
+1. Between 2^−65 536 and 2^65 536 in size an end is held exactly while neither part of its fraction passes 2^18 bits. A longer one is rounded outward to its own 16 384 leading bits (`LEADING_BITS`), so it never reaches 0 or changes sign.
+2. Nearer to 0 than 2^−65 536 it is held as 0 or ±2^−65 536, whichever is outward.
+3. Past 2^65 536 the bound is `unbounded`, as it is where an operation has no value at some point of the interval.
+
+A corner that is no known rational takes the grid u / 2^64 under a `to u` (P12, as before), and its own leading bits in a call with none (`Real::leading`, `num/real.rs`).
+
+**Why 16 384:** 13 607 bits tell 10^−4 096, the finest step a value under the cap can be stated at, of a number, so the two printed digits of a bound that comes of one don't move. Such an end costs about 0.1 s.
+
+**Taken out:** the grid 2^−96 of a call with no step, the grid 2^−65 536 of a long end, the squarings of a long whole power, and the split of a quotient into raised ends.
+
+| | Was | Now |
+|---|---|---|
+| F1 | a small end rounded to 0 on a fixed grid: `1 / pow(1e-30, sqrt(y) to 1)` and that power's `ln` were `± unbounded` | ± 3.2e37, and ± 18 for the `ln`; an end under 2^−65 536 is 0, and there `unbounded` is right, by 2 |
+| F2 | a bound of more than 65 535 decimals crashed the printer | it prints: `fixed` (`num/text.rs`) writes the zeros itself, with no format width |
+| F3 | a power whose interval is one point, inside an approximate call: ± 1.1e-29 | ± 2.8e-60, as where it is asked plainly |
+
+The last entry's leftover is answered too: `1 / pow(1e-40, ≈ 2)` has a bound, as has any reciprocal of a tiny base's ≈ power whose end is above the floor.
+
+**R1, a correction to the last entry's B4:** "a short root is found at any step" holds only where a midpoint lands on it: 1 on `[0, 8]` to 1e-4200, and `RUN-DIGITS` on `[0, 3]`. The code stands (#268 item 30); the comment and a row of `a_solve_takes_a_step_past_the_cap` say so.
+
+**One value that turned to `unbounded`, by 2:** `ln(pow(low, 131072)) to 1` with `low` on [0.5, 1] printed ± 91 000. Its low end, 2^−131 072, is under the floor.
+
+**For #268, where refcore differs from P25:** `± unbounded` for the reciprocal or `ln` of a tiny base's ≈ power, for the `ln` of a long power whose end is at the floor or above it, and for `sqrt` or a positive `pow` of a long power; a number where an end passes 2^65 536; a bound under the floor in its own digits, where the engine prints 5e-19729.
+
+**Checks**
+
+- T's 383 asks for `to`, the bound and the rates: no line changed (354 as refcore, 20 as T's text answer, the same 9 differ as in the last entry).
+- T's 114 `fixes-g2` asks (`origin/tests/m6` at 0bf9fb5f): no line changed; 73 as refcore, 31 as T's text answer, 10 differ, as they did before: seven in `digits` (how money beside a num prints, #268 item 28), `name_lo` and `name_hi` (item 29, G5's by P23), and `fine` `j_def`, a `solve` as a def's rule, which isn't built.
+- Random powers with ends from 2^−70 000 to 2^70 000 of both signs, alone and under a reciprocal, `ln`, `sqrt`, a product, a quotient or a difference, powers under an ≈ power and powers that are one point, against decimals of 400 digits: 660 asks, 280 of them with an end close to 2^±65 536; none wrong. The binary from before gets 9 of 90 wrong on the same texts.
+- The earlier batches again on fresh seeds: 500 asks of mine, 500 and 60 of the review's; none wrong.
+- `I:light/LH-15-light`: the same bytes, 564 G instructions, 394 MB (`quick` profile), as before.
+
+**Not tried:** the time of a model with many step-less ≈ rates or powers, each now 0.1 s an end or more (1 to 2 s for one near the floor, an estimate); LH-10 and the budget rows; distributions, which G3 brings; a bound narrower than about 10^−4 932 of its value beside an end longer than 2^18 bits, which comes out true but wide. `Real::leading` has no unit test of its own: `bound.rs`'s reach it.
+
+**Exceptions:** delta 0; report-only 8, as before. **Mutants:** none run. **STOP-REPORTs open:** none. By P25, the next blocking defect here that the statement doesn't decide freezes the feature.
+
+**Usage:** about 0.25 % of the week.
+
+**Checks:** `check commit: green, 24 steps (217s)`; only this entry was edited after it.

@@ -489,10 +489,15 @@ version v
 
     #[test]
     fn a_solve_takes_a_step_past_the_cap() {
-        // pick P23: the cap is a grid point's, so a short root is found at any step; L §5.18
+        // L §5.18 step 2, picks P23 and P25's R1: the cap is a midpoint's, never the step's, so a
+        // short root is found where a midpoint lands on it: 1 on [0, 8], and not on [0, 3]
         let digits = "RUN-DIGITS a value passes 4 096 digits; round where the law rounds";
         all_print(&[
             ("solve half == x for half in [0, 8] to 1e-4200", "1"),
+            (
+                "solve half == x for half in [0, 3] to 1e-4200",
+                &format!("refused: {digits}"),
+            ),
             ("solve half == two for half in [0, 4] to 1e-4095", "2"),
             (
                 "solve amt == two * (1 PLN) for amt in [0 PLN, 64 PLN] to 1e-4200",
