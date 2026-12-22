@@ -14,6 +14,8 @@
 
 use super::arith::{currency_of, operand};
 use super::builtin::{arity, int_power, power_past_64_bits};
+use super::dists::quantile_word;
+use super::scores::CRPS;
 use super::solve::{converted, step_number};
 use super::state::{Ctx, Engine, Env, num_stop, refuse, refuse_load, unit_stop};
 use super::windows::{single, unlisted};
@@ -34,9 +36,9 @@ pub(super) struct RealCall {
 }
 
 impl Engine {
-    /// `e to u`: the value of a call, or of a distribution's `cdf`, `pdf` or `pmf`, correctly
-    /// rounded to the step, with its error bound; the hole of an argument or of the step
-    /// (refcore's `m_e_to`, its `call` and `distfn` forms). L §7.3, §7.1, §5.16.
+    /// `e to u`: the value of a call, of a distribution's function or of a normal forecast's
+    /// `crps`, correctly rounded to the step, with its error bound; the hole of an argument or
+    /// of the step (refcore's `m_e_to`). L §7.3, §7.1, §5.15, §5.16.
     ///
     /// # Errors
     ///
@@ -52,9 +54,14 @@ impl Engine {
     ) -> Result<Value, Stop> {
         let inner = unbracketed(e);
         let (made, name) = if let Expr::Call(call) = inner {
-            (self.real_call(m, call, env, ctx)?, call.name.as_str())
+            (self.real_call(m, call, env, ctx)?, call.name.clone())
         } else if let Expr::DistFn(f) = inner {
-            (self.dist_call(m, f, env, ctx)?, fn_word(f.func))
+            (self.dist_call(m, f, env, ctx)?, fn_word(f.func).to_owned())
+        } else if let Expr::Query(query) = inner {
+            let name = quantile_word(query);
+            (self.quantile_call(m, query, env, ctx)?, name)
+        } else if let Expr::Crps(c) = inner {
+            (self.score_call(m, c, env, ctx)?, CRPS.to_owned())
         } else {
             return Err(Stop::NotBuilt("`to u` on what reads a distribution"));
         };
@@ -70,7 +77,7 @@ impl Engine {
         };
         match function.rounded(&real, &u) {
             Ok(value) => Ok(real_value(value, made.unit)),
-            Err(NumError::Undecided) => Err(undecided(name, step, &u)?),
+            Err(NumError::Undecided) => Err(undecided(&name, step, &u)?),
             Err(error) => Err(num_stop(error)),
         }
     }

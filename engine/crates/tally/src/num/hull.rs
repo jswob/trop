@@ -1,17 +1,18 @@
-//! A distribution's `cdf`, `pdf` and `pmf` at a point, and the values that hold their extremes
-//! where a parameter or the point is known only to an interval.
-//! Spec: L §5.16 (the closed list and its parameters), §7.3 (a transcendental of an interval
-//! takes the hull of its exact values over it).
+//! A distribution's `cdf`, `pdf`, `pmf`, `quantile` or `crps` at a point, and the values that hold
+//! its extremes where a parameter or the point is only known to an interval.
+//! Spec: L §5.16 (the closed list and its parameters), §5.15 (`crps`), §7.3 (a transcendental of
+//! an interval takes the hull of its exact values over it).
 //! Twin: engine/tools/refcore/dists.py (`cdf`, `pdf`, `pmf`, `validate_known`); refcore gives
 //! no hull here (#268 item 1).
 //! Invariants: a value is one `Real`, never a rounded number; every extreme over the intervals
 //! is among the values [`Law::extremes`] gives, or it gives none or refuses as not built.
 
 use super::big::{Big, BigRat, Side};
-use super::bound::Ends;
+use super::bound::{Approx, Ends, Extreme};
 use super::discrete::{Chance, Trials};
 use super::gamma::Gamma;
 use super::normal::{Normal, Score};
+use super::quantile::NoQuantile;
 use super::rational::{Num, NumError};
 use super::real::{CAP_BITS, Real};
 use super::series::{self, LEAST_WORK, MOST_WORK, TOO_LONG};
@@ -26,6 +27,10 @@ pub enum Reading {
     Pdf,
     /// The chance of the point.
     Pmf,
+    /// The least value at which the `cdf` reaches the point, a level.
+    Quantile,
+    /// A normal forecast's `crps` at the point, the outcome (L §5.15).
+    Crps,
 }
 
 /// A family of the closed list, `discrete` apart, its parameters in the order written.
@@ -149,6 +154,14 @@ impl Family {
         Ok(None)
     }
 
+    /// The intervals its parameters' points span ([`Domain::points_in`]). L §7.3.
+    fn points_in(self, given: &[Ends]) -> Result<Vec<Ends>, NumError> {
+        let named = self.parameters().iter().zip(given);
+        named
+            .map(|((_, domain), ends)| domain.points_in(ends))
+            .collect()
+    }
+
     /// Whether some value of the parameters' intervals is no distribution. L §7.3.
     fn may_be_invalid(self, params: &[Ends]) -> Result<bool, NumError> {
         for ((_, domain), ends) in self.parameters().iter().zip(params) {
@@ -163,7 +176,33 @@ impl Family {
     }
 }
 
+/// Parameters and a level that a quantile's extreme may stand at. L §7.3.
+type Corner = (Vec<BigRat>, BigRat);
+
 impl Law {
+    /// The function at its arguments' values, the point's last. L §5.16.
+    ///
+    /// # Errors
+    ///
+    /// As [`Law::at`]; a quantile's call is measured whole, its bound's corners with it.
+    pub(super) fn value(self, args: &[Approx]) -> Result<Real, NumError> {
+        let values: Vec<BigRat> = args.iter().map(|x| x.q.to_big()).collect();
+        let (y, params) = values.split_last().ok_or(NumError::Invariant)?;
+        if self.reading != Reading::Quantile || !args.iter().any(Approx::is_approx) {
+            return self.at(params, y);
+        }
+        let held: Option<Vec<Ends>> = args.iter().map(Approx::held).collect();
+        let corners = match held.as_deref().and_then(<[Ends]>::split_last) {
+            Some((at, given)) => {
+                let points = self.family.points_in(given)?;
+                self.family.quantile_corners(&points, at)?
+            }
+            None => None,
+        };
+        let times = corners.map_or(Ok(1), |corners| one_more(corners.len()))?;
+        self.family.quantile(params, y, times)
+    }
+
     /// The function of the family with these valid parameters at `y`. L §5.16.
     ///
     /// # Errors
@@ -175,6 +214,8 @@ impl Law {
             Reading::Cdf => self.family.cdf(params, y),
             Reading::Pdf => self.family.pdf(params, y),
             Reading::Pmf => self.family.pmf(params, y),
+            Reading::Quantile => self.family.quantile(params, y, 1),
+            Reading::Crps => self.family.crps(params, y),
         }
     }
 
@@ -187,6 +228,11 @@ impl Law {
     ///   extremes are at the corners; which way a normal's s turns it depends on the point's
     ///   side of m, and at a corner that is settled. A negbin's `size` is the exception: the
     ///   mean stands still while it changes, so every whole one inside is taken.
+    /// - **A `quantile`** rises with the level, and with a parameter the way the `cdf` falls: at
+    ///   two opposite corners. A level that may have none leaves it without a value.
+    /// - **A normal's `crps`** rises as the point leaves m, and over s falls and then rises: the
+    ///   greatest is at the greatest distance d and an end of s, the least at the least d and an
+    ///   end of s, or at s = d / √(ln 2) where that lies inside (`score.rs`).
     /// - **A normal's `pdf`** falls as the point leaves m, and over s rises to s = |y − m| and
     ///   falls from there: the greatest is at the least distance and the s nearest it, the
     ///   least at the greatest distance and an end of s.
@@ -201,16 +247,25 @@ impl Law {
         let Some((at, given)) = held.split_last() else {
             return Err(NumError::Invariant);
         };
-        let mut points = Vec::with_capacity(given.len());
-        for ((_, domain), ends) in self.family.parameters().iter().zip(given) {
-            points.push(domain.points_in(ends)?);
-        }
+        let points = self.family.points_in(given)?;
         let params = points.as_slice();
         if self.family.may_be_invalid(params)? {
             return Ok(None);
         }
         match (self.reading, self.family, params) {
             (Reading::Cdf, _, _) => self.corners(params, at).map(Some),
+            (Reading::Quantile, family, _) => {
+                let Some(corners) = family.quantile_corners(params, at)? else {
+                    return Ok(None);
+                };
+                let times = one_more(corners.len())?;
+                let each = corners
+                    .iter()
+                    .map(|(row, q)| family.quantile(row, q, times));
+                each.collect::<Result<Vec<Real>, NumError>>().map(Some)
+            }
+            (Reading::Crps, Family::Normal, [m, s]) => self.score_extremes((m, s), at).map(Some),
+            (Reading::Crps, _, _) => Err(NumError::Invariant),
             (Reading::Pdf, Family::Normal, [m, s]) => self.bell_extremes((m, s), at).map(Some),
             (Reading::Pdf | Reading::Pmf, _, _) => self.along_one(params, at),
         }
@@ -220,18 +275,7 @@ impl Law {
     fn corners(self, params: &[Ends], at: &Ends) -> Result<Vec<Real>, NumError> {
         let mut rows: Vec<Vec<BigRat>> = vec![Vec::new()];
         for ((_, domain), ends) in self.family.parameters().iter().zip(params) {
-            let points = match (self.family, domain) {
-                (Family::Negbin, Domain::CountFromOne) => every_whole(ends)?,
-                (
-                    _,
-                    Domain::Any
-                    | Domain::Positive
-                    | Domain::Chance
-                    | Domain::Count
-                    | Domain::CountFromOne,
-                ) => end_points(ends),
-            };
-            rows = crossed(&rows, &points);
+            rows = crossed(&rows, &self.family.points_of(*domain, ends)?);
         }
         let mut out = Vec::new();
         for row in &rows {
@@ -244,20 +288,10 @@ impl Law {
 
     /// The extremes of a normal's density. L §7.3.
     fn bell_extremes(self, (m, s): (&Ends, &Ends), at: &Ends) -> Result<Vec<Real>, NumError> {
-        let (low, high) = (at.lo.add(&m.hi.neg()?)?, at.hi.add(&m.lo.neg()?)?);
-        let (below, above) = (low.neg()?, high.clone());
-        let farthest = if below.compare(&above)? == Ordering::Greater {
-            below
-        } else {
-            above
-        };
-        let nearest = if is_positive(&low) {
-            low
-        } else if high.numer().is_negative() {
-            high.neg()?
-        } else {
-            rat(0)
-        };
+        let Ends {
+            lo: nearest,
+            hi: farthest,
+        } = distances(m, at)?;
         let turn = if s.holds(&nearest)? {
             nearest.clone()
         } else if nearest.compare(&s.lo)? == Ordering::Less {
@@ -270,6 +304,26 @@ impl Law {
             self.at(&[rat(0), s.lo.clone()], &farthest)?,
             self.at(&[rat(0), s.hi.clone()], &farthest)?,
         ])
+    }
+
+    /// The extremes of a normal's `crps`. L §5.15, §7.3.
+    fn score_extremes(self, (m, s): (&Ends, &Ends), at: &Ends) -> Result<Vec<Real>, NumError> {
+        let Ends {
+            lo: nearest,
+            hi: farthest,
+        } = distances(m, at)?;
+        let mut out = Vec::new();
+        for d in [&nearest, &farthest] {
+            for spread in end_points(s) {
+                out.push(self.at(&[rat(0), spread], d)?);
+            }
+        }
+        // the low point lies inside where (d / s.hi)² ≤ ln 2 ≤ (d / s.lo)²
+        let square = |spread: &BigRat| nearest.mul(&spread.recip()?)?.power(2);
+        if log_is_inside(&rat(2), &square(&s.hi)?, &square(&s.lo)?)? {
+            out.push(Real::normal(Normal::LeastCrps).affine_at(&nearest, &rat(0))?);
+        }
+        Ok(out)
     }
 
     /// The extremes of a density or a chance of at most one interval: at its points, and a
@@ -314,6 +368,83 @@ impl Law {
 }
 
 impl Family {
+    /// The values of a parameter that an extreme can stand at while the others stand still: its
+    /// interval's ends, and of a negbin's `size` every whole one inside.
+    /// L §7.3.
+    fn points_of(self, domain: Domain, ends: &Ends) -> Result<Vec<BigRat>, NumError> {
+        match (self, domain) {
+            (Family::Negbin, Domain::CountFromOne) => every_whole(ends),
+            (
+                _,
+                Domain::Any
+                | Domain::Positive
+                | Domain::Chance
+                | Domain::Count
+                | Domain::CountFromOne,
+            ) => Ok(end_points(ends)),
+        }
+    }
+
+    /// The parameters and levels a quantile's extremes over the intervals stand among: the low
+    /// level with each parameter where that makes it least, then the high one with the others.
+    /// None, asked before any is listed, where a parameter may be invalid or a level have no
+    /// quantile: such a bound has no ends. L §5.16, §7.3.
+    fn quantile_corners(self, params: &[Ends], at: &Ends) -> Result<Option<Vec<Corner>>, NumError> {
+        if self.may_be_invalid(params)? {
+            return Ok(None);
+        }
+        for level in [&at.lo, &at.hi] {
+            if NoQuantile::at(Some(self), level)?.is_some() {
+                return Ok(None);
+            }
+        }
+        let mut out = Vec::new();
+        for (level, extreme) in [(&at.lo, Extreme::Least), (&at.hi, Extreme::Greatest)] {
+            let mut rows: Vec<Vec<BigRat>> = vec![Vec::new()];
+            for (which, ends) in params.iter().enumerate() {
+                let points = self.quantile_points((which, ends), level, extreme)?;
+                rows = crossed(&rows, &points);
+            }
+            out.extend(rows.into_iter().map(|row| (row, level.clone())));
+        }
+        Ok(Some(out))
+    }
+
+    /// Where in its interval the parameter in this place makes a quantile at `level` least or
+    /// greatest: at one end, a negbin's `size` at any whole one. L §5.16, §7.3.
+    fn quantile_points(
+        self,
+        (which, ends): (usize, &Ends),
+        level: &BigRat,
+        extreme: Extreme,
+    ) -> Result<Vec<BigRat>, NumError> {
+        let (_, domain) = self.parameters().get(which).ok_or(NumError::Invariant)?;
+        let points = self.points_of(*domain, ends)?;
+        if (self, *domain) == (Family::Negbin, Domain::CountFromOne) {
+            return Ok(points);
+        }
+        let end = if self.quantile_rises(which, level)? == (extreme == Extreme::Greatest) {
+            points.last()
+        } else {
+            points.first()
+        };
+        Ok(end.cloned().into_iter().collect())
+    }
+
+    /// Whether a quantile at `level` rises with this parameter, or stands still: a normal's
+    /// m + s × z with s where z isn't below 0, an exponential's falls with the rate, and
+    /// (1 − q) × a + q × b, a gamma's and a count's rise with each. L §5.16.
+    fn quantile_rises(self, which: usize, level: &BigRat) -> Result<bool, NumError> {
+        match (self, which) {
+            (Family::Normal | Family::Lognormal, 1) => {
+                let half = BigRat::from_reduced_i128(1, 2);
+                Ok(level.compare(&half)? != Ordering::Less)
+            }
+            (Family::Exponential, _) => Ok(false),
+            _ => Ok(true),
+        }
+    }
+
     /// `cdf`. L §5.16.
     fn cdf(self, params: &[BigRat], y: &BigRat) -> Result<Real, NumError> {
         let one_less = |r: Real| r.affine_at(&rat(-1), &rat(1));
@@ -364,6 +495,20 @@ impl Family {
             }
             _ => Err(NumError::Invariant),
         }
+    }
+
+    /// `crps`: s × the standard one's at |y − m| / s. L §5.15.
+    fn crps(self, params: &[BigRat], y: &BigRat) -> Result<Real, NumError> {
+        let (Family::Normal, [m, s]) = (self, params) else {
+            return Err(NumError::Invariant);
+        };
+        let away = y.add(&m.neg()?)?.mul(&s.recip()?)?;
+        let z = if away.numer().is_negative() {
+            away.neg()?
+        } else {
+            away
+        };
+        Real::normal(Normal::Crps(z)).affine_at(s, &rat(0))
     }
 
     /// `pdf`. L §5.16.
@@ -645,6 +790,28 @@ fn width(a: &BigRat, b: &BigRat) -> Result<BigRat, NumError> {
     b.add(&a.neg()?)
 }
 
+/// The least and the greatest distance of a point of `at` from an m of `m`. L §7.3.
+pub(super) fn distances(m: &Ends, at: &Ends) -> Result<Ends, NumError> {
+    let (low, high) = (at.lo.add(&m.hi.neg()?)?, at.hi.add(&m.lo.neg()?)?);
+    let (below, above) = (low.neg()?, high.clone());
+    let farthest = if below.compare(&above)? == Ordering::Greater {
+        below
+    } else {
+        above
+    };
+    let nearest = if is_positive(&low) {
+        low
+    } else if high.numer().is_negative() {
+        high.neg()?
+    } else {
+        rat(0)
+    };
+    Ok(Ends {
+        lo: nearest,
+        hi: farthest,
+    })
+}
+
 /// Each row with each point added at its end. L §7.3.
 fn crossed(rows: &[Vec<BigRat>], points: &[BigRat]) -> Vec<Vec<BigRat>> {
     let mut out = Vec::new();
@@ -666,6 +833,12 @@ fn end_points(ends: &Ends) -> Vec<BigRat> {
     vec![ends.lo.clone(), ends.hi.clone()]
 }
 
+/// `corners` and the value itself. L §7.3.
+fn one_more(corners: usize) -> Result<u64, NumError> {
+    let corners = u64::try_from(corners).map_err(|_| NumError::Invariant)?;
+    corners.checked_add(1).ok_or(NumError::Invariant)
+}
+
 /// Every whole number inside, none taken where a value at each, of the least work there is,
 /// would already pass a call's [`MOST_WORK`]. L §7.3.
 fn every_whole(ends: &Ends) -> Result<Vec<BigRat>, NumError> {
@@ -685,7 +858,7 @@ fn every_whole(ends: &Ends) -> Result<Vec<BigRat>, NumError> {
 
 /// The whole number at or below `v`, 0 or more, as a count: past 64 bits it is too much work.
 /// L §5.16.
-fn count(v: &BigRat) -> Result<u64, NumError> {
+pub(super) fn count(v: &BigRat) -> Result<u64, NumError> {
     floor(v)?.to_u64().ok_or(TOO_LONG)
 }
 
@@ -710,7 +883,7 @@ fn is_positive(v: &BigRat) -> bool {
 }
 
 /// The whole number `v` as a fraction. L §7.1.
-fn rat(v: i128) -> BigRat {
+pub(super) fn rat(v: i128) -> BigRat {
     BigRat::from_reduced_i128(v, 1)
 }
 
@@ -723,11 +896,11 @@ fn known(v: i128) -> Real {
 mod tests {
     use super::{Family, Law, Reading};
     use crate::num::big::{Big, BigRat};
-    use crate::num::bound::Ends;
+    use crate::num::bound::{Approx, Ends, Function, Precision};
     use crate::num::real::{CAP_BITS, Real};
     use crate::num::{Num, NumError};
     use Family::{Binomial, Exponential, Gamma, Lognormal, Negbin, Normal, Poisson, Uniform};
-    use Reading::{Cdf, Pdf, Pmf};
+    use Reading::{Cdf, Crps, Pdf, Pmf, Quantile};
 
     /// A test's number: `2.5` or `1/3`, exactly.
     fn n(text: &str) -> Num {
@@ -984,6 +1157,65 @@ mod tests {
             let expected = Some((lo.to_owned(), hi.to_owned()));
             let got = hull(reading, family, held);
             assert_eq!(got, Ok(expected), "{reading:?} {family:?} {held}");
+        }
+    }
+
+    #[test]
+    fn the_extremes_of_a_quantile_and_a_score() {
+        // L §5.15, §5.16, §7.3, by T's second method: a quantile at the corners; a score at the
+        // nearest and the farthest distance, over the deviation least at d / √(ln 2)
+        let rows = [
+            (Quantile, Normal, "0..1, 1..2, 0.25", "-1.34898", "0.32551"),
+            (
+                Quantile,
+                Normal,
+                "0, 1, 0.25..0.975",
+                "-0.67449",
+                "1.959964",
+            ),
+            (Quantile, Lognormal, "0, 1..2, 0.9", "3.602224", "12.976021"),
+            (Quantile, Exponential, "1..2, 0.5", "0.346574", "0.693147"),
+            (Quantile, Gamma, "2..3, 1, 0.5", "1.678347", "2.67406"),
+            (Quantile, Uniform, "0..1, 3, 0.5..1", "1.5", "3"),
+            // whole trials alone: 3, 4 and 5 at ½; two sizes of a mean of 2
+            (Quantile, Binomial, "2.5..5.5, 0.5, 0.5", "1", "2"),
+            (Quantile, Negbin, "2, 1..2, 0.5", "1", "1"),
+            (Quantile, Poisson, "2..4, 0.5", "2", "4"),
+            (Crps, Normal, "0, 0.5..3, 1", "0.594904", "0.832848"),
+            (Crps, Normal, "0..1, 1, 0.5..3", "0.233695", "2.436575"),
+            // the low point is under the interval, then over it
+            (Crps, Normal, "0, 1..3, 0.5", "0.331404", "0.734253"),
+            (Crps, Normal, "0, 0.1..0.5, 1", "0.726396", "0.943581"),
+        ];
+        for (reading, family, held, lo, hi) in rows {
+            let expected = Some((lo.to_owned(), hi.to_owned()));
+            let got = hull(reading, family, held);
+            assert_eq!(got, Ok(expected), "{reading:?} {family:?} {held}");
+        }
+        // the value of a call whose bound has no corners, however many whole sizes it holds
+        let root = Function::Sqrt(Approx::exact(n("16000001")));
+        let real = root.real().expect("a root");
+        let near = root.rounded(&real, &Precision::of(&n("4000")));
+        let size = near.and_then(|near| near.checked_sub(&Approx::exact(n("3995"))));
+        let size = size.expect("sqrt(16000001) to 4000, less 3995");
+        let law = Law {
+            reading: Quantile,
+            family: Negbin,
+        };
+        let value = law.value(&[Approx::exact(n("5")), size, Approx::exact(n("0.5"))]);
+        let value = value.expect("a value").exact().expect("a number");
+        assert_eq!(value, Some(n("4")), "a size of 5 ± 2000");
+        // a level or a deviation at an end that has no value
+        let unbounded = [
+            (Quantile, Normal, "0, 1, 0..0.5"),
+            (Quantile, Normal, "0, 1, 0.5..1"),
+            (Quantile, Uniform, "0, 1, 0.5..1.5"),
+            (Quantile, Normal, "0, 0..1, 0.5"),
+            (Crps, Normal, "0, 0..1, 1"),
+        ];
+        for (reading, family, held) in unbounded {
+            let got = hull(reading, family, held);
+            assert_eq!(got, Ok(None), "{reading:?} {family:?} {held}");
         }
     }
 

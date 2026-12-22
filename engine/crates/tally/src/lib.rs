@@ -176,6 +176,7 @@ pub mod eval {
     mod read;
     mod register;
     mod rules;
+    mod scores;
     mod solve;
     mod srows;
     mod stack;
@@ -419,7 +420,8 @@ pub mod read {
 /// whole number of a currency's minor units; rounding by the seven modes; the split of a
 /// total by weights to a step (L §5.13), the largest remainder written once; `Real`, a
 /// transcendental value held as its closed form and rounded correctly to a step (L §7.3), a
-/// distribution's `cdf`, `pdf` and `pmf` among them (L §5.16). The module's code is its files under `num/`, the kernel's (gate 8); this block only names
+/// distribution's `cdf`, `pdf`, `pmf` and `quantile` among them (L §5.16), and `crps` (L §5.15).
+/// The module's code is its files under `num/`, the kernel's (gate 8); this block only names
 /// them.
 pub mod num {
     mod big;
@@ -432,9 +434,11 @@ pub mod num {
     mod hull;
     mod money;
     mod normal;
+    mod quantile;
     mod rational;
     mod real;
     mod round;
+    mod score;
     mod series;
     mod small;
     mod split;
@@ -443,10 +447,12 @@ pub mod num {
     pub use bound::{Approx, Bound, Extreme, Function, Precision};
     pub use hull::{Family, Law, Reading};
     pub use money::{Currency, Money};
+    pub use quantile::NoQuantile;
     pub(crate) use rational::CAP_SURE_BITS;
     pub use rational::{Num, NumError};
     pub use real::{CAP_BITS, Real, Rounded};
     pub use round::Mode;
+    pub use score::crps;
     pub use split::{Largest, SplitError, Tie, Weights};
 }
 

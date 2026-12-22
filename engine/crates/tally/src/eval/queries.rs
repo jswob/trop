@@ -30,7 +30,8 @@ impl Engine {
     /// # Errors
     ///
     /// `RUN-EMPTY` over no keys, `RUN-NONE` for a term that is `none`, the refusals its terms
-    /// meet; `NotBuilt` for a query over a random value (M7).
+    /// meet, those of a written distribution's `quantile` (`dists.rs`); `NotBuilt` for a query
+    /// over a random value (M7).
     pub(super) fn key_query(
         &mut self,
         m: &Reality,
@@ -39,7 +40,7 @@ impl Engine {
         ctx: Ctx,
     ) -> Result<Value, Stop> {
         let Some(binds) = &query.binds else {
-            return Err(Stop::NotBuilt("a query over a random value"));
+            return self.quantile_value(m, query, env, ctx);
         };
         let members = match self.members(m, binds, env, ctx, Brings::ToReader)? {
             Err(hole) => return Ok(Value::Hole(hole)),

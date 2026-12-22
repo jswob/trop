@@ -10417,6 +10417,83 @@ The answers are refcore's bytes. Two tests hold counts: one layer compared at a 
 
 **Usage:** about 0.1 % of the week. **Checks:** `check commit: green, 24 steps (234s)`; only this line and the paragraph on T's rows were written after it.
 
+## 2026-12-22 M6 G4 `quantiles and scores`: quantile, crps and orient on every form (issue #267)
+
+The plan's §1.7, §1.8's hulls and §4 G4, on 38701521. The commits: 8fc53f91 (the group), 0f8acf4c (a count's quantile by one walk), 159cb099 (a call measured first, pick P31), and this entry's.
+
+**Built:**
+
+- `num/quantile.rs`: the quantile of the ten families, `discrete` apart. **By a formula:** uniform, exponential, the median of a normal and a lognormal, and a binomial's that needs no sum. **By a search through F, proven at its end by F on both sides:** normal, lognormal, gamma. **By a walk from the likeliest count,** each chance held between two whole numbers of units: poisson, binomial, negbin. An exact tie is told by the least distance two fractions of those denominators can have.
+- `num/score.rs`: `crps` of a normal at a distance, its low point at d = s·√(ln 2), a sample's and a weighted sample's exact value through its order, and their bounds.
+- `eval/scores.rs`: the forecast read first, then the outcome (#268 item 15). `eval/dists.rs`: the level read and checked, a `discrete`'s key.
+- `ask/answer.rs`: one function, `oriented`, puts the `orient` line under every answer of every form of ask, as #268 item 18 has it.
+- **The bound of a quantile** takes two opposite corners, not all: it rises with its level, and one way with each parameter.
+
+**The engine's own limit (P31's one statement), for `quantile`.** What needs no sum is given whatever its size. All else is measured before the first step, the value and every corner of its bound together, and past about 10 s it is "not implemented" at once. At a level of 0.3 it stands at a gamma's shape of about 2·10^8 (a step of 10^−6), a poisson's mean of about 4·10^11, 2·10^12 trials at 0.3, and a negbin's mean of 6·10^5 at a size of 5. A second look, needed only where q is nearer to a sum than 2^−64, is measured when it comes.
+
+**Green:** `I:M:CH-01`, `I:M:CH-03`. `m6_light` by hand in release (P24): 3 of 3 in 58 s, and `m6_checks` beside it, 4 of 4. Only the lookup of a `discrete`'s index changed after that run. So 35 of the 36 checks print refcore's bytes and `I:M:LH-17` the text's (row 5): none is red.
+
+**The sweep** of T's 144 rows of this group: 24 differ from refcore, every one by an item where the text decides.
+
+| Rows | Item |
+|---|---|
+| four `digits/quantile_*/b`, `digits/crps_normal/b`, `distfn__bound` qd, qh, qi, `dists/approx/e_uniformq`, `scores/approx` a, b, c | 1: the bound over ≈ arguments |
+| `crps__over` qa, qb, `scores/order` a to d | 15: the forecast before the outcome |
+| `crps__views/qa`, `scores/explain` a to c | 15, by the order of reading that `explain` lists |
+| `crps__views` qj, qk | 18: `orient` under every form |
+
+Of the text's 15 rows of this group 15 match; `spec/constructs/scores/explain/b_inline` waits for G5's inline steps (P18). Over the whole milestone, 158 of 894 differ: 69 held for #268, 84 of `solve` in a def (G5's), four of G1's cap, and `I:M:LH-17` (row 5). Of the paper check's 44 probes with a quantile or a score, 19 hold a random fact and stop whole as not built (M7; T's vectors ask their other asks alone); the others differ only by items 1, 2, 15 and 18, and by the path a refusal names.
+
+**Digits and bounds:**
+
+- 1 840 random quantiles of eight families, proven by T's second method or by exact fractions, never by the engine's `cdf`: none differs. The same check catches 329 of 329 planted faults.
+- 1 440 random scores and bounds: normal, samples, weights (below 0 too), ≈ members, ≈ arguments: every value right, every bound covers and is within 12 % of the least. refcore prints the same but for the bounds of item 1.
+
+**Worst times at the cap** (user CPU, release, the Mac loaded). Over 10 s: one, a gamma with a level of 1 − 10^−4000 and a step of 10^−4000 together, 10.9 s.
+
+| Family | Seconds | At |
+|---|---|---|
+| normal | 6.1 | level and step of 4 000 digits |
+| lognormal | 3.3 | a level of 4 000 digits |
+| exponential, uniform, `discrete` | 0.1 | |
+| gamma | 10.9; 9.5 | both of 4 000 digits; a shape of 2·10^8 |
+| poisson | 2.0 | a mean of 10^11 |
+| binomial | 3.1 | 10^12 trials |
+| negbin | 2.9 | a level of 1 − 10^−4000 |
+| over ≈ arguments | 5.8 | a gamma of shape ≈ 10^7 |
+| a refusal | 0.02 | |
+| `crps` of a normal | 0.1 | |
+
+A `crps` of 10 000 members takes 25 s, and so does a plain `sum` over them (26 s): it is the cost of reading so many keyed inputs, older than M6 and not looked into. For #256.
+
+**For #268, not on its list as I read it.** What the engine does comes first:
+
+- A `none` at a quantile's level reads `… is none here: the level of quantile`, L §8.4's row; refcore says `quantile`.
+- `quantile(normal(m, hm), z)`, hm a hole and z = 0, prints the hole; the level isn't checked beside it. By P31's B2 it would be `RUN-DOMAIN`, a check on one known operand. refcore prints the hole too, and T's `distfn__hole/qf` stores it, so I left it: it wants a ruling.
+- An ask refused alone at load prints no `orient` line: the text is silent there, so refcore's layout stays.
+
+**For the merge** (tried in scratch against build/m6 at 6a3676a9: it compiles, its 132 kernel tests pass, and this group's rows are as here). Three lines:
+
+- `num/bound.rs`, the one conflict: build/m6's `bounded`, with my `pub(super)`.
+- `num/score.rs`: `crps` ends in `Approx::bounded(q, ends)` with no `Ok(…)`; its test's `arg` in `.expect("held")`.
+- **G3's fix (P31):** `quantile` has its own limit, `MOST_WORK` in `num/quantile.rs`, in units of about ¼ ns. B2's reading order reaches it through `known_dist`.
+
+**Lines changed in files that aren't new:** `num/bound.rs`: `Function::real`'s arm for a law is `law.value(args)`; `times`, `over`, `held`, `bounded`, `greater` are `pub(super)`. `num/real.rs`: `Form::Quantile`, `Exponent::OfQuantile`, their two constructors and arms. `num/normal.rs`: `Normal::Crps`, `Normal::LeastCrps`. `num/hull.rs`: the two readings, `Law::value`, the corners of a quantile, a score's extremes. `eval/trans.rs`: two branches of `to u`. `eval/expr.rs`, `eval/queries.rs`: one line each. `num/gamma.rs`, `eval/solve.rs`, `walk/`, `book/`, `read/`: nothing.
+
+**Forms added, and the built forms they meet:** `quantile` of a written distribution × ten families, and `crps` × normal, sample, weighted sample; with `to u` and without, ≈ parameters, levels, members, weights and outcomes, units and money, `where`, holes and `none`, indexed figures, law versions, scenarios, `explain`, `check`. `orient` × an ask over axes, a tuple, a hole, a refusal, `inputs-of`, `check`.
+
+**Not built:** a `quantile` or a `crps` of a random value (M7, P3); the bound of a sample with a weight that may be below 0 past 2 000 members.
+
+**Size:** `git diff --shortstat 38701521 -- engine/crates`: 13 files, +2 346 −128, against the plan's 1 150. Of the added lines 1 331 are code, 403 comments and 512 unit tests. Over the plan: the walk over counts, the limit measured first, and the error lines in the doc comments.
+
+**Exceptions:** delta 0 (kernel 1 of 3); report-only 8, as before. **Mutants:** none run. **STOP-REPORTs open:** none from this group.
+
+**Usage:** about 1.1 % of the week.
+
+**Checks:** `check commit: green, 24 steps (347s)`; only this line and three figures of this entry were written after it.
+
+**Next:** the merge; the group's review; the gate.
+
 ## 2026-12-22: M6 G5, `LOAD-TO` only where no text replaces the distribution (issues #267, #268 item 17)
 
 - **The statement** (pick P33, in place of P30's sentence): load refuses with `LOAD-TO` only where no text of the run replaces the distribution: no pin, `as if`, `given` or `replace rule` names the def whose rules give the family. Otherwise the run decides, `RUN-DOMAIN … needs to u` for the read that needs it alone.
@@ -10457,6 +10534,51 @@ The answers are refcore's bytes. Two tests hold counts: one layer compared at a 
 **Exceptions:** delta 0; report-only 8, as before. **Mutants:** none run. No line in `walk/`, `book/`, `read/`, `num/`, `eval/`.
 
 **Usage:** about 0.2 % of the week for this turn. **Checks:** `check commit: green, 24 steps (293s)`; after it only this entry was edited, no code.
+
+## 2026-12-22 M6 G4, the review's fixes: B1, N1, a check beside a hole, a tie (issue #267)
+
+The review of 38701521..522c9bd7 and picks P34 and P36. Each finding's text was red first.
+
+- **B1.** `exponential` (`num/real.rs`) ends in `series::power_of`, which splits a y whose two ends stand on either side of 0. The code that did the same without the split is gone, `length_of_power` with it.
+- **N1.** A quantile's corners are listed only where its bound has any: `quantile(negbin(m, ≈ 5 ± 2000), h)` is `≈ 4 ± unbounded`.
+- **P34.** A quantile's level is checked beside a parameter or a weight that is a hole: `RUN-DOMAIN`. **A `crps` has one such check,** weights that sum to 0: it is made once every member and every weight is known, though a value is a hole (`RUN-DIV`); it was already made beside an outcome that is one. refcore prints the hole in both: #268 item 33.
+- **B2** isn't built, as P36 rules. A level that is exactly one of the sums now goes from the near misses straight to the look that proves it, measured before it is begun. So `negbin(n, n)` at ½ is refused within 0.2 s, and answers up to an n of about 23 580 (17 000 before): the review's own text, n = 20 000, prints `19 999`.
+
+**B1's shape, looked for wherever an enclosure may hold 0 and the next step wants one side:**
+
+| Where | What holds it |
+|---|---|
+| `exp`, `pow`, a rate's step | a rational's y stands on one side; ln x keeps its sign beside 1 (`atanh`'s tail is added above alone) |
+| a lognormal's quantile, and its bound's corners | **B1**, both by the one function; a corner beside 1 is the likelier way in |
+| `cdf`, `pdf` of a lognormal at ln x = m | split, or by the size, since G3 |
+| Φ's quantile at 0, a gamma's beside 0 | the search compares F with q alone; a gamma's points stay above 0 |
+| `crps` at its low point, `sqrt` at 0 | a rational argument, taken by its size |
+
+Nothing else was found.
+
+**Random rows.** B1's shape, a value 10^−20 to 10^−60 from 0, from 1 or from the family's mean: 6 100 rows, 305 of each of 20 kinds (the quantiles of eight families, `exp`, `ln`, `pow`, `sqrt`, three `cdf`, a `pdf`, both `crps`, a lognormal's quantile at its own `cdf`, a bound with a corner beside 1), each judged by T's second method or by exact fractions: none wrong. The code before the fix fails 14 of the first 500, all B1. The two earlier sweeps on three new seeds, 1 440 quantiles and 1 080 scores and bounds: none wrong. refcore prints the same but for item 1's bounds and two exact roots, √(49·10^−56) and √(36·10^−58), which it gives as ≈.
+
+**T's 144 rows:** 25 differ from refcore, the last sweep's 24 and `distfn__hole/qf` (P34). The text's 15 match.
+
+**The limits of `quantile` and `crps`, for the pull request.** Past one the engine says "not implemented" (exit 69); it never gives a wrong digit.
+
+1. **Given whatever the size:** a `quantile` of a uniform, an exponential or a `discrete`, a normal's and a lognormal's median, and a binomial's at a chance of 0 or 1, at a level of 1, or at ½ and ½.
+2. **Measured first, the whole call with its bound's corners, and refused within 0.2 s past about 10 s of work.** At a level of 0.3 that is a gamma's shape of about 2·10^8 (a step of 10^−6), a poisson's mean of 4·10^11, 2·10^12 trials at 0.3, and a negbin's mean of 6·10^5 at a size of 5 and of 1.5·10^5 at a size of 1 (the review's N3). Inside it one call passes 10 s: a gamma with a level and a step of 4 000 digits, 10.9 s.
+3. **A level that is exactly one of a count's sums** needs as many bits as the sums' denominator: the median of `negbin(n, n)` is refused past an n of about 23 580, though it is n − 1 (P36).
+4. **The measure is too high** for a chance that falls very fast: `quantile(poisson(m), 1 − m)` at m = 10^−4000 is refused though its walk is short (the review's N2; its mend isn't one line).
+5. **A bound over a negbin's size known only to an interval** takes at most 1 000 whole sizes; one that may be 0 is `± unbounded`.
+6. **A `crps` over ≈ values with a weight that may be below 0** has its bound up to 2 000 members.
+7. **A random value's** `quantile` and `crps` come with M7.
+
+**Seen, not changed:** a step of 0 beside a hole, `exp(hm) to 0`, `quantile(normal(m, hm), h) to 0` and `cdf(normal(m, hm) to 0, y)`, prints the hole on both engines, though L §8 names a step among the checks on one operand. It is G1's and G3's code and P34 doesn't speak of it: a case for item 33.
+
+**Lines changed in files older than this group:** `num/real.rs`: the `use` of `enclose`, the first line of `exponential`'s comment, its last three lines, `length_of_power` removed. `num/hull.rs`: the type `Corner`, the last lines of `Law::value`, the quantile's arm of `extremes`, the head of `quantile_corners`. `eval/dists.rs`: the level's check in `law_call` and `key_reaching`. With build/m6 at 6a3676a9 `num/real.rs` merges as text, its new name `power_of_e` kept, and none of the others is touched there.
+
+**Size:** 5 files, +198 −85: of the added lines 85 are code, 24 comments and 85 unit tests. **Exceptions:** delta 0; report-only 8, as before. **Mutants:** none run. **STOP-REPORTs open:** none from this group.
+
+**Usage:** about 0.3 % of the week for this turn.
+
+**Checks:** `check commit: green, 24 steps (316s)`; after it only this entry changed: this line, the count of random rows, and limits 2 and 4.
 
 ## 2026-12-22 M6 G3, the review's fixes (issue #267, pick P31)
 

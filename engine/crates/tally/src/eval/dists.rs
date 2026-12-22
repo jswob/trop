@@ -1,10 +1,10 @@
-//! `cdf`, `pdf` and `pmf` of a distribution written where they are asked: its parameters read
-//! and checked, the point read, and the function they make, which `trans.rs` rounds.
+//! `cdf`, `pdf`, `pmf` and `quantile` of a written distribution: its parameters read and checked,
+//! the point or the level read, and the function they make.
 //! Spec: L §5.16 (the closed list, its parameters and their refusals, the functions of a
 //! distribution; `discrete` over an index's keys in index order), §7.3 (exact, or to a step),
 //! §8 and §8.4 (a refusal before a hole; `RUN-PARAM`, `RUN-NONE`, `RUN-DOMAIN`).
-//! Twin: engine/tools/refcore/eval2.py (`m_e_dist`, `m_e_distfn`), dists.py (`validate_known`,
-//! `cdf_key`, `pmf_key`).
+//! Twin: engine/tools/refcore/eval2.py (`m_e_dist`, `m_e_distfn`, `m_dist_value_quantile`),
+//! dists.py (`validate_known`, `cdf_key`, `pmf_key`, `_qcheck`).
 //! Invariants: a parameter known to be invalid is refused though another is a hole; a
 //! distribution isn't a value here: one read from a random fact, or an affine form of it, is
 //! not built (M7).
@@ -19,12 +19,16 @@ use super::years::year_literal;
 use crate::base::{Load, Run};
 use crate::hole::{Hole, spread};
 use crate::load::{dist_word, fn_word};
-use crate::model::{Domain, IndexInfo, KeyVal, Reality, Unit, Value};
-use crate::num::{Approx, Family, Function, Law, Num, Reading};
-use crate::syntax::{Dist, DistFn, DistFnKind, DistKind, Expr, Lit, Step, Stop};
+use crate::model::{Domain, KeyVal, Reality, Unit, Value};
+use crate::num::{Approx, Family, Function, Law, NoQuantile, Num, Reading};
+use crate::syntax::{Dist, DistFn, DistFnKind, DistKind, Expr, Lit, Query, Step, Stop};
+use core::cmp::Ordering;
+
+/// A quantile's level as its refusals name it. L §8.4 (`RUN-NONE`'s row).
+const LEVEL: &str = "the level of quantile";
 
 /// A parameter or a point as it was read.
-type Read = Result<(Approx, Unit), Hole>;
+pub(super) type Read = Result<(Approx, Unit), Hole>;
 
 /// A distribution of the closed list, `discrete` apart, at its known parameters.
 struct Known {
@@ -50,16 +54,30 @@ impl Engine {
         env: &Env,
         ctx: Ctx,
     ) -> Result<Value, Stop> {
-        let made = match self.dist_call(m, f, env, ctx)? {
-            Err(hole) => return Ok(Value::Hole(hole)),
-            Ok(made) => made,
-        };
-        let real = made.function.real();
-        let real = real.map_err(|error| outside(&made.function, error))?;
-        match made.function.exact(&real).map_err(num_stop)? {
-            Some(value) => Ok(real_value(value, made.unit)),
-            None => Err(needs_step(fn_word(f.func))),
+        let made = self.dist_call(m, f, env, ctx)?;
+        unstepped(made, fn_word(f.func))
+    }
+
+    /// `quantile(D, q)` with no `to u`: a uniform's and a count's exact value, a `discrete`'s
+    /// key. Load refuses the families that have none. L §5.16, §7.3.
+    ///
+    /// # Errors
+    ///
+    /// The refusals of [`Engine::quantile_call`]; `NotBuilt` for a query over a random value.
+    pub(super) fn quantile_value(
+        &mut self,
+        m: &Reality,
+        query: &Query,
+        env: &Env,
+        ctx: Ctx,
+    ) -> Result<Value, Stop> {
+        if let (Expr::Dist(dist), Some(level)) = (stated(&query.arg).0, &query.level)
+            && dist.func == DistKind::Discrete
+        {
+            return self.key_reaching(m, (dist, level), env, ctx);
         }
+        let made = self.quantile_call(m, query, env, ctx)?;
+        unstepped(made, &quantile_word(query))
     }
 
     /// The function a `cdf`, `pdf` or `pmf` is at its known distribution and point, or the
@@ -86,29 +104,72 @@ impl Engine {
         if dist.func == DistKind::Discrete {
             return self.share_call(m, (f, dist), env, ctx);
         }
-        let known = match self.known_dist(m, dist, env, ctx)? {
-            Err(hole) => Err(hole),
-            Ok(known) => self.at_step(m, known, step, env, ctx)?,
-        };
-        let name = fn_word(f.func);
-        let point = self.number(m, &f.at, name, env, ctx)?;
-        let (known, (y, own)) = match (known, point) {
-            (Ok(known), Ok(point)) => (known, point),
-            (known, point) => {
-                let holes = [known.as_ref().err(), point.as_ref().err()];
-                let hole = spread(&holes);
-                return Ok(Err(hole.ok_or_else(|| invariant("no hole of the two"))?));
-            }
-        };
-        let y = in_unit(name, y, &own, &known.unit)?;
         let reading = match f.func {
             DistFnKind::Cdf => Reading::Cdf,
             DistFnKind::Pdf => Reading::Pdf,
             DistFnKind::Pmf => Reading::Pmf,
         };
+        let at = (&f.at, fn_word(f.func));
+        self.law_call(m, (dist, step), reading, at, (env, ctx))
+    }
+
+    /// The function `quantile(D, q)` is at its known distribution and level, or the hole of the
+    /// two (refcore's `m_dist_value_quantile`). L §5.16, §8.
+    ///
+    /// # Errors
+    ///
+    /// The refusals of the parameters and of the level; `NotBuilt` for a query over a random
+    /// value.
+    pub(super) fn quantile_call(
+        &mut self,
+        m: &Reality,
+        query: &Query,
+        env: &Env,
+        ctx: Ctx,
+    ) -> Result<Result<RealCall, Hole>, Stop> {
+        let (written, step) = stated(&query.arg);
+        let (Expr::Dist(dist), Some(level)) = (written, &query.level) else {
+            return Err(Stop::NotBuilt("a query over a random value"));
+        };
+        let at = (level, LEVEL);
+        self.law_call(m, (dist, step), Reading::Quantile, at, (env, ctx))
+    }
+
+    /// The function `reading` is of the written distribution `dist`, stated with `step`, at what
+    /// `at` gives to its use `what`, or the hole of the two: the distribution first, then the
+    /// point. A level is checked once it is known, whatever the distribution is. L §5.15,
+    /// §5.16, §8.
+    ///
+    /// # Errors
+    ///
+    /// The refusals of the parameters, of the point and of a level with no quantile.
+    pub(super) fn law_call(
+        &mut self,
+        m: &Reality,
+        (dist, step): (&Dist, Option<&Step>),
+        reading: Reading,
+        (at, what): (&Expr, &str),
+        (env, ctx): (&Env, Ctx),
+    ) -> Result<Result<RealCall, Hole>, Stop> {
+        let known = match self.known_dist(m, dist, env, ctx)? {
+            Err(hole) => Err(hole),
+            Ok(known) => self.at_step(m, known, step, env, ctx)?,
+        };
+        let point = self.number(m, at, what, env, ctx)?;
+        if let (Reading::Quantile, Ok((level, _))) = (reading, &point) {
+            level_with_a_quantile(dist.func, Some(family_of(dist.func)?), &level.q)?;
+        }
+        let (known, (y, own)) = match (known, point) {
+            (Ok(known), Ok(point)) => (known, point),
+            (known, point) => {
+                return hole_of_two(known.as_ref().err(), point.as_ref().err()).map(Err);
+            }
+        };
+        let y = in_unit(what, y, &own, &known.unit)?;
         let unit = match reading {
             Reading::Pdf => known.unit.inv().map_err(num_stop)?,
             Reading::Cdf | Reading::Pmf => Unit::one(),
+            Reading::Quantile | Reading::Crps => known.unit,
         };
         let mut args = known.params;
         args.push(y);
@@ -191,15 +252,7 @@ impl Engine {
         env: &Env,
         ctx: Ctx,
     ) -> Result<Result<RealCall, Hole>, Stop> {
-        let bind = dist.bind.as_ref();
-        let domain = bind.and_then(|bind| bind_domain(m, bind));
-        let Some(domain @ Domain::Index(index)) = &domain else {
-            return Err(invariant("a discrete over what is no index"));
-        };
-        let ix = m
-            .indexes
-            .get(index)
-            .ok_or_else(|| invariant("a discrete over an index load didn't build"))?;
+        let domain = &domain_of(m, dist)?;
         let weights = self.weights(m, (dist, domain), env, ctx)?;
         let name = fn_word(f.func);
         let y = self.ev(m, &f.at, env, ctx)?;
@@ -208,10 +261,7 @@ impl Engine {
         }
         let weights = match (weights, y.as_hole()) {
             (Ok(weights), None) => weights,
-            (weights, y) => {
-                let hole = spread(&[weights.as_ref().err(), y]);
-                return Ok(Err(hole.ok_or_else(|| invariant("no hole of the two"))?));
-            }
+            (weights, y) => return hole_of_two(weights.as_ref().err(), y).map(Err),
         };
         // a key or a year written there is the index's key of that text (L §2.5)
         let written = if let Value::Word(word) = &y {
@@ -226,10 +276,10 @@ impl Engine {
             None => y,
         };
         let y = to_key(m, name, &y, domain)?;
-        let last = place(ix, &y)?;
+        let last = place(m, domain, &y)?;
         let (mut counted, mut others) = (Vec::new(), Vec::new());
         for (key, w) in weights {
-            let at = place(ix, &key)?;
+            let at = place(m, domain, &key)?;
             if at == last || (f.func == DistFnKind::Cdf && at < last) {
                 counted.push(w);
             } else {
@@ -242,6 +292,49 @@ impl Engine {
         };
         let unit = Unit::one();
         Ok(Ok(RealCall { function, unit }))
+    }
+
+    /// `quantile(discrete(w for k in I), q)`: the first key in index order at which the weights so
+    /// far are q of all or more (refcore's `quantile`, its `discrete`). L §5.16.
+    ///
+    /// # Errors
+    ///
+    /// The weights' refusals; `RUN-DOMAIN` for a level with no quantile.
+    fn key_reaching(
+        &mut self,
+        m: &Reality,
+        (dist, level): (&Dist, &Expr),
+        env: &Env,
+        ctx: Ctx,
+    ) -> Result<Value, Stop> {
+        let domain = &domain_of(m, dist)?;
+        let weights = self.weights(m, (dist, domain), env, ctx)?;
+        let level = self.number(m, level, LEVEL, env, ctx)?;
+        if let Ok((q, _)) = &level {
+            level_with_a_quantile(dist.func, None, &q.q)?;
+        }
+        let (weights, (q, _)) = match (weights, level) {
+            (Ok(weights), Ok(level)) => (weights, level),
+            (weights, level) => {
+                return hole_of_two(weights.as_ref().err(), level.as_ref().err()).map(Value::Hole);
+            }
+        };
+        let mut all = Num::zero();
+        let mut placed = Vec::with_capacity(weights.len());
+        for (key, w) in weights {
+            all = all.checked_add(&w.q).map_err(num_stop)?;
+            placed.push((place(m, domain, &key)?, key, w.q));
+        }
+        placed.sort_by_key(|(at, _, _)| *at);
+        let need = q.q.checked_mul(&all).map_err(num_stop)?;
+        let mut so_far = Num::zero();
+        for (_, key, w) in &placed {
+            so_far = so_far.checked_add(w).map_err(num_stop)?;
+            if so_far.compare(&need).map_err(num_stop)? != Ordering::Less {
+                return Ok(Value::of_key(key));
+            }
+        }
+        Err(invariant("weights that don't reach their own sum"))
     }
 
     /// The keys a `discrete` is over with their weights, valid ones, or the hole of a key's
@@ -299,7 +392,7 @@ impl Engine {
     /// # Errors
     ///
     /// `RUN-NONE <x> is none here: <what>`; `LOAD-UNIT <what>: <v> is not a number`.
-    fn number(
+    pub(super) fn number(
         &mut self,
         m: &Reality,
         e: &Expr,
@@ -324,8 +417,63 @@ impl Engine {
     }
 }
 
+/// The exact value of a function that needs no `to u`, or the hole it is. L §7.3.
+///
+/// # Errors
+///
+/// `RUN-DOMAIN <what> needs to u` for a value that isn't exact.
+fn unstepped(made: Result<RealCall, Hole>, what: &str) -> Result<Value, Stop> {
+    let made = match made {
+        Err(hole) => return Ok(Value::Hole(hole)),
+        Ok(made) => made,
+    };
+    let real = made.function.real();
+    let real = real.map_err(|error| outside(&made.function, error))?;
+    match made.function.exact(&real).map_err(num_stop)? {
+        Some(value) => Ok(real_value(value, made.unit)),
+        None => Err(needs_step(what)),
+    }
+}
+
+/// The hole of two operands of which one is a hole, their questions in the order read. L §8.1.
+pub(super) fn hole_of_two(one: Option<&Hole>, other: Option<&Hole>) -> Result<Hole, Stop> {
+    spread(&[one, other]).ok_or_else(|| invariant("no hole of the two"))
+}
+
+/// Refuses a quantile's level `q` that has none, by its distribution's name and the level: no
+/// value is the smallest where it isn't above 0 and at most 1, and at 1 an unbounded support has
+/// none (refcore's `_qcheck`). L §5.16, §8.4 (`RUN-DOMAIN`).
+fn level_with_a_quantile(kind: DistKind, family: Option<Family>, q: &Num) -> Result<(), Stop> {
+    let name = dist_word(kind);
+    let why = match NoQuantile::of(family, q).map_err(num_stop)? {
+        None => return Ok(()),
+        Some(NoQuantile::NoSmallest) => {
+            let q = q.to_text().map_err(num_stop)?;
+            format!("quantile of {name} at {q}: no smallest value with cdf at least {q}")
+        }
+        Some(NoQuantile::Unbounded) => {
+            format!("quantile of {name} at 1: its support is unbounded")
+        }
+    };
+    Err(refuse(Run::Domain, why))
+}
+
+/// `quantile of <function>`, as a refusal names a written distribution's. L §8.4.
+pub(super) fn quantile_word(query: &Query) -> String {
+    if let Expr::Dist(dist) = stated(&query.arg).0 {
+        return format!("quantile of {}", dist_word(dist.func));
+    }
+    "quantile".to_owned()
+}
+
+/// The index a `discrete` is over, as a domain. L §5.16.
+fn domain_of(m: &Reality, dist: &Dist) -> Result<Domain, Stop> {
+    let domain = dist.bind.as_ref().and_then(|bind| bind_domain(m, bind));
+    domain.ok_or_else(|| invariant("a discrete with no domain"))
+}
+
 /// A written distribution and the step stated with it, their brackets taken off. L §5.16.
-fn stated(e: &Expr) -> (&Expr, Option<&Step>) {
+pub(super) fn stated(e: &Expr) -> (&Expr, Option<&Step>) {
     let inner = unbracketed(e);
     if let Expr::To(x, u) = inner {
         return (unbracketed(x), Some(u.as_ref()));
@@ -364,8 +512,8 @@ fn unit_of(family: Family, params: &[Read]) -> Result<Unit, Stop> {
 }
 
 /// The first unit other than a plain number's among the known ones of `params`, a plain
-/// number's where there is none. L §5.16.
-fn first_unit(params: &[Read]) -> Unit {
+/// number's where there is none. L §5.15, §5.16.
+pub(super) fn first_unit(params: &[Read]) -> Unit {
     for (_, unit) in params.iter().flatten() {
         if !unit.is_one() {
             return unit.clone();
@@ -432,7 +580,7 @@ fn valid((family, name): (Family, &str), params: &[Option<Approx>]) -> Result<()
 /// # Errors
 ///
 /// `LOAD-UNIT <what>: <unit> is not of unit <unit>`, which load refuses first.
-fn in_unit(what: &str, v: Approx, own: &Unit, to: &Unit) -> Result<Approx, Stop> {
+pub(super) fn in_unit(what: &str, v: Approx, own: &Unit, to: &Unit) -> Result<Approx, Stop> {
     if own.is_one() || own == to {
         return Ok(v);
     }
@@ -444,7 +592,12 @@ fn in_unit(what: &str, v: Approx, own: &Unit, to: &Unit) -> Result<Approx, Stop>
 }
 
 /// A key's place in its index. L §5.16 (`discrete`, in index order).
-fn place(ix: &IndexInfo, key: &KeyVal) -> Result<usize, Stop> {
+fn place(m: &Reality, domain: &Domain, key: &KeyVal) -> Result<usize, Stop> {
+    let Domain::Index(index) = domain else {
+        return Err(invariant("a discrete over what is no index"));
+    };
+    let ix = m.indexes.get(index);
+    let ix = ix.ok_or_else(|| invariant("a discrete over an index load didn't build"))?;
     ix.pos(key)
         .ok_or_else(|| refuse(Run::Key, format!("{} is outside {}", key.text(), ix.id)))
 }
@@ -595,6 +748,46 @@ version v1
             (
                 "cdf(uniform(nought, band_hi(top, one)), one)",
                 "refused: RUN-NONE band_hi(top, one) is none here: uniform",
+            ),
+        ]);
+    }
+
+    #[test]
+    fn a_check_on_one_operand_beside_a_hole() {
+        // L §8, What an operation decides: made once that operand is known, whatever the others
+        // are: a level, and the sum of a score's weights, which needs every weight and no value
+        let hole = "?\"how much is lost?\" (lost)";
+        let none_under = "no smallest value with cdf at least";
+        all_print(&[
+            (
+                "quantile(normal(one, lost), nought) to 0.1",
+                &format!("refused: RUN-DOMAIN quantile of normal at 0: {none_under} 0"),
+            ),
+            (
+                "quantile(poisson(lost), one)",
+                "refused: RUN-DOMAIN quantile of poisson at 1: its support is unbounded",
+            ),
+            (
+                "quantile(discrete((if w[k] > one then lost else w[k]) for k in ks), two)",
+                &format!("refused: RUN-DOMAIN quantile of discrete at 2: {none_under} 2"),
+            ),
+            ("quantile(binomial(lost, one), one)", hole),
+            ("quantile(normal(one, lost), one / two) to 0.1", hole),
+            (
+                "quantile(normal(one, neg), lost) to 0.1",
+                "refused: RUN-PARAM normal parameter s = -1 is invalid",
+            ),
+            (
+                "crps((if w[k] > one then lost else w[k]) weight w[k] - w[k] for k in ks, one)",
+                "refused: RUN-DIV division by zero: crps weights that sum to 0",
+            ),
+            (
+                "crps(w[k] weight (if w[k] > one then lost else nought) for k in ks, one)",
+                hole,
+            ),
+            (
+                "crps(w[k] weight w[k] - w[k] for k in ks where w[k] < lost, one)",
+                hole,
             ),
         ]);
     }

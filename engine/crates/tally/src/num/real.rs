@@ -14,10 +14,11 @@
 
 use super::big::{Big, BigRat, Side};
 use super::discrete::Chance;
-use super::enclose::{Enclosure, bits_of, length, level, total, whole_bits, words_for};
+use super::enclose::{Enclosure, bits_of, level, total, whole_bits, words_for};
 use super::exact::rational_power;
 use super::gamma::Gamma;
 use super::normal::Normal;
+use super::quantile::Quantile;
 use super::rational::{Num, NumError};
 use super::series::{self, Budget};
 use core::cmp::Ordering;
@@ -86,6 +87,8 @@ enum Form {
     /// A binomial's or a negative binomial's, a rational not worked out yet: its work is told
     /// first ([`Real::work`]).
     Chance(Chance),
+    /// A standard normal's or a gamma's quantile, at no level where it is known to be rational.
+    Quantile(Quantile),
 }
 
 /// The exponent y of a value e^y.
@@ -99,6 +102,15 @@ enum Exponent {
         x: BigRat,
         /// The power.
         q: BigRat,
+    },
+    /// y = m + s × z, for a lognormal's quantile, z being the standard normal's.
+    OfQuantile {
+        /// z, boxed: every other value is two rationals at most.
+        z: Box<Quantile>,
+        /// The deviation of the log.
+        s: BigRat,
+        /// Its mean.
+        m: BigRat,
     },
 }
 
@@ -239,14 +251,19 @@ impl Real {
     /// The work of the value to `bits` bits: of a chance, whatever they are, and of a series
     /// of a distribution's function. The other forms are counted as none, whatever their
     /// arguments: a power, a root or a logarithm to all of [`CAP_BITS`] takes well under a
-    /// call's [`series::MOST_WORK`]. L §7.3 (which only sets what isn't built).
+    /// call's [`series::MOST_WORK`], and a quantile tells its own at each enclosure, against
+    /// the same limit ([`Quantile::enclosure`]). L §7.3 (which only sets what isn't built).
     pub(super) fn work(&self, bits: u32) -> Result<u64, NumError> {
         let finer = total(&[bits, whole_bits(&self.a)?])?;
         match &self.form {
             Form::Chance(v) => v.work(),
             Form::Normal(v) => v.work(finer),
             Form::Gamma(v) => v.work(finer),
-            Form::Known(_) | Form::Ln(_) | Form::Sqrt(_) | Form::Power { .. } => Ok(0),
+            Form::Known(_)
+            | Form::Ln(_)
+            | Form::Sqrt(_)
+            | Form::Power { .. }
+            | Form::Quantile(_) => Ok(0),
         }
     }
 
@@ -261,6 +278,17 @@ impl Real {
         matches!(self.form, Form::Known(_) | Form::Chance(_))
     }
 
+    /// A standard quantile, its value at a level of ½ taken out by the caller. L §5.16, §7.3.
+    pub(super) fn quantile(v: Quantile) -> Real {
+        Real::plain(Form::Quantile(v))
+    }
+
+    /// e^(m + s × z) for the standard normal's quantile z: a lognormal's. L §5.16, §7.3.
+    pub(super) fn exp_of_quantile(z: Quantile, s: &BigRat, m: &BigRat) -> Result<Real, NumError> {
+        let (z, s, m) = (Box::new(z), s.clone(), m.clone());
+        Real::power(Exponent::OfQuantile { z, s, m })
+    }
+
     /// The value where it was a known rational when it was made, so that it needs no `to u`;
     /// none for another. L §5.16, §7.3.
     ///
@@ -271,9 +299,12 @@ impl Real {
         let v = match &self.form {
             Form::Known(v) => v.clone(),
             Form::Chance(v) => v.value()?,
-            Form::Ln(_) | Form::Sqrt(_) | Form::Power { .. } | Form::Normal(_) | Form::Gamma(_) => {
-                return Ok(None);
-            }
+            Form::Ln(_)
+            | Form::Sqrt(_)
+            | Form::Power { .. }
+            | Form::Normal(_)
+            | Form::Gamma(_)
+            | Form::Quantile(_) => return Ok(None),
         };
         Num::from_big(v.mul(&self.a)?.add(&self.b)?).map(Some)
     }
@@ -492,8 +523,9 @@ impl Real {
             Form::Ln(_)
             | Form::Normal(_)
             | Form::Gamma(_)
+            | Form::Quantile(_)
             | Form::Power {
-                exponent: Exponent::Plain(_),
+                exponent: Exponent::Plain(_) | Exponent::OfQuantile { .. },
                 ..
             } => true,
             Form::Known(_)
@@ -592,7 +624,8 @@ impl Real {
             | Form::Ln(_)
             | Form::Sqrt(_)
             | Form::Normal(_)
-            | Form::Gamma(_) => return Ok(false),
+            | Form::Gamma(_)
+            | Form::Quantile(_) => return Ok(false),
         };
         if floor.is_negative() {
             return Ok(false);
@@ -644,8 +677,9 @@ impl Real {
             Form::Ln(_)
             | Form::Normal(_)
             | Form::Gamma(_)
+            | Form::Quantile(_)
             | Form::Power {
-                exponent: Exponent::Plain(_),
+                exponent: Exponent::Plain(_) | Exponent::OfQuantile { .. },
                 ..
             } => None,
         };
@@ -667,6 +701,7 @@ impl Real {
             Form::Power { exponent, span } => power_of_e(exponent, span, finer)?,
             Form::Normal(v) => v.enclosure(finer)?,
             Form::Gamma(v) => v.enclosure(finer)?,
+            Form::Quantile(v) => v.enclosure(finer)?,
         };
         let b = Enclosure::rational(&self.b, e.words())?;
         e.times(&self.a)?.add(&b)
@@ -674,17 +709,21 @@ impl Real {
 }
 
 impl Exponent {
-    /// y between two ends about 2^−`bits` apart: for q × ln x, ln x finer by q's own bits.
-    /// L §7.3.
+    /// y between two ends about 2^−`bits` apart: for q × ln x, ln x finer by q's own bits, and
+    /// for m + s × z, z by s's. L §7.3.
     fn enclosure(&self, bits: u32) -> Result<Enclosure, NumError> {
         match self {
             Exponent::Plain(x) => Enclosure::rational(x, words_for(bits)?),
             Exponent::OfLog { x, q } => series::ln(x, total(&[bits, whole_bits(q)?])?)?.times(q),
+            Exponent::OfQuantile { z, s, m } => {
+                let z = z.enclosure(total(&[bits, whole_bits(s)?])?)?;
+                z.times(s)?.add(&Enclosure::rational(m, z.words())?)
+            }
         }
     }
 }
 
-/// e^y between two ends about 2^−`bits` apart, from y ≤ ceil and |y| ≤ the larger size.
+/// e^y between two ends about 2^−`bits` apart, from y ≤ ceil, by [`series::power_of`].
 ///
 /// - Where y ≤ −V, V the scale, no series: 0 < e^y < 2^−V, a value under a unit.
 /// - Else y is halved until |y| / 2^s ≤ 2^−√W, which makes the terms and the squarings about
@@ -697,28 +736,9 @@ fn power_of_e(exponent: &Exponent, span: &Span, bits: u32) -> Result<Enclosure, 
     if span.ceil.order(&floor_of_scale) != Ordering::Greater {
         return Ok(Enclosure::under_a_unit(words));
     }
-    let size = |end: &Big| end.abs().to_u64().ok_or(NumError::Invariant);
-    let farthest = size(&span.floor)?.max(size(&span.ceil)?);
-    let own = if span.ceil.is_negative() {
-        0
-    } else {
-        length_of_power(size(&span.ceil)?)?
-    };
-    let halvings = total(&[length(farthest)?, bits.isqrt(), 1])?;
+    let own = series::bits_before_point(&span.ceil)?;
     let y = exponent.enclosure(total(&[bits, own, 2])?)?;
-    let working = total(&[bits, own, halvings, length(bits.into())?, 2])?;
-    series::exp(&y.rescale(words_for(working)?)?, halvings)
-}
-
-/// The bits of e^y before the point for 0 ≤ y ≤ `ceil`: at most 3/2 × `ceil`, rounded up,
-/// since log₂ e < 3/2. L §7.3.
-fn length_of_power(ceil: u64) -> Result<u32, NumError> {
-    let half = ceil
-        .checked_add(1)
-        .and_then(|up| up.checked_div(2))
-        .ok_or(NumError::Invariant)?;
-    let bits = ceil.checked_add(half).ok_or(NumError::Invariant)?;
-    u32::try_from(bits).map_err(|_| NumError::Invariant)
+    series::power_of(&y, bits)
 }
 
 /// The precision after `bits`: twice it, up to `cap_bits` itself; then, for a value beside the

@@ -293,7 +293,7 @@ impl Ends {
     }
 
     /// The products of a value of each: at the ends' four. L §7.3.
-    fn times(&self, o: &Ends) -> Result<Option<Ends>, NumError> {
+    pub(super) fn times(&self, o: &Ends) -> Result<Option<Ends>, NumError> {
         let mut products = Vec::with_capacity(4);
         for x in self.points() {
             for y in o.points() {
@@ -305,7 +305,7 @@ impl Ends {
 
     /// The quotients of a value of each; none where the divisor may be 0, for there the
     /// operation has no value. L §7.3.
-    fn over(&self, o: &Ends) -> Result<Option<Ends>, NumError> {
+    pub(super) fn over(&self, o: &Ends) -> Result<Option<Ends>, NumError> {
         if o.holds_zero() {
             return Ok(None);
         }
@@ -416,7 +416,7 @@ impl Approx {
     }
 
     /// Its interval, one point for an exact value; none where it is unbounded. L §7.3.
-    fn held(&self) -> Option<Ends> {
+    pub(super) fn held(&self) -> Option<Ends> {
         match &self.bound {
             None => Some(Ends::point(self.q.to_big())),
             Some(bound) => bound.0.clone(),
@@ -442,7 +442,7 @@ impl Approx {
     }
 
     /// The value `q` within `ends`, held as [`Ends::kept`] holds them, or unbounded. L §7.3.
-    fn bounded(q: Num, ends: Option<Ends>) -> Result<Approx, NumError> {
+    pub(super) fn bounded(q: Num, ends: Option<Ends>) -> Result<Approx, NumError> {
         let kept = match ends {
             Some(ends) => ends.kept()?,
             None => None,
@@ -666,11 +666,7 @@ impl Function {
                 Real::pow(&base.q, &power.q)?.affine(&of.q, &of.q.checked_neg()?)
             }
             Function::Exact(v) => Ok(Real::known(v.q.to_big())),
-            Function::Law { law, args } => {
-                let args: Vec<BigRat> = args.iter().map(|x| x.q.to_big()).collect();
-                let (y, params) = args.split_last().ok_or(NumError::Invariant)?;
-                law.at(params, y)
-            }
+            Function::Law { law, args } => law.value(args),
             Function::Share { weights, counted } => {
                 let weights: Vec<BigRat> = weights.iter().map(|w| w.q.to_big()).collect();
                 let split = weights.split_at_checked(*counted);
@@ -897,7 +893,7 @@ fn lesser(a: BigRat, b: BigRat) -> Result<BigRat, NumError> {
 }
 
 /// The greater of two, the first of equals. L §7.1.
-fn greater(a: BigRat, b: BigRat) -> Result<BigRat, NumError> {
+pub(super) fn greater(a: BigRat, b: BigRat) -> Result<BigRat, NumError> {
     Ok(if a.compare(&b)? == Ordering::Less {
         b
     } else {
