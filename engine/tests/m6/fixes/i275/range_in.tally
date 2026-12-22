@@ -1,0 +1,33 @@
+model m6i275rangein
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+index ks = 1..9
+
+input n: int
+
+input lo: int
+
+input hi: int
+
+input st: int
+
+def tier: key ks at reader
+  rule law v v = n
+
+def net[g in lo .. hi step st]: int = g + lo at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  n = 5 "s"
+  lo = 1 "s"
+  hi = 9 "s"
+  st = 4 "s"
+
+ask qa: net[tier] law 2026-06-30

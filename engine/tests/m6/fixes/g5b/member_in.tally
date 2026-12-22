@@ -1,0 +1,8 @@
+model m6g5bmemberin
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+  use a = "member_in_part" sha256 "0a53560120304f3a5c0b6318d495990eb9178b0344ef3210d969ae86b4069f27"
+
+ask qa: a.h law 2026-06-30

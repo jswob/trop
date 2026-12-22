@@ -1,0 +1,11 @@
+scenario sd over sc
+  tally 2
+  from 2026-03-01
+
+source s3 "guess"
+
+version sv3
+  cite s3
+  governs 2026-03-01..
+  known 2026-03-01
+  replace five = 6 "s"

@@ -1,0 +1,22 @@
+model m6part
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+input h: num
+
+input n3: num
+
+def odds: dist = normal(h, h) to 1e-3 at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  h = 0.5 "s"
+  n3 = 3 "s"
+
+ask z: cdf(odds, h) in sc law 2026-06-30

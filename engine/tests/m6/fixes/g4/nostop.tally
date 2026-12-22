@@ -1,0 +1,20 @@
+model m6g4nostop
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+input n: num
+
+input half: num
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  n = 20000 "s"
+  half = 0.5 "s"
+
+ask a_median: quantile(negbin(n, n), half) law 2026-06-30

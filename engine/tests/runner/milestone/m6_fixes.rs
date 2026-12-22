@@ -17,13 +17,16 @@ mod tests {
     use tally_runner::m6::{SPEC, VECTORS};
 
     /// The groups this target tests, one `#[test]` each.
-    const GROUPS: [&str; 15] = [
+    const GROUPS: [&str; 18] = [
         "spec-checks",
         "fixes-g1",
         "fixes-g2",
         "fixes-g2b",
         "fixes-g3",
+        "fixes-g4",
         "fixes-g5",
+        "fixes-g5b",
+        "fixes-i275",
         "spec-to",
         "spec-digits",
         "spec-bound",
@@ -109,13 +112,22 @@ mod tests {
     /// just over half a coarse step, in every family that has one (`tails`); the likeliest
     /// count of a binomial at p = 1 (B1, `mode`); which parameter is refused first (B2,
     /// `first`); answers that need no series and no sum (B3, `huge`); an `≈` count or chance
-    /// (N2, `count`); a `discrete`'s keys and weights (`weights`, `key_year`, `key_yearout`).
+    /// (N2, `count`); a `discrete`'s keys and weights (`weights`, `key_year`, `key_yearout`);
+    /// a known step, level or `crps` weights beside a hole (`hole`, picks P34 and P37).
     #[test]
     fn m6_fixes_g3() {
         group_holds(VECTORS, "fixes-g3");
     }
 
-    /// G5's review (`tmp/m6/review-g5.md`; pick P30): a rule's `solve` against its def's type
+    /// G4's review and its fix's (`tmp/m6/review-g4.md`, `review-g4-fix.md`; pick P36): a
+    /// lognormal's quantile near 1 (B1, `near_one`); an `≈` size over thousands of whole numbers
+    /// (N1, `wide`); a level that is a sum exactly, just under and just over it (`ties`).
+    #[test]
+    fn m6_fixes_g4() {
+        group_holds(VECTORS, "fixes-g4");
+    }
+
+    /// G5's review (`tmp/m6/review-g5.md`; pick P33): a rule's `solve` against its def's type
     /// (B1, `type_…`), `LOAD-TO` where a pin or a scenario replaces the distribution (B2,
     /// `pin_…`, `scen_…`; their queries over a random fact are held to M7, pick P3),
     /// `missing()` in a `replace rule` line (`missing_…`).
@@ -124,10 +136,29 @@ mod tests {
         group_holds(VECTORS, "fixes-g5");
     }
 
+    /// The review of G5's fix (`tmp/m6/review-g5-fix.md`; pick P33): what of the run may replace
+    /// a distribution, so that its reads load: a scenario's `given` row (B1, `given_…`), a rule
+    /// the scenario itself writes (B2, `rule_…`), a pin that reaches a movement's amount (B3,
+    /// `walk_…`), a member's own scenario (B4, `member_…`: held to M5c, which runs joint
+    /// models). Every query over a random fact is held to M7.
+    #[test]
+    fn m6_fixes_g5b() {
+        group_holds(VECTORS, "fixes-g5b");
+    }
+
+    /// Issue #275: a def typed as an index's key whose rule gives a value outside the index is
+    /// `RUN-KEY`, for whole numbers, a list, periods, an axis and a stepped range, through a
+    /// `replace rule`, a `given` and a pin; and the value inside, which answers.
+    #[test]
+    fn m6_fixes_i275() {
+        group_holds(VECTORS, "fixes-i275");
+    }
+
     /// `to u` where refcore and the text differ (#268): `RUN-DIGITS`, not `RUN-UNDECIDED`, for
     /// a value past 4 096 digits, and an answer where refcore never ends (items 6 and 27); a
     /// perfect root past 2^53 found exactly (item 24); a root with no step refused, and a step
-    /// in a message printed as written (item 27).
+    /// in a message printed as written (item 27); a step of 0 or less refused beside a hole
+    /// (item 33).
     #[test]
     fn m6_fixes_spec_to() {
         group_holds(SPEC, "spec-to");
@@ -168,15 +199,17 @@ mod tests {
     /// far tail, decided on either side (item 21) and answered whatever its size (item 6); an
     /// `≈` count read at its whole numbers alone, a chance past 0 or 1 `unbounded` (item 34); the
     /// first invalid parameter refused before the next is read (item 33); a `discrete`'s keys,
-    /// `none` and weights (item 36); a normal's step asked for at load where the def's own rules
-    /// are all that can give it (item 17).
+    /// `none` and weights (item 36); a normal's step asked for at load where nothing in the run
+    /// replaces the distribution (item 17, pick P33); a `given` distribution's `cdf`, which
+    /// refcore can't answer (held to M7).
     #[test]
     fn m6_fixes_spec_dists() {
         group_holds(SPEC, "spec-dists");
     }
 
     /// `quantile` and `crps` of a rounded argument (#268 item 1): the hull, then half a step;
-    /// and a `quantile`'s first invalid parameter, refused first (item 33).
+    /// a `quantile`'s first invalid parameter, or its level, refused first (item 33); an `≈`
+    /// size read at its whole numbers (item 34); the median of `negbin(20000, 20000)`.
     #[test]
     fn m6_fixes_spec_quantiles() {
         group_holds(SPEC, "spec-quantiles");
@@ -194,7 +227,7 @@ mod tests {
     /// `crps` and `orient` where the text and refcore differ (#268, L §5.15, §8): the hull over
     /// a rounded sd, mean or outcome (item 1); the forecast read before the outcome, so its
     /// refusal prints first (item 15); `orient` printed under a `diff` and under a law date that
-    /// is a hole (item 18).
+    /// is a hole (item 18); weights that sum to 0 refused beside a hole (item 33).
     #[test]
     fn m6_fixes_spec_scores() {
         group_holds(SPEC, "spec-scores");

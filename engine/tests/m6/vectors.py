@@ -11,8 +11,8 @@ milestone/m6_light.rs (the two light models, and LH-10 run ask by ask, a target 
 milestone/m6_constructs.rs (the corners of M6's constructs: the paper check's probes in paper/, unchanged, and T's
 own in constructs/), `digits-…` in milestone/m6_digits.rs (digits.py's corpus, each figure proven by second.py),
 `fixes-…` in milestone/m6_fixes.rs (the group reviews' findings, fixes/<group>/), one test per group. `for` is the construct that turns the vector green (`to`, `bound`, `rates`,
-`dists`, `quantile`, `scores`, `solve`), `M7` for one held to M7 by name, or `-` for a vector the engine already
-answers; it is the builder's work list and is not stored.
+`dists`, `quantile`, `scores`, `solve`, `key` for a def typed as an index's key, #275), `M5c` or `M7` for one held to
+that milestone by name, or `-` for a vector the engine already answers; it is the builder's work list and is not stored.
 
 Each vector is run on the frozen refcore (PyPy, plain refcore, never the fast layer: run.py's run_one, its 90 s
 budget, its cache, the watchdog) and written to vectors.refcore in kernel/vectors.refcore's six netstrings, which
@@ -42,7 +42,7 @@ KV, R = M4.KV, M4.R
 
 LIST = os.path.join(HERE, 'vectors.tsv')
 STORED = os.path.join(HERE, 'vectors.refcore')
-FOR = {'-', 'to', 'bound', 'rates', 'dists', 'quantile', 'scores', 'solve', 'M7'}
+FOR = {'-', 'to', 'bound', 'rates', 'dists', 'quantile', 'scores', 'solve', 'key', 'M5c', 'M7'}
 GROUPS = ('checks-', 'light-', 'constructs-', 'digits-', 'fixes-')
 
 

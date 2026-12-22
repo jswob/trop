@@ -1,0 +1,24 @@
+model m6i275periodin
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+index ks = month 2026-01..2026-06
+
+input dd: date
+
+def tier: key ks at reader
+  rule law v v = month_of(dd)
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  dd = 2026-03-10 "s"
+
+ask qa: tier law 2026-06-30
+
+ask qb: pos(tier) law 2026-06-30
