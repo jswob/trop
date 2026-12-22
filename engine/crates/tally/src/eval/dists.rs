@@ -205,14 +205,14 @@ impl Engine {
     ) -> Result<Result<RealCall, Hole>, Stop> {
         let bind = dist.bind.as_ref();
         let domain = bind.and_then(|bind| bind_domain(m, bind));
-        let Some(Domain::Index(index)) = &domain else {
+        let Some(domain @ Domain::Index(index)) = &domain else {
             return Err(invariant("a discrete over what is no index"));
         };
         let ix = m
             .indexes
             .get(index)
             .ok_or_else(|| invariant("a discrete over an index load didn't build"))?;
-        let weights = self.weights(m, dist, env, ctx)?;
+        let weights = self.weights(m, (dist, domain), env, ctx)?;
         let name = fn_word(f.func);
         let y = self.ev(m, &f.at, env, ctx)?;
         if y == Value::None {
@@ -232,12 +232,12 @@ impl Engine {
             year_literal(&f.at, &y)?
         };
         let y = match written {
-            Some(lit) => literal_key(m, &lit, &Domain::Index(index.clone()))?
+            Some(lit) => literal_key(m, &lit, domain)?
                 .as_ref()
                 .map_or(y, Value::of_key),
             None => y,
         };
-        let y = to_key(m, name, &y, &Domain::Index(index.clone()))?;
+        let y = to_key(m, name, &y, domain)?;
         let last = place(ix, &y)?;
         let (mut counted, mut others) = (Vec::new(), Vec::new());
         for (key, w) in weights {
@@ -261,7 +261,7 @@ impl Engine {
     fn weights(
         &mut self,
         m: &Reality,
-        dist: &Dist,
+        (dist, domain): (&Dist, &Domain),
         env: &Env,
         ctx: Ctx,
     ) -> Result<Result<Vec<(KeyVal, Approx)>, Hole>, Stop> {
@@ -281,10 +281,8 @@ impl Engine {
                 Err(hole) => holes.push(hole),
                 Ok((w, _)) => {
                     let bound = member.env.get(&bind.var).map(|var| &var.value);
-                    let Some(Value::Key(key)) = bound else {
-                        return Err(invariant("a discrete's variable that is no key"));
-                    };
-                    out.push((key.clone(), w));
+                    let bound = bound.ok_or_else(|| invariant("a discrete's variable unbound"))?;
+                    out.push((to_key(m, "discrete", bound, domain)?, w));
                 }
             }
         }
@@ -412,4 +410,136 @@ fn in_unit(what: &str, v: Approx, own: &Unit, to: &Unit) -> Result<Approx, Stop>
 fn place(ix: &IndexInfo, key: &KeyVal) -> Result<usize, Stop> {
     ix.pos(key)
         .ok_or_else(|| refuse(Run::Key, format!("{} is outside {}", key.text(), ix.id)))
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::api::{Asks, Files, Given, Request, run};
+
+    /// Distributions at inputs, exact and ≈, known, missing and none (L §5.16).
+    const DISTS: &str = r#"model dists
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "probe"
+unit PLN: currency minor 0.01
+unit hour "an hour"
+index ks = [k1, k2, k3]
+index ys = year 2024..2026
+
+input nought: num
+input one: num
+input two: num
+input neg: num
+input lost: num
+input amt: money PLN
+input time: num hour
+input w[k in ks]: num
+input v[y in ys]: num
+
+band top(v: num): num
+
+def e: num = exp(one) to 1 at reader
+def near[k in ks]: num = exp(w[k]) to 1 at reader
+
+ask q: ASK law 2026-06-30 orient lower
+
+version v1
+  cite s
+  governs always
+  known 2026-01-01
+  nought = 0 "s"
+  one = 1 "s"
+  two = 2 "s"
+  neg = -1 "s"
+  lost = ?"how much is lost?" "s"
+  top: [0, inf) = v "s"
+  amt = 2 PLN "s"
+  time = 2 hour "s"
+  w[k1] = 1 "s"
+  w[k2] = 0 "s"
+  w[k3] = 3 "s"
+  v[2024] = 1 "s"
+  v[2025] = 2 "s"
+  v[2026] = 5 "s"
+"#;
+
+    /// Each ask of `rows` prints its line first.
+    fn all_print(rows: &[(&str, &str)]) {
+        for (what, line) in rows {
+            let given = vec![Given {
+                path: "dists.tally".to_owned(),
+                bytes: Some(DISTS.replace("ASK", what).into_bytes()),
+            }];
+            let ran = run(Files::new(given), &Request::new(Asks::Every)).expect("an answer");
+            let first = ran.lines().first().expect("a line").clone();
+            assert_eq!(first, format!("q: {line}"), "{what}");
+        }
+    }
+
+    #[test]
+    fn a_share_of_an_index_s_weights() {
+        // L §5.16 `discrete`: in index order; a key and a year as they are written, and a key a
+        // call gives. §7.3: e and e^3 to 1 are 3 and 20, each ± ½, and e^0 is 1, so the share
+        // 1/24 lies between 1/25 and 1/23
+        all_print(&[
+            (
+                "cdf(discrete(w[k] for k in ks), k2), pmf(discrete(w[k] for k in ks), argmax(w[k] for k in ks))",
+                "(0.25, 0.75)",
+            ),
+            (
+                "cdf(discrete(v[y] for y in ys), 2025), pmf(discrete(v[y] for y in ys), 2026)",
+                "(0.375, 0.625)",
+            ),
+            (
+                "pmf(discrete(near[k] for k in ks), k2)",
+                "≈ 1/24 (0.0416666666666667) ± 0.0019",
+            ),
+            (
+                "pmf(discrete(w[k] - 1 for k in ks), k1)",
+                "refused: RUN-PARAM discrete parameter w = [0, -1, 2] is invalid",
+            ),
+            (
+                "pmf(discrete(w[k] - w[k] for k in ks), k1)",
+                "refused: RUN-PARAM discrete parameter w = [0, 0, 0] is invalid",
+            ),
+        ]);
+    }
+
+    #[test]
+    fn a_parameter_or_a_point_that_gives_no_value() {
+        // L §5.16, §8, §8.4: an invalid parameter and a none before a hole
+        let hole = "?\"how much is lost?\" (lost)";
+        all_print(&[
+            ("cdf(normal(lost, one), one) to 0.1", hole),
+            ("cdf(normal(one, one), lost) to 0.1", hole),
+            (
+                "cdf(normal(lost, neg), one) to 0.1",
+                "refused: RUN-PARAM normal parameter s = -1 is invalid",
+            ),
+            (
+                "pmf(poisson(lost), band_hi(top, one)) to 0.1",
+                "refused: RUN-NONE band_hi(top, one) is none here: pmf",
+            ),
+            (
+                "cdf(uniform(nought, band_hi(top, one)), one)",
+                "refused: RUN-NONE band_hi(top, one) is none here: uniform",
+            ),
+        ]);
+    }
+
+    #[test]
+    fn a_density_is_per_unit_of_its_values() {
+        // L §5.16, §3.2: 1/2 over [0, 2 PLN], none past it, and a plain ≈ point's
+        all_print(&[
+            (
+                "pdf(uniform(amt - amt, amt), amt), pdf(uniform(amt - amt, amt), amt + amt)",
+                "(0.5 1/PLN, 0 1/PLN)",
+            ),
+            ("cdf(uniform(time - time, time), time / two)", "0.5"),
+            ("cdf(uniform(neg, e), one)", "≈ 0.5 ± 0.072"),
+        ]);
+    }
 }
