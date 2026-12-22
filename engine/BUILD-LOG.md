@@ -10689,3 +10689,50 @@ No row that was right before the merge is wrong now: the 19 others that moved ar
 **Exceptions:** delta 0; report-only 8. **Mutants:** none run. **STOP-REPORTs open:** none.
 
 **Usage:** about 0.1 % of the week. **Checks:** `check commit: green, 24 steps (413s)`; only this line was written after it.
+
+## 2026-12-22 M6, G4 merged into `build/m6`, and the last round (issues #267, #268, #275)
+
+3bebda57 merges G4 (b824a5b4) after G1 to G3 and G5. Then three commits: 8ae04f1c (#275), 812eee8c (G4's F1 and N3), 2eaf321b (a bad step beside a hole).
+
+**Decided in the merge:**
+
+- **One limit of work,** `series::MOST_WORK`, about 10 s, with its one refusal. `num/quantile.rs` counts in finer units, 40 to one of `series.rs`'s (`UNITS`), so a quantile's threshold is the one G4 had. Its own `MOST_WORK` and `TOO_LONG` are gone.
+- A normal's `crps` tells its work first, as its `cdf` does (`score::at_distance_work`). A quantile tells its own at each enclosure, so `Real::work` counts it as none.
+- `known_dist` is G3's: each parameter is read and checked before the next. `quantile(gamma(neg, one / z), h)` is `RUN-PARAM` (N2 of the fix review), and so is `crps(normal(y, neg), one / z)`.
+- `Law::value` narrows a count's interval by `Domain::points_in` before it lists a quantile's corners, as `Law::extremes` does. `end_wholes` and `NumError::NotBuilt("a distribution at a count past 64 bits")` are gone.
+- `exact` and `rounded` take the value `Function::real` made, G3's form, so `unstepped` asks `Function::exact`. `Approx::bounded` is `pub(super)` and may refuse: `score.rs` hands that on.
+- `quantile.rs`'s test of ties reads the sums off `Law::at`, for the two functions of `discrete.rs` it called are gone.
+- This log: the entries of both sides by the time of their commits.
+
+**#275, `RUN-KEY <value> is outside <index>`.** `eval/keys.rs::held_key`, 22 lines with its doc, called in two places: `coerce_def` (`eval/rules.rs`), where every rule, `replace rule` and `given` gives its value, and `pin_typed` (`eval/pins.rs`). Nothing in `walk/`, `book/` or `read/`.
+
+- An integer index, one `by n`, a period index and one `by n` hold the value or refuse it. A list's key can only leave its index by arithmetic (`cc + 1`), and an axis's can't: load reads its options. A def keyed by a stepped range refused already.
+- Two reads go past refcore, both by the issue's option 1. A pin worked out past the index is refused, alone and with no `pinned:` line, as any pin whose value is refused (pick P40, #268 item 38). A key moved past its ends is refused by `next == none` too, where refcore prints `false`: T has no row for it.
+- A pin of an input typed `key IDX` goes the same way as a def's (L §5.11: a pin is a row). An input's own row worked out in a scenario (`kk = n + 1`) still prints a value outside its index, on both engines: it is no def, so it is left as it is.
+
+**F1:** a look whose own bits pass 32 is `not implemented`: 41 sizes n of `negbin(n, n)` at ½, from 2^30 − 55 to 2^30 − 15, each exit 69.
+
+**N1, a correction to G4's entry of its review's fixes:** "refused within 0.2 s" holds where the first look is refused. A refused tie takes longer, for the looks before the proof are walked first: 0.6 s of CPU at n = 10^9, 2.3 at 10^10, 4.7 at 4·10^10, 3.4 at 10^11 (quick build).
+
+**A step beside a hole:** `exp(hole) to 0`, the 0 a row's, is refused (pick P37, #268 item 33). So for a distribution's function, a quantile, a normal's `crps`, the rates, and the step a distribution is stated with. A step that may stand leaves the hole's lines as refcore prints them. `solve`'s step isn't touched.
+
+**The whole milestone's sweep,** T's 1 345 rows at 324759c5, a release build of 2eaf321b:
+
+| Store | As stored | Held and differ | Others |
+|---|---|---|---|
+| `vectors.refcore` | 986 of 1 162 | 175 | `paper/distfn__hole/qf`: `RUN-DOMAIN` by P34 |
+| `spec.vectors` | 182 of 183 | 0 | `spec/fixes/g5/scen_base/qa`: M7's by P33 |
+
+- The two others need T.
+- The 175 by #268's items: 44 item 1, 20 item 5, 14 item 2, 13 item 27, 7 each of 14 and 33, 6 each of 15 and 17, 5 item 36, 4 each of 8, 11, 12, 24, 31 and 34, 3 each of 6 and 28, 2 each of 4, 18, 19, 21, 29 and 32, 1 each of 20 and 26; and 9 of G5's under a pin, held for M7 (#267).
+- The three commits after the merge move no row.
+
+**The 36 checks:** 33 print refcore's bytes; `I:M:LH-17` prints the text's bounds (`spec/I:M:LH-17`), its refcore bytes held for #268 item 1; `U:rand/RAND-02` gates in `s_kernel`; `I:M:LH-11~key` runs no engine. `LH-10` takes 72 s and `LH-15-light` 25 s beside the other rows.
+
+**Also run on the merged build:** 4 232 intervals about the ends of each domain and 5 200 random bounds, none false or too wide; 27 `crps` and quantiles to steps down to 10^−4000, all answered, 0.9 s at most.
+
+**Not tried:** the target `m6_light` itself (its rows were compared by the sweep); G4's own scripts of the second method; a joint model's def of type `key`; mutants.
+
+**Exceptions:** delta 0; report-only 8. **Mutants:** none run. **STOP-REPORTs open:** none.
+
+**Usage:** about 0.4 % of the week. **Checks:** `check commit: green, 24 steps (231s)`; only this line was written after it.
