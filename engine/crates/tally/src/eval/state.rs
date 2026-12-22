@@ -425,7 +425,8 @@ pub struct Engine {
     pub(super) depth: u32,
     /// The cells demanded past the counted depth, the latest last (R-16).
     pub(super) work: Vec<Task>,
-    /// The ask's cut, past which a row read for a later day is `held` (L §8.2).
+    /// The ask's cut, past which a row read for a later day is `held` (L §8.2). No cell's key
+    /// names it: `move_ask_cut`, the one place it changes, lets go of all that is kept.
     pub(crate) ask_cut: Day,
     /// The walks, by their place in the list (E §3.3).
     pub(crate) walks: Vec<Walk>,

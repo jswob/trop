@@ -9856,3 +9856,24 @@ T's fifth re-run, on the eighth pin, is in the build (de4030b0). This turn takes
 - **What I did not do:** change the code. Listing the uncertain instance's full reads would contradict l.2251 and P16 for every count.
 
 **STOP-REPORTs open:** this one.
+
+## STOP-REPORT 2026-12-22: a cell or walk kept while an ask's pins are evaluated outlives the ask's cut they move, so a `held:` line is missing
+
+- **Kind:** other: the code. The spec is clear, and refcore follows it. Every value agrees; one register line is missing.
+- **Where:** `engine/crates/tally/src/ask/answer.rs:824` (`engine.ask_cut = inside.cut`), after `with_pins` at 818 has already filled the memo and the timelines under the old ask's cut. Neither `CellKey` (`eval/memo.rs`) nor the timeline's key carries the ask's cut, though `held` reads it (`read/rows.rs:735`, `read/bands.rs:289`).
+- **Rule or gate:** L §8.2, the `held:` row: "K is the ask's cut, also for a read made at an earlier cut". DONE gate 10.
+- **What happens:** `tally run tmp/m4p/probes/askcut2.tally` (untracked; exit 0). With `input fee`, `fee = 100.00 PLN` governing from 2026-01-01 with no end, and `def f: money PLN = fee at reader`:
+  - `ask c3: (f as if {known 2026-03-01}) + x with x = (f as if {known 2026-03-01}), known 2026-04-01 law 2026-06-01` gives `200.00 PLN` on both. Refcore also prints `held: fee = 100.00 PLN (v), read for 2026-06-01`; the engine doesn't.
+  - The same ask with the pin's inner cut at 2026-02-01 (c2), with a literal in the pin (c1), or reading the input itself instead of the def (c4) prints the line on both.
+  - A balance does the same through a kept walk (`askcut4.tally`, c5 against c6): refcore prints `held: fee = 100.00 PLN (v), read for 2026-05-01, 2026-06-01, 2026-07-01`, the engine nothing.
+- **What I tried:** nothing in the code (a planning turn). `Memo::Exact`, F2's plain twin, has the same key, so by reading, it has the same fault and F2's equivalence tests can't see it.
+- **What I ask:** a ruling. #261 holds listing-only differences, and this is one. But M4p's build 2 keeps input reads, and with this left as it is c4, right today, would go wrong with it. I propose one small step before build 2: where the ask's cut moves, the line starts with an empty memo and no kept timelines, so nothing kept lives past one ask's cut. T adds c3, c4 and c5.
+- **State:** master at 09d57418, no code changed; this entry is uncommitted.
+
+**Ruled 2026-12-22 on issue #271 (P4): fix it, as M4p G1's first commit.** `Engine::move_ask_cut` (`eval/timelines.rs`) is now the one place an engine's `ask_cut` changes: where it does change, the memo is emptied and every timeline's walks are let go, checked first (E §9 item 4); the booked amounts stay, as they do between asks (item 5). No other place moves an ask's cut under a filled memo: `as known` is read on an engine of its own (`ask_lines`), each tuple formed on its own is an ask of its own (`tuple_asks`), another stack's side has its own engine (`ask/worlds.rs`), and load's engines keep one cut each. c1 to c6 print refcore's bytes. T adds the vectors.
+
+## 2026-12-22, M4p G1, step 1: nothing kept outlives one ask's cut (#271)
+
+- **What changed:** `ask/answer.rs`, `eval/timelines.rs`, `eval/state.rs`, as the ruling above says. It is the one printed byte M4p changes: a `held:` line an ask with `with known` lacked.
+- **Checked:** `tmp/m4p/probes/` `askcut2` (c1 to c4), `askcut4` (c5, c6), `kept`, `window` and `worlds`: the engine's output is refcore's, byte for byte.
+- **STOP-REPORTs open:** none. **Exceptions:** 0.

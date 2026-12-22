@@ -14,7 +14,7 @@
 //! walk reaches, so a pin no move reaches shares its reader's timeline; a scope that changes
 //! the key enters its timeline and leaving it brings the one before back; a decision's
 //! running read never changes timeline; a parked timeline freed with its layer is checked
-//! first (asks move no money).
+//! first (asks move no money); no walk outlives the ask's cut it was walked under.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
@@ -162,6 +162,15 @@ impl Timeline {
     /// A timeline no scope has entered yet: no walk walked, nothing planned or booked.
     fn fresh() -> Timeline {
         Timeline::default()
+    }
+
+    /// The timeline as no ask has walked it: only the booked amounts stay, as they do from one
+    /// ask to the next, whatever the ask's cut (E §9 item 5).
+    fn unwalked(self) -> Timeline {
+        Timeline {
+            booked: self.booked,
+            ..Timeline::fresh()
+        }
     }
 }
 
@@ -393,6 +402,30 @@ impl Engine {
         crate::invariant::unmoved(&self.walks, &self.signatures)?;
         for (_, timeline) in &self.timelines.parked {
             crate::invariant::unmoved(&timeline.walks, &timeline.signatures)?;
+        }
+        Ok(())
+    }
+
+    /// Moves the ask's cut to `cut`, an ask's `with known`: the memo and every timeline's walks
+    /// are let go, since what they keep was read under the cut before, whose `held` entries
+    /// are that cut's (L §8.2 `held`: "K is the ask's cut, also for a read made at an earlier
+    /// cut"); the walks are checked first, as when the ask ends (E §9 item 4). So nothing kept
+    /// outlives one ask's cut.
+    ///
+    /// # Errors
+    ///
+    /// `ENGINE-INVARIANT asks move no money: …` for a walk whose entries changed.
+    pub(crate) fn move_ask_cut(&mut self, cut: Day) -> Result<(), Stop> {
+        if cut == self.ask_cut {
+            return Ok(());
+        }
+        self.asks_moved_no_money()?;
+        self.ask_cut = cut;
+        self.cells = self.cells.emptied();
+        let now = self.park();
+        self.unpark(now.unwalked());
+        for (_, timeline) in &mut self.timelines.parked {
+            *timeline = core::mem::take(timeline).unwalked();
         }
         Ok(())
     }
