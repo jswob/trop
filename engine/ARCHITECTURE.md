@@ -96,8 +96,8 @@ to M7) and the paper check's 52 cells, and fixed the corners where a hole met a 
 The other half of M4 was speed: the long walks of X's seven changes (P8-L10) copied each
 register, each plan list and each move's whole list at every past day, so three
 performance groups now share what they used to copy, and a new fence, F7, reads at a past
-day only the instances a read names. The 17 stage runs to 2059 still miss their budget and
-wait for a later milestone (the user's U2); P8-L10 is judged on `c1_r2`.
+day only the instances a read names. The 17 stage runs to 2059 missed their budget at M4 and
+waited for M4p (the user's U2; its report, `perf/M4p.md`); P8-L10 is judged on `c1_r2`.
 
 **What M6 changed:** at M4, a value no fraction can write stopped the run "not implemented":
 `exp(1)`, a square root of 2, a month's rate taken from a yearly one, the chance that a normal
@@ -1171,12 +1171,13 @@ under it gains its `see [n]` lines, and one hole prints where an engine fault di
   the store's or wait (`OPERATIONS.md` §4, §5); the result's `hash` and `version`, VER-1.
 - **M4, law breadth,** is built (above).
 - **M4p, the performance run,** built four of its five steps (above). What is left of a long
-  run's cost: the whole lists of moves made at past cuts (in profiles to 2038 most of what
-  changes 4 and 5 still cost), which the fifth step takes out once the links are settled (#262),
-  F5's tree at a projection's cut (site iii) with it; the tests of a `where`, whose number grows
-  with the square of the horizon; and each ask of a run starting from nothing (#279). The study
-  after M4 found that P §3.2's cut classes would not help: they share work between past cuts, and
-  most of the work is at one cut, the ask's.
+  run's cost: the whole lists of moves made at past cuts (64.5 % of the time of change 5's walk
+  to 2059), which the fifth step takes out once the links are settled (#262), F5's tree at a
+  projection's cut (site iii) with it; the tests of a `where`, whose number grows with the
+  square of the horizon; each ask of a run starting from nothing (#279); and, in a scenario, the
+  base world walked beside it (`invariant.rs`). The study after M4 found that P §3.2's cut
+  classes would not help: they share work between past cuts, and most of the work was then at
+  one cut, the ask's.
 - **M6, exact functions and iteration,** is built (above), before M5. M7 finds the kernel's
   side of its closed forms done: `hull.rs`'s `Law` answers for a distribution, whoever read it.
   LH-10 is right but slow, over a minute of CPU for its 38 asks, in exact fractions that grow
