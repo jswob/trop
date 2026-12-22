@@ -1,0 +1,31 @@
+model m6dload_money_mix
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input z: num
+
+input o: num
+
+input h: num
+
+input n: int
+
+input p: money PLN
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  z = 0 "s"
+  o = 1 "s"
+  h = 0.5 "s"
+  n = 3 "s"
+  p = 1.00 PLN "s"
+
+ask a: cdf(normal(p, o), p) to 1e-3 law 2026-06-30

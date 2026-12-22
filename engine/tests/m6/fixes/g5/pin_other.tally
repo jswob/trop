@@ -1,0 +1,19 @@
+model m6g5pinother
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+input h: num
+
+def odds: dist = normal(h, h) to 1e-3 at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  h = 0.5 "s"
+
+ask qa: cdf(odds, h) as if {h = 0.25} law 2026-06-30

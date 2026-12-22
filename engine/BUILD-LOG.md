@@ -10201,3 +10201,1089 @@ T's fifth re-run, on the eighth pin, is in the build (de4030b0). This turn takes
 - `check commit: green, 24 steps (429s)`.
 
 - 2026-12-22T09:14:25Z CONFIG-CHANGE BLOCKED: source skills /Users/jswob/.claude-personal/skills/synced/eea50a48-ef05-45fd-a077-2f30fee77fdd_b08d67ee-f5da-4e8a-8360-24723a436a14/android-widget-builder/SKILL.md (R-81)
+
+- 2026-12-21T23:11:02Z CONFIG-CHANGE BLOCKED: source skills /Users/jswob/.claude-personal/skills/synced/eea50a48-ef05-45fd-a077-2f30fee77fdd_b08d67ee-f5da-4e8a-8360-24723a436a14/iphone-widget-builder/SKILL.md (R-81)
+
+## 2026-12-22 M6 G1 `interval kernel`: exp, ln, sqrt, pow and the affine step (issue #267)
+
+The plan's §1.2 to §1.6 (`tmp/m6/build-plan.md`), on 09d57418. Two commits: afcbc040 (the interface of §1.9, for T) and this entry's (`ln`'s square roots, the reports, two unit tests). No text reaches the kernel yet: `to u` is evaluated in G2 (`eval/expr.rs:86`), so no vector turns green here.
+
+**Built** (`crates/tally/src/num/`):
+
+- `enclose.rs`: `Enclosure`, two whole numbers at a scale of 32 × `words` bits that hold the value; every operation rounds outward.
+- `series.rs`: `exp`, `ln`, ln 2, each with its tail's bound in its doc comment.
+- `exact.rs`: the perfect powers, found by whole roots.
+- `real.rs`: `Real`, `Rounded`, `CAP_BITS`: the size check, the exact path, the ladder, the cell's test.
+- `big.rs`: `div_to`, `raise`, `lower`, `iroot`, `power`; `rational.rs`: `NumError::Undecided`; its arms in `eval/state.rs`, `load/steps.rs` (`RUN-UNDECIDED`), `load/pins.rs`, `load/types.rs`.
+
+**The interface is §1.9's.** Three things T may meet:
+
+- `enclose(bits)` gives ends at most 2^(3 − bits) apart (T asked for 2^(8 − bits)). Its ends are `Num`s, so past about 13 600 bits it gives `Digits`; `nearest` has no such limit.
+- `pow` takes any rational q; a whole q takes an x below 0. 0 to a power below 0 is `Div`, a negative x to a non-whole power `Domain`, x^0 is 1.
+- `nearest` refuses a step of 0 or less, `Domain`.
+
+**The methods, where they differ from §1.3.** None is one of T's.
+
+- `ln` takes r = √bits / 16 square roots first, ln m = 2^r × ln(m^(1/2^r)), and turns an m below 1 over. Without them the whole ladder to the cap took 13.7 s for `pow(10, 8191/2)`.
+- `exp` halves its argument about √bits times more than |t| ≤ ½ needs, so the terms and the squarings are about as many.
+- `pow` runs `exp`'s series on the exponent's enclosure, not once at each end.
+- One `iroot(b)` serves the square root and the whole roots. A scale is whole 32-bit words, so a shift is a move of words: no stored 2^V, no exception.
+- π isn't built: nothing calls it before G3.
+
+**For G3:**
+
+- `series::exp` refuses an enclosure that holds 0 strictly inside, and `Enclosure::mul` takes operands of 0 or more: both `ENGINE-INVARIANT`.
+- `Enclosure::square_root` is there for φ.
+
+**Tested against a second method** (`tmp/m6/g1/edges.py`, untracked: Python's `decimal`, its own `exp` and `ln`; fractions for exact values), on this commit's `ln`, four seeds:
+
+- 6 480 inputs: 5 778 answers proven right, 702 refused under a cap set low on purpose, no wrong digit.
+- About 4 600 of them are beside an edge, at arguments cut to 30, 120 and 600 digits on both sides, for each function and through the affine step (`pow(…) × a − a`). The rest are exact values on an edge, arguments of up to 4 000 digits, steps down to 1e-1500, and 1 − e^−y.
+- A control with one step added to every answer: all 175 answers flagged, its other 26 inputs refused.
+- 1 500 enclosures at 1 to 6 000 bits: the value inside each, the widest 2 × 2^−bits.
+- No wrong digit was found on the way. Two faults were, before the first commit: `ln`'s tail widened its low end below 0 beside x = 1, so `pow` ended `ENGINE-INVARIANT`; and `iroot(0)` did, so √ of a value under a unit did.
+
+**The cap's times** (CPU seconds, release, `tmp/m6/g1/cap.py`; the worst of the arguments tried, up to 4 095 digits in x, q, a and b):
+
+| Function | At 2^16 bits | All eleven precisions, 64 to 2^16 |
+|---|---|---|
+| `exp` | 0.31 | 0.45 |
+| `exp(−45500)` × −1 + 1 (P15's `cdf`) | 0.20 | 0.20 |
+| `ln` | 1.75 | 2.31 |
+| `ln`, a and b of 4 095 digits | 2.53 | 4.57 |
+| `sqrt` | 0.04 | 0.10 |
+| `pow` | 3.04 | 5.59 |
+
+Nothing is over 10 s.
+
+**P9, a step of `1e-4200`: left to G2.** The refusal belongs to the ask, and an ask's `to u` isn't evaluated yet. `Step::Number` holds a `Num`, which can't hold 1e-4200, so the step needs a form of its own. It is read at `syntax/expr.rs:554`, `load/fills.rs:450` and `:476`, `load/parts.rs:367`, `load/exact.rs:143` and `:677`, `eval/prorata.rs:437`, `eval/solve.rs:324`, and by the reprint.
+
+**Size:** `git diff --shortstat 09d57418 -- engine/crates`: 11 files, +1 815 −10, against the plan's 1 350. About 1 110 lines are code and comments, 705 unit tests.
+
+**Exceptions:** delta 0 (kernel 1 of 3); report-only 8, as before. The first commit had five more report-only lines (chains, nested closures), which `check full` refuses; this one rewrites them.
+
+**Mutants:** none run. Sites for T:
+
+- `real.rs`: `decided`'s two conditions; `under_the_cap`'s 36/25, 13 612 and b's bits; `cell`'s ½; the ladder's last rung.
+- `series.rs`: `at_most_a_unit`, `with_tail` and `with_tail_above`; `near_one`'s two bounds.
+- `exact.rs`: `longest`, where a root is tried.
+- The guards' constants and `ln`'s and `exp`'s counts of roots and halvings decide only width and time: their mutants are equivalent, or slower.
+
+**CI:** none has run on these commits. The workflow runs on a pull request, and this branch has none yet.
+
+**STOP-REPORTs open:** none from this group.
+
+**Usage:** about 0.4 % of the week (`engine/tools/usage`), before this entry's commit.
+
+**Checks:** `check commit: green, 24 steps (577s)`, beside T's own `check commit` on the same Mac. After it only this entry's last lines changed.
+
+**Next:** the group's review; then G2 (`to u` evaluated, the bound, P9).
+
+- 2026-12-22T00:05:53Z CONFIG-CHANGE BLOCKED: source skills /Users/jswob/.claude-personal/skills/synced/eea50a48-ef05-45fd-a077-2f30fee77fdd_b08d67ee-f5da-4e8a-8360-24723a436a14/android-widget-builder/SKILL.md (R-81)
+
+## 2026-12-22 M6 G1's review fixes: the limit beside an edge (issue #267)
+
+On 5ab06234, for finding B1 and pick P19. **The statement held now:** a value exactly on a cell's edge, or more than 2^−`cap_bits` from both edges of its cell, is rounded; any other is `RUN-UNDECIDED`.
+
+**What changed** (`num/real.rs`, no public signature):
+
+- `cell` also says whether each of its two edges is within the limit, by exact arithmetic.
+- An enclosure answers where all of it is past the limit from both edges, and refuses where one edge is within the limit of both its ends. One that proves neither is refined.
+- Widening alone, as the review suggests, leaves a sliver just past the limit where the enclosure's width, so the guard, would still decide. So the ladder may now pass `cap_bits`, by 64 bits, 128 and on. It ends: only a rational can stand exactly at the limit, and that one is looked for at `cap_bits` (`known_rational`'s new argument).
+- A known rational is held to the same limit. In a run this moves no digit found: P19 has why.
+- `power_of_e` was `exponential`. `Undecided` in `load/pins.rs` and `load/types.rs` is `ENGINE-INVARIANT`. No comment in `num/` cites a file under `tmp/`.
+
+**The limit** (`boundary.py`, on this code): 1 − e^−y to 2 is last answered at y = 45426, first refused at 45427; 2^−(k+½) − 1 and 2^−k − 1 last answered at k = 65535; `pow(1e-100, 200) − 1` stays refused.
+
+**Tested by whole-number comparison** (`tmp/m6-fix1/limit.py`, untracked): 90 200 powers and roots on, at or beside the limit, `cap_bits` 0 to 257, each judged both ways; none wrong. The kernel before this fix gives 62 wrong of the first 200. The review's `first.py`, `ineq.py` (300) and `probe.py lowcap` (120) find nothing.
+
+**Time at the cap** (`times.py`): at most 1.6 s. A value off the limit by a hair costs a rung or more past it, each about as long as the last; no run measured the worst.
+
+**Tests:** two unit tests new, one reworded; `m6_real` 5 of 5.
+
+**Exceptions:** delta 0. **Mutants:** none run. **STOP-REPORTs open:** none.
+
+**Checks:** `check commit: green, 24 steps (316s)`; after it only this line changed. About 0.15 % of the week.
+
+## 2026-12-22 M6 G2 `to u, ≈ and rates`: values rounded to a step, with their bound (issue #267)
+
+The plan's §1.8 and §4 G2, on 7a372849. Six commits: 3332f436 (the field alone), 28c61877 (`to u`, the bound, the rates, P9), then by subject, since their shas will change (see **Not pushed** below): "share a question between the holes that carry it", "to u through what reads it" (tests), "the lesser and greater of two ends" (two report-only lines out), and this entry's.
+
+**Built:**
+
+- `num/bound.rs`: `Approx` (a value and its interval), `Bound`, `Function`, `Precision`; the hull of a function over its arguments' intervals, its ends rounded outward to u/2^64 (P12).
+- `eval/trans.rs`: `Expr::To` over `exp`, `ln`, `sqrt`, `pow`; the same calls and the rates with no `to`, where `RUN-DOMAIN <function> needs to u` is #256's.
+- `eval/rates.rs`: `periodic`, `factor`, `accrue` give a `Function`, exact or rounded.
+- The bound runs through arithmetic, `abs`, `min`, `max`, `sum`, `mean`, `pow`, `marginal`, bands, indexed figures, declared types and pins. `round`, `prorata` and a booked amount end it (D-24, P4). Comparisons, `if`, keys and a band's row read the rounded value (#268 item 2).
+- `Shown::Money`: money with a bound is a number shown as money. `walk/plan.rs`'s `quantity` already reads a number of one currency unit as money, so nothing in `walk/`, `book/` or `read/` changed. A leg amount with a bound books plain and prints refcore's bytes (probed: a unit leg of `g * e`, a money leg through `round`).
+- P9: `Step::Fine` holds a step no number holds. `ln(1) to 1e-4200` is 0; `ln(2) to 1e-4200`, and `prorata` and `solve` with that step, refuse `RUN-DIGITS` at their own key; the file loads.
+
+**G1's interface as used:** `Real::exp`, `ln`, `sqrt`, `pow`, `affine`. `num/real.rs` is extended (+136 −55), so G1's P20 fix has a merge point: `nearest`'s body moved whole into a new `nearest_at(&BigRat, cap)`, and `nearest` calls it. New beside it: `exp_at`, `ln_at`, `sqrt_at`, `pow_at`, `affine_at`, `known`, `between`.
+
+**Green:** of the 36 checks, 33: all but `I:M:CH-01` (`quantile` of a distribution), `I:M:CH-03` (scores) and `I:M:LH-17` (distributions), which stop "not implemented" for later groups. `I:M:LH-10` matches, but not every time: see its time below. `later/M6/r5_accrue_yearly` matches.
+
+**T's work list** (`m6/vectors.py --engine`, 166 vectors): 124 differed at 3332f436, 11 now, 12 when LH-10 runs out of time. Three are the checks above; the other eight follow the text:
+
+- `paper/to__digits2/qa`, `to__digits3/qb`, `qc`: #268 item 6.
+- `paper/to__digits3/qa`: P16.
+- `constructs/to/bigroot/b_square`, `c_tie`, `d_tieodd`, `e_cube`: item 24.
+
+`m6/spec.py --engine`: 1 of 10, `paper/to__check/qb`, item 19 (G5).
+
+**The sweep** over the paper check's probes, ask by ask, without the four texts that hang refcore: 331 the same, 231 not built yet (distributions, scores, `solve` in a def), 13 differ, each by an item:
+
+| Asks | Item |
+|---|---|
+| `bound__over2/qg`, `bound__over3/qa`, `qb`, `qf` | 2: `marginal` carries its slices' bound |
+| `bound__slack/qb`, `qc` | 4: the hull is as fine as its step (P12) |
+| `to__digits2/qa`, `to__digits3/qb`, `qc` | 6: `RUN-DIGITS` past the cap |
+| `bound__units/qb`, `qf` | 8: `≈ 271.8 % ± 0.05 %` |
+| `bound__slack/qf`, `to__digits3/qa` | P16: `± 0.00051`, not unbounded |
+
+**For #268, not on its list yet.** What the engine does comes first:
+
+- `pow(4, 0.5)` with no `to u` is `RUN-DOMAIN pow needs to u` (L §7.3 lists every non-integer q); refcore prints 2.
+- `solve … to 1e-4200` is `RUN-DIGITS` (P9); refcore prints a root that lands on the grid, 0.5.
+- `RUN-UNDECIDED ln to 1e-99999 …` names a step past the cap as written; refcore writes out its decimals.
+- A whole power over an interval with 0 inside takes 0 into its hull, and a discount rate's interval that holds 1 has no bound; refcore's corners miss both.
+- A value stored in a typed def keeps its bound, as does a sum of terms of one unit; refcore drops it in two places (`coerce_def`, `lin_add`).
+- An end past 2^65 536 prints `± unbounded`.
+
+**Random texts:** 100 nested expressions over rounded values, one by one in both engines. Two passed the 4 CPU seconds given to refcore; of the other 98, 85 with a bound, none differs.
+
+**`t6a_sd` was over memory.** At 28c61877 it reached 9.7 GB and the watchdog stopped it: each cell carries about a thousand questions, and every hole copied their texts. They are shared now (`Rc`): 0.61 GB, 13.6 s, refcore's bytes.
+
+**Times against T's targets** (release, the whole text; the Mac was loaded, so read the CPU seconds and instructions):
+
+| Text | Target | CPU | Instructions | Peak |
+|---|---|---|---|---|
+| `LH-10` | 3 s | 74 to 77 s | 995 G | 97 MB |
+| `LH-15-light` | 20 s | 24 to 27 s | 358 G | 408 MB |
+
+- **LH-10 misses by about 25 times.** In 2 of 3 runs of the list on the loaded Mac it was stopped by the runner's limit, so its check will be unreliable at the gate. The cost isn't `to u`: its ask `t8_ckk`, with none in it, takes 203 G instructions on this commit and on 7a372849 alike. It is exact annuities over 300 months; a sample shows gcds and products of long fractions. refcore takes 81 s in T's list. Not tuned, as asked.
+- LH-15-light's sample shows memo keys and joined holes, not the kernel.
+
+**Budget rows**, 7a372849 → 3332f436 → now (`perf row`, 3 runs; load rows 1):
+
+| Row | Peak, MB | Instructions |
+|---|---|---|
+| P8-10 | 76.0 → 75.9 → 76.0 | 3.317 → 3.317 → 3.306 G |
+| P8-11 | 18.6 → 19.0 → 18.2 | 0.805 → 0.806 → 0.798 G |
+| P8-12 | 72.8 → 71.5 → 72.2 | 3.223 → 3.223 → 3.201 G |
+| P8-13 | 72.9 → 71.2 → 73.4 | 3.223 → 3.225 → 3.204 G |
+| P8-14 | 102.9 → 103.6 → 103.1 | 8.328 → 8.329 → 8.322 G |
+| P8-15 | 3.2 → 3.1 → 3.1 | 44.5 → 44.3 → 43.1 M |
+| P8-L2 | 36.4 → 36.2 → 36.2 | 4.717 → 4.686 → 4.703 G |
+| P8-L10 | 197.3 → 197.3 → 196.6 | 81.65 → 81.61 → 81.71 G |
+
+- `Value` is 64 bytes before and after, `Number` 48 → 56; both are pinned in a unit test.
+- P8-14 takes 0.59 s of 1 s, P8-L2 1.2 s and P8-L10 8.9 s of 10 s: in budget.
+- **Not this group's:** P8-10 to P8-13 and P8-15 print `WRONG … (exit 69)` before and after: their texts hold a form not built yet. The F6 rows printed `WRONG … (exit 0)` at 7a372849 too; `perf-digests.tsv` was last written on 2026-11-22, before tally 2.3.1 changed refcore's prints, so it looks stale. T's to check.
+
+**Forms added, and the built forms they meet:** `f(…) to u`, `≈` values, `Shown::Money`, `Step::Fine`; with units and `%`, holes and `none`, `min`/`max`/`sum`/`mean`/`abs`, bands and `marginal`, `round` and `prorata`, `if` and comparisons, pins and `as if`, law dates and versions, scenarios, `solve`, legs, `explain`, `check`.
+
+**Size:** `git diff --shortstat 7a372849 -- engine/crates`: 35 files, +2 252 −446, against the plan's 1 550. About 530 of the added lines are unit tests.
+
+**Exceptions:** delta 0 (kernel 1 of 3); report-only 8, as before.
+
+**Mutants:** none run.
+
+**A slip:** `m6/vectors.py --help` runs the script's default action, which rewrites `m6/vectors.refcore`. I ran it twice; the file is byte-identical both times. T may want an unknown flag refused.
+
+**CI:** none has run on these commits yet; it runs on pull request #269 once they are pushed.
+
+**The `CONFIG-CHANGE BLOCKED` line above this entry** is a hook's own note about a skill synced to this machine, not mine.
+
+**STOP-REPORTs open:** none from this group.
+
+**Usage:** about 1 % of the week (`engine/tools/usage`), before this entry's commit.
+
+**Checks:** `check commit: green, 24 steps (316s)`, on the commit before this entry's. This entry was written while it ran; nothing under `crates/` changed after it.
+
+**Not pushed:** `commit-check origin/master` is red on one commit of this group, "perf(hole): share a question …": `hole` isn't a scope of `CONVENTIONS.md`; it should read `perf(eval)`. It has three commits above it, and the guard refuses a build session every git command that reaches it (`reset`, `rebase`, `cherry-pick`). The coordinator rewords it, then pushes.
+
+**Next:** the group's review, with G1's P20 fix merged; then G3. For the coordinator: LH-10's time against its 3 s target.
+
+## 2026-12-22 M6 G2, the review's fixes: the bound, the rates and `solve`'s step (issue #267)
+
+The review's four blocking findings, each as pick P23 rules it. One commit on 939b50b5.
+
+| | Was | Now | How |
+|---|---|---|---|
+| B1 | `marginal` at a row's edge printed 0.1, plain | ≈ 0.1 ± 0.05 | a slice is `min(x, hi) − lo` over the interval (`width_below`) |
+| B2 | a rate with no `to` over an ≈ argument: ± 8e-30 | ± 2.5e-32 | one exact whole power takes its ends exactly; the grid 2^−96 stays under an ≈ power |
+| B3 | a long end gave the bound up: `s^3500 / s^3500` was ± unbounded | ± 1.8e-97 | one rule, `Ends::kept`, in the one place an interval is made |
+| B4 | `solve … to 1e-4200` was `RUN-DIGITS` | 0.5; `half * 3 == 1` stays `RUN-DIGITS` | the step is a `Precision`, uncapped, as `to u`'s; one way of solving, as before |
+
+**`Ends::kept`** reads each end alone: past 2^65 536 in size, the bound is `unbounded`; a denominator past 2^18 bits is rounded outward to a multiple of 2^−65 536; anything else is held as it is. `LONGEST_END`'s comment says so.
+
+**Siblings, fixed with them:**
+
+- B1: the row below the one x is in, and a falling band: a bound that was too narrow (0.0005 for 0.0025), not only a missing one.
+- B2: the codes `nominal m` and `discount`.
+- B3: a whole power past 2^20 bits or past an `i64` (`pow(min(…, 1), 100000000)`: ± 1), by squarings, each outward; a hull the last precision leaves on two sides of a multiple (`ln(sqrt(y) to 1) to 1e-30000`: ± 0.7).
+- B4: money, `int`, a def as the target; `[lo, hi]` with hi below lo is `LOAD-DOMAIN` at such a step too, as at any other.
+
+**Looked at and left:**
+
+- `pow(tiny, ≈)`: under an ≈ power the grid 2^−96 is far wider than a value of 1e-40, so its reciprocal is unbounded. P23 keeps that grid, and refcore prints the same.
+- `prorata` at a step of 1e-4200 is `RUN-DIGITS` in both engines (P9).
+
+**For #268:** where a product's end passes 2^65 536 the engine now prints `± unbounded` and refcore the number, 46 000 characters long (item 5). refcore's `marginal` lacks B1's bound. refcore's refusal of a rate's step prints `0.0001 %%/year`.
+
+**The sweep** of T's 383 asks for `to`, the bound and the rates: 354 as refcore, 20 as T's text answer, 9 differ; it was 354, 18 and 11. The two that turned are B1's (`bound__over2` qg, `bound__over3` qa). No ask turned from same to different, and no other line changed. The 9 are the review's own: five of G5's prints, three that wait for G3's distributions, and T's slip in `bound__slack` qb.
+
+**Random texts:** 1 000 asks (`marginal`, rates with no step, whole powers from −9 to 3 000) against exact fractions: none wrong. The binary from before the fixes gets 26 of the first 250 wrong, so the batch sees the faults.
+
+**Cost of longer ends:** `I:light/LH-15-light` prints the same bytes, 565 G instructions before and after, 395 MB both (`quick` profile). LH-10 and the budget rows weren't measured again.
+
+**Size:** 6 files, +475 −156, about 200 of the added lines unit tests.
+
+**Exceptions:** delta 0; report-only 8, as before. **Mutants:** none run. **STOP-REPORTs open:** none.
+
+**Usage:** about 0.3 % of the week.
+
+**Checks:** `check commit: green, 24 steps (345s)`; only this line was written after it.
+
+## 2026-12-22 M6 G5 `solve in a def, prints, load`: a rule's solve, explain's steps, load's checks (issue #267)
+
+The code is 8b1ca97c, on 340ffd3e.
+
+**The first step asked, a merge of `origin/tests/m6`, isn't done.** The guard refuses the build role `git merge` (R-79). So T's M6 vectors aren't on this branch, and its checks don't run them. They were run from a copy of `origin/tests/m6` at 0bf9fb5f, untracked. The coordinator merges, with `engine/tools/sums`.
+
+**Built,** by #268's items:
+
+| Item | What | Where |
+|---|---|---|
+| 11 | a rule states a `solve`; a `replace rule` line may, with or without `v` | `eval/rules.rs`, `load/check.rs`, `load/defs.rs` |
+| 12 | a money solve's literal step finer than the minor unit: `LOAD-PRECISION`; the same step read from a row: `RUN-DOMAIN` | `load/exact.rs`, `eval/solve.rs` |
+| 14, P18 | `explain` prints a `to u` step as a cause of its own, what it read under it; a def's whole step is the def's line; a long derivation folds through steps | `eval/trace.rs`, `eval/expr.rs`, `ask/explain.rs` |
+| 17 | `share`, `cdf`, `pdf`, `pmf` with no `to`, of a def whose every rule names a family that needs it: `LOAD-TO` | `load/random.rs`, `load/cone.rs` |
+| 19 | a check's side prints `to u`, `crps`, `cdf` and a distribution as written | `load/texts.rs` |
+| 20 | a distribution's parameter or weight is a number, so 2000 is no year | `load/random.rs` |
+| 28 | money picked by `min`, `max` or `if` beside a `num` of its currency computes as that `num` | `eval/arith.rs`, `eval/extremes.rs`, `eval/expr.rs` |
+| 29 | a name in a solve's bracket: `LOAD-KEY ambiguous key a for the bracket of solve` | `load/exact.rs` |
+
+`mentions` and its helpers moved to `ask/mentions.rs`, unchanged.
+
+**T's vectors** (0bf9fb5f), this binary against 340ffd3e's:
+
+| | Green before | Green now | Red now | Turned red |
+|---|---|---|---|---|
+| refcore's bytes | 586 | 672 | 213 | 0 |
+| T's text answers | 53 | 77 | 49 | 0 |
+
+Turned green: `constructs/solve*` 44, `paper/solve*` 35, `fixes/g2/*` 7; by the text, `paper` 13, `constructs` 8, `fixes` 3.
+
+**Reds left, by cause:**
+
+- Distributions, quantiles and scores, not built (G3, G4): 209 and 49. In this group's own texts: `paper/solve__approx/qc`, `qf`; `constructs/scores/explain/a_normal`, `b_inline`, `c_sample`; `spec/I:M:LH-17`; five of `fixes/g1/cap_cdf`.
+- `fixes/g1/cap_accrue/q_past`: G1's fix isn't in this base.
+- `paper/solve__units/qa`, `qb`, `qc`: the STOP-REPORT below.
+
+**Choices for the review:**
+
+- A row's step too fine for money is known only at run. A load refusal there would refuse the whole run, so it is `RUN-DOMAIN <v> is finer than the minor unit` on its own ask, as L §3.3 does for `periodic`.
+- A money step past the digit cap (`1e-4200`, item 30) still loads. Its answer is `RUN-DOMAIN` only where it falls between minor units.
+- `missing()` still needs the rule's own `v`. Item 11's reasoning may reach it in a `replace rule` line; #268 doesn't say so.
+- Item 14's row for a distribution, and `crps`'s order in `explain`, wait for G3 and G4.
+
+**Forms added, and the built forms they meet:** `solve` as a rule's value (law dates, versions, `replace rule`, keyed defs, `as if`, `with`, holes, `partial`, `explain`, `inputs-of`, `readers-of`, `check`, a solve inside a solve); a `to u` step's line (nested, met again, a whole value, pins, `for`, a 3 000-cell chain); `Shown::Picked` (`min`, `max`, `if`, products, sums, `explain`).
+
+**The sweep:** 885 asks against refcore's bytes and 126 against T's text answers, on both binaries: nothing turned red. Beside them, 40 load probes, 16 crossings and the pin probes on both engines. The differences are the step lines, the refusals above, and one older fault:
+
+- **Older than this group:** `explain` doesn't see a cell again under two equal pinned layers. Two defs that each read `net as if {x = five}` print `net` twice where refcore prints `(net: see [8])`; 340ffd3e does the same. The layer is freed after its block, so the second block's is a new one. A keyed def whose rule states a `solve` now meets it too, where two keys try the same point. E §3.2 and L §5.18 side with refcore. It belongs to `eval/context.rs`'s layers, so it is left for its own fix. No value is wrong.
+
+**Size:** 20 files, +981 −273: 301 lines are unit tests and 170 the move, so about 510 new lines of code against the plan's 650. No line in `walk/`, `book/`, `read/`, `num/`, `eval/dists.rs`, `eval/trans.rs` or `eval/builtin.rs`.
+
+**Exceptions:** delta 0; report-only 8, as before. **Mutants:** none run. **Usage:** about 0.55 % of the week.
+
+**Next:** the coordinator's merge of T's vectors, then the group's review. **STOP-REPORTs open:** the one below.
+
+**Checks:** `check commit: green, 24 steps (332s)`; only this line was written after it.
+
+## STOP-REPORT 2026-12-22: `paper/solve__units/qa`, `qb`, `qc` hold a def that #268 item 12 refuses at load
+
+- **Kind:** a test seems wrong
+- **Where:** `paper/solve__units.tally:28` of `origin/tests/m6` at 0bf9fb5f: `def ms2: money PLN`, `solve xm + xm == net_t for xm in [0 PLN, 1000 PLN] to 0.001 PLN`
+- **Rule or gate:** L §5.18 ("The bracket's literals and u take v's type"), L §3.1 (money finer than the minor unit is `LOAD-PRECISION`); #268 item 12
+- **What happens:** the engine: `refused: LOAD-PRECISION 0.001 is finer than the minor unit (solve__units.tally:28)` for all three asks. The vectors expect `qa: 0.1268 /year`, `qb: 50.50 PLN`, `qc: 51.00 PLN`, refcore's bytes. None of the three reads `ms2`, but a load refusal refuses the text.
+- **What I tried:** nothing in the code. The three print the expected bytes once `ms2` is out of the text (340ffd3e's engine stopped at `solve` itself).
+- **What I ask:** T takes `ms2` out of `solve__units.tally`, or holds the three "for #268" with the load refusal as their answer.
+- **State:** 8b1ca97c is green on `check quick`; nothing uncommitted but this log.
+
+## 2026-12-22 M6 G3 `distributions`: cdf, pdf and pmf of the closed list, with their bound (issue #267)
+
+The plan's §1.3, §1.5, §1.8 and §4 G3, on 939b50b5. The commits: 8079f8bb (the functions and their bound), 4b19ef44 (a second series for far tails), 35d1cd5f and b4e9e553 (years, months and integers as a discrete's keys), 8890edc1 (a far tail held to what is proven of it), and this entry's.
+
+**Not done: the first step, the merge of G1's fix (45a18187).** The guard refuses `git merge` to a build session (R-79), so nothing of it is in. With it wait:
+
+- the commit of its own for `finer` (a quarter of `cap_bits` a rung) and `nearest`'s doc;
+- P19's statement for every caller of `nearest_at`;
+- five vectors: `fixes/g1/cap_cdf/q_past`, `q_first`, `constructs/dists/far/f_exppast`, `fixes/g1/cap_accrue/q_past` and `fixes/g1/cap_exact/q_within`.
+
+The conflicts, read with `git merge-tree`:
+
+- **G1's fix:** `num/real.rs`, four. Its body goes into `nearest_at`; `known_rational` takes its second argument in `nearest_at` and in `between` (0 there); `at_least` and the arms `Form::Normal`, `Form::Gamma` stay; `power_of_e` is the new name. `load/pins.rs`, `load/types.rs`, one each: keep the `NotBuilt` arm and drop `Undecided` from the next one.
+- **G2's fix (340ffd3e):** `num/bound.rs`, two, both sides kept. `between` has that fix's words already.
+- **Both:** this log, every entry kept.
+
+**Built:**
+
+- `num/gamma.rs`: P(a, x) and the mass x^a·e^(−x)/Γ(a + 1), for the gamma and the poisson. Γ comes from the same series at a far whole X, not from Stirling's, as the plan had it: the Bernoulli numbers at 2^16 bits would take about 100 s.
+- `num/normal.rs`: Φ, φ and a lognormal's, at a rational or at (ln x − m)/s.
+- `num/series.rs`: `rising` (K), `falling` (the tail's own asymptotic series, used only where its rest is proven small enough), π.
+- `num/discrete.rs`: binomial and negbin, exact.
+- `num/hull.rs`: the closed list, its domains, and where the extremes of each function stand over ≈ arguments.
+- `eval/dists.rs`: the parameters and the point read, their units, `RUN-PARAM`, `discrete`.
+- `NumError::NotBuilt`, exit 69: the bound of a `pdf` or `pmf` of two or more ≈ arguments, a normal's apart, and of a gamma's over an ≈ shape (P13); a gamma or poisson past about 10^11; a binomial or negbin past 2^22 bits.
+- **A line planned for G4:** `orient` in `ask/answer.rs`, over plain value lines. Still "not implemented", for G4: a body that isn't a list of expressions, an ask over axes, a tuple that is a hole, an `orient` that stands alone.
+- **A change to G2's code:** `Real::between` at the last precision gives the multiples around the enclosure, not none. G2's fix makes the same change.
+
+Nothing in `walk/`, `book/` or `read/` changed.
+
+**G2's functions as used:** `Function::rounded`, `unrounded`, `real`, `hull`; `Approx` (`scaled`, `exact`); `Ends` (`hull`, `as_point`); `Precision` through `step_in`; `Real::known`, `affine_at`, `exp_at`, `between`, `nearest_at`; `RealCall`, `needs_step`, `outside`, `real_value`, `undecided`, `operand`.
+
+**A fault of this group's own, found on rereading and fixed (8890edc1).** A tail proven to be at most 2^−bits was held as "under a unit", up to 31 bits finer. With a coarse step whose edge fell between the two, the wrong cell was printed: `cdf(normal(0, 1), 10) to 1.9999999999999999999999998` gave the step, not 0. A hunt aimed at that shape gets 9 of 90 rows wrong on the binary before the fix, and none of 1 668 after it. **For T:** no vector sees it; the unit test `a_far_tail_and_the_edge_of_a_coarse_step` has four rows.
+
+**Green:** `I:M:LH-17` prints the text's whole output, 2 697 lines, byte for byte (T's `spec/I:M:LH-17`, on tests/m6). So 34 of the 36 checks match; red are `I:M:CH-01` (quantile) and `I:M:CH-03` (scores), G4's.
+
+**The sweep** of T's 120 `dists` rows: 92 as refcore, 28 differ.
+
+| Rows | Item |
+|---|---|
+| `I:M:LH-17`, ten `digits/*/b`, `distfn__bound` qa, qb, qc, qf, qg, `dists/approx` a, b, c, d, g | 1: the bound over ≈ arguments |
+| `to__percent` qa, qc | 8: `%` on a ≈ |
+| `dists/far` a_forty, h_fine | 21 |
+| `dists/far/f_exppast`, `cap_cdf` q_past, q_first | wait for G1's fix |
+
+Of T's 15 answers of the text's, 14 match; `closed__year/qb` is item 20, G5's. The other groups' rows changed nowhere. My own 103 asks across the built forms: 9 differ, by items 1 and 8 and the new ones below.
+
+**Digits and bounds:**
+
+- 564 random rows against T's second method, both tails, small and large parameters, half of them 1e-45 of a step from an edge: none differs. With the tail hunt, 2 232.
+- 22 360 random bounds over ≈ arguments, by sampling: none false, none wider than two digits' rounding.
+- Edges: an interval that reaches a jump, a mean or a scale rounded to 0, a chance below 0, a gamma's density at 0 with shapes below, at and above 1, a score on both sides of 0.
+
+**Worst times at the cap** (user CPU, release): Φ 0.6 s, a lognormal's cdf 2.2 s, both densities 0.1 s, exponential 0.26 s, gamma's cdf 3.8 s (a shape and a point of 3 960 digits), its density 0.23 s, poisson's cdf 2.0 s, its pmf 0.01 s, binomial 2.0 s (100 000 trials), negbin 3.6 s, discrete none. "Not implemented" for a mean of 10^12 comes after 5 s. Nothing is over 10 s. Before the second series Φ took 11 s and a gamma over 20 s.
+
+**For #268, not on its list yet.** What the engine does comes first:
+
+- A four-digit year is a key at a `discrete`'s point; refcore refuses it (`LOAD-KEY … is year4`).
+- A month outside the index is `LOAD-KEY`; refcore stops with a `TypeError`.
+- A `none` at the point is refused before a parameter's hole (L §8.4); refcore gives the hole.
+- A share over ≈ weights takes each weight's interval alone, so `pmf(discrete(near * w[k] …))` is 0.75 ± 0.069 where one cause moves them all; refcore prints 0.75.
+- Of an ≈ count (`n`, `size`) only the whole numbers inside its interval are read.
+- An interval that reaches an invalid chance prints `± unbounded`.
+- Where a parameter is a hole, the unit comes from the known ones.
+
+**Not from this group:** `spec-bound` has 3 of its 10 rows red, `bound__over2/qg` and `bound__over3/qa` (G2's fix turns them) and `bound__slack/qb` (T's stored line, P23).
+
+**Forms added, and the built forms they meet:** `cdf`, `pdf`, `pmf` × the nine families; with `to u` and without, ≈ parameters and points, units and money, `%`, holes and `none`, `if`, indexed figures, bands, pins and `as if`, law versions, scenarios, `solve`, `explain`, `check`, `orient`.
+
+**Size:** `git diff --shortstat 939b50b5 -- engine/crates`: 20 files, +3 258 −58, against the plan's 1 400. About 1 890 of the added lines are code, 520 comments and 840 unit tests. Over the plan: the error lines in the doc comments, the second series, and the extremes of the densities (`num/hull.rs`, 560 lines of code).
+
+**Exceptions:** delta 0 (kernel 1 of 3); report-only 8, as before. **Mutants:** none run. **STOP-REPORTs open:** none from this group.
+
+**Usage:** about 1.1 % of the week.
+
+**Checks:** `check commit: green, 24 steps (357s)`; only this line was written after it.
+
+**Next:** the coordinator's merge of G1's fix, then `finer`'s commit; the group's review; G4.
+
+## 2026-12-22 M6 G2, the fix review's fix: how an interval's end is held (issue #267)
+
+Pick P25 is built as one statement, and F1, F2 and F3 of the second review follow from it or stand beside it. One commit on 340ffd3e.
+
+**The statement, `outward` (`num/bound.rs`),** through which every end of every bound goes, whatever made it:
+
+1. Between 2^−65 536 and 2^65 536 in size an end is held exactly while neither part of its fraction passes 2^18 bits. A longer one is rounded outward to its own 16 384 leading bits (`LEADING_BITS`), so it never reaches 0 or changes sign.
+2. Nearer to 0 than 2^−65 536 it is held as 0 or ±2^−65 536, whichever is outward.
+3. Past 2^65 536 the bound is `unbounded`, as it is where an operation has no value at some point of the interval.
+
+A corner that is no known rational takes the grid u / 2^64 under a `to u` (P12, as before), and its own leading bits in a call with none (`Real::leading`, `num/real.rs`).
+
+**Why 16 384:** 13 607 bits tell 10^−4 096, the finest step a value under the cap can be stated at, of a number, so the two printed digits of a bound that comes of one don't move. Such an end costs about 0.1 s.
+
+**Taken out:** the grid 2^−96 of a call with no step, the grid 2^−65 536 of a long end, the squarings of a long whole power, and the split of a quotient into raised ends.
+
+| | Was | Now |
+|---|---|---|
+| F1 | a small end rounded to 0 on a fixed grid: `1 / pow(1e-30, sqrt(y) to 1)` and that power's `ln` were `± unbounded` | ± 3.2e37, and ± 18 for the `ln`; an end under 2^−65 536 is 0, and there `unbounded` is right, by 2 |
+| F2 | a bound of more than 65 535 decimals crashed the printer | it prints: `fixed` (`num/text.rs`) writes the zeros itself, with no format width |
+| F3 | a power whose interval is one point, inside an approximate call: ± 1.1e-29 | ± 2.8e-60, as where it is asked plainly |
+
+The last entry's leftover is answered too: `1 / pow(1e-40, ≈ 2)` has a bound, as has any reciprocal of a tiny base's ≈ power whose end is above the floor.
+
+**R1, a correction to the last entry's B4:** "a short root is found at any step" holds only where a midpoint lands on it: 1 on `[0, 8]` to 1e-4200, and `RUN-DIGITS` on `[0, 3]`. The code stands (#268 item 30); the comment and a row of `a_solve_takes_a_step_past_the_cap` say so.
+
+**One value that turned to `unbounded`, by 2:** `ln(pow(low, 131072)) to 1` with `low` on [0.5, 1] printed ± 91 000. Its low end, 2^−131 072, is under the floor.
+
+**For #268, where refcore differs from P25:** `± unbounded` for the reciprocal or `ln` of a tiny base's ≈ power, for the `ln` of a long power whose end is at the floor or above it, and for `sqrt` or a positive `pow` of a long power; a number where an end passes 2^65 536; a bound under the floor in its own digits, where the engine prints 5e-19729.
+
+**Checks**
+
+- T's 383 asks for `to`, the bound and the rates: no line changed (354 as refcore, 20 as T's text answer, the same 9 differ as in the last entry).
+- T's 114 `fixes-g2` asks (`origin/tests/m6` at 0bf9fb5f): no line changed; 73 as refcore, 31 as T's text answer, 10 differ, as they did before: seven in `digits` (how money beside a num prints, #268 item 28), `name_lo` and `name_hi` (item 29, G5's by P23), and `fine` `j_def`, a `solve` as a def's rule, which isn't built.
+- Random powers with ends from 2^−70 000 to 2^70 000 of both signs, alone and under a reciprocal, `ln`, `sqrt`, a product, a quotient or a difference, powers under an ≈ power and powers that are one point, against decimals of 400 digits: 660 asks, 280 of them with an end close to 2^±65 536; none wrong. The binary from before gets 9 of 90 wrong on the same texts.
+- The earlier batches again on fresh seeds: 500 asks of mine, 500 and 60 of the review's; none wrong.
+- `I:light/LH-15-light`: the same bytes, 564 G instructions, 394 MB (`quick` profile), as before.
+
+**Not tried:** the time of a model with many step-less ≈ rates or powers, each now 0.1 s an end or more (1 to 2 s for one near the floor, an estimate); LH-10 and the budget rows; distributions, which G3 brings; a bound narrower than about 10^−4 932 of its value beside an end longer than 2^18 bits, which comes out true but wide. `Real::leading` has no unit test of its own: `bound.rs`'s reach it.
+
+**Exceptions:** delta 0; report-only 8, as before. **Mutants:** none run. **STOP-REPORTs open:** none. By P25, the next blocking defect here that the statement doesn't decide freezes the feature.
+
+**Usage:** about 0.25 % of the week.
+
+**Checks:** `check commit: green, 24 steps (217s)`; only this entry was edited after it.
+
+## 2026-12-22 M6 G2, the last fix's speed: an end's leading bits grow with need (issue #267)
+
+Pick P29, which amends P25's rule 1. One commit on 43007d96.
+
+**The rungs (`Ends::around`, `num/bound.rs`).** An end that isn't held exactly is rounded outward at 128 leading bits, then 512, 2 048, 8 192 and 16 384, the last, until its rounding is fine enough. Its logarithm and its power are worked out to 64 bits more than the rung's own, and no further. Where a value stands (past the limit, held as it is, or of which size) is found once, before the rungs (`Real::place`, `num/real.rs`). A long exact end takes the same rungs, so one function rounds every end by its leading bits; the separate rounding in `outward` is gone, and rules 2 and 3 are `in_range`.
+
+**One departure from P29's words: fine enough is 2^−32 of w² / m, not of w** (w the interval's width, m the power of two over the values). By the width alone, 16 of 600 random asks printed another second digit: `pow(min(sqrt(x) to 1e-30, 1), 10^9)` is `± 5e-22`, and came out `± 5.1e-22`. (1 − ε)^k is 1 − kε but for about (kε)² / 2, so such a bound stands a hair under a number of two digits, and a rounding of 2^−32 of the width steps over it. The square is that hair's own size. For `accrue` and `periodic`, E − 1, m is E's size and not the small difference's (`Real::scale`). The price is a rung more on a narrow interval: 41 ms for 4 ms at a step of 1e-600; the times of the common forms don't move.
+
+**Times** (user, `quick` binary, least of 3; a run is stopped at 20 s)
+
+| Text | 340ffd3e | 43007d96 | now |
+|---|---|---|---|
+| `one` | 2.1 ms | 170 ms | 1.4 ms |
+| `ten` | 3.7 ms | 1 670 ms | 4.6 ms |
+| `half`, 10 asks | 5.2 ms | 4 570 ms | 10.6 ms |
+| `half`'s form, 400 asks | 0.15 s | over 20 s | 0.25 s |
+| `m1`, 400 asks | 0.10 s | over 20 s | 0.09 s |
+| 1e-40 to an ≈ power, its reciprocal, 400 asks | 0.21 s | over 20 s | 0.34 s |
+| an exponent to 1e-30, 400 asks | 0.15 s | over 20 s | 0.29 s |
+| an exponent to 1e-600, one ask | 2.6 ms | 162 ms | 41 ms |
+| an exponent to 1e-1400, one ask | 2.9 ms | 171 ms | 203 ms |
+
+- `I:M:LH-10`: the same bytes on all three, 1 167, 1 168 and 1 169 G instructions, about 90 s; its rates take none of this path. `I:light/LH-15-light`: the same bytes, 565 G and 394 MB before and after.
+- The P8 rows that run, 43007d96 and now, in instructions: P8-2 72.7 and 73.0 G, P8-10 3.86 and 3.84, P8-12 3.80 and 3.88, P8-13 3.81 and 3.86, P8-14 10.67 and 10.65, P8-15 0.049 both. P8-11 has 1.13 G on 43007d96 and 1.33 now, and 1.33 on 340ffd3e and 939b50b5 too: probably the `quick` profile's inlining, for its text rounds nothing to a step. P8-1, P8-10 to P8-13 and P8-15 print `WRONG` before and after, as G2's entry says.
+
+**The count that holds the cost:** `an_end_takes_only_the_bits_its_interval_needs` and its twin for a long exact end check the bits the ends have, each rung at its edge. `a_bound_next_to_two_digits_keeps_them` holds the two digits, for E and for E − 1.
+
+**Checks:** nothing changed.
+
+- T's 383 asks (354 as refcore, 20 as T's text answer, the same 9 differ) and 114 `fixes-g2` asks (73, 31, the same 10).
+- The coordinator's `rnd.py`, seeds 1 to 8: 640 asks, no bound false, the same bytes as 43007d96.
+- 600 asks of mine against decimals of 400 digits, 160 of them with an end close to 2^±65 536; 500 more of mine and 500 of the review's: none wrong.
+- 120 of the review's long-end asks: 118 right. The other two print the same on all three binaries; the script's 900 digits can't see 10^−1 670 or 10^−2 447 beside 7.
+
+**Not tried:** an interval that is narrow because `min` or `max` cut a wide one at a number within 2^−127 of its end: the end was rounded for the wide interval, so the bound is true but may be wide. A release build and distributions.
+
+**Exceptions:** delta 0; report-only 8, as before. **Mutants:** none run. **STOP-REPORTs open:** none.
+
+**Usage:** about 0.15 % of the week.
+
+**Checks:** `check commit: green, 24 steps (396s)`; only this entry was edited after it.
+
+## 2026-12-22 M6 G3, G1's fix merged, and the rungs past the cap (issue #267)
+
+Two commits: d15e6ee6, the merge the last entry waited for, and this entry's, `finer`'s.
+
+**The merge** went as the last entry says. **One line was decided in it:** a known rational that is a multiple of the step is itself at any step. P19 to the letter refuses it where the step is finer than 2^−65535, since both edges of its cell are then within the limit: `sqrt(4) to 1e-30000`. P17, refcore and T's answer of the text's (`fixes/g2/nostop/a_sqrt`) give 2. The value alone still decides. G1's unit test held the letter, on 1 to 0.1 with a limit of 1/16; it holds it on 1 to 0.3 now, which does need rounding.
+
+**Past the cap, a quarter of it a rung** (the fix review's finding 1): 65 536, 81 920, 98 304 bits, and from there as much more as W is past the cap, so that a ladder no run needs still ends. `worst.py`, the slowest values found, the same answers from both:
+
+| Row | Before | After |
+|---|---|---|
+| 0: x and q of 4 000 digits | 25.4 s | 8.2 s |
+| 1: x a long fraction | 25.7 s | 8.1 s |
+| 2: a, b and the step long too | 21.8 s | 9.2 s |
+| 3: x = 2 | 1.1 s | 1.0 s |
+
+**A step of at most twice the limit is refused at once** where the value is neither on an edge nor a multiple: no point of such a cell is farther than the limit from an edge. This is finding 3's shape, which no run had until P17 let a step past the digit cap in. With the merge alone, `ln(two) to 1e-30000` took 13.5 s, and a gamma's `cdf` to it ended "not implemented" after 56 s, a wrong outcome. Now both are `RUN-UNDECIDED` in no measurable time, as before the merge.
+
+**`nearest`'s doc** says when W passes the cap (finding 3), and why the ladder ends in a run, with the bound on the twos in b's and the step's denominators; so at most two `affine` calls on one value (finding 2).
+
+**This group's functions a hair off the limit**, a point and a scale of 4 080 digits (user CPU): a gamma's `cdf` 6.1 s where answered and 6.2 s where refused, an exponential's 0.7 s and 0.3 s, right on both sides. A gamma of a long shape there wasn't measured; from its 3.8 s at the cap, I judge about 15 s.
+
+**Green:** four of the five vectors that waited print refcore's bytes: `fixes/g1/cap_cdf/q_past`, `q_first`, `constructs/dists/far/f_exppast`, `fixes/g1/cap_accrue/q_past`. The fifth, `fixes/g1/cap_exact/q_within`, prints the text's answer (#268 item 26). `m6_real`: 8 of 8. T's `dists` rows: 25 of 120 differ, each by its item in the last entry's table.
+
+**The reviews' batches again:** the first review's and the fix review's, 24 runs, 96 052 values, each put to G1's fix alone, to the merge and to this code. The last two agree on all of them. They differ from the first on 128, each a multiple of its step, answered as itself, and none at the limit of a run; the scripts that judge P19 by its letter flag those and nothing else.
+
+**Exceptions:** delta 0; report-only 8, as before. **Mutants:** none run. **STOP-REPORTs open:** none.
+
+**Checks:** `check commit: green, 24 steps (395s)`; after it only this line and the one on the batches were written.
+
+## 2026-12-22: M6 G5, the review's fixes (issues #267, #268)
+
+The review's B1, B2, its non-blocking 2 and 3, and `missing()` (picks P30; #268 items 17, 31, 32). Commits: `fix(load)` and `perf(eval)`, this entry in the second.
+
+- **B1, a rule's `solve` takes its def's type** (`load/defs.rs`): the solve's type goes through the assignment `= x` goes through. Of 14 pairs of a def's type and a solve, all give the refusal or the answer's kind that `= x` gives, in a `replace rule` line too: `date`, `bool`, `dist`, a key, money or a rate for a `num`, a `num` for money. refcore answers them (item 31).
+- **`missing()` in a `replace rule` line** (`load/calls.rs`, `check.rs`): allowed with `v` and without; `Points` is one flag again, `cited`.
+- **B2, P30's sentence** (`load/stepless.rs`, new, 260 lines of code). Typing records each `share`, `cdf`, `pdf` or `pmf` with no `to u` of a def whose rules need one, and each `as if`: what its pins replace and what its value reads. After the random cone each read is judged, so `LOAD-RANDOM` comes first (non-blocking 3):
+  - in an ask: left to the run by an `as if` around it, the line's pins, its `in`, a diff's worlds, a `{scenario s}`;
+  - in any other item: by an ask or an `as if` that replaces the def and reaches the item through the graph or the walk;
+  - a scenario replaces a def where it, or one it is over, holds a `replace rule` of it.
+- **Three wrong refusals the crosses found, mended with it:**
+  - `def low = cdf(odds, h) as if {odds = alt}` was `LOAD-RANDOM`: the pin's value was typed as a sample. It is typed as a distribution (`load/pins.rs`), and `with odds = normal(h, h)` is now `LOAD-TO continuous distribution …`, as in refcore.
+  - A scenario's file may hold the ask or the def that pins what a base def reads; the base's load doesn't see it. `Reality.outside` names those defs.
+  - A joint's member was refused in its load alone, before the root's pin was seen. A member's defs are left to the run; its own asks are judged.
+- **Where load now says less than it could.** The run refuses these instead: a def's read in a scenario's file or in a member; a base def's read where a scenario's file names the def; a def read under a pin of one key of a keyed def, at its other keys.
+
+**The slow recurrence:** `eval/context.rs` `free_layers`. At each scope's end it cloned every open layer and compared every live layer with every open one, pin by pin: about n⁴ comparisons a scope for n nested scopes, n⁵ in all. A layer that an open scope names is held without a comparison, and a pin is looked for among the pins of its own depth. Quick profile, seconds:
+
+| Keys | `solve` before | now | `as if` before | now | refcore |
+|---|---|---|---|---|---|
+| 110 | 3.5 | 0.02 | 2.9 to 6.1 | 0.02 to 0.06 | 0.4 to 0.5 |
+| 200 | over 12, stopped | 0.02 to 0.08 | over 12, stopped | 0.04 | 0.5 to 0.6 |
+
+The answers are refcore's bytes. Two tests hold counts: one layer compared at a scope's end at 10, 100 and 200 deep, and 200 pin comparisons for 200 pins. The cell `explain` prints twice has another cause, so it stays.
+
+**The sweep** (T's vectors at 0bf9fb5f): the same 885 runs give 672 green and 213 red against refcore's bytes, the same 126 give 77 and 49 by the text; nothing turned red or green. 33 runs of the `checks` and `light` groups, not in the last sweep, add 30 green and 3 red. `I:M:CH-01` and `CH-03` aren't built (G4), before and now; `I:M:LH-10` gives refcore's bytes but takes over 60 s in the quick profile, and over 25 s before this change too. Beside them: 42 `solve` texts, 34 pin crosses, 19 with scenarios, 7 of `missing()`, 5 joints, and last turn's probes, where only `miss_rep` changed, as meant.
+
+**Not tried:** the values of `cdf`, `pdf` and `share` under these pins, since they aren't built in this base: here "left to the run" is seen as "not implemented". A read by a band, a move or a place under a pin has no text of its own.
+
+**Exceptions:** delta 0; report-only 8, as before. **Mutants:** none run. No line in `walk/`, `book/`, `read/`, `num/`, `eval/dists.rs`, `eval/trans.rs` or `eval/builtin.rs`. **STOP-REPORTs open:** `paper/solve__units`, above.
+
+**Usage:** about 0.31 % of the week for this turn, 0.85 % for the session. **Next:** the coordinator's merge into `build/m6`; `load/pins.rs`, `random.rs`, `types.rs` and `steps.rs` changed there too.
+
+**Checks:** `check commit: green, 24 steps (336s)`; only these two lines and one count above were written after it.
+
+## 2026-12-22: M6 G5, `missing record counted by` for a `replace rule` line (issues #267, #268 item 32)
+
+- **The fault:** a rule that wins by `missing()` in a `replace rule` line gave the right value and no `missing record counted by <version>` (L §5.11, §8.2). `eval/rules.rs` `rule_entries` took the version from the rule's `v` alone, and load keeps no `v` for such a line: the version that holds it is the one. `cited` now gives the version, for this entry and for `explain`'s `won (version …)`.
+- **The places that read a rule's `v`,** all looked at:
+  - `eval/rules.rs`: `assumed` reads both versions, as before; `won (version …, source …)` read the `v`, else the line's, as before; `missing record` is the one mended. `beaten by` names labels, no version.
+  - `read/rules.rs` (in force, known, world, `wording`), `eval/memo.rs` `rule_class`, `load/lawdates.rs` `own_dated`, `load/defs.rs` `cited`: all read both.
+  - `load/decls.rs`, `load/rows.rs`: check the name of the `v`; `syntax/canon.rs` prints it. The `v` of an index and of `takes` is no rule's.
+- **Two lines in `book/` see no rule at all, by `v` or by `replace rule`,** in refcore too. They are older than M6 and not touched here:
+  - `adjustment: … (version V)` names the versions of rows read. Where a row's version and a `replace rule`'s are known the same day and both changed the amount, only the row's is named; E §5 step 4 has each version that passed step 2 name it.
+  - `before from:` lists rows and lifespans. A movement before a scenario's `from`, with a law date after it, that reads the scenario's `replace rule` is refused: `ENGINE-INVARIANT scenario sc: … nothing it read is the scenario's (E §9 invariant 3)`. The same change as a row answers, with `before from: pay on 2026-03-10 reads amt`. A valid text is refused, so it needs an issue and a ruling on the item to name.
+
+**Crosses:** the same three rules written in the def with `v`, in `replace rule` lines with `v`, and without: 16 asks (a def read by a def, `explain`, `partial`, a sum, a leg's amount, a balance and its `explain`, a pin that fills the gap, `inputs-of`, `readers-of`, `check`, `as if`, a keyed def), once with the test true and once false. All three forms print the same bytes, refcore's for the def's. In a scenario's `replace rule`: `in`, `as if {scenario}`, a balance and two `diff`s list it, the base doesn't.
+
+**T's `fixes/g5`** (324759c5): 11 rows by the text are all as stored, the four red ones among them, and so are the 10 of refcore's bytes that aren't held. Nine held rows wait for a query over a random fact (T's note: M7, pick P3) and are "not implemented" here. The earlier sweep at 0bf9fb5f, 828 of refcore's runs and the 126 by the text: nothing turned red.
+
+**Exceptions:** delta 0. **Mutants:** none run. No line in `walk/`, `book/`, `read/`.
+
+**Usage:** about 0.1 % of the week. **Checks:** `check commit: green, 24 steps (234s)`; only this line and the paragraph on T's rows were written after it.
+
+## 2026-12-22 M6 G4 `quantiles and scores`: quantile, crps and orient on every form (issue #267)
+
+The plan's §1.7, §1.8's hulls and §4 G4, on 38701521. The commits: 8fc53f91 (the group), 0f8acf4c (a count's quantile by one walk), 159cb099 (a call measured first, pick P31), and this entry's.
+
+**Built:**
+
+- `num/quantile.rs`: the quantile of the ten families, `discrete` apart. **By a formula:** uniform, exponential, the median of a normal and a lognormal, and a binomial's that needs no sum. **By a search through F, proven at its end by F on both sides:** normal, lognormal, gamma. **By a walk from the likeliest count,** each chance held between two whole numbers of units: poisson, binomial, negbin. An exact tie is told by the least distance two fractions of those denominators can have.
+- `num/score.rs`: `crps` of a normal at a distance, its low point at d = s·√(ln 2), a sample's and a weighted sample's exact value through its order, and their bounds.
+- `eval/scores.rs`: the forecast read first, then the outcome (#268 item 15). `eval/dists.rs`: the level read and checked, a `discrete`'s key.
+- `ask/answer.rs`: one function, `oriented`, puts the `orient` line under every answer of every form of ask, as #268 item 18 has it.
+- **The bound of a quantile** takes two opposite corners, not all: it rises with its level, and one way with each parameter.
+
+**The engine's own limit (P31's one statement), for `quantile`.** What needs no sum is given whatever its size. All else is measured before the first step, the value and every corner of its bound together, and past about 10 s it is "not implemented" at once. At a level of 0.3 it stands at a gamma's shape of about 2·10^8 (a step of 10^−6), a poisson's mean of about 4·10^11, 2·10^12 trials at 0.3, and a negbin's mean of 6·10^5 at a size of 5. A second look, needed only where q is nearer to a sum than 2^−64, is measured when it comes.
+
+**Green:** `I:M:CH-01`, `I:M:CH-03`. `m6_light` by hand in release (P24): 3 of 3 in 58 s, and `m6_checks` beside it, 4 of 4. Only the lookup of a `discrete`'s index changed after that run. So 35 of the 36 checks print refcore's bytes and `I:M:LH-17` the text's (row 5): none is red.
+
+**The sweep** of T's 144 rows of this group: 24 differ from refcore, every one by an item where the text decides.
+
+| Rows | Item |
+|---|---|
+| four `digits/quantile_*/b`, `digits/crps_normal/b`, `distfn__bound` qd, qh, qi, `dists/approx/e_uniformq`, `scores/approx` a, b, c | 1: the bound over ≈ arguments |
+| `crps__over` qa, qb, `scores/order` a to d | 15: the forecast before the outcome |
+| `crps__views/qa`, `scores/explain` a to c | 15, by the order of reading that `explain` lists |
+| `crps__views` qj, qk | 18: `orient` under every form |
+
+Of the text's 15 rows of this group 15 match; `spec/constructs/scores/explain/b_inline` waits for G5's inline steps (P18). Over the whole milestone, 158 of 894 differ: 69 held for #268, 84 of `solve` in a def (G5's), four of G1's cap, and `I:M:LH-17` (row 5). Of the paper check's 44 probes with a quantile or a score, 19 hold a random fact and stop whole as not built (M7; T's vectors ask their other asks alone); the others differ only by items 1, 2, 15 and 18, and by the path a refusal names.
+
+**Digits and bounds:**
+
+- 1 840 random quantiles of eight families, proven by T's second method or by exact fractions, never by the engine's `cdf`: none differs. The same check catches 329 of 329 planted faults.
+- 1 440 random scores and bounds: normal, samples, weights (below 0 too), ≈ members, ≈ arguments: every value right, every bound covers and is within 12 % of the least. refcore prints the same but for the bounds of item 1.
+
+**Worst times at the cap** (user CPU, release, the Mac loaded). Over 10 s: one, a gamma with a level of 1 − 10^−4000 and a step of 10^−4000 together, 10.9 s.
+
+| Family | Seconds | At |
+|---|---|---|
+| normal | 6.1 | level and step of 4 000 digits |
+| lognormal | 3.3 | a level of 4 000 digits |
+| exponential, uniform, `discrete` | 0.1 | |
+| gamma | 10.9; 9.5 | both of 4 000 digits; a shape of 2·10^8 |
+| poisson | 2.0 | a mean of 10^11 |
+| binomial | 3.1 | 10^12 trials |
+| negbin | 2.9 | a level of 1 − 10^−4000 |
+| over ≈ arguments | 5.8 | a gamma of shape ≈ 10^7 |
+| a refusal | 0.02 | |
+| `crps` of a normal | 0.1 | |
+
+A `crps` of 10 000 members takes 25 s, and so does a plain `sum` over them (26 s): it is the cost of reading so many keyed inputs, older than M6 and not looked into. For #256.
+
+**For #268, not on its list as I read it.** What the engine does comes first:
+
+- A `none` at a quantile's level reads `… is none here: the level of quantile`, L §8.4's row; refcore says `quantile`.
+- `quantile(normal(m, hm), z)`, hm a hole and z = 0, prints the hole; the level isn't checked beside it. By P31's B2 it would be `RUN-DOMAIN`, a check on one known operand. refcore prints the hole too, and T's `distfn__hole/qf` stores it, so I left it: it wants a ruling.
+- An ask refused alone at load prints no `orient` line: the text is silent there, so refcore's layout stays.
+
+**For the merge** (tried in scratch against build/m6 at 6a3676a9: it compiles, its 132 kernel tests pass, and this group's rows are as here). Three lines:
+
+- `num/bound.rs`, the one conflict: build/m6's `bounded`, with my `pub(super)`.
+- `num/score.rs`: `crps` ends in `Approx::bounded(q, ends)` with no `Ok(…)`; its test's `arg` in `.expect("held")`.
+- **G3's fix (P31):** `quantile` has its own limit, `MOST_WORK` in `num/quantile.rs`, in units of about ¼ ns. B2's reading order reaches it through `known_dist`.
+
+**Lines changed in files that aren't new:** `num/bound.rs`: `Function::real`'s arm for a law is `law.value(args)`; `times`, `over`, `held`, `bounded`, `greater` are `pub(super)`. `num/real.rs`: `Form::Quantile`, `Exponent::OfQuantile`, their two constructors and arms. `num/normal.rs`: `Normal::Crps`, `Normal::LeastCrps`. `num/hull.rs`: the two readings, `Law::value`, the corners of a quantile, a score's extremes. `eval/trans.rs`: two branches of `to u`. `eval/expr.rs`, `eval/queries.rs`: one line each. `num/gamma.rs`, `eval/solve.rs`, `walk/`, `book/`, `read/`: nothing.
+
+**Forms added, and the built forms they meet:** `quantile` of a written distribution × ten families, and `crps` × normal, sample, weighted sample; with `to u` and without, ≈ parameters, levels, members, weights and outcomes, units and money, `where`, holes and `none`, indexed figures, law versions, scenarios, `explain`, `check`. `orient` × an ask over axes, a tuple, a hole, a refusal, `inputs-of`, `check`.
+
+**Not built:** a `quantile` or a `crps` of a random value (M7, P3); the bound of a sample with a weight that may be below 0 past 2 000 members.
+
+**Size:** `git diff --shortstat 38701521 -- engine/crates`: 13 files, +2 346 −128, against the plan's 1 150. Of the added lines 1 331 are code, 403 comments and 512 unit tests. Over the plan: the walk over counts, the limit measured first, and the error lines in the doc comments.
+
+**Exceptions:** delta 0 (kernel 1 of 3); report-only 8, as before. **Mutants:** none run. **STOP-REPORTs open:** none from this group.
+
+**Usage:** about 1.1 % of the week.
+
+**Checks:** `check commit: green, 24 steps (347s)`; only this line and three figures of this entry were written after it.
+
+**Next:** the merge; the group's review; the gate.
+
+## 2026-12-22: M6 G5, `LOAD-TO` only where no text replaces the distribution (issues #267, #268 item 17)
+
+- **The statement** (pick P33, in place of P30's sentence): load refuses with `LOAD-TO` only where no text of the run replaces the distribution: no pin, `as if`, `given` or `replace rule` names the def whose rules give the family. Otherwise the run decides, `RUN-DOMAIN … needs to u` for the read that needs it alone.
+- **What was wrong:** the fix review's B1 to B4. Load searched the graph and the worlds for what may reach a read, and missed a scenario's `given`, a read reached by the scenario's own rule, `modelled` and `residuals`, and a member's own scenario. Each refused a whole valid text.
+- **The set:** `load/stepless.rs` `replaced_names` reads the token lines of every file of the run before any of them loads: a pin's target (`with`, `as if`, `sample` included), a `given` row's, a `replace rule`'s def. A name counts only where the line replaces it: a read, a plain row, a `replace` of an input and a def's own rule don't. Every world of the run gets the same set, `Reality.replaced`.
+- **Members:** a def is held by its path. A joint model hands each member the names written under its alias, without the alias; the member adds those of all its own files, scenarios included, and hands them back under the alias. So `a.odds` at the root and `odds` in member `a` are one def, and `b.odds` is another. A member of a member goes the same way.
+- **The test:** `check_to`, one for `cdf`, `pdf`, `pmf` and `share`. "A def between it and the read" has no case of its own: `rules_need_to` takes only a def whose rules state the family themselves, and a `share` reads its fact directly.
+- **Taken out:** the pins' blocks, the graph search and the reads kept for them, each scenario's replaced defs and `Reality.outside`. `load/stepless.rs` goes from 583 lines to 542; before its tests, from 266 to 124: the header, the set and the test. Outside it, `check.rs`, `types.rs`, `random.rs`, `cone.rs`, `worlds.rs` and `steps.rs` shrink.
+- **A fifth fault, found by a cross and mended:** a member's ask that names its own scenario loads the member once more (`ask/members.rs`), without the root's names. `a.z` was refused with `LOAD-TO` where only the root pins `a.odds`. The second load now gets the run's names (`load_member`).
+
+**The texts:**
+
+- The review's B1 to B4 and the neighbours it lists: 28 changed, each a whole text refused with `LOAD-TO` before, and none is now. The three that still are, are right: `giv_def` and `c5` without the scenario's file (P33, non-blocking 2), and `d2_ctrl_plain`, which replaces nothing. Of all 187 of the reviewers' texts outside their type grid, 34 changed: 31 are left to the run; `gs_expr` and `g6_given_expr` give refcore's bytes, their scenario alone refused; `j3_nopin` is `LOAD-TO` in the member now, as nothing names its def. Ten are `LOAD-TO` in all, and none of them names the def.
+- Mine: 42 `solve` texts, 34 pin crosses, 19 with scenarios, 7 of `missing()`, 5 joints. 13 changed, each `LOAD-TO` before and left to the run now, because another line of the text names `odds`: `two_asks`, `def_unasked`, `def_beside`, `pin_value`, `pin_value2`, `after`, `sample_cdf`; `in_b`, `asif_b`, `base`, `def_b`, `diff_b`, `own_b`. Joints `plain` and `ownplain` are `LOAD-TO` in the member again, as nothing names its `odds`.
+- 20 new: members loaded twice, a scenario over a joint, part files, keyed defs, pins inside pins. All as P33 says.
+
+**Tests changed in `load/stepless.rs`,** since they held P30's finer line:
+
+- `a_pin_on_the_def_itself_leaves_the_step_to_the_run` is `a_text_that_replaces_the_def_leaves_every_read_of_it_to_the_run`: `cdf(odds, h) with sample odds = h` loads.
+- `a_pin_reaches_only_what_stands_under_it` is gone: its three `LOAD-TO` texts load, in the test above.
+- `a_def_is_left_to_the_run_where_a_pin_reaches_it` is `a_def_that_reads_it_is_judged_as_an_ask_is`: `h with odds = alt` and `risk + (h as if {odds = alt})` beside `risk` load.
+- `a_scenario_that_replaces_the_family_leaves_its_own_world_to_the_run` is `a_scenarios_rule_or_given_leaves_the_read_to_the_run_in_every_world`: the reads in `sb` and in the base load.
+- `a_members_def_is_left_to_the_run_and_its_ask_is_judged` is `a_members_def_is_named_by_its_path_above_it_and_by_its_own_name_inside`: a member whose `odds` nothing names is refused.
+- New: the set's grammar, B3's walk, a member of a member, a member loaded again.
+
+**T's vectors:** at 0bf9fb5f, 918 of refcore's runs (702 green, 216 red) and the 126 by the text (77, 49): nothing turned red or green. At 324759c5 one row of `fixes/g5` changes: `spec/fixes/g5/scen_base/qa` expects `LOAD-TO`, and its scenario replaces the def, so by P33 the run decides. The vector needs its new bytes from T. `pin_other/qa` stays as stored.
+
+**For after the merge,** since `cdf`, `pdf` and `share` have no values in this base ("not implemented" is how a text left to the run shows here), under `/Users/jswob/projects/trop/tmp/m6/review/g5fix/`:
+
+- `session/`: `b1` with `b1_sc`; `giv_asif`, `giv_diff`, `giv_in`, `giv_def`, `giv_own`, `gs_expr2`, `gs_own`, each with its `_sc`; `st_given` with `_sa` and `_sb`; `b1base`.
+- `agent/t/`: `x3_srow_base`, `x5_rule`, `x6_rule_asif`, `x7_rule_scen`, `x8_rule_same`; `m6_resid_in`, `m7_resid_risk`, `m10_gapmod`, `w12_resid`, `v15`, `v20_asif_mod`, `v21_def_mod`; `j9_member_scen`, `j10_member_scen_asif`; `b1_sib_ask`, `b2_sib_diff`, `b3_sib_asif`; `a1_scen_given_in`, `a2_scen_given_asif`, `a4_scen_given_risk`; `k06`.
+- T's `spec/fixes/g5/scen_base`: `qa` alone should be `RUN-DOMAIN … needs to u`.
+
+**Seen, older, not mended:** a scenario's expression row that names a distribution input, `given odds = m.alt`, is `LOAD-UNIT a row of odds is num, not dist` in both engines: its value is typed as a sample, as a pin's was. It refuses that scenario only. For #268 or the follow-up list.
+
+**Not tried:** any value or `RUN-DOMAIN` of these reads, for the same reason; a member three levels down; a scenario file of a member that can't be split into tokens (its names don't count, and it is refused where it loads).
+
+**Exceptions:** delta 0; report-only 8, as before. **Mutants:** none run. No line in `walk/`, `book/`, `read/`, `num/`, `eval/`.
+
+**Usage:** about 0.2 % of the week for this turn. **Checks:** `check commit: green, 24 steps (293s)`; after it only this entry was edited, no code.
+
+## 2026-12-22 M6 G4, the review's fixes: B1, N1, a check beside a hole, a tie (issue #267)
+
+The review of 38701521..522c9bd7 and picks P34 and P36. Each finding's text was red first.
+
+- **B1.** `exponential` (`num/real.rs`) ends in `series::power_of`, which splits a y whose two ends stand on either side of 0. The code that did the same without the split is gone, `length_of_power` with it.
+- **N1.** A quantile's corners are listed only where its bound has any: `quantile(negbin(m, ≈ 5 ± 2000), h)` is `≈ 4 ± unbounded`.
+- **P34.** A quantile's level is checked beside a parameter or a weight that is a hole: `RUN-DOMAIN`. **A `crps` has one such check,** weights that sum to 0: it is made once every member and every weight is known, though a value is a hole (`RUN-DIV`); it was already made beside an outcome that is one. refcore prints the hole in both: #268 item 33.
+- **B2** isn't built, as P36 rules. A level that is exactly one of the sums now goes from the near misses straight to the look that proves it, measured before it is begun. So `negbin(n, n)` at ½ is refused within 0.2 s, and answers up to an n of about 23 580 (17 000 before): the review's own text, n = 20 000, prints `19 999`.
+
+**B1's shape, looked for wherever an enclosure may hold 0 and the next step wants one side:**
+
+| Where | What holds it |
+|---|---|
+| `exp`, `pow`, a rate's step | a rational's y stands on one side; ln x keeps its sign beside 1 (`atanh`'s tail is added above alone) |
+| a lognormal's quantile, and its bound's corners | **B1**, both by the one function; a corner beside 1 is the likelier way in |
+| `cdf`, `pdf` of a lognormal at ln x = m | split, or by the size, since G3 |
+| Φ's quantile at 0, a gamma's beside 0 | the search compares F with q alone; a gamma's points stay above 0 |
+| `crps` at its low point, `sqrt` at 0 | a rational argument, taken by its size |
+
+Nothing else was found.
+
+**Random rows.** B1's shape, a value 10^−20 to 10^−60 from 0, from 1 or from the family's mean: 6 100 rows, 305 of each of 20 kinds (the quantiles of eight families, `exp`, `ln`, `pow`, `sqrt`, three `cdf`, a `pdf`, both `crps`, a lognormal's quantile at its own `cdf`, a bound with a corner beside 1), each judged by T's second method or by exact fractions: none wrong. The code before the fix fails 14 of the first 500, all B1. The two earlier sweeps on three new seeds, 1 440 quantiles and 1 080 scores and bounds: none wrong. refcore prints the same but for item 1's bounds and two exact roots, √(49·10^−56) and √(36·10^−58), which it gives as ≈.
+
+**T's 144 rows:** 25 differ from refcore, the last sweep's 24 and `distfn__hole/qf` (P34). The text's 15 match.
+
+**The limits of `quantile` and `crps`, for the pull request.** Past one the engine says "not implemented" (exit 69); it never gives a wrong digit.
+
+1. **Given whatever the size:** a `quantile` of a uniform, an exponential or a `discrete`, a normal's and a lognormal's median, and a binomial's at a chance of 0 or 1, at a level of 1, or at ½ and ½.
+2. **Measured first, the whole call with its bound's corners, and refused within 0.2 s past about 10 s of work.** At a level of 0.3 that is a gamma's shape of about 2·10^8 (a step of 10^−6), a poisson's mean of 4·10^11, 2·10^12 trials at 0.3, and a negbin's mean of 6·10^5 at a size of 5 and of 1.5·10^5 at a size of 1 (the review's N3). Inside it one call passes 10 s: a gamma with a level and a step of 4 000 digits, 10.9 s.
+3. **A level that is exactly one of a count's sums** needs as many bits as the sums' denominator: the median of `negbin(n, n)` is refused past an n of about 23 580, though it is n − 1 (P36).
+4. **The measure is too high** for a chance that falls very fast: `quantile(poisson(m), 1 − m)` at m = 10^−4000 is refused though its walk is short (the review's N2; its mend isn't one line).
+5. **A bound over a negbin's size known only to an interval** takes at most 1 000 whole sizes; one that may be 0 is `± unbounded`.
+6. **A `crps` over ≈ values with a weight that may be below 0** has its bound up to 2 000 members.
+7. **A random value's** `quantile` and `crps` come with M7.
+
+**Seen, not changed:** a step of 0 beside a hole, `exp(hm) to 0`, `quantile(normal(m, hm), h) to 0` and `cdf(normal(m, hm) to 0, y)`, prints the hole on both engines, though L §8 names a step among the checks on one operand. It is G1's and G3's code and P34 doesn't speak of it: a case for item 33.
+
+**Lines changed in files older than this group:** `num/real.rs`: the `use` of `enclose`, the first line of `exponential`'s comment, its last three lines, `length_of_power` removed. `num/hull.rs`: the type `Corner`, the last lines of `Law::value`, the quantile's arm of `extremes`, the head of `quantile_corners`. `eval/dists.rs`: the level's check in `law_call` and `key_reaching`. With build/m6 at 6a3676a9 `num/real.rs` merges as text, its new name `power_of_e` kept, and none of the others is touched there.
+
+**Size:** 5 files, +198 −85: of the added lines 85 are code, 24 comments and 85 unit tests. **Exceptions:** delta 0; report-only 8, as before. **Mutants:** none run. **STOP-REPORTs open:** none from this group.
+
+**Usage:** about 0.3 % of the week for this turn.
+
+**Checks:** `check commit: green, 24 steps (316s)`; after it only this entry changed: this line, the count of random rows, and limits 2 and 4.
+
+## 2026-12-22 M6 G3, the review's fixes (issue #267, pick P31)
+
+Two commits: 6a3676a9, the merge of G2's ends held by their size, and this entry's, the fixes.
+
+**The merge** prints as G2's 7a3a6d05 on 635 of 676 rows. Of the rest, 40 are distributions, which that commit hasn't, and one is `cap_accrue/q_past`, G1's fix, which it hasn't either.
+
+**The findings:**
+
+- **B1:** the binomial's mode is the least of n and ⌊(n + 1)·p⌋, so p = 1 has its peak at n. The other extremes were tried at each end of their domains (`edges.py`, below): no other was wrong.
+- **B2:** a parameter is converted, checked and refused before the next one is read; a uniform's b waits for its a. refcore reads them all first: #268 item 33.
+- **B3, N1, N3:** one limit of work for a whole call, below. What needs no series and no sum is answered at any size: a far tail, a p of 0 or 1, a count of 0.
+- **N2:** the points of a count are the whole numbers inside its interval. A size of `≈ 1 ± 0.5` is 1. `± unbounded` only where one of those has no value.
+- **N7, a correction to this group's first entry:** the rule on a `none` before a hole is in L §8, "What an operation decides", not in §8.4.
+- **N4** (a weight under 0 beside a hole): the code stays; it is for #268.
+
+**The limit, for the pull request.** Each distribution function's work is told from its arguments' sizes and lengths before any of it is done: the value's and every point's of its bound, added up. Past `MOST_WORK` (`num/series.rs`), 1 000 million units of about 10 ns, the call is "not implemented", exit 69. It takes the place of the older limits (a sum's length, a series' terms, 200 000 whole numbers). A count past 64 bits that needs a sum is past it, and what pick P13 leaves out stays out. The edges, user time on the reference Mac, each at the function's costliest point unless it says otherwise:
+
+| Function | Step | Answered | Not implemented |
+|---|---|---|---|
+| binomial `cdf`, p = 0.5 | 10^−9 | 365 000 trials, 9.8 s | 380 000 |
+| binomial `cdf`, p of nine digits | 10^−9 | 110 000 trials, 10.0 s | 115 000 |
+| the same at k = 1 | 10^−9 | 2 000 000 trials, 8.4 s | 2 100 000 |
+| binomial `cdf`, p of 3 990 digits | 10^−9 | 400 trials, 1.4 s | 3 000 |
+| binomial `pmf`, p = 0.5 | 10^−9 | 450 000 trials, 9.3 s | 470 000 |
+| negbin `cdf`, size and mean alike | 10^−9 | 170 000 each, 8.4 s | 200 000 |
+| negbin(5, 2) `cdf` | 0.01 | 18 000 000 failures, 8.1 s | 21 000 000 |
+| poisson and gamma `cdf` at the mean | 10^−9 | 4 × 10^10, 8.3 s | 6 × 10^10 |
+| the same | 10^−3990 | 1.5 × 10^7, 7.2 s | 3 × 10^7 |
+| poisson `pmf` at the mean | 10^−9 | 10^11, 9.0 s | 1.3 × 10^11 |
+| gamma `pdf` at the mean | 10^−20 | 6 × 10^10, 8.1 s | 4 × 10^11 |
+| gamma `cdf`, a shape of 3 990 digits | 10^−9 | 10^8, 8.3 s | 5 × 10^8 |
+
+- **An approximate argument** counts every point its bound needs. `cdf(negbin(m, ≈ size), k)` over sizes 1 000 ± 450 takes 1.1 s; over 10 000 ± 450 it is refused.
+- **Never refused** in any text tried: normal and lognormal, 0.7 s at most, at 10^−19000.
+- **Refusals** took 0.1 s at most.
+- **Where the measure is too high:** a binomial of p = 0.5 far from its middle. `cdf(binomial(60 000 000, 0.5), 1)` would take 0.1 s and is refused, as it was before. A shortcut for a denominator that is a power of 2 would answer it; not built.
+- **When it is told late:** a value within 2^−64 of a cell's edge needs further rungs, and each is counted when it is reached. The slowest found, 4 000 digits a hair off the limit, takes 5.3 s and answers as before.
+
+**N1's texts,** user time:
+
+| Text | Before | After |
+|---|---|---|
+| `cdf(binomial(100000, 0.123456789), 12345)` | 32 s | 0.6 s |
+| `cdf(binomial(100000, 0.456789123), 45000)` | 69 s | 6.5 s |
+| `cdf(negbin(5, 2), 1000000) to 0.01` | 11 s | 0.1 s |
+| `pmf(binomial(500000, 0.5), 250000)` | 14 s | refused, 0.0 s |
+| `cdf(poisson(≈ 10^10), 10^10)` | 13 s | refused, 0.0 s |
+| `cdf(negbin(m, ≈ size), k)`, sizes 10^5 and 10^4, ± 450 | stopped at 100 s | refused, 0.0 s |
+| the same, size 1 000 ± 450 | 3.7 s | 1.1 s |
+| `pmf(binomial(≈ 20 000 ± 450, 0.5), 10000)` | 22 s | 0.1 s |
+
+**What made the sums slow** was mostly the greatest common divisor of the long result, not the factor's length alone. The result is now reduced by the short base of its denominator (`BigRat::over_power`), and the common power is put in once, at the end. In a bound, a rational end too long to compare goes on the step's grid, outward.
+
+**Nothing lost:** 165 texts near the limit or at great depth, on the binary of 75b7fa63 and on this one: each that answered within 10 s before still answers. Earlier settings of the measure refused some that had taken 4 to 9 s; its rates were corrected until none was lost.
+
+**Green:** the review's texts print as P31 rules. T's rows on hand: 23 of 1 311 differ from the merge, all in `fixes/g3` (`count`, `first`, `huge`, `mode`) and their `spec/` twins, each by its finding above. `LH-17`: the text's 2 697 lines. T's new vectors on `origin/tests/m6` weren't compiled here, and `m6_real` wasn't run again.
+
+**Checks on the final code,** a release build, fresh seeds:
+
+- **Domain ends** (B1's shape): 4 232 intervals on and around each end of each domain, against the hull by brute force: 0 false, 0 too wide, 0 wrongly unbounded. The merge had 2 false and 88 wrongly unbounded.
+- **Exact sums:** 3 600 against Python's fractions, all the same.
+- **Bounds:** 2 340, 0 false, 0 too wide.
+- **Digits:** 920 against a second method, 0 differ.
+- **The review's own scripts:** 1 000 digits, 700 near edges, 500 bounds: nothing wrong.
+
+**Not tried:** more than one costly function in one ask (the limit is a call's, not an ask's), and another machine's speed.
+
+**Exceptions:** delta 0; report-only 8, as before. **Mutants:** none run. **STOP-REPORTs open:** none.
+
+**Usage:** about 0.6 % of the week.
+
+**Checks:** `check commit: green, 24 steps (210s)`; after it only this line and the figures of N1's table and the limit's wording were edited.
+
+## 2026-12-22 M6, G5 merged into `build/m6` (issues #267, #268)
+
+bd4daace merges G5 (05a6cacf) after G1 to G3 and the two merges of T's vectors and the rules.
+
+**Decided in it:**
+
+- `eval/dists.rs`: the read of the step a distribution is stated with is `at_step` now. G5's `stepped`, the `to u` step in an `explain`, had taken the name; git saw no conflict there.
+- `load/random.rs`, `lib.rs`: `fn_word` stays the crate's, with G3's doc, since the run's refusals name a function by it; `strip` goes out as `unwrapped`, G5's.
+- `ask/answer.rs`: the names G5 moved to `ask/mentions.rs` go from its imports, `Orient` stays for G3's `orient` line.
+- This log: the entries of both sides by the time of their commits.
+
+**G5's texts "For after the merge"** still have no values under a pin. The entry expected them from the merge, but a `cdf`, `pdf` or `share` of a `dist` fact is M7's by pick P3, and G3 built the functions of a distribution written in the expression alone. The 31 texts hold 57 asks. Each was run by itself, on the engine and on refcore:
+
+| Asks | Outcome |
+|---|---|
+| 26 | the same bytes as refcore |
+| 17 | not built: `cdf`, `pdf` or `pmf` of a random fact |
+| 9 | not built: a distribution as a value, the pin's or the rule's |
+| 3 | not built: an ask over two stacks of scenarios (refcore stops there too) |
+| 2 | not built: a joint model's asks |
+
+None is refused at load, as P33 asks. `RUN-DOMAIN … needs to u` for these reads can only be seen in M7.
+
+**T's vectors at 324759c5,** 1 345 rows: 1 033 as stored. 175 are held and differ. The other 137:
+
+- 43 `crps`, 61 `to u` on `quantile` or `crps`, 18 `quantile` or `share`, 12 `orient` on the forms these print: G4's, not merged yet.
+- `spec/fixes/g5/scen_base/qa` is stored as `LOAD-TO`; by P33 the run decides, and there it is M7's. The row needs T.
+- `I:M:LH-10` and `I:light/LH-15-light` pass 60 s in the quick profile. The release build prints the stored bytes for both; `LH-10` takes 83 s, and took 77 s before the merge.
+
+No row that was right before the merge is wrong now: the 19 others that moved are held for #268, and each prints the text's answer. `fixes/g5`: 28 rows, 10 as stored, 18 held (9 of them for M7). The three asks of the STOP-REPORT on `paper/solve__units` are green with T's new text, so it is closed.
+
+**The two groups' features together,** 15 asks: `solve` over a normal, exponential, binomial and gamma function, its `explain`, pins, an invalid parameter inside a `solve`, a hole. 14 give refcore's bytes; an `explain` with two `to u` steps differs by #268 item 14.
+
+**Exceptions:** delta 0; report-only 8. **Mutants:** none run. **STOP-REPORTs open:** none.
+
+**Usage:** about 0.1 % of the week. **Checks:** `check commit: green, 24 steps (413s)`; only this line was written after it.
+
+## 2026-12-22 M6, G4 merged into `build/m6`, and the last round (issues #267, #268, #275)
+
+3bebda57 merges G4 (b824a5b4) after G1 to G3 and G5. Then three commits: 8ae04f1c (#275), 812eee8c (G4's F1 and N3), 2eaf321b (a bad step beside a hole).
+
+**Decided in the merge:**
+
+- **One limit of work,** `series::MOST_WORK`, about 10 s, with its one refusal. `num/quantile.rs` counts in finer units, 40 to one of `series.rs`'s (`UNITS`), so a quantile's threshold is the one G4 had. Its own `MOST_WORK` and `TOO_LONG` are gone.
+- A normal's `crps` tells its work first, as its `cdf` does (`score::at_distance_work`). A quantile tells its own at each enclosure, so `Real::work` counts it as none.
+- `known_dist` is G3's: each parameter is read and checked before the next. `quantile(gamma(neg, one / z), h)` is `RUN-PARAM` (N2 of the fix review), and so is `crps(normal(y, neg), one / z)`.
+- `Law::value` narrows a count's interval by `Domain::points_in` before it lists a quantile's corners, as `Law::extremes` does. `end_wholes` and `NumError::NotBuilt("a distribution at a count past 64 bits")` are gone.
+- `exact` and `rounded` take the value `Function::real` made, G3's form, so `unstepped` asks `Function::exact`. `Approx::bounded` is `pub(super)` and may refuse: `score.rs` hands that on.
+- `quantile.rs`'s test of ties reads the sums off `Law::at`, for the two functions of `discrete.rs` it called are gone.
+- This log: the entries of both sides by the time of their commits.
+
+**#275, `RUN-KEY <value> is outside <index>`.** `eval/keys.rs::held_key`, 22 lines with its doc, called in two places: `coerce_def` (`eval/rules.rs`), where every rule, `replace rule` and `given` gives its value, and `pin_typed` (`eval/pins.rs`). Nothing in `walk/`, `book/` or `read/`.
+
+- An integer index, one `by n`, a period index and one `by n` hold the value or refuse it. A list's key can only leave its index by arithmetic (`cc + 1`), and an axis's can't: load reads its options. A def keyed by a stepped range refused already.
+- Two reads go past refcore, both by the issue's option 1. A pin worked out past the index is refused, alone and with no `pinned:` line, as any pin whose value is refused (pick P40, #268 item 38). A key moved past its ends is refused by `next == none` too, where refcore prints `false`: T has no row for it.
+- A pin of an input typed `key IDX` goes the same way as a def's (L §5.11: a pin is a row). An input's own row worked out in a scenario (`kk = n + 1`) still prints a value outside its index, on both engines: it is no def, so it is left as it is.
+
+**F1:** a look whose own bits pass 32 is `not implemented`: 41 sizes n of `negbin(n, n)` at ½, from 2^30 − 55 to 2^30 − 15, each exit 69.
+
+**N1, a correction to G4's entry of its review's fixes:** "refused within 0.2 s" holds where the first look is refused. A refused tie takes longer, for the looks before the proof are walked first: 0.6 s of CPU at n = 10^9, 2.3 at 10^10, 4.7 at 4·10^10, 3.4 at 10^11 (quick build).
+
+**A step beside a hole:** `exp(hole) to 0`, the 0 a row's, is refused (pick P37, #268 item 33). So for a distribution's function, a quantile, a normal's `crps`, the rates, and the step a distribution is stated with. A step that may stand leaves the hole's lines as refcore prints them. `solve`'s step isn't touched.
+
+**The whole milestone's sweep,** T's 1 345 rows at 324759c5, a release build of 2eaf321b:
+
+| Store | As stored | Held and differ | Others |
+|---|---|---|---|
+| `vectors.refcore` | 986 of 1 162 | 175 | `paper/distfn__hole/qf`: `RUN-DOMAIN` by P34 |
+| `spec.vectors` | 182 of 183 | 0 | `spec/fixes/g5/scen_base/qa`: M7's by P33 |
+
+- The two others need T.
+- The 175 by #268's items: 44 item 1, 20 item 5, 14 item 2, 13 item 27, 7 each of 14 and 33, 6 each of 15 and 17, 5 item 36, 4 each of 8, 11, 12, 24, 31 and 34, 3 each of 6 and 28, 2 each of 4, 18, 19, 21, 29 and 32, 1 each of 20 and 26; and 9 of G5's under a pin, held for M7 (#267).
+- The three commits after the merge move no row.
+
+**The 36 checks:** 33 print refcore's bytes; `I:M:LH-17` prints the text's bounds (`spec/I:M:LH-17`), its refcore bytes held for #268 item 1; `U:rand/RAND-02` gates in `s_kernel`; `I:M:LH-11~key` runs no engine. `LH-10` takes 72 s and `LH-15-light` 25 s beside the other rows.
+
+**Also run on the merged build:** 4 232 intervals about the ends of each domain and 5 200 random bounds, none false or too wide; 27 `crps` and quantiles to steps down to 10^−4000, all answered, 0.9 s at most.
+
+**Not tried:** the target `m6_light` itself (its rows were compared by the sweep); G4's own scripts of the second method; a joint model's def of type `key`; mutants.
+
+**Exceptions:** delta 0; report-only 8. **Mutants:** none run. **STOP-REPORTs open:** none.
+
+**Usage:** about 0.4 % of the week. **Checks:** `check commit: green, 24 steps (231s)`; only this line was written after it.
+
+## 2026-12-22 M6, the gate, part 1: the map, and sentences that said too much (issue #267)
+
+`engine/ARCHITECTURE.md` is brought to M6 on 6e36d7a0: the sixteen new files, and "The ideas M6 added". No code changed: this commit touches doc comments, the map and this log.
+
+**Corrections to "M6 G3, the review's fixes",** from its fix review (its notes 1 to 5):
+
+- **"7 to 12 ns a unit"** (`MOST_WORK`'s doc): 15 to 20 ns for a gamma whose shape has 11 to 13 decimals. The slowest call that is answered takes 17.3 s: `pdf(gamma(515252781.000392577052, 1), 515252781.001 + 5 * (exp(1) to 1 - 3)) to 1e-300`.
+- **"Refusals took 0.1 s at most":** one that needs a finer look comes late. `cdf(poisson(10^10), 10^10)` to a step of twice its value, written to 60 places, works 6.9 s and is then not implemented.
+- **"Where the measure is too high":** a negbin whose mean is its size too, the same sum. `cdf(negbin(1, 1), 100000000) to 1e-9` is refused and would take 0.35 s.
+- **"Never refused in any text tried: normal and lognormal, 0.7 s at most":** with three ≈ arguments at 1e-19000 both are refused; with exact ones they take 0.6 to 2.6 s.
+- **`Law::at`'s doc,** "for a sum too long": it refuses a count past 64 bits, or a quantile of too much work.
+
+- 2026-12-22T09:14:34Z CONFIG-CHANGE BLOCKED: source skills /Users/jswob/.claude-personal/skills/synced/eea50a48-ef05-45fd-a077-2f30fee77fdd_b08d67ee-f5da-4e8a-8360-24723a436a14/android-widget-builder/SKILL.md (R-81)
+
+## 2026-12-22 M6, the gate's fixes: a bound is kept, and money is money by its type (issues #267, #268)
+
+Pick P41 rules the gate review's six findings in two sentences and one for `int`. Three commits, one each. The `CONFIG-CHANGE BLOCKED` line above this entry is a hook's own note about a skill synced to this machine, not mine.
+
+1. **A bound ends only where something rounds or books** (B1, B2). `Weights::last_rest` takes the total with its bound and the last share keeps it; the shares that are rounded are exact. `value` carries each price's, rate's and `priced` clause's bound into the worth, per unit and whole, and into a `partial` line's coefficient.
+2. **Money is money by its type** (B3, B4, B6). A key at a money range is the exact money's key; `prorata`'s total is read by `operand`; a decision's `ties by` orders money with a bound beside exact money.
+3. **An `int` takes a whole number, its bound kept, and refuses any other** (B5, L §3.2). One helper, `eval/convert.rs::int_given`. Built for all but a pinned fraction, which the STOP-REPORT below holds.
+
+**The sweep.** Every `Number::plain` (25) and `Value::Money(` (63) outside tests at 6e36d7a0:
+
+| Group | Sites | Can a bound reach it | Judged |
+|---|---|---|---|
+| The exact arm beside one that takes a number with its bound: `operand`, `picked`, `finish`'s callers, `coerce_def`, `band_typed`, `pin_typed`, `as_plain`, `band_x`, `abs`, `negate`, `partial`, `solve`'s reads of a gap and an end, texts, `quantity`, the kind tests in `walk/` | 38 | yes, by the other arm | right |
+| A result that rounds, books or is an answer at its step: `round`, `solve`, `finish`'s exact arm, `qty_value`, a pin of exact money, a bare figure beside money | 12 | yes, and it ends there | right |
+| A constant, a literal, a count, a sample: zeros, `minor(CUR)`, `share`, `dcf`, `add_months`, a range's members, load's readings and bands | 29 | no | right |
+| `eval/prorata.rs` `Amount::of`, `total_text` (2), `share_value` (2); `walk/value.rs` `hole_position`, `in_currency`; `eval/ranges.rs` `value_key`; `walk/order.rs` `value_cmp` | 9 | yes | wrong, all mended |
+
+- The 29 `bound: None` outside the constructors are the same: constants, literals, samples, answers at a step, a key's value.
+- `walk/value.rs` also dropped a bound with no such site, by `quantity(…).0`, in `priced_value` and `per_unit_price`: mended. `quantity`'s other callers read balances and booked amounts, where a bound has ended.
+- **`int`.** Ten places ask for one (`int_of`, `whole_of`, `step_count`, day and month arithmetic, `business`, `pos_key`, `index_key`, a year, `range_int`): each takes any whole number, all right. Eight are given one: a def was right; a pin, a band's row, a band's argument, a scenario's row of an input and of a def, an attribute and a record's field took 2.5, or kept 5 as a `num`, so `5 * p` was refused as money. The review names the pin only.
+
+**Lines in `walk/`,** none in `book/` or `read/`:
+
+- `walk/value.rs`: the imports; `valuation` (`total`'s start, `held` read by `bounded`, the zero test); `hole_position` (the 1 of CUR itself, the coefficient's class, 3 lines); the return type of `position_price`, `priced_position`, `named_price`, `priced_read`, `priced_value`, `per_unit_price`; the last line of the last two; `bounded`, new, 7 lines; `in_currency` (its parameter, its last 2 lines).
+- `walk/order.rs`: the import; `tie_order`'s 2 calls of `tie_cmp`; the reality as a parameter of `tie_cmp` and `value_cmp`; one arm of 6 lines in `value_cmp`, after the two exact arms.
+- `walk/body.rs` `move_body`: the loop over attributes, 1 line to 6.
+
+**Red, then green:** `f1` to `f6` of the review; `f5`'s and `f5b`'s asks of a pinned 2.5 stay as they were (the STOP-REPORT). A unit test for each sentence, in `eval/prorata.rs` (2), `walk/value.rs`, `eval/ranges.rs`, `walk/order.rs` and `eval/convert.rs`; each text ran on the baseline first.
+
+**Crosses:** 264 asks on both engines, before and after: money and numbers with a bound through a key, a pin, `prorata`'s three rests, `value`, a price, an exchange, `ties by`, a band, comparisons, `min`, `max`, a movement's amount, `diff`, `partial`, `explain`, and an `int`'s eight places. 152 are refcore's bytes; 69 differ by a bound refcore drops (#268 item 39; its `partial` line keeps it); 33 by a fraction it takes as an `int` (item 40), with the pinned ones in, as the full form prints them; 10 by neither:
+
+- 4: a pin of a record's field, not built.
+- 4: a scenario's row that gives a `num PLN` input money: `nm + p` prints `200.00 PLN` for refcore's `200 PLN`, `pc * 2` `0.4` for `40 %`. Exact values too, and older than M6, so left: the row's value isn't given its item's type but for an `int`.
+- 1: refcore prints a Python object; 1: refcore orders 3 beside 3 in a `ties by`, a tie by L §5.14.2.
+
+**Random:** 300 texts, 3 209 lines, `prorata`'s three rests, their sum and `value`, worked out in fractions apart from the engine: 0 wrong. The review's two mixers on two new seeds: 1 line marked bad, a sum this change doesn't reach, the baseline's bytes.
+
+**T's texts,** all but the hidden ones: 5 212 runs, 153 019 lines, baseline against the committed form: none differs; against the full form 3 texts do, the five rows of the STOP-REPORT; 4 runs pass 8 s and weren't compared. T's 383 M6 asks and the 114 of `fixes-g2`: none moved.
+
+**Judged, not changed:**
+
+- A stepped range's members and a key are exact, whatever their ends' bounds: a key is picked by its stated number, as a band's row and a comparison are.
+- `def q: key ns = cnt` prints its value with the bound, for refcore's `2`.
+- A movement whose `int` attribute is 2.5 is refused whole, its balances with it, as both engines refuse one whose attribute divides by zero.
+
+**Found beside it, not mine:** a record type nested 100 000 deep overflows the parser's stack (`syntax/expr.rs` `ty`, abort, at 6e36d7a0 too; 5 000 stands). R-16 wants it counted.
+
+**Exceptions:** delta 0; report-only 8. **Mutants:** none run.
+
+**Not tried:** a value of a joint file's members, prices of a place of unit `any`, a speed measure (an attribute's type is looked up once an instance), `patch` applied to the tree by a tool (the guard refuses it).
+
+**Usage:** about 0.62 % of the week. **Checks:** `check commit: green, 24 steps (234s)`; only this line and the one above were written after it.
+
+## STOP-REPORT 2026-12-22: five M4 rows store a pinned fraction of an int
+
+- **Kind:** a test seems wrong (its stored answer is refcore's, and refcore is wrong)
+- **Where:** `engine/tests/m4/vectors.tsv`: `fixes/t231g3fix/min/int_pin_half/q4`, `fixes/t231g3fix/misc/int_pin/q2`, `q3`, `q4`, `fixes/t231g3fix/n1/n1_p30/p30`
+- **Rule or gate:** L §3.2 ("any other num there is refused at that key"), §5.11 ("a pin is a row of its target, read and refused as that row would be"); pick P41, #268 item 40
+- **What happens:** `n with n = n + 0.5`, n an `int` of 3, prints `3.5` in the row. By the text it is `refused: RUN-NOT-INT 3.5 is not an integer`, as the rule `def half: int = n + ratio` is in the same file (`q1`). The rows gate, so the built refusal would turn `check commit` red.
+- **What I tried:** the full form, built and swept: these five rows are all that move among T's texts.
+- **What I ask:** T holds the five rows for #268 item 40. Then `tmp/g2/int-pin.patch` in this worktree goes in: one arm of `eval/pins.rs::pin_typed`, `(Some(ty @ (Ty::Int | Ty::Record(_))), v) => int_given(m, ty, v)`, and two asks of the unit test in `eval/convert.rs`.
+- **State:** the rest is committed and green. Until then a whole number pinned on an `int` is that int, its bound kept (`mc with cnt = five` is `500.00 PLN`), and a pinned fraction prints as before.
+- **Closed** 2026-12-22 by pick P42: T holds the five rows for #268 item 40 with the text's answers (bbede646), and the full rule goes in with this merge.
+
+**The merge of T's bbede646, with the pinned fraction refused** (P42; `pin_typed` in `eval/pins.rs`, one arm; the test in `eval/convert.rs`). T's rows on the quick build, one by one, none red and none I read differently: the gate's 74 in M6 are 56 as stored and 18 held, its 19 text answers all as stored; `fixes-t231g3fix` is 240 as stored and the five held, their five text answers as stored.
+All of M6's: 1 096 as stored, 214 held, `LH-10` and `LH-15-light` past 20 s and not compared here. M4's fixes: 2 628 as stored, 145 held. `check commit: green, 24 steps (294s)`, M6's report 53/53; only this step's lines were written after it.
+
+- 2026-12-22T10:18:13Z CONFIG-CHANGE BLOCKED: source skills /Users/jswob/.claude-personal/skills/synced/eea50a48-ef05-45fd-a077-2f30fee77fdd_b08d67ee-f5da-4e8a-8360-24723a436a14/iphone-widget-builder/SKILL.md (R-81)
+
+## 2026-12-22 M6, the gate's last fix: a range's members keep their bound (issues #267, #268)
+
+Pick P43, the fix review's finding 1 (`tmp/m6/gate-review-fix.md`). The `CONFIG-CHANGE BLOCKED` line above this entry is the hook's own.
+
+**A stepped range's member is a + i·s,** a sum and a product, so read as a number it has the start's bound and i times the step's (L §5.6, §7.3). `eval/ranges.rs`: `Stepped` holds its start and step with their bounds, `value` makes member i, member 0 the start itself. An exact range takes the way it took.
+
+**A member as a key is its stated number,** by one helper, `eval/arith.rs::stated`: which members there are, their order, the head of an ask's line and of a `diff`'s, the keys a `RUN-TIE` lists, the key a message names (`unset[200.00 PLN] is none here`), `prorata`'s keys, a def's own key, and a move's own key in its body, as a def's.
+
+**Found on the way:** over an axis, a tuple was read in the scope of the first option that binds it. Two options can now give one key two bounds, so each keeps its scope (`ask/axes.rs`, `Bound::combos`): `g` prints `200.00 PLN` where `how = low` and `≈ 200.00 PLN ± 50 PLN` where `how = high`.
+
+**Forms:** 101 asks on the build before, this one and refcore. Each range beside its members written out: `sum` over money, ints, numbers, kilograms, years stepped by months and rates, `mean`, `min`, `max` give the same line. So do, by hand: `first`, `last`, `argmin`, `argmax`, `quantile`, `crps`, `count` and `share`, `any` and `all`, `where`, nested and paired ranges, `prorata`'s weights, total and keys, a `for`, `solve`, `check`, `diff`, `explain`, `partial`, `as if`, a pin, a band, `marginal`, `exp`, a move. Refcore drops each bound (#268 item 39).
+
+**The 29 sites judged "no bound can reach it", once more,** each reason with what was tried:
+
+- **A range's members (1):** false, mended above.
+- **`minor(CUR)` (4; `round`, `prorata`, `solve`, `to u`):** a constant. `round(p + p, minor(PLN) * cnt, half-up)` has its bound on the product, and is right.
+- **A zero over nothing (2; an empty sum, `marginal`):** `sum(lim for k in ks where pos(k) > cnt)` is `0.00 PLN`: no term, and which terms there are is a decision. `marginal(kk, zi)`, zi ≈ 0 ± 0.5 over a row from 0, prints `0` for the same reason: L §5.9 sums the rows whose lower end is below x, and a row is picked by the stated number (#268 item 2). A narrow call: `marginal(kk, zi + 1)` is `≈ 0.1 ± 0.05`.
+- **A 0 for money (2; `coerce_def`, `band_typed`):** an int ≈ 0 ± 0.5 would lose its bound here, but load refuses it first, in five wordings (a def, an `if`, a `min`, a band's row, a pin): `LOAD-UNIT … is int, not money PLN`.
+- **A literal (9; a written figure, a bare step, load's band ends, readings and parameters):** `ck: [0, cnt)` and a scenario's `replace opening[konto] = rg.lim` are `LOAD-UNIT`.
+- **A count of days or of decisions (3; `dcf`, `add_months`, `share`):** `add_months(d0, cnt)` is a date, picked by the stated number, and `dcf` of it exact; `share(g > lim for g in …)` counts comparisons.
+- **A sample load types with (7):** never read at run.
+- **A refusal's text (1):** `prorata weights [-2, 1] are negative or sum to 0` for a weight ≈ −2 ± 0.5: the stated number, refcore's bytes.
+
+**Tests:** `eval/ranges.rs` `a_ranges_member_keeps_the_bound_of_its_start_and_step`; `fee[pn + pn]` is out of the test beside it (#280); `eval/convert.rs`'s test pins a record whose `int` field is given 5 and 2.5.
+
+**Random:** 3 400 texts, 50 951 lines, starts and steps each with a bound or without, eleven aggregates and every member and label against exact fractions: 0 wrong.
+
+**What stood still:** T's 5 233 runs against the build before, 0 moved; T's rows of M6 and M4's fixes, 0 red. `perf counts` on both trees, the same: `F7-c1r2` 180 970 def misses, 6 918 days, 4 290 walks; `P8-14` 22 744, 960, 582. A sum over a million members: exact 0.33 s on both; with a bound 2.1 s.
+
+**Not tried:** a range in a joint file; a range of rates past a sum, `min` and `max`; `perf counts` on the rows the engine can't answer yet.
+
+**Exceptions:** delta 0; report-only 8. **Mutants:** none run. **STOP-REPORTs open:** none.
+
+**Usage:** about 0.33 % of the week. **Checks:** `check commit: green, 24 steps (190s)`; only this line was written after it.
+
+## 2026-12-22 M6 G5, a chain of `solve`s computes each link once (issues #267, #268)
+
+`rr[n] = solve x == rr[n - 1] for x in [0, 9] to 0.01` took 2.3 s at 5 links and over 25 s at 6 (the gate's review). One file: `eval/context.rs`.
+
+**The cause, by the counters and a profile of 6 links:**
+
+- **Each link computed again at every step above it.** Def misses 13, 157, 1 885 at 2, 3 and 4 links, 12 times a link, and no hit. `trimmed` kept the outer step's pin on `x` in the key of `rr[n - 1]`, since `rr` reaches `x` on the graph; but `rr` reads `x` only inside its own `solve`, under its own pin (L §4.6 step 2). refcore does the same work.
+- **The jump at the fifth link.** A freed layer left an empty slot, and `intern`, `unnamed` and `free_layers` walked every slot ever made at each step: about 1 900 at 4 links, 22 000 at 5, so 12 × 12 in place of 12. Nearly all of the profile's samples are in those walks.
+
+**The mend:**
+
+- The live layers are a map by number; a freed one is gone and its number isn't given again.
+- `trimmed` drops a `solve` step's pin on a whole item where the def can read the item only inside `solve`s of its own for it (`reads_past_solves`, `solved_only`). A keyed target, an `as if`'s or an ask's pin, an item the walk reaches, and a def with a form whose names `names_in` doesn't walk (a rounding, an aggregate) keep the pin, as before. So does a trace: `explain` lists every step's cells (E §10), as refcore does.
+
+**Times,** quick build, idle, seconds, before and after:
+
+| Chain | 4 links | 5 | 6 | 20 | 100 | refcore at 5, 6 |
+|---|---|---|---|---|---|---|
+| nothing depends on the outer `x` | 0.03, 0.00 | 2.3, 0.00 | over 25, 0.00 | 0.00 | 0.01 | 2.6, 9.7 |
+| through a second def; `x` and `z` in turn, in two defs or in one | 0.03, 0.00 | 0.6 to 0.7, 0.00 | | 0.00 | 0.01 | |
+| the def reads the outer `x` in another rule | 0.04, 0.03 | 2.6, 0.26 | not run, 4.2 | | | 4.1, 37 (beside a check) |
+
+The last row still costs 12 times a link, as in refcore: each link is computed under every step above it. A key by the pins a cell met, not by those its def may meet, would share those too; that is M4p's.
+
+**Compared:** 18 kinds of chain on both engines, at 4 links, the same bytes: those above, an end of the bracket for the answer, the outer `x` read in a def between, in a base, in a `when`, under an ask's `with`, a def for the target, a keyed target, an `as if` around the inner read, `explain`. The 71 stored texts that hold a `solve`: 70 the same bytes before and after, one past 15 s on both builds and not compared. The slow texts of 366490d8 (`dp200`, `dq150`, `dq200`): 0.01 to 0.02 s, refcore's bytes.
+
+**One text answers now that didn't:** a link that reads itself through a computed key (`rr[n - k]` with `k` 0) is `refused: RUN-CYCLE rr[3] reads itself through a computed key` (L §5.11). Both engines ran on until stopped, for each step gave the cell a new key. For T.
+
+**Tests:** two in `eval/context.rs`, on the steps made, not on time: a chain of 5, 20 and 100 links makes a link's steps a link; a chain that reads the outer `x` in its `when` still computes under it, and no layer outlives the read (a read past the counted depth leaves its last ones to the next scope's end, as before).
+
+**Exceptions:** delta 0; report-only 8. **Mutants:** none run.
+
+**Checks:** `check commit: green, 24 steps (207s)`; only this line was written after it.
+
+## 2026-12-22 M6 gate, gate 8's survivors of `num/` listed (issues #267, #281)
+
+The second whole run (51054158891, on 3e9ad950) scored 88.3 %, over its floor of 87.9 %. No kernel code changed.
+
+- **The list:** 71 rows added for `num/`'s survivors, 19 of them equivalent; 19 rows out that the run names as caught or gone. One of those was only renamed: `Big::pow`'s mutant is `Big::power`'s now, with its reason.
+- **The score by the tool:** 88.3 % before, 88.8 % after. It still names 80 mutants of `walk/` and `book/` (#281) and the 90 % of DONE gate 8.
+
+**Two that T's texts were thought to catch,** each a mutation that stands on more than one line of its function; the others are caught:
+
+- `Real::around`, the `==` that picks the upper multiple. `exp(x) to 1` with x's upper end within 2^-66000 over ln 3 prints `≈ 2 ± 1.6`; by the code read, the mutant's bound is 1.5, short of the text's.
+- `falling_work`, the last `<=`. `cdf(gamma(a, 1), x) to 1e-4000` with a = 11028 + 7e-3990 and x = 27018 + 7e-3990 ± 5e-3996 is answered in 5 s, at 0.64 of the work limit; the mutant's estimate is 1.22 of it, by a port of the estimate that agrees with the engine on both sides of the limit.
+
+**Six more claims of equivalence are missed on a second reading:**
+
+- **Only the time tells, but by minutes or hours:** `Trials::up_to` (`cdf(binomial(10000000, 0.5), 3)`), `Quantile::bracket` and `Quantile::near` (a gamma's quantile to 1e-4000), `falling` told as no value (a far tail at a fine step).
+- **One point more in the estimate,** so a call near the limit is refused: `Family::turns` and `lognormal_peak`.
+
+The reason of the eight rows on a normal's work is mended too: a step may be far finer than 4 000 places.
+
+**Seen, not mended:** a lognormal's `pdf` to 1e-19000 whose spread goes down to 1e-12000 is answered in 12 s, two runs side by side and niced; the limit is meant to be about 10 s.
+
+**Mutants:** none run; each reason is by reading, the port and the engine. **Exceptions:** delta 0; report-only 8. **STOP-REPORTs open:** none.
+
+**Usage:** about 0.25 % of the week. **Checks:** `check commit: green, 24 steps (335s)`; only this line was written after it.
+
+## 2026-12-22 M4p, M6 merged into `build/m4p` (issue #270)
+
+`origin/master` 57c2b591 (M6, tag `engine-m6`) into 174ec660. The lead started the merge (R-79) and settled `ARCHITECTURE.md`; nine files stood in conflict, six of them in `eval/`. The fifteen files both runs changed were read, not only the six.
+
+**What met what:**
+
+- **A bound value and its number** (`aggregate.rs`, `state.rs`). M6 binds a move's own key by its stated number, `stated(m, value)`; this run binds a `Var` with its key's number. Merged, the `Var` holds the stated value. Its number needs no change: only an index's key or a kind's thing has one (`Values::Keyed`), and `stated` changes nothing but a number with an error bound, which only a stepped range gives and which has no number. Every place that makes a `Var` was looked at: `aggregate.rs` (the walk, `bind_candidates`, `binding_members`), `bindings.rs`, `rules.rs::key_env`, and those by `Var::unwritten` (`keys.rs`, `band.rs`, `ty.rs`, `walk/value.rs`), which have none. M6 makes no `Var` of its own. `Env::bound_texts` states a value where its binding is written, now read off `Binding`.
+- **Layers** (`context.rs`, merged by git). No change. A context's number holds its layer's, and M6 never gives a layer's number twice, so neither can come back; `free_layers` hands the freed layers to `Ids::free`, and the cells of their contexts go. The trace flag is in the key of M6's trimmed layers; a trace has a memo of its own and keeps no input's read, so nothing kept crosses it.
+- **Kept input reads** (`read.rs`, `srows.rs`). No change past the imports. A kept read is the whole value, its bound with it; a pin, a `solve` step's too, is looked for before it. A scenario's expression row, the one row M6's `int_given` can refuse, is never kept, nor is a figure in Y prices. A bounded number as a key is its stated number before it gets a number of this run's.
+- **A projection's window** (`walk/`). No change: M6 changed how an attribute is typed, how `ties by` compares and how `value` multiplies; the window holds places, days and ranks, and calls none of the three.
+- **Names.** `CellKey`, `with_bind`, `bind_text`, `is_read` and `read_item_in` are gone, as on this run's side. By the lists of function names, none is new on both sides, and none that one side removed is back.
+
+**What a merge without care would have got wrong:** with this run's side taken at the two hunks, a refusal names the key `unset[≈ 2 ± 0.25]` where master prints `unset[2]`. 141 texts with a stepped range, 21 of them stored, don't show it (three ran too long to say); M6's own test `a_ranges_member_keeps_the_bound_of_its_start_and_step` does.
+
+**Compared with `origin/master`'s release binary,** whole output and exit code:
+
+- M6's stored texts: 1 452 of 1 453 the same. `I:M:LH-10` runs past 40 s and wasn't compared.
+- M4's: 3 250, of which 8 differ, all texts of this run and of the three known kinds: #271's `held:` line (3), P13's `see [n]` (1), P23's hole (4, `dechole`).
+- The same texts with an `explain` or an `inputs-of` of each ask added where it loads, 2 526 asks: only `dechole` differs, as above. Three texts ran past 4 s and weren't compared.
+- 2 200 random texts, 34 494 asks, at the five meetings: defs and moves keyed by a bounded range beside an index, inputs read again under `solve` steps, pins, `wording`, `as if` and a scenario, one ask in six an `explain` or an `inputs-of`. None differs.
+
+**The 12 short runs** against before the merge: every hash the same, instructions up 0 to 1.8 % (`micro-R` 2033 the most, 9.32 to 9.49 G; `b5` 2034 144.98 to 145.90 G).
+
+**Seen on master, not touched:** a chain of `solve`s whose two sides reach `x` only through a def (`solve f1 == t1 for x`) still computes each link once per outer step: 0.9 G instructions at 3 links, 17.9 G at 4 (13.0 G here). With `x` named in a side (`f1 + x - x`) 100 links take 0.8 G. It looks as if the target's own edge counts as a read outside the `solve` (`context.rs::solved_only`). The values are the same; only the time differs.
+
+**Exceptions:** delta 0. **STOP-REPORTs open:** G4's one and G5's one, as before. **Mutants:** none run.
+
+**Checks:** `check quick: green, 11 steps (104s)`, `check commit: green, 24 steps (267s)`; only this line was written after it.

@@ -1,0 +1,35 @@
+model m6bigroot
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input root: num
+
+input half: num
+
+input third: num
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  root = 12345678901234567890 "s"
+  half = 0.5 "s"
+  third = 1/3 "s"
+
+ask a_root: root, root + half
+
+ask b_square: sqrt(root * root) to 1, pow(root * root, half) to 1
+
+ask c_tie: sqrt((root + half) * (root + half)) to 1
+
+ask d_tieodd: sqrt((root + 1 + half) * (root + 1 + half)) to 1
+
+ask e_cube: pow(root * root * root, third) to 1
+
+ask f_beside: sqrt((root + half) * (root + half) + 1) to 1, sqrt((root + half) * (root + half) - 1) to 1

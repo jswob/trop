@@ -1,0 +1,11 @@
+scenario sd over m6gatewhole
+  tally 2
+  from 2026-01-01
+
+source sds "guess"
+
+version sdv
+  cite sds
+  governs 2026-01-01..
+  known 2026-01-01
+  replace nn = sqrt(m6gatewhole.five) to 0.1

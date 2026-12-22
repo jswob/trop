@@ -1542,6 +1542,10 @@ def timeline_checks(root, expect, failures):
                {"type": "derived-from", "v": 1, "sessions": [{"type": "claude_code_session", "via": "compact"}]},
                {"type": "data-flow-records", "v": 1, "records": [{"tool_name": "Bash", "tool_use_id": "tum1"}]},
                {"type": "data-flow-incomplete", "v": 1, "codes": [6]},
+               # and since M6 (#267); the second has a time, past the turn's last entry read
+               {"type": "api-request-route", "provider": "anthropic", "credential": "login", "sessionId": d},
+               {"type": "call-started", "sessionId": d, "timestamp": at("10:25:00"), "toolUseId": "tum3",
+                "name": "Bash", "input": {"command": "engine/tools/check quick"}},
                prompt("10:40:00", "# run, G1: the review's fixes (resume, gate 8 after)"), call("10:45:00", "m4")]
     review = [prompt("10:12:00", "# run, review of builder group G1 (fresh session, its own worktree)"), call("10:30:00", "m5")]
     for sid, lines, tail in ((d, builder, '{"type": "assistant", "timest'), (e, review, "")):

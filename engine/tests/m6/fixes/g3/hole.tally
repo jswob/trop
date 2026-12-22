@@ -1,0 +1,68 @@
+model m6g3hole
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+index ks = [k1, k2]
+
+input hole: num
+
+input one: num
+
+input zero: num
+
+input neg: num
+
+input ob: num
+
+input xs[k in ks]: num
+
+input xh[k in ks]: num
+
+input ws[k in ks]: num
+
+input wn[k in ks]: num
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  hole = ?"what?" "s"
+  one = 1 "s"
+  zero = 0 "s"
+  neg = -1 "s"
+  ob = 2 "s"
+  xs[k1] = 1 "s"
+  xs[k2] = 3 "s"
+  xh[k1] = 1 "s"
+  xh[k2] = ?"which member?" "s"
+  ws[*] = 0 "s"
+  wn[k1] = 1 "s"
+  wn[k2] = -1 "s"
+
+ask a_exp: exp(hole) to zero law 2026-06-30
+
+ask b_expknown: exp(one) to zero law 2026-06-30
+
+ask c_step: pow(hole, one / ob) to neg law 2026-06-30
+
+ask d_below: cdf(normal(hole, one), one) to neg law 2026-06-30
+
+ask e_crps: crps(xs[k] weight ws[k] for k in ks, hole) law 2026-06-30 orient lower
+
+ask f_crpsknown: crps(xs[k] weight ws[k] for k in ks, ob) law 2026-06-30 orient lower
+
+ask g_member: crps(xh[k] weight ws[k] for k in ks, ob) law 2026-06-30 orient lower
+
+ask h_cancel: crps(xs[k] weight wn[k] for k in ks, hole) law 2026-06-30 orient lower
+
+ask i_level: quantile(normal(one, hole), one) to 0.1 law 2026-06-30
+
+ask j_levelknown: quantile(normal(one, one), one) to 0.1 law 2026-06-30
+
+ask k_levelzero: quantile(normal(one, one), zero) to 0.1 law 2026-06-30
+
+ask l_inside: quantile(normal(one, hole), one / ob) to 0.1 law 2026-06-30

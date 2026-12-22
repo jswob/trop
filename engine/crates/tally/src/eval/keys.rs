@@ -433,6 +433,29 @@ fn period_key(m: &Reality, item: &str, ix: &IndexInfo, v: &Value) -> Result<KeyV
     Err(outside(v.text(m).map_err(num_stop)?))
 }
 
+/// A value of type `key id` as it is, unless `id` is an index that doesn't hold it: an integer,
+/// a day or a period worked out past the index's keys is refused where the value is given,
+/// whoever reads it (refcore's `coerce_def`), and so is a key moved past its ends, which
+/// refcore refuses only where it is used (#275). L §2.1, §5.3, §8.
+///
+/// # Errors
+///
+/// `RUN-KEY <value> is outside <index>`.
+pub(super) fn held_key(m: &Reality, id: &str, v: Value) -> Result<Value, Stop> {
+    let Some(ix) = m.indexes.get(id) else {
+        return Ok(v);
+    };
+    let worked = matches!(v, Value::Day(_) | Value::Period(_))
+        || (ix.is_int && matches!(v, Value::Number(_)));
+    let past = matches!(v, Value::OutKey { .. })
+        || (worked && value_key(m, &v)?.is_none_or(|key| ix.pos(&key).is_none()));
+    if past {
+        let text = v.text(m).map_err(num_stop)?;
+        return Err(refuse(Run::Key, format!("{text} is outside {id}")));
+    }
+    Ok(v)
+}
+
 /// A key literal resolved in `domain`: a key of an index, an integer or a period by its
 /// label or a key by its text, a thing of a kind by its name, an option of an axis (refcore's
 /// `resolve_key_literal`); `None` for a literal the domain doesn't hold, which its caller

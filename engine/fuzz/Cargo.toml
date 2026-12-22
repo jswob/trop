@@ -37,5 +37,12 @@ test = false
 doc = false
 bench = false
 
+[[bin]]
+name = "real"
+path = "fuzz_targets/real.rs"
+test = false
+doc = false
+bench = false
+
 [workspace]
 members = ["."]

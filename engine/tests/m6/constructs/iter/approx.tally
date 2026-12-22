@@ -1,0 +1,41 @@
+model m6iapprox
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index iters = int 0..20
+
+input one: num
+
+input tol: num
+
+input mil: num
+
+def w[i in iters]: num at reader
+  rule step = exp(-w[i - 1]) to 1e-6
+  rule init beats step = one when i == 0
+
+def stop: key iters = first(i in iters where i > 0 and abs(w[i] - w[i - 1]) < tol) at reader
+
+def plain: num = round(w[stop], mil, half-even) at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  one = 1 "s"
+  tol = 0.001 "s"
+  mil = 0.001 "s"
+
+ask a_settled: stop, w[stop] law 2026-06-30
+
+ask b_product: w[stop] * (exp(w[stop]) to 1e-6) law 2026-06-30
+
+ask c_round: plain law 2026-06-30
+
+ask d_never: stop with tol = 0 law 2026-06-30

@@ -1,0 +1,114 @@
+model ratesviews
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input r: rate
+
+input yr: num 1/year
+
+input da: date
+
+input dbb: date
+
+input dc: daycount
+
+input cc: compounding
+
+input p: money PLN
+
+input half: num
+
+axis cmp
+  c_e "effective"
+  c_n "nominal monthly"
+
+input cx[o in cmp]: compounding
+
+input hq: num
+
+def f1: num = factor(r, half, year, effective) to 1e-6 at reader
+
+def i1: num PLN = accrue(p, r, da, dbb, act365, cx[cmp]) to 0.01 at reader
+
+def i2: money PLN = round(accrue(p, r, da, dbb, act365, cc) to 1e-6, minor(PLN), half-up) at reader
+
+def dy: num = dcf(da, dbb, dc) at reader
+
+def pm: num = periodic(r, month, cc) to 1e-9 at reader
+
+index ks = [k1, k2]
+
+input dk[k in ks]: date
+
+band bb(v: num): num
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  da = 2026-01-01 "s"
+  dbb = 2026-07-02 "s"
+  dc = act365 "s"
+  cc = effective "s"
+  p = 1000.00 PLN "s"
+  half = 0.5 "s"
+  cx[c_e] = effective "s"
+  cx[c_n] = nominal 12 "s"
+  hq = ?"which?" "s"
+  yr = 5 %/year "s"
+  dk[k1] = 2026-03-01 "s"
+  dk[k2] = 2026-05-01 "s"
+  bb: [0, 0.3) = 1 "s"
+  bb: [0.3, inf) = 2 * v "s"
+
+version z26
+  cite s
+  governs 2026
+  known 2026-01-01
+  r = 5 %/year "s"
+
+version z27
+  cite s
+  governs 2027..
+  known 2026-05-01
+  r = 6 %/year "s"
+
+ask qa: i1 law 2026-06-30
+
+ask qb: i1 with cmp = c_n law 2026-06-30
+
+ask qc: explain i2 law 2026-06-30
+
+ask qd: explain pm law 2026-06-30
+
+ask qe: inputs-of i2 law 2026-06-30
+
+ask qf: check f1 == i2 / p law 2026-06-30
+
+ask qg: check accrue(p, r, da, dbb, act365, effective) to 0.01 == i2 law 2026-06-30
+
+ask qh: f1 with r = 10 %/year law 2026-06-30
+
+ask qi: i2 with cc = nominal 4 law 2026-06-30
+
+ask qj: i2 with cc = simple law 2026-06-30
+
+ask qk: sum(accrue(p, r, da, dk[k], act365, effective) to 0.01 for k in ks) law 2026-06-30
+
+ask ql: bb(accrue(1, r, da, dbb, act365, effective) to 1e-3) law 2026-06-30
+
+ask qm: if pm > 0 then p * pm else 0 law 2026-06-30
+
+ask qn: argmax(accrue(p, r, da, dk[k], act365, effective) to 0.01 for k in ks) law 2026-06-30
+
+ask qo: i2 with dbb = 2027-01-01 law 2026-06-30
+
+ask qq: i1 with dbb = window(2026-07-01, 2026-07-03) law 2026-06-30
+
+ask qs: readers-of cc law 2026-06-30

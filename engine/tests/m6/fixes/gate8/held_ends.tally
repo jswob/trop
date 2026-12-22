@@ -1,0 +1,86 @@
+model held_ends
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "gate 8 of M6, num/bound.rs, real.rs, hull.rs: how an interval's end is held (max and min take the value away and leave the last digits held), a value just under or over a multiple, a share that may be 0, a chance that needs no sum; u is 0 ± 0.5"
+
+source s "invented, worked out apart from both engines"
+index ks = [k1, k2, k3]
+
+input two: num
+input three: num
+input four: num
+input six: num
+input nine: num
+input ten9: num
+input half: num
+input tenth: num
+input tiny: num
+input many: num
+input half_many: num
+input to_edge: num
+input c63: num
+input far: num
+input deep: num
+input wide: num
+input r3: num
+input c1_35: num
+input c2_7: num
+input eps35: num
+input trials: num
+input wa[k in ks]: num
+
+def u: num = (sqrt(two) to 1) - 1
+def x: num = max(two + u * tiny * two, two)
+def y: num = min(four + u * (four - tiny * two), four)
+def nb: num = four + eps35
+def near: num = c1_35 + u * (c2_7 - pow(tenth, wide) * two)
+def least: num = pow(max(min(u, pow(half, deep)), 0), six)
+
+ask size_hi: max(pow(pow(three, two + u), two), nine * nine * three)
+ask size_lo: min(pow(pow(three, two + u), two), nine * three)
+ask size_edge_hi: max(pow(pow(nb, 1 + u), two), pow(nb, three))
+ask size_edge_lo: min(pow(pow(nb, 1 + u), two), nb)
+ask long_power: max(pow(x, many) / pow(y, many), 1)
+ask long_product: max(pow(x, half_many) * pow(x, half_many) / (pow(y, half_many) * pow(y, half_many)), 1)
+ask long_exactly: max(pow(x, to_edge) * c63 / (pow(y, to_edge) * c63), 1)
+ask cell_first: pdf(exponential(r3), near) to 0.1 orient lower
+ask cell_over: cdf(normal(0, ten9), least) to 0.1
+ask edge: cdf(normal(0, 1), far) to 2
+ask fine: cdf(normal(0, 1), 1) to 1e-65000
+ask share_below: pmf(discrete((wa[k] + u) for k in ks), k1)
+ask share_zero: pmf(discrete((half + u) for k in ks), k1)
+ask share_ok: pmf(discrete((wa[k] + u * tenth) for k in ks), k1)
+ask sure_cdf: cdf(binomial(trials, 0), 1), cdf(binomial(trials, 1), 1)
+ask sure_pmf: pmf(binomial(trials, 0), 0), pmf(binomial(trials, 1), trials), pmf(binomial(trials, 1), 0)
+ask before_0: pdf(exponential(1), -1) to 0.001, pdf(gamma(two, 1), -1) to 0.001 orient lower
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  two = 2 "s"
+  three = 3 "s"
+  four = 4 "s"
+  six = 6 "s"
+  nine = 9 "s"
+  ten9 = 1000000000 "s"
+  half = 0.5 "s"
+  tenth = 0.1 "s"
+  tiny = 0.000000000001 "s"
+  many = 6800 "s"
+  half_many = 3400 "s"
+  to_edge = 6415 "s"
+  c63 = 63 "s"
+  far = 5000 "s"
+  deep = 10922 "s"
+  wide = 400 "s"
+  r3 = 0.3 "s"
+  c1_35 = 1.35 "s"
+  c2_7 = 2.7 "s"
+  eps35 = 0.00000000000000000000000000000000004 "s"
+  trials = 1000000000000 "s"
+  wa[k1] = 0.25 "s"
+  wa[k2] = 1 "s"
+  wa[k3] = 1 "s"

@@ -1,0 +1,47 @@
+model boundprorata
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input x: num
+
+input y: num
+
+input bal0: money PLN
+
+def e: num = exp(x) to 1e-3 at reader
+
+index ks = [k1, k2]
+
+input aa[k in ks]: num
+
+def w[k in ks]: num = exp(aa[k]) to 1e-3 at reader
+
+def cap: num PLN = bal0 * e at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  x = 1 "s"
+  y = 2.7 "s"
+  bal0 = 100.00 PLN "s"
+  aa[k1] = 1 "s"
+  aa[k2] = 2 "s"
+
+ask qa: prorata(bal0, w[k] for k in ks, k1, minor(PLN), down, rest last) law 2026-06-30
+
+ask qb: prorata(bal0, w[k] for k in ks, k1, minor(PLN), half-up, rest none) law 2026-06-30
+
+ask qc: prorata(bal0, w[k] for k in ks, k1, minor(PLN), rest largest) law 2026-06-30
+
+ask qd: prorata(cap, w[k] for k in ks, k1, minor(PLN), down, rest last) law 2026-06-30
+
+ask qe: pow(e, -1), pow(e, x + 1) to 1e-3 law 2026-06-30
+
+ask qf: round(e, 1, up) * bal0 law 2026-06-30

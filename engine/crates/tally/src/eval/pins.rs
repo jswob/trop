@@ -14,6 +14,7 @@
 use std::collections::BTreeSet;
 
 use super::context::{Pinned, world_named};
+use super::convert::int_given;
 use super::keys::Given;
 use super::state::{Ctx, Engine, Env, invariant, num_stop};
 use super::trace::Kind as TraceKind;
@@ -688,8 +689,8 @@ fn written_typed(
         };
         return Ok((unit_figure(written) && n.unit() == *unit).then(|| {
             Value::Number(Number {
-                q: n.q.clone(),
                 class: Class::Num(unit.clone(), *shown),
+                ..n.clone()
             })
         }));
     }
@@ -697,6 +698,7 @@ fn written_typed(
         return Ok(Some(Value::Number(Number {
             q: n.q.checked_mul(factor).map_err(num_stop)?,
             class: Class::Num(unit.clone(), *shown),
+            bound: None,
         })));
     }
     if matches!(ty, Ty::Money(_) | Ty::Int) {
@@ -768,9 +770,10 @@ fn at_pin_keys(v: Value, binds: &[BindInfo], keys: &[Option<KeyVal>]) -> Result<
 }
 
 /// A pin's value in its target's type: a literal `written` takes the target's declared type
-/// (`written_typed`); a number pinned on money is money where it is whole minor units, an
-/// int or money pinned on a `num` takes its unit (refcore's `coerce_to`). L §3.2 Inline
-/// figures, §5.11.
+/// (`written_typed`); a number pinned on an int is that int or `RUN-NOT-INT`, as a row's or a
+/// rule's value is; one pinned on money is money where it is whole minor units, an int or
+/// money pinned on a `num` takes its unit (refcore's `coerce_to`, which has no int arm, #268
+/// item 40). L §3.2 Inline figures, §5.11.
 fn pin_typed(
     m: &Reality,
     written: &Expr,
@@ -783,7 +786,9 @@ fn pin_typed(
         return Ok(typed);
     }
     match (ty, v) {
-        (Some(Ty::Money(cur)), Value::Number(n)) => {
+        (Some(ty @ (Ty::Int | Ty::Record(_))), v) => int_given(m, ty, v),
+        // a value with an error bound keeps it, which money doesn't hold (L §7.3)
+        (Some(Ty::Money(cur)), Value::Number(n)) if n.bound.is_none() => {
             let minor = m
                 .currencies
                 .get(cur)
@@ -798,8 +803,8 @@ fn pin_typed(
             if matches!(n.class, Class::Int | Class::Flex) =>
         {
             Ok(Value::Number(Number {
-                q: n.q,
                 class: Class::Num(unit.clone(), *shown),
+                ..n
             }))
         }
         // a figure with a period's unit pinned on a rate is that rate, as a row's figure is
@@ -809,8 +814,8 @@ fn pin_typed(
         {
             let unit = n.unit();
             Ok(Value::Number(Number {
-                q: n.q,
                 class: Class::Rate(unit),
+                ..n
             }))
         }
         (Some(Ty::Num(..)), Value::Money(money)) => {
@@ -818,6 +823,8 @@ fn pin_typed(
             let unit: Unit = crate::model::currency_unit(m, money.currency()).map_err(num_stop)?;
             Ok(Value::Number(Number::plain(q, unit)))
         }
+        (Some(Ty::Num(..)), Value::Number(n)) => Ok(Value::Number(n.unmoneyed())),
+        (Some(Ty::Key(ix)), v) => super::keys::held_key(m, ix, v),
         (_, v) => Ok(v),
     }
 }

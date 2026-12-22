@@ -1,0 +1,51 @@
+model m6g4ties
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+input n6: num
+
+input p: num
+
+input m5: num
+
+input bat: num
+
+input bun: num
+
+input bov: num
+
+input nat: num
+
+input nun: num
+
+input nov: num
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  n6 = 6 "s"
+  p = 0.3 "s"
+  m5 = 5 "s"
+  bat = 0.420175 "s"
+  bun = 0.420174999999999999999999999999999999 "s"
+  bov = 0.420175000000000000000000000000000001 "s"
+  nat = 0.2265625 "s"
+  nun = 0.2265624999999999999999999999999999999 "s"
+  nov = 0.2265625000000000000000000000000000001 "s"
+
+ask a_binat: quantile(binomial(n6, p), bat) law 2026-06-30
+
+ask b_binunder: quantile(binomial(n6, p), bun) law 2026-06-30
+
+ask c_binover: quantile(binomial(n6, p), bov) law 2026-06-30
+
+ask d_negat: quantile(negbin(m5, m5), nat) law 2026-06-30
+
+ask e_negunder: quantile(negbin(m5, m5), nun) law 2026-06-30
+
+ask f_negover: quantile(negbin(m5, m5), nov) law 2026-06-30

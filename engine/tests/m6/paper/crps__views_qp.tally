@@ -1,0 +1,66 @@
+model crpsviewsqp
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input fc: num
+
+input ob: num
+
+input sd: num
+
+input oh: num
+
+input xs[k in ks]: num
+
+input ws[k in ks]: num
+
+input zs[k in ks]: num
+
+index ks = [k1, k2, k3]
+
+input wn: date
+
+input pf: money PLN
+
+input po: money PLN
+
+def e: num = exp(fc) to 1e-3 at reader
+
+def cr: num = crps(xs[k] for k in ks, ob) at reader
+
+def lsc: num = ln(pdf(normal(fc, sd), ob) to 1e-9) to 1e-6 at reader
+
+axis fam
+  f_n "normal"
+  f_s "sample"
+
+def cx: num at reader
+  rule base = crps(normal(fc, sd), ob) to 1e-6
+  rule smp beats base = cr when fam == f_s
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  fc = 1 "s"
+  ob = 2 "s"
+  sd = 1.5 "s"
+  oh = ?"which outcome?" "s"
+  xs[k1] = 1 "s"
+  xs[k2] = 2 "s"
+  xs[k3] = 4 "s"
+  ws[k1] = 1 "s"
+  ws[k2] = 1 "s"
+  ws[k3] = 2 "s"
+  zs[*] = 0 "s"
+  wn = window(2026-05-20, 2026-06-10) "s"
+  pf = 100.00 PLN "s"
+  po = 120.00 PLN "s"
+
+ask qp: crps(xs[k] for k in ks, wn) law 2026-06-30 orient lower

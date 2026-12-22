@@ -1,0 +1,72 @@
+model m6sreach
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index ks = [k1, k2, k3]
+
+input ob: num
+
+input z: num
+
+input lo: num
+
+input hi: num
+
+input a: num
+
+input dbl: num
+
+input hh: num
+
+input xs[k in ks]: num
+
+def one: num = crps(xs[k] for k in ks, ob) at reader
+
+def two: num = dbl * one at reader
+
+def lazy: num = if ob > z then ob else one at reader
+
+def iscore: num = hi - lo + (if ob < lo then dbl / a * (lo - ob) else 0) + (if ob > hi then dbl / a * (ob - hi) else 0) at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  ob = 2 "s"
+  z = 0 "s"
+  lo = 2.5 "s"
+  hi = 4 "s"
+  a = 0.1 "s"
+  dbl = 2 "s"
+  hh = ?"which outcome?" "s"
+  xs[k1] = 1 "s"
+  xs[k2] = 2 "s"
+  xs[k3] = 4 "s"
+
+ask a_two: two law 2026-06-30 orient lower
+
+ask b_higher: -two law 2026-06-30 orient higher
+
+ask c_lazy: lazy law 2026-06-30 orient lower
+
+ask d_plain: iscore law 2026-06-30 orient lower
+
+ask e_unsaid: iscore law 2026-06-30
+
+ask f_hole: two + hh law 2026-06-30 orient higher
+
+ask g_refused: two / z law 2026-06-30 orient higher
+
+ask h_inputs: inputs-of two law 2026-06-30 orient lower
+
+ask i_check: check two == one + one law 2026-06-30 orient higher
+
+ask j_lines: one, two, ob with ob = 3 law 2026-06-30 orient lower
+
+ask k_partial: two + hh law 2026-06-30 partial orient higher

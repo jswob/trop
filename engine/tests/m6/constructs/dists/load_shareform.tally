@@ -1,0 +1,24 @@
+model m6dloadshareform
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input two: num
+
+input yy: num
+
+def nd: dist = normal(two, yy) to 1e-3 at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  two = 2 "s"
+  yy = 1.5 "s"
+
+ask qa: share(two * nd - yy > yy) law 2026-06-30

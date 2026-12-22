@@ -13,7 +13,7 @@
 
 use core::cmp::Ordering;
 
-use super::arith::{Op, Test, arith, compare, negate, same_value};
+use super::arith::{Op, Test, arith, compare, negate, picked, same_value};
 use super::ids::Keys;
 use super::keys::{Given, lacks_at_run, literal_key};
 use super::partial;
@@ -21,6 +21,7 @@ use super::state::{
     Ctx, Engine, Env, Figures, invariant, not_typed, num_stop, refuse, refuse_load, unit_stop,
 };
 use super::time_arith::{duration, keys_differ};
+use super::trace::Kind as TraceKind;
 use super::windows::{as_window, unlisted, window_arith, window_compare};
 use super::years::{as_year, period_like, period_literal, year_literal};
 use crate::base::{Load, Run};
@@ -32,7 +33,7 @@ use crate::model::{
 };
 use crate::read::{Asked, member_span};
 use crate::syntax::{
-    AddOp, CmpOp, Expr, Field, FieldValue, In, Key, Lit, LoadType, MulOp, Postfix, Stop,
+    AddOp, CmpOp, Expr, Field, FieldValue, In, Key, Lit, LoadType, MulOp, Postfix, Step, Stop,
 };
 use crate::time::Period;
 
@@ -84,7 +85,7 @@ impl Engine {
             Expr::List(items) => self.list(m, items, env, ctx),
             Expr::Agg(agg) => self.aggregate(m, agg, env, ctx),
             Expr::LegOf(..) => Err(Stop::NotBuilt("a leg's amount of a party or a batch")),
-            Expr::To(..) => Err(Stop::NotBuilt("`to u`, a transcendental value")),
+            Expr::To(inner, step) => self.stepped(m, e, (inner, step), env, ctx),
             Expr::Last(last) => self.last_read(m, (&last.0, &last.1), env, ctx),
             Expr::Bal(b) => self.bal(m, b, env, ctx),
             Expr::Flows(f) => self.flows(m, f, env, ctx),
@@ -92,12 +93,33 @@ impl Engine {
             Expr::Calendar(..) => Err(Stop::NotBuilt("a calendar written in a rule")),
             Expr::Value(v) => self.valuation(m, v, env, ctx),
             Expr::Query(query) => self.key_query(m, query, env, ctx),
-            Expr::Crps(..) => Err(Stop::NotBuilt("`crps`")),
-            Expr::DistFn(..) => Err(Stop::NotBuilt("`cdf`, `pdf` and `pmf`")),
+            Expr::Crps(c) => self.score(m, c, env, ctx),
+            Expr::DistFn(f) => self.dist_value(m, f, env, ctx),
             Expr::Dist(..) => Err(Stop::NotBuilt("distributions")),
             Expr::Prorata(p) => self.prorata(m, p, env, ctx),
             Expr::AsIf(inner, pins) => self.as_if(m, (inner, pins), env, ctx),
         }
+    }
+
+    /// `e to u`, `whole` as written: its rounded value, a cause of its own in an `explain`, with
+    /// what it read under it (L §7.3 "`explain` shows the `to u` steps", §5.18; #268 item 14).
+    fn stepped(
+        &mut self,
+        m: &Reality,
+        whole: &Expr,
+        (inner, step): (&Expr, &Step),
+        env: &Env,
+        ctx: Ctx,
+    ) -> Result<Value, Stop> {
+        let at = if self.tracing() {
+            self.trace_open(TraceKind::Step, &crate::load::expr_text(whole))
+        } else {
+            None
+        };
+        let value = self.rounded_to(m, (inner, step), env, ctx);
+        self.trace_value(at, &value);
+        self.trace_close(at);
+        value
     }
 
     /// A name: a bound variable, a read of an input or a def with no keys, `cut`, an axis at
@@ -917,16 +939,24 @@ pub(super) fn key_index(m: &Reality, e: &Expr, env: &Env) -> Option<String> {
     None
 }
 
-/// A bare figure that is an `if`'s branch, in the type load's checker gave the `if`, `kept`
-/// (refcore's `flex_to` of `t_if`); still bare where that type takes no figure. L §3.2.
+/// An `if`'s branch in the type load's checker gave the `if`, `kept`: a bare figure takes it,
+/// still bare where that type takes no figure, and money beside a `num` of its currency is
+/// that `num` (refcore's `flex_to` of `t_if`). L §3.2.
 ///
 /// # Errors
 ///
 /// `NotBuilt` for an `if` load didn't type; a number error.
 fn flex_branch(m: &Reality, v: Value, kept: &LoadType) -> Result<Value, Stop> {
+    if matches!(v, Value::Money(_)) || matches!(&v, Value::Number(n) if n.is_money()) {
+        return match kept.get() {
+            Some(Ty::Num(..)) => picked(m, v),
+            _ => Ok(v),
+        };
+    }
     let Value::Number(Number {
         q,
         class: Class::Flex,
+        ..
     }) = &v
     else {
         return Ok(v);
@@ -1352,6 +1382,7 @@ fn number(m: &Reality, n: &crate::syntax::Number, figures: Figures) -> Result<Va
         return Ok(Value::Number(Number {
             q: n.value.clone(),
             class,
+            bound: None,
         }));
     };
     let terms: Vec<(String, crate::num::Num)> = unit
@@ -1366,6 +1397,7 @@ fn number(m: &Reality, n: &crate::syntax::Number, figures: Figures) -> Result<Va
         return Ok(Value::Number(Number {
             q,
             class: Class::Num(Unit::one(), Shown::Percent),
+            bound: None,
         }));
     }
     if u.is_currency()
@@ -1379,6 +1411,7 @@ fn number(m: &Reality, n: &crate::syntax::Number, figures: Figures) -> Result<Va
     Ok(Value::Number(Number {
         q,
         class: Class::Num(u, Shown::Plain),
+        bound: None,
     }))
 }
 
@@ -1402,17 +1435,20 @@ pub(super) fn typed(m: &Reality, q: &crate::num::Num, ty: &Ty) -> Result<Option<
         Ty::Int => Ok(Some(Value::Number(Number {
             q: q.clone(),
             class: Class::Int,
+            bound: None,
         }))),
         Ty::Num(_, Shown::Percent) => {
             let hundredth = crate::num::Num::ratio(1, 100).map_err(num_stop)?;
             Ok(Some(Value::Number(Number {
                 q: q.checked_mul(&hundredth).map_err(num_stop)?,
                 class: Class::Num(Unit::one(), Shown::Percent),
+                bound: None,
             })))
         }
         Ty::Num(unit, shown) => Ok(Some(Value::Number(Number {
             q: q.clone(),
             class: Class::Num(unit.clone(), *shown),
+            bound: None,
         }))),
         Ty::Bool
         | Ty::Text

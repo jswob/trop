@@ -1,0 +1,137 @@
+model m6g2reads
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index ks = [k1, k2, k3]
+
+input x: num
+
+input y: num
+
+input half: num
+
+input two: int
+
+input mp: money PLN
+
+input w[k in ks]: num
+
+def e: num = exp(x) to 1e-3 at reader
+
+def es[k in ks]: num = exp(w[k]) to 1e-2 at reader
+
+def due: num PLN = mp * e at reader
+
+unit EUR: currency minor 0.01
+
+unit hour "h"
+
+index js = [j1, j2]
+
+input near: num
+
+input three: num
+
+input lost: num
+
+input gw[j in js, k in ks]: num
+
+input hrs: num hour
+
+input fx: num EUR/PLN
+
+input r: rate
+
+input amts[k in ks]: money PLN
+
+input d0: date
+
+input d1: date
+
+band sc(v: num): num
+
+band lab(v: num): text
+
+band rb(v: num): num
+
+def gm[j in js]: num = sum(gw[j, k] * es[k] for k in ks) at reader
+
+def cl[k in ks]: num = if es[k] > 1 then es[k] else lost at reader
+
+def idx: int = two at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  x = 1 "s"
+  y = 2.7 "s"
+  half = 0.5 "s"
+  two = 2 "s"
+  mp = 100 PLN "s"
+  w[k1] = 1 "s"
+  w[k2] = 0 "s"
+  w[k3] = -1.5 "s"
+  near = 2.7182 "s"
+  three = 3 "s"
+  lost = ?"how much is lost?" "s"
+  gw[j1, *] = 1 "s"
+  gw[j2, *] = 0.5 "s"
+  hrs = 7 hour "s"
+  fx = 0.25 EUR/PLN "s"
+  r = 5 %/year "s"
+  amts[k1] = 10 PLN "s"
+  amts[k2] = 20.01 PLN "s"
+  amts[k3] = 5 PLN "s"
+  d0 = 2026-01-15 "s"
+  d1 = 2026-07-15 "s"
+  sc: [0, 1) = 0.1 * v "s"
+  sc: [1, 2.718) = 0.2 "s"
+  sc: [2.718, inf) = 0.5 * v "s"
+  lab: [0, 1) = "low" "s"
+  lab: [1, inf) = "high" "s"
+  rb: [0, 1) = exp(v) to 1e-3 "s"
+  rb: [1, 5) = v * e "s"
+  rb: [5, inf) = ?"what past 5?" "s"
+
+ask a_rounds: round(e, 0.01, down), round(e, 0.01, up), round(e, 0.01, floor), round(e, 0.01, ceil), round(-e, 0.01, half-up), round(e, 0.004, half-down), round(e, 0.004, half-even) law 2026-06-30
+
+ask b_logic: e == near, e > y and e < three, e > y or lost > 1, not (e > y), if e > near and lost > 1 then 1 else e law 2026-06-30
+
+ask c_bands: sc(e), lab(e), sc(-e), sc(e / three) law 2026-06-30
+
+ask d_ends: band_lo(sc, e), band_hi(sc, e) law 2026-06-30
+
+ask e_rowstep: rb(half), rb(e), rb(e * two) law 2026-06-30
+
+ask f_any: any(es[k] > 1 for k in ks), all(es[k] > 1 for k in ks), first(k in ks where es[k] < 1), last(k in ks where es[k] > half), count(k in ks where es[k] > e) law 2026-06-30
+
+ask g_nested: gm[j1], gm[j2], max(gm[j] for j in js), argmin(gm[j] for j in js), sum(gm[j] for j in js) law 2026-06-30
+
+ask h_holes: cl[k1], sum(cl[k] for k in ks where es[k] >= 1), min(e, lost), 0 * e law 2026-06-30
+
+ask i_partial: sum(cl[k] for k in ks) law 2026-06-30 partial
+
+ask j_shares: prorata(mp, es[k] for k in ks, k1, minor(PLN), rest largest), prorata(due, amts[k] for k in ks, k2, minor(PLN), down, rest last), prorata(mp, es[k] for k in ks, k1, minor(PLN), rest largest) * e law 2026-06-30
+
+ask k_units: hrs * e, hrs / e, e / hrs, mp / hrs * e, due * fx, fx / e, 1 / (fx * e), mp / e law 2026-06-30
+
+ask l_rates: r * e, r * e + r, r - r * e, periodic(r * e, year, nominal 2), factor(r * e, e, month, simple) to 1e-3 law 2026-06-30
+
+ask m_powers: pow(e, idx), pow(-e, two), pow(two, e) to 1e-3, pow(half, -e) to 1e-3, pow(half, e - e) to 1e-3, pow(two, round(e, 1, down)) law 2026-06-30
+
+ask n_money: sqrt(mp * due) to 0.01 PLN, sqrt(due * due) to 0.01 PLN, accrue(due, r, d0, d1, act365, effective) to 1 PLN law 2026-06-30
+
+ask o_dates: d0 + round(e, 1, half-up) * 1 day, d0 + round(e, 1, up) * 1 month law 2026-06-30
+
+ask p_apart: sum(e * es[k] for k in ks) - e * sum(es[k] for k in ks) law 2026-06-30
+
+ask q_nearest: argmin(abs(es[k] - e) for k in ks), max(-es[k] for k in ks), min(abs(es[k] - e) for k in ks) law 2026-06-30
+
+ask r_keys: es[k] for k in ks law 2026-06-30

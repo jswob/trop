@@ -1,0 +1,20 @@
+model m6g3nostop
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+input five: num
+
+input far: num
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  five = 5 "s"
+  far = 1000000000000000000000000000000 "s"
+
+ask a_far: cdf(poisson(five), far) to 1e-6 law 2026-06-30

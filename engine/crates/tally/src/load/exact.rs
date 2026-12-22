@@ -103,9 +103,14 @@ impl Checker {
             || matches!(core, Expr::Crps(c) if c.bind.is_none());
         let is_dist = matches!(core, Expr::Dist(_));
         if !(is_dist || trans || rounded) {
-            return Err(uerr(format!(
-                "to u on {}: `to` states the precision of a transcendental value (L §7.3)",
+            // a score over keys by its word alone, as refcore names it
+            let named = if let Expr::Crps(_) = core {
+                "crps".to_owned()
+            } else {
                 text(core)
+            };
+            return Err(uerr(format!(
+                "to u on {named}: `to` states the precision of a transcendental value (L §7.3)"
             )));
         }
         let want = expect.filter(|t| matches!(t, Ty::Dist(_)));
@@ -150,6 +155,8 @@ impl Checker {
                 }
                 return Ok(Some(value));
             }
+            // above 0 and bare, so it takes the value's unit; no number holds its value
+            Step::Fine { .. } => return Ok(None),
             Step::Minor(cur) => (format!("minor({cur})"), Ty::Money(cur.clone())),
             Step::Ref(e) => {
                 let mut stepped = scope.child();
@@ -229,21 +236,14 @@ impl Checker {
             return Err(uerr(format!("sqrt of {}", t.show())));
         }
         let unit = num_unit(m, &t)?;
-        let mut halves = Vec::new();
-        for (base, power) in unit.terms() {
-            if power.checked_rem_euclid(2) != Some(0) {
-                return Err(uerr(format!(
-                    "sqrt of {}: its unit has an odd power",
-                    t.show()
-                )));
-            }
-            let half = power
-                .checked_div_euclid(2)
-                .ok_or_else(|| invariant("a unit power that doesn't halve".to_owned()))?;
-            halves.push((base.clone(), half));
-        }
+        let Some(root) = unit.halved().map_err(unit_stop)? else {
+            return Err(uerr(format!(
+                "sqrt of {}: its unit has an odd power",
+                t.show()
+            )));
+        };
         under_to(under, "sqrt")?;
-        Ok(num(Unit::make(halves).map_err(unit_stop)?))
+        Ok(num(root))
     }
 
     /// `pow(x, n)`: an integer power, a literal where x has a unit; a power that may not be
@@ -670,6 +670,12 @@ impl Checker {
             if !super::pins::pin_literal(m, &bracketed, &e, &vt)? {
                 let t = self.expr(m, &bracketed, &e, Some(&vt), depth)?;
                 self.assign(m, &bracketed, &vt, &e, &t, "the bracket of solve")?;
+                if let Lit::Name(id) = end {
+                    // a name is a literal only as a key, so an item of v's type is refused in
+                    // the words of any other name (L §2.3 `slit`; #268 item 29)
+                    let message = format!("ambiguous key {id} for the bracket of solve");
+                    return Err(refused(Load::Key, message).naming(id));
+                }
             }
             ends.push(lit_value(end, &vt)?);
         }
@@ -697,18 +703,20 @@ impl Checker {
             self.step_check(m, &bracketed, &s.unit, &vu, depth)?
                 .map(|value| (value, vu))
         };
+        if let Ty::Money(cur) = &vt {
+            minor_step(m, cur, &s.unit, step.as_ref().map(|(value, _)| value))?;
+        }
+        if let ([Some((lq, _)), Some((hq, _))], Step::Fine { .. }) = (ends.as_slice(), &s.unit) {
+            // a bare step past the digit cap: every bracket a literal states is on its grid
+            rises(lq, hq)?;
+        }
         if let ([Some((lq, lu)), Some((hq, hu))], Some((step, su))) = (ends.as_slice(), &step) {
             if vt == Ty::Rate && (lu != hu || lu != su) {
                 return Err(uerr(
                     "solve: the bracket and the step are rates of different periods".to_owned(),
                 ));
             }
-            if hq.compare(lq).map_err(unit_stop)? == core::cmp::Ordering::Less {
-                return Err(refused(
-                    Load::Domain,
-                    "solve: the bracket [lo, hi] has hi below lo".to_owned(),
-                ));
-            }
+            rises(lq, hq)?;
             let steps = hq
                 .checked_sub(lq)
                 .and_then(|d| d.checked_div(step))
@@ -722,6 +730,39 @@ impl Checker {
         }
         Ok(vt)
     }
+}
+
+/// `LOAD-PRECISION` for a money `solve`'s step no whole number of `cur`'s minor units, `value`
+/// in its units where its literal gives one: u takes v's type, here money (L §5.18, §3.1;
+/// #268 item 12). A step read from a row is the run's to check, and one past the digit cap
+/// stands as it is, its answer the run's to check (item 30).
+fn minor_step(m: &Reality, cur: &str, step: &Step, value: Option<&Num>) -> Result<(), Stop> {
+    let written = match step {
+        Step::Number(n) => &n.text,
+        Step::Fine { .. } | Step::Minor(_) | Step::Ref(_) => return Ok(()),
+    };
+    let minor = m
+        .currencies
+        .get(cur)
+        .ok_or_else(|| invariant(format!("currency {cur} isn't declared")))?;
+    if let Some(value) = value
+        && value.checked_div(minor).map_err(unit_stop)?.is_integer()
+    {
+        return Ok(());
+    }
+    let message = format!("{written} is finer than the minor unit");
+    Err(refused(Load::Precision, message))
+}
+
+/// `LOAD-DOMAIN` for a `solve` bracket whose hi is below its lo. L §5.18.
+fn rises(lo: &Num, hi: &Num) -> Result<(), Stop> {
+    if hi.compare(lo).map_err(unit_stop)? == core::cmp::Ordering::Less {
+        return Err(refused(
+            Load::Domain,
+            "solve: the bracket [lo, hi] has hi below lo".to_owned(),
+        ));
+    }
+    Ok(())
 }
 
 /// `LOAD-PARSE`: `solve` names an input or a def, read at keys or not.

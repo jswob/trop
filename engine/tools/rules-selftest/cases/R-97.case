@@ -124,6 +124,90 @@ kill -TERM $$
 chmod +x zz-term.sh
 tools/perf row P8-L10 --runs c1_r2 --bin "$PWD/zz-term.sh"
 
+# M6's gate report (issue #267, 2026-12-22): P8-L10, which has no stored digest, printed `ok` for
+# a binary that never started. A run that exits other than its answer's code fails, digest or
+# none, on a report row too (P8-2). The first planted file is a program whose interpreter
+# doesn't exist; both are named from the caller's folder, which isn't the run's.
+case: load-run-that-never-started-fails
+tool: run
+expect: WRONG: the binary never started (exit 12
+expect: BUDGET P8-L10 WRONG, no answer: c1_r2
+--- write zz-nostart.sh
+#!/zz/absent
+--- run
+chmod +x zz-nostart.sh
+tools/perf row P8-L10 --runs c1_r2 --bin ./zz-nostart.sh
+
+# Off macOS perf starts the binary itself, with no `/usr/bin/time -l`, and the failed start raised
+# in Python (CI's run 51067686754). This case takes that path on any system.
+case: load-run-that-never-started-without-time-fails
+tool: run
+expect: WRONG: the binary never started (exit 127
+expect: BUDGET P8-L10 WRONG, no answer: c1_r2
+--- write zz-nostart.sh
+#!/zz/absent
+--- run
+chmod +x zz-nostart.sh
+python3 -I -B -c "
+import platform, sys; sys.path.insert(0, 'tools'); import perf
+platform.system = lambda: 'Linux'
+sys.exit(perf.main(['row', 'P8-L10', '--runs', 'c1_r2', '--bin', 'zz-nostart.sh']))
+"
+
+case: load-run-that-exits-wrong-fails
+tool: run
+expect: WRONG: exit 3, its answer's 0 (refused: planted)
+expect: BUDGET P8-L10 WRONG, no answer: c1_r2
+--- write zz-3.sh
+#!/bin/sh
+echo "refused: planted"
+exit 3
+--- run
+chmod +x zz-3.sh
+tools/perf row P8-L10 --runs c1_r2 --bin ./zz-3.sh
+
+case: report-row-that-exits-wrong-fails
+tool: run
+expect: WRONG: exit 3, its answer's 0 (refused: planted)
+--- write zz-3.sh
+#!/bin/sh
+echo "refused: planted"
+exit 3
+--- run
+chmod +x zz-3.sh
+tools/perf row P8-2 --runs 1 --warmups 0 --bin ./zz-3.sh
+
+case: bin-that-is-no-program-is-refused
+tool: run
+expect: perf: --bin zz-absent is no program
+--- run
+tools/perf row P8-L10 --bin zz-absent
+
+# The same report: `perf row M6-pow` timed p8_m6's five benches and printed one. A micro row's
+# run is filtered to its own bench ids (P8-M4's with the one its `less` names), and a median
+# an earlier run left isn't taken for this one's.
+case: micro-row-times-its-own-bench
+tool: run
+exit: any
+expect: M6-pow: cargo bench --locked -p tally --bench p8_m6 -- ^(M6-pow)$
+expect: P8-M4: cargo bench --locked -p tally --bench p8_m4 -- ^(P8-M4|P8-M4-plain)$
+expect: an earlier run's median: refused
+--- write zz-old/criterion/M6-pow/new/estimates.json
+{"median": {"point_estimate": 1000.0}}
+--- run
+python3 -I -B -c "
+import sys, time; sys.path.insert(0, 'tools'); import perf
+for i in ('M6-pow', 'P8-M4'):
+    r = perf.row_of(i)
+    print(f'{i}: ' + ' '.join(perf.bench_command(r, r['recipe'][len('bench:'):])))
+try:
+    perf.criterion_wall(perf.row_of('M6-pow'), 'zz-old')
+    perf.criterion_wall(perf.row_of('M6-pow'), 'zz-old', time.time() + 60)
+    print('an earlier run\'s median: taken')
+except LookupError:
+    print('an earlier run\'s median: refused')
+"
+
 # F7's count row (issue #252, 2026-11-23): F7-c1r2 runs P8-L10's c1_r2 on the counted build and
 # holds its def misses to 1.2 x G6c's final count (226 609), so a change that brings the move's
 # whole list back at every past cut fails a PR. The planted binary prints a counters' line over it.

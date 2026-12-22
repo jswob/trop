@@ -24,8 +24,8 @@ use super::windows::{as_read, held_by, named_window, one_day};
 use crate::base::{Load, Run};
 use crate::hole::{Hole, spread};
 use crate::model::{
-    BindInfo, Class, Domain, InputInfo, KeyVal, Number, Pat, Reality, Row, TimePos, Unit, Value,
-    World,
+    BindInfo, Class, Domain, InputInfo, KeyVal, Number, Pat, Reality, Row, Shown, TimePos, Unit,
+    Value, World,
 };
 use crate::read::{
     Asked, Clocks, Found, held, last_began, origin, read_input, read_last, row_span, standing_rows,
@@ -679,7 +679,7 @@ impl Engine {
         // the row's node under a trace, its value once known (E §10)
         let traced = self.trace_row(m, row);
         let value = if let Written::Expr(e) = &row.value {
-            self.row_expr(m, (row, e), &figure, at)
+            self.row_expr(m, (row, e, input.ty.as_ref()), &figure, at)
         } else {
             row_value(m, (input, row, keys), &figure)
         };
@@ -747,7 +747,8 @@ impl Engine {
         let Value::Number(n) = moved else {
             return Err(invariant("a price index moved a figure to no number"));
         };
-        Ok(Value::Number(Number::plain(n.q, plain_unit(&plain))))
+        let class = Class::Num(plain_unit(&plain), Shown::Plain);
+        Ok(Value::Number(Number { class, ..n }))
     }
 
     /// The price index `by` read at the key holding `day` and at the year `year` (L §3.4).
@@ -904,8 +905,6 @@ pub(super) fn at_keys(n: Number, binds: &[BindInfo], keys: &[KeyVal]) -> Result<
         .map(|(bind, key)| (bind.var.clone(), key.text()))
         .collect();
     let unit = unit.subst(&env).map_err(super::state::unit_stop)?;
-    Ok(Number {
-        q: n.q,
-        class: Class::Num(unit, *shown),
-    })
+    let class = Class::Num(unit, *shown);
+    Ok(Number { class, ..n })
 }

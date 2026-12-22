@@ -1,0 +1,11 @@
+scenario sc over solvemore
+  tally 2
+  from 2026-03-01
+
+source s2 "guess"
+
+version sv
+  cite s2
+  governs always
+  known 2026-03-01
+  replace net_t = 200 governs 2026-03-01.. "s"

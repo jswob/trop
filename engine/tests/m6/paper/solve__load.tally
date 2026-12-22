@@ -1,0 +1,25 @@
+model solveload
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input net_t: num
+
+input xx: num
+
+def dz: num at reader
+  rule law = solve xx == net_t for xx in [0, 1000] to 0.01
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  net_t = 0 "s"
+  xx = ?"solved for" "s"
+
+ask qa: dz law 2026-06-30

@@ -1,0 +1,67 @@
+model solvepole
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input net_t: num
+
+input rt: num
+
+input xx: num
+
+input c500: num
+
+def dg: num = 1 / (xx - c500) at reader
+
+def dz: num at reader
+  rule law v lawv = solve dg == net_t for xx in [0, 1000] to 0.01
+
+def net: money PLN = round((xx - xx * rt) * p1, minor(PLN), half-up) at reader
+
+input p1: money PLN
+
+def gz: num at reader
+  rule law v lawv = solve net == p1 for xx in [0, 1000] to 0.01
+
+def twice: num at reader
+  rule law v lawv = solve net == p1 for xx in [0, 1000] to 0.01 when c500 > 0
+
+def lin: num at reader
+  rule law v lawv = solve xx * xx == net_t for xx in [0, 1] to 1
+
+def neg_t: num at reader
+  rule law v lawv = solve xx == net_t for xx in [-1, 1] to 0.5
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  net_t = 0 "s"
+  rt = 0.32 "s"
+  xx = ?"solved for" "s"
+  c500 = 500 "s"
+  p1 = 1.00 PLN "s"
+
+source act "Invented act, art. 5"
+
+version lawv
+  cite act
+  governs 2026..
+  known 2026-01-01
+
+ask qa: dz law 2026-06-30
+
+ask qb: gz law 2026-06-30
+
+ask qc: twice law 2026-06-30
+
+ask qd: lin with net_t = 0.25 law 2026-06-30
+
+ask qe: lin with net_t = 0.24 law 2026-06-30
+
+ask qf: lin with net_t = 0 law 2026-06-30

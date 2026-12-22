@@ -120,6 +120,7 @@ fn int_year(v: &Value) -> Option<Period> {
     let Value::Number(Number {
         q,
         class: Class::Int,
+        ..
     }) = v
     else {
         return None;
@@ -144,6 +145,7 @@ pub(super) fn year_literal(e: &Expr, v: &Value) -> Result<Option<Lit>, Stop> {
     let Value::Number(Number {
         q,
         class: Class::Int,
+        ..
     }) = v
     else {
         return Ok(None);

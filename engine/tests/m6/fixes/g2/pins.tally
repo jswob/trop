@@ -1,0 +1,65 @@
+model m6g2pins
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index ks = [k1, k2]
+
+input x: num
+
+input amt: num PLN
+
+input cap: money PLN
+
+input w[k in ks]: num
+
+band tax(v: num PLN): num PLN
+
+def e: num = exp(x) to 0.001 at reader
+
+def due: num PLN = amt * e at reader
+
+def low: num PLN = min(amt, cap) at reader
+
+def tws: num PLN = amt * w[k2] at reader
+
+def shr[k in ks]: money PLN = prorata(amt, w[j] for j in ks, k, minor(PLN), rest largest) at reader
+
+def rd: money PLN = round(amt, minor(PLN), half-up) at reader
+
+def tx: num PLN = tax(amt) at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  x = 1 "s"
+  amt = 100 PLN "s"
+  cap = 250 PLN "s"
+  w[k1] = 1 "s"
+  w[k2] = 2 "s"
+  tax: [0 PLN, 200 PLN) = v "s"
+  tax: [200 PLN, inf) = 200 PLN "s"
+
+ask a_self: amt as if {amt = min(amt * e, cap)} law 2026-06-30
+
+ask b_min: low as if {amt = max(amt * e, cap)} law 2026-06-30
+
+ask c_times: tws as if {amt = max(amt * e, cap)} law 2026-06-30
+
+ask d_round: rd as if {amt = max(amt * e, cap)} law 2026-06-30
+
+ask e_band: tx as if {amt = max(amt * e, cap)} law 2026-06-30
+
+ask f_share: shr[k1] as if {amt = max(amt * e, cap)} law 2026-06-30
+
+ask g_due: due as if {amt = max(amt * e, cap)} law 2026-06-30
+
+ask h_steps: due as if {e = 2.718}, due as if {e = e}, due as if {e = exp(x) to 0.1}, due law 2026-06-30
+
+ask i_back: due, due as if {e = exp(x) to 0.1}, due as if {e = e}, due as if {e = 2.718} law 2026-06-30

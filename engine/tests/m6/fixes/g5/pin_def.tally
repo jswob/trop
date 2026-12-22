@@ -1,0 +1,29 @@
+model m6g5pindef
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+input two: num
+
+input h: num
+
+input n3: num
+
+def odds: dist = normal(two, two) to 1e-3 at reader
+
+def risk: num = cdf(odds, h) as if {odds = binomial(n3, h)} at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  two = 2 "s"
+  h = 0.5 "s"
+  n3 = 3 "s"
+
+ask qa: two law 2026-06-30
+
+ask qb: risk law 2026-06-30

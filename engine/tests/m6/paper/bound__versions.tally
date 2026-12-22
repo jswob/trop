@@ -1,0 +1,68 @@
+model boundversions
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+unit hour "h"
+
+kind banks: place hour signed
+
+kind outs: place hour signed outside
+
+kind works: event certain
+  leg hrs: hour
+
+place bank: banks lives 2026-01-01..
+
+place world: outs lives 2026-01-01..
+
+index mm = month 2026-01..2026-12
+
+input wd[m in mm]: date
+
+input hx: num
+
+def amt: num = exp(hx) to 1e-3 at reader
+
+move work[m in mm]: works
+  on wd[m]
+  at start_of(m)
+  leg hrs from world to bank amount amt * (1 hour)
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  hx = 1 "s"
+  wd[2026-01] = 2026-01-10 "s"
+  wd[2026-02] = 2026-02-10 "s"
+  wd[2026-03] = 2026-03-10 "s"
+  wd[2026-04..2026-12] = never "s"
+  opening[bank] = 0 hour at 2026-01-01 start "s"
+
+version v2
+  cite s
+  governs always
+  known 2026-05-01
+  replace hx = 1.1 "s"
+
+ask qa: bal(bank, 2026-03-31) law 2026-06-30
+
+ask qb: flows(bank, 2026-02) law 2026-06-30
+
+ask qc: bal(bank, 2026-12-31) from 2026-02-15 law 2026-06-30
+
+ask qd: explain bal(bank, 2026-02-28) law 2026-06-30
+
+ask qe: work[2026-02].hrs.amount, amt * (1 hour) law 2026-06-30
+
+ask qf: bal(bank, 2026-06-30) law 2026-06-30
+
+ask qg: bal(bank, 2026-03-31) law 2026-06-30 as known 2026-04-01
+
+ask qh: residuals bank 2026-01-01..2026-06-30 law 2026-06-30

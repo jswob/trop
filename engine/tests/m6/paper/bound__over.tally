@@ -1,0 +1,54 @@
+model boundover
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input x: num
+
+input y: num
+
+input bal0: money PLN
+
+input two: int
+
+def e: num = exp(x) to 1e-3 at reader
+
+def sq: num = pow(e, two) at reader
+
+def diff0: num = e - e at reader
+
+def m: num PLN = bal0 * e at reader
+
+def big: bool = e > y at reader
+
+def nested: num = ln(e) to 1e-3 at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  x = 1 "s"
+  y = 2.7 "s"
+  bal0 = 100.00 PLN "s"
+  two = 2 "s"
+
+ask a: e, sq, diff0, m law 2026-06-30
+
+ask b: big, if big then x else y, if big then e else y law 2026-06-30
+
+ask c: nested law 2026-06-30
+
+ask f: e * 0, e / e law 2026-06-30
+
+ask f2: 1 / (e - e) law 2026-06-30
+
+ask f3: 1 / (e - y + 0) law 2026-06-30
+
+ask g: min(e, y), max(e, y), abs(y - e) law 2026-06-30
+
+ask h: e == e, e - y law 2026-06-30

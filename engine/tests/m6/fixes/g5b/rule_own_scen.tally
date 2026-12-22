@@ -1,0 +1,12 @@
+scenario sc over m6g5bruleown
+  tally 2
+  from 2026-03-01
+
+source s2 "guess"
+
+version sv2
+  cite s2
+  governs 2026-03-01..
+  known 2026-03-01
+  replace rule g.base = risk
+  replace rule odds.base = binomial(n3, h)

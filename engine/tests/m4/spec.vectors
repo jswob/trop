@@ -4038,4 +4038,247 @@ xx8 [rmode = down]: 430.21 PLN
   unfulfilled: swap[2026-01]
   unfulfilled: zed[2026-02]
   cut 2026-06-20
+,34:spec/t231g3fix/min/int_pin_half/q4,14:spec-t231g3fix,31:run int_pin_half.tally --ask q4,281:18:int_pin_half.tally,254:model ip
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2026-12-31
+
+source s "s"
+input n: int
+input ratio: num
+def dd: int = n + n
+
+ask q4: dd with n = n + ratio
+
+version ver
+  cite s
+  governs always
+  known 2026-01-01
+  n = 3 "s"
+  ratio = 0.5 "s"
+,,1:0,47:q4: refused: RUN-NOT-INT 3.5 is not an integer
+,30:spec/t231g3fix/misc/int_pin/q2,14:spec-t231g3fix,26:run int_pin.tally --ask q2,846:13:int_pin.tally,824:model n1x
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "s"
+unit PLN: currency minor 0.01
+unit hour "h"
+index ks = [k1, k2]
+index ms = month 2026-01..2026-12
+input n: int
+input bb: bool
+input w: date
+input mo: month
+input yr: year
+input mk: key ms
+input rr: rate
+input csh: money PLN
+input wage: num PLN/hour
+input ratio: num
+input kv[k in ks]: money PLN
+def dd: int = n + n
+def half: int = n + ratio
+
+ask q1: half
+ask q2: n as if {n = n + ratio}
+ask q3: n with n = n + ratio
+ask q4: dd with n = n + ratio
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  n = 3 "s"
+  bb = true "s"
+  w = 2026-02-01 "s"
+  mo = 2026-03 "s"
+  yr = 2026 "s"
+  mk = 2026-04 "s"
+  rr = 2 %/year "s"
+  csh = 10.00 PLN "s"
+  wage = 30 PLN/hour "s"
+  ratio = 0.5 "s"
+  kv[k1] = 1.00 PLN "s"
+  kv[k2] = 2.00 PLN "s"
+,,1:0,507:q2: refused: RUN-NOT-INT 3.5 is not an integer
+  cut 2026-06-30
+warning: WARN-UNREAD input bb is read by nothing
+warning: WARN-UNREAD input csh is read by nothing
+warning: WARN-UNREAD input kv is read by nothing
+warning: WARN-UNREAD input mk is read by nothing
+warning: WARN-UNREAD input mo is read by nothing
+warning: WARN-UNREAD input rr is read by nothing
+warning: WARN-UNREAD input w is read by nothing
+warning: WARN-UNREAD input wage is read by nothing
+warning: WARN-UNREAD input yr is read by nothing
+,30:spec/t231g3fix/misc/int_pin/q3,14:spec-t231g3fix,26:run int_pin.tally --ask q3,846:13:int_pin.tally,824:model n1x
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "s"
+unit PLN: currency minor 0.01
+unit hour "h"
+index ks = [k1, k2]
+index ms = month 2026-01..2026-12
+input n: int
+input bb: bool
+input w: date
+input mo: month
+input yr: year
+input mk: key ms
+input rr: rate
+input csh: money PLN
+input wage: num PLN/hour
+input ratio: num
+input kv[k in ks]: money PLN
+def dd: int = n + n
+def half: int = n + ratio
+
+ask q1: half
+ask q2: n as if {n = n + ratio}
+ask q3: n with n = n + ratio
+ask q4: dd with n = n + ratio
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  n = 3 "s"
+  bb = true "s"
+  w = 2026-02-01 "s"
+  mo = 2026-03 "s"
+  yr = 2026 "s"
+  mk = 2026-04 "s"
+  rr = 2 %/year "s"
+  csh = 10.00 PLN "s"
+  wage = 30 PLN/hour "s"
+  ratio = 0.5 "s"
+  kv[k1] = 1.00 PLN "s"
+  kv[k2] = 2.00 PLN "s"
+,,1:0,490:q3: refused: RUN-NOT-INT 3.5 is not an integer
+warning: WARN-UNREAD input bb is read by nothing
+warning: WARN-UNREAD input csh is read by nothing
+warning: WARN-UNREAD input kv is read by nothing
+warning: WARN-UNREAD input mk is read by nothing
+warning: WARN-UNREAD input mo is read by nothing
+warning: WARN-UNREAD input rr is read by nothing
+warning: WARN-UNREAD input w is read by nothing
+warning: WARN-UNREAD input wage is read by nothing
+warning: WARN-UNREAD input yr is read by nothing
+,30:spec/t231g3fix/misc/int_pin/q4,14:spec-t231g3fix,26:run int_pin.tally --ask q4,846:13:int_pin.tally,824:model n1x
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "s"
+unit PLN: currency minor 0.01
+unit hour "h"
+index ks = [k1, k2]
+index ms = month 2026-01..2026-12
+input n: int
+input bb: bool
+input w: date
+input mo: month
+input yr: year
+input mk: key ms
+input rr: rate
+input csh: money PLN
+input wage: num PLN/hour
+input ratio: num
+input kv[k in ks]: money PLN
+def dd: int = n + n
+def half: int = n + ratio
+
+ask q1: half
+ask q2: n as if {n = n + ratio}
+ask q3: n with n = n + ratio
+ask q4: dd with n = n + ratio
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  n = 3 "s"
+  bb = true "s"
+  w = 2026-02-01 "s"
+  mo = 2026-03 "s"
+  yr = 2026 "s"
+  mk = 2026-04 "s"
+  rr = 2 %/year "s"
+  csh = 10.00 PLN "s"
+  wage = 30 PLN/hour "s"
+  ratio = 0.5 "s"
+  kv[k1] = 1.00 PLN "s"
+  kv[k2] = 2.00 PLN "s"
+,,1:0,490:q4: refused: RUN-NOT-INT 3.5 is not an integer
+warning: WARN-UNREAD input bb is read by nothing
+warning: WARN-UNREAD input csh is read by nothing
+warning: WARN-UNREAD input kv is read by nothing
+warning: WARN-UNREAD input mk is read by nothing
+warning: WARN-UNREAD input mo is read by nothing
+warning: WARN-UNREAD input rr is read by nothing
+warning: WARN-UNREAD input w is read by nothing
+warning: WARN-UNREAD input wage is read by nothing
+warning: WARN-UNREAD input yr is read by nothing
+,28:spec/t231g3fix/n1/n1_p30/p30,14:spec-t231g3fix,26:run n1_p30.tally --ask p30,741:12:n1_p30.tally,720:model n1x
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "s"
+unit PLN: currency minor 0.01
+unit hour "h"
+index ks = [k1, k2]
+index ms = month 2026-01..2026-12
+input n: int
+input bb: bool
+input w: date
+input mo: month
+input yr: year
+input mk: key ms
+input rr: rate
+input csh: money PLN
+input wage: num PLN/hour
+input ratio: num
+input kv[k in ks]: money PLN
+def dd: int = n + n
+
+ask p30: n with n = n + 0.5
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  n = 3 "s"
+  bb = true "s"
+  w = 2026-02-01 "s"
+  mo = 2026-03 "s"
+  yr = 2026 "s"
+  mk = 2026-04 "s"
+  rr = 2 %/year "s"
+  csh = 10.00 PLN "s"
+  wage = 30 PLN/hour "s"
+  ratio = 1 "s"
+  kv[k1] = 1.00 PLN "s"
+  kv[k2] = 2.00 PLN "s"
+,,1:0,590:p30: refused: RUN-NOT-INT 3.5 is not an integer
+warning: WARN-UNREAD def dd is read by nothing
+warning: WARN-UNREAD input bb is read by nothing
+warning: WARN-UNREAD input csh is read by nothing
+warning: WARN-UNREAD input kv is read by nothing
+warning: WARN-UNREAD input mk is read by nothing
+warning: WARN-UNREAD input mo is read by nothing
+warning: WARN-UNREAD input ratio is read by nothing
+warning: WARN-UNREAD input rr is read by nothing
+warning: WARN-UNREAD input w is read by nothing
+warning: WARN-UNREAD input wage is read by nothing
+warning: WARN-UNREAD input yr is read by nothing
 ,

@@ -1,0 +1,48 @@
+model boundslack
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input x: num
+
+def e30: num = exp(x) to 1e-30 at reader
+
+def e40: num = exp(x) to 1e-40 at reader
+
+def e20: num = exp(x) to 1e-20 at reader
+
+input big: num
+
+input k9: num
+
+input tiny: num
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  x = 1 "s"
+  big = 9431 "s"
+  k9 = 9000 "s"
+  tiny = 0.0000000001 "s"
+
+ask qa: ln(e20) to 1e-20 law 2026-06-30
+
+ask qb: ln(e30) to 1e-30 law 2026-06-30
+
+ask qc: ln(e40) to 1e-40 law 2026-06-30
+
+ask qd: e40 * 1, e40 + e40 law 2026-06-30
+
+ask qe: ln(exp(k9) to 1) to 1e-3 law 2026-06-30
+
+ask qf: ln(exp(big) to 1) to 1e-3 law 2026-06-30
+
+ask qg: exp(-k9) to 1e-9, exp(exp(x) to 1e-3) to 1e-3 law 2026-06-30
+
+ask qh: sqrt((exp(x) to 1e-3) - (exp(x) to 1e-3)) to 1e-3 law 2026-06-30

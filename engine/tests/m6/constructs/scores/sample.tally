@@ -1,0 +1,89 @@
+model m6ssample
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index ks = [k1, k2, k3]
+
+input ob: num
+
+input far: num
+
+input neg: num
+
+input top: num
+
+input two: num
+
+input xs[k in ks]: num
+
+input eq[k in ks]: num
+
+input ys[k in ks]: num
+
+input w[k in ks]: num
+
+input wt[k in ks]: num
+
+input wz[k in ks]: num
+
+input pm[k in ks]: money PLN
+
+input po: money PLN
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  ob = 2 "s"
+  two = 2 "s"
+  far = 10 "s"
+  neg = -3 "s"
+  top = 2.5 "s"
+  xs[k1] = 4 "s"
+  xs[k2] = 1 "s"
+  xs[k3] = 2 "s"
+  eq[*] = 2.5 "s"
+  ys[k1] = 3 "s"
+  ys[k2] = -1 "s"
+  ys[k3] = 3 "s"
+  w[k1] = 3 "s"
+  w[k2] = 1 "s"
+  w[k3] = 0 "s"
+  wt[k1] = 0.1 "s"
+  wt[k2] = 0.2 "s"
+  wt[k3] = 0.4 "s"
+  wz[k1] = 1 "s"
+  wz[k2] = -1 "s"
+  wz[k3] = 0 "s"
+  pm[k1] = 90.00 PLN "s"
+  pm[k2] = 110.01 PLN "s"
+  pm[k3] = 100.00 PLN "s"
+  po = 104.50 PLN "s"
+
+ask a_one: crps(xs[k] for k in ks where k == k1, ob) law 2026-06-30 orient lower
+
+ask b_equal: crps(eq[k] for k in ks, ob), crps(eq[k] for k in ks, top) law 2026-06-30 orient lower
+
+ask c_outside: crps(xs[k] for k in ks, far), crps(xs[k] for k in ks, neg) law 2026-06-30 orient lower
+
+ask d_repeat: crps(ys[k] for k in ks, ob), crps(ys[k] for k in ks, -ob) law 2026-06-30 orient lower
+
+ask e_weights: crps(xs[k] weight w[k] for k in ks, ob), crps(xs[k] weight wt[k] for k in ks, ob) law 2026-06-30 orient lower
+
+ask f_weightone: crps(xs[k] weight w[k] for k in ks where k == k2, ob) law 2026-06-30 orient lower
+
+ask g_cancel: crps(xs[k] weight wz[k] for k in ks, ob) law 2026-06-30 orient lower
+
+ask h_money: crps(pm[k] for k in ks, po), crps(pm[k] weight wt[k] for k in ks, po) law 2026-06-30 orient lower
+
+ask i_expr: crps(two * xs[k] - ob for k in ks, ob + 1), 1 - crps(xs[k] for k in ks, ob) / crps(eq[k] for k in ks, ob) law 2026-06-30 orient lower
+
+ask j_perkey: crps(xs[k] for k in ks, ys[j]) for j in ks law 2026-06-30 orient lower
+
+ask k_sum: sum(crps(xs[k] for k in ks, ys[j]) for j in ks) law 2026-06-30 orient lower

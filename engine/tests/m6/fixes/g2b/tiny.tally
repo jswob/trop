@@ -1,0 +1,35 @@
+model m6g2btiny
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+input y: num
+
+input b: num
+
+input neg: int
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  y = 4.1 "s"
+  b = 0.000000000000001 "s"
+  neg = -1 "s"
+
+ask a_rec: 1 / pow(b, sqrt(y) to 1) law 2026-06-30
+
+ask b_ln: ln(pow(b, sqrt(y) to 1)) to 1 law 2026-06-30
+
+ask c_negexp: pow(b, neg * (sqrt(y) to 1)) law 2026-06-30
+
+ask d_negpow: pow(pow(b, sqrt(y) to 1), neg) law 2026-06-30
+
+ask e_step: 1 / (pow(b, sqrt(y) to 1) to 1e-60) law 2026-06-30
+
+ask f_alone: pow(b, sqrt(y) to 1) law 2026-06-30
+
+ask g_below: 1 / (neg * pow(b, sqrt(y) to 1)) law 2026-06-30

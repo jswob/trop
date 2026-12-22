@@ -234,7 +234,7 @@ impl Checker {
     /// A period literal compared with a key of a period index of its granularity is that
     /// index's key, bracketed or as both arms of an `if`, each arm its key or `LOAD-KEY`
     /// (refcore's `compare`, its literal arm; G3's review B4). L §2.5 Keys, §7.1.
-    fn period_literal(
+    pub(super) fn period_literal(
         &mut self,
         m: &Reality,
         scope: &Scope,

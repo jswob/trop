@@ -1,0 +1,104 @@
+model m6g2marginal
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input half: num
+
+input x1: num
+
+input three: num
+
+input two: num
+
+input mp: money PLN
+
+input amt: num PLN
+
+input cap: money PLN
+
+band flat(v: num): num
+
+band down(v: num): num
+
+band low(v: num): num
+
+band on(v: num): num
+
+band up(v: num): num
+
+band tax(v: num): num
+
+band tm(v: num PLN): num
+
+band rt(v: num PLN): num
+
+def one: num = sqrt(half) to 1 at reader
+
+def l3: num = ln(three) to 1e-2 at reader
+
+def e: num = exp(x1) to 1e-3 at reader
+
+def c: num = exp(x1) to 1 at reader
+
+def m: num PLN = mp * e at reader
+
+def mg: num PLN = marginal(rt, amt) at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  half = 0.5 "s"
+  x1 = 1 "s"
+  three = 3 "s"
+  two = 2 "s"
+  mp = 100 PLN "s"
+  amt = 100 PLN "s"
+  cap = 250 PLN "s"
+  flat: [0, 1) = 0.1 "s"
+  flat: [1, 2.9) = 0.2 "s"
+  flat: [2.9, inf) = 0.5 "s"
+  down: [0, 1.099) = 0.5 "s"
+  down: [1.099, inf) = 0 "s"
+  low: [0, 1.099) = 0.5 "s"
+  low: [1.099, inf) = 0.1 "s"
+  on: [0, 1.1) = 0.5 "s"
+  on: [1.1, inf) = 0.1 "s"
+  up: [0, 2.7181) = 0.1 "s"
+  up: [2.7181, inf) = 0.5 "s"
+  tax: [0, 1.099) = 0.1 * v "s"
+  tax: [1.099, 2.9) = 0.2 "s"
+  tax: [2.9, inf) = 0.5 "s"
+  tm: [0 PLN, 200 PLN) = 0 "s"
+  tm: [200 PLN, 272 PLN) = 0.12 "s"
+  tm: [272 PLN, inf) = 0.32 "s"
+  rt: [0 PLN, 200 PLN) = 0.1 "s"
+  rt: [200 PLN, inf) = 0.2 "s"
+
+ask a_onlo: marginal(flat, one) law 2026-06-30
+
+ask b_zero: marginal(down, l3) law 2026-06-30
+
+ask c_lower: marginal(low, l3) law 2026-06-30
+
+ask d_reaches: marginal(up, e) law 2026-06-30
+
+ask e_onhi: marginal(on, l3) law 2026-06-30
+
+ask f_wide: marginal(flat, c) law 2026-06-30
+
+ask g_vrow: marginal(tax, l3) law 2026-06-30
+
+ask h_money: marginal(tm, m) law 2026-06-30
+
+ask i_pin: mg as if {amt = max(amt * e, cap)} law 2026-06-30
+
+ask j_exact: marginal(flat, three), marginal(low, two), mg law 2026-06-30
+
+ask k_carried: marginal(down, l3) * two, round(marginal(down, l3), 0.01, half-up) law 2026-06-30

@@ -400,7 +400,12 @@ impl Engine {
         }
         let mut attrs = Vec::with_capacity(mv.decl.attrs.len());
         for (name, e) in &mv.decl.attrs {
-            attrs.push((name.clone(), self.ev(m, e, &inst.env, ctx)?));
+            let mut value = self.ev(m, e, &inst.env, ctx)?;
+            if let Some(ty) = m.attr_type(&mv.kind, name) {
+                // an `int` attribute takes a whole number, any other is refused (L §3.2)
+                value = crate::eval::int_given(m, ty, value)?;
+            }
+            attrs.push((name.clone(), value));
         }
         let fulfils = match &mv.decl.fulfils {
             Some(e) => Some(self.ev(m, e, &inst.env, ctx)?),

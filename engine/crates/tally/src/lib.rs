@@ -163,6 +163,7 @@ pub mod eval {
     mod context;
     mod convert;
     mod dates;
+    mod dists;
     mod expr;
     mod extremes;
     mod ids;
@@ -177,6 +178,7 @@ pub mod eval {
     mod read;
     mod register;
     mod rules;
+    mod scores;
     mod solve;
     mod srows;
     mod stack;
@@ -184,6 +186,7 @@ pub mod eval {
     mod time_arith;
     mod timelines;
     mod trace;
+    mod trans;
     mod ty;
     mod windows;
     mod years;
@@ -191,11 +194,13 @@ pub mod eval {
     pub(crate) use aggregate::Kept;
     pub use aggregate::Member;
     pub use arith::{Op, Test, arith, compare, currency_of, int_of, negate, same_value};
+    pub(crate) use arith::{measured, stated};
     pub(crate) use bindings::{names_in, order_text, reads_name, reads_var, written_bound};
     pub use context::Layer;
     pub(crate) use context::{GUARDED, UNSET_AXIS, world_named};
     pub(crate) use convert::{
-        ConvertFor, Converted, convert, convert_row, field_literal, negated_literal, pin_row,
+        ConvertFor, Converted, convert, convert_row, field_literal, int_given, negated_literal,
+        pin_row,
     };
     pub(crate) use expr::{equal_sides, hole_of, resolved_sides};
     pub(crate) use extremes::min_max;
@@ -211,8 +216,8 @@ pub mod eval {
     pub(crate) use time_arith::{keys_differ, periods_of};
     pub(crate) use timelines::combinations;
     pub(crate) use trace::{
-        Balance as TracedBalance, Keep as TraceKeep, Kind as TraceKind, Part as TracePart,
-        RuleLine, Snap, Trace, Walked,
+        Balance as TracedBalance, Keep as TraceKeep, Kind as TraceKind, Node as TraceNode,
+        Part as TracePart, RuleLine, Snap, Trace, Walked,
     };
     pub(crate) use windows::{End, held_by, one_day};
     pub(crate) use years::year_form;
@@ -316,6 +321,7 @@ pub mod ask {
     mod explain;
     mod instance;
     mod members;
+    mod mentions;
     mod register;
     mod residuals;
     mod walkbound;
@@ -369,6 +375,7 @@ pub mod load {
     mod scenarios;
     mod spans;
     mod srows;
+    mod stepless;
     mod steps;
     mod strata;
     mod targets;
@@ -382,13 +389,14 @@ pub mod load {
     pub use keys::index_key_of;
     pub(crate) use keys::literal_end;
     pub(crate) use pins::reach_axes;
+    pub(crate) use random::{dist_word, fn_word, strip as unwrapped};
     pub(crate) use srows::ask_worlds;
     pub use steps::load;
     pub(crate) use texts::{
         Bound, bound_post_text, bound_span, bound_text, children as expr_children, cmp_sign,
         text as expr_text,
     };
-    pub use worlds::{Loaded, Split, Worlds, load_run, split_files};
+    pub use worlds::{Loaded, Split, Worlds, load_member, load_run, split_files};
 }
 
 /// The read rule (L §4.6): which row a read of an input, a def's givens, a dated rule or a
@@ -415,22 +423,41 @@ pub mod read {
 
 /// Exact numbers (L §7.1, §7.2): `Num`, a reduced fraction held small or big; `Money`, a
 /// whole number of a currency's minor units; rounding by the seven modes; the split of a
-/// total by weights to a step (L §5.13), the largest remainder written once. The module's
-/// code is its files under `num/`, the kernel's (gate 8); this block only names them.
+/// total by weights to a step (L §5.13), the largest remainder written once; `Real`, a
+/// transcendental value held as its closed form and rounded correctly to a step (L §7.3), a
+/// distribution's `cdf`, `pdf`, `pmf` and `quantile` among them (L §5.16), and `crps` (L §5.15).
+/// The module's code is its files under `num/`, the kernel's (gate 8); this block only names
+/// them.
 pub mod num {
     mod big;
+    mod bound;
+    mod discrete;
+    mod enclose;
+    mod exact;
+    mod gamma;
     mod gcd;
+    mod hull;
     mod money;
+    mod normal;
+    mod quantile;
     mod rational;
+    mod real;
     mod round;
+    mod score;
+    mod series;
     mod small;
     mod split;
     mod text;
 
+    pub use bound::{Approx, Bound, Extreme, Function, Precision};
+    pub use hull::{Family, Law, Reading};
     pub use money::{Currency, Money};
+    pub use quantile::NoQuantile;
     pub(crate) use rational::CAP_SURE_BITS;
     pub use rational::{Num, NumError};
+    pub use real::{CAP_BITS, Real, Rounded};
     pub use round::Mode;
+    pub use score::crps;
     pub use split::{Largest, SplitError, Tie, Weights};
 }
 

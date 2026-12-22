@@ -1,0 +1,32 @@
+model m6sloadfinemoney
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input net_t: money PLN
+
+input xm: money PLN
+
+def ms2: money PLN at reader
+  rule law v lawv = solve xm + xm == net_t for xm in [0 PLN, 1000 PLN] to 0.001 PLN
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  net_t = 101.00 PLN "s"
+  xm = ?"solved for" "s"
+
+source act "Invented act, art. 5"
+
+version lawv
+  cite act
+  governs 2026..
+  known 2026-01-01
+
+ask qa: ms2 law 2026-06-30

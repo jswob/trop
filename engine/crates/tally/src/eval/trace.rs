@@ -25,6 +25,7 @@ use std::collections::{BTreeMap, BTreeSet};
 mod parts;
 pub(crate) use parts::{Keep, Part};
 
+use super::arith::picked;
 use super::memo::{CellId, Cells, Open};
 use super::stack::Item;
 use super::state::{Ctx, Engine, Env, invariant};
@@ -53,6 +54,9 @@ pub(crate) enum Kind {
     /// A plain balance read, printed in E §10's balance form from the walk it read (ruling
     /// P63, #132).
     Balance(Balance),
+    /// A `to u` step written inside an expression, labelled as written, its value printed
+    /// after it and what it read under it (L §7.3; #268 item 14, pick P18).
+    Step,
 }
 
 /// Whether a trace had noted a read of the walk, kept across a balance read (E §10).
@@ -277,6 +281,19 @@ impl Trace {
         {
             self.stop = Some(stop);
         }
+    }
+
+    /// Puts what the one step under the node at `at` read in its place. L §5.18.
+    fn unwrap_step(&mut self, at: usize) -> Result<(), Stop> {
+        let [step] = self.node(at)?.children.as_slice() else {
+            return Ok(());
+        };
+        let step = self.node(*step)?;
+        if step.kind == Kind::Step {
+            let read = step.children.clone();
+            self.node_mut(at)?.children = read;
+        }
+        Ok(())
     }
 
     /// Adds `node` under the innermost open node; returns its place.
@@ -672,6 +689,16 @@ impl Engine {
         Some(at)
     }
 
+    /// A rule's value at group `group` is one `to u` step whole: its line is the def's own, so
+    /// what it read stands in the group (#268 item 14, pick P18). L §7.3, §5.18.
+    pub(super) fn trace_whole(&mut self, group: Option<usize>) {
+        let Some((trace, at)) = self.traced_node(group) else {
+            return;
+        };
+        let done = trace.unwrap_step(at);
+        trace.keep(done);
+    }
+
     /// Adds a group labelled `label` under the open node, with nothing under it: an `as if`'s
     /// pin with its value.
     pub(super) fn trace_leaf(&mut self, label: String) {
@@ -967,7 +994,7 @@ impl Engine {
     /// again alone; the cells they traced are set aside, each node taken back where its cell
     /// is met again, never traced a second time (refcore's `trace_winner`, its drop, which
     /// traces them anew). L §5.18, E §10, §3.2; P7.
-    fn trace_drop(&mut self, snap: Snap) {
+    pub(super) fn trace_drop(&mut self, snap: Snap) {
         let Some(trace) = self.trace.as_mut() else {
             return;
         };
@@ -1002,7 +1029,15 @@ impl Engine {
         if open(result) {
             return Ok(());
         }
-        let Some((term, env, _)) = terms.iter().find(|(_, _, v)| !open(v) && v == result) else {
+        // money beside a `num` of its currency gives the result as that `num` (L §3.2)
+        let mut won = None;
+        for (term, env, v) in terms.iter().filter(|(_, _, v)| !open(v)) {
+            if v == result || picked(m, v.clone())? == *result {
+                won = Some((*term, *env));
+                break;
+            }
+        }
+        let Some((term, env)) = won else {
             return Ok(());
         };
         self.trace_drop(snap);

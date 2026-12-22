@@ -5,7 +5,8 @@
 //! context, its result kept, refusal included; a cell read while it is computed is `RUN-CYCLE`);
 //! L §4.4 (a window a def computes is the read's value in its cell's world; one it passes on
 //! keeps the read that made it); E §10 (a walk-bound def's cell at each walk point a decision
-//! read it, kept for `explain`).
+//! read it, kept for `explain`); L §5.18 (a `solve` a rule states, `solve.rs`'s), §7.3 (a
+//! `to u` step that is a rule's whole value prints as the def's own line).
 //! Twin: engine/tools/refcore/evaluate.py (`read_def`, `_read_def`, `law_value`, `def_cell`,
 //! `coerce_def`, `rule_in_force`, `beats_order`, `eval_rules`).
 //! Invariants: every result a cell computes is kept, with the register entries it met; the
@@ -25,10 +26,10 @@ use crate::model::{
     Unit, Value, Window,
 };
 use crate::read::{Clocks, Test, candidates, choose, held, origin, rule_in_force, worded};
-use crate::syntax::{LawDate, RuleValue, Stop};
+use crate::syntax::{Expr, LawDate, RuleValue, Stop};
 use crate::time::Day;
 
-use super::convert::{ConvertFor, Converted, convert_read};
+use super::convert::{ConvertFor, Converted, convert_read, int_given};
 use super::ids::Keys;
 use super::memo::{CellId, LawClass, Read, rows_class, rules_class};
 use super::read::{at_keys, pinned_at, row_cell, shown};
@@ -457,10 +458,19 @@ impl Engine {
                 let group = self.trace_group();
                 let value = self.ev(m, e, env, ctx);
                 self.trace_close(group);
+                if let Expr::To(..) = crate::load::unwrapped(e) {
+                    self.trace_whole(group);
+                }
                 self.trace_groups(node, &rule.label, (None, group));
                 at_cell(m, (def, keys), value)
             }
-            RuleValue::Solve(_) => Err(Stop::NotBuilt("`solve`")),
+            RuleValue::Solve(form) => {
+                let group = self.trace_group();
+                let value = self.solve(m, form, env, ctx);
+                self.trace_close(group);
+                self.trace_groups(node, &rule.label, (None, group));
+                at_cell(m, (def, keys), value)
+            }
         }
     }
 
@@ -632,8 +642,9 @@ impl Engine {
         }
     }
 
-    /// The register entries of the rule that wins: its versions' `assumed`, and `missing` for
-    /// a cited rule whose `when` read a `missing(…)` that held (L §8.2).
+    /// The register entries of the rule that wins: its versions' `assumed`, and `missing`, with
+    /// the version it is cited by, for a rule whose `when` read a `missing(…)` that held (L
+    /// §8.2, §5.11).
     fn rule_entries(
         &mut self,
         m: &Reality,
@@ -656,7 +667,7 @@ impl Engine {
             }
         }
         if missing_held.contains(&win)
-            && let Some(v) = &rule.v
+            && let Some(v) = cited(rule)
         {
             self.note("missing", v.clone(), String::new())?;
         }
@@ -716,7 +727,7 @@ impl Engine {
         let of = ConvertFor::row(&def.unit_factor, &def.ty, &def.binds, &row.pattern);
         let value = if let crate::syntax::Value::Expr(e) = &row.value {
             // a scenario's expression row, at the def's law date (L §6.4)
-            self.row_expr(m, (row, e), &figure, ctx)?
+            self.row_expr(m, (row, e, Some(&def.ty)), &figure, ctx)?
         } else {
             match convert_read(m, &row.value, &def.ty, &def.id, &of)? {
                 Converted::Hole(text) => Value::Hole(Hole::asked(&text, &figure)),
@@ -792,10 +803,16 @@ fn beaten_state(def: &DefInfo, applicable: &[InForce], at: InForce) -> RuleState
     RuleState::Beaten(by.into_iter().map(str::to_owned).collect())
 }
 
-/// `won`, with the version that states the rule and its source where it cites one: its `v`,
-/// else the version holding it (refcore's `explain_node`, `rv.v or rv.version`). E §10.
+/// The version that cites a rule: its `v`, else, for a `replace rule` line, the version that
+/// holds it, to which a `v` on the line adds nothing (#268 item 32). L §5.11 step 2.
+fn cited(rule: &RuleVer) -> Option<&String> {
+    rule.v.as_ref().or(rule.version.as_ref())
+}
+
+/// `won`, with the version that cites the rule and its source, where one does (refcore's
+/// `explain_node`, `rv.v or rv.version`). E §10.
 fn won_state(m: &Reality, rule: &RuleVer) -> Result<RuleState, Stop> {
-    let Some(version) = rule.v.as_ref().or(rule.version.as_ref()) else {
+    let Some(version) = cited(rule) else {
         return Ok(RuleState::Won(None));
     };
     let cite = &m
@@ -900,6 +917,7 @@ fn whole_value(m: &Reality, ty: &Ty, v: Value) -> Result<Value, Stop> {
     let Value::Number(Number {
         q,
         class: Class::Flex,
+        ..
     }) = v
     else {
         return Ok(v);
@@ -918,7 +936,11 @@ fn whole_value(m: &Reality, ty: &Ty, v: Value) -> Result<Value, Stop> {
     } else {
         Class::Num(Unit::one(), Shown::Plain)
     };
-    Ok(Value::Number(Number { q, class }))
+    Ok(Value::Number(Number {
+        q,
+        class,
+        bound: None,
+    }))
 }
 
 /// A def's value in its declared type (refcore's `coerce_def`, and the static type its
@@ -929,25 +951,11 @@ fn coerce_def(m: &Reality, def: &DefInfo, v: Value) -> Result<Value, Stop> {
         return Ok(v);
     }
     match (&def.ty, v) {
-        (Ty::Int, Value::Number(n)) => {
-            if !n.q.is_integer() {
-                return Err(refuse(
-                    Run::NotInt,
-                    format!(
-                        "{} is not an integer",
-                        Value::Number(n).text(m).map_err(num_stop)?
-                    ),
-                ));
-            }
-            Ok(Value::Number(Number {
-                q: n.q,
-                class: Class::Int,
-            }))
-        }
+        (Ty::Int | Ty::Record(_), v) => int_given(m, &def.ty, v),
         (Ty::Num(_, shown), Value::Number(n)) if matches!(n.class, Class::Int) => {
             Ok(Value::Number(Number {
-                q: n.q,
                 class: Class::Num(Unit::one(), *shown),
+                ..n
             }))
         }
         // a declared item prints in its declared type: a `num` def built from a `num %`
@@ -958,8 +966,8 @@ fn coerce_def(m: &Reality, def: &DefInfo, v: Value) -> Result<Value, Stop> {
                 && matches!(&n.class, Class::Num(u, s) if u.is_one() && s != shown) =>
         {
             Ok(Value::Number(Number {
-                q: n.q,
                 class: Class::Num(Unit::one(), *shown),
+                ..n
             }))
         }
         (Ty::Num(..), Value::Money(money)) => {
@@ -967,6 +975,8 @@ fn coerce_def(m: &Reality, def: &DefInfo, v: Value) -> Result<Value, Stop> {
             let unit = crate::model::currency_unit(m, money.currency()).map_err(num_stop)?;
             Ok(Value::Number(Number::plain(q, unit)))
         }
+        (Ty::Num(..), Value::Number(n)) if n.is_money() => Ok(Value::Number(n.unmoneyed())),
+        (Ty::Money(_), Value::Number(n)) if n.is_money() => Ok(Value::Number(n)),
         (Ty::Money(cur), Value::Number(n)) => {
             if n.q.is_zero() && matches!(n.class, Class::Int | Class::Flex) {
                 let id = super::arith::currency_of(m, cur)?;
@@ -978,6 +988,7 @@ fn coerce_def(m: &Reality, def: &DefInfo, v: Value) -> Result<Value, Stop> {
             ))
         }
         (Ty::Key(ix), Value::Word(word)) => Ok(index_word(m, ix, word)),
+        (Ty::Key(ix), v) => super::keys::held_key(m, ix, v),
         (_, v) => Ok(v),
     }
 }
@@ -1118,6 +1129,116 @@ version v
   vb = 2 PLN "s"
   vt = 3 PLN "s"
 "#;
+
+    /// Defs whose rule works a key out past its index, of each kind of index that has a value to
+    /// work out (#275).
+    const PAST: &str = r#"model past
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented values"
+
+index ks = 1..3
+index fives = int 0..10 by 5
+index ls = [aa, bb, cc]
+index ds = day 2026-03-01..2026-03-31
+index weeks = day 2026-03-01..2026-03-29 by 7
+index ms = month 2026-01..2026-03
+
+input n: int
+input d: date
+input l: key ls
+input fee[k in ks]: num
+
+def int: key ks at reader
+  rule law v v = n
+
+def step: key fives at reader
+  rule law v v = n
+
+def list: key ls at reader
+  rule law v v = l + 1
+
+def day: key ds at reader
+  rule law v v = d
+
+def week: key weeks at reader
+  rule law v v = d
+
+def month_: key ms at reader
+  rule law v v = month_of(d)
+
+def new: key ks at reader
+  rule law v v = 1
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  n = 4 "s"
+  d = 2026-06-10 "s"
+  l = cc "s"
+  fee[1] = 10 "s"
+  fee[2] = 10 "s"
+  fee[3] = 10 "s"
+
+version w
+  cite s
+  governs always
+  known 2026-02-01
+  replace rule new.law = n
+
+ASK
+"#;
+
+    /// The first line of the ask `body` on [`PAST`].
+    fn past(body: &str) -> String {
+        let text = PAST.replace("ASK", &format!("ask q: {body} law 2026-06-30"));
+        let given = vec![Given {
+            path: "past.tally".to_owned(),
+            bytes: Some(text.into_bytes()),
+        }];
+        let answer = run(Files::new(given), &Request::new(Asks::Every)).expect("an answer");
+        answer.lines().first().cloned().expect("a line")
+    }
+
+    #[test]
+    fn a_key_worked_out_past_its_index_is_refused_whoever_reads_it() {
+        // L §2.1, §5.3, §8 (#275): the def, a row at it, a sum and a comparison with it, a pin
+        for (body, want) in [
+            ("int", "4 is outside ks"),
+            ("fee[int]", "4 is outside ks"),
+            ("int + n", "4 is outside ks"),
+            ("int == none", "4 is outside ks"),
+            ("step", "4 is outside fives"),
+            ("list", "cc + 1 is outside ls"),
+            ("list == none", "cc + 1 is outside ls"),
+            ("day", "2026-06-10 is outside ds"),
+            ("week", "2026-06-10 is outside weeks"),
+            ("month_", "2026-06 is outside ms"),
+            ("new", "4 is outside ks"),
+            ("new with new = n", "4 is outside ks"),
+            ("n with new = n", "4 is outside ks"),
+        ] {
+            let got = past(body);
+            assert!(
+                got.ends_with(&format!("refused: RUN-KEY {want}")),
+                "{body}: {got}"
+            );
+        }
+        for (body, want) in [
+            ("int with n = 3", "q: 3"),
+            ("step with n = 5", "q: 5"),
+            ("list with l = bb", "q: cc"),
+            ("day with d = 2026-03-31", "q: 2026-03-31"),
+            ("month_ with d = 2026-03-31", "q: 2026-03"),
+            ("new with new = n - 1", "q: 3"),
+        ] {
+            assert_eq!(past(body), want, "{body}");
+        }
+    }
 
     #[test]
     fn an_unknown_rule_that_could_change_a_conflict_makes_the_def_its_hole() {

@@ -1,0 +1,58 @@
+model m6step
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index ks = [k1, k2, k3, k4]
+
+input x: num
+
+input y: num
+
+input third: num
+
+input big: num
+
+input zero: num
+
+input neg: num
+
+input st[k in ks]: num
+
+def rough: num = exp(y) to 0.1 at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  x = 1 "s"
+  y = -1 "s"
+  third = 1/3 "s"
+  big = 1000 "s"
+  zero = 0 "s"
+  neg = -0.01 "s"
+  st[k1] = 0.1 "s"
+  st[k2] = 5.4 "s"
+  st[k3] = 0 "s"
+  st[k4] = ?"which step?" "s"
+
+ask a_third: exp(x) to third
+
+ask b_big: exp(x) to big, ln(x + x) to big
+
+ask c_zero: exp(x) to zero
+
+ask d_neg: exp(x) to neg
+
+ask e_keys: exp(x) to st[k] for k in ks
+
+ask f_rough: exp(x) to rough law 2026-06-30
+
+ask g_exact: sqrt(x) to third, sqrt(x) to big, exp(zero) to zero
+
+ask h_below: ln(third) to 1, ln(third) to 0.1, ln(third) to 2.1

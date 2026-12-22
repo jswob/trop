@@ -114,6 +114,76 @@ fn planted_red() {
 --- run
 tools/check step milestone-report && echo "the report step passed"
 
+# The marker's `release_only` (2026-12-22, issue #267, pick P7; M6's m6_light): a target too slow
+# for the other binaries runs in the release test run alone, where its red still fails
+case: release-only-target-runs-in-the-release-run-alone
+tool: run
+exit: any
+expect: the dev run leaves it out
+expect: FAIL gating-release: S gates
+--- write tools/milestones.toml
+milestones = ["S", "M0", "M1", "M2", "M3", "M4", "M6", "M5a", "M5b", "M5c", "M7", "M8", "M9"]
+gating = ["S"]
+mutants_leave_out = []
+release_only = ["s_planted"]
+--- append tests/runner/Cargo.toml
+
+[[test]]
+name = "s_planted"
+path = "milestone/s_planted.rs"
+test = false
+--- write tests/runner/milestone/s_planted.rs
+//! Planted: a red test of milestone S.
+
+#[test]
+fn planted_red() {
+    assert!(core::hint::black_box(false), "planted");
+}
+--- run
+tools/check step gating && echo "the dev run leaves it out"
+tools/check step gating-release
+
+# Before its milestone gates, the report leaves the target out too, and names it
+case: release-only-target-named-in-the-report
+tool: run
+exit: any
+expect: (gates once S is tagged; s_planted left to the release run)
+expect: the report ran without it
+--- write tools/milestones.toml
+milestones = ["S", "M0", "M1", "M2", "M3", "M4", "M6", "M5a", "M5b", "M5c", "M7", "M8", "M9"]
+gating = []
+mutants_leave_out = []
+release_only = ["s_planted"]
+--- append tests/runner/Cargo.toml
+
+[[test]]
+name = "s_planted"
+path = "milestone/s_planted.rs"
+test = false
+--- write tests/runner/milestone/s_planted.rs
+//! Planted: a red test of milestone S.
+
+#[test]
+fn planted_red() {
+    assert!(core::hint::black_box(false), "planted");
+}
+--- run
+tools/check step milestone-report
+grep -q 'planted_red' target/check-logs/milestone-report.log || echo "the report ran without it"
+
+# The planted violation: a name that is no milestone's target is refused, so a typo can't leave
+# a slow target in every run unseen
+case: release-only-names-a-milestone-target
+tool: run
+expect: FAIL gating: tools/milestones.toml: release_only names s_absent, which is no milestone's test target
+--- write tools/milestones.toml
+milestones = ["S", "M0", "M1", "M2", "M3", "M4", "M6", "M5a", "M5b", "M5c", "M7", "M8", "M9"]
+gating = ["S"]
+mutants_leave_out = []
+release_only = ["s_absent"]
+--- run
+tools/check step gating
+
 case: gating-unknown-milestone
 tool: run
 expect: FAIL gating: tools/milestones.toml: gating names S1, which isn't a milestone

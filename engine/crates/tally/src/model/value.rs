@@ -14,7 +14,7 @@ use super::reality::Reality;
 use super::ty::Shown;
 use super::unit::Unit;
 use crate::hole::Hole;
-use crate::num::{Currency, Money, Num, NumError};
+use crate::num::{Approx, Bound, Currency, Money, Num, NumError};
 use crate::time::{Calendar, Day, Period};
 
 /// The class of a number that isn't money: what refcore's static type says it is (L §3.2).
@@ -31,13 +31,17 @@ pub enum Class {
     Flex,
 }
 
-/// A number that isn't money: its exact value and its class.
+/// A number that isn't money: its exact value, its class, and the bound of a value that rests
+/// on rounded transcendentals (L §7.3).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Number {
     /// The value.
     pub q: Num,
     /// Its class.
     pub class: Class,
+    /// The interval that holds its true real value; none for a value that is exact. Two values
+    /// alike but for it are two values (#268 item 9).
+    pub bound: Option<Box<Bound>>,
 }
 
 impl Number {
@@ -47,6 +51,7 @@ impl Number {
         Number {
             q: Num::int(n),
             class: Class::Int,
+            bound: None,
         }
     }
 
@@ -56,6 +61,46 @@ impl Number {
         Number {
             q,
             class: Class::Num(unit, Shown::Plain),
+            bound: None,
+        }
+    }
+
+    /// The number of class `class` with this value and bound (L §7.3).
+    #[must_use]
+    pub fn of(value: Approx, class: Class) -> Number {
+        Number {
+            q: value.q,
+            class,
+            bound: value.bound,
+        }
+    }
+
+    /// Its value with its bound (L §7.3).
+    #[must_use]
+    pub fn approx(&self) -> Approx {
+        Approx {
+            q: self.q.clone(),
+            bound: self.bound.clone(),
+        }
+    }
+
+    /// Whether it is shown as money: money with an error bound, which money alone can't hold,
+    /// or money picked beside a `num` of its currency (L §3.2, §7.3).
+    #[must_use]
+    pub fn is_money(&self) -> bool {
+        matches!(self.class, Class::Num(_, Shown::Money | Shown::Picked))
+    }
+
+    /// The number in its unit, money no longer shown as money: what a `num CUR` takes of it
+    /// (L §3.2).
+    #[must_use]
+    pub fn unmoneyed(self) -> Number {
+        if !self.is_money() {
+            return self;
+        }
+        Number {
+            class: Class::Num(self.unit(), Shown::Plain),
+            ..self
         }
     }
 
@@ -312,7 +357,7 @@ impl Value {
     /// A number error, or `Invariant` for money in a currency load didn't declare.
     pub fn text(&self, m: &Reality) -> Result<String, NumError> {
         match self {
-            Value::Number(n) => number_text(n),
+            Value::Number(n) => number_text(m, n),
             Value::Money(money) => money_text(m, money),
             Value::Bool(b) => Ok(if *b { "true" } else { "false" }.to_owned()),
             Value::Day(d) => Ok(d.text()),
@@ -346,20 +391,19 @@ impl Value {
         }
     }
 
-    /// The value as its static type prints it: a `num %` shows its per cent (refcore's
-    /// `fmt_typed`). L §2.4, §3.2.
+    /// The value as its static type prints it: a `num %` shows its per cent, and its bound's
+    /// (refcore's `fmt_typed`, which drops the `%` beside a bound: #268 item 8). L §2.4, §3.2.
     ///
     /// # Errors
     ///
     /// As [`Value::text`].
     pub fn typed_text(&self, m: &Reality) -> Result<String, NumError> {
-        if let Value::Number(Number {
-            q,
-            class: Class::Num(unit, Shown::Percent),
-        }) = self
-            && unit.is_one()
+        if let Value::Number(n) = self
+            && matches!(&n.class, Class::Num(unit, Shown::Percent) if unit.is_one())
         {
-            return Ok(format!("{} %", q.checked_mul(&Num::int(100))?.to_text()?));
+            let hundred = Num::int(100);
+            let figure = n.q.checked_mul(&hundred)?.to_text()?;
+            return marked(n, &figure, " %", &hundred);
         }
         self.text(m)
     }
@@ -384,19 +428,44 @@ fn record_text(m: &Reality, fields: &[(String, Value)]) -> Result<String, NumErr
     Ok(format!("({})", out.join(", ")))
 }
 
-/// A number as it prints: an int grouped, a rate with its period, a unit after (L §5.18).
-fn number_text(n: &Number) -> Result<String, NumError> {
+/// A number as it prints: an int grouped, a rate with its period, a unit after, money with a
+/// bound in its minor unit's digits (L §5.18).
+fn number_text(m: &Reality, n: &Number) -> Result<String, NumError> {
+    let one = Num::int(1);
     match &n.class {
-        Class::Int => n.q.to_fixed(0),
-        Class::Flex if n.q.is_integer() => n.q.to_fixed(0),
-        Class::Flex => n.q.to_text(),
+        Class::Int => marked(n, &n.q.to_fixed(0)?, "", &one),
+        Class::Flex if n.q.is_integer() => marked(n, &n.q.to_fixed(0)?, "", &one),
+        Class::Flex => marked(n, &n.q.to_text()?, "", &one),
         Class::Rate(unit) => {
             let period = unit.period_of().ok_or(NumError::Invariant)?;
-            Ok(format!("{} /{period}", n.q.to_text()?))
+            marked(n, &n.q.to_text()?, &format!(" /{period}"), &one)
         }
-        Class::Num(unit, _) if unit.is_one() => n.q.to_text(),
-        Class::Num(unit, _) => Ok(format!("{} {}", n.q.to_text()?, unit.text())),
+        Class::Num(unit, _) if unit.is_one() => marked(n, &n.q.to_text()?, "", &one),
+        Class::Num(unit, Shown::Money | Shown::Picked) => {
+            let name = unit.text();
+            let cur = currency_id(m, &name)?;
+            let (_, minor) = currency(m, cur)?;
+            let figure = num_money_part(m, &n.q, cur)?.to_text(minor)?;
+            marked(n, &figure, &format!(" {name}"), &one)
+        }
+        Class::Num(unit, Shown::Plain | Shown::Percent) => {
+            marked(n, &n.q.to_text()?, &format!(" {}", unit.text()), &one)
+        }
     }
+}
+
+/// Number `n` printed as `figure`, its value times `scale`, with `unit` after it: `≈ 14.14
+/// PLN ± 0.005 PLN` where it has a bound, plain where it is exact (refcore's `fmt`,
+/// `fmt_bound`). L §5.18, §7.3.
+fn marked(n: &Number, figure: &str, unit: &str, scale: &Num) -> Result<String, NumError> {
+    let bound = match &n.bound {
+        Some(bound) => bound.text(&n.q, scale, unit)?,
+        None => None,
+    };
+    Ok(match bound {
+        Some(bound) => format!("≈ {figure}{unit} ± {bound}"),
+        None => format!("{figure}{unit}"),
+    })
 }
 
 /// The name and minor unit of a currency, by its id: its place among the declared
@@ -482,9 +551,19 @@ pub fn currency_unit(m: &Reality, cur: Currency) -> Result<Unit, NumError> {
 #[cfg(test)]
 mod tests {
     use super::{Class, Code, Number, Value};
+    use crate::hole::Hole;
     use crate::model::{KeyVal, Shown, Unit};
     use crate::num::Num;
     use crate::time::Period;
+
+    #[test]
+    fn a_number_and_a_value_keep_their_size() {
+        // P §8: the memo holds values in bulk; a number's bound is one pointer (48 bytes
+        // without it), and a value stays as large as its hole
+        assert_eq!(size_of::<Number>(), 56, "a number");
+        assert_eq!(size_of::<Value>(), 64, "a value");
+        assert_eq!(size_of::<Hole>(), 64, "a hole");
+    }
 
     #[test]
     fn keys_as_values() {

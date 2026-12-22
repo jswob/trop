@@ -18,6 +18,7 @@ use super::check::invariant;
 use super::joint::{joint_root, load_joint};
 use super::merge::tally_tok;
 use super::pins::forks_past_cap;
+use super::stepless::replaced_names;
 use super::steps::load_among;
 use crate::api::{Pin, Source};
 use crate::base::{Code, Load, Place, Reach, Refusal};
@@ -146,31 +147,61 @@ pub fn load_run(
     pin: Pin,
     how: How,
 ) -> Result<Loaded, Stop> {
-    match joint_root(files) {
-        Some(root) => load_joint(files, root, disk, (pin, how)),
-        None => load_split(files, None, how),
+    if let Some(root) = joint_root(files) {
+        return load_joint(files, root, disk, (pin, how));
     }
+    let names = files.iter().flat_map(|file| replaced_names(&file.lines));
+    load_split(files, None, &names.collect(), how)
 }
 
-/// Loads split files as one reality, or as worlds when a file is a scenario's (refcore's
-/// `run_one` and `run_worlds`, their loads), each a joint model's when `joint` holds its
-/// members, what load evaluates computing as `how` says. L §6.1, §6.4.
+/// Loads the split files of a member, no joint model, once more as a run of its own, among
+/// the names `replaced` by the texts of the run that uses it. L §6.1.
 ///
 /// # Errors
 ///
 /// As [`load_run`].
-pub(super) fn load_split(files: &[Split], joint: Option<&Joint>, how: How) -> Result<Loaded, Stop> {
-    if files.iter().all(|file| file.head.is_none()) {
-        let all: Vec<&Split> = files.iter().collect();
-        let none = (BTreeSet::new(), BTreeMap::new());
-        return Ok(Loaded::One(Box::new(load_world(&all, &none, joint, how)?)));
-    }
-    Ok(Loaded::Worlds(Box::new(load_worlds(files, joint, how)?)))
+pub fn load_member(files: &[Split], replaced: &BTreeSet<String>, how: How) -> Result<Loaded, Stop> {
+    load_split(files, None, replaced, how)
 }
 
-/// The run's worlds an ask may name, and the ids the scenarios' files declare, each with its
-/// scenario (for the base's load; empty for any other).
-type Among = (BTreeSet<String>, BTreeMap<String, String>);
+/// Loads split files as one reality, or as worlds when a file is a scenario's (refcore's
+/// `run_one` and `run_worlds`, their loads), each a joint model's when `joint` holds its
+/// members, among the names `replaced` by the run's texts, what load evaluates computing as
+/// `how` says. L §6.1, §6.4.
+///
+/// # Errors
+///
+/// As [`load_run`].
+pub(super) fn load_split(
+    files: &[Split],
+    joint: Option<&Joint>,
+    replaced: &BTreeSet<String>,
+    how: How,
+) -> Result<Loaded, Stop> {
+    if files.iter().all(|file| file.head.is_none()) {
+        let all: Vec<&Split> = files.iter().collect();
+        let among = Among {
+            replaced: replaced.clone(),
+            ..Among::default()
+        };
+        return Ok(Loaded::One(Box::new(load_world(&all, &among, joint, how)?)));
+    }
+    Ok(Loaded::Worlds(Box::new(load_worlds(
+        files, joint, replaced, how,
+    )?)))
+}
+
+/// The run's other worlds, as one world's load sees them. L §6.4.
+#[derive(Debug, Clone, Default)]
+pub(super) struct Among {
+    /// The scenarios of the run, which an ask may name.
+    pub(super) worlds: BTreeSet<String>,
+    /// The ids the scenarios' files declare, each with its scenario: for the base's load;
+    /// empty for any other.
+    pub(super) elsewhere: BTreeMap<String, String>,
+    /// The names the run's texts replace the value or the rules of (`stepless.rs`).
+    pub(super) replaced: BTreeSet<String>,
+}
 
 /// One world's reality: its files parsed together, then loaded among the run's worlds
 /// (refcore's `load_texts`). E §3.1.
@@ -184,7 +215,7 @@ fn load_world(
         .iter()
         .map(|file| (file.path.as_str(), file.lines.as_slice()))
         .collect();
-    load_among(parse_split(&split)?, (&among.0, &among.1), joint, how)
+    load_among(parse_split(&split)?, among, joint, how)
 }
 
 /// Whether the run's files, the base's and every scenario's, state different `tally`
@@ -218,7 +249,12 @@ fn runs_tally_two(base: &[&Split]) -> bool {
 
 /// The base alone, then each scenario, by id, with the base and its stack (refcore's
 /// `run_worlds`, its loads). L §6.4, §8.3.
-fn load_worlds(files: &[Split], joint: Option<&Joint>, how: How) -> Result<Worlds, Stop> {
+fn load_worlds(
+    files: &[Split],
+    joint: Option<&Joint>,
+    replaced: &BTreeSet<String>,
+    how: How,
+) -> Result<Worlds, Stop> {
     let base: Vec<&Split> = files.iter().filter(|file| file.head.is_none()).collect();
     let mut scenarios: BTreeMap<&str, (&Split, &Head)> = BTreeMap::new();
     let mut twice = BTreeSet::new();
@@ -241,7 +277,11 @@ fn load_worlds(files: &[Split], joint: Option<&Joint>, how: How) -> Result<World
             elsewhere.insert(name.to_owned(), (*id).to_owned());
         }
     }
-    let mut among = (run, elsewhere);
+    let mut among = Among {
+        worlds: run,
+        elsewhere,
+        replaced: replaced.clone(),
+    };
     let alone = match load_world(&base, &among, joint, how) {
         // a base on a version this engine doesn't run, beside a scenario file on another:
         // the run's files disagree (L §8.3 `LOAD-VERSION`; G4's review Q5, P50); a base on
@@ -258,11 +298,11 @@ fn load_worlds(files: &[Split], joint: Option<&Joint>, how: How) -> Result<World
             )));
         }
         Err(Stop::Refused(refusal)) => {
-            return Err(Stop::Refused(read_outside(refusal, &among.1)));
+            return Err(Stop::Refused(read_outside(refusal, &among.elsewhere)));
         }
         other => other?,
     };
-    among.1.clear();
+    among.elsewhere.clear();
     let model = alone.header.id.clone();
     let mut worlds = Worlds {
         base: alone,

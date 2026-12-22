@@ -228,10 +228,12 @@ impl Checker {
         }
         strip(&mut self.graph, &item);
         for (clause, step_line) in &kind.parts {
-            if let PartsClause::Step(step) = clause {
+            if let PartsClause::Step(step) = clause
+                && let Some(written) = step_expr(step)
+            {
                 let mut step_scope = Scope::new(item.clone(), Stands::Decl, file, *step_line);
                 step_scope.allow_lit = true;
-                self.expr(m, &step_scope, &step_expr(step), None, 0)?;
+                self.expr(m, &step_scope, &written, None, 0)?;
             }
         }
         strip(&mut self.graph, &item);
@@ -361,17 +363,19 @@ fn part_type() -> Ty {
     ])
 }
 
-/// A `step` clause's unit as the expression refcore's `step_unit` parses it to.
-fn step_expr(step: &Step) -> Expr {
+/// A `step` clause's unit as the expression refcore's `step_unit` parses it to; none for a
+/// step no number holds, a figure that reads nothing.
+fn step_expr(step: &Step) -> Option<Expr> {
     match step {
-        Step::Number(number) => Expr::Lit(Lit::Num(number.clone())),
-        Step::Minor(cur) => Expr::Call(Box::new(Call {
+        Step::Number(number) => Some(Expr::Lit(Lit::Num(number.clone()))),
+        Step::Fine { .. } => None,
+        Step::Minor(cur) => Some(Expr::Call(Box::new(Call {
             name: "minor".to_owned(),
             prefix: Vec::new(),
             band_key: None,
             args: vec![Expr::Lit(Lit::Cur(cur.clone()))],
-        })),
-        Step::Ref(e) => e.clone(),
+        }))),
+        Step::Ref(e) => Some(e.clone()),
     }
 }
 
@@ -1012,6 +1016,7 @@ fn amounts_over(m: &Reality, total: &Value, parts: &[&Value]) -> Result<Option<V
         Value::Number(Number {
             q: sum,
             class: t.class.clone(),
+            bound: None,
         })
     }))
 }

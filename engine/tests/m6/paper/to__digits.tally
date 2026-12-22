@@ -1,0 +1,31 @@
+model todigits
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input x: num
+
+input big: num
+
+input neg: num
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  x = 10000 "s"
+  big = 100000000 "s"
+  neg = -100000000 "s"
+
+ask a: exp(x) to 1
+
+ask b: exp(neg) to 1e-9
+
+ask d: ln(x) to 1e-4200
+
+ask f: exp(x) to 1e-2

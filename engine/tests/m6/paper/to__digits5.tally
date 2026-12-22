@@ -1,0 +1,19 @@
+model todigits5
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input z: num
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  z = 0.0000000000000000000000000000000000000001 "s"
+
+ask qa: exp(1 / z) to 1 law 2026-06-30

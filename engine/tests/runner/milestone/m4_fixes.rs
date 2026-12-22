@@ -18,7 +18,7 @@ mod tests {
 
     /// The groups this target tests, one `#[test]` each: refcore's (`fixes-…`) and the
     /// spec's (`spec-…`).
-    const GROUPS: [&str; 44] = [
+    const GROUPS: [&str; 45] = [
         "fixes-g1",
         "fixes-g2",
         "fixes-g2fix",
@@ -63,6 +63,7 @@ mod tests {
         "spec-p21",
         "spec-p22",
         "spec-p31",
+        "spec-t231g3fix",
     ];
 
     /// Runs every vector of `group` in `store` on the engine and holds it to the stored run.
@@ -685,5 +686,13 @@ mod tests {
     #[test]
     fn m4_fixes_spec_gate() {
         group_holds(SPEC, "spec-gate");
+    }
+
+    /// A pin that gives an `int` 3.5 is `RUN-NOT-INT` (L §3.2, §5.11; M6's pick P42): five asks
+    /// of `fixes-t231g3fix` where refcore prints 3.5 or 7, held for #268 item 40. Written from
+    /// the text.
+    #[test]
+    fn m4_fixes_spec_t231g3fix() {
+        group_holds(SPEC, "spec-t231g3fix");
     }
 }

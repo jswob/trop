@@ -1,0 +1,22 @@
+model toroot
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input x: num
+
+input tiny: num
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  x = 3 "s"
+  tiny = 0.0000000001 "s"
+
+ask qa: pow(x, tiny) to 1e-12 law 2026-06-30

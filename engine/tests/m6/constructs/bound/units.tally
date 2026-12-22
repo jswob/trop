@@ -1,0 +1,45 @@
+model m6bunits
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input x: num
+
+input p: money PLN
+
+input r: num 1/year
+
+input n: int
+
+unit hour "h"
+
+input h: num hour
+
+def e: num = exp(x) to 1e-3 at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  x = 1 "s"
+  p = 100.00 PLN "s"
+  r = 5 %/year "s"
+  n = 3 "s"
+  h = 7 hour "s"
+
+ask a_year: e * r, r / e law 2026-06-30
+
+ask b_money: p * e, p / e law 2026-06-30
+
+ask c_square: p * e * p, p * e * p / p law 2026-06-30
+
+ask d_count: n * e, n * (exp(x) to 1) law 2026-06-30
+
+ask e_hours: h * e, h / e, p / h * e law 2026-06-30
+
+ask f_moneycap: min(p, p * e), max(p, p * e) law 2026-06-30

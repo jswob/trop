@@ -26,6 +26,7 @@ use crate::walk::{At, Inst, ProjKey, Walk, WalkAt};
 
 use super::register::{Collected, Entries, Entry, EntryId};
 
+use super::arith::stated;
 use super::bindings::{names_walked, reads_name};
 use super::context::{Layer, Layers};
 use super::ids::{Ids, KeyId, Keys};
@@ -271,8 +272,8 @@ impl Env {
     }
 
     /// Each variable's name with its value's text, the innermost binding's where two share a
-    /// name: what a message prints for a name node a binding gave (refcore's `env_txt`;
-    /// tally 2.2.1 235.6).
+    /// name: what a message prints for a name node a binding gave, a member by its stated
+    /// number (refcore's `env_txt`; tally 2.2.1 235.6, L §2.5).
     ///
     /// # Errors
     ///
@@ -280,8 +281,12 @@ impl Env {
     pub(crate) fn bound_texts(&self, m: &Reality) -> Result<crate::load::Bound, Stop> {
         let mut out = crate::load::Bound::new();
         for var in &self.vars {
+            let value = match var.binding.written {
+                Some(_) => stated(m, var.value.clone())?,
+                None => var.value.clone(),
+            };
             let name = var.binding.name.clone();
-            out.insert(name, var.value.text(m).map_err(num_stop)?);
+            out.insert(name, value.text(m).map_err(num_stop)?);
         }
         Ok(out)
     }
@@ -1056,6 +1061,11 @@ pub(crate) fn num_stop(error: NumError) -> Stop {
             "a value passes 4 096 digits; round where the law rounds".to_owned(),
         ),
         NumError::Domain => refuse(Run::Domain, "outside its operation's domain".to_owned()),
+        NumError::Undecided => refuse(
+            Run::Undecided,
+            "not decided within the precision cap".to_owned(),
+        ),
+        NumError::NotBuilt(what) => Stop::NotBuilt(what),
         NumError::Invariant => invariant("the number kernel's invariant"),
     }
 }

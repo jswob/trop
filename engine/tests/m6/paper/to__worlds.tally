@@ -1,0 +1,38 @@
+model toworlds
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input x: num
+
+input y: num
+
+input bal0: money PLN
+
+def e: num = exp(x) to 1e-3 at reader
+
+input st: num
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  x = 1 "s"
+  y = 2.7 "s"
+  bal0 = 100.00 PLN "s"
+  st = 0.1 "s"
+
+ask qa: exp(x) to st with st = 0.01 law 2026-06-30
+
+ask qb: exp(x) to st with st = 0 law 2026-06-30
+
+ask qc: (exp(x) to 1e-3) as if {x = 0} law 2026-06-30
+
+ask qd: exp(x) to 1e-3 as if {x = 0} law 2026-06-30
+
+ask qf: diff(e) in sc against tow law 2026-06-30

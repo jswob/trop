@@ -21,7 +21,7 @@
 //! bindings in binding order read no `where` past it (#117).
 
 use super::aggregate::{Brings, Candidate, Kept, Step, Way};
-use super::arith::{Test, compare};
+use super::arith::{Test, compare, compare_factor, finish, is_num, operand, picked, stated};
 use super::bindings::{reads_name, span_reads};
 use super::expr::hole_of;
 use super::state::{Ctx, Engine, Env, a_day, invariant, num_stop, refuse};
@@ -32,6 +32,7 @@ use crate::base::Run;
 use crate::book::Reading;
 use crate::hole::{Hole, spread};
 use crate::model::{IndexForm, KindSpec, Reality, Value};
+use crate::num::{Approx, Extreme};
 use crate::syntax::{Agg, AggFn, Bind, Domain as Over, Expr, Stop};
 use core::cmp::Ordering;
 
@@ -131,9 +132,49 @@ fn extreme_order(m: &Reality, a: &Value, b: &Value) -> Result<Ordering, Stop> {
     }
 }
 
-/// The least (`End::Low`) or greatest of values none of which is a window, the first of
-/// equals (refcore's `extreme`). L §5.11, §3.1.
+/// The least (`End::Low`) or greatest of values none of which is a window, with its error
+/// bound where a value has one; of money and a `num` of its currency, a `num` (refcore's
+/// `extreme`). L §5.11, §3.1, §3.2, §7.3.
 fn extreme_of(m: &Reality, vals: Vec<Value>, pick: End) -> Result<Value, Stop> {
+    let of_num = vals.iter().any(is_num);
+    let best = bound_or_first(m, vals, pick)?;
+    if of_num { picked(m, best) } else { Ok(best) }
+}
+
+/// The least or greatest of values, with its error bound where a value has one. L §5.11, §7.3.
+fn bound_or_first(m: &Reality, vals: Vec<Value>, pick: End) -> Result<Value, Stop> {
+    if vals
+        .iter()
+        .any(|v| matches!(v, Value::Number(n) if n.bound.is_some()))
+    {
+        let best = first_extreme(m, vals.clone(), pick)?;
+        return bounded_extreme(m, &best, &vals, pick);
+    }
+    first_extreme(m, vals, pick)
+}
+
+/// The extreme `best` of numbers of one unit, one at least of which is approximate: its
+/// interval runs from the extreme of their low ends to that of their high ones, each in the
+/// extreme's unit (refcore's `extreme`, its `encs`). L §7.3.
+fn bounded_extreme(m: &Reality, best: &Value, vals: &[Value], pick: End) -> Result<Value, Stop> {
+    let held = operand(m, best)?.ok_or_else(|| invariant("an extreme of numbers"))?;
+    let mut terms = Vec::with_capacity(vals.len());
+    for v in vals {
+        let term = operand(m, v)?.ok_or_else(|| invariant("a value ordered beside numbers"))?;
+        let factor = compare_factor(m, &term, &held, (v, best))?;
+        terms.push(term.value.scaled(&factor).map_err(num_stop)?);
+    }
+    let side = match pick {
+        End::Low => Extreme::Least,
+        End::High => Extreme::Greatest,
+    };
+    let value = Approx::extreme(held.value.q, &terms, side).map_err(num_stop)?;
+    finish(m, value, held.kind)
+}
+
+/// The least or greatest of values as it stands, the first of equals (refcore's `extreme`).
+/// L §5.11, §3.1.
+fn first_extreme(m: &Reality, vals: Vec<Value>, pick: End) -> Result<Value, Stop> {
     let mut best: Option<Value> = None;
     for v in vals {
         best = Some(match best {
@@ -169,12 +210,19 @@ pub(super) fn bare_key(agg: &Agg, env: &Env) -> Result<Value, Stop> {
     }
 }
 
-/// The keys of tied candidates as `RUN-TIE` lists them, `b, c` (refcore's `fmt` of each
-/// `bare_key`). L §8.4.
+/// The keys of tied candidates as `RUN-TIE` lists them, `b, c`, each by its stated number
+/// (refcore's `fmt` of each `bare_key`). L §8.4, §2.5.
 fn tied_keys(m: &Reality, agg: &Agg, envs: &[&Env]) -> Result<String, Stop> {
     let mut out = Vec::with_capacity(envs.len());
     for env in envs {
-        out.push(bare_key(agg, env)?.text(m).map_err(num_stop)?);
+        let key = bare_key(agg, env)?;
+        let key = if let Value::Tuple(each) = key {
+            let each: Result<Vec<Value>, Stop> = each.into_iter().map(|v| stated(m, v)).collect();
+            Value::Tuple(each?)
+        } else {
+            stated(m, key)?
+        };
+        out.push(key.text(m).map_err(num_stop)?);
     }
     Ok(out.join(", "))
 }
@@ -871,6 +919,71 @@ version v
                 "q_min: 2026-05-01"
             ],
             "never orders after every date"
+        );
+    }
+
+    /// Money beside a `num` of its currency, picked by `min`, `max` and `if`.
+    const PICKED: &str = r#"model picked
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+unit PLN: currency minor 0.01
+index ks = [a, b]
+
+input two: num
+input paid: money PLN
+input due: num PLN
+input each[k in ks]: num PLN
+
+ask q_bare: min(paid, due), max(paid, due), if two > 1 then paid else due
+ask q_money: min(paid, paid) * two
+ask q_num: min(paid, due) * two, -min(paid, due) * two, min(paid, due) + paid
+ask q_if: (if two > 1 then paid else due) * two
+ask q_over: min(if k == a then paid else each[k] for k in ks) * two
+ask q_why: explain min_of
+
+def min_of: num PLN = min(paid, due)
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  two = 2 "s"
+  paid = 271.80 PLN "s"
+  due = 300 PLN "s"
+  each[*] = 400 PLN "s"
+"#;
+
+    #[test]
+    fn money_picked_beside_a_num_computes_as_that_num() {
+        // L §3.2: of money and a `num` of its currency, a `num` (#268 item 28); the value
+        // picked keeps its look, as refcore prints it
+        let given = vec![Given {
+            path: "picked.tally".to_owned(),
+            bytes: Some(PICKED.as_bytes().to_vec()),
+        }];
+        let ran = run(Files::new(given), &Request::new(Asks::Every)).expect("an answer");
+        let shown = ran.lines().iter().map(String::as_str);
+        let shown: Vec<&str> = shown
+            .filter(|l| !l.starts_with("  cut") && !l.contains("version v"))
+            .collect();
+        assert_eq!(
+            shown,
+            [
+                "q_bare: (271.80 PLN, 300 PLN, 271.80 PLN)",
+                "q_if: 543.6 PLN",
+                "q_money: 543.6 PLN",
+                "q_num: (543.6 PLN, -543.6 PLN, 543.6 PLN)",
+                "q_over: 543.6 PLN",
+                "q_why: 271.8 PLN",
+                "  [1] min_of = 271.8 PLN",
+                "      rule base: won",
+                "        [2] row v:paid = 271.80 PLN",
+            ],
+            "refcore's bytes"
         );
     }
 }

@@ -1,0 +1,47 @@
+model tounitsqh
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input x: num
+
+input y: num
+
+input bal0: money PLN
+
+def e: num = exp(x) to 1e-3 at reader
+
+input sq: num PLN^2
+
+input stp: money PLN
+
+input h2: num hour^2
+
+unit hour "h"
+
+input n: int
+
+input nn: num
+
+input r: rate
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  x = 1 "s"
+  y = 2.7 "s"
+  bal0 = 100.00 PLN "s"
+  sq = 200 PLN^2 "s"
+  stp = 0.05 PLN "s"
+  h2 = 2 hour^2 "s"
+  n = 2 "s"
+  nn = 2 "s"
+  r = 5 %/year "s"
+
+ask qh: exp(r) to 0.01 law 2026-06-30

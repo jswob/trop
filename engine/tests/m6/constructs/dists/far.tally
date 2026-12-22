@@ -1,0 +1,51 @@
+model m6dfar
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input z: num
+
+input o: num
+
+input c40: num
+
+input c302: num
+
+input big: num
+
+input past: num
+
+input tiny: num
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  z = 0 "s"
+  o = 1 "s"
+  c40 = 40 "s"
+  c302 = 302 "s"
+  big = 40000 "s"
+  past = 45500 "s"
+  tiny = 0.001 "s"
+
+ask a_forty: cdf(normal(z, o), c40) to 2 law 2026-06-30
+
+ask b_fortybelow: cdf(normal(z, o), -c40) to 2 law 2026-06-30
+
+ask c_far: cdf(normal(z, o), c302) to 2 law 2026-06-30
+
+ask d_farbelow: cdf(normal(z, o), -c302) to 2 law 2026-06-30
+
+ask e_exp: cdf(exponential(o), big) to 2 law 2026-06-30
+
+ask f_exppast: cdf(exponential(o), past) to 2 law 2026-06-30
+
+ask g_offedge: cdf(normal(z, o), c302) to 0.3, cdf(exponential(o), past) to 0.3 law 2026-06-30
+
+ask h_fine: cdf(normal(z, o), -c40) to 1e-360, cdf(normal(z, o), -c40) to 1e-300 law 2026-06-30

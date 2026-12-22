@@ -13,8 +13,8 @@
 //! reads count as its reader's (the edges inlined after the walk, over an explicit stack).
 
 use super::binds::BindAs;
-use super::check::{Checker, Files, Scope, Stands, Var, VarDom, keeps_order};
-use super::types::{Typed, converts, is_bool, numcls, refused, uerr, unit_of};
+use super::check::{Checker, Figure, Files, Scope, Stands, Var, VarDom, keeps_order};
+use super::types::{Typed, converts, is_bool, lit_rule, numcls, refused, uerr, unit_of};
 use crate::base::Load;
 use crate::model::{Domain, Graph, Node, NodeKind, Reality, Rel, Shown, Ty, Unit};
 use crate::num::Num;
@@ -464,6 +464,11 @@ impl Checker {
                 Some(&tt),
                 depth,
             )?,
+            // a bare figure whose value no number holds: `whole` below never reads it
+            Step::Fine { text, .. } => {
+                lit_rule(&stepped, Figure::Num, text, None)?;
+                Ty::Flex(Num::zero())
+            }
             Step::Minor(minor) => Ty::Money(minor.clone()),
             Step::Ref(e) => self.expr(m, &stepped, e, Some(&tt), depth)?,
         };
@@ -474,6 +479,7 @@ impl Checker {
         if matches!(scope.stands, Stands::Rule | Stands::At) {
             let ok = match &p.unit {
                 Step::Number(n) => n.value == Num::int(1),
+                Step::Fine { .. } => false,
                 Step::Minor(_) => true,
                 Step::Ref(e) => super::types::input_read(m, scope, e).is_some(),
             };
@@ -508,7 +514,9 @@ impl Checker {
         for tie in p.ties.iter().flatten() {
             self.expr(m, &inner, tie, None, depth)?;
         }
-        let whole = if let Ty::Flex(n) = &ut {
+        let whole = if matches!(p.unit, Step::Fine { .. }) {
+            false
+        } else if let Ty::Flex(n) = &ut {
             let minor = m
                 .currencies
                 .get(&cur)

@@ -62,13 +62,21 @@ pub enum PeriodWord {
     Day,
 }
 
-/// How a number prints: plain, or with `%` (`num %`).
+/// How a number prints: plain, with `%` (`num %`), or as money.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Shown {
     /// As its value.
     Plain,
     /// As a percentage.
     Percent,
+    /// As money: a value's alone, never a type's. Money that rests on a rounded transcendental
+    /// is a number of its currency's unit with its error bound, and follows money's rules
+    /// (refcore's `Num` with its `money` mark and its `enc`). L §3.2, §7.3.
+    Money,
+    /// As money, a value's alone: money that a `min`, a `max` or an `if` of money and a `num`
+    /// of its currency picked. Its type is that `num`, whose rules it follows in every
+    /// operation (#268 item 28). L §3.2.
+    Picked,
 }
 
 /// A static type (L §3.1).
@@ -215,7 +223,7 @@ impl Ty {
     pub fn show(&self) -> String {
         match self {
             Ty::Num(_, Shown::Percent) => "num %".to_owned(),
-            Ty::Num(unit, Shown::Plain) => with_unit("num", unit),
+            Ty::Num(unit, Shown::Plain | Shown::Money | Shown::Picked) => with_unit("num", unit),
             Ty::Dist(unit) => with_unit("dist", unit),
             Ty::Money(cur) => format!("money {cur}"),
             Ty::Period(PeriodWord::Month) => "month".to_owned(),

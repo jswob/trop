@@ -6,8 +6,8 @@
     engine/tools/milestones args             the runner's targets a mutation run selects, as
                                              nextest arguments: its default ones and every
                                              gating milestone's, but those the marker's
-                                             `mutants_leave_out` names (the mutants baseline,
-                                             mutants-local)
+                                             `mutants_leave_out` and `release_only` name (the
+                                             mutants baseline, mutants-local)
     engine/tools/milestones args --mutants   the same, each as cargo-mutants' `-C=` (the
                                              mutants shards)
 
@@ -31,6 +31,10 @@ the marker's `quick_takes` lists, by a nextest filter, once the target exists (R
 A mutation run (R-84, R-88; the user, 2026-11-06) selects the same targets but those the
 marker's `mutants_leave_out` names: they are neither built nor run per mutant, and still
 run in `check` and CI's test jobs. Each name there must be a gating milestone's target.
+
+The targets the marker's `release_only` names (R-77, 2026-12-22; M6's `m6_light`) run in the
+release test run alone, `gating-release` and `gating-release-2`, once their milestone gates:
+every other run above leaves them out, and the next milestone's report names them.
 """
 
 import json
@@ -63,13 +67,13 @@ def marker():
     except (OSError, tomllib.TOMLDecodeError) as e:
         raise MilestoneError(f"tools/milestones.toml can't be read: {e}") from e
     # `fence_catchers` is `mutants-local --fences`'s alone (fence_catchers()), and
-    # `quick_leaves_out` and `quick_takes` are `check`'s (quick_leaves_out(), quick_takes()),
-    # so this reader doesn't ask for them
-    if sorted(set(data) - {"fence_catchers", "quick_leaves_out", "quick_takes"}) != ["gating", "milestones",
-                                                                                   "mutants_leave_out"]:
+    # `quick_leaves_out`, `quick_takes` and `release_only` are `check`'s (quick_leaves_out(),
+    # quick_takes(), release_only()), so this reader doesn't ask for them
+    if sorted(set(data) - {"fence_catchers", "quick_leaves_out", "quick_takes", "release_only"}) != [
+            "gating", "milestones", "mutants_leave_out"]:
         raise MilestoneError("tools/milestones.toml holds exactly `milestones`, `gating` and `mutants_leave_out`, "
-                             "`mutants-local --fences`'s `fence_catchers` and `check`'s `quick_leaves_out` and "
-                             "`quick_takes`")
+                             "`mutants-local --fences`'s `fence_catchers` and `check`'s `quick_leaves_out`, "
+                             "`quick_takes` and `release_only`")
     milestones, gating, leave_out = data["milestones"], data["gating"], data["mutants_leave_out"]
     if not isinstance(leave_out, list) or not all(isinstance(t, str) for t in leave_out):
         raise MilestoneError("tools/milestones.toml: mutants_leave_out is a list of test target names")
@@ -311,27 +315,57 @@ def targets(env, milestones):
     return defaults, by_milestone
 
 
-def gating_targets(env):
-    """The gating milestones and their test targets, in build order."""
+def release_only(by_milestone):
+    """The milestones' test targets that only the release test run runs (R-77, 2026-12-22; pick
+    P7 on #267): the marker's `release_only`, too slow on the other profiles' binaries. Each
+    must be a target of `by_milestone`, targets()'s; [] when the marker has none."""
+    try:
+        with open(MARKER, "rb") as f:
+            listed = tomllib.load(f).get("release_only", [])
+    except (OSError, tomllib.TOMLDecodeError) as e:
+        raise MilestoneError(f"tools/milestones.toml can't be read: {e}") from e
+    if not isinstance(listed, list) or not all(isinstance(t, str) for t in listed) or len(set(listed)) != len(listed):
+        raise MilestoneError("tools/milestones.toml: release_only is a list of test target names, each once")
+    held = {t for names in by_milestone.values() for t in names}
+    for t in listed:
+        if t not in held:
+            raise MilestoneError(f"tools/milestones.toml: release_only names {t}, which is no milestone's test target")
+    return listed
+
+
+def gating_targets(env, release=False):
+    """The gating milestones and their test targets, in build order: with `release` all of
+    them, for the release test run, else without the marker's `release_only`."""
     milestones, gating, _ = marker()
     _, by_milestone = targets(env, milestones)
-    return gating, [t for m in gating for t in by_milestone[m]]
+    slow = release_only(by_milestone)
+    return gating, [t for m in gating for t in by_milestone[m] if release or t not in slow]
 
 
 def next_milestone(env):
-    """The first milestone that doesn't gate, and its test targets; None when every one gates."""
+    """The first milestone that doesn't gate, and its test targets but the marker's
+    `release_only`; None when every one gates."""
     milestones, gating, _ = marker()
     _, by_milestone = targets(env, milestones)
+    slow = release_only(by_milestone)
     if len(gating) == len(milestones):
         return None, []
     m = milestones[len(gating)]
-    return m, by_milestone[m]
+    return m, [t for t in by_milestone[m] if t not in slow]
+
+
+def next_release_only(env):
+    """The next milestone's `release_only` targets, which its report names as not run."""
+    milestones, gating, _ = marker()
+    _, by_milestone = targets(env, milestones)
+    slow = release_only(by_milestone)
+    return [t for m in milestones[len(gating):][:1] for t in by_milestone[m] if t in slow]
 
 
 def selection(env):
     """The nextest arguments for a mutation run: the runner's default targets and every gating
-    milestone's but the marker's `mutants_leave_out` (`--tests` can't be used: it leaves out
-    every target with test = false), with the runner's features those targets require
+    milestone's but the marker's `mutants_leave_out` and `release_only` (`--tests` can't be
+    used: it leaves out every target with test = false), with the runner's features those targets require
     (M1's m1_invariant: fault-injection), or cargo would refuse them (issue #108, R2). A
     runner target the marker's `fence_catchers` names (F7's m4_narrow) is a fence's
     equivalence suite, a local batch's catcher only, so it is left out of the defaults
@@ -353,7 +387,8 @@ def selection(env):
         if t not in gated:
             raise MilestoneError(f"tools/milestones.toml: mutants_leave_out names {t}, which is no gating "
                                  "milestone's test target")
-    chosen = [t for t in gated if t not in leave_out]
+    slow = release_only(by_milestone)
+    chosen = [t for t in gated if t not in leave_out and t not in slow]
     features = [f"--features={RUNNER}/{f}" for f in required_features(env, chosen)]
     return defaults + features + [f"--test={t}" for t in chosen]
 
@@ -378,12 +413,14 @@ def main():
             return 64
         milestones, gating, leave_out = marker()
         _, by_milestone = targets(env, milestones)
+        slow = release_only(by_milestone)
     except MilestoneError as e:
         print(f"FAIL milestones: {e}", file=sys.stderr)
         return 1
     for n, m in enumerate(milestones):
         state = "gating" if m in gating else "next" if n == len(gating) else "later"
-        names = [f"{t} (not in mutation runs)" if t in leave_out else t for t in by_milestone[m]]
+        names = [f"{t} (release run only)" if t in slow else f"{t} (not in mutation runs)" if t in leave_out else t
+                 for t in by_milestone[m]]
         print(f"{m}: {state}: {', '.join(names) or 'no Rust test target'}")
     try:
         for line in waiting(env):

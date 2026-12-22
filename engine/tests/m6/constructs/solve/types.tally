@@ -1,0 +1,86 @@
+model m6stypes
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input n: int
+
+input r: rate
+
+input m: money PLN
+
+input q: num PLN
+
+input t: num
+
+input two: num
+
+input tp: money PLN
+
+input p: money PLN
+
+input ti: num PLN
+
+input da: date
+
+input db: date
+
+def nn: num = n * n at reader
+
+def fee: num PLN = accrue(p, r, da, db, act365, simple) at reader
+
+def gn: int at reader
+  rule law v lawv = solve nn == t for n in [0, 100] to 1
+
+def gr: rate at reader
+  rule law v lawv = solve fee == ti for r in [0 %/year, 20 %/year] to 0.01 %/year
+
+def gm: money PLN at reader
+  rule law v lawv = solve m * two == tp for m in [0 PLN, 1 000 PLN] to 0.05 PLN
+
+def gq: num PLN at reader
+  rule law v lawv = solve q * two == tp for q in [0 PLN, 1 000 PLN] to 0.001 PLN
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  n = ?"which count?" "s"
+  r = ?"which rate?" "s"
+  m = ?"which sum?" "s"
+  q = ?"which figure?" "s"
+  t = 50 "s"
+  two = 2 "s"
+  tp = 107.25 PLN "s"
+  p = 100.00 PLN "s"
+  ti = 7.255 PLN "s"
+  da = 2026-01-01 "s"
+  db = 2027-01-01 "s"
+
+source act "Invented act, art. 5: solved by bisection"
+
+version lawv
+  cite act
+  governs 2026..
+  known 2026-01-01
+
+ask a_int: gn law 2026-06-30
+
+ask b_intup: gn with t = 56.25 law 2026-06-30
+
+ask c_ratetie: gr law 2026-06-30
+
+ask c_rateunder: gr with ti = 7.2549 PLN law 2026-06-30
+
+ask d_money: gm, two * gm law 2026-06-30
+
+ask e_num: gq law 2026-06-30
+
+ask f_numtie: gq with tp = 100.01 PLN law 2026-06-30
+
+ask g_vars: n, r, m, q law 2026-06-30
