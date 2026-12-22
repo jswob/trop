@@ -1,15 +1,16 @@
 //! A transcendental value held as its closed form, and its correct rounding to a step.
-//! Spec: L §7.3 (`to u`: the exact result correctly rounded, ties half-even; refined until it
-//! is decided, refused past 2^16 bits), §7.1 (the 4 096-digit cap), §3.3 (a rate's a × E + b).
+//! Spec: L §7.3 (`to u`: the exact result correctly rounded, ties half-even; refused within
+//! 2^−65536 of a cell's edge), §7.1 (the 4 096-digit cap), §3.3 (a rate's a × E + b).
 //! Twin: engine/tools/refcore/reals.py (`Real`, `round_to`).
-//! Invariants: a rounded value is given only when it is proven: from the value itself where it
-//! is a known rational, else from an enclosure that lies strictly inside one rounding cell; a
-//! rounding not decided at the last precision is `NumError::Undecided`, never a guess.
+//! Invariants: a value that is a multiple of the step, exactly on a cell's edge, or more than
+//! 2^−65536 from every edge of its cell, is rounded; any other is `NumError::Undecided` (only a
+//! step finer than 2^−65535 tells the first kind from the rest). Either is given only when it is
+//! proven: from the value itself where it is a known rational, else from an enclosure.
 //!
 //! Why no digit can be wrong: an enclosure holds the true value (`enclose.rs`, `series.rs`),
-//! and the cell's test is exact arithmetic on its two ends. A rational value the exact path
-//! doesn't know can't slip through either: on an edge, no enclosure of it lies strictly inside
-//! a cell, so it ends refused.
+//! and the test of its two ends against the edges is exact arithmetic. Why the refusal can't
+//! depend on how a value was computed: the limit is measured from the value, so an enclosure
+//! that proves neither side of it is only refined, whatever its precision.
 
 use super::big::{Big, BigRat};
 use super::enclose::{Enclosure, bits_of, length, level, total, whole_bits, words_for};
@@ -20,7 +21,7 @@ use super::rational::{Num, NumError};
 use super::series;
 use core::cmp::Ordering;
 
-/// The precision past which a rounding is refused, in bits after the point. L §7.3.
+/// The limit in a run: a value off a cell's edge by at most 2^−65536 is refused. L §7.3.
 pub const CAP_BITS: u32 = 65_536;
 /// The first precision past the step's own bits. L §7.3.
 const FIRST_BITS: u32 = 64;
@@ -251,7 +252,7 @@ impl Real {
         if self.at_least(past.into())? {
             return Ok(None);
         }
-        if let Some(value) = self.known_rational(grid)? {
+        if let Some(value) = self.known_rational(grid, 0)? {
             return Ok(Some((value.clone(), value)));
         }
         let own = whole_bits(&grid.recip()?)?;
@@ -289,19 +290,22 @@ impl Real {
         Ok((low, high))
     }
 
-    /// The value correctly rounded to `step`, a tie to the even multiple, decided within
-    /// `cap_bits` bits after the point ([`CAP_BITS`] in a run). L §7.3.
+    /// The value correctly rounded to `step`, a tie to the even multiple, where it is a multiple
+    /// of `step`, exactly on an edge of its cell, or more than the limit, 2^−`cap_bits`, from
+    /// both ([`CAP_BITS`] in a run). L §7.3.
     ///
     /// 1. A value past the digit cap whatever its rounding is refused before any refining.
-    /// 2. A value that is a known rational is rounded exactly.
-    /// 3. Else its enclosure at W bits is tested against the step's cells, W doubling from 64
-    ///    more than the step's own bits to `cap_bits` itself, the last. W is at least 64 or
-    ///    already the last, so the roundings tried are at most the doublings between.
+    /// 2. A value that is a known rational is judged by itself.
+    /// 3. Else its enclosure at W bits is, W growing from 64 more than the step's own bits
+    ///    (`finer`) until the enclosure proves on which side of the limit the value is. That
+    ///    ends: a value exactly at the limit is a rational, looked for once W is `cap_bits`, and
+    ///    any other is some way off it. W passes `cap_bits` only where that way is shorter than
+    ///    the enclosure is wide.
     ///
     /// # Errors
     ///
     /// `NumError::Domain` for a step that isn't positive, `NumError::Digits` for a result past
-    /// the 4 096-digit cap, `NumError::Undecided` past `cap_bits`.
+    /// the 4 096-digit cap, `NumError::Undecided` for a value off an edge by at most the limit.
     pub fn nearest(&self, step: &Num, cap_bits: u32) -> Result<Rounded, NumError> {
         self.nearest_at(&step.to_big(), cap_bits)
     }
@@ -313,23 +317,22 @@ impl Real {
             return Err(NumError::Domain);
         }
         self.under_the_cap()?;
-        if let Some(value) = self.known_rational(step)? {
-            return rounded_exactly(&value, step);
+        if let Some(value) = self.known_rational(step, 0)? {
+            return rounded_exactly(&value, step, cap_bits);
         }
         let own = whole_bits(&step.recip()?)?;
         let mut bits = total(&[FIRST_BITS, own])?.min(cap_bits);
         loop {
-            if let Some(k) = decided(&self.enclosure(bits)?, step)? {
+            if let Some(k) = decided(&self.enclosure(bits)?, step, cap_bits)? {
                 let q = Num::from_big(BigRat::integer(k).mul(step)?)?;
                 return Ok(Rounded { q, exact: false });
             }
-            if bits == cap_bits {
-                return Err(NumError::Undecided);
+            if bits == cap_bits
+                && let Some(value) = self.known_rational(step, cap_bits)?
+            {
+                return rounded_exactly(&value, step, cap_bits);
             }
-            bits = bits
-                .checked_mul(2)
-                .ok_or(NumError::Invariant)?
-                .min(cap_bits);
+            bits = finer(bits, cap_bits)?;
         }
     }
 
@@ -400,14 +403,15 @@ impl Real {
         Ok(least >= past_b.max(bits))
     }
 
-    /// The value where it is a rational that can stand on an edge or on a multiple of `step`.
-    /// Such a v = a × E + b has a denominator that divides twice the step's, so E's divides
-    /// 2 × (the step's) × (b's) × (a's numerator): a perfect power with a longer one is left
-    /// to the enclosures, which decide it. L §7.3.
-    fn known_rational(&self, step: &BigRat) -> Result<Option<BigRat>, NumError> {
+    /// The value where it is a rational that can stand on an edge or on a multiple of `step`,
+    /// or off one by 2^−`off_bits`. Such a v = a × E + b has a denominator that divides
+    /// 2^(1 + `off_bits`) × the step's, so E's divides that × (b's) × (a's numerator): a perfect
+    /// power with a longer one is left to the enclosures, which decide it. L §7.3.
+    fn known_rational(&self, step: &BigRat, off_bits: u32) -> Result<Option<BigRat>, NumError> {
         let longest = [step.denom(), self.b.denom(), self.a.numer()]
             .iter()
             .try_fold(1_u64, |sum, part| sum.checked_add(part.bits()))
+            .and_then(|sum| sum.checked_add(off_bits.into()))
             .ok_or(NumError::Invariant)?;
         let e = match &self.form {
             Form::Known(v) => Some(v.clone()),
@@ -443,7 +447,7 @@ impl Real {
             Form::Known(v) => Enclosure::rational(v, words_for(finer)?)?,
             Form::Ln(x) => series::ln(x, finer)?,
             Form::Sqrt(x) => Enclosure::root(x, words_for(finer)?)?,
-            Form::Power { exponent, span } => exponential(exponent, span, finer)?,
+            Form::Power { exponent, span } => power_of_e(exponent, span, finer)?,
             Form::Normal(v) => v.enclosure(finer)?,
             Form::Gamma(v) => v.enclosure(finer)?,
         };
@@ -470,7 +474,7 @@ impl Exponent {
 ///   as many, about √W each.
 /// - **The guard:** e^y < 2^(3/2 × ceil) multiplies y's own width, and each of the s squarings
 ///   doubles the series' width, some units a term. L §7.3.
-fn exponential(exponent: &Exponent, span: &Span, bits: u32) -> Result<Enclosure, NumError> {
+fn power_of_e(exponent: &Exponent, span: &Span, bits: u32) -> Result<Enclosure, NumError> {
     let words = words_for(bits)?;
     let floor_of_scale = Big::from_i128(i128::from(bits_of(words)?)).neg()?;
     if span.ceil.order(&floor_of_scale) != Ordering::Greater {
@@ -500,21 +504,43 @@ fn length_of_power(ceil: u64) -> Result<u32, NumError> {
     u32::try_from(bits).map_err(|_| NumError::Invariant)
 }
 
-/// The k of the one cell the whole enclosure lies strictly inside, or `None`. The cell of k
-/// runs from (k − ½) × `step` to (k + ½) × `step`: both ends in cell k, and the low one not on
-/// its edge (a high end on an edge is in the next cell already). L §7.3.
-fn decided(e: &Enclosure, step: &BigRat) -> Result<Option<Big>, NumError> {
-    let one = e.one()?;
-    let (low, high) = (cell(e.lo(), &one, step)?, cell(e.hi(), &one, step)?);
-    if low.k != high.k || low.on_edge {
-        return Ok(None);
-    }
-    Ok(Some(low.k))
+/// The precision after `bits`: twice it, up to `cap_bits` itself; then 64 bits more, 128 more
+/// and on, for a value beside the limit. L §7.3.
+fn finer(bits: u32, cap_bits: u32) -> Result<u32, NumError> {
+    let next = match bits.checked_sub(cap_bits) {
+        Some(past) => bits.checked_add(past.max(FIRST_BITS)),
+        None => bits.checked_mul(2).map(|twice| twice.min(cap_bits)),
+    };
+    next.ok_or(NumError::Invariant)
 }
 
-/// A rational value rounded to `step`, a tie to the even multiple. L §7.3.
-fn rounded_exactly(value: &BigRat, step: &BigRat) -> Result<Rounded, NumError> {
-    let at = cell(value.numer(), value.denom(), step)?;
+/// What an enclosure proves of its value: the k of its cell, where every value enclosed is in
+/// that cell and past the limit from both its edges; `Undecided`, where one edge is within the
+/// limit of both ends, so of every value between them; else nothing, `None`. L §7.3.
+fn decided(e: &Enclosure, step: &BigRat, cap_bits: u32) -> Result<Option<Big>, NumError> {
+    let one = e.one()?;
+    let low = cell(e.lo(), &one, step, cap_bits)?;
+    let high = cell(e.hi(), &one, step, cap_bits)?;
+    let refused = if low.k == high.k {
+        if !low.near_low && !high.near_high {
+            return Ok(Some(low.k));
+        }
+        high.near_low || low.near_high
+    } else {
+        // the one edge between two neighbours
+        low.near_high && high.near_low && low.k.add(&Big::from_u128(1))? == high.k
+    };
+    if refused {
+        return Err(NumError::Undecided);
+    }
+    Ok(None)
+}
+
+/// A rational value rounded to `step`, a tie to the even multiple; `Undecided` where it is off
+/// an edge by at most the limit. A multiple of the step is itself, however near a step finer
+/// than the limit puts its cell's edges: nothing is rounded. L §7.3.
+fn rounded_exactly(value: &BigRat, step: &BigRat, cap_bits: u32) -> Result<Rounded, NumError> {
+    let at = cell(value.numer(), value.denom(), step, cap_bits)?;
     let k = if at.on_edge && is_odd(&at.k)? {
         at.k.sub(&Big::from_u128(1))?
     } else {
@@ -522,27 +548,48 @@ fn rounded_exactly(value: &BigRat, step: &BigRat) -> Result<Rounded, NumError> {
     };
     let nearest = BigRat::integer(k).mul(step)?;
     let exact = &nearest == value;
+    if !exact && !at.on_edge && (at.near_low || at.near_high) {
+        return Err(NumError::Undecided);
+    }
     let q = Num::from_big(nearest)?;
     Ok(Rounded { q, exact })
 }
 
-/// The cell a rational stands in, counted in steps.
+/// The cell a rational stands in, counted in steps: from (k − ½) steps to (k + ½) steps.
 struct Cell {
     /// The multiple of the step it is nearest to; on an edge, the higher of the two.
     k: Big,
-    /// Whether it is on the edge between k − 1 and k.
+    /// Whether it is on the low edge.
     on_edge: bool,
+    /// Whether the low edge is at most the limit away.
+    near_low: bool,
+    /// Whether the high edge is at most the limit away.
+    near_high: bool,
 }
 
-/// The cell of n / d, d positive: k = ⌊(n/d) / `step` + ½⌋, on its low edge when nothing is
-/// left over. L §7.3.
-fn cell(n: &Big, d: &Big, step: &BigRat) -> Result<Cell, NumError> {
-    let in_halves = n.mul(step.denom())?.mul(&Big::from_u128(2))?;
+/// The cell of n / d, d positive: k = ⌊(n/d) / `step` + ½⌋. What is left over, `past_low` of
+/// `two`, is that part of one step, so the low edge is `past_low` / `whole` away, and the high
+/// one `to_high` / `whole`. L §7.3.
+fn cell(n: &Big, d: &Big, step: &BigRat, cap_bits: u32) -> Result<Cell, NumError> {
+    let twice = step.denom().mul(&Big::from_u128(2))?;
+    let whole = d.mul(&twice)?;
     let one = d.mul(step.numer())?;
-    let (shifted, two) = (in_halves.add(&one)?, one.add(&one)?);
+    let (shifted, two) = (n.mul(&twice)?.add(&one)?, one.add(&one)?);
     let k = shifted.div_floor(&two)?;
-    let on_edge = k.mul(&two)? == shifted;
-    Ok(Cell { k, on_edge })
+    let past_low = shifted.sub(&k.mul(&two)?)?;
+    let to_high = two.sub(&past_low)?;
+    Ok(Cell {
+        k,
+        on_edge: past_low.is_zero(),
+        near_low: within_limit(&past_low, &whole, cap_bits)?,
+        near_high: within_limit(&to_high, &whole, cap_bits)?,
+    })
+}
+
+/// Whether r / `whole` ≤ 2^−`cap_bits`, for an r of 0 or more: above 0, that is
+/// ⌊`whole` / r⌋ ≥ 2^`cap_bits`, a whole number of more than `cap_bits` bits. L §7.3.
+fn within_limit(r: &Big, whole: &Big, cap_bits: u32) -> Result<bool, NumError> {
+    Ok(r.is_zero() || whole.div_floor(r)?.bits() > u64::from(cap_bits))
 }
 
 /// The whole number of `grid`s at or below n / d, d positive. L §7.3.
@@ -621,7 +668,7 @@ mod tests {
 
     #[test]
     fn a_value_on_an_edge_goes_to_the_even_multiple() {
-        // the paper check's edge table (tmp/m6/paper-check.md §5): exact values by hand
+        // L §7.3 (perfect powers, exp(0), ln(1)): each exact value worked by hand
         let rate =
             |x: &str, q: &str, a: &str, b: &str| pow(x, q).affine(&n(a), &n(b)).expect("a rate");
         let rows = [
@@ -668,7 +715,7 @@ mod tests {
 
     #[test]
     fn a_value_beside_an_edge_falls_on_its_own_side() {
-        // the same table's near rows, and the four texts that hang refcore's root (item 6)
+        // L §7.3: 1e-60 beside an exact value, and texts on which refcore never ends (#268)
         let beside = |text: &str, off: &str| n(text).checked_add(&n(off)).expect("beside");
         let root = |off: &str| Real::sqrt(&beside("6.25", off)).expect("sqrt");
         let half = |off: &str| Real::pow(&beside("6.25", off), &n("0.5")).expect("pow");
@@ -843,7 +890,7 @@ mod tests {
 
     #[test]
     fn a_value_past_the_digit_cap_is_refused_before_it_is_refined() {
-        // L §7.1; the paper check's item 6: exp(9 431) has 4 096 digits, exp(9 432) one more
+        // L §7.1: exp(9 431) has 4 096 digits, exp(9 432) one more
         assert!(to(&exp("9431"), "1").is_ok(), "4 096 digits");
         for x in ["9432", "9453", "45426", "1000000"] {
             assert_eq!(to(&exp(x), "1"), Err(NumError::Digits), "exp({x})");
@@ -887,8 +934,8 @@ mod tests {
     }
 
     #[test]
-    fn a_rounding_not_decided_at_the_last_precision_is_refused() {
-        // L §7.3: never a guess; with more precision the same input is decided
+    fn a_value_within_the_limit_of_an_edge_is_refused() {
+        // L §7.3: never a guess; under a smaller limit the same input is rounded
         let near = exp("1e-60");
         assert_eq!(
             near.nearest(&n("2"), 128),
@@ -897,11 +944,80 @@ mod tests {
         );
         assert_eq!(near.nearest(&n("2"), 0), Err(NumError::Undecided), "0 bits");
         assert!(near.nearest(&n("2"), 256).is_ok(), "256 bits");
-        // -1 + e^-50000 stands within 2^-65536 of the edge at -1, whatever is computed
-        let close = exp("-50000").affine(&n("1"), &n("-1")).expect("e - 1");
-        assert_eq!(to(&close, "2"), Err(NumError::Undecided), "past the cap");
-        let apart = exp("-40000").affine(&n("1"), &n("-1")).expect("e - 1");
-        assert_eq!(to(&apart, "2").map(|r| r.q), Ok(Num::zero()), "within it");
+        // an edge of 1's cell to 0.3 is 0.05 away, at 1.05: within 1/16, not within 1/32
+        let one = |step, cap_bits| exp("0").nearest(&n(step), cap_bits).map(|r| r.exact);
+        assert_eq!(
+            one("0.3", 4),
+            Err(NumError::Undecided),
+            "a known rational, 1/16"
+        );
+        assert_eq!(one("0.3", 5), Ok(false), "a known rational, 1/32");
+        // to 0.1 both edges are as near, but 1 is a multiple of it: nothing is rounded
+        assert_eq!(one("0.1", 4), Ok(true), "a multiple of the step");
+    }
+
+    /// Rounds each value of the cell from -1 to 1 to 2, under its limit 2^-`cap_bits`: 0 where
+    /// `answered`, else refused.
+    fn holds_the_limit(rows: Vec<(Real, u32, bool)>) {
+        let zero = Rounded {
+            q: Num::zero(),
+            exact: false,
+        };
+        for (at, (real, cap_bits, answered)) in rows.into_iter().enumerate() {
+            let got = real.nearest(&n("2"), cap_bits);
+            let want = if answered {
+                Ok(zero.clone())
+            } else {
+                Err(NumError::Undecided)
+            };
+            assert_eq!(got, want, "row {at}, the limit 2^-{cap_bits}");
+        }
+    }
+
+    /// 1 − E, which is E from the edge at 1.
+    fn one_less(e: &Real) -> Real {
+        e.clone().affine(&n("-1"), &n("1")).expect("1 - E")
+    }
+
+    #[test]
+    fn the_limit_is_the_value_s_not_the_precision_s() {
+        // L §7.3: e^-y is 2^-65536 at y = 45 426.1, 2^-100 at 69.3 and 2^-80 at 55.5; under the
+        // last limit the first precision, 64 bits and its guard, settles both rows
+        let e = |y: &str| one_less(&exp(y));
+        holds_the_limit(vec![
+            (e("-45420"), CAP_BITS, true),
+            (e("-45426"), CAP_BITS, true),
+            (e("-45427"), CAP_BITS, false),
+            (e("-45500"), CAP_BITS, false),
+            (e("-69"), 100, true),
+            (e("-70"), 100, false),
+            (e("-55"), 80, true),
+            (e("-56"), 80, false),
+        ]);
+    }
+
+    #[test]
+    fn a_value_at_the_limit_or_beside_it_is_settled() {
+        // L §7.3: 2^-k is the limit itself where k is cap_bits, and refused; 1e-20000 is known
+        // exactly, and refused as any other value that near
+        let power = |x: &str, q: &str| one_less(&pow(x, q));
+        // √((1 - 2^-64)² ± 2^-200) is about 2^-201 off the limit: no 64 bits settle it
+        let two = |k: i64| Num::int(2).checked_pow(k).expect("a power of 2");
+        let at_limit = Num::int(1).checked_sub(&two(-64)).expect("1 - 2^-64");
+        let square = at_limit.checked_pow(2).expect("its square");
+        let farther = square.checked_sub(&two(-200)).expect("below");
+        let nearer = square.checked_add(&two(-200)).expect("above");
+        holds_the_limit(vec![
+            (power("2", "-65535"), CAP_BITS, true),
+            (power("2", "-65536"), CAP_BITS, false),
+            (power("1e-100", "200"), CAP_BITS, false),
+            (power("2", "-99"), 100, true),
+            (power("2", "-99.5"), 100, true),
+            (power("2", "-100"), 100, false),
+            (power("2", "-100.5"), 100, false),
+            (Real::sqrt(&farther).expect("sqrt"), 64, true),
+            (Real::sqrt(&nearer).expect("sqrt"), 64, false),
+        ]);
     }
 
     #[test]

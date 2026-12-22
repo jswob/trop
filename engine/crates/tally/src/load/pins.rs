@@ -121,14 +121,14 @@ pub(super) fn ask_files(m: &Reality, files: &Files) -> Result<BTreeMap<String, S
 
 /// A count of axis combinations past the number kernel's digit cap, which refcore prints whole
 /// in its `LOAD-FORKS`: a capacity limit, "not built" until issue #89 rules; the kernel's own
-/// invariant stays `ENGINE-INVARIANT`. L §5.5.
+/// invariant stays `ENGINE-INVARIANT`, as is `Undecided`, for a count is never rounded. L §5.5.
 fn too_many(error: NumError) -> Stop {
     match error {
-        NumError::Invariant => super::check::invariant(
+        NumError::Invariant | NumError::Undecided => super::check::invariant(
             "the number kernel's invariant, counting combinations".to_owned(),
         ),
         NumError::NotBuilt(what) => Stop::NotBuilt(what),
-        NumError::Div | NumError::Digits | NumError::Domain | NumError::Undecided => {
+        NumError::Div | NumError::Digits | NumError::Domain => {
             Stop::NotBuilt("axis combinations past 4096 digits")
         }
     }

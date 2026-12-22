@@ -9936,6 +9936,30 @@ Nothing is over 10 s.
 
 - 2026-12-22T00:05:53Z CONFIG-CHANGE BLOCKED: source skills /Users/jswob/.claude-personal/skills/synced/eea50a48-ef05-45fd-a077-2f30fee77fdd_b08d67ee-f5da-4e8a-8360-24723a436a14/android-widget-builder/SKILL.md (R-81)
 
+## 2026-12-22 M6 G1's review fixes: the limit beside an edge (issue #267)
+
+On 5ab06234, for finding B1 and pick P19. **The statement held now:** a value exactly on a cell's edge, or more than 2^−`cap_bits` from both edges of its cell, is rounded; any other is `RUN-UNDECIDED`.
+
+**What changed** (`num/real.rs`, no public signature):
+
+- `cell` also says whether each of its two edges is within the limit, by exact arithmetic.
+- An enclosure answers where all of it is past the limit from both edges, and refuses where one edge is within the limit of both its ends. One that proves neither is refined.
+- Widening alone, as the review suggests, leaves a sliver just past the limit where the enclosure's width, so the guard, would still decide. So the ladder may now pass `cap_bits`, by 64 bits, 128 and on. It ends: only a rational can stand exactly at the limit, and that one is looked for at `cap_bits` (`known_rational`'s new argument).
+- A known rational is held to the same limit. In a run this moves no digit found: P19 has why.
+- `power_of_e` was `exponential`. `Undecided` in `load/pins.rs` and `load/types.rs` is `ENGINE-INVARIANT`. No comment in `num/` cites a file under `tmp/`.
+
+**The limit** (`boundary.py`, on this code): 1 − e^−y to 2 is last answered at y = 45426, first refused at 45427; 2^−(k+½) − 1 and 2^−k − 1 last answered at k = 65535; `pow(1e-100, 200) − 1` stays refused.
+
+**Tested by whole-number comparison** (`tmp/m6-fix1/limit.py`, untracked): 90 200 powers and roots on, at or beside the limit, `cap_bits` 0 to 257, each judged both ways; none wrong. The kernel before this fix gives 62 wrong of the first 200. The review's `first.py`, `ineq.py` (300) and `probe.py lowcap` (120) find nothing.
+
+**Time at the cap** (`times.py`): at most 1.6 s. A value off the limit by a hair costs a rung or more past it, each about as long as the last; no run measured the worst.
+
+**Tests:** two unit tests new, one reworded; `m6_real` 5 of 5.
+
+**Exceptions:** delta 0. **Mutants:** none run. **STOP-REPORTs open:** none.
+
+**Checks:** `check commit: green, 24 steps (316s)`; after it only this line changed. About 0.15 % of the week.
+
 ## 2026-12-22 M6 G2 `to u, ≈ and rates`: values rounded to a step, with their bound (issue #267)
 
 The plan's §1.8 and §4 G2, on 7a372849. Six commits: 3332f436 (the field alone), 28c61877 (`to u`, the bound, the rates, P9), then by subject, since their shas will change (see **Not pushed** below): "share a question between the holes that carry it", "to u through what reads it" (tests), "the lesser and greater of two ends" (two report-only lines out), and this entry's.

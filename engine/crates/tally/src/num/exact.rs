@@ -1,8 +1,8 @@
 //! Perfect powers: the powers x^q whose value is itself a rational, found exactly.
 //! Spec: L §7.3 (an exact value on a cell edge is detected exactly: perfect powers).
 //! Twin: engine/tools/refcore/reals.py (`exact_root`, `real_pow`).
-//! Invariants: a value given is x^q exactly; `None` says "not a perfect power" or "one that
-//! can't stand on a cell's edge or middle", and never that the caller may round some other way.
+//! Invariants: a value given is x^q exactly; `None` says "not a perfect power" or "one with a
+//! denominator past `longest`", and never that the caller may round some other way.
 //!
 //! For x and q = a/b both reduced, x^q is rational exactly when x's numerator and denominator
 //! are both b-th powers of whole numbers (unique factorisation). The other rational values,
