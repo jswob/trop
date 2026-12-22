@@ -1,0 +1,53 @@
+model m6sapprox
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index ks = [k1, k2, k3]
+
+input x: num
+
+input y: num
+
+input half: num
+
+input xs[k in ks]: num
+
+input w[k in ks]: num
+
+def e: num = exp(x) to 1e-3 at reader
+
+def f: num = exp(x) to 1 at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  x = 1 "s"
+  y = 2 "s"
+  half = 0.5 "s"
+  xs[k1] = 4 "s"
+  xs[k2] = 1 "s"
+  xs[k3] = 2 "s"
+  w[k1] = 3 "s"
+  w[k2] = 1 "s"
+  w[k3] = 1 "s"
+
+ask a_sd: crps(normal(y, e), x) to 1e-6 law 2026-06-30 orient lower
+
+ask b_outcome: crps(normal(y, x), e) to 1e-6 law 2026-06-30 orient lower
+
+ask c_turn: crps(normal(f, x), y + 1) to 1e-3 law 2026-06-30 orient lower
+
+ask d_member: crps(xs[k] * e for k in ks, y) law 2026-06-30 orient lower
+
+ask e_weight: crps(xs[k] weight w[k] * e for k in ks, y) law 2026-06-30 orient lower
+
+ask f_outcome: crps(xs[k] for k in ks, e) law 2026-06-30 orient lower
+
+ask g_kink: crps(xs[k] for k in ks, f + 1) law 2026-06-30 orient lower

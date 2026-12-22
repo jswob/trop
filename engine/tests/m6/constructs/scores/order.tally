@@ -1,0 +1,62 @@
+model m6sorder
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index ks = [k1, k2, k3]
+
+input x: num
+
+input z: num
+
+input neg: num
+
+input hh: num
+
+input hf: num
+
+input xs[k in ks]: num
+
+input ws[k in ks]: num
+
+input xh[k in ks]: num
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  x = 1 "s"
+  z = 0 "s"
+  neg = -1 "s"
+  hh = ?"which outcome?" "s"
+  hf = ?"which forecast?" "s"
+  xs[k1] = 1 "s"
+  xs[k2] = 2 "s"
+  xs[k3] = 4 "s"
+  ws[*] = 1 "s"
+  xh[k1] = 1 "s"
+  xh[k2] = ?"which member?" "s"
+  xh[k3] = 4 "s"
+
+ask a_param: crps(normal(x, neg), ln(z) to 1e-3) to 1e-6 law 2026-06-30 orient lower
+
+ask b_meanfirst: crps(normal(1 / z, neg), ln(z) to 1e-3) to 1e-6 law 2026-06-30 orient lower
+
+ask c_weight: crps(xs[k] weight ws[k] / z for k in ks, ln(z) to 1e-3) law 2026-06-30 orient lower
+
+ask d_member: crps(xs[k] / z weight ws[k] for k in ks, ln(z) to 1e-3) law 2026-06-30 orient lower
+
+ask e_holethen: crps(normal(hf, x), 1 / z) to 1e-6 law 2026-06-30 orient lower
+
+ask f_thenhole: crps(normal(1 / z, x), hh) to 1e-6 law 2026-06-30 orient lower
+
+ask g_holes: crps(normal(hf, x), hh) to 1e-6, crps(xh[k] for k in ks, hh) law 2026-06-30 orient lower
+
+ask h_paramhole: crps(normal(hf, neg), x) to 1e-6 law 2026-06-30 orient lower
+
+ask i_memberhole: crps(xh[k] for k in ks, 1 / z) law 2026-06-30 orient lower

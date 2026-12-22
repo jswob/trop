@@ -1,0 +1,58 @@
+model crpsover
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input fc: num
+
+input ob: num
+
+input z: num
+
+input xs[k in ks]: num
+
+input nw[k in ks]: num
+
+input hw[k in ks]: num
+
+index ks = [k1, k2, k3]
+
+def e: num = exp(ob) to 1e-3 at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  fc = 1 "s"
+  ob = 2 "s"
+  z = 0 "s"
+  xs[k1] = 1 "s"
+  xs[k2] = 2 "s"
+  xs[k3] = 4 "s"
+  nw[k1] = 1 "s"
+  nw[k2] = -1 "s"
+  nw[k3] = 2 "s"
+  hw[k1] = 1 "s"
+  hw[k2] = ?"which weight?" "s"
+  hw[k3] = 0 "s"
+
+ask qa: crps(normal(fc, z), 1 / z) to 1e-6 law 2026-06-30 orient lower
+
+ask qb: crps(xs[k] / z for k in ks, ln(z) to 1e-3) law 2026-06-30 orient lower
+
+ask qc: crps(xs[k] weight nw[k] for k in ks, ob) law 2026-06-30 orient lower
+
+ask qd: crps(xs[k] weight hw[k] for k in ks, ob) law 2026-06-30 orient lower
+
+ask qf: cdf(normal(fc, z), 1 / z) to 1e-6 law 2026-06-30
+
+ask qg: crps(xs[k] for k in ks, e) law 2026-06-30 orient lower
+
+ask qh: explain e law 2026-06-30 orient lower
+
+ask qi: crps(xs[k] for k in ks where xs[k] / z > 0, ob) law 2026-06-30 orient lower

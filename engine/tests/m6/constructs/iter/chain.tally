@@ -1,0 +1,72 @@
+model m6ichain
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index iters = int 0..6
+
+index ks = [k1, k2, k3]
+
+input t[k in ks]: num
+
+input tol: num
+
+input st: num
+
+input dv: num
+
+input wide: num
+
+input end: key iters
+
+input kl: key ks
+
+input kf: key ks
+
+def r[k in ks, i in iters]: num at reader
+  rule step = round((r[k, i - 1] + t[k] / r[k, i - 1]) / dv, st, half-even)
+  rule init beats step = t[k] when i == 0
+
+def stop[k in ks]: key iters = first(i in iters where i > 0 and abs(r[k, i] - r[k, i - 1]) < tol) at reader
+
+def root[k in ks]: num = r[k, stop[k]] at reader
+
+def g[i in iters]: num at reader
+  rule step = round((g[i + 1] + root[kl]) / dv, st, half-even)
+  rule init beats step = root[kf] when i == end
+
+def gstop: key iters = last(i in iters where i < end and abs(g[i] - g[i + 1]) < wide) at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  t[k1] = 2 "s"
+  t[k2] = 9 "s"
+  t[k3] = 1 "s"
+  tol = 0.001 "s"
+  st = 0.0001 "s"
+  dv = 2 "s"
+  wide = 0.2 "s"
+  end = 6 "s"
+  kl = k3 "s"
+  kf = k1 "s"
+
+ask a_each: stop[k], root[k] for k in ks law 2026-06-30
+
+ask b_sum: sum(root[k] for k in ks) law 2026-06-30
+
+ask c_down: gstop, g[gstop], g[0] law 2026-06-30
+
+ask d_pin: root[k1], gstop, g[gstop] with t[k1] = 4 law 2026-06-30
+
+ask e_wide: stop[k2], root[k2] with tol = 1 law 2026-06-30
+
+ask f_far: root[k2] with t[k2] = 1000000 law 2026-06-30
+
+ask g_explain: explain stop[k3] law 2026-06-30

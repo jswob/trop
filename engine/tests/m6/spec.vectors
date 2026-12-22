@@ -9575,4 +9575,1643 @@ ask q_within: a law 2026-06-30
 ask q_clear: b law 2026-06-30
 ,,1:0,120:q_within: refused: RUN-UNDECIDED accrue to 2 not decided within the precision cap
   law date 2026-06-30, cut 2026-10-25
+,34:spec/constructs/scores/approx/a_sd,11:spec-scores,27:run approx.tally --ask a_sd,1061:12:approx.tally,1039:model m6sapprox
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index ks = [k1, k2, k3]
+
+input x: num
+
+input y: num
+
+input half: num
+
+input xs[k in ks]: num
+
+input w[k in ks]: num
+
+def e: num = exp(x) to 1e-3 at reader
+
+def f: num = exp(x) to 1 at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  x = 1 "s"
+  y = 2 "s"
+  half = 0.5 "s"
+  xs[k1] = 4 "s"
+  xs[k2] = 1 "s"
+  xs[k3] = 2 "s"
+  w[k1] = 3 "s"
+  w[k2] = 1 "s"
+  w[k3] = 1 "s"
+
+ask a_sd: crps(normal(y, e), x) to 1e-6 law 2026-06-30 orient lower
+
+ask b_outcome: crps(normal(y, x), e) to 1e-6 law 2026-06-30 orient lower
+
+ask c_turn: crps(normal(f, x), y + 1) to 1e-3 law 2026-06-30 orient lower
+
+ask d_member: crps(xs[k] * e for k in ks, y) law 2026-06-30 orient lower
+
+ask e_weight: crps(xs[k] weight w[k] * e for k in ks, y) law 2026-06-30 orient lower
+
+ask f_outcome: crps(xs[k] for k in ks, e) law 2026-06-30 orient lower
+
+ask g_kink: crps(xs[k] for k in ks, f + 1) law 2026-06-30 orient lower
+,,1:0,135:a_sd: ≈ 0.780327 ± 0.000092
+  law date 2026-06-30, cut 2026-10-25
+  orient lower
+warning: WARN-UNREAD input half is read by nothing
+,39:spec/constructs/scores/approx/b_outcome,11:spec-scores,32:run approx.tally --ask b_outcome,1061:12:approx.tally,1039:model m6sapprox
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index ks = [k1, k2, k3]
+
+input x: num
+
+input y: num
+
+input half: num
+
+input xs[k in ks]: num
+
+input w[k in ks]: num
+
+def e: num = exp(x) to 1e-3 at reader
+
+def f: num = exp(x) to 1 at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  x = 1 "s"
+  y = 2 "s"
+  half = 0.5 "s"
+  xs[k1] = 4 "s"
+  xs[k2] = 1 "s"
+  xs[k3] = 2 "s"
+  w[k1] = 3 "s"
+  w[k2] = 1 "s"
+  w[k3] = 1 "s"
+
+ask a_sd: crps(normal(y, e), x) to 1e-6 law 2026-06-30 orient lower
+
+ask b_outcome: crps(normal(y, x), e) to 1e-6 law 2026-06-30 orient lower
+
+ask c_turn: crps(normal(f, x), y + 1) to 1e-3 law 2026-06-30 orient lower
+
+ask d_member: crps(xs[k] * e for k in ks, y) law 2026-06-30 orient lower
+
+ask e_weight: crps(xs[k] weight w[k] * e for k in ks, y) law 2026-06-30 orient lower
+
+ask f_outcome: crps(xs[k] for k in ks, e) law 2026-06-30 orient lower
+
+ask g_kink: crps(xs[k] for k in ks, f + 1) law 2026-06-30 orient lower
+,,1:0,139:b_outcome: ≈ 0.430959 ± 0.00027
+  law date 2026-06-30, cut 2026-10-25
+  orient lower
+warning: WARN-UNREAD input half is read by nothing
+,36:spec/constructs/scores/approx/c_turn,11:spec-scores,29:run approx.tally --ask c_turn,1061:12:approx.tally,1039:model m6sapprox
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index ks = [k1, k2, k3]
+
+input x: num
+
+input y: num
+
+input half: num
+
+input xs[k in ks]: num
+
+input w[k in ks]: num
+
+def e: num = exp(x) to 1e-3 at reader
+
+def f: num = exp(x) to 1 at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  x = 1 "s"
+  y = 2 "s"
+  half = 0.5 "s"
+  xs[k1] = 4 "s"
+  xs[k2] = 1 "s"
+  xs[k3] = 2 "s"
+  w[k1] = 3 "s"
+  w[k2] = 1 "s"
+  w[k3] = 1 "s"
+
+ask a_sd: crps(normal(y, e), x) to 1e-6 law 2026-06-30 orient lower
+
+ask b_outcome: crps(normal(y, x), e) to 1e-6 law 2026-06-30 orient lower
+
+ask c_turn: crps(normal(f, x), y + 1) to 1e-3 law 2026-06-30 orient lower
+
+ask d_member: crps(xs[k] * e for k in ks, y) law 2026-06-30 orient lower
+
+ask e_weight: crps(xs[k] weight w[k] * e for k in ks, y) law 2026-06-30 orient lower
+
+ask f_outcome: crps(xs[k] for k in ks, e) law 2026-06-30 orient lower
+
+ask g_kink: crps(xs[k] for k in ks, f + 1) law 2026-06-30 orient lower
+,,1:0,131:c_turn: ≈ 0.234 ± 0.098
+  law date 2026-06-30, cut 2026-10-25
+  orient lower
+warning: WARN-UNREAD input half is read by nothing
+,24:spec/paper/crps__over/qa,11:spec-scores,29:run crps__over.tally --ask qa,1161:16:crps__over.tally,1135:model crpsover
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input fc: num
+
+input ob: num
+
+input z: num
+
+input xs[k in ks]: num
+
+input nw[k in ks]: num
+
+input hw[k in ks]: num
+
+index ks = [k1, k2, k3]
+
+def e: num = exp(ob) to 1e-3 at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  fc = 1 "s"
+  ob = 2 "s"
+  z = 0 "s"
+  xs[k1] = 1 "s"
+  xs[k2] = 2 "s"
+  xs[k3] = 4 "s"
+  nw[k1] = 1 "s"
+  nw[k2] = -1 "s"
+  nw[k3] = 2 "s"
+  hw[k1] = 1 "s"
+  hw[k2] = ?"which weight?" "s"
+  hw[k3] = 0 "s"
+
+ask qa: crps(normal(fc, z), 1 / z) to 1e-6 law 2026-06-30 orient lower
+
+ask qb: crps(xs[k] / z for k in ks, ln(z) to 1e-3) law 2026-06-30 orient lower
+
+ask qc: crps(xs[k] weight nw[k] for k in ks, ob) law 2026-06-30 orient lower
+
+ask qd: crps(xs[k] weight hw[k] for k in ks, ob) law 2026-06-30 orient lower
+
+ask qf: cdf(normal(fc, z), 1 / z) to 1e-6 law 2026-06-30
+
+ask qg: crps(xs[k] for k in ks, e) law 2026-06-30 orient lower
+
+ask qh: explain e law 2026-06-30 orient lower
+
+ask qi: crps(xs[k] for k in ks where xs[k] / z > 0, ob) law 2026-06-30 orient lower
+,,1:0,110:qa: refused: RUN-PARAM normal parameter s = 0 is invalid
+  law date 2026-06-30, cut 2026-10-25
+  orient lower
+,24:spec/paper/crps__over/qb,11:spec-scores,29:run crps__over.tally --ask qb,1161:16:crps__over.tally,1135:model crpsover
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input fc: num
+
+input ob: num
+
+input z: num
+
+input xs[k in ks]: num
+
+input nw[k in ks]: num
+
+input hw[k in ks]: num
+
+index ks = [k1, k2, k3]
+
+def e: num = exp(ob) to 1e-3 at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  fc = 1 "s"
+  ob = 2 "s"
+  z = 0 "s"
+  xs[k1] = 1 "s"
+  xs[k2] = 2 "s"
+  xs[k3] = 4 "s"
+  nw[k1] = 1 "s"
+  nw[k2] = -1 "s"
+  nw[k3] = 2 "s"
+  hw[k1] = 1 "s"
+  hw[k2] = ?"which weight?" "s"
+  hw[k3] = 0 "s"
+
+ask qa: crps(normal(fc, z), 1 / z) to 1e-6 law 2026-06-30 orient lower
+
+ask qb: crps(xs[k] / z for k in ks, ln(z) to 1e-3) law 2026-06-30 orient lower
+
+ask qc: crps(xs[k] weight nw[k] for k in ks, ob) law 2026-06-30 orient lower
+
+ask qd: crps(xs[k] weight hw[k] for k in ks, ob) law 2026-06-30 orient lower
+
+ask qf: cdf(normal(fc, z), 1 / z) to 1e-6 law 2026-06-30
+
+ask qg: crps(xs[k] for k in ks, e) law 2026-06-30 orient lower
+
+ask qh: explain e law 2026-06-30 orient lower
+
+ask qi: crps(xs[k] for k in ks where xs[k] / z > 0, ob) law 2026-06-30 orient lower
+,,1:0,91:qb: refused: RUN-DIV division by zero
+  law date 2026-06-30, cut 2026-10-25
+  orient lower
+,36:spec/constructs/scores/order/a_param,11:spec-scores,29:run order.tally --ask a_param,1406:11:order.tally,1385:model m6sorder
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index ks = [k1, k2, k3]
+
+input x: num
+
+input z: num
+
+input neg: num
+
+input hh: num
+
+input hf: num
+
+input xs[k in ks]: num
+
+input ws[k in ks]: num
+
+input xh[k in ks]: num
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  x = 1 "s"
+  z = 0 "s"
+  neg = -1 "s"
+  hh = ?"which outcome?" "s"
+  hf = ?"which forecast?" "s"
+  xs[k1] = 1 "s"
+  xs[k2] = 2 "s"
+  xs[k3] = 4 "s"
+  ws[*] = 1 "s"
+  xh[k1] = 1 "s"
+  xh[k2] = ?"which member?" "s"
+  xh[k3] = 4 "s"
+
+ask a_param: crps(normal(x, neg), ln(z) to 1e-3) to 1e-6 law 2026-06-30 orient lower
+
+ask b_meanfirst: crps(normal(1 / z, neg), ln(z) to 1e-3) to 1e-6 law 2026-06-30 orient lower
+
+ask c_weight: crps(xs[k] weight ws[k] / z for k in ks, ln(z) to 1e-3) law 2026-06-30 orient lower
+
+ask d_member: crps(xs[k] / z weight ws[k] for k in ks, ln(z) to 1e-3) law 2026-06-30 orient lower
+
+ask e_holethen: crps(normal(hf, x), 1 / z) to 1e-6 law 2026-06-30 orient lower
+
+ask f_thenhole: crps(normal(1 / z, x), hh) to 1e-6 law 2026-06-30 orient lower
+
+ask g_holes: crps(normal(hf, x), hh) to 1e-6, crps(xh[k] for k in ks, hh) law 2026-06-30 orient lower
+
+ask h_paramhole: crps(normal(hf, neg), x) to 1e-6 law 2026-06-30 orient lower
+
+ask i_memberhole: crps(xh[k] for k in ks, 1 / z) law 2026-06-30 orient lower
+,,1:0,116:a_param: refused: RUN-PARAM normal parameter s = -1 is invalid
+  law date 2026-06-30, cut 2026-10-25
+  orient lower
+,40:spec/constructs/scores/order/b_meanfirst,11:spec-scores,33:run order.tally --ask b_meanfirst,1406:11:order.tally,1385:model m6sorder
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index ks = [k1, k2, k3]
+
+input x: num
+
+input z: num
+
+input neg: num
+
+input hh: num
+
+input hf: num
+
+input xs[k in ks]: num
+
+input ws[k in ks]: num
+
+input xh[k in ks]: num
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  x = 1 "s"
+  z = 0 "s"
+  neg = -1 "s"
+  hh = ?"which outcome?" "s"
+  hf = ?"which forecast?" "s"
+  xs[k1] = 1 "s"
+  xs[k2] = 2 "s"
+  xs[k3] = 4 "s"
+  ws[*] = 1 "s"
+  xh[k1] = 1 "s"
+  xh[k2] = ?"which member?" "s"
+  xh[k3] = 4 "s"
+
+ask a_param: crps(normal(x, neg), ln(z) to 1e-3) to 1e-6 law 2026-06-30 orient lower
+
+ask b_meanfirst: crps(normal(1 / z, neg), ln(z) to 1e-3) to 1e-6 law 2026-06-30 orient lower
+
+ask c_weight: crps(xs[k] weight ws[k] / z for k in ks, ln(z) to 1e-3) law 2026-06-30 orient lower
+
+ask d_member: crps(xs[k] / z weight ws[k] for k in ks, ln(z) to 1e-3) law 2026-06-30 orient lower
+
+ask e_holethen: crps(normal(hf, x), 1 / z) to 1e-6 law 2026-06-30 orient lower
+
+ask f_thenhole: crps(normal(1 / z, x), hh) to 1e-6 law 2026-06-30 orient lower
+
+ask g_holes: crps(normal(hf, x), hh) to 1e-6, crps(xh[k] for k in ks, hh) law 2026-06-30 orient lower
+
+ask h_paramhole: crps(normal(hf, neg), x) to 1e-6 law 2026-06-30 orient lower
+
+ask i_memberhole: crps(xh[k] for k in ks, 1 / z) law 2026-06-30 orient lower
+,,1:0,100:b_meanfirst: refused: RUN-DIV division by zero
+  law date 2026-06-30, cut 2026-10-25
+  orient lower
+,37:spec/constructs/scores/order/c_weight,11:spec-scores,30:run order.tally --ask c_weight,1406:11:order.tally,1385:model m6sorder
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index ks = [k1, k2, k3]
+
+input x: num
+
+input z: num
+
+input neg: num
+
+input hh: num
+
+input hf: num
+
+input xs[k in ks]: num
+
+input ws[k in ks]: num
+
+input xh[k in ks]: num
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  x = 1 "s"
+  z = 0 "s"
+  neg = -1 "s"
+  hh = ?"which outcome?" "s"
+  hf = ?"which forecast?" "s"
+  xs[k1] = 1 "s"
+  xs[k2] = 2 "s"
+  xs[k3] = 4 "s"
+  ws[*] = 1 "s"
+  xh[k1] = 1 "s"
+  xh[k2] = ?"which member?" "s"
+  xh[k3] = 4 "s"
+
+ask a_param: crps(normal(x, neg), ln(z) to 1e-3) to 1e-6 law 2026-06-30 orient lower
+
+ask b_meanfirst: crps(normal(1 / z, neg), ln(z) to 1e-3) to 1e-6 law 2026-06-30 orient lower
+
+ask c_weight: crps(xs[k] weight ws[k] / z for k in ks, ln(z) to 1e-3) law 2026-06-30 orient lower
+
+ask d_member: crps(xs[k] / z weight ws[k] for k in ks, ln(z) to 1e-3) law 2026-06-30 orient lower
+
+ask e_holethen: crps(normal(hf, x), 1 / z) to 1e-6 law 2026-06-30 orient lower
+
+ask f_thenhole: crps(normal(1 / z, x), hh) to 1e-6 law 2026-06-30 orient lower
+
+ask g_holes: crps(normal(hf, x), hh) to 1e-6, crps(xh[k] for k in ks, hh) law 2026-06-30 orient lower
+
+ask h_paramhole: crps(normal(hf, neg), x) to 1e-6 law 2026-06-30 orient lower
+
+ask i_memberhole: crps(xh[k] for k in ks, 1 / z) law 2026-06-30 orient lower
+,,1:0,97:c_weight: refused: RUN-DIV division by zero
+  law date 2026-06-30, cut 2026-10-25
+  orient lower
+,37:spec/constructs/scores/order/d_member,11:spec-scores,30:run order.tally --ask d_member,1406:11:order.tally,1385:model m6sorder
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index ks = [k1, k2, k3]
+
+input x: num
+
+input z: num
+
+input neg: num
+
+input hh: num
+
+input hf: num
+
+input xs[k in ks]: num
+
+input ws[k in ks]: num
+
+input xh[k in ks]: num
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  x = 1 "s"
+  z = 0 "s"
+  neg = -1 "s"
+  hh = ?"which outcome?" "s"
+  hf = ?"which forecast?" "s"
+  xs[k1] = 1 "s"
+  xs[k2] = 2 "s"
+  xs[k3] = 4 "s"
+  ws[*] = 1 "s"
+  xh[k1] = 1 "s"
+  xh[k2] = ?"which member?" "s"
+  xh[k3] = 4 "s"
+
+ask a_param: crps(normal(x, neg), ln(z) to 1e-3) to 1e-6 law 2026-06-30 orient lower
+
+ask b_meanfirst: crps(normal(1 / z, neg), ln(z) to 1e-3) to 1e-6 law 2026-06-30 orient lower
+
+ask c_weight: crps(xs[k] weight ws[k] / z for k in ks, ln(z) to 1e-3) law 2026-06-30 orient lower
+
+ask d_member: crps(xs[k] / z weight ws[k] for k in ks, ln(z) to 1e-3) law 2026-06-30 orient lower
+
+ask e_holethen: crps(normal(hf, x), 1 / z) to 1e-6 law 2026-06-30 orient lower
+
+ask f_thenhole: crps(normal(1 / z, x), hh) to 1e-6 law 2026-06-30 orient lower
+
+ask g_holes: crps(normal(hf, x), hh) to 1e-6, crps(xh[k] for k in ks, hh) law 2026-06-30 orient lower
+
+ask h_paramhole: crps(normal(hf, neg), x) to 1e-6 law 2026-06-30 orient lower
+
+ask i_memberhole: crps(xh[k] for k in ks, 1 / z) law 2026-06-30 orient lower
+,,1:0,97:d_member: refused: RUN-DIV division by zero
+  law date 2026-06-30, cut 2026-10-25
+  orient lower
+,25:spec/paper/crps__views/qa,13:spec-listings,30:run crps__views.tally --ask qa,1661:17:crps__views.tally,1634:model crpsviews
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input fc: num
+
+input ob: num
+
+input sd: num
+
+input oh: num
+
+input xs[k in ks]: num
+
+input ws[k in ks]: num
+
+input zs[k in ks]: num
+
+index ks = [k1, k2, k3]
+
+input wn: date
+
+input pf: money PLN
+
+input po: money PLN
+
+def e: num = exp(fc) to 1e-3 at reader
+
+def cr: num = crps(xs[k] for k in ks, ob) at reader
+
+def lsc: num = ln(pdf(normal(fc, sd), ob) to 1e-9) to 1e-6 at reader
+
+axis fam
+  f_n "normal"
+  f_s "sample"
+
+def cx: num at reader
+  rule base = crps(normal(fc, sd), ob) to 1e-6
+  rule smp beats base = cr when fam == f_s
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  fc = 1 "s"
+  ob = 2 "s"
+  sd = 1.5 "s"
+  oh = ?"which outcome?" "s"
+  xs[k1] = 1 "s"
+  xs[k2] = 2 "s"
+  xs[k3] = 4 "s"
+  ws[k1] = 1 "s"
+  ws[k2] = 1 "s"
+  ws[k3] = 2 "s"
+  zs[*] = 0 "s"
+  wn = window(2026-05-20, 2026-06-10) "s"
+  pf = 100.00 PLN "s"
+  po = 120.00 PLN "s"
+
+ask qa: explain cr law 2026-06-30 orient lower
+
+ask qd: check cr == ob law 2026-06-30 orient lower
+
+ask qf: cx law 2026-06-30 orient lower
+
+ask qg: cx with fam = f_s law 2026-06-30 orient lower
+
+ask qi: cr law 2026-06-30 as known 2025-01-01 orient lower
+
+ask qj: diff(cr) in crpsviews against crpsviews law 2026-06-30 orient lower
+
+ask qk: cr law wn orient lower
+
+ask ql: readers-of ob law 2026-06-30
+
+ask qm: sum(crps(normal(xs[k], sd), ob) to 1e-6 for k in ks) law 2026-06-30 orient lower
+
+ask qn: cr law 2026-06-30 partial orient lower
+
+ask qo: fc law 2026-06-30 orient lower
+
+ask qq: if fc > ob then cr else 0 law 2026-06-30 orient lower
+,,1:0,973:qa: 1/3 (0.333333333333333)
+  [1] cr = 1/3 (0.333333333333333), law date 2026-06-30
+      rule base: won
+        [2] row v:xs[k1] = 1
+            version v, source s, "invented", locator "s", governs always, known 2026-01-01
+        [3] row v:xs[k2] = 2
+            version v, source s, "invented", locator "s", governs always, known 2026-01-01
+        [4] row v:xs[k3] = 4
+            version v, source s, "invented", locator "s", governs always, known 2026-01-01
+        [5] row v:ob = 2
+            version v, source s, "invented", locator "s", governs always, known 2026-01-01
+  law date 2026-06-30, cut 2026-10-25
+  orient lower
+warning: WARN-UNREAD def e is read by nothing
+warning: WARN-UNREAD def lsc is read by nothing
+warning: WARN-UNREAD input oh is read by nothing
+warning: WARN-UNREAD input pf is read by nothing
+warning: WARN-UNREAD input po is read by nothing
+warning: WARN-UNREAD input ws is read by nothing
+warning: WARN-UNREAD input zs is read by nothing
+,39:spec/constructs/scores/explain/a_normal,13:spec-listings,32:run explain.tally --ask a_normal,767:13:explain.tally,745:model m6sexplain
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index ks = [k1, k2, k3]
+
+input fc: num
+
+input sd: num
+
+input ob: num
+
+input w: num
+
+input xs[k in ks]: num
+
+def sc: num = crps(normal(fc, sd), ob) to 1e-6 at reader
+
+def ws: num = w * (crps(normal(fc, sd), ob) to 1e-6) at reader
+
+def sm: num = crps(xs[k] weight w for k in ks, ob) at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  fc = 1 "s"
+  sd = 1.5 "s"
+  ob = 2 "s"
+  w = 3 "s"
+  xs[k1] = 1 "s"
+  xs[k2] = 2 "s"
+  xs[k3] = 4 "s"
+
+ask a_normal: explain sc law 2026-06-30 orient lower
+
+ask b_inline: explain ws law 2026-06-30 orient lower
+
+ask c_sample: explain sm law 2026-06-30 orient lower
+,,1:0,518:a_normal: ≈ 0.607075 ± 0.0000005
+  [1] sc = ≈ 0.607075 ± 0.0000005, law date 2026-06-30
+      rule base: won
+        [2] row v:fc = 1
+            version v, source s, "invented", locator "s", governs always, known 2026-01-01
+        [3] row v:sd = 1.5
+            version v, source s, "invented", locator "s", governs always, known 2026-01-01
+        [4] row v:ob = 2
+            version v, source s, "invented", locator "s", governs always, known 2026-01-01
+  law date 2026-06-30, cut 2026-10-25
+  orient lower
+,39:spec/constructs/scores/explain/b_inline,13:spec-listings,32:run explain.tally --ask b_inline,767:13:explain.tally,745:model m6sexplain
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index ks = [k1, k2, k3]
+
+input fc: num
+
+input sd: num
+
+input ob: num
+
+input w: num
+
+input xs[k in ks]: num
+
+def sc: num = crps(normal(fc, sd), ob) to 1e-6 at reader
+
+def ws: num = w * (crps(normal(fc, sd), ob) to 1e-6) at reader
+
+def sm: num = crps(xs[k] weight w for k in ks, ob) at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  fc = 1 "s"
+  sd = 1.5 "s"
+  ob = 2 "s"
+  w = 3 "s"
+  xs[k1] = 1 "s"
+  xs[k2] = 2 "s"
+  xs[k3] = 4 "s"
+
+ask a_normal: explain sc law 2026-06-30 orient lower
+
+ask b_inline: explain ws law 2026-06-30 orient lower
+
+ask c_sample: explain sm law 2026-06-30 orient lower
+,,1:0,718:b_inline: ≈ 1.821225 ± 0.0000015
+  [1] ws = ≈ 1.821225 ± 0.0000015, law date 2026-06-30
+      rule base: won
+        [2] row v:w = 3
+            version v, source s, "invented", locator "s", governs always, known 2026-01-01
+        [3] crps(normal(fc, sd), ob) to 1e-6 = ≈ 0.607075 ± 0.0000005
+          [4] row v:fc = 1
+              version v, source s, "invented", locator "s", governs always, known 2026-01-01
+          [5] row v:sd = 1.5
+              version v, source s, "invented", locator "s", governs always, known 2026-01-01
+          [6] row v:ob = 2
+              version v, source s, "invented", locator "s", governs always, known 2026-01-01
+  law date 2026-06-30, cut 2026-10-25
+  orient lower
+,39:spec/constructs/scores/explain/c_sample,13:spec-listings,32:run explain.tally --ask c_sample,767:13:explain.tally,745:model m6sexplain
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index ks = [k1, k2, k3]
+
+input fc: num
+
+input sd: num
+
+input ob: num
+
+input w: num
+
+input xs[k in ks]: num
+
+def sc: num = crps(normal(fc, sd), ob) to 1e-6 at reader
+
+def ws: num = w * (crps(normal(fc, sd), ob) to 1e-6) at reader
+
+def sm: num = crps(xs[k] weight w for k in ks, ob) at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  fc = 1 "s"
+  sd = 1.5 "s"
+  ob = 2 "s"
+  w = 3 "s"
+  xs[k1] = 1 "s"
+  xs[k2] = 2 "s"
+  xs[k3] = 4 "s"
+
+ask a_normal: explain sc law 2026-06-30 orient lower
+
+ask b_inline: explain ws law 2026-06-30 orient lower
+
+ask c_sample: explain sm law 2026-06-30 orient lower
+,,1:0,755:c_sample: 1/3 (0.333333333333333)
+  [1] sm = 1/3 (0.333333333333333), law date 2026-06-30
+      rule base: won
+        [2] row v:xs[k1] = 1
+            version v, source s, "invented", locator "s", governs always, known 2026-01-01
+        [3] row v:w = 3
+            version v, source s, "invented", locator "s", governs always, known 2026-01-01
+        [4] row v:xs[k2] = 2
+            version v, source s, "invented", locator "s", governs always, known 2026-01-01
+        [5] row v:xs[k3] = 4
+            version v, source s, "invented", locator "s", governs always, known 2026-01-01
+        [6] row v:ob = 2
+            version v, source s, "invented", locator "s", governs always, known 2026-01-01
+  law date 2026-06-30, cut 2026-10-25
+  orient lower
+,25:spec/paper/crps__views/qj,11:spec-scores,30:run crps__views.tally --ask qj,1661:17:crps__views.tally,1634:model crpsviews
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input fc: num
+
+input ob: num
+
+input sd: num
+
+input oh: num
+
+input xs[k in ks]: num
+
+input ws[k in ks]: num
+
+input zs[k in ks]: num
+
+index ks = [k1, k2, k3]
+
+input wn: date
+
+input pf: money PLN
+
+input po: money PLN
+
+def e: num = exp(fc) to 1e-3 at reader
+
+def cr: num = crps(xs[k] for k in ks, ob) at reader
+
+def lsc: num = ln(pdf(normal(fc, sd), ob) to 1e-9) to 1e-6 at reader
+
+axis fam
+  f_n "normal"
+  f_s "sample"
+
+def cx: num at reader
+  rule base = crps(normal(fc, sd), ob) to 1e-6
+  rule smp beats base = cr when fam == f_s
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  fc = 1 "s"
+  ob = 2 "s"
+  sd = 1.5 "s"
+  oh = ?"which outcome?" "s"
+  xs[k1] = 1 "s"
+  xs[k2] = 2 "s"
+  xs[k3] = 4 "s"
+  ws[k1] = 1 "s"
+  ws[k2] = 1 "s"
+  ws[k3] = 2 "s"
+  zs[*] = 0 "s"
+  wn = window(2026-05-20, 2026-06-10) "s"
+  pf = 100.00 PLN "s"
+  po = 120.00 PLN "s"
+
+ask qa: explain cr law 2026-06-30 orient lower
+
+ask qd: check cr == ob law 2026-06-30 orient lower
+
+ask qf: cx law 2026-06-30 orient lower
+
+ask qg: cx with fam = f_s law 2026-06-30 orient lower
+
+ask qi: cr law 2026-06-30 as known 2025-01-01 orient lower
+
+ask qj: diff(cr) in crpsviews against crpsviews law 2026-06-30 orient lower
+
+ask qk: cr law wn orient lower
+
+ask ql: readers-of ob law 2026-06-30
+
+ask qm: sum(crps(normal(xs[k], sd), ob) to 1e-6 for k in ks) law 2026-06-30 orient lower
+
+ask qn: cr law 2026-06-30 partial orient lower
+
+ask qo: fc law 2026-06-30 orient lower
+
+ask qq: if fc > ob then cr else 0 law 2026-06-30 orient lower
+,,1:0,495:qj: diff in crpsviews against crpsviews: 0 changed, 0 added, 0 removed, 1 unchanged
+  world: crpsviews
+  law date 2026-06-30, cut 2026-10-25
+  orient lower
+warning: WARN-UNREAD def e is read by nothing
+warning: WARN-UNREAD def lsc is read by nothing
+warning: WARN-UNREAD input oh is read by nothing
+warning: WARN-UNREAD input pf is read by nothing
+warning: WARN-UNREAD input po is read by nothing
+warning: WARN-UNREAD input ws is read by nothing
+warning: WARN-UNREAD input zs is read by nothing
+,25:spec/paper/crps__views/qk,11:spec-scores,30:run crps__views.tally --ask qk,1661:17:crps__views.tally,1634:model crpsviews
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input fc: num
+
+input ob: num
+
+input sd: num
+
+input oh: num
+
+input xs[k in ks]: num
+
+input ws[k in ks]: num
+
+input zs[k in ks]: num
+
+index ks = [k1, k2, k3]
+
+input wn: date
+
+input pf: money PLN
+
+input po: money PLN
+
+def e: num = exp(fc) to 1e-3 at reader
+
+def cr: num = crps(xs[k] for k in ks, ob) at reader
+
+def lsc: num = ln(pdf(normal(fc, sd), ob) to 1e-9) to 1e-6 at reader
+
+axis fam
+  f_n "normal"
+  f_s "sample"
+
+def cx: num at reader
+  rule base = crps(normal(fc, sd), ob) to 1e-6
+  rule smp beats base = cr when fam == f_s
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  fc = 1 "s"
+  ob = 2 "s"
+  sd = 1.5 "s"
+  oh = ?"which outcome?" "s"
+  xs[k1] = 1 "s"
+  xs[k2] = 2 "s"
+  xs[k3] = 4 "s"
+  ws[k1] = 1 "s"
+  ws[k2] = 1 "s"
+  ws[k3] = 2 "s"
+  zs[*] = 0 "s"
+  wn = window(2026-05-20, 2026-06-10) "s"
+  pf = 100.00 PLN "s"
+  po = 120.00 PLN "s"
+
+ask qa: explain cr law 2026-06-30 orient lower
+
+ask qd: check cr == ob law 2026-06-30 orient lower
+
+ask qf: cx law 2026-06-30 orient lower
+
+ask qg: cx with fam = f_s law 2026-06-30 orient lower
+
+ask qi: cr law 2026-06-30 as known 2025-01-01 orient lower
+
+ask qj: diff(cr) in crpsviews against crpsviews law 2026-06-30 orient lower
+
+ask qk: cr law wn orient lower
+
+ask ql: readers-of ob law 2026-06-30
+
+ask qm: sum(crps(normal(xs[k], sd), ob) to 1e-6 for k in ks) law 2026-06-30 orient lower
+
+ask qn: cr law 2026-06-30 partial orient lower
+
+ask qo: fc law 2026-06-30 orient lower
+
+ask qq: if fc > ob then cr else 0 law 2026-06-30 orient lower
+,,1:0,450:qk: ?"date within window(2026-05-20, 2026-06-10) not precise enough for the law of an ask" (wn)
+  orient lower
+warning: WARN-UNREAD def e is read by nothing
+warning: WARN-UNREAD def lsc is read by nothing
+warning: WARN-UNREAD input oh is read by nothing
+warning: WARN-UNREAD input pf is read by nothing
+warning: WARN-UNREAD input po is read by nothing
+warning: WARN-UNREAD input ws is read by nothing
+warning: WARN-UNREAD input zs is read by nothing
+,26:spec/paper/solve__money/qa,10:spec-solve,31:run solve__money.tally --ask qa,547:18:solve__money.tally,520:model solvemoney
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input xm: money PLN
+
+input net_t: money PLN
+
+def ms2: money PLN at reader
+  rule law v lawv = solve xm + xm == net_t for xm in [0 PLN, 1000 PLN] to 0.001 PLN
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  xm = ?"solved for" "s"
+  net_t = 100.01 PLN "s"
+
+source act "Invented act, art. 5"
+
+version lawv
+  cite act
+  governs 2026..
+  known 2026-01-01
+
+ask qa: ms2 law 2026-06-30
+,,1:1,83:refused: LOAD-PRECISION 0.001 is finer than the minor unit (solve__money.tally:16)
+,38:spec/constructs/solve/load_finestep/qa,10:spec-solve,32:run load_finestep.tally --ask qa,895:19:load_finestep.tally,867:model m6sloadfinestep
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input xx: num
+
+input xm: money PLN
+
+input r: rate
+
+input d: date
+
+index ks = [k1, k2, k3]
+
+input pt[k in ks]: num
+
+input t: num
+
+input dbl: num
+
+input tm: money PLN
+
+axis how
+  h_a "one"
+  h_b "other"
+
+def g: num = dbl * xx at reader
+
+def gm: num PLN = dbl * xm at reader
+
+def gs: num PLN at reader
+  rule law v lawv = solve gm == tm for xm in [0 PLN, 10 PLN] to 0.005 PLN
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  xx = ?"solved for" "s"
+  xm = ?"solved for" "s"
+  r = ?"solved for" "s"
+  d = 2026-05-01 "s"
+  pt[*] = 1 "s"
+  t = 7 "s"
+  dbl = 2 "s"
+  tm = 7.00 PLN "s"
+
+source act "Invented act, art. 5: solved by bisection"
+
+version lawv
+  cite act
+  governs 2026..
+  known 2026-01-01
+
+ask qa: gs law 2026-06-30
+,,1:1,84:refused: LOAD-PRECISION 0.005 is finer than the minor unit (load_finestep.tally:38)
+,37:spec/constructs/solve/load_askfine/qa,10:spec-solve,31:run load_askfine.tally --ask qa,726:18:load_askfine.tally,699:model m6sloadaskfine
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input xx: num
+
+input xm: money PLN
+
+input r: rate
+
+input d: date
+
+index ks = [k1, k2, k3]
+
+input pt[k in ks]: num
+
+input t: num
+
+input dbl: num
+
+input tm: money PLN
+
+axis how
+  h_a "one"
+  h_b "other"
+
+def g: num = dbl * xx at reader
+
+def gm: num PLN = dbl * xm at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  xx = ?"solved for" "s"
+  xm = ?"solved for" "s"
+  r = ?"solved for" "s"
+  d = 2026-05-01 "s"
+  pt[*] = 1 "s"
+  t = 7 "s"
+  dbl = 2 "s"
+  tm = 7.00 PLN "s"
+
+ask qa: solve gm == tm for xm in [0 PLN, 10 PLN] to 0.005 PLN law 2026-06-30
+,,1:1,83:refused: LOAD-PRECISION 0.005 is finer than the minor unit (load_askfine.tally:50)
+,29:spec/paper/solve__versions/qa,10:spec-solve,34:run solve__versions.tally --ask qa,1056:21:solve__versions.tally,1025:model solveversions
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input xx: num
+
+input net_t: num
+
+input rt: num
+
+input y26: year
+
+def net: num = xx - xx * rt at reader
+
+def gross: num at reader
+  rule law v lawv = solve net == net_t for xx in [0, 1000] to 0.01
+
+def gross26: num at start_of(y26)
+  rule law v lawv = solve net == net_t for xx in [0, 1000] to 0.01
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  xx = ?"solved for" "s"
+  net_t = 100 "s"
+  rt = 0.32 "s"
+  y26 = 2026 "s"
+
+source act "Invented act, art. 5"
+
+version lawv
+  cite act
+  governs 2026..
+  known 2026-01-01
+
+version law27
+  cite act
+  governs 2027..
+  known 2026-05-01
+  replace rule gross.law v law27 = solve net == net_t for xx in [0, 1000] to 1
+
+ask qa: gross, gross26 law 2026-06-30
+
+ask qb: gross, gross26 law 2027-02-01
+
+ask qc: gross law 2027-02-01 as known 2026-02-01
+
+ask qd: gross as if {law 2027-02-01} law 2026-06-30
+
+ask qe: gross with xx = 3 law 2026-06-30
+,,1:0,59:qa: (147.06, 147.06)
+  law date 2026-06-30, cut 2026-10-25
+,29:spec/paper/solve__versions/qb,10:spec-solve,34:run solve__versions.tally --ask qb,1056:21:solve__versions.tally,1025:model solveversions
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input xx: num
+
+input net_t: num
+
+input rt: num
+
+input y26: year
+
+def net: num = xx - xx * rt at reader
+
+def gross: num at reader
+  rule law v lawv = solve net == net_t for xx in [0, 1000] to 0.01
+
+def gross26: num at start_of(y26)
+  rule law v lawv = solve net == net_t for xx in [0, 1000] to 0.01
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  xx = ?"solved for" "s"
+  net_t = 100 "s"
+  rt = 0.32 "s"
+  y26 = 2026 "s"
+
+source act "Invented act, art. 5"
+
+version lawv
+  cite act
+  governs 2026..
+  known 2026-01-01
+
+version law27
+  cite act
+  governs 2027..
+  known 2026-05-01
+  replace rule gross.law v law27 = solve net == net_t for xx in [0, 1000] to 1
+
+ask qa: gross, gross26 law 2026-06-30
+
+ask qb: gross, gross26 law 2027-02-01
+
+ask qc: gross law 2027-02-01 as known 2026-02-01
+
+ask qd: gross as if {law 2027-02-01} law 2026-06-30
+
+ask qe: gross with xx = 3 law 2026-06-30
+,,1:0,56:qb: (147, 147.06)
+  law date 2027-02-01, cut 2026-10-25
+,29:spec/paper/solve__versions/qc,10:spec-solve,34:run solve__versions.tally --ask qc,1056:21:solve__versions.tally,1025:model solveversions
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input xx: num
+
+input net_t: num
+
+input rt: num
+
+input y26: year
+
+def net: num = xx - xx * rt at reader
+
+def gross: num at reader
+  rule law v lawv = solve net == net_t for xx in [0, 1000] to 0.01
+
+def gross26: num at start_of(y26)
+  rule law v lawv = solve net == net_t for xx in [0, 1000] to 0.01
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  xx = ?"solved for" "s"
+  net_t = 100 "s"
+  rt = 0.32 "s"
+  y26 = 2026 "s"
+
+source act "Invented act, art. 5"
+
+version lawv
+  cite act
+  governs 2026..
+  known 2026-01-01
+
+version law27
+  cite act
+  governs 2027..
+  known 2026-05-01
+  replace rule gross.law v law27 = solve net == net_t for xx in [0, 1000] to 1
+
+ask qa: gross, gross26 law 2026-06-30
+
+ask qb: gross, gross26 law 2027-02-01
+
+ask qc: gross law 2027-02-01 as known 2026-02-01
+
+ask qd: gross as if {law 2027-02-01} law 2026-06-30
+
+ask qe: gross with xx = 3 law 2026-06-30
+,,1:0,49:qc: 147.06
+  law date 2027-02-01, cut 2026-02-01
+,29:spec/paper/solve__versions/qd,10:spec-solve,34:run solve__versions.tally --ask qd,1056:21:solve__versions.tally,1025:model solveversions
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input xx: num
+
+input net_t: num
+
+input rt: num
+
+input y26: year
+
+def net: num = xx - xx * rt at reader
+
+def gross: num at reader
+  rule law v lawv = solve net == net_t for xx in [0, 1000] to 0.01
+
+def gross26: num at start_of(y26)
+  rule law v lawv = solve net == net_t for xx in [0, 1000] to 0.01
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  xx = ?"solved for" "s"
+  net_t = 100 "s"
+  rt = 0.32 "s"
+  y26 = 2026 "s"
+
+source act "Invented act, art. 5"
+
+version lawv
+  cite act
+  governs 2026..
+  known 2026-01-01
+
+version law27
+  cite act
+  governs 2027..
+  known 2026-05-01
+  replace rule gross.law v law27 = solve net == net_t for xx in [0, 1000] to 1
+
+ask qa: gross, gross26 law 2026-06-30
+
+ask qb: gross, gross26 law 2027-02-01
+
+ask qc: gross law 2027-02-01 as known 2026-02-01
+
+ask qd: gross as if {law 2027-02-01} law 2026-06-30
+
+ask qe: gross with xx = 3 law 2026-06-30
+,,1:0,71:qd: 147
+  pinned: law 2027-02-01
+  law date 2026-06-30, cut 2026-10-25
+,29:spec/paper/solve__versions/qe,10:spec-solve,34:run solve__versions.tally --ask qe,1056:21:solve__versions.tally,1025:model solveversions
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input xx: num
+
+input net_t: num
+
+input rt: num
+
+input y26: year
+
+def net: num = xx - xx * rt at reader
+
+def gross: num at reader
+  rule law v lawv = solve net == net_t for xx in [0, 1000] to 0.01
+
+def gross26: num at start_of(y26)
+  rule law v lawv = solve net == net_t for xx in [0, 1000] to 0.01
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  xx = ?"solved for" "s"
+  net_t = 100 "s"
+  rt = 0.32 "s"
+  y26 = 2026 "s"
+
+source act "Invented act, art. 5"
+
+version lawv
+  cite act
+  governs 2026..
+  known 2026-01-01
+
+version law27
+  cite act
+  governs 2027..
+  known 2026-05-01
+  replace rule gross.law v law27 = solve net == net_t for xx in [0, 1000] to 1
+
+ask qa: gross, gross26 law 2026-06-30
+
+ask qb: gross, gross26 law 2027-02-01
+
+ask qc: gross law 2027-02-01 as known 2026-02-01
+
+ask qd: gross as if {law 2027-02-01} law 2026-06-30
+
+ask qe: gross with xx = 3 law 2026-06-30
+,,1:0,49:qe: 147.06
+  law date 2026-06-30, cut 2026-10-25
+,33:spec/paper/solve__versions_nov/qa,10:spec-solve,38:run solve__versions_nov.tally --ask qa,861:25:solve__versions_nov.tally,827:model solveversionsnov
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input xx: num
+
+input net_t: num
+
+input rt: num
+
+input y26: year
+
+def net: num = xx - xx * rt at reader
+
+def gross: num at reader
+  rule law v lawv = solve net == net_t for xx in [0, 1000] to 0.01
+
+def gross26: num at start_of(y26)
+  rule law v lawv = solve net == net_t for xx in [0, 1000] to 0.01
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  xx = ?"solved for" "s"
+  net_t = 100 "s"
+  rt = 0.32 "s"
+  y26 = 2026 "s"
+
+source act "Invented act, art. 5"
+
+version lawv
+  cite act
+  governs 2026..
+  known 2026-01-01
+
+version law27
+  cite act
+  governs 2027..
+  known 2026-05-01
+  replace rule gross.law = solve net == net_t for xx in [0, 1000] to 1
+
+ask qa: gross law 2026-06-30
+,,1:0,101:qa: 147.06
+  law date 2026-06-30, cut 2026-10-25
+warning: WARN-UNREAD def gross26 is read by nothing
+,38:spec/constructs/solve/replace/a_before,10:spec-solve,32:run replace.tally --ask a_before,946:13:replace.tally,924:model m6sreplace
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input xx: num
+
+input rt: num
+
+input t: num
+
+input five: num
+
+input seven: num
+
+def net: num = xx - xx * rt at reader
+
+def gross: num at reader
+  rule law v lawv = solve net == t for xx in [0, 1000] to 0.01
+
+def fl: num at reader
+  rule law v lawv = solve xx * five == t for xx in [0, 1000] to 1
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  xx = ?"solved for" "s"
+  rt = 0.32 "s"
+  t = 100 "s"
+  five = 5 "s"
+  seven = 7 "s"
+
+source act "Invented act, art. 5: solved by bisection"
+
+version lawv
+  cite act
+  governs 2026..
+  known 2026-01-01
+
+version law27
+  cite act
+  governs 2027..
+  known 2026-05-01
+  replace rule gross.law = solve net == t for xx in [0, 1000] to 1
+  replace rule fl.law = seven
+
+ask a_before: gross, fl law 2026-06-30
+
+ask b_after: gross, fl law 2027-02-01
+,,1:0,61:a_before: (147.06, 20)
+  law date 2026-06-30, cut 2026-10-25
+,37:spec/constructs/solve/replace/b_after,10:spec-solve,31:run replace.tally --ask b_after,946:13:replace.tally,924:model m6sreplace
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input xx: num
+
+input rt: num
+
+input t: num
+
+input five: num
+
+input seven: num
+
+def net: num = xx - xx * rt at reader
+
+def gross: num at reader
+  rule law v lawv = solve net == t for xx in [0, 1000] to 0.01
+
+def fl: num at reader
+  rule law v lawv = solve xx * five == t for xx in [0, 1000] to 1
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  xx = ?"solved for" "s"
+  rt = 0.32 "s"
+  t = 100 "s"
+  five = 5 "s"
+  seven = 7 "s"
+
+source act "Invented act, art. 5: solved by bisection"
+
+version lawv
+  cite act
+  governs 2026..
+  known 2026-01-01
+
+version law27
+  cite act
+  governs 2027..
+  known 2026-05-01
+  replace rule gross.law = solve net == t for xx in [0, 1000] to 1
+  replace rule fl.law = seven
+
+ask a_before: gross, fl law 2026-06-30
+
+ask b_after: gross, fl law 2027-02-01
+,,1:0,56:b_after: (147, 7)
+  law date 2027-02-01, cut 2026-10-25
 ,

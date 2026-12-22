@@ -17,7 +17,7 @@ mod tests {
     use tally_runner::m6::{SPEC, VECTORS};
 
     /// The groups this target tests, one `#[test]` each.
-    const GROUPS: [&str; 8] = [
+    const GROUPS: [&str; 10] = [
         "fixes-g1",
         "spec-to",
         "spec-digits",
@@ -25,6 +25,8 @@ mod tests {
         "spec-rates",
         "spec-dists",
         "spec-quantiles",
+        "spec-scores",
+        "spec-solve",
         "spec-listings",
     ];
 
@@ -126,9 +128,27 @@ mod tests {
         group_holds(SPEC, "spec-quantiles");
     }
 
+    /// `crps` and `orient` where the text and refcore differ (#268, L §5.15, §8): the hull over
+    /// a rounded sd, mean or outcome (item 1); the forecast read before the outcome, so its
+    /// refusal prints first (item 15); `orient` printed under a `diff` and under a law date that
+    /// is a hole (item 18).
+    #[test]
+    fn m6_fixes_spec_scores() {
+        group_holds(SPEC, "spec-scores");
+    }
+
+    /// `solve` in a rule where the text and refcore differ (#268, L §5.11, §5.18): a `replace
+    /// rule` that holds a `solve` loads, with its version named or not (item 11); a money step
+    /// finer than the minor unit is `LOAD-PRECISION`, in a rule and in an ask (item 12).
+    #[test]
+    fn m6_fixes_spec_solve() {
+        group_holds(SPEC, "spec-solve");
+    }
+
     /// What `explain` and `check` print of a `to u` step (#268, L §5.18, §7.3): an inline step
     /// is a cause of its own, at its term's place, what it read nested under it (item 14, pick
-    /// P18); a `check` names a side as written (item 19).
+    /// P18); a `crps`'s causes in the order written, the outcome last (item 14); a `check` names
+    /// a side as written (item 19).
     #[test]
     fn m6_fixes_spec_listings() {
         group_holds(SPEC, "spec-listings");

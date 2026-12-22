@@ -646,3 +646,273 @@ fixes/g1/cap_accrue/q_under	fixes-g1		engine/tests/m6/fixes/g1	engine/tests/m6/f
 fixes/g1/cap_accrue/q_past	fixes-g1		engine/tests/m6/fixes/g1	engine/tests/m6/fixes/g1/cap_accrue.tally	q_past		rates
 fixes/g1/cap_exact/q_within	fixes-g1		engine/tests/m6/fixes/g1	engine/tests/m6/fixes/g1/cap_exact.tally	q_within		rates
 fixes/g1/cap_exact/q_clear	fixes-g1		engine/tests/m6/fixes/g1	engine/tests/m6/fixes/g1/cap_exact.tally	q_clear		rates
+paper/crps__digits/qa	constructs-scores		engine/tests/m6/paper	engine/tests/m6/paper/crps__digits.tally	qa		scores
+paper/crps__digits/qb	constructs-scores		engine/tests/m6/paper	engine/tests/m6/paper/crps__digits.tally	qb		scores
+paper/crps__over/qa	constructs-scores		engine/tests/m6/paper	engine/tests/m6/paper/crps__over.tally	qa		scores
+paper/crps__over/qb	constructs-scores		engine/tests/m6/paper	engine/tests/m6/paper/crps__over.tally	qb		scores
+paper/crps__over/qc	constructs-scores		engine/tests/m6/paper	engine/tests/m6/paper/crps__over.tally	qc		scores
+paper/crps__over/qd	constructs-scores		engine/tests/m6/paper	engine/tests/m6/paper/crps__over.tally	qd		scores
+paper/crps__over/qf	constructs-scores		engine/tests/m6/paper	engine/tests/m6/paper/crps__over.tally	qf		scores
+paper/crps__over/qg	constructs-scores		engine/tests/m6/paper	engine/tests/m6/paper/crps__over.tally	qg		scores
+paper/crps__over/qh	constructs-scores		engine/tests/m6/paper	engine/tests/m6/paper/crps__over.tally	qh		scores
+paper/crps__over/qi	constructs-scores		engine/tests/m6/paper	engine/tests/m6/paper/crps__over.tally	qi		scores
+paper/crps__plain/qa	constructs-scores		engine/tests/m6/paper	engine/tests/m6/paper/crps__plain.tally	qa		scores
+paper/crps__plain/qb	constructs-scores		engine/tests/m6/paper	engine/tests/m6/paper/crps__plain.tally	qb		scores
+paper/crps__plain/qc	constructs-scores		engine/tests/m6/paper	engine/tests/m6/paper/crps__plain.tally	qc		scores
+paper/crps__plain/qd	constructs-scores		engine/tests/m6/paper	engine/tests/m6/paper/crps__plain.tally	qd		scores
+paper/crps__plain/qe	constructs-scores		engine/tests/m6/paper	engine/tests/m6/paper/crps__plain.tally	qe		scores
+paper/crps__plain/qf	constructs-scores		engine/tests/m6/paper	engine/tests/m6/paper/crps__plain.tally	qf		scores
+paper/crps__plain/qg	constructs-scores		engine/tests/m6/paper	engine/tests/m6/paper/crps__plain.tally	qg		scores
+paper/crps__plain/qj	constructs-scores		engine/tests/m6/paper	engine/tests/m6/paper/crps__plain.tally	qj		scores
+paper/crps__plain/ql	constructs-scores		engine/tests/m6/paper	engine/tests/m6/paper/crps__plain.tally	ql		scores
+paper/crps__plain/qm	constructs-scores		engine/tests/m6/paper	engine/tests/m6/paper/crps__plain.tally	qm		scores
+paper/crps__plain/qn	constructs-scores		engine/tests/m6/paper	engine/tests/m6/paper/crps__plain.tally	qn		scores
+paper/crps__plain/qo	constructs-scores		engine/tests/m6/paper	engine/tests/m6/paper/crps__plain.tally	qo		scores
+paper/crps__plain/qr	constructs-scores		engine/tests/m6/paper	engine/tests/m6/paper/crps__plain.tally	qr		scores
+paper/crps__plain/qs	constructs-scores		engine/tests/m6/paper	engine/tests/m6/paper/crps__plain.tally	qs		scores
+paper/crps__plain_qh	constructs-loads		engine/tests/m6/paper	engine/tests/m6/paper/crps__plain_qh.tally			-
+paper/crps__plain_qi	constructs-loads		engine/tests/m6/paper	engine/tests/m6/paper/crps__plain_qi.tally			-
+paper/crps__plain_qk	constructs-loads		engine/tests/m6/paper	engine/tests/m6/paper/crps__plain_qk.tally			-
+paper/crps__plain_qp	constructs-loads		engine/tests/m6/paper	engine/tests/m6/paper/crps__plain_qp.tally			-
+paper/crps__plain_qq	constructs-loads		engine/tests/m6/paper	engine/tests/m6/paper/crps__plain_qq.tally			-
+paper/crps__views/qa	constructs-scores		engine/tests/m6/paper	engine/tests/m6/paper/crps__views.tally	qa		scores
+paper/crps__views/qd	constructs-scores		engine/tests/m6/paper	engine/tests/m6/paper/crps__views.tally	qd		scores
+paper/crps__views/qf	constructs-scores		engine/tests/m6/paper	engine/tests/m6/paper/crps__views.tally	qf		scores
+paper/crps__views/qg	constructs-scores		engine/tests/m6/paper	engine/tests/m6/paper/crps__views.tally	qg		scores
+paper/crps__views/qi	constructs-scores		engine/tests/m6/paper	engine/tests/m6/paper/crps__views.tally	qi		scores
+paper/crps__views/qj	constructs-scores		engine/tests/m6/paper	engine/tests/m6/paper/crps__views.tally	qj		scores
+paper/crps__views/qk	constructs-scores		engine/tests/m6/paper	engine/tests/m6/paper/crps__views.tally	qk		scores
+paper/crps__views/ql	constructs-scores		engine/tests/m6/paper	engine/tests/m6/paper/crps__views.tally	ql		-
+paper/crps__views/qm	constructs-scores		engine/tests/m6/paper	engine/tests/m6/paper/crps__views.tally	qm		scores
+paper/crps__views/qn	constructs-scores		engine/tests/m6/paper	engine/tests/m6/paper/crps__views.tally	qn		scores
+paper/crps__views/qo	constructs-scores		engine/tests/m6/paper	engine/tests/m6/paper/crps__views.tally	qo		scores
+paper/crps__views/qq	constructs-scores		engine/tests/m6/paper	engine/tests/m6/paper/crps__views.tally	qq		scores
+paper/crps__views_qb	constructs-loads		engine/tests/m6/paper	engine/tests/m6/paper/crps__views_qb.tally			-
+paper/crps__views_qc	constructs-loads		engine/tests/m6/paper	engine/tests/m6/paper/crps__views_qc.tally			-
+paper/crps__views_qe	constructs-loads		engine/tests/m6/paper	engine/tests/m6/paper/crps__views_qe.tally			-
+paper/crps__views_qh	constructs-loads		engine/tests/m6/paper	engine/tests/m6/paper/crps__views_qh.tally			-
+paper/crps__views_qp	constructs-loads		engine/tests/m6/paper	engine/tests/m6/paper/crps__views_qp.tally			-
+constructs/scores/approx/a_sd	constructs-scores		engine/tests/m6/constructs/scores	engine/tests/m6/constructs/scores/approx.tally	a_sd		scores
+constructs/scores/approx/b_outcome	constructs-scores		engine/tests/m6/constructs/scores	engine/tests/m6/constructs/scores/approx.tally	b_outcome		scores
+constructs/scores/approx/c_turn	constructs-scores		engine/tests/m6/constructs/scores	engine/tests/m6/constructs/scores/approx.tally	c_turn		scores
+constructs/scores/approx/d_member	constructs-scores		engine/tests/m6/constructs/scores	engine/tests/m6/constructs/scores/approx.tally	d_member		scores
+constructs/scores/approx/e_weight	constructs-scores		engine/tests/m6/constructs/scores	engine/tests/m6/constructs/scores/approx.tally	e_weight		scores
+constructs/scores/approx/f_outcome	constructs-scores		engine/tests/m6/constructs/scores	engine/tests/m6/constructs/scores/approx.tally	f_outcome		scores
+constructs/scores/approx/g_kink	constructs-scores		engine/tests/m6/constructs/scores	engine/tests/m6/constructs/scores/approx.tally	g_kink		scores
+constructs/scores/explain/a_normal	constructs-scores		engine/tests/m6/constructs/scores	engine/tests/m6/constructs/scores/explain.tally	a_normal		scores
+constructs/scores/explain/b_inline	constructs-scores		engine/tests/m6/constructs/scores	engine/tests/m6/constructs/scores/explain.tally	b_inline		scores
+constructs/scores/explain/c_sample	constructs-scores		engine/tests/m6/constructs/scores	engine/tests/m6/constructs/scores/explain.tally	c_sample		scores
+constructs/scores/load_branch	constructs-loads		engine/tests/m6/constructs/scores	engine/tests/m6/constructs/scores/load_branch.tally			-
+constructs/scores/load_normalunit	constructs-loads		engine/tests/m6/constructs/scores	engine/tests/m6/constructs/scores/load_normalunit.tally			-
+constructs/scores/load_reach	constructs-loads		engine/tests/m6/constructs/scores	engine/tests/m6/constructs/scores/load_reach.tally			-
+constructs/scores/load_step	constructs-loads		engine/tests/m6/constructs/scores	engine/tests/m6/constructs/scores/load_step.tally			-
+constructs/scores/load_unit	constructs-loads		engine/tests/m6/constructs/scores	engine/tests/m6/constructs/scores/load_unit.tally			-
+constructs/scores/load_weight	constructs-loads		engine/tests/m6/constructs/scores	engine/tests/m6/constructs/scores/load_weight.tally			-
+constructs/scores/normal/a_far	constructs-scores		engine/tests/m6/constructs/scores	engine/tests/m6/constructs/scores/normal.tally	a_far		scores
+constructs/scores/normal/b_mean	constructs-scores		engine/tests/m6/constructs/scores	engine/tests/m6/constructs/scores/normal.tally	b_mean		scores
+constructs/scores/normal/c_coarse	constructs-scores		engine/tests/m6/constructs/scores	engine/tests/m6/constructs/scores/normal.tally	c_coarse		scores
+constructs/scores/normal/d_small	constructs-scores		engine/tests/m6/constructs/scores	engine/tests/m6/constructs/scores/normal.tally	d_small		scores
+constructs/scores/normal/e_money	constructs-scores		engine/tests/m6/constructs/scores	engine/tests/m6/constructs/scores/normal.tally	e_money		scores
+constructs/scores/normal/f_param	constructs-scores		engine/tests/m6/constructs/scores	engine/tests/m6/constructs/scores/normal.tally	f_param		scores
+constructs/scores/normal/g_paramneg	constructs-scores		engine/tests/m6/constructs/scores	engine/tests/m6/constructs/scores/normal.tally	g_paramneg		scores
+constructs/scores/normal/h_third	constructs-scores		engine/tests/m6/constructs/scores	engine/tests/m6/constructs/scores/normal.tally	h_third		scores
+constructs/scores/order/a_param	constructs-scores		engine/tests/m6/constructs/scores	engine/tests/m6/constructs/scores/order.tally	a_param		scores
+constructs/scores/order/b_meanfirst	constructs-scores		engine/tests/m6/constructs/scores	engine/tests/m6/constructs/scores/order.tally	b_meanfirst		scores
+constructs/scores/order/c_weight	constructs-scores		engine/tests/m6/constructs/scores	engine/tests/m6/constructs/scores/order.tally	c_weight		scores
+constructs/scores/order/d_member	constructs-scores		engine/tests/m6/constructs/scores	engine/tests/m6/constructs/scores/order.tally	d_member		scores
+constructs/scores/order/e_holethen	constructs-scores		engine/tests/m6/constructs/scores	engine/tests/m6/constructs/scores/order.tally	e_holethen		scores
+constructs/scores/order/f_thenhole	constructs-scores		engine/tests/m6/constructs/scores	engine/tests/m6/constructs/scores/order.tally	f_thenhole		scores
+constructs/scores/order/g_holes	constructs-scores		engine/tests/m6/constructs/scores	engine/tests/m6/constructs/scores/order.tally	g_holes		scores
+constructs/scores/order/h_paramhole	constructs-scores		engine/tests/m6/constructs/scores	engine/tests/m6/constructs/scores/order.tally	h_paramhole		scores
+constructs/scores/order/i_memberhole	constructs-scores		engine/tests/m6/constructs/scores	engine/tests/m6/constructs/scores/order.tally	i_memberhole		scores
+constructs/scores/reach/a_two	constructs-scores		engine/tests/m6/constructs/scores	engine/tests/m6/constructs/scores/reach.tally	a_two		scores
+constructs/scores/reach/b_higher	constructs-scores		engine/tests/m6/constructs/scores	engine/tests/m6/constructs/scores/reach.tally	b_higher		scores
+constructs/scores/reach/c_lazy	constructs-scores		engine/tests/m6/constructs/scores	engine/tests/m6/constructs/scores/reach.tally	c_lazy		scores
+constructs/scores/reach/d_plain	constructs-scores		engine/tests/m6/constructs/scores	engine/tests/m6/constructs/scores/reach.tally	d_plain		scores
+constructs/scores/reach/e_unsaid	constructs-scores		engine/tests/m6/constructs/scores	engine/tests/m6/constructs/scores/reach.tally	e_unsaid		-
+constructs/scores/reach/f_hole	constructs-scores		engine/tests/m6/constructs/scores	engine/tests/m6/constructs/scores/reach.tally	f_hole		scores
+constructs/scores/reach/g_refused	constructs-scores		engine/tests/m6/constructs/scores	engine/tests/m6/constructs/scores/reach.tally	g_refused		scores
+constructs/scores/reach/h_inputs	constructs-scores		engine/tests/m6/constructs/scores	engine/tests/m6/constructs/scores/reach.tally	h_inputs		scores
+constructs/scores/reach/i_check	constructs-scores		engine/tests/m6/constructs/scores	engine/tests/m6/constructs/scores/reach.tally	i_check		scores
+constructs/scores/reach/j_lines	constructs-scores		engine/tests/m6/constructs/scores	engine/tests/m6/constructs/scores/reach.tally	j_lines		scores
+constructs/scores/reach/k_partial	constructs-scores		engine/tests/m6/constructs/scores	engine/tests/m6/constructs/scores/reach.tally	k_partial		scores
+constructs/scores/sample/a_one	constructs-scores		engine/tests/m6/constructs/scores	engine/tests/m6/constructs/scores/sample.tally	a_one		scores
+constructs/scores/sample/b_equal	constructs-scores		engine/tests/m6/constructs/scores	engine/tests/m6/constructs/scores/sample.tally	b_equal		scores
+constructs/scores/sample/c_outside	constructs-scores		engine/tests/m6/constructs/scores	engine/tests/m6/constructs/scores/sample.tally	c_outside		scores
+constructs/scores/sample/d_repeat	constructs-scores		engine/tests/m6/constructs/scores	engine/tests/m6/constructs/scores/sample.tally	d_repeat		scores
+constructs/scores/sample/e_weights	constructs-scores		engine/tests/m6/constructs/scores	engine/tests/m6/constructs/scores/sample.tally	e_weights		scores
+constructs/scores/sample/f_weightone	constructs-scores		engine/tests/m6/constructs/scores	engine/tests/m6/constructs/scores/sample.tally	f_weightone		scores
+constructs/scores/sample/g_cancel	constructs-scores		engine/tests/m6/constructs/scores	engine/tests/m6/constructs/scores/sample.tally	g_cancel		scores
+constructs/scores/sample/h_money	constructs-scores		engine/tests/m6/constructs/scores	engine/tests/m6/constructs/scores/sample.tally	h_money		scores
+constructs/scores/sample/i_expr	constructs-scores		engine/tests/m6/constructs/scores	engine/tests/m6/constructs/scores/sample.tally	i_expr		scores
+constructs/scores/sample/j_perkey	constructs-scores		engine/tests/m6/constructs/scores	engine/tests/m6/constructs/scores/sample.tally	j_perkey		scores
+constructs/scores/sample/k_sum	constructs-scores		engine/tests/m6/constructs/scores	engine/tests/m6/constructs/scores/sample.tally	k_sum		scores
+paper/iter__law_ver/qa	constructs-iter		engine/tests/m6/paper	engine/tests/m6/paper/iter__law_ver.tally engine/tests/m6/paper/iter__law_ver_scen.tally	qa		-
+paper/iter__law_ver/qb	constructs-iter		engine/tests/m6/paper	engine/tests/m6/paper/iter__law_ver.tally engine/tests/m6/paper/iter__law_ver_scen.tally	qb		-
+paper/iter__law_ver/qc	constructs-iter		engine/tests/m6/paper	engine/tests/m6/paper/iter__law_ver.tally engine/tests/m6/paper/iter__law_ver_scen.tally	qc		-
+paper/iter__law_ver/qd	constructs-iter		engine/tests/m6/paper	engine/tests/m6/paper/iter__law_ver.tally engine/tests/m6/paper/iter__law_ver_scen.tally	qd		-
+paper/iter__law_ver/qe	constructs-iter		engine/tests/m6/paper	engine/tests/m6/paper/iter__law_ver.tally engine/tests/m6/paper/iter__law_ver_scen.tally	qe		-
+paper/iter__more/qa	constructs-iter		engine/tests/m6/paper	engine/tests/m6/paper/iter__more.tally	qa		-
+paper/iter__more/qb	constructs-iter		engine/tests/m6/paper	engine/tests/m6/paper/iter__more.tally	qb		-
+paper/iter__more/qc	constructs-iter		engine/tests/m6/paper	engine/tests/m6/paper/iter__more.tally	qc		-
+paper/iter__more/qd	constructs-iter		engine/tests/m6/paper	engine/tests/m6/paper/iter__more.tally	qd		-
+paper/iter__more/qe	constructs-iter		engine/tests/m6/paper	engine/tests/m6/paper/iter__more.tally	qe		-
+paper/iter__more/qf	constructs-iter		engine/tests/m6/paper	engine/tests/m6/paper/iter__more.tally	qf		-
+paper/iter__more/qh	constructs-iter		engine/tests/m6/paper	engine/tests/m6/paper/iter__more.tally	qh		-
+paper/iter__more/qi	constructs-iter		engine/tests/m6/paper	engine/tests/m6/paper/iter__more.tally	qi		-
+paper/iter__more_qg	constructs-loads		engine/tests/m6/paper	engine/tests/m6/paper/iter__more_qg.tally			-
+paper/iter__plain/qa	constructs-iter		engine/tests/m6/paper	engine/tests/m6/paper/iter__plain.tally	qa		-
+paper/iter__plain/qb	constructs-iter		engine/tests/m6/paper	engine/tests/m6/paper/iter__plain.tally	qb		-
+paper/iter__plain/qc	constructs-iter		engine/tests/m6/paper	engine/tests/m6/paper/iter__plain.tally	qc		-
+paper/iter__plain/qd	constructs-iter		engine/tests/m6/paper	engine/tests/m6/paper/iter__plain.tally	qd		-
+paper/iter__plain/qe	constructs-iter		engine/tests/m6/paper	engine/tests/m6/paper/iter__plain.tally	qe		-
+paper/iter__plain/qf	constructs-iter		engine/tests/m6/paper	engine/tests/m6/paper/iter__plain.tally	qf		-
+paper/iter__plain/qg	constructs-iter		engine/tests/m6/paper	engine/tests/m6/paper/iter__plain.tally	qg		to
+paper/iter__plain/qh	constructs-iter		engine/tests/m6/paper	engine/tests/m6/paper/iter__plain.tally	qh		-
+paper/iter__plain/qi	constructs-iter		engine/tests/m6/paper	engine/tests/m6/paper/iter__plain.tally	qi		-
+paper/iter__plain/qj	constructs-iter		engine/tests/m6/paper	engine/tests/m6/paper/iter__plain.tally	qj		-
+paper/iter__plain/qk	constructs-iter		engine/tests/m6/paper	engine/tests/m6/paper/iter__plain.tally	qk		-
+paper/iter__plain/ql	constructs-iter		engine/tests/m6/paper	engine/tests/m6/paper/iter__plain.tally	ql		-
+paper/iter__plain/qm	constructs-iter		engine/tests/m6/paper	engine/tests/m6/paper/iter__plain.tally	qm		-
+paper/iter__plain/qn	constructs-iter		engine/tests/m6/paper	engine/tests/m6/paper/iter__plain.tally	qn		-
+paper/iter__plain/qo	constructs-iter		engine/tests/m6/paper	engine/tests/m6/paper/iter__plain.tally	qo		-
+paper/iter__plain/qp	constructs-iter		engine/tests/m6/paper	engine/tests/m6/paper/iter__plain.tally	qp		-
+paper/iter__plain/qq	constructs-iter		engine/tests/m6/paper	engine/tests/m6/paper/iter__plain.tally	qq		-
+paper/iter__plain/qr	constructs-iter		engine/tests/m6/paper	engine/tests/m6/paper/iter__plain.tally	qr		-
+paper/iter__plain_qs	constructs-loads		engine/tests/m6/paper	engine/tests/m6/paper/iter__plain_qs.tally			-
+constructs/iter/approx/a_settled	constructs-iter		engine/tests/m6/constructs/iter	engine/tests/m6/constructs/iter/approx.tally	a_settled		to
+constructs/iter/approx/b_product	constructs-iter		engine/tests/m6/constructs/iter	engine/tests/m6/constructs/iter/approx.tally	b_product		to
+constructs/iter/approx/c_round	constructs-iter		engine/tests/m6/constructs/iter	engine/tests/m6/constructs/iter/approx.tally	c_round		to
+constructs/iter/approx/d_never	constructs-iter		engine/tests/m6/constructs/iter	engine/tests/m6/constructs/iter/approx.tally	d_never		to
+constructs/iter/chain/a_each	constructs-iter		engine/tests/m6/constructs/iter	engine/tests/m6/constructs/iter/chain.tally	a_each		-
+constructs/iter/chain/b_sum	constructs-iter		engine/tests/m6/constructs/iter	engine/tests/m6/constructs/iter/chain.tally	b_sum		-
+constructs/iter/chain/c_down	constructs-iter		engine/tests/m6/constructs/iter	engine/tests/m6/constructs/iter/chain.tally	c_down		-
+constructs/iter/chain/d_pin	constructs-iter		engine/tests/m6/constructs/iter	engine/tests/m6/constructs/iter/chain.tally	d_pin		-
+constructs/iter/chain/e_wide	constructs-iter		engine/tests/m6/constructs/iter	engine/tests/m6/constructs/iter/chain.tally	e_wide		-
+constructs/iter/chain/f_far	constructs-iter		engine/tests/m6/constructs/iter	engine/tests/m6/constructs/iter/chain.tally	f_far		-
+constructs/iter/chain/g_explain	constructs-iter		engine/tests/m6/constructs/iter	engine/tests/m6/constructs/iter/chain.tally	g_explain		-
+constructs/iter/stops/a_first	constructs-iter		engine/tests/m6/constructs/iter	engine/tests/m6/constructs/iter/stops.tally	a_first		-
+constructs/iter/stops/b_last	constructs-iter		engine/tests/m6/constructs/iter	engine/tests/m6/constructs/iter/stops.tally	b_last		-
+constructs/iter/stops/c_none	constructs-iter		engine/tests/m6/constructs/iter	engine/tests/m6/constructs/iter/stops.tally	c_none		-
+constructs/iter/stops/d_lastof	constructs-iter		engine/tests/m6/constructs/iter	engine/tests/m6/constructs/iter/stops.tally	d_lastof		-
+constructs/iter/stops/e_before	constructs-iter		engine/tests/m6/constructs/iter	engine/tests/m6/constructs/iter/stops.tally	e_before		-
+constructs/iter/stops/f_past	constructs-iter		engine/tests/m6/constructs/iter	engine/tests/m6/constructs/iter/stops.tally	f_past		-
+constructs/iter/stops/g_back	constructs-iter		engine/tests/m6/constructs/iter	engine/tests/m6/constructs/iter/stops.tally	g_back		-
+constructs/iter/stops/h_holebefore	constructs-iter		engine/tests/m6/constructs/iter	engine/tests/m6/constructs/iter/stops.tally	h_holebefore		-
+constructs/iter/stops/i_holeat	constructs-iter		engine/tests/m6/constructs/iter	engine/tests/m6/constructs/iter/stops.tally	i_holeat		-
+constructs/iter/stops/j_pin	constructs-iter		engine/tests/m6/constructs/iter	engine/tests/m6/constructs/iter/stops.tally	j_pin		-
+constructs/iter/stops/k_pinnone	constructs-iter		engine/tests/m6/constructs/iter	engine/tests/m6/constructs/iter/stops.tally	k_pinnone		-
+paper/solve__approx/qa	constructs-solve		engine/tests/m6/paper	engine/tests/m6/paper/solve__approx.tally	qa		solve
+paper/solve__approx/qb	constructs-solve		engine/tests/m6/paper	engine/tests/m6/paper/solve__approx.tally	qb		solve
+paper/solve__approx/qc	constructs-solve		engine/tests/m6/paper	engine/tests/m6/paper/solve__approx.tally	qc		solve
+paper/solve__approx/qd	constructs-solve		engine/tests/m6/paper	engine/tests/m6/paper/solve__approx.tally	qd		solve
+paper/solve__approx/qe	constructs-solve		engine/tests/m6/paper	engine/tests/m6/paper/solve__approx.tally	qe		solve
+paper/solve__approx/qf	constructs-solve		engine/tests/m6/paper	engine/tests/m6/paper/solve__approx.tally	qf		solve
+paper/solve__digits/qa	constructs-solve		engine/tests/m6/paper	engine/tests/m6/paper/solve__digits.tally	qa		solve
+paper/solve__digits/qb	constructs-solve		engine/tests/m6/paper	engine/tests/m6/paper/solve__digits.tally	qb		solve
+paper/solve__load	constructs-loads		engine/tests/m6/paper	engine/tests/m6/paper/solve__load.tally			-
+paper/solve__money/qa	constructs-solve		engine/tests/m6/paper	engine/tests/m6/paper/solve__money.tally	qa		solve
+paper/solve__more/qa	constructs-solve		engine/tests/m6/paper	engine/tests/m6/paper/solve__more.tally engine/tests/m6/paper/solve__more_scen.tally	qa		solve
+paper/solve__more/qb	constructs-solve		engine/tests/m6/paper	engine/tests/m6/paper/solve__more.tally engine/tests/m6/paper/solve__more_scen.tally	qb		solve
+paper/solve__more/qc	constructs-solve		engine/tests/m6/paper	engine/tests/m6/paper/solve__more.tally engine/tests/m6/paper/solve__more_scen.tally	qc		solve
+paper/solve__more/qd	constructs-solve		engine/tests/m6/paper	engine/tests/m6/paper/solve__more.tally engine/tests/m6/paper/solve__more_scen.tally	qd		solve
+paper/solve__more/qe	constructs-solve		engine/tests/m6/paper	engine/tests/m6/paper/solve__more.tally engine/tests/m6/paper/solve__more_scen.tally	qe		solve
+paper/solve__more/qf	constructs-solve		engine/tests/m6/paper	engine/tests/m6/paper/solve__more.tally engine/tests/m6/paper/solve__more_scen.tally	qf		solve
+paper/solve__more/qg	constructs-solve		engine/tests/m6/paper	engine/tests/m6/paper/solve__more.tally engine/tests/m6/paper/solve__more_scen.tally	qg		solve
+paper/solve__more/qh	constructs-solve		engine/tests/m6/paper	engine/tests/m6/paper/solve__more.tally engine/tests/m6/paper/solve__more_scen.tally	qh		solve
+paper/solve__more/qi	constructs-solve		engine/tests/m6/paper	engine/tests/m6/paper/solve__more.tally engine/tests/m6/paper/solve__more_scen.tally	qi		-
+paper/solve__noname	constructs-loads		engine/tests/m6/paper	engine/tests/m6/paper/solve__noname.tally			-
+paper/solve__plain/qa	constructs-solve		engine/tests/m6/paper	engine/tests/m6/paper/solve__plain.tally	qa		solve
+paper/solve__plain/qb	constructs-solve		engine/tests/m6/paper	engine/tests/m6/paper/solve__plain.tally	qb		solve
+paper/solve__plain/qc	constructs-solve		engine/tests/m6/paper	engine/tests/m6/paper/solve__plain.tally	qc		solve
+paper/solve__plain/qd	constructs-solve		engine/tests/m6/paper	engine/tests/m6/paper/solve__plain.tally	qd		solve
+paper/solve__plain/qe	constructs-solve		engine/tests/m6/paper	engine/tests/m6/paper/solve__plain.tally	qe		solve
+paper/solve__plain/qf	constructs-solve		engine/tests/m6/paper	engine/tests/m6/paper/solve__plain.tally	qf		solve
+paper/solve__plain/qg	constructs-solve		engine/tests/m6/paper	engine/tests/m6/paper/solve__plain.tally	qg		solve
+paper/solve__plain/qh	constructs-solve		engine/tests/m6/paper	engine/tests/m6/paper/solve__plain.tally	qh		solve
+paper/solve__plain/qi	constructs-solve		engine/tests/m6/paper	engine/tests/m6/paper/solve__plain.tally	qi		solve
+paper/solve__plain/qj	constructs-solve		engine/tests/m6/paper	engine/tests/m6/paper/solve__plain.tally	qj		solve
+paper/solve__plain/qk	constructs-solve		engine/tests/m6/paper	engine/tests/m6/paper/solve__plain.tally	qk		solve
+paper/solve__plain/ql	constructs-solve		engine/tests/m6/paper	engine/tests/m6/paper/solve__plain.tally	ql		solve
+paper/solve__plain/qm	constructs-solve		engine/tests/m6/paper	engine/tests/m6/paper/solve__plain.tally	qm		-
+paper/solve__plain/qn	constructs-solve		engine/tests/m6/paper	engine/tests/m6/paper/solve__plain.tally	qn		-
+paper/solve__plain/qo	constructs-solve		engine/tests/m6/paper	engine/tests/m6/paper/solve__plain.tally	qo		solve
+paper/solve__plain/qp	constructs-solve		engine/tests/m6/paper	engine/tests/m6/paper/solve__plain.tally	qp		-
+paper/solve__plain/qq	constructs-solve		engine/tests/m6/paper	engine/tests/m6/paper/solve__plain.tally	qq		solve
+paper/solve__plain/qr	constructs-solve		engine/tests/m6/paper	engine/tests/m6/paper/solve__plain.tally	qr		-
+paper/solve__plain/qs	constructs-solve		engine/tests/m6/paper	engine/tests/m6/paper/solve__plain.tally	qs		-
+paper/solve__plain/qt	constructs-solve		engine/tests/m6/paper	engine/tests/m6/paper/solve__plain.tally	qt		solve
+paper/solve__pole/qa	constructs-solve		engine/tests/m6/paper	engine/tests/m6/paper/solve__pole.tally	qa		solve
+paper/solve__pole/qb	constructs-solve		engine/tests/m6/paper	engine/tests/m6/paper/solve__pole.tally	qb		solve
+paper/solve__pole/qc	constructs-solve		engine/tests/m6/paper	engine/tests/m6/paper/solve__pole.tally	qc		solve
+paper/solve__pole/qd	constructs-solve		engine/tests/m6/paper	engine/tests/m6/paper/solve__pole.tally	qd		solve
+paper/solve__pole/qe	constructs-solve		engine/tests/m6/paper	engine/tests/m6/paper/solve__pole.tally	qe		solve
+paper/solve__pole/qf	constructs-solve		engine/tests/m6/paper	engine/tests/m6/paper/solve__pole.tally	qf		solve
+paper/solve__pole_qg	constructs-loads		engine/tests/m6/paper	engine/tests/m6/paper/solve__pole_qg.tally			-
+paper/solve__units/qa	constructs-solve		engine/tests/m6/paper	engine/tests/m6/paper/solve__units.tally	qa		solve
+paper/solve__units/qb	constructs-solve		engine/tests/m6/paper	engine/tests/m6/paper/solve__units.tally	qb		solve
+paper/solve__units/qc	constructs-solve		engine/tests/m6/paper	engine/tests/m6/paper/solve__units.tally	qc		solve
+paper/solve__versions	constructs-loads		engine/tests/m6/paper	engine/tests/m6/paper/solve__versions.tally			-
+paper/solve__versions_nov	constructs-loads		engine/tests/m6/paper	engine/tests/m6/paper/solve__versions_nov.tally			-
+constructs/solve/ends/a_lo	constructs-solve		engine/tests/m6/constructs/solve	engine/tests/m6/constructs/solve/ends.tally	a_lo		solve
+constructs/solve/ends/b_hi	constructs-solve		engine/tests/m6/constructs/solve	engine/tests/m6/constructs/solve/ends.tally	b_hi		solve
+constructs/solve/ends/c_grid	constructs-solve		engine/tests/m6/constructs/solve	engine/tests/m6/constructs/solve/ends.tally	c_grid		solve
+constructs/solve/ends/d_tie	constructs-solve		engine/tests/m6/constructs/solve	engine/tests/m6/constructs/solve/ends.tally	d_tie		solve
+constructs/solve/ends/e_under	constructs-solve		engine/tests/m6/constructs/solve	engine/tests/m6/constructs/solve/ends.tally	e_under		solve
+constructs/solve/ends/f_over	constructs-solve		engine/tests/m6/constructs/solve	engine/tests/m6/constructs/solve/ends.tally	f_over		solve
+constructs/solve/ends/g_outside	constructs-solve		engine/tests/m6/constructs/solve	engine/tests/m6/constructs/solve/ends.tally	g_outside		solve
+constructs/solve/ends/h_below	constructs-solve		engine/tests/m6/constructs/solve	engine/tests/m6/constructs/solve/ends.tally	h_below		solve
+constructs/solve/ends/i_negative	constructs-solve		engine/tests/m6/constructs/solve	engine/tests/m6/constructs/solve/ends.tally	i_negative		solve
+constructs/solve/ends/j_negativeunder	constructs-solve		engine/tests/m6/constructs/solve	engine/tests/m6/constructs/solve/ends.tally	j_negativeunder		solve
+constructs/solve/ends/k_onestep	constructs-solve		engine/tests/m6/constructs/solve	engine/tests/m6/constructs/solve/ends.tally	k_onestep		solve
+constructs/solve/ends/l_onestepunder	constructs-solve		engine/tests/m6/constructs/solve	engine/tests/m6/constructs/solve/ends.tally	l_onestepunder		solve
+constructs/solve/ends/m_point	constructs-solve		engine/tests/m6/constructs/solve	engine/tests/m6/constructs/solve/ends.tally	m_point		solve
+constructs/solve/ends/n_pointoff	constructs-solve		engine/tests/m6/constructs/solve	engine/tests/m6/constructs/solve/ends.tally	n_pointoff		solve
+constructs/solve/ends/o_jump	constructs-solve		engine/tests/m6/constructs/solve	engine/tests/m6/constructs/solve/ends.tally	o_jump		solve
+constructs/solve/ends/p_three	constructs-solve		engine/tests/m6/constructs/solve	engine/tests/m6/constructs/solve/ends.tally	p_three		solve
+constructs/solve/ends/q_threetenths	constructs-solve		engine/tests/m6/constructs/solve	engine/tests/m6/constructs/solve/ends.tally	q_threetenths		solve
+constructs/solve/ends/q_threetenthstop	constructs-solve		engine/tests/m6/constructs/solve	engine/tests/m6/constructs/solve/ends.tally	q_threetenthstop		solve
+constructs/solve/ends/r_odd	constructs-solve		engine/tests/m6/constructs/solve	engine/tests/m6/constructs/solve/ends.tally	r_odd		solve
+constructs/solve/ends/s_oddlow	constructs-solve		engine/tests/m6/constructs/solve	engine/tests/m6/constructs/solve/ends.tally	s_oddlow		solve
+constructs/solve/keyed/a_rest	constructs-solve		engine/tests/m6/constructs/solve	engine/tests/m6/constructs/solve/keyed.tally	a_rest		solve
+constructs/solve/keyed/b_others	constructs-solve		engine/tests/m6/constructs/solve	engine/tests/m6/constructs/solve/keyed.tally	b_others		solve
+constructs/solve/keyed/c_ownpin	constructs-solve		engine/tests/m6/constructs/solve	engine/tests/m6/constructs/solve/keyed.tally	c_ownpin		solve
+constructs/solve/keyed/d_each	constructs-solve		engine/tests/m6/constructs/solve	engine/tests/m6/constructs/solve/keyed.tally	d_each		solve
+constructs/solve/keyed/e_most	constructs-solve		engine/tests/m6/constructs/solve	engine/tests/m6/constructs/solve/keyed.tally	e_most		solve
+constructs/solve/keyed/f_def	constructs-solve		engine/tests/m6/constructs/solve	engine/tests/m6/constructs/solve/keyed.tally	f_def		solve
+constructs/solve/keyed/g_otherhole	constructs-solve		engine/tests/m6/constructs/solve	engine/tests/m6/constructs/solve/keyed.tally	g_otherhole		solve
+constructs/solve/keyed/h_left	constructs-solve		engine/tests/m6/constructs/solve	engine/tests/m6/constructs/solve/keyed.tally	h_left		-
+constructs/solve/load_askfine/qa	constructs-solve		engine/tests/m6/constructs/solve	engine/tests/m6/constructs/solve/load_askfine.tally	qa		solve
+constructs/solve/load_axis	constructs-loads		engine/tests/m6/constructs/solve	engine/tests/m6/constructs/solve/load_axis.tally			-
+constructs/solve/load_back	constructs-loads		engine/tests/m6/constructs/solve	engine/tests/m6/constructs/solve/load_back.tally			-
+constructs/solve/load_date	constructs-loads		engine/tests/m6/constructs/solve	engine/tests/m6/constructs/solve/load_date.tally			-
+constructs/solve/load_defv	constructs-loads		engine/tests/m6/constructs/solve	engine/tests/m6/constructs/solve/load_defv.tally			-
+constructs/solve/load_finelo	constructs-loads		engine/tests/m6/constructs/solve	engine/tests/m6/constructs/solve/load_finelo.tally			-
+constructs/solve/load_finestep/qa	constructs-solve		engine/tests/m6/constructs/solve	engine/tests/m6/constructs/solve/load_finestep.tally	qa		solve
+constructs/solve/load_fraction	constructs-loads		engine/tests/m6/constructs/solve	engine/tests/m6/constructs/solve/load_fraction.tally			-
+constructs/solve/load_keyless	constructs-loads		engine/tests/m6/constructs/solve	engine/tests/m6/constructs/solve/load_keyless.tally			-
+constructs/solve/load_offgrid	constructs-loads		engine/tests/m6/constructs/solve	engine/tests/m6/constructs/solve/load_offgrid.tally			-
+constructs/solve/load_period	constructs-loads		engine/tests/m6/constructs/solve	engine/tests/m6/constructs/solve/load_period.tally			-
+constructs/solve/load_sides	constructs-loads		engine/tests/m6/constructs/solve	engine/tests/m6/constructs/solve/load_sides.tally			-
+constructs/solve/plainlo/qa	constructs-solve		engine/tests/m6/constructs/solve	engine/tests/m6/constructs/solve/plainlo.tally	qa		solve
+constructs/solve/plainstep/qa	constructs-solve		engine/tests/m6/constructs/solve	engine/tests/m6/constructs/solve/plainstep.tally	qa		solve
+constructs/solve/rules/a_years	constructs-solve		engine/tests/m6/constructs/solve	engine/tests/m6/constructs/solve/rules.tally	a_years		solve
+constructs/solve/rules/b_before	constructs-solve		engine/tests/m6/constructs/solve	engine/tests/m6/constructs/solve/rules.tally	b_before		-
+constructs/solve/rules/c_cap	constructs-solve		engine/tests/m6/constructs/solve	engine/tests/m6/constructs/solve/rules.tally	c_cap		-
+constructs/solve/rules/d_known	constructs-solve		engine/tests/m6/constructs/solve	engine/tests/m6/constructs/solve/rules.tally	d_known		solve
+constructs/solve/rules/e_fee	constructs-solve		engine/tests/m6/constructs/solve	engine/tests/m6/constructs/solve/rules.tally	e_fee		solve
+constructs/solve/rules/f_reads	constructs-solve		engine/tests/m6/constructs/solve	engine/tests/m6/constructs/solve/rules.tally	f_reads		solve
+constructs/solve/rules/g_checksolve	constructs-solve		engine/tests/m6/constructs/solve	engine/tests/m6/constructs/solve/rules.tally	g_checksolve		-
+constructs/solve/rules/h_refusedrule	constructs-solve		engine/tests/m6/constructs/solve	engine/tests/m6/constructs/solve/rules.tally	h_refusedrule		solve
+constructs/solve/types/a_int	constructs-solve		engine/tests/m6/constructs/solve	engine/tests/m6/constructs/solve/types.tally	a_int		solve
+constructs/solve/types/b_intup	constructs-solve		engine/tests/m6/constructs/solve	engine/tests/m6/constructs/solve/types.tally	b_intup		solve
+constructs/solve/types/c_ratetie	constructs-solve		engine/tests/m6/constructs/solve	engine/tests/m6/constructs/solve/types.tally	c_ratetie		solve
+constructs/solve/types/c_rateunder	constructs-solve		engine/tests/m6/constructs/solve	engine/tests/m6/constructs/solve/types.tally	c_rateunder		solve
+constructs/solve/types/d_money	constructs-solve		engine/tests/m6/constructs/solve	engine/tests/m6/constructs/solve/types.tally	d_money		solve
+constructs/solve/types/e_num	constructs-solve		engine/tests/m6/constructs/solve	engine/tests/m6/constructs/solve/types.tally	e_num		solve
+constructs/solve/types/f_numtie	constructs-solve		engine/tests/m6/constructs/solve	engine/tests/m6/constructs/solve/types.tally	f_numtie		solve
+constructs/solve/types/g_vars	constructs-solve		engine/tests/m6/constructs/solve	engine/tests/m6/constructs/solve/types.tally	g_vars		-
+constructs/solve/walk/qa	constructs-solve		engine/tests/m6/constructs/solve	engine/tests/m6/constructs/solve/walk.tally	qa		solve
+constructs/solve/walk/qb	constructs-solve		engine/tests/m6/constructs/solve	engine/tests/m6/constructs/solve/walk.tally	qb		solve
+constructs/solve/walk/qc	constructs-solve		engine/tests/m6/constructs/solve	engine/tests/m6/constructs/solve/walk.tally	qc		solve
+constructs/solve/replace	constructs-loads		engine/tests/m6/constructs/solve	engine/tests/m6/constructs/solve/replace.tally			-

@@ -17,7 +17,7 @@ mod tests {
     use tally_runner::m6::VECTORS;
 
     /// The groups this target tests, one `#[test]` each.
-    const GROUPS: [&str; 8] = [
+    const GROUPS: [&str; 11] = [
         "constructs-to",
         "constructs-edges",
         "constructs-digits",
@@ -26,6 +26,9 @@ mod tests {
         "constructs-rates",
         "constructs-dists",
         "constructs-quantiles",
+        "constructs-scores",
+        "constructs-iter",
+        "constructs-solve",
     ];
 
     /// Runs every vector of `group` on the engine and holds it to refcore's run.
@@ -138,10 +141,46 @@ mod tests {
         group_holds("constructs-quantiles");
     }
 
-    /// Texts load refuses whole (L §7.3, §8.3; D-9 to D-15): a step of another unit or
-    /// currency, `exp` of money, an odd power under `sqrt`, `to` on plain arithmetic, no `to`,
-    /// a step of 0, money to a power that may not be whole. The engine answered these before
-    /// M6; it keeps them so.
+    /// `crps` of a normal, a sample and a weighted sample, and `orient` (L §5.15; paper cells
+    /// D-56 to D-62): beside a hole, an axis, a pin, `as known`, `diff`, `check`, aggregates;
+    /// T's sample of one, of equal, repeated and unsorted members, outcomes outside every
+    /// member, weights that sum to 0 (`RUN-DIV`), money, an outcome 40 deviations out, `orient`
+    /// reached through two defs and stated over a hole, a refusal or a plain expression. Held for
+    /// #268: a rounded sd, mean or outcome (item 1), `explain` listing the outcome first (14),
+    /// the outcome read before the forecast (15), `orient` left out of a `diff` (18).
+    #[test]
+    fn m6_constructs_scores() {
+        group_holds("constructs-scores");
+    }
+
+    /// A named iteration, `first` or `last` over an index (L §5.11; paper cells D-63 to D-68):
+    /// beside a hole, an axis, a replaced step, a scenario, `explain`, pins; T's stop at the
+    /// first key, at the last, at none (`RUN-EMPTY`), a key past the stop that would refuse or
+    /// be a hole and isn't read, an iteration that starts where another settles and runs down
+    /// its index. All but the five that read `exp` or `ln` `to u` are answered today.
+    #[test]
+    fn m6_constructs_iter() {
+        group_holds("constructs-iter");
+    }
+
+    /// `solve` in a def's rule (L §5.18; paper cells D-70 to D-75): beside a hole, an axis, a
+    /// scenario, pins, `explain`, a pole, an F that rests on `to u`; T's root on either end, on
+    /// the grid, halfway (up, on a rising and a falling F), under a jump, in a bracket of one
+    /// step and of one point, below 0; an int, a rate, money; a keyed variable, a def as the
+    /// variable; two laws' solves in one def; and `walk`, a solved amount and an `accrue … to u`
+    /// booked by moves. Held for #268: a money step finer than the minor unit (item 12).
+    #[test]
+    fn m6_constructs_solve() {
+        group_holds("constructs-solve");
+    }
+
+    /// Texts load refuses whole (L §7.3, §8.3; D-9 to D-15, D-57 to D-60, D-69, D-76): a step of
+    /// another unit or currency, `exp` of money, an odd power under `sqrt`, `to` on plain
+    /// arithmetic, no `to`, a step of 0, money to a power that may not be whole; a score with no
+    /// `orient`, through two defs or in a branch not taken; a `solve`'s bracket off its grid or
+    /// turned round, its variable no number or keyed without its key. The engine answered these
+    /// before M6; it keeps them so. Three replaced `solve`s refcore refuses are held for #268
+    /// item 11.
     #[test]
     fn m6_constructs_loads() {
         group_holds("constructs-loads");

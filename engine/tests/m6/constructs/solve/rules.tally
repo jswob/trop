@@ -1,0 +1,77 @@
+model m6srules
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input xx: num
+
+input rt: num
+
+input t: num
+
+input big: num
+
+input three: num
+
+input cent: num
+
+input y26: year
+
+def net: num = xx - xx * rt at reader
+
+def gross[y in yy]: num at start_of(y)
+  rule law v lawv = solve net == t for xx in [0, 1000] to 0.01
+  rule new beats law v law27 = solve net == t for xx in [0, 1000] to 1
+  rule cap beats law, new = big when t > big
+
+index yy = year 2025..2028
+
+def fee: num = round(gross[y26] - t, cent, half-up) at reader
+
+def two: num at reader
+  rule law v lawv = solve gross[y26] + xx == three * t for xx in [0, 1000] to 0.01
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  xx = ?"solved for" "s"
+  rt = 0.32 "s"
+  t = 100 "s"
+  big = 1000 "s"
+  three = 3 "s"
+  cent = 0.01 "s"
+  y26 = 2026 "s"
+
+source act "Invented act, art. 5: solved by bisection"
+
+version lawv
+  cite act
+  governs 2026..
+  known 2026-01-01
+
+version law27
+  cite act
+  governs 2027..
+  known 2026-05-01
+
+ask a_years: gross[y] for y in yy where y >= y26 law 2026-06-30
+
+ask b_before: gross[2025] law 2026-06-30
+
+ask c_cap: gross[2026], gross[2027] with t = 1001 law 2026-06-30
+
+ask d_known: gross[2027] law 2026-06-30 as known 2026-02-01
+
+ask e_fee: fee, sum(gross[y] for y in yy where y >= y26) law 2026-06-30
+
+ask f_reads: two law 2026-06-30
+
+ask g_checksolve: check net == t with xx = 147.06 law 2026-06-30
+
+ask h_refusedrule: gross[2026] with rt = 1 law 2026-06-30

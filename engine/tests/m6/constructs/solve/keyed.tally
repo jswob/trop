@@ -1,0 +1,79 @@
+model m6skeyed
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index ks = [k1, k2, k3]
+
+input pt[k in ks]: num
+
+input fx[k in ks]: num
+
+input total: num
+
+input two: num
+
+input x: num
+
+input hq: num
+
+input kk: key ks
+
+def all: num = sum(pt[k] for k in ks) at reader
+
+def rest: num at reader
+  rule law v lawv = solve all == total for pt[kk] in [0, 100] to 0.5
+
+def own[k in ks]: num at reader
+  rule law v lawv = solve pt[k] * two == fx[k] for pt[k] in [0, 100] to 0.1
+
+def dbl: num = two * x at reader
+
+def out: num = dbl + 1 at reader
+
+def od: num at reader
+  rule law v lawv = solve out == total for dbl in [0, 100] to 0.5
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  pt[k1] = 10 "s"
+  pt[k2] = ?"which part?" "s"
+  pt[k3] = 20 "s"
+  fx[k1] = 1 "s"
+  fx[k2] = 7 "s"
+  fx[k3] = 30 "s"
+  total = 50 "s"
+  two = 2 "s"
+  kk = k2 "s"
+  x = ?"which x?" "s"
+  hq = ?"which third?" "s"
+
+source act "Invented act, art. 5: solved by bisection"
+
+version lawv
+  cite act
+  governs 2026..
+  known 2026-01-01
+
+ask a_rest: rest law 2026-06-30
+
+ask b_others: rest with pt[k1] = 15 law 2026-06-30
+
+ask c_ownpin: rest with pt[k2] = 3 law 2026-06-30
+
+ask d_each: own[k] for k in ks law 2026-06-30
+
+ask e_most: max(own[k] for k in ks), argmax(own[k] for k in ks) law 2026-06-30
+
+ask f_def: od law 2026-06-30
+
+ask g_otherhole: rest with pt[k3] = hq law 2026-06-30
+
+ask h_left: all, dbl law 2026-06-30

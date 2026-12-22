@@ -238,3 +238,24 @@ constructs/dists/far/a_forty	m6_constructs	#268	M6 C3, #268 item 21: refcore's b
 constructs/dists/far/h_fine	m6_constructs	#268	M6 C3, #268 item 21: refcore's bytes stand, the text's answer is spec/constructs/dists/far/h_fine
 paper/closed__year/qb	m6_constructs	#268	M6 C3, #268 item 20: refcore's bytes stand, the text's answer is spec/paper/closed__year/qb
 fixes/g1/cap_exact/q_within	m6_fixes	#268	M6 G1's review, #268 item 26: refcore's bytes stand, the text's answer is spec/fixes/g1/cap_exact/q_within
+constructs/scores/approx/a_sd	m6_constructs	#268	M6 C4, #268 item 1: refcore's bytes stand, the text's answer is spec/constructs/scores/approx/a_sd
+constructs/scores/approx/b_outcome	m6_constructs	#268	M6 C4, #268 item 1: refcore's bytes stand, the text's answer is spec/constructs/scores/approx/b_outcome
+constructs/scores/approx/c_turn	m6_constructs	#268	M6 C4, #268 item 1: refcore's bytes stand, the text's answer is spec/constructs/scores/approx/c_turn
+paper/crps__over/qa	m6_constructs	#268	M6 C4, #268 item 15: refcore's bytes stand, the text's answer is spec/paper/crps__over/qa
+paper/crps__over/qb	m6_constructs	#268	M6 C4, #268 item 15: refcore's bytes stand, the text's answer is spec/paper/crps__over/qb
+constructs/scores/order/a_param	m6_constructs	#268	M6 C4, #268 item 15: refcore's bytes stand, the text's answer is spec/constructs/scores/order/a_param
+constructs/scores/order/b_meanfirst	m6_constructs	#268	M6 C4, #268 item 15: refcore's bytes stand, the text's answer is spec/constructs/scores/order/b_meanfirst
+constructs/scores/order/c_weight	m6_constructs	#268	M6 C4, #268 item 15: refcore's bytes stand, the text's answer is spec/constructs/scores/order/c_weight
+constructs/scores/order/d_member	m6_constructs	#268	M6 C4, #268 item 15: refcore's bytes stand, the text's answer is spec/constructs/scores/order/d_member
+paper/crps__views/qa	m6_constructs	#268	M6 C4, #268 item 14: refcore's bytes stand, the text's answer is spec/paper/crps__views/qa
+constructs/scores/explain/a_normal	m6_constructs	#268	M6 C4, #268 item 14: refcore's bytes stand, the text's answer is spec/constructs/scores/explain/a_normal
+constructs/scores/explain/b_inline	m6_constructs	#268	M6 C4, #268 item 14: refcore's bytes stand, the text's answer is spec/constructs/scores/explain/b_inline
+constructs/scores/explain/c_sample	m6_constructs	#268	M6 C4, #268 item 14: refcore's bytes stand, the text's answer is spec/constructs/scores/explain/c_sample
+paper/crps__views/qj	m6_constructs	#268	M6 C4, #268 item 18: refcore's bytes stand, the text's answer is spec/paper/crps__views/qj
+paper/crps__views/qk	m6_constructs	#268	M6 C4, #268 item 18: refcore's bytes stand, the text's answer is spec/paper/crps__views/qk
+paper/solve__money/qa	m6_constructs	#268	M6 C4, #268 item 12: refcore's bytes stand, the text's answer is spec/paper/solve__money/qa
+constructs/solve/load_finestep/qa	m6_constructs	#268	M6 C4, #268 item 12: refcore's bytes stand, the text's answer is spec/constructs/solve/load_finestep/qa
+constructs/solve/load_askfine/qa	m6_constructs	#268	M6 C4, #268 item 12: refcore's bytes stand, the text's answer is spec/constructs/solve/load_askfine/qa
+paper/solve__versions	m6_constructs	#268	M6 C4, #268 item 11: refcore refuses the text whole; the text's answers are spec/paper/solve__versions/qa to /qe
+paper/solve__versions_nov	m6_constructs	#268	M6 C4, #268 item 11: refcore refuses the text whole; the text's answer is spec/paper/solve__versions_nov/qa
+constructs/solve/replace	m6_constructs	#268	M6 C4, #268 item 11: refcore refuses the text whole; the text's answers are spec/constructs/solve/replace/a_before and /b_after

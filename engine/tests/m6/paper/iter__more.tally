@@ -1,0 +1,73 @@
+model itermore
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index iters = int 0..20
+
+input tgt: num
+
+input stp: money PLN
+
+input p0: money PLN
+
+input tol: money PLN
+
+input inc: money PLN
+
+def tax_i[i in iters]: money PLN at reader
+  rule step = round((p0 - tax_i[i - 1]) * tgt, stp, half-up)
+  rule init beats step = 0 when i == 0
+
+def stop: key iters = first(i in iters where i > 0 and abs(tax_i[i] - tax_i[i - 1]) < tol) at reader
+
+def res: money PLN = tax_i[stop] at reader
+
+band bz(v: money PLN): num
+
+axis way
+  w_down "down"
+  w_up "up"
+
+def tax_a[i in iters]: money PLN at reader
+  rule step = round((p0 - tax_a[i - 1]) * tgt, minor(PLN), way_m)
+  rule init beats step = 0 when i == 0
+
+def stop_a: key iters = first(i in iters where i > 0 and tax_a[i] == tax_a[i - 1]) at reader
+
+axis way_m
+  floor "cut"
+  half-up "nearest"
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  tgt = 0.25 "s"
+  stp = 0.05 PLN "s"
+  p0 = 100.00 PLN "s"
+  tol = 0.01 PLN "s"
+  inc = 50.00 PLN "s"
+  bz: [0, 10] = 1 "s"
+  bz: (10, inf) = 2 "s"
+
+ask qa: stop, res law 2026-06-30
+
+ask qb: stop_a, tax_a[stop_a] law 2026-06-30
+
+ask qc: bz(res), if res > inc then 1 else 0 law 2026-06-30
+
+ask qd: sum(tax_i[i] for i in iters where i <= stop) law 2026-06-30
+
+ask qe: res with stop = 1 law 2026-06-30
+
+ask qf: check res + res * tgt == p0 * tgt law 2026-06-30
+
+ask qh: stop - 1, pos(stop) law 2026-06-30
+
+ask qi: res law 2026-06-30 partial
