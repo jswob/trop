@@ -10888,3 +10888,28 @@ The last row still costs 12 times a link, as in refcore: each link is computed u
 **Exceptions:** delta 0; report-only 8. **Mutants:** none run.
 
 **Checks:** `check commit: green, 24 steps (207s)`; only this line was written after it.
+
+## 2026-12-22 M6 gate, gate 8's survivors of `num/` listed (issues #267, #281)
+
+The second whole run (51054158891, on 3e9ad950) scored 88.3 %, over its floor of 87.9 %. No kernel code changed.
+
+- **The list:** 71 rows added for `num/`'s survivors, 19 of them equivalent; 19 rows out that the run names as caught or gone. One of those was only renamed: `Big::pow`'s mutant is `Big::power`'s now, with its reason.
+- **The score by the tool:** 88.3 % before, 88.8 % after. It still names 80 mutants of `walk/` and `book/` (#281) and the 90 % of DONE gate 8.
+
+**Two that T's texts were thought to catch,** each a mutation that stands on more than one line of its function; the others are caught:
+
+- `Real::around`, the `==` that picks the upper multiple. `exp(x) to 1` with x's upper end within 2^-66000 over ln 3 prints `≈ 2 ± 1.6`; by the code read, the mutant's bound is 1.5, short of the text's.
+- `falling_work`, the last `<=`. `cdf(gamma(a, 1), x) to 1e-4000` with a = 11028 + 7e-3990 and x = 27018 + 7e-3990 ± 5e-3996 is answered in 5 s, at 0.64 of the work limit; the mutant's estimate is 1.22 of it, by a port of the estimate that agrees with the engine on both sides of the limit.
+
+**Six more claims of equivalence are missed on a second reading:**
+
+- **Only the time tells, but by minutes or hours:** `Trials::up_to` (`cdf(binomial(10000000, 0.5), 3)`), `Quantile::bracket` and `Quantile::near` (a gamma's quantile to 1e-4000), `falling` told as no value (a far tail at a fine step).
+- **One point more in the estimate,** so a call near the limit is refused: `Family::turns` and `lognormal_peak`.
+
+The reason of the eight rows on a normal's work is mended too: a step may be far finer than 4 000 places.
+
+**Seen, not mended:** a lognormal's `pdf` to 1e-19000 whose spread goes down to 1e-12000 is answered in 12 s, two runs side by side and niced; the limit is meant to be about 10 s.
+
+**Mutants:** none run; each reason is by reading, the port and the engine. **Exceptions:** delta 0; report-only 8. **STOP-REPORTs open:** none.
+
+**Usage:** about 0.25 % of the week. **Checks:** `check commit: green, 24 steps (335s)`; only this line was written after it.
