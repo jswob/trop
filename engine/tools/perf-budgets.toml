@@ -566,8 +566,8 @@ blocks = "pr"
 # M6's kernel numbers, one rounding each (the builder's request, M6's plan §5; issue #267,
 # 2026-12-22). PERFORMANCE §8 has no row for M6, so they are reports with no budget, their ids
 # no P8 ids (as B1's and F6's), and no tag waits on them. One bench file holds them all
-# (crates/tally/benches/p8_m6.rs, no gungraun twin); a row whose function the kernel doesn't
-# have yet waits for its group, whose bench function a rules step then adds.
+# (crates/tally/benches/p8_m6.rs, no gungraun twin). A gamma's `cdf` has a row at the digit cap
+# too; its quantile there takes past a second, so it has none.
 [[row]]
 id = "M6-pow"
 group = "M"
@@ -585,15 +585,22 @@ blocks = "report"
 [[row]]
 id = "M6-cdf"
 group = "M"
-what = "the cdf of a gamma rounded to 1e-9"
-recipe = "waits: M6's group G3, the kernel's distributions"
+what = "the cdf of a gamma(2.5, 1 200) at 4 500, rounded to 1e-6"
+recipe = "bench:p8_m6"
+blocks = "report"
+
+[[row]]
+id = "M6-cdf-cap"
+group = "M"
+what = "the same cdf rounded to 1e-4 090, near the 4 096-digit cap"
+recipe = "bench:p8_m6"
 blocks = "report"
 
 [[row]]
 id = "M6-quantile"
 group = "M"
-what = "a quantile of a normal rounded to 1e-9"
-recipe = "waits: M6's group G4, the kernel's quantiles"
+what = "the 0.95 quantile of a gamma(2.5, 1 200), rounded to 1e-6"
+recipe = "bench:p8_m6"
 blocks = "report"
 
 # The growth with the horizon (the process step after M4, 2026-11-24; the user's "Sounds
