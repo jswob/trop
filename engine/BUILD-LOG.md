@@ -9874,7 +9874,7 @@ T's fifth re-run, on the eighth pin, is in the build (de4030b0). This turn takes
 
 ## 2026-12-22, M4p G1, step 1: nothing kept outlives one ask's cut (#271)
 
-- **What changed:** `ask/answer.rs`, `eval/timelines.rs`, `eval/state.rs`, as the ruling above says. It is the one printed byte M4p changes: a `held:` line an ask with `with known` lacked.
+- **What changed:** `ask/answer.rs`, `eval/timelines.rs`, `eval/state.rs`, as the ruling above says. It moves two printed forms, the only ones M4p moves: a `held:` line an ask with `with known` lacked; and `explain` in an ask whose `known` differs per line, which gains `(…: see [n])` lines (P13, corrected 2026-12-22: this entry named only the first). No value moves; with the day written out, the engine before, the engine now and refcore all print those lines.
 - **Checked:** `tmp/m4p/probes/` `askcut2` (c1 to c4), `askcut4` (c5, c6), `kept`, `window` and `worlds`: the engine's output is refcore's, byte for byte.
 - **STOP-REPORTs open:** none. **Exceptions:** 0.
 
