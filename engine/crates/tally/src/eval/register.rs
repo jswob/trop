@@ -11,10 +11,12 @@
 //! order entries are first noted, which no line is ever printed in: the entries print in their
 //! text order (the word, the text, the figure, by code point; R-47). A register's ids are a
 //! sorted list shared by every register equal to it, a clone a count: a merge keeps its own
-//! list where it holds the other's, takes the other's where that holds its own, puts a single
-//! new id in its place, and makes one new list otherwise. Its deciding entries (pins, `pin
-//! met`, assumptions) are a second list kept beside it, so reading them never scans the whole.
-//! A merge adds every entry, version, fact and row of the other, never its `missing`.
+//! list where it holds the other's, takes the other's where that holds its own, puts ids newer
+//! than all of its own at its end, and makes one new list otherwise. Most merges bring a few
+//! ids into many, so there the many are copied in whole runs, never id by id. A list another
+//! register shares is never written. Its deciding entries (pins, `pin met`, assumptions) are a
+//! second list kept beside it, so reading them never scans the whole. A merge adds every
+//! entry, version, fact and row of the other, never its `missing`.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
@@ -189,28 +191,25 @@ impl Ids {
         self.as_slice().binary_search_by_key(&id.0, |e| e.0).is_ok()
     }
 
-    /// Adds `id` in its place: the end where it is the newest, as an entry met for the first
-    /// time is.
-    fn insert(&mut self, id: EntryId) {
+    /// Adds a `few` ids, by number: at the end of its own list where they are the newest, as
+    /// entries met for the first time are; in a new list where it lacks one of them.
+    fn add(&mut self, few: &[EntryId]) {
         let Some(list) = &mut self.0 else {
-            self.0 = Some(Rc::new(vec![id]));
+            self.0 = Some(Rc::new(few.to_vec()));
             return;
         };
-        let Err(at) = list.binary_search_by_key(&id.0, |e| e.0) else {
-            return;
-        };
-        // each id after its place moves one on
-        let list = Rc::make_mut(list);
-        let mut moved = id;
-        for slot in list.iter_mut().skip(at) {
-            moved = core::mem::replace(slot, moved);
+        if let (Some(last), Some(first)) = (list.last(), few.first())
+            && last.0 < first.0
+        {
+            Rc::make_mut(list).extend_from_slice(few);
+        } else if !few.iter().all(|id| self.holds(*id)) {
+            self.0 = Some(Rc::new(with(self.as_slice(), few)));
         }
-        list.push(moved);
     }
 
-    /// Adds every id of `other`: a single one, as a read's `held:` line is, in its place;
-    /// unchanged where this holds them all, `other`'s list where it holds every one of this,
-    /// one new list otherwise (a few ids into many are each found by bisection).
+    /// Adds every id of `other`: a few into many, as a kept def's reads are, each in its
+    /// place; unchanged where this holds them all, `other`'s list where it holds every one of
+    /// this, one new list otherwise.
     fn merge(&mut self, other: &Ids) {
         let Some(theirs) = &other.0 else {
             return;
@@ -222,16 +221,9 @@ impl Ids {
         if Rc::ptr_eq(ours, theirs) {
             return;
         }
-        if let [one] = theirs.as_slice() {
-            self.insert(*one);
-            return;
-        }
         let (a, b) = (ours.as_slice(), theirs.as_slice());
-        if few_of(b, a) {
-            let new: Vec<EntryId> = b.iter().copied().filter(|id| !self.holds(*id)).collect();
-            if !new.is_empty() {
-                self.0 = Some(Rc::new(union(a, &new)));
-            }
+        if b.len() == 1 || few_of(b, a) {
+            self.add(b);
             return;
         }
         if few_of(a, b) && a.iter().all(|id| other.holds(*id)) {
@@ -266,24 +258,43 @@ fn few_of(few: &[EntryId], many: &[EntryId]) -> bool {
 /// Whether `a` holds an id `b` lacks, and whether `b` holds one `a` lacks: both read through
 /// once, together, until both are known.
 fn lacks(a: &[EntryId], b: &[EntryId]) -> (bool, bool) {
-    let (mut ours, mut theirs) = (a.iter().peekable(), b.iter().peekable());
+    let (mut ours, mut theirs) = (a, b);
     let (mut a_more, mut b_more) = (false, false);
-    while !(a_more && b_more) {
-        match (ours.peek(), theirs.peek()) {
-            (Some(left), Some(right)) => match left.0.cmp(&right.0) {
-                core::cmp::Ordering::Less => a_more = ours.next().is_some(),
-                core::cmp::Ordering::Greater => b_more = theirs.next().is_some(),
-                core::cmp::Ordering::Equal => {
-                    ours.next();
-                    theirs.next();
-                }
-            },
-            (Some(_), None) => return (true, b_more),
-            (None, Some(_)) => return (a_more, true),
-            (None, None) => break,
+    while let ([left, a_rest @ ..], [right, b_rest @ ..]) = (ours, theirs) {
+        if left == right {
+            (ours, theirs) = (a_rest, b_rest);
+            continue;
+        }
+        if left.0 < right.0 {
+            (a_more, ours) = (true, a_rest);
+        } else {
+            (b_more, theirs) = (true, b_rest);
+        }
+        if a_more && b_more {
+            break;
         }
     }
-    (a_more, b_more)
+    (a_more || !ours.is_empty(), b_more || !theirs.is_empty())
+}
+
+/// The ids of `many` and of `few`, each once, by number: `many` is copied in whole runs, never
+/// id by id, so what one more id costs hardly grows with the list.
+fn with(many: &[EntryId], few: &[EntryId]) -> Vec<EntryId> {
+    let room = many.len().checked_add(few.len());
+    let mut out = room.map_or_else(Vec::new, Vec::with_capacity);
+    let mut rest = many;
+    for id in few {
+        let at = rest.partition_point(|e| e.0 < id.0);
+        if let Some((before, after)) = rest.split_at_checked(at) {
+            out.extend_from_slice(before);
+            rest = after;
+        }
+        if rest.first() != Some(id) {
+            out.push(*id);
+        }
+    }
+    out.extend_from_slice(rest);
+    out
 }
 
 /// The ids of `a` and of `b`, each once, by number.
@@ -354,9 +365,9 @@ pub struct RowSeen {
 impl Collected {
     /// Records entry `id` (L §8.2).
     pub fn note(&mut self, id: EntryId) {
-        self.entries.insert(id);
+        self.entries.add(&[id]);
         if id.decides() {
-            self.deciding.insert(id);
+            self.deciding.add(&[id]);
         }
     }
 
@@ -647,6 +658,54 @@ mod tests {
         reader.merge(&of(&[1]));
         assert_eq!(reader.ids(), ids, "one it holds adds none");
         assert_eq!(kept, of(&[0, 2, 3]), "what the reader shared is as it was");
+    }
+
+    #[test]
+    fn a_merge_holds_both_and_leaves_the_other_as_it_was() {
+        let mut table = Entries::default();
+        let ids: Vec<_> = (0..200)
+            .map(|n| table.intern(entry("held", &n.to_string())).expect("an id"))
+            .collect();
+        let every = |step: usize, from: usize, to: usize| {
+            let picked = ids.iter().enumerate();
+            let kept = picked.filter(|(n, _)| n % step == 0 && (from..to).contains(n));
+            kept.map(|(_, id)| *id).collect::<Vec<_>>()
+        };
+        // many and few, a few held already or none, the first and the last, stretches shared
+        let sets = [
+            every(1, 0, 200),
+            every(2, 0, 200),
+            every(3, 0, 200),
+            every(1, 40, 160),
+            every(1, 0, 100),
+            every(1, 99, 200),
+            every(50, 0, 200),
+            every(67, 1, 200),
+            every(199, 0, 200),
+            every(1, 100, 101),
+            every(1, 101, 102),
+            Vec::new(),
+        ];
+        let of = |picked: &[super::EntryId]| {
+            let mut met = Collected::default();
+            met.note_all(picked);
+            met
+        };
+        for a in &sets {
+            for b in &sets {
+                let (mine, theirs) = (of(a), of(b));
+                let mut both = mine.clone();
+                both.merge(&theirs);
+                let kept = ids.iter().copied();
+                let want: Vec<_> = kept.filter(|id| a.contains(id) || b.contains(id)).collect();
+                assert_eq!(both.ids(), want, "{a:?} and {b:?}");
+                assert_eq!(
+                    (mine.ids(), theirs.ids()),
+                    (&**a, &**b),
+                    "shared, unchanged"
+                );
+            }
+        }
     }
 
     #[test]

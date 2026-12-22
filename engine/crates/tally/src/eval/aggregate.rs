@@ -152,13 +152,13 @@ pub(super) enum Way {
 /// its reader's, so nothing it binds outlives it, however it is left. L §5.11.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) struct Walk {
-    /// The frames, the innermost last.
     /// The reader's scope with the values of the tuple in hand bound past it, one per binding.
     scope: Env,
     /// How many variables the reader's scope binds.
     outer: usize,
     /// What each binding binds, by its position.
     bindings: Vec<Rc<Binding>>,
+    /// The frames, the innermost last.
     frames: Vec<Frame>,
     /// The end each binding's values are taken from.
     way: Way,

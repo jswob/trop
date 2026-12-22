@@ -10120,3 +10120,64 @@ T's fifth re-run, on the eighth pin, is in the build (de4030b0). This turn takes
 - **For T:** a row for the key written twice with a false `when`.
 - **Next:** the gate's mutation run.
 - `check commit: green, 24 steps (266s)`.
+
+## 2026-12-22, M4p G5: a few entries go into a long register in one copy (P19)
+
+- **What was slow.** On `b1` to 2046, `Collected::merge` was 44 % of the time: a kept read's register merged into its reader's.
+- **The counts** (a throwaway counter in `merge`, not committed; every hash held). "Moved" is ids written or read through, one by one:
+
+| `b1` | to 2038 | to 2046 |
+|---|---|---|
+| Entries in the run's table | 7 802 | 12 902 |
+| Merges into a cell's collector | 4.6 M | 11.2 M |
+| Kept inputs' merges that bring one id: number, reader's length, moved | 1.36 M, about 280, 0.39 G | 3.67 M, about 560, 2.06 G |
+| Kept defs' merges that bring a few new ids: number, reader's length, moved | 1.05 M, about 320, 0.34 G | 3.49 M, about 575, 2.02 G |
+| Merges of two lists of like length, moved | about 0.2 G | about 0.5 G |
+| Merges of two lists with ids whose pair had met before, by content | 98 % | 98 % |
+| Different pairs, every collector | 70 445 | 195 040 |
+
+- **Which collector grows:** the cell's own, the one an aggregate's tests and terms read into. It takes one to three ids a read, hundreds of times. Nine tenths of what was moved came from putting those few ids in their place one id at a time, or from writing the whole list again id by id. The merges of like lengths, which the plan's three designs are about, were a tenth.
+- **What changed** (`eval/register.rs` alone).
+  - Where few ids go into many, the many are copied in whole runs around them (`with`). Ids newer than all the list's go at its end in place, as before.
+  - `Ids::add` is the one way a few ids get in: a note and a small merge both use it. The loop that moved each id one place on is gone.
+  - `lacks`, which says which of two lists holds the other, reads slices in place of two peeked iterators.
+- **Nothing new is kept,** and no list another register shares is written. The deciding ids go through the same code and stay their own list.
+- **Why not the plan's three:** (a) a collector written unordered and ordered when it closes needs a second type, for collectors still open; what is left of the merges at 2046 is 13 % of the time, so it could save a tenth at most. (b) A test's reads already go straight into the aggregate's collector; the merges are the kept cells'. (c) A remembered merge would nearly always be found, by the last rows of the table. But it keeps each pair's list for as long as it may be found: 195 040 lists of about 2 KB, so some 400 MB at 2046 if none is shared (reckoned, not built), where memory may grow by 5 %. It would save at most the 7 % the copies now cost.
+- **`versions`, `scenario`, `listed`, left as they are.** A set of versions holds one or two texts at every horizon, so its merge's price doesn't grow; nine in ten change nothing. `is_subset` is 2.2 % at 2046. Ids in place of the texts would change `book/adjust.rs`, a kernel file. `rows` is kept for `inputs-of` alone.
+
+**The measurement** (instructions and memory, release binary; the 12 short runs' hashes as before the run, `b1` to 2038 and 2046 as given):
+
+| Run | After G3 | Now |
+|---|---|---|
+| `b1` 2030 | 27.0 G, 309 MB | 26.9 G, 304 MB |
+| `b1` 2034 | 55.6 G, 560 MB | 53.2 G, 550 MB |
+| `b1` 2038 | 100.9 G, 861 MB | 90.1 G, 827 MB |
+| `b1` 2046 | 255.0 G, 1 472 MB | 194.1 G, 1 375 MB |
+| `b5` 2034 | 147.2 G, 1 409 MB | 145.6 G, 1 393 MB |
+| `c4` 2030 | 75.4 G, 662 MB | 75.3 G, 662 MB |
+| Micro R at 2033, a test | 16.7 k | 16.7 k |
+
+- **Against the plan:** `b1` at 2046 was expected at 150 to 180 G and fails over 215 G. It misses the expected range by 14 G and passes the fail line. With no merge at all it would be about 168 G, so the range asked for nearly that. No longer run costs more. The micro runs read one of two levels from run to run, up to 3 % apart (G4's entry says so of Q); by the lowest of six readings Q at 2029 and Q, H and R at 2033 are within 0.2 % of the binary after G3.
+- **What costs most at 2046 now:** the `where` tests of aggregates, 45 % with all they read. `Collected::merge` is 13 % (7 % the copies, 2 % the version sets), `flows_move` 13 %, the inputs' reads 11 %, `item_keys` 9 %.
+- **Compared with the binary after G3,** whole output and exit code, no byte differs:
+  - 16 texts made for this step (`tmp/m4p/g5/regs.py`): 40 to 110 keys, most rows assumed or held past the cut, defs that read overlapping stretches, each expression plain, under pins, in a scenario, by `diff`, `explain` and `inputs-of`: 481 391 lines, 113 174 of them `held:` and 85 117 `assumed:`. Refcore prints the first text's 53 857 lines the same.
+  - 99 folders of the earlier random texts and G3's review: 281 214 lines, 68 877 `pinned:` and 27 508 `left out:`.
+  - `b1` to 2028 under `explain` of a balance and of a def, `inputs-of` two defs and a law date past the cut: 1 520 lines. Two of its lines are the STOP-REPORT below, on both binaries.
+- **Tests:** a unit test merges every pair of twelve sets of ids, both ways, against the plain union, and holds that both sides' lists stay as they were.
+- **Doubt:** the merge still grows with the list, though at the price of a memory copy, and lists of like length are still read through id by id. At horizons past 2046 that is by reading, not measured.
+- **Beside it:** G3's review's N1, a doc line on the wrong field of `Walk`.
+- **Exceptions:** delta 0. **STOP-REPORTs open:** one, below, for a fault older than the run; G4's one stands (P15). **Mutants:** none run (one run at the gate).
+- **Size** (`git diff --shortstat 56d762c1 -- engine/crates`): 2 files, +106 −47; the library +57 −47, the unit test the rest.
+- **Next:** this group's review.
+- `check commit: green, 24 steps (298s)`.
+
+## STOP-REPORT 2026-12-22: `explain` of a balance after an anchor prints `ENGINE-INVARIANT` where an open movement's day read a row (older than M4p)
+
+- **Kind:** other: the code. No value differs; the explanation is refused. It stops nothing: M4p G5 keeps today's bytes.
+- **Where:** `reading_text` in `ask/walked.rs`, the line that takes the first row by id of what the reset entry read (`rows.and_then(|r| r.iter().next())`), then `reading_instant`, which looks for it among the readings.
+- **Rule or gate:** E §10, L §5.18 (`explain`); DONE gate 10.
+- **What happens:** an account opens at 100 and is anchored at 90 on 2026-02-28. A payment planned for 2026-02-20, its day a row (`due`), stays open. `ask q1: explain bal(konto, 2026-03-31)` prints `90.00 PLN` and `refused: ENGINE-INVARIANT a reading's row load didn't build`. Refcore prints `from: anchor b_card:stated[konto] = 90.00 PLN, 2026-02-28 end (version b_card, source card, locator "the closing"), gap role anchor, gap -10.00 PLN`. The binaries before the run, after G3 and now print the same refusal. On the study's `b1`, both `explain` asks of `konto` I tried meet it.
+- **Why, by reading:** the anchor's entry carries the rows its open instances' days read too (`open_kept`, called by `apply_stated` in `book/reading.rs`), so the first by id may be another input's row. Where that other row is itself a reading's, the line would name the wrong reading and nothing would refuse; I have no text that shows it.
+- **What I tried:** nothing in the code. The text is `tmp/m4p/g5/inv/m.tally` (untracked, 40 lines).
+- **What I ask:** a step for the fix, with T's row for it: the entry's own reading has to be told from what it carries, in `ask/walked.rs` if the entry's place and instant are enough, else by a field on the entry, which is a kernel file.
+- **State:** the group's code is complete and green; this entry goes in with its commit.
