@@ -209,8 +209,9 @@ leaves out; the decisions' strata; the kinds a binding ranges over).
 
 **The read rule** (`read/`, K, L §4.6). `rows.rs`: the candidate rows of a read and the one
 it takes. `gap.rs`: the gap rule, `none` outside a lifespan, the hole's question. `rules.rs`:
-the rule version in force at a law date. `bands.rs`: a band's table and row. A plain scan:
-the row index (fence F3) is opened when a budget row asks.
+the rule version in force at a law date. `bands.rs`: a band's table and row. A plain scan
+of the input's rows: an input's read met again is taken from the memo instead (fence F3,
+`eval/memo.rs`).
 
 **The evaluator** (`eval/`, E §3.2), in six parts.
 - *The core.* `expr.rs`: one arm per node kind. `rules.rs`: a def cell, its law date set by
@@ -835,8 +836,8 @@ refuses later, with another code or not at all (issues #72, #73, #75, and at M1 
   (`tests/m4/load/stages.tsv`, the user's U2). M5a: fills, holdings, ownership. M5b: parts
   and labels at run. M5c: joint models' asks and a member's reads at run. M6: `to u`, the
   transcendental calls, `cdf`/`pdf`/`pmf`/`crps` at run. M7: distributions, random asks,
-  queries, paths and timelines of paths. Fences F2's dense columns and F3 (the read index)
-  stay closed until a budget row asks (R-130).
+  queries, paths and timelines of paths. Fence F2's dense columns stay closed until a
+  budget row asks (R-130).
 
 ## Boundaries
 
@@ -849,6 +850,8 @@ refuses later, with another code or not at all (issues #72, #73, #75, and at M1 
   `num/big.rs`, R-29). M1 to M3 added thirteen kernel files and no exception; tally 2.3 none.
   M4 added one, `walk/narrow.rs` (fence F7, group G6c; R-85's record, under `walk/**`),
   counted by the gate's mutation run, and no exception (`EXCEPTIONS.lock` unchanged).
+  M4p adds one, `walk/window.rs` (group G4, a projection's walk over its window; R-85's
+  record, 2026-12-22, issue #270, under `walk/**`), written by its group.
 - **The parser and the library** have an exception budget of 0, kept at 0 through M4.
 - **The big-integer crate** is named in one file, `num/big.rs`; the hash uses the `sha2`
   crate, already a dependency, in `syntax/canon.rs`.
@@ -861,6 +864,12 @@ refuses later, with another code or not at all (issues #72, #73, #75, and at M1 
     checkpoints in `walk/state.rs`, twin the log itself;
   - F2 the memo's law-date classes (`eval/memo.rs`, P8-14): twin `Memo::Exact`, refcore's
     keying;
+  - F3 an input's read kept (P8-L10), opened at M4p (issue #270, group G2) as part of F2's
+    module, not as an index of rows: a read met again is a cell of the same memo
+    (`eval/memo.rs`, `keep_read` and its callers in `eval/read.rs`). Its twin is F2's
+    `Memo::Exact`, which keeps no input's read, held by F2's suites
+    (`tally/tests/memo_cases.rs`, `tally-cli/tests/walk_oracle.rs`); its benchmark is the
+    budget table's row `B2`, a `where` test read again and again;
   - F4 the number tiers (`num/small.rs`, P8-M1; `num/gcd.rs`, P8-M2): twins the big tier
     and Euclid;
   - F5 the written projection's common case (`walk/lows.rs`, P8-5, P8-M4), opened at M1:
@@ -954,7 +963,8 @@ refuses later, with another code or not at all (issues #72, #73, #75, and at M1 
   F6's realities in `tally-cli/tests/forks/`, whose lines are refcore's) and
   `crates/tally-cli/tests/fault.rs` (the planted fault).
 - **The benches** (`crates/tally/benches/`): `p8_m1` to `p8_m4`, the micro rows; `p8_5`, a
-  read of a written projection; `b1_list`, a 100 000-key list.
+  read of a written projection; `b1_list`, a 100 000-key list; under gungraun alone
+  (`tools/gungraun/benches/`), `b2_where_test`, a `where` test met again (F3).
 - **The fuzz targets** (`engine/fuzz/`): `parse`, `format` (a text it prints reprints as
   itself) and `load` (one to three files): every input a result or a coded refusal, never a
   crash, a hang or `ENGINE-INVARIANT`; each crash found is kept in `fuzz/regressions/`.

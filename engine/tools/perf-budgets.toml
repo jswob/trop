@@ -563,6 +563,21 @@ wall_s = 0.232
 instructions = 2779597660
 blocks = "pr"
 
+# B2 (fence F3; M4p's rules step 1, issue #270, 2026-12-22): one `where` test met again and
+# again, the performance study's micro model R at 2029, 140 256 tests of one input read and two
+# def reads over 96 pairs of keys. No counter sees what a kept read costs (a hit is no miss),
+# so the row counts instructions, on Linux CI. It has no limit yet: the bench reports until
+# M4p's group G3 (names as slots) has landed, and a rules step then sets the limit from its
+# Linux figure x 1.2. No criterion twin: a wall time on the shared Mac would say nothing. The
+# same text on the Mac's release binary at bcaf6648 (G2): 4.23 x 10^9 instructions, 0.36 s;
+# 10.73 x 10^9 on M4's (the study).
+[[row]]
+id = "B2"
+group = "M"
+what = "one where test met again, 140 256 times: an input's read and two defs' reads, kept"
+recipe = "bench:b2_where_test"
+blocks = "pr"
+
 # The growth with the horizon (the process step after M4, 2026-11-24; the user's "Sounds
 # resonable", 2026-11-23): every milestone's timing run measures one text at two horizons and
 # writes both, with the ratios, into engine/perf/M<n>.md, so a cost that grows faster than the

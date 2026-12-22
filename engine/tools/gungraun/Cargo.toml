@@ -40,5 +40,10 @@ harness = false
 name = "b1_list"
 harness = false
 
+# B2, one `where` test met again: the price of a kept read (M4p, issue #270, 2026-12-22)
+[[bench]]
+name = "b2_where_test"
+harness = false
+
 # its own workspace, apart from the engine's
 [workspace]
