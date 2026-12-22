@@ -1,0 +1,23 @@
+model m6i275axisin
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+axis cut_ax
+  low "one reading"
+  high "the other"
+
+def tier: key cut_ax at reader
+  rule law v v = cut_ax
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+
+ask qa: tier law 2026-06-30
+
+ask qb: tier with cut_ax = low law 2026-06-30

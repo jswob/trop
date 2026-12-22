@@ -1161,3 +1161,79 @@ fixes/g5/type_ok/qa	fixes-g5		engine/tests/m6/fixes/g5	engine/tests/m6/fixes/g5/
 fixes/g5/type_rate/qa	fixes-g5		engine/tests/m6/fixes/g5	engine/tests/m6/fixes/g5/type_rate.tally	qa		solve
 fixes/g5/type_replace	fixes-g5		engine/tests/m6/fixes/g5	engine/tests/m6/fixes/g5/type_replace.tally			-
 constructs/solve/load_finemoney/qa	constructs-solve		engine/tests/m6/constructs/solve	engine/tests/m6/constructs/solve/load_finemoney.tally	qa		solve
+fixes/g3/hole_zero	fixes-g3		engine/tests/m6/fixes/g3	engine/tests/m6/fixes/g3/hole_zero.tally			-
+fixes/g4/near_one/a_level	fixes-g4		engine/tests/m6/fixes/g4	engine/tests/m6/fixes/g4/near_one.tally	a_level		-
+fixes/g4/near_one/b_normal	fixes-g4		engine/tests/m6/fixes/g4	engine/tests/m6/fixes/g4/near_one.tally	b_normal		-
+fixes/g4/near_one/c_back	fixes-g4		engine/tests/m6/fixes/g4	engine/tests/m6/fixes/g4/near_one.tally	c_back		quantile
+fixes/g4/near_one/d_coarse	fixes-g4		engine/tests/m6/fixes/g4	engine/tests/m6/fixes/g4/near_one.tally	d_coarse		quantile
+fixes/g4/near_one/e_wide	fixes-g4		engine/tests/m6/fixes/g4	engine/tests/m6/fixes/g4/near_one.tally	e_wide		-
+fixes/g4/ties/a_binat	fixes-g4		engine/tests/m6/fixes/g4	engine/tests/m6/fixes/g4/ties.tally	a_binat		-
+fixes/g4/ties/b_binunder	fixes-g4		engine/tests/m6/fixes/g4	engine/tests/m6/fixes/g4/ties.tally	b_binunder		-
+fixes/g4/ties/c_binover	fixes-g4		engine/tests/m6/fixes/g4	engine/tests/m6/fixes/g4/ties.tally	c_binover		-
+fixes/g4/ties/d_negat	fixes-g4		engine/tests/m6/fixes/g4	engine/tests/m6/fixes/g4/ties.tally	d_negat		-
+fixes/g4/ties/e_negunder	fixes-g4		engine/tests/m6/fixes/g4	engine/tests/m6/fixes/g4/ties.tally	e_negunder		-
+fixes/g4/ties/f_negover	fixes-g4		engine/tests/m6/fixes/g4	engine/tests/m6/fixes/g4/ties.tally	f_negover		-
+fixes/g4/wide/a_size	fixes-g4		engine/tests/m6/fixes/g4	engine/tests/m6/fixes/g4/wide.tally	a_size		-
+fixes/g4/wide/b_quantile	fixes-g4		engine/tests/m6/fixes/g4	engine/tests/m6/fixes/g4/wide.tally	b_quantile		quantile
+fixes/g4/wide/c_cdf	fixes-g4		engine/tests/m6/fixes/g4	engine/tests/m6/fixes/g4/wide.tally	c_cdf		dists
+fixes/g4/wide/d_narrow	fixes-g4		engine/tests/m6/fixes/g4	engine/tests/m6/fixes/g4/wide.tally	d_narrow		quantile
+fixes/g4/wide/e_zero	fixes-g4		engine/tests/m6/fixes/g4	engine/tests/m6/fixes/g4/wide.tally	e_zero		quantile
+fixes/g5b/given_asif/qa	fixes-g5b		engine/tests/m6/fixes/g5b	engine/tests/m6/fixes/g5b/given_asif.tally engine/tests/m6/fixes/g5b/given_asif_scen.tally	qa		-
+fixes/g5b/given_diff/qa	fixes-g5b		engine/tests/m6/fixes/g5b	engine/tests/m6/fixes/g5b/given_diff.tally engine/tests/m6/fixes/g5b/given_diff_scen.tally	qa		-
+fixes/g5b/given_in/qa	fixes-g5b		engine/tests/m6/fixes/g5b	engine/tests/m6/fixes/g5b/given_in.tally engine/tests/m6/fixes/g5b/given_in_scen.tally	qa		-
+fixes/g5b/given_stack/qa	fixes-g5b		engine/tests/m6/fixes/g5b	engine/tests/m6/fixes/g5b/given_stack.tally engine/tests/m6/fixes/g5b/given_stack_scen.tally engine/tests/m6/fixes/g5b/given_stack_scen_over.tally	qa		-
+fixes/g5b/given_stack/qc	fixes-g5b		engine/tests/m6/fixes/g5b	engine/tests/m6/fixes/g5b/given_stack.tally engine/tests/m6/fixes/g5b/given_stack_scen.tally engine/tests/m6/fixes/g5b/given_stack_scen_over.tally	qc		-
+fixes/g5b/member_asif/qa	fixes-g5b		engine/tests/m6/fixes/g5b	engine/tests/m6/fixes/g5b/member_asif.tally engine/tests/m6/fixes/g5b/member_asif_part/part.tally engine/tests/m6/fixes/g5b/member_asif_part/part_scen.tally	qa		M5c
+fixes/g5b/member_in/qa	fixes-g5b		engine/tests/m6/fixes/g5b	engine/tests/m6/fixes/g5b/member_in.tally engine/tests/m6/fixes/g5b/member_in_part/part.tally engine/tests/m6/fixes/g5b/member_in_part/part_scen.tally	qa		M5c
+fixes/g5b/rule_own/qa	fixes-g5b		engine/tests/m6/fixes/g5b	engine/tests/m6/fixes/g5b/rule_own.tally engine/tests/m6/fixes/g5b/rule_own_scen.tally	qa		-
+fixes/g5b/rule_own/qb	fixes-g5b		engine/tests/m6/fixes/g5b	engine/tests/m6/fixes/g5b/rule_own.tally engine/tests/m6/fixes/g5b/rule_own_scen.tally	qb		M7
+fixes/g5b/rule_pin/qa	fixes-g5b		engine/tests/m6/fixes/g5b	engine/tests/m6/fixes/g5b/rule_pin.tally engine/tests/m6/fixes/g5b/rule_pin_scen.tally	qa		-
+fixes/g5b/rule_pin/qb	fixes-g5b		engine/tests/m6/fixes/g5b	engine/tests/m6/fixes/g5b/rule_pin.tally engine/tests/m6/fixes/g5b/rule_pin_scen.tally	qb		M7
+fixes/g5b/walk_modelled/qa	fixes-g5b		engine/tests/m6/fixes/g5b	engine/tests/m6/fixes/g5b/walk_modelled.tally	qa		-
+fixes/g5b/walk_modelled/qb	fixes-g5b		engine/tests/m6/fixes/g5b	engine/tests/m6/fixes/g5b/walk_modelled.tally	qb		M7
+fixes/g5b/walk_residuals/qa	fixes-g5b		engine/tests/m6/fixes/g5b	engine/tests/m6/fixes/g5b/walk_residuals.tally	qa		-
+fixes/g5b/walk_residuals/qb	fixes-g5b		engine/tests/m6/fixes/g5b	engine/tests/m6/fixes/g5b/walk_residuals.tally	qb		M7
+fixes/i275/axis_in/qa	fixes-i275		engine/tests/m6/fixes/i275	engine/tests/m6/fixes/i275/axis_in.tally	qa		-
+fixes/i275/axis_in/qb	fixes-i275		engine/tests/m6/fixes/i275	engine/tests/m6/fixes/i275/axis_in.tally	qb		-
+fixes/i275/axis_int	fixes-i275		engine/tests/m6/fixes/i275	engine/tests/m6/fixes/i275/axis_int.tally			-
+fixes/i275/axis_step	fixes-i275		engine/tests/m6/fixes/i275	engine/tests/m6/fixes/i275/axis_step.tally			-
+fixes/i275/by_in/qa	fixes-i275		engine/tests/m6/fixes/i275	engine/tests/m6/fixes/i275/by_in.tally	qa		-
+fixes/i275/by_out/qa	fixes-i275		engine/tests/m6/fixes/i275	engine/tests/m6/fixes/i275/by_out.tally	qa		key
+fixes/i275/given	fixes-i275		engine/tests/m6/fixes/i275	engine/tests/m6/fixes/i275/given.tally			-
+fixes/i275/given_in/qa	fixes-i275		engine/tests/m6/fixes/i275	engine/tests/m6/fixes/i275/given_in.tally	qa		-
+fixes/i275/int_in/a_value	fixes-i275		engine/tests/m6/fixes/i275	engine/tests/m6/fixes/i275/int_in.tally	a_value		-
+fixes/i275/int_in/b_read	fixes-i275		engine/tests/m6/fixes/i275	engine/tests/m6/fixes/i275/int_in.tally	b_read		-
+fixes/i275/int_in/c_sum	fixes-i275		engine/tests/m6/fixes/i275	engine/tests/m6/fixes/i275/int_in.tally	c_sum		-
+fixes/i275/int_out/a_value	fixes-i275		engine/tests/m6/fixes/i275	engine/tests/m6/fixes/i275/int_out.tally	a_value		key
+fixes/i275/int_out/b_read	fixes-i275		engine/tests/m6/fixes/i275	engine/tests/m6/fixes/i275/int_out.tally	b_read		-
+fixes/i275/int_out/c_sum	fixes-i275		engine/tests/m6/fixes/i275	engine/tests/m6/fixes/i275/int_out.tally	c_sum		key
+fixes/i275/list_in/qa	fixes-i275		engine/tests/m6/fixes/i275	engine/tests/m6/fixes/i275/list_in.tally	qa		-
+fixes/i275/list_in/qb	fixes-i275		engine/tests/m6/fixes/i275	engine/tests/m6/fixes/i275/list_in.tally	qb		-
+fixes/i275/list_out/qa	fixes-i275		engine/tests/m6/fixes/i275	engine/tests/m6/fixes/i275/list_out.tally	qa		-
+fixes/i275/list_out/qb	fixes-i275		engine/tests/m6/fixes/i275	engine/tests/m6/fixes/i275/list_out.tally	qb		-
+fixes/i275/period_in/qa	fixes-i275		engine/tests/m6/fixes/i275	engine/tests/m6/fixes/i275/period_in.tally	qa		-
+fixes/i275/period_in/qb	fixes-i275		engine/tests/m6/fixes/i275	engine/tests/m6/fixes/i275/period_in.tally	qb		-
+fixes/i275/period_out/qa	fixes-i275		engine/tests/m6/fixes/i275	engine/tests/m6/fixes/i275/period_out.tally	qa		key
+fixes/i275/period_out/qb	fixes-i275		engine/tests/m6/fixes/i275	engine/tests/m6/fixes/i275/period_out.tally	qb		-
+fixes/i275/pin/qa	fixes-i275		engine/tests/m6/fixes/i275	engine/tests/m6/fixes/i275/pin.tally	qa		key
+fixes/i275/pin/qb	fixes-i275		engine/tests/m6/fixes/i275	engine/tests/m6/fixes/i275/pin.tally	qb		key
+fixes/i275/pin/qc	fixes-i275		engine/tests/m6/fixes/i275	engine/tests/m6/fixes/i275/pin.tally	qc		-
+fixes/i275/pin_literal	fixes-i275		engine/tests/m6/fixes/i275	engine/tests/m6/fixes/i275/pin_literal.tally			-
+fixes/i275/range_in/qa	fixes-i275		engine/tests/m6/fixes/i275	engine/tests/m6/fixes/i275/range_in.tally	qa		-
+fixes/i275/range_out/qa	fixes-i275		engine/tests/m6/fixes/i275	engine/tests/m6/fixes/i275/range_out.tally	qa		-
+fixes/i275/range_out/qb	fixes-i275		engine/tests/m6/fixes/i275	engine/tests/m6/fixes/i275/range_out.tally	qb		-
+fixes/i275/range_past/qa	fixes-i275		engine/tests/m6/fixes/i275	engine/tests/m6/fixes/i275/range_past.tally	qa		key
+fixes/i275/replace_rule/qa	fixes-i275		engine/tests/m6/fixes/i275	engine/tests/m6/fixes/i275/replace_rule.tally	qa		key
+fixes/i275/replace_rule/qb	fixes-i275		engine/tests/m6/fixes/i275	engine/tests/m6/fixes/i275/replace_rule.tally	qb		-
+fixes/g3/hole/a_exp	fixes-g3		engine/tests/m6/fixes/g3	engine/tests/m6/fixes/g3/hole.tally	a_exp		-
+fixes/g3/hole/b_expknown	fixes-g3		engine/tests/m6/fixes/g3	engine/tests/m6/fixes/g3/hole.tally	b_expknown		-
+fixes/g3/hole/c_step	fixes-g3		engine/tests/m6/fixes/g3	engine/tests/m6/fixes/g3/hole.tally	c_step		-
+fixes/g3/hole/d_below	fixes-g3		engine/tests/m6/fixes/g3	engine/tests/m6/fixes/g3/hole.tally	d_below		-
+fixes/g3/hole/e_crps	fixes-g3		engine/tests/m6/fixes/g3	engine/tests/m6/fixes/g3/hole.tally	e_crps		scores
+fixes/g3/hole/f_crpsknown	fixes-g3		engine/tests/m6/fixes/g3	engine/tests/m6/fixes/g3/hole.tally	f_crpsknown		-
+fixes/g3/hole/g_member	fixes-g3		engine/tests/m6/fixes/g3	engine/tests/m6/fixes/g3/hole.tally	g_member		scores
+fixes/g3/hole/h_cancel	fixes-g3		engine/tests/m6/fixes/g3	engine/tests/m6/fixes/g3/hole.tally	h_cancel		scores
+fixes/g3/hole/i_level	fixes-g3		engine/tests/m6/fixes/g3	engine/tests/m6/fixes/g3/hole.tally	i_level		quantile
+fixes/g3/hole/j_levelknown	fixes-g3		engine/tests/m6/fixes/g3	engine/tests/m6/fixes/g3/hole.tally	j_levelknown		-
+fixes/g3/hole/k_levelzero	fixes-g3		engine/tests/m6/fixes/g3	engine/tests/m6/fixes/g3/hole.tally	k_levelzero		-
+fixes/g3/hole/l_inside	fixes-g3		engine/tests/m6/fixes/g3	engine/tests/m6/fixes/g3/hole.tally	l_inside		-

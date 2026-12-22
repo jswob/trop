@@ -19422,7 +19422,8 @@ version sv2
   governs 2026-03-01..
   known 2026-03-01
   replace rule nd.base = binomial(four, p)
-,,1:1,53:refused: LOAD-TO cdf needs to u (scen_base.tally:28)
+,,1:0,77:qa: refused: RUN-DOMAIN cdf needs to u
+  law date 2026-06-30, cut 2026-10-25
 ,39:spec/constructs/solve/load_finemoney/qa,10:spec-solve,33:run load_finemoney.tally --ask qa,555:20:load_finemoney.tally,526:model m6sloadfinemoney
   tally 2
   on 2026-10-25
@@ -19673,5 +19674,984 @@ ask qb: explain sv law 2026-06-30
         [2] row v:x = ?"x" (x)
             version v, source s, "invented", locator "s", governs always, known 2026-01-01
   missing record counted by v
+  law date 2026-06-30, cut 2026-10-25
+,24:spec/fixes/g3/hole/a_exp,7:spec-to,26:run hole.tally --ask a_exp,1429:10:hole.tally,1409:model m6g3hole
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+index ks = [k1, k2]
+
+input hole: num
+
+input one: num
+
+input zero: num
+
+input neg: num
+
+input ob: num
+
+input xs[k in ks]: num
+
+input xh[k in ks]: num
+
+input ws[k in ks]: num
+
+input wn[k in ks]: num
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  hole = ?"what?" "s"
+  one = 1 "s"
+  zero = 0 "s"
+  neg = -1 "s"
+  ob = 2 "s"
+  xs[k1] = 1 "s"
+  xs[k2] = 3 "s"
+  xh[k1] = 1 "s"
+  xh[k2] = ?"which member?" "s"
+  ws[*] = 0 "s"
+  wn[k1] = 1 "s"
+  wn[k2] = -1 "s"
+
+ask a_exp: exp(hole) to zero law 2026-06-30
+
+ask b_expknown: exp(one) to zero law 2026-06-30
+
+ask c_step: pow(hole, one / ob) to neg law 2026-06-30
+
+ask d_below: cdf(normal(hole, one), one) to neg law 2026-06-30
+
+ask e_crps: crps(xs[k] weight ws[k] for k in ks, hole) law 2026-06-30 orient lower
+
+ask f_crpsknown: crps(xs[k] weight ws[k] for k in ks, ob) law 2026-06-30 orient lower
+
+ask g_member: crps(xh[k] weight ws[k] for k in ks, ob) law 2026-06-30 orient lower
+
+ask h_cancel: crps(xs[k] weight wn[k] for k in ks, hole) law 2026-06-30 orient lower
+
+ask i_level: quantile(normal(one, hole), one) to 0.1 law 2026-06-30
+
+ask j_levelknown: quantile(normal(one, one), one) to 0.1 law 2026-06-30
+
+ask k_levelzero: quantile(normal(one, one), zero) to 0.1 law 2026-06-30
+
+ask l_inside: quantile(normal(one, hole), one / ob) to 0.1 law 2026-06-30
+,,1:0,99:a_exp: refused: RUN-DOMAIN to 0: a step that is not positive
+  law date 2026-06-30, cut 2026-10-25
+,25:spec/fixes/g3/hole/c_step,7:spec-to,27:run hole.tally --ask c_step,1429:10:hole.tally,1409:model m6g3hole
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+index ks = [k1, k2]
+
+input hole: num
+
+input one: num
+
+input zero: num
+
+input neg: num
+
+input ob: num
+
+input xs[k in ks]: num
+
+input xh[k in ks]: num
+
+input ws[k in ks]: num
+
+input wn[k in ks]: num
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  hole = ?"what?" "s"
+  one = 1 "s"
+  zero = 0 "s"
+  neg = -1 "s"
+  ob = 2 "s"
+  xs[k1] = 1 "s"
+  xs[k2] = 3 "s"
+  xh[k1] = 1 "s"
+  xh[k2] = ?"which member?" "s"
+  ws[*] = 0 "s"
+  wn[k1] = 1 "s"
+  wn[k2] = -1 "s"
+
+ask a_exp: exp(hole) to zero law 2026-06-30
+
+ask b_expknown: exp(one) to zero law 2026-06-30
+
+ask c_step: pow(hole, one / ob) to neg law 2026-06-30
+
+ask d_below: cdf(normal(hole, one), one) to neg law 2026-06-30
+
+ask e_crps: crps(xs[k] weight ws[k] for k in ks, hole) law 2026-06-30 orient lower
+
+ask f_crpsknown: crps(xs[k] weight ws[k] for k in ks, ob) law 2026-06-30 orient lower
+
+ask g_member: crps(xh[k] weight ws[k] for k in ks, ob) law 2026-06-30 orient lower
+
+ask h_cancel: crps(xs[k] weight wn[k] for k in ks, hole) law 2026-06-30 orient lower
+
+ask i_level: quantile(normal(one, hole), one) to 0.1 law 2026-06-30
+
+ask j_levelknown: quantile(normal(one, one), one) to 0.1 law 2026-06-30
+
+ask k_levelzero: quantile(normal(one, one), zero) to 0.1 law 2026-06-30
+
+ask l_inside: quantile(normal(one, hole), one / ob) to 0.1 law 2026-06-30
+,,1:0,101:c_step: refused: RUN-DOMAIN to -1: a step that is not positive
+  law date 2026-06-30, cut 2026-10-25
+,26:spec/fixes/g3/hole/d_below,10:spec-dists,28:run hole.tally --ask d_below,1429:10:hole.tally,1409:model m6g3hole
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+index ks = [k1, k2]
+
+input hole: num
+
+input one: num
+
+input zero: num
+
+input neg: num
+
+input ob: num
+
+input xs[k in ks]: num
+
+input xh[k in ks]: num
+
+input ws[k in ks]: num
+
+input wn[k in ks]: num
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  hole = ?"what?" "s"
+  one = 1 "s"
+  zero = 0 "s"
+  neg = -1 "s"
+  ob = 2 "s"
+  xs[k1] = 1 "s"
+  xs[k2] = 3 "s"
+  xh[k1] = 1 "s"
+  xh[k2] = ?"which member?" "s"
+  ws[*] = 0 "s"
+  wn[k1] = 1 "s"
+  wn[k2] = -1 "s"
+
+ask a_exp: exp(hole) to zero law 2026-06-30
+
+ask b_expknown: exp(one) to zero law 2026-06-30
+
+ask c_step: pow(hole, one / ob) to neg law 2026-06-30
+
+ask d_below: cdf(normal(hole, one), one) to neg law 2026-06-30
+
+ask e_crps: crps(xs[k] weight ws[k] for k in ks, hole) law 2026-06-30 orient lower
+
+ask f_crpsknown: crps(xs[k] weight ws[k] for k in ks, ob) law 2026-06-30 orient lower
+
+ask g_member: crps(xh[k] weight ws[k] for k in ks, ob) law 2026-06-30 orient lower
+
+ask h_cancel: crps(xs[k] weight wn[k] for k in ks, hole) law 2026-06-30 orient lower
+
+ask i_level: quantile(normal(one, hole), one) to 0.1 law 2026-06-30
+
+ask j_levelknown: quantile(normal(one, one), one) to 0.1 law 2026-06-30
+
+ask k_levelzero: quantile(normal(one, one), zero) to 0.1 law 2026-06-30
+
+ask l_inside: quantile(normal(one, hole), one / ob) to 0.1 law 2026-06-30
+,,1:0,102:d_below: refused: RUN-DOMAIN to -1: a step that is not positive
+  law date 2026-06-30, cut 2026-10-25
+,25:spec/fixes/g3/hole/e_crps,11:spec-scores,27:run hole.tally --ask e_crps,1429:10:hole.tally,1409:model m6g3hole
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+index ks = [k1, k2]
+
+input hole: num
+
+input one: num
+
+input zero: num
+
+input neg: num
+
+input ob: num
+
+input xs[k in ks]: num
+
+input xh[k in ks]: num
+
+input ws[k in ks]: num
+
+input wn[k in ks]: num
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  hole = ?"what?" "s"
+  one = 1 "s"
+  zero = 0 "s"
+  neg = -1 "s"
+  ob = 2 "s"
+  xs[k1] = 1 "s"
+  xs[k2] = 3 "s"
+  xh[k1] = 1 "s"
+  xh[k2] = ?"which member?" "s"
+  ws[*] = 0 "s"
+  wn[k1] = 1 "s"
+  wn[k2] = -1 "s"
+
+ask a_exp: exp(hole) to zero law 2026-06-30
+
+ask b_expknown: exp(one) to zero law 2026-06-30
+
+ask c_step: pow(hole, one / ob) to neg law 2026-06-30
+
+ask d_below: cdf(normal(hole, one), one) to neg law 2026-06-30
+
+ask e_crps: crps(xs[k] weight ws[k] for k in ks, hole) law 2026-06-30 orient lower
+
+ask f_crpsknown: crps(xs[k] weight ws[k] for k in ks, ob) law 2026-06-30 orient lower
+
+ask g_member: crps(xh[k] weight ws[k] for k in ks, ob) law 2026-06-30 orient lower
+
+ask h_cancel: crps(xs[k] weight wn[k] for k in ks, hole) law 2026-06-30 orient lower
+
+ask i_level: quantile(normal(one, hole), one) to 0.1 law 2026-06-30
+
+ask j_levelknown: quantile(normal(one, one), one) to 0.1 law 2026-06-30
+
+ask k_levelzero: quantile(normal(one, one), zero) to 0.1 law 2026-06-30
+
+ask l_inside: quantile(normal(one, hole), one / ob) to 0.1 law 2026-06-30
+,,1:0,123:e_crps: refused: RUN-DIV division by zero: crps weights that sum to 0
+  law date 2026-06-30, cut 2026-10-25
+  orient lower
+,27:spec/fixes/g3/hole/g_member,11:spec-scores,29:run hole.tally --ask g_member,1429:10:hole.tally,1409:model m6g3hole
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+index ks = [k1, k2]
+
+input hole: num
+
+input one: num
+
+input zero: num
+
+input neg: num
+
+input ob: num
+
+input xs[k in ks]: num
+
+input xh[k in ks]: num
+
+input ws[k in ks]: num
+
+input wn[k in ks]: num
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  hole = ?"what?" "s"
+  one = 1 "s"
+  zero = 0 "s"
+  neg = -1 "s"
+  ob = 2 "s"
+  xs[k1] = 1 "s"
+  xs[k2] = 3 "s"
+  xh[k1] = 1 "s"
+  xh[k2] = ?"which member?" "s"
+  ws[*] = 0 "s"
+  wn[k1] = 1 "s"
+  wn[k2] = -1 "s"
+
+ask a_exp: exp(hole) to zero law 2026-06-30
+
+ask b_expknown: exp(one) to zero law 2026-06-30
+
+ask c_step: pow(hole, one / ob) to neg law 2026-06-30
+
+ask d_below: cdf(normal(hole, one), one) to neg law 2026-06-30
+
+ask e_crps: crps(xs[k] weight ws[k] for k in ks, hole) law 2026-06-30 orient lower
+
+ask f_crpsknown: crps(xs[k] weight ws[k] for k in ks, ob) law 2026-06-30 orient lower
+
+ask g_member: crps(xh[k] weight ws[k] for k in ks, ob) law 2026-06-30 orient lower
+
+ask h_cancel: crps(xs[k] weight wn[k] for k in ks, hole) law 2026-06-30 orient lower
+
+ask i_level: quantile(normal(one, hole), one) to 0.1 law 2026-06-30
+
+ask j_levelknown: quantile(normal(one, one), one) to 0.1 law 2026-06-30
+
+ask k_levelzero: quantile(normal(one, one), zero) to 0.1 law 2026-06-30
+
+ask l_inside: quantile(normal(one, hole), one / ob) to 0.1 law 2026-06-30
+,,1:0,125:g_member: refused: RUN-DIV division by zero: crps weights that sum to 0
+  law date 2026-06-30, cut 2026-10-25
+  orient lower
+,27:spec/fixes/g3/hole/h_cancel,11:spec-scores,29:run hole.tally --ask h_cancel,1429:10:hole.tally,1409:model m6g3hole
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+index ks = [k1, k2]
+
+input hole: num
+
+input one: num
+
+input zero: num
+
+input neg: num
+
+input ob: num
+
+input xs[k in ks]: num
+
+input xh[k in ks]: num
+
+input ws[k in ks]: num
+
+input wn[k in ks]: num
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  hole = ?"what?" "s"
+  one = 1 "s"
+  zero = 0 "s"
+  neg = -1 "s"
+  ob = 2 "s"
+  xs[k1] = 1 "s"
+  xs[k2] = 3 "s"
+  xh[k1] = 1 "s"
+  xh[k2] = ?"which member?" "s"
+  ws[*] = 0 "s"
+  wn[k1] = 1 "s"
+  wn[k2] = -1 "s"
+
+ask a_exp: exp(hole) to zero law 2026-06-30
+
+ask b_expknown: exp(one) to zero law 2026-06-30
+
+ask c_step: pow(hole, one / ob) to neg law 2026-06-30
+
+ask d_below: cdf(normal(hole, one), one) to neg law 2026-06-30
+
+ask e_crps: crps(xs[k] weight ws[k] for k in ks, hole) law 2026-06-30 orient lower
+
+ask f_crpsknown: crps(xs[k] weight ws[k] for k in ks, ob) law 2026-06-30 orient lower
+
+ask g_member: crps(xh[k] weight ws[k] for k in ks, ob) law 2026-06-30 orient lower
+
+ask h_cancel: crps(xs[k] weight wn[k] for k in ks, hole) law 2026-06-30 orient lower
+
+ask i_level: quantile(normal(one, hole), one) to 0.1 law 2026-06-30
+
+ask j_levelknown: quantile(normal(one, one), one) to 0.1 law 2026-06-30
+
+ask k_levelzero: quantile(normal(one, one), zero) to 0.1 law 2026-06-30
+
+ask l_inside: quantile(normal(one, hole), one / ob) to 0.1 law 2026-06-30
+,,1:0,125:h_cancel: refused: RUN-DIV division by zero: crps weights that sum to 0
+  law date 2026-06-30, cut 2026-10-25
+  orient lower
+,26:spec/fixes/g3/hole/i_level,14:spec-quantiles,28:run hole.tally --ask i_level,1429:10:hole.tally,1409:model m6g3hole
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+index ks = [k1, k2]
+
+input hole: num
+
+input one: num
+
+input zero: num
+
+input neg: num
+
+input ob: num
+
+input xs[k in ks]: num
+
+input xh[k in ks]: num
+
+input ws[k in ks]: num
+
+input wn[k in ks]: num
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  hole = ?"what?" "s"
+  one = 1 "s"
+  zero = 0 "s"
+  neg = -1 "s"
+  ob = 2 "s"
+  xs[k1] = 1 "s"
+  xs[k2] = 3 "s"
+  xh[k1] = 1 "s"
+  xh[k2] = ?"which member?" "s"
+  ws[*] = 0 "s"
+  wn[k1] = 1 "s"
+  wn[k2] = -1 "s"
+
+ask a_exp: exp(hole) to zero law 2026-06-30
+
+ask b_expknown: exp(one) to zero law 2026-06-30
+
+ask c_step: pow(hole, one / ob) to neg law 2026-06-30
+
+ask d_below: cdf(normal(hole, one), one) to neg law 2026-06-30
+
+ask e_crps: crps(xs[k] weight ws[k] for k in ks, hole) law 2026-06-30 orient lower
+
+ask f_crpsknown: crps(xs[k] weight ws[k] for k in ks, ob) law 2026-06-30 orient lower
+
+ask g_member: crps(xh[k] weight ws[k] for k in ks, ob) law 2026-06-30 orient lower
+
+ask h_cancel: crps(xs[k] weight wn[k] for k in ks, hole) law 2026-06-30 orient lower
+
+ask i_level: quantile(normal(one, hole), one) to 0.1 law 2026-06-30
+
+ask j_levelknown: quantile(normal(one, one), one) to 0.1 law 2026-06-30
+
+ask k_levelzero: quantile(normal(one, one), zero) to 0.1 law 2026-06-30
+
+ask l_inside: quantile(normal(one, hole), one / ob) to 0.1 law 2026-06-30
+,,1:0,117:i_level: refused: RUN-DOMAIN quantile of normal at 1: its support is unbounded
+  law date 2026-06-30, cut 2026-10-25
+,26:spec/paper/distfn__hole/qf,14:spec-quantiles,31:run distfn__hole.tally --ask qf,1104:18:distfn__hole.tally,1076:model distfnhole
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input m: num
+
+input sd: num
+
+input hm: num
+
+input pt: num
+
+input qq: num
+
+input n: num
+
+input z: num
+
+input wn: date
+
+def nd: dist = normal(m, sd) to 1e-3 at reader
+
+def e: num = exp(m) to 1e-3 at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  m = 0 "s"
+  sd = 1 "s"
+  hm = ?"which mean?" "s"
+  pt = 1.96 "s"
+  qq = 97.5 % "s"
+  n = 10 "s"
+  z = 0 "s"
+  wn = window(2026-05-20, 2026-06-10) "s"
+
+ask qa: cdf(normal(hm, sd), pt) to 1e-6 law 2026-06-30
+
+ask qb: cdf(normal(hm, z), pt) to 1e-6 law 2026-06-30
+
+ask qc: quantile(normal(m, sd), hm) to 1e-6 law 2026-06-30
+
+ask qd: cdf(normal(m, sd), hm) to 1e-6 law 2026-06-30
+
+ask qf: quantile(normal(m, hm), z) to 1e-6 law 2026-06-30
+
+ask qg: cdf(binomial(n, hm), pt), cdf(binomial(pt, hm), n) law 2026-06-30
+
+ask qh: pdf(normal(m, hm), z) to 1e-6 law 2026-06-30 orient lower
+
+ask qj: cdf(exponential(hm), -1) to 1e-6 law 2026-06-30
+
+ask qk: cdf(uniform(hm, z), pt) law 2026-06-30
+,,1:0,316:qf: refused: RUN-DOMAIN quantile of normal at 0: no smallest value with cdf at least 0
+  law date 2026-06-30, cut 2026-10-25
+warning: WARN-UNREAD def e is read by nothing
+warning: WARN-UNREAD def nd is read by nothing
+warning: WARN-UNREAD input qq is read by nothing
+warning: WARN-UNREAD input wn is read by nothing
+,29:spec/fixes/g4/near_one/c_back,14:spec-quantiles,31:run near_one.tally --ask c_back,718:14:near_one.tally,695:model m6g4nearone
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+input m: num
+
+input d: num
+
+input lv: num
+
+input one: num
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  m = 0.3 "s"
+  d = 1.1 "s"
+  lv = 0.3925314342737797065528283691612 "s"
+  one = 1 "s"
+
+ask a_level: quantile(lognormal(m, d), lv) to 0.01 law 2026-06-30
+
+ask b_normal: quantile(normal(m, d), lv) to 0.01 law 2026-06-30
+
+ask c_back: quantile(lognormal(m, d), cdf(lognormal(m, d), one) to 1e-30) to 0.01 law 2026-06-30
+
+ask d_coarse: quantile(lognormal(m, d), cdf(lognormal(m, d), one) to 1e-6) to 0.01 law 2026-06-30
+
+ask e_wide: quantile(lognormal(m, d), lv) to 1 law 2026-06-30
+,,1:0,62:c_back: ≈ 1 ± 0.0051
+  law date 2026-06-30, cut 2026-10-25
+,31:spec/fixes/g4/near_one/d_coarse,14:spec-quantiles,33:run near_one.tally --ask d_coarse,718:14:near_one.tally,695:model m6g4nearone
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+input m: num
+
+input d: num
+
+input lv: num
+
+input one: num
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  m = 0.3 "s"
+  d = 1.1 "s"
+  lv = 0.3925314342737797065528283691612 "s"
+  one = 1 "s"
+
+ask a_level: quantile(lognormal(m, d), lv) to 0.01 law 2026-06-30
+
+ask b_normal: quantile(normal(m, d), lv) to 0.01 law 2026-06-30
+
+ask c_back: quantile(lognormal(m, d), cdf(lognormal(m, d), one) to 1e-30) to 0.01 law 2026-06-30
+
+ask d_coarse: quantile(lognormal(m, d), cdf(lognormal(m, d), one) to 1e-6) to 0.01 law 2026-06-30
+
+ask e_wide: quantile(lognormal(m, d), lv) to 1 law 2026-06-30
+,,1:0,64:d_coarse: ≈ 1 ± 0.0051
+  law date 2026-06-30, cut 2026-10-25
+,29:spec/fixes/g4/wide/b_quantile,14:spec-quantiles,31:run wide.tally --ask b_quantile,663:10:wide.tally,644:model m6g4wide
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+input z: num
+
+input off: num
+
+input m: num
+
+input h: num
+
+input c: num
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  z = 16000001 "s"
+  off = 3995 "s"
+  m = 5 "s"
+  h = 0.5 "s"
+  c = 25.1 "s"
+
+ask a_size: (sqrt(z) to 4000) - off law 2026-06-30
+
+ask b_quantile: quantile(negbin(m, (sqrt(z) to 4000) - off), h) law 2026-06-30
+
+ask c_cdf: cdf(negbin(m, (sqrt(z) to 4000) - off), m) law 2026-06-30
+
+ask d_narrow: quantile(negbin(m, sqrt(c) to 5), h) law 2026-06-30
+
+ask e_zero: quantile(negbin(m, (sqrt(c) to 10) - m), h) law 2026-06-30
+,,1:0,69:b_quantile: ≈ 4 ± unbounded
+  law date 2026-06-30, cut 2026-10-25
+,24:spec/fixes/g4/wide/c_cdf,10:spec-dists,26:run wide.tally --ask c_cdf,663:10:wide.tally,644:model m6g4wide
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+input z: num
+
+input off: num
+
+input m: num
+
+input h: num
+
+input c: num
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  z = 16000001 "s"
+  off = 3995 "s"
+  m = 5 "s"
+  h = 0.5 "s"
+  c = 25.1 "s"
+
+ask a_size: (sqrt(z) to 4000) - off law 2026-06-30
+
+ask b_quantile: quantile(negbin(m, (sqrt(z) to 4000) - off), h) law 2026-06-30
+
+ask c_cdf: cdf(negbin(m, (sqrt(z) to 4000) - off), m) law 2026-06-30
+
+ask d_narrow: quantile(negbin(m, sqrt(c) to 5), h) law 2026-06-30
+
+ask e_zero: quantile(negbin(m, (sqrt(c) to 10) - m), h) law 2026-06-30
+,,1:0,74:c_cdf: ≈ 0.623046875 ± unbounded
+  law date 2026-06-30, cut 2026-10-25
+,27:spec/fixes/g4/wide/d_narrow,14:spec-quantiles,29:run wide.tally --ask d_narrow,663:10:wide.tally,644:model m6g4wide
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+input z: num
+
+input off: num
+
+input m: num
+
+input h: num
+
+input c: num
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  z = 16000001 "s"
+  off = 3995 "s"
+  m = 5 "s"
+  h = 0.5 "s"
+  c = 25.1 "s"
+
+ask a_size: (sqrt(z) to 4000) - off law 2026-06-30
+
+ask b_quantile: quantile(negbin(m, (sqrt(z) to 4000) - off), h) law 2026-06-30
+
+ask c_cdf: cdf(negbin(m, (sqrt(z) to 4000) - off), m) law 2026-06-30
+
+ask d_narrow: quantile(negbin(m, sqrt(c) to 5), h) law 2026-06-30
+
+ask e_zero: quantile(negbin(m, (sqrt(c) to 10) - m), h) law 2026-06-30
+,,1:0,59:d_narrow: ≈ 4 ± 1
+  law date 2026-06-30, cut 2026-10-25
+,25:spec/fixes/g4/wide/e_zero,14:spec-quantiles,27:run wide.tally --ask e_zero,663:10:wide.tally,644:model m6g4wide
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+input z: num
+
+input off: num
+
+input m: num
+
+input h: num
+
+input c: num
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  z = 16000001 "s"
+  off = 3995 "s"
+  m = 5 "s"
+  h = 0.5 "s"
+  c = 25.1 "s"
+
+ask a_size: (sqrt(z) to 4000) - off law 2026-06-30
+
+ask b_quantile: quantile(negbin(m, (sqrt(z) to 4000) - off), h) law 2026-06-30
+
+ask c_cdf: cdf(negbin(m, (sqrt(z) to 4000) - off), m) law 2026-06-30
+
+ask d_narrow: quantile(negbin(m, sqrt(c) to 5), h) law 2026-06-30
+
+ask e_zero: quantile(negbin(m, (sqrt(c) to 10) - m), h) law 2026-06-30
+,,1:0,65:e_zero: ≈ 4 ± unbounded
+  law date 2026-06-30, cut 2026-10-25
+,26:spec/fixes/g5b/given_in/qb,10:spec-dists,47:run given_in.tally given_in_scen.tally --ask qb,551:14:given_in.tally,324:model m6g5bgivenin
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+input x: num
+
+input t: num
+
+def nd: dist = normal(x, t) to 1e-3 at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  x = 1 "s"
+  t = 2 "s"
+
+ask qa: x law 2026-06-30
+
+ask qb: cdf(nd, x) in sc law 2026-06-30
+,19:given_in_scen.tally,176:scenario sc over m6g5bgivenin
+  tally 2
+  from 2026-03-01
+
+source s2 "guess"
+
+version sv2
+  cite s2
+  governs 2026-03-01..
+  known 2026-03-01
+  given nd = binomial(4, 0.5) "s"
+,,1:0,61:qb: 0.3125
+  world: sc
+  law date 2026-06-30, cut 2026-10-25
+,28:spec/fixes/g5b/given_asif/qb,10:spec-dists,51:run given_asif.tally given_asif_scen.tally --ask qb,573:16:given_asif.tally,340:model m6g5bgivenasif
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+input x: num
+
+input t: num
+
+def nd: dist = normal(x, t) to 1e-3 at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  x = 1 "s"
+  t = 2 "s"
+
+ask qa: x law 2026-06-30
+
+ask qb: cdf(nd, x) as if {scenario sc} law 2026-06-30
+,21:given_asif_scen.tally,178:scenario sc over m6g5bgivenasif
+  tally 2
+  from 2026-03-01
+
+source s2 "guess"
+
+version sv2
+  cite s2
+  governs 2026-03-01..
+  known 2026-03-01
+  given nd = binomial(4, 0.5) "s"
+,,1:0,61:qb: 0.3125
+  world: sc
+  law date 2026-06-30, cut 2026-10-25
+,28:spec/fixes/g5b/given_diff/qb,10:spec-dists,51:run given_diff.tally given_diff_scen.tally --ask qb,588:16:given_diff.tally,355:model m6g5bgivendiff
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+input x: num
+
+input t: num
+
+def nd: dist = normal(x, t) to 1e-3 at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  x = 1 "s"
+  t = 2 "s"
+
+ask qa: x law 2026-06-30
+
+ask qb: diff(cdf(nd, t)) in sc against m6g5bgivendiff law 2026-06-30
+,21:given_diff_scen.tally,178:scenario sc over m6g5bgivendiff
+  tally 2
+  from 2026-03-01
+
+source s2 "guess"
+
+version sv2
+  cite s2
+  governs 2026-03-01..
+  known 2026-03-01
+  given nd = binomial(4, 0.5) "s"
+,,1:0,224:qb: diff in sc against m6g5bgivendiff: 1 changed, 0 added, 0 removed, 0 unchanged
+  changed distfn: 0.6875 against refused: RUN-DOMAIN cdf needs to u
+  world: m6g5bgivendiff
+  world: sc
+  law date 2026-06-30, cut 2026-10-25
+,29:spec/fixes/g5b/given_stack/qb,10:spec-dists,81:run given_stack.tally given_stack_scen.tally given_stack_scen_over.tally --ask qb,821:17:given_stack.tally,394:model m6g5bgivenstack
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+input x: num
+
+input t: num
+
+input five: int
+
+def nd: dist = normal(x, t) to 1e-3 at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  x = 1 "s"
+  t = 2 "s"
+  five = 5 "s"
+
+ask qa: x law 2026-06-30
+
+ask qb: cdf(nd, x) in sd law 2026-06-30
+
+ask qc: five in sd law 2026-06-30
+,22:given_stack_scen.tally,179:scenario sc over m6g5bgivenstack
+  tally 2
+  from 2026-03-01
+
+source s2 "guess"
+
+version sv2
+  cite s2
+  governs 2026-03-01..
+  known 2026-03-01
+  given nd = binomial(4, 0.5) "s"
+,27:given_stack_scen_over.tally,155:scenario sd over sc
+  tally 2
+  from 2026-03-01
+
+source s3 "guess"
+
+version sv3
+  cite s3
+  governs 2026-03-01..
+  known 2026-03-01
+  replace five = 6 "s"
+,,1:0,61:qb: 0.3125
+  world: sd
+  law date 2026-06-30, cut 2026-10-25
+,29:spec/fixes/g4/nostop/a_median,14:spec-quantiles,31:run nostop.tally --ask a_median,300:12:nostop.tally,279:model m6g4nostop
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+input n: num
+
+input half: num
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  n = 20000 "s"
+  half = 0.5 "s"
+
+ask a_median: quantile(negbin(n, n), half) law 2026-06-30
+,,1:0,55:a_median: 19 999
   law date 2026-06-30, cut 2026-10-25
 ,

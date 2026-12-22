@@ -1,0 +1,27 @@
+model m6i275listin
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+index ks = [ka, kb, kc]
+
+input kl: key ks
+
+input n: int
+
+def tier: key ks at reader
+  rule law v v = kl + n
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  kl = kb "s"
+  n = 1 "s"
+
+ask qa: tier law 2026-06-30
+
+ask qb: pos(tier) law 2026-06-30

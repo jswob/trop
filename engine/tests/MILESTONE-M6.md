@@ -11,11 +11,11 @@ M6 is built before M5a. A later rules step moves it in `engine/tools/milestones.
 | # | What | Ids, vectors | Run by | Gate | Today |
 |---|---|---|---|---|---|
 | 1 | BUILD-ORDER § M6's 36 checks | 34 in `m6/vectors.tsv`, groups `checks-…` and `light-…` (§ Row 1); `U:rand/RAND-02` gates in `s_kernel` since S; `I:M:LH-11~key` is a key script that runs no engine and stays run.py's | `m6_checks` (4 tests), `m6_light` (4 tests) | 1, 3 | 25 green; 8 red (`checks-to` 3, `checks-dists` 2, `light-to` 2, `light-asks` 1); `I:M:LH-17` held for #268 |
-| 2 | the corners of M6's constructs, and the paper check | in `m6/vectors.tsv`, groups `constructs-…`: T's own texts in `m6/constructs/`, the paper check's probes in `m6/paper/` (§ Row 2). Chunk C1: `to u` for `exp`, `ln`, `sqrt`, `pow`; C2: the bound and the rates; C3: distributions and quantiles; C4: scores, iteration, `solve` in a def; 807 in all | `m6_constructs` (12 tests) | 1, 5 | 166 green; 574 red; 67 held for #268 |
+| 2 | the corners of M6's constructs, and the paper check | in `m6/vectors.tsv`, groups `constructs-…`: T's own texts in `m6/constructs/`, the paper check's probes in `m6/paper/` (§ Row 2). Chunk C1: `to u` for `exp`, `ln`, `sqrt`, `pow`; C2: the bound and the rates; C3: distributions and quantiles; C4: scores, iteration, `solve` in a def; 807 in all | `m6_constructs` (12 tests) | 1, 5 | 166 green; 573 red; 68 held for #268 |
 | 3 | § M6's property: every transcendental's printed digits are correct, against a second method | 72 in `m6/vectors.tsv`, groups `digits-…` (§ Row 3, chunk C5), 2 740 printed figures; `m6/real.tsv`, the same inputs for the kernel alone | `m6_digits` (8 tests), `m6_real` (8 tests) | 1 | `m6_digits`: 57 red, all "not implemented"; 15 held for #268. `m6_real`: green on G1's fix (45a18187); on G1's kernel (47107566) the cap's test is red (row 6) |
-| 4 | where the text is clear and refcore differs: the text's answers | 183 in `m6/spec.tsv`, groups `spec-checks` 1 (row 5), `spec-to` 13, `spec-digits` 15, `spec-bound` 51, `spec-rates` 5, `spec-dists` 50, `spec-quantiles` 5, `spec-scores` 11, `spec-solve` 23, `spec-listings` 9 (§ Row 4) | `m6_fixes` (16 tests, row 6's five among them) | 1 | 183 red |
+| 4 | where the text is clear and refcore differs: the text's answers | 202 in `m6/spec.tsv`, groups `spec-checks` 1 (row 5), `spec-to` 15, `spec-digits` 15, `spec-bound` 51, `spec-rates` 5, `spec-dists` 56, `spec-quantiles` 13, `spec-scores` 14, `spec-solve` 23, `spec-listings` 9 (§ Row 4) | `m6_fixes` (19 tests, row 6's eight among them) | 1 | 197 red; 5 held to M7 |
 | 5 | LH-17's whole output with the text's bounds (Q1, pick P6) | `spec/I:M:LH-17` in `m6/spec.tsv`, built by `m6/lh17.py` (§ Row 5) | `m6_fixes_spec_checks` | 1, 3 | red |
-| 6 | the group reviews' findings; gate 8 | `m6/fixes/<group>/`, groups `fixes-…`: G1's 9, G2's 111, its fix's 32 (`fixes-g2b`), G3's 69, G5's 28 (§ Row 6) | `m6_fixes`; `m6_real` for what no text reaches | 1, 8 | G1's: 8 red, 1 held for #268. G2's, on its build (939b50b5): 55 green, 25 red, 31 held. Its fix's, on 7a3a6d05: 17 green, 15 held. G3's, on G4's unfinished build of 2026-12-22 05:37 (G3 as reviewed): 36 green, 6 red, 27 held. G5's, on its build of 05:42: 10 green, 9 held for #268, 9 held to M7 |
+| 6 | the group reviews' findings; gate 8 | `m6/fixes/<group>/`, groups `fixes-…`: G1's 9, G2's 111, its fix's 32 (`fixes-g2b`), G3's 82, G4's 16, G5's 28, its fix's 15 (`fixes-g5b`), #275's 32 (`fixes-i275`); 325 in all (§ Row 6) | `m6_fixes`; `m6_real` for what no text reaches | 1, 8 | On `build-m6`'s unfinished build of 2026-12-22 08:53, read only: 206 green, 7 red (all #275's), 112 held (96 for #268, 1 for #275, 13 to M7, 2 to M5c) |
 
 ## Row 1: the 36 checks (chunk C1)
 
@@ -48,7 +48,7 @@ Every text is invented. One vector is one ask; a file refused whole is one vecto
 | `constructs-bound` (`bound`) | 127: 124 and 3 | 114 red, 10 held | the interval behind `≈` (L §7.3), through every operation in the order written, and its two digits |
 | `constructs-rates` (`rates`) | 134: 99 and 35 | 35 green, 98 red, 1 held | `periodic`, `factor`, `accrue` `to u` where the power isn't whole (L §3.3); `<function> needs to u` without a step (#256). Every `dcf` vector is green today |
 | `constructs-dists` (`dists`) | 85: 83 and 2 | 2 green, 64 red, 19 held | `cdf`, `pdf`, `pmf` of L §5.16's families, their parameters (`RUN-PARAM`) and supports |
-| `constructs-quantiles` (`quantile`, `scores`) | 38: 37 and 1 | 34 red, 4 held | `quantile`; one `crps` of a normal with a rounded mean |
+| `constructs-quantiles` (`quantile`, `scores`) | 38: 37 and 1 | 33 red, 5 held | `quantile`; one `crps` of a normal with a rounded mean |
 | `constructs-scores` (`scores`) | 85: 83 and 2 | 2 green, 68 red, 15 held | `crps` of a normal, a sample, a weighted sample (L §5.15); `orient` printed on every form |
 | `constructs-iter` (`to`) | 53: 5 and 48 | 48 green, 5 red | `exp` and `ln` `to u` alone: the iteration itself (`first`, `last` over an index) is built |
 | `constructs-solve` (`solve`) | 99: 88 and 11 | 11 green, 84 red, 4 held | `solve` as a rule's value (L §5.18), its pin of the variable while the rule is evaluated |
@@ -128,7 +128,9 @@ Where the spec's text is clear and refcore differs, refcore's bytes stay in `m6/
 | item 14, `explain` leaves out a `to u` step (pick P18), lists a `crps`'s outcome first | `paper/to__explain/qa`, `/qb`, `rates__views/qc`; `crps__views/qa`, three of `constructs/scores/explain/` | stored (below) |
 | item 15, `crps` reads its outcome before its forecast | `paper/crps__over/qa`, `/qb`, four of `constructs/scores/order/` | stored: the normal's mean, its sd and their check, or the members and weights, then the outcome |
 | item 17, a `share` with no `to u` is refused at run | `load_share`, `load_sharedef`, `load_shareform`, `load_cdffact` of `constructs/dists/` | stored: `LOAD-TO`, since the def's rule names the family. Where a row names it, the run refuses, which is M7's with the query |
-| item 17, `to u` where a pin or a scenario may replace the distribution (pick P30) | `fixes/g5/pin_other/qa`, `scen_base/qa` | stored: `LOAD-TO`. The ask pins another input, or is not evaluated in the scenario that replaces the normal, so the def's own rule is all that can give it |
+| item 17, `to u` where a text of the run may replace the distribution (pick P33) | `fixes/g5/pin_other/qa`, `scen_base/qa` | stored. `pin_other`: `LOAD-TO`, since the ask pins another input and nothing in the run replaces the normal. `scen_base`: the run's `RUN-DOMAIN cdf needs to u`, for that read alone, since a scenario of the run replaces the normal even though this ask isn't evaluated in it; a query over a random fact, so held to M7 |
+| none: a `given` row whose value is a distribution stops refcore (`REFCORE-NOT-YET`) | none: `fixes/g5b/given_in/qb`, `given_asif/qb`, `given_diff/qb`, `given_stack/qb` | stored, held to M7: the bytes refcore prints where a `replace rule` gives the same distribution |
+| none: a sum of 20 000 terms refcore doesn't finish in 100 s | none: `fixes/g4/nostop/a_median` | stored: `19 999`, by the symmetry of even throws |
 | item 18, `orient` left out | `paper/crps__views/qj`, `/qk` | stored: the line last, under a `diff` and under a law date that is a hole |
 | item 19, `check` names a side "to" | `paper/to__check/qb`, `bound__check/qc` | stored |
 | item 26, a known rational within 2^-65536 of an edge is answered (pick P19) | `fixes/g1/cap_exact/q_within` | stored: `RUN-UNDECIDED`, as any value there |
@@ -138,10 +140,11 @@ Where the spec's text is clear and refcore differs, refcore's bytes stay in `m6/
 | item 31, a rule's `solve` of another type than its def's | `fixes/g5/type_date/qa`, `type_bool/qa`, `type_money/qa`, `type_rate/qa`, and `type_replace` (with item 11) | stored: `LOAD-UNIT rule law of sv is num, not date`, in the words refcore has for a plain value of that type there |
 | item 32, `missing()` in a `replace rule` line | the texts `fixes/g5/missing_v`, `missing_plain` | stored, 4 asks: each loads and prints what the same rule written in the def prints (`missing_def`), the line `missing record counted by v` with it |
 | item 33, which parameter is refused first | seven of `fixes/g3/first` | stored: `RUN-PARAM` for the first, before the second is read; the other six are ordinary vectors |
-| item 34, an `≈` count or chance | six of `fixes/g3/count` | stored: a count's points are the whole numbers of its interval; `± unbounded` where one of those, or a chance past 0 or 1, has no value |
+| item 33, a check on one known operand beside a hole (picks P34 and P37) | `paper/distfn__hole/qf`; seven of `fixes/g3/hole` | stored: the refusal, not the hole: a level of 0 or 1, a step of 0 or −1 (`a_exp`, `c_step`, `d_below`), `crps` weights that sum to 0. The other five asks are ordinary vectors |
+| item 34, an `≈` count or chance | six of `fixes/g3/count`, four of `fixes/g4/wide` | stored: a count's points are the whole numbers of its interval; `± unbounded` where one of those, or a chance past 0 or 1, has no value |
 | item 36, a `discrete`'s keys, `none` and weights | `fixes/g3/key_year`, `key_yearout`, `weights/c_none`, `/e_weights` | stored; also `key_month/qa`, where refcore stops with a `TypeError`. `weights/d_noneparam` stands with them: refcore says "a value is none here" of a parameter where L §8.4's form names the read, `ab[k1] is none here` |
 | item 24, a perfect root past 2^53 is missed | `constructs/to/bigroot/b_square`, `c_tie`, `d_tieodd`, `e_cube` | stored: a perfect power is detected exactly (L §7.3), so it prints plain, and its tie goes to the even multiple |
-| item 1, `≈` lost through a distribution's arguments | `I:M:LH-17`; the 15 asks `b` of `m6/digits/` over a distribution, a quantile or `crps`; `paper/distfn__bound/qa` to `/qi`; six of `constructs/dists/approx/`, three of `constructs/scores/approx/`; eight of `fixes/g3/mode`, `count/k_inside` | row 5; `spec-digits`; `spec-dists`, `spec-quantiles` and `spec-scores`, stored |
+| item 1, `≈` lost through a distribution's arguments | `I:M:LH-17`; the 15 asks `b` of `m6/digits/` over a distribution, a quantile or `crps`; `paper/distfn__bound/qa` to `/qi`; six of `constructs/dists/approx/`, three of `constructs/scores/approx/`; eight of `fixes/g3/mode`, `count/k_inside`; `fixes/g4/near_one/c_back`, `/d_coarse` | row 5; `spec-digits`; `spec-dists`, `spec-quantiles` and `spec-scores`, stored |
 | item 20, a count of four digits read as a year | `paper/closed__year/qb` | stored: the text loads |
 | item 21, a far tail refused as undecided | `constructs/dists/far/a_forty`, `/h_fine` | stored: `≈ 0 ± 1`; Φ(−40) to 1e-360 is 36 558 935 409 steps (new here, the same refusal in the lower tail) |
 
@@ -149,7 +152,22 @@ Where the spec's text is clear and refcore differs, refcore's bytes stay in `m6/
 
 **`marginal` where x's interval holds a row's edge** (`bound__over3/qa`: x in [1.095, 1.105], the edge 1.099): the sum as L §5.9 writes it, `min(x, hi)` an operation on the interval, gives ± 0.0021, the answer stored; a first slice taken as passed whole would give ± 0.0017. Both hold the true value. The other three asks give one answer either way.
 
-**#268's items with nothing held:** 3 (pick P4), 7, 9, 13, 16, 25, 30 (`fixes/g2b/bracket`), 34's unit of a hole's answer and 35 (`fixes/g3/weights/g_unit`, `/h_unitknown`, `/f_negative`), where the engine prints refcore's bytes; 10 and the rest of 17, a query over a random fact, M7's (pick P3); 22, a rule for the engine's own bounds that no stored digit shows; 23, a bound the engine doesn't build (pick P13).
+**#268's items with nothing held:** 3 (pick P4), 7, 9, 13, 16, 25, 30 (`fixes/g2b/bracket`), 34's unit of a hole's answer and 35 (`fixes/g3/weights/g_unit`, `/h_unitknown`, `/f_negative`), where the engine prints refcore's bytes; 10 and the rest of 17, a query over a random fact, M7's (pick P3); 22, a rule for the engine's own bounds that no stored digit shows; 23, a bound the engine doesn't build (pick P13); 37, a distribution pinned to an `if` or an `as if`.
+
+**The 201 held rows by item** (`tests/held.tsv`, M6's; 196 hold refcore's bytes, 5 a text answer that waits for M7):
+
+| Held for | Rows |
+|---|---|
+| #268 item 1 | 44, and 3 with item 34 |
+| items 2, 4, 5, 6, 8 | 14, 2, 20, 3, 4 |
+| items 11, 12, 14, 15 | 3 and 1 with item 31, 4, 7, 6 |
+| items 17, 18, 19, 20, 21, 24, 26 | 6, 2, 2, 1, 2, 4, 1 |
+| items 27, 28, 29 | 13, 3, 2 |
+| items 31, 32, 33, 34, 36 | 4, 2, 15, 7, 5 |
+| **#268** | **180** |
+| #275, a pin's value outside its index | 1 |
+| #267, to M7: a query over a random fact (pick P3) | 18: 13 of refcore's bytes, 5 text answers |
+| #267, to M5c: a joint model's run | 2 |
 
 ## Row 5: LH-17's whole output (chunk C6)
 
@@ -204,6 +222,7 @@ Every bound of `marginal`, `bare`, `ends`, `typed` and `stops` that isn't half a
 | B2, a parameter is checked before the next is read | `first`: gamma, binomial, negbin, against a division by zero, a `none` and a hole; `uniform`, whose second parameter alone can be invalid |
 | B3, an answer that needs no series and no sum | `huge`: gamma(1e30), poisson(1e30), a binomial of 5 000 000 trials with p of 0 and 1; `nostop` |
 | N2 and the differences G3 met | `count`, `weights`, `key_year`, `key_yearout`, `key_month` |
+| what is known beside a hole (picks P34 and P37) | `hole`, 12 asks: a step, a level and `crps` weights that are refused whatever the hole is, each beside its twin with no hole, and a hole that stays one; `hole_zero`: a step written `0` is `LOAD-DOMAIN`, hole or not |
 
 N1's slow sums have no vector: they come with G3's fix, two at the limit's edge.
 
@@ -212,8 +231,41 @@ N1's slow sums have no vector: they come with G3's fix, two at the limit's edge.
 | Finding | Held by |
 |---|---|
 | B1, a rule's `solve` isn't checked against its def's type | `type_date`, `type_bool`, `type_money`, `type_rate`, `type_replace`; `type_int` and `type_ok` load |
-| B2, `LOAD-TO` where a pin or a scenario replaces the distribution | `pin_ask`, `pin_def`, `pin_share`, `scen_in`, `scen_asif`, `scen_share`: each loads, its plain ask answers, and its query is held to M7 (#267, pick P3); `pin_other` and `scen_base` are refused |
+| B2, `LOAD-TO` where a pin or a scenario replaces the distribution | `pin_ask`, `pin_def`, `pin_share`, `scen_in`, `scen_asif`, `scen_share`: each loads, its plain ask answers, and its query is held to M7 (#267, pick P3); `pin_other` is refused at load; `scen_base` loads and its read is refused by the run (pick P33) |
 | a pinned sample | `sample`: `LOAD-RANDOM`, held to M7 with the queries |
 | `missing()` in a `replace rule` line | `missing_v`, `missing_plain`, beside `missing_def` |
 
-Every figure of these three folders and every bound was worked again in fractions, and with the second method where it is transcendental: 135 asks, none differs.
+**G5's fix** (`tmp/m6/review-g5-fix.md`; pick P33), `m6/fixes/g5b/`. In each text the plain ask `qa` answers today, but in the two joint models, which run from M5c on; each query `qb` is held to M7:
+
+| Finding | Held by |
+|---|---|
+| B1, a scenario's `given` row gives the distribution | `given_in`, `given_asif`, `given_diff`, `given_stack` (a scenario over the one with the row) |
+| B2, a read reached only through the scenario's own rule | `rule_own`, `rule_pin` |
+| B3, a pin that reaches a movement's amount | `walk_modelled`, `walk_residuals` |
+| B4, a member's ask that names the member's own scenario | `member_in`, `member_asif` |
+
+**G4 `quantiles and scores`** (`tmp/m6/review-g4.md`, `review-g4-fix.md`; pick P36), `m6/fixes/g4/`:
+
+| Finding | Held by |
+|---|---|
+| B1, a lognormal's quantile near 1 ends in `ENGINE-INVARIANT` | `near_one`: the level of ln x = 0 to 31 digits, at steps of 0.01 and 1, the normal beside it, and the likelier text, a quantile of the family's own rounded `cdf` |
+| B2, a negbin's sum of 20 000 terms | `nostop`: `quantile(negbin(20000, 20000), 0.5)`. A size past the engine's limit has no row (pick P39) |
+| N1, an `≈` size over thousands of whole numbers | `wide`: the size on [−1995, 2005], [2.5, 7.5] and [0, 10] |
+| a level that is a sum, exactly | `ties`: a binomial and a negbin, at the sum, just under and just over it (by at most 1e-30) |
+
+**#275, a def typed as an index's key** (option 1: the rule's value is checked when it is given), `m6/fixes/i275/`:
+
+| Index | Outside | Inside |
+|---|---|---|
+| whole numbers | `int_out`, `by_out` (a keyed def) | `int_in`, `by_in` |
+| a list | `list_out` | `list_in` |
+| periods | `period_out` | `period_in` |
+| an axis | no text reaches a value outside: `axis_int`, `axis_step` are refused at load | `axis_in` |
+| a stepped range | `range_out` (between two steps), `range_past` | `range_in` |
+| a `replace rule` | `replace_rule/qa` | `/qb` |
+| a `given` | `given`, refused at load | `given_in` |
+| a pin | `pin/qa` (the input the rule reads), `/qb`; `pin_literal`, refused at load | `pin/qc` |
+
+refcore is right by the text in 31 of the 32. `pin/qb`, `twice with tier = n + n` with 6 outside 1..3, prints 12 on both engines; by L §5.11 a pin is read and refused as a row of its target would be, so `RUN-KEY`. The text doesn't say whether the pin's line still prints, so refcore's bytes are held for #275 and no answer is stored.
+
+Every figure of G2's fix's, G3's, G4's, G5's, its fix's and #275's folders and every bound was worked again in fractions, and with the second method where it is transcendental; each refusal was named from L first. 217 answers, none differs.

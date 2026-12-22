@@ -1,0 +1,32 @@
+model m6i275given
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+index ks = 1..3
+
+input n: int
+
+def tier: key ks at reader
+  rule law v v = n
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  n = 3 "s"
+
+source act "Invented act, art. 5"
+
+version lawv
+  cite act
+  governs 2026-06-01..
+  known 2026-01-01
+  given tier = 4 "s"
+
+ask qa: tier law 2026-06-30
+
+ask qb: tier law 2026-05-31

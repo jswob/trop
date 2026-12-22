@@ -1,0 +1,28 @@
+model m6i275pin
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+index ks = 1..3
+
+input n: int
+
+def tier: key ks at reader
+  rule law v v = n
+
+def twice: int = tier + tier at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  n = 3 "s"
+
+ask qa: tier with n = 4 law 2026-06-30
+
+ask qb: twice with tier = n + n law 2026-06-30
+
+ask qc: twice with tier = 2 law 2026-06-30

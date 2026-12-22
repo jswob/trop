@@ -1,0 +1,34 @@
+model m6g4nearone
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+input m: num
+
+input d: num
+
+input lv: num
+
+input one: num
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  m = 0.3 "s"
+  d = 1.1 "s"
+  lv = 0.3925314342737797065528283691612 "s"
+  one = 1 "s"
+
+ask a_level: quantile(lognormal(m, d), lv) to 0.01 law 2026-06-30
+
+ask b_normal: quantile(normal(m, d), lv) to 0.01 law 2026-06-30
+
+ask c_back: quantile(lognormal(m, d), cdf(lognormal(m, d), one) to 1e-30) to 0.01 law 2026-06-30
+
+ask d_coarse: quantile(lognormal(m, d), cdf(lognormal(m, d), one) to 1e-6) to 0.01 law 2026-06-30
+
+ask e_wide: quantile(lognormal(m, d), lv) to 1 law 2026-06-30
