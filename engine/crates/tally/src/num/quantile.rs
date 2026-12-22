@@ -123,6 +123,14 @@ enum Count {
     Negbin(u64),
 }
 
+/// What one look at a count's chances tells.
+enum Look {
+    /// The quantile.
+    Told(u64),
+    /// That the sum up to this count is equal to the level, or nearer than the look can tell.
+    Near(u64),
+}
+
 /// Which way from the mode.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Way {
@@ -570,41 +578,65 @@ impl Counts {
     /// The least count that holds a chance of `q` at or under it, `q` above 0 and below 1, one
     /// of `times` that its call works out. L §5.16 (type 1).
     ///
-    /// Each look is measured before it is taken. A second is needed only where q is as near to
-    /// a sum as the first one's bits can't tell.
+    /// Each look is measured before it is taken. A later one is needed only where q is as near to
+    /// a sum as the last one's bits can't tell: twice as fine while that may be a near miss
+    /// ([`Counts::miss_bits`]), and then at once as fine as proves the two equal.
     ///
     /// # Errors
     ///
     /// `NumError::NotBuilt` past [`MOST_WORK`].
     fn reaching(&self, q: &BigRat, times: u64) -> Result<u64, NumError> {
         let mode = self.mode()?;
+        let miss = self.miss_bits(q)?;
         let mut bits = total(&[FIRST_BITS, depth(q)?])?;
         let mut work = Big::zero();
         loop {
             let words = words_for(total(&[bits, GUARD_BITS])?)?;
+            let long = total(&[bits_of(words)?, 1])?;
+            work = work.add(&self.work(mode, long)?)?;
+            is_built(&work, times)?;
             let peak = Chance {
                 at: mode,
                 size: Big::from_u128(1).raise(words)?,
                 off: 0,
             };
-            work = work.add(&self.work(&peak)?)?;
-            is_built(&work, times)?;
-            if let Some(least) = self.found(&peak, q)? {
-                return Ok(least);
-            }
-            bits = bits.checked_mul(2).ok_or(NumError::Invariant)?;
+            let near = match self.found(&peak, q)? {
+                Look::Told(least) => return Ok(least),
+                Look::Near(count) => count,
+            };
+            let twice = bits.checked_mul(2).ok_or(TOO_LONG)?;
+            bits = match self.grain(near)? {
+                Some(grain) if u64::from(bits) >= miss => {
+                    let equal = grain.checked_add(miss).ok_or(TOO_LONG)?;
+                    u32::try_from(equal).map_err(|_| TOO_LONG)?.max(twice)
+                }
+                _ => twice,
+            };
         }
     }
 
-    /// At most the work of [`Counts::found`]: both sides walked, and the longer one again.
-    /// L §7.3 (which only sets the limit).
+    /// The bits that tell `q` from a sum it isn't equal to, unless the two are nearer than
+    /// numbers of their length come by chance: the first look's, and twice those of `q` and of
+    /// the parameters. L §7.3 (which only sets the time and the limit: [`Counts::meets`] proves
+    /// what a look tells).
+    fn miss_bits(&self, q: &BigRat) -> Result<u64, NumError> {
+        [&self.more, &self.less, q.numer(), q.denom()]
+            .iter()
+            .try_fold(u64::from(FIRST_BITS), |sum, part| {
+                part.bits().checked_mul(2)?.checked_add(sum)
+            })
+            .ok_or(TOO_LONG)
+    }
+
+    /// At most the work of [`Counts::found`], the chance of the `mode` as many `bits` long:
+    /// both sides walked, and the longer one again. L §7.3 (which only sets the limit).
     ///
     /// The search goes no further out than the sides did: at the last count of either, the sum
     /// is told from q or can't be.
-    fn work(&self, peak: &Chance) -> Result<Big, NumError> {
-        let bits = whole(peak.size.bits());
-        let down = whole(self.steps(peak, Way::Down)?);
-        let up = whole(self.steps(peak, Way::Up)?);
+    fn work(&self, mode: u64, bits: u32) -> Result<Big, NumError> {
+        let down = whole(self.steps((mode, bits), Way::Down)?);
+        let up = whole(self.steps((mode, bits), Way::Up)?);
+        let bits = whole(bits.into());
         let longer = if down.order(&up) == Ordering::Less {
             &up
         } else {
@@ -617,26 +649,25 @@ impl Counts {
         steps.mul(&bits.add(&product)?.add(&whole(STEP_WORK))?)
     }
 
-    /// At most the counts one side of `peak` is walked out to. L §5.16, §7.3.
+    /// At most the counts one side of the `mode` is walked out to, its chance as many `bits`
+    /// long. L §5.16, §7.3.
     ///
     /// The ratios r fall on the way out, so each of the d steps from the d-th on is at most the
     /// d-th's, and takes at least (1 − r) × 36/25 bits off a chance, for −log₂ r is at least
     /// (1 − r) × log₂ e. The walk ends where the peak's bits are gone, or at the last count.
-    fn steps(&self, peak: &Chance, way: Way) -> Result<u64, NumError> {
+    fn steps(&self, (mode, bits): (u64, u32), way: Way) -> Result<u64, NumError> {
         // in 2^−64 of a bit
-        let mut left = whole(peak.size.bits()).raise(2)?;
+        let mut left = whole(bits.into()).raise(2)?;
         let mut next = 1_u64;
         loop {
             let gone = next.checked_sub(1).ok_or(NumError::Invariant)?;
             let from = match way {
-                Way::Down => peak.at.checked_sub(gone),
-                Way::Up => peak.at.checked_add(gone),
+                Way::Down => mode.checked_sub(gone),
+                Way::Up => mode.checked_add(gone),
             };
             let last = match (way, self.of) {
-                (Way::Down, _) => peak.at,
-                (Way::Up, Count::Binomial(n)) => {
-                    n.checked_sub(peak.at).ok_or(NumError::Invariant)?
-                }
+                (Way::Down, _) => mode,
+                (Way::Up, Count::Binomial(n)) => n.checked_sub(mode).ok_or(NumError::Invariant)?,
                 (Way::Up, Count::Poisson | Count::Negbin(_)) => u64::MAX,
             };
             if gone >= last {
@@ -656,13 +687,13 @@ impl Counts {
         }
     }
 
-    /// [`Counts::reaching`] with the chances in units of the likeliest count's, `peak`; none
-    /// where those units are too coarse to tell. L §5.16, §7.3.
+    /// [`Counts::reaching`] with the chances in units of the likeliest count's, `peak`.
+    /// L §5.16, §7.3.
     ///
     /// The sum up to a count reaches q of the whole sum exactly when, less the sum below the
     /// mode, it reaches what q of the whole is over that. So the search starts at the mode, and
     /// goes down while the sum still does without the count left, or up until it does.
-    fn found(&self, peak: &Chance, q: &BigRat) -> Result<Option<u64>, NumError> {
+    fn found(&self, peak: &Chance, q: &BigRat) -> Result<Look, NumError> {
         let below = self.side(peak, Way::Down)?;
         let above = self.side(peak, Way::Up)?;
         let least = below.least.add(&peak.size)?.add(&above.least)?;
@@ -677,7 +708,7 @@ impl Counts {
         let mut sum = Sum::zero();
         if let Some(under) = peak.at.checked_sub(1) {
             let Some(reached) = self.meets(&need, &sum, under)? else {
-                return Ok(None);
+                return Ok(Look::Near(under));
             };
             if reached {
                 return self.down(&last, &need);
@@ -686,18 +717,18 @@ impl Counts {
         sum.gain(&last)?;
         while let Some(ratio) = self.ratio(last.at, Way::Up)? {
             match self.meets(&need, &sum, last.at)? {
-                None => return Ok(None),
+                None => return Ok(Look::Near(last.at)),
                 Some(true) => break,
                 Some(false) => last = last.next(&ratio)?,
             }
             sum.gain(&last)?;
         }
-        Ok(Some(last.at))
+        Ok(Look::Told(last.at))
     }
 
     /// [`Counts::found`] below the mode `peak`, where the sum up to the count under it is
     /// known to reach `need`: the last count that sum can't do without. L §5.16.
-    fn down(&self, peak: &Chance, need: &Need) -> Result<Option<u64>, NumError> {
+    fn down(&self, peak: &Chance, need: &Need) -> Result<Look, NumError> {
         let mut last = peak.clone();
         let mut sum = Sum::zero();
         while let Some(ratio) = self.ratio(last.at, Way::Down)? {
@@ -707,12 +738,12 @@ impl Counts {
                 break;
             };
             match self.meets(need, &sum, under)? {
-                None => return Ok(None),
+                None => return Ok(Look::Near(under)),
                 Some(true) => (),
                 Some(false) => break,
             }
         }
-        Ok(Some(last.at))
+        Ok(Look::Told(last.at))
     }
 
     /// Whether `sum`, of the counts up to `k` less those below the mode, reaches `need`; none
@@ -950,6 +981,17 @@ mod tests {
             .expect("1 less it")
     }
 
+    /// A lognormal whose quantile at the level [`beside`] is within 10^−31 of 1.
+    fn near_one() -> Vec<BigRat> {
+        vec![rat(3, 10), rat(11, 10)]
+    }
+
+    /// Its chance to be at most 1, to 31 digits.
+    fn beside() -> BigRat {
+        let level = "0.3925314342737797065528283691612";
+        Num::parse_decimal(level).expect("a level").to_big()
+    }
+
     /// The quantile to a step of 10^−`places`, as it prints.
     fn to(family: Family, params: &[BigRat], q: &BigRat, places: u32) -> String {
         let step = Num::from_big(tiny(places)).expect("a step");
@@ -1008,6 +1050,16 @@ mod tests {
                 rat(1, 5),
                 8,
                 "0.04936981",
+            ),
+            // m + s·z within 10^−31 of 0, on either side of it at a coarse step's bits
+            (Lognormal, near_one(), beside(), 0, "1"),
+            (Lognormal, near_one(), beside(), 6, "1"),
+            (
+                Lognormal,
+                near_one(),
+                beside(),
+                33,
+                "1.00000000000000000000000000000002 (1)",
             ),
             (Exponential, vec![rat(1, 4)], rat(19, 20), 4, "11.9829"),
             (
@@ -1170,7 +1222,8 @@ mod tests {
                     last = last.next(&ratio).expect("the next");
                     taken += 1;
                 }
-                let most = counts.steps(&peak, way).expect("measured");
+                let long = u32::try_from(peak.size.bits()).expect("its bits");
+                let most = counts.steps((peak.at, long), way).expect("measured");
                 assert!(taken <= most, "{family:?} {way:?}: {taken} is over {most}");
                 assert!(
                     2 * most <= 3 * taken + 120,
@@ -1191,6 +1244,14 @@ mod tests {
         assert_eq!(counts(Poisson, &[wide], 1), Err(TOO_LONG), "a wide one");
         let past = rat(i128::MAX, 1);
         assert_eq!(counts(Poisson, &[past], 1), Err(TOO_LONG), "past 64 bits");
+        // a level that is a sum: the look that proves it is measured, and taken or not
+        let half = |n: i128| {
+            let even = [rat(n, 1), rat(n, 1)];
+            Counts::of(Negbin, &even).and_then(|walk| walk.reaching(&rat(1, 2), 1))
+        };
+        assert_eq!(half(900), Ok(899), "as many failures as successes");
+        assert_eq!(half(200_000), Err(TOO_LONG), "too many to prove it");
+        assert_eq!(half(1 << 40), Err(TOO_LONG), "a proof past 32 bits");
         let few = [rat(1_000, 1)];
         assert_eq!(counts(Poisson, &few, 1), Ok(986), "a small one");
         let share = counts(Poisson, &few, 1_000_000_000);

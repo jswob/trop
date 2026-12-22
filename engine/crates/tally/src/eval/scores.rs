@@ -120,17 +120,13 @@ impl Engine {
                 Err(hole) => holes.push(hole),
             }
         }
+        // the sum is known once the members and every weight are, though a value is a hole
+        if weights.len() == bound.len() && bound.iter().all(|one| one.unknown.is_none()) {
+            weights_with_a_sum(&weights)?;
+        }
         let read: Vec<Option<&Hole>> = holes.iter().map(Some).collect();
         if let Some(hole) = spread(&read) {
             return Ok(Err(hole));
-        }
-        let mut sum = Num::zero();
-        for w in &weights {
-            sum = sum.checked_add(&w.q).map_err(num_stop)?;
-        }
-        if sum.is_zero() {
-            let why = "division by zero: crps weights that sum to 0";
-            return Err(refuse(Run::Div, why.to_owned()));
         }
         let unit = first_unit(&values);
         let mut members = Vec::with_capacity(values.len());
@@ -140,4 +136,17 @@ impl Engine {
         }
         Ok(Ok(Sample { members, unit }))
     }
+}
+
+/// Refuses weights that sum to 0, which the score divides by. L §5.15, §8.4 (`RUN-DIV`).
+fn weights_with_a_sum(weights: &[Approx]) -> Result<(), Stop> {
+    let mut sum = Num::zero();
+    for w in weights {
+        sum = sum.checked_add(&w.q).map_err(num_stop)?;
+    }
+    if sum.is_zero() {
+        let why = "division by zero: crps weights that sum to 0";
+        return Err(refuse(Run::Div, why.to_owned()));
+    }
+    Ok(())
 }

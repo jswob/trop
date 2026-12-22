@@ -137,7 +137,8 @@ impl Engine {
 
     /// The function `reading` is of the written distribution `dist`, stated with `step`, at what
     /// `at` gives to its use `what`, or the hole of the two: the distribution first, then the
-    /// point. A level is checked once both are known. L §5.15, §5.16, §8.
+    /// point. A level is checked once it is known, whatever the distribution is. L §5.15,
+    /// §5.16, §8.
     ///
     /// # Errors
     ///
@@ -155,15 +156,15 @@ impl Engine {
             Ok(known) => self.stepped(m, known, step, env, ctx)?,
         };
         let point = self.number(m, at, what, env, ctx)?;
+        if let (Reading::Quantile, Ok((level, _))) = (reading, &point) {
+            level_with_a_quantile(dist.func, Some(family_of(dist.func)?), &level.q)?;
+        }
         let (known, (y, own)) = match (known, point) {
             (Ok(known), Ok(point)) => (known, point),
             (known, point) => {
                 return hole_of_two(known.as_ref().err(), point.as_ref().err()).map(Err);
             }
         };
-        if reading == Reading::Quantile {
-            level_with_a_quantile(dist.func, Some(known.family), &y.q)?;
-        }
         let y = in_unit(what, y, &own, &known.unit)?;
         let unit = match reading {
             Reading::Pdf => known.unit.inv().map_err(num_stop)?,
@@ -319,13 +320,15 @@ impl Engine {
         let domain = &domain_of(m, dist)?;
         let weights = self.weights(m, (dist, domain), env, ctx)?;
         let level = self.number(m, level, LEVEL, env, ctx)?;
+        if let Ok((q, _)) = &level {
+            level_with_a_quantile(dist.func, None, &q.q)?;
+        }
         let (weights, (q, _)) = match (weights, level) {
             (Ok(weights), Ok(level)) => (weights, level),
             (weights, level) => {
                 return hole_of_two(weights.as_ref().err(), level.as_ref().err()).map(Value::Hole);
             }
         };
-        level_with_a_quantile(dist.func, None, &q.q)?;
         let mut all = Num::zero();
         let mut placed = Vec::with_capacity(weights.len());
         for (key, w) in weights {
@@ -716,6 +719,46 @@ version v1
             (
                 "cdf(uniform(nought, band_hi(top, one)), one)",
                 "refused: RUN-NONE band_hi(top, one) is none here: uniform",
+            ),
+        ]);
+    }
+
+    #[test]
+    fn a_check_on_one_operand_beside_a_hole() {
+        // L §8, What an operation decides: made once that operand is known, whatever the others
+        // are: a level, and the sum of a score's weights, which needs every weight and no value
+        let hole = "?\"how much is lost?\" (lost)";
+        let none_under = "no smallest value with cdf at least";
+        all_print(&[
+            (
+                "quantile(normal(one, lost), nought) to 0.1",
+                &format!("refused: RUN-DOMAIN quantile of normal at 0: {none_under} 0"),
+            ),
+            (
+                "quantile(poisson(lost), one)",
+                "refused: RUN-DOMAIN quantile of poisson at 1: its support is unbounded",
+            ),
+            (
+                "quantile(discrete((if w[k] > one then lost else w[k]) for k in ks), two)",
+                &format!("refused: RUN-DOMAIN quantile of discrete at 2: {none_under} 2"),
+            ),
+            ("quantile(binomial(lost, one), one)", hole),
+            ("quantile(normal(one, lost), one / two) to 0.1", hole),
+            (
+                "quantile(normal(one, neg), lost) to 0.1",
+                "refused: RUN-PARAM normal parameter s = -1 is invalid",
+            ),
+            (
+                "crps((if w[k] > one then lost else w[k]) weight w[k] - w[k] for k in ks, one)",
+                "refused: RUN-DIV division by zero: crps weights that sum to 0",
+            ),
+            (
+                "crps(w[k] weight (if w[k] > one then lost else nought) for k in ks, one)",
+                hole,
+            ),
+            (
+                "crps(w[k] weight w[k] - w[k] for k in ks where w[k] < lost, one)",
+                hole,
             ),
         ]);
     }

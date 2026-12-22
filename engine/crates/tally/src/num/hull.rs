@@ -162,6 +162,9 @@ impl Family {
     }
 }
 
+/// Parameters and a level that a quantile's extreme may stand at. L §7.3.
+type Corner = (Vec<BigRat>, BigRat);
+
 impl Law {
     /// The function at its arguments' values, the point's last. L §5.16.
     ///
@@ -177,9 +180,10 @@ impl Law {
         let held: Option<Vec<Ends>> = args.iter().map(Approx::held).collect();
         let corners = match held.as_deref().and_then(<[Ends]>::split_last) {
             Some((at, others)) => self.family.quantile_corners(others, at)?,
-            None => Vec::new(),
+            None => None,
         };
-        self.family.quantile(params, y, one_more(corners.len())?)
+        let times = corners.map_or(Ok(1), |corners| one_more(corners.len()))?;
+        self.family.quantile(params, y, times)
     }
 
     /// The function of the family with these valid parameters at `y`. L §5.16.
@@ -231,12 +235,9 @@ impl Law {
         match (self.reading, self.family, params) {
             (Reading::Cdf, _, _) => self.corners(params, at).map(Some),
             (Reading::Quantile, family, _) => {
-                for end in [&at.lo, &at.hi] {
-                    if NoQuantile::at(Some(family), end)?.is_some() {
-                        return Ok(None);
-                    }
-                }
-                let corners = family.quantile_corners(params, at)?;
+                let Some(corners) = family.quantile_corners(params, at)? else {
+                    return Ok(None);
+                };
                 let times = one_more(corners.len())?;
                 let each = corners
                     .iter()
@@ -360,12 +361,13 @@ impl Family {
 
     /// The parameters and levels a quantile's extremes over the intervals stand among: the low
     /// level with each parameter where that makes it least, then the high one with the others.
-    /// L §5.16, §7.3.
-    fn quantile_corners(
-        self,
-        params: &[Ends],
-        at: &Ends,
-    ) -> Result<Vec<(Vec<BigRat>, BigRat)>, NumError> {
+    /// None, asked before any is listed, where a parameter may be invalid or a level have no
+    /// quantile: such a bound has no ends. L §5.16, §7.3.
+    fn quantile_corners(self, params: &[Ends], at: &Ends) -> Result<Option<Vec<Corner>>, NumError> {
+        let none = |level: &BigRat| NoQuantile::at(Some(self), level).map(|why| why.is_some());
+        if self.may_be_invalid(params)? || none(&at.lo)? || none(&at.hi)? {
+            return Ok(None);
+        }
         let mut out = Vec::new();
         for (level, extreme) in [(&at.lo, Extreme::Least), (&at.hi, Extreme::Greatest)] {
             let mut rows: Vec<Vec<BigRat>> = vec![Vec::new()];
@@ -375,7 +377,7 @@ impl Family {
             }
             out.extend(rows.into_iter().map(|row| (row, level.clone())));
         }
-        Ok(out)
+        Ok(Some(out))
     }
 
     /// Where in its interval the parameter in this place makes a quantile at `level` least or
@@ -843,7 +845,7 @@ fn known(v: i128) -> Real {
 mod tests {
     use super::{Family, Law, Reading};
     use crate::num::big::{Big, BigRat};
-    use crate::num::bound::Ends;
+    use crate::num::bound::{Approx, Ends, Function, Precision};
     use crate::num::real::{CAP_BITS, Real};
     use crate::num::{Num, NumError};
     use Family::{Binomial, Exponential, Gamma, Lognormal, Negbin, Normal, Poisson, Uniform};
@@ -1109,6 +1111,19 @@ mod tests {
             let got = hull(reading, family, held);
             assert_eq!(got, Ok(expected), "{reading:?} {family:?} {held}");
         }
+        // the value of a call whose bound has no corners, however many whole sizes it holds
+        let root = Function::Sqrt(Approx::exact(n("16000001")));
+        let real = root.real().expect("a root");
+        let near = root.rounded(&real, &Precision::of(&n("4000")));
+        let size = near.and_then(|near| near.checked_sub(&Approx::exact(n("3995"))));
+        let size = size.expect("sqrt(16000001) to 4000, less 3995");
+        let law = Law {
+            reading: Quantile,
+            family: Negbin,
+        };
+        let value = law.value(&[Approx::exact(n("5")), size, Approx::exact(n("0.5"))]);
+        let value = value.expect("a value").exact().expect("a number");
+        assert_eq!(value, Some(n("4")), "a size of 5 ± 2000");
         // a level or a deviation at an end that has no value
         let unbounded = [
             (Quantile, Normal, "0, 1, 0..0.5"),

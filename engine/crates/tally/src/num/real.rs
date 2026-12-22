@@ -12,7 +12,7 @@
 //! a cell, so it ends refused.
 
 use super::big::{Big, BigRat};
-use super::enclose::{Enclosure, bits_of, length, level, total, whole_bits, words_for};
+use super::enclose::{Enclosure, bits_of, level, total, whole_bits, words_for};
 use super::exact::rational_power;
 use super::gamma::Gamma;
 use super::normal::Normal;
@@ -492,41 +492,20 @@ impl Exponent {
     }
 }
 
-/// e^y between two ends about 2^−`bits` apart, from y ≤ ceil and |y| ≤ the larger size.
+/// e^y between two ends about 2^−`bits` apart, from y ≤ ceil.
 ///
-/// - Where y ≤ −V, V the scale, no series: 0 < e^y < 2^−V, a value under a unit.
-/// - Else y is halved until |y| / 2^s ≤ 2^−√W, which makes the terms and the squarings about
-///   as many, about √W each.
-/// - **The guard:** e^y < 2^(3/2 × ceil) multiplies y's own width, and each of the s squarings
-///   doubles the series' width, some units a term. L §7.3.
+/// - Where y ≤ −V, V the scale, y isn't worked out: 0 < e^y < 2^−V, a value under a unit.
+/// - Else [`series::power_of`], which takes a y that may be on either side of 0 too.
+/// - **The guard:** e^y < 2^(3/2 × ceil) multiplies y's own width. L §7.3.
 fn exponential(exponent: &Exponent, span: &Span, bits: u32) -> Result<Enclosure, NumError> {
     let words = words_for(bits)?;
     let floor_of_scale = Big::from_i128(i128::from(bits_of(words)?)).neg()?;
     if span.ceil.order(&floor_of_scale) != Ordering::Greater {
         return Ok(Enclosure::under_a_unit(words));
     }
-    let size = |end: &Big| end.abs().to_u64().ok_or(NumError::Invariant);
-    let farthest = size(&span.floor)?.max(size(&span.ceil)?);
-    let own = if span.ceil.is_negative() {
-        0
-    } else {
-        length_of_power(size(&span.ceil)?)?
-    };
-    let halvings = total(&[length(farthest)?, bits.isqrt(), 1])?;
+    let own = series::bits_before_point(&span.ceil)?;
     let y = exponent.enclosure(total(&[bits, own, 2])?)?;
-    let working = total(&[bits, own, halvings, length(bits.into())?, 2])?;
-    series::exp(&y.rescale(words_for(working)?)?, halvings)
-}
-
-/// The bits of e^y before the point for 0 ≤ y ≤ `ceil`: at most 3/2 × `ceil`, rounded up,
-/// since log₂ e < 3/2. L §7.3.
-fn length_of_power(ceil: u64) -> Result<u32, NumError> {
-    let half = ceil
-        .checked_add(1)
-        .and_then(|up| up.checked_div(2))
-        .ok_or(NumError::Invariant)?;
-    let bits = ceil.checked_add(half).ok_or(NumError::Invariant)?;
-    u32::try_from(bits).map_err(|_| NumError::Invariant)
+    series::power_of(&y, bits)
 }
 
 /// The k of the one cell the whole enclosure lies strictly inside, or `None`. The cell of k
