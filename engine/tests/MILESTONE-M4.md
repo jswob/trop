@@ -264,7 +264,7 @@ On master's engine (fb3d596f's) and on build/m4's (G6b's first commit, 24739fed,
 
 ## M4p: a text per kept value (#270)
 
-The M4p run keeps more values under ids and changes no printed byte. Group `fixes-m4p` (`m4/fixes/m4p/`, `m4_fixes_m4p`, 45 vectors) holds one ask per way a kept value could be read past its key, refcore's bytes, each read against the spec. The rows are the build plan's §3 table (`tmp/m4p/build-plan.md`). The first 20 are the plan's own probes; T's next 20 were chosen by running all of them on a scratch copy of the engine with one wrong key switched on at a time: each of T's marked † changed its bytes under a key that none of the plan's caught.
+The M4p run keeps more values under ids and changes no printed byte. Group `fixes-m4p` (`m4/fixes/m4p/`, `m4_fixes_m4p`, 47 vectors) holds one ask per way a kept value could be read past its key, refcore's bytes, each read against the spec. The rows are the build plan's §3 table (`tmp/m4p/build-plan.md`). The first 20 are the plan's own probes; T's next 20 were chosen by running all of them on a scratch copy of the engine with one wrong key switched on at a time: each of T's marked † changed its bytes under a key that none of the plan's caught.
 
 | Row | The plan's probes | T's, and the wrong key each catches |
 |---|---|---|
@@ -292,3 +292,18 @@ The M4p run keeps more values under ids and changes no printed byte. Group `fixe
 | the same, on each side of a `diff` between two stacks of scenarios, two realities whose open index holds other keys (`side_cells`) | **yes** | `cross` `two_stacks` (a def and an input, both asks in one run) |
 | the `as known` engine into the answering one; one ask into the next; one side of a `diff` into the other; load's engines | no: a day, the bookings, the register's entries, printed cells | `lawcut` `by_known`, `bound` `run` |
 | a `diff` in one stack, an ask fanned out over an axis, `explain`'s trace, a pin evaluated outside the line | no second engine | `window` `two_worlds`, `sides`, `cross` `per_explain` |
+
+**G2's review, F1** (group `fixes-m4pk`, 18, refcore's bytes; red on bcaf6648 but `safe` and the two held): two keys with one number, so an input's kept read answers for the other. A number joins the keys `lookup_order` calls equal; the read rule compares them by `==`:
+
+| Two keys of one position | One number? | Equal by `==`? | Held by |
+|---|---|---|---|
+| a stepped range of a currency: `money CUR` and `num CUR` that print alike (1.25 PLN, not 1.50; every value of a currency with no minor digits) | yes | **no** | `f1_min` `q1`, `q2`, `q5`; `f1_forms` `a3`, `a4`, `a6`, `a9`; `alike` `yen`, `num_range` (the range itself of `num`), `second` (the pair second in its list), `by_other` (another input read first, so the second read is wrong), `hole` (a hole), `marked` (a row's `assumed`), `pinned_in` (a pin), `ranges` (two sums) |
+| a stepped range: an int and a whole `num`; a `rate` and a `num %/year`; a quantity and the same computed | yes | yes, made one key first | `alike` `safe` |
+| an index of months or years: a day, a month, a quarter it holds | yes | yes, made the index's own key first | `alike` `safe` |
+| a stepped range of days: a day only, a period is refused at the key (`LOAD-KEY`, `RUN-KEY`) | - | - | `alike` `safe` |
+| a written list: only a key equal to a literal of it; the other is `RUN-KEY` before it has a number | no | - | none: refcore stops at a list of values not integers |
+| a kind's things, an axis's options, an index's names | by name | yes | the groups before |
+| a movement: by its id | yes | no, read at two cuts | an input's read there isn't kept |
+
+- **Held for #273** (`held.tsv`): `f1_forms` `a1`, `a2`, the same pair at a def, older than the run.
+- **G2's own probes:** `g2reads` and `mixed`, each its whole run in `fixes-m4p`: an index's `assumed` through a kept read, `missing` of a question read before, a key outside its lifespan, `last` between kept reads, a trace after them.

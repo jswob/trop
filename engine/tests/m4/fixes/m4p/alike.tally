@@ -1,0 +1,196 @@
+model base
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "keys that print alike: a kept read holds for the key that == calls the same"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+unit JPY: currency minor 1
+
+unit kg "kilogram"
+
+index slot = [a, b]
+
+index mo = month 2026-01..2026-06
+
+index yr = year 2026..2027
+
+index dy = day 2026-03-01..2026-03-31
+
+input lo: money PLN
+
+input hi: money PLN
+
+input stp: money PLN
+
+input nlo: num PLN
+
+input nhi: num PLN
+
+input nstp: num PLN
+
+input ylo: money JPY
+
+input yhi: money JPY
+
+input ystp: money JPY
+
+input flo: num
+
+input fhi: num
+
+input fstp: num
+
+input rlo: rate
+
+input rhi: rate
+
+input rstp: rate
+
+input klo: num kg
+
+input khi: num kg
+
+input kstp: num kg
+
+input mon: money PLN
+
+input nup: num PLN
+
+input ymon: money JPY
+
+input ynup: num JPY
+
+input one: int
+
+input third: int
+
+input oneq: num
+
+input rr: rate
+
+input rn: num %/year
+
+input kq: num kg
+
+input g[v in lo .. hi step stp]: int
+
+input other[v in lo .. hi step stp]: int
+
+input y[v in ylo .. yhi step ystp]: int
+
+input two[k in slot, v in lo .. hi step stp]: int
+
+input ng[v in nlo .. nhi step nstp]: int
+
+input hol[v in lo .. hi step stp]: int
+
+input mark[v in lo .. hi step stp]: int
+
+input fr[v in flo .. fhi step fstp]: int
+
+input ra[v in rlo .. rhi step rstp]: int
+
+input kk[v in klo .. khi step kstp]: int
+
+input im[m in mo]: int
+
+input iq[q in yr]: int
+
+input id[d in dy]: int
+
+input dr[d in 2026-03-01 .. 2026-03-31 step 7 days]: int
+
+version ver
+  cite s
+  governs always
+  known 2026-01-01
+  lo = 1.00 PLN
+  hi = 2.00 PLN
+  stp = 0.25 PLN
+  nlo = 1.00 PLN
+  nhi = 2.00 PLN
+  nstp = 0.25 PLN
+  ylo = 100 JPY
+  yhi = 300 JPY
+  ystp = 100 JPY
+  flo = 0
+  fhi = 2
+  fstp = 0.5
+  rlo = 1 %/year
+  rhi = 5 %/year
+  rstp = 1 %/year
+  klo = 0 kg
+  khi = 2 kg
+  kstp = 0.5 kg
+  mon = 1.25 PLN
+  nup = 1.25 PLN
+  ymon = 200 JPY
+  ynup = 200 JPY
+  one = 1
+  third = 3
+  oneq = 1
+  rr = 2 %/year
+  rn = 2 %/year
+  kq = 1.5 kg
+  g = 7
+  g[1.25 PLN] = 125
+  other = 1
+  y = 7
+  y[200 JPY] = 200
+  two = 7
+  two[a, 1.25 PLN] = 125
+  ng = 7
+  ng[1.25 PLN] = 125
+  hol = ? "which?"
+  hol[1.25 PLN] = 125
+  mark = 7
+  mark[1.25 PLN] = 7 assumed "a guess"
+  fr = 7
+  fr[1] = 100
+  ra = 7
+  ra[2 %/year] = 200
+  kk = 7
+  kk[1.5 kg] = 150
+  im = 7
+  im[2026-03] = 3
+  iq = 7
+  iq[2026] = 1
+  id = 7
+  id[2026-03-08] = 8
+  dr = 7
+  dr[2026-03-08] = 8
+
+ask yen: y[ymon], y[ymon], y[ynup]
+
+ask num_range: ng[nup], ng[nup], ng[mon]
+
+ask second: two[a, mon], two[a, mon], two[a, nup]
+
+ask by_other: other[nup], g[mon], g[nup]
+
+ask hole: hol[mon], hol[mon], hol[nup]
+
+ask marked: (if i == third then mark[mon] else mark[nup]) for i in [1, 2, 3]
+
+ask pinned_in: g[nup] as if {g[mon] = 9}, g[mon] as if {g[mon] = 9}, g[nup] as if {g[mon] = 9}, g[nup], g[mon]
+
+ask ranges: sum(g[v] for v in lo .. hi step stp), sum(g[v] for v in lo .. hi step stp), sum(g[v] for v in nlo .. nhi step nstp)
+
+ask int_num: fr[one], fr[one], fr[oneq], fr[oneq / 2 + oneq / 2]
+
+ask rate_num: ra[rr], ra[rr], ra[rn], ra[rn / 2 + rn / 2]
+
+ask mass: kk[kq], kk[kq], kk[kq / third * third]
+
+ask month_day: im[2026-03-08], im[2026-03-08], im[2026-03], iq[2026-03], iq[2026-03-08], iq[2026-Q1], iq[2026]
+
+ask range_day: dr[2026-03-08], dr[2026-03-08], id[2026-03-08], im[2026-03-08]
+
+ask pinned: g[mon], g[nup], g[mon], g[nup] with g[mon] = 9
+
+ask pinned_num: g[mon], g[nup], g[mon], g[nup] with g[nup] = 9
