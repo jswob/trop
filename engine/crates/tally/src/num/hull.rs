@@ -248,7 +248,10 @@ impl Law {
 
     /// The extremes of a normal's density. L §7.3.
     fn bell_extremes(self, (m, s): (&Ends, &Ends), at: &Ends) -> Result<Vec<Real>, NumError> {
-        let (nearest, farthest) = distances(m, at)?;
+        let Ends {
+            lo: nearest,
+            hi: farthest,
+        } = distances(m, at)?;
         let turn = if s.holds(&nearest)? {
             nearest.clone()
         } else if nearest.compare(&s.lo)? == Ordering::Less {
@@ -265,7 +268,10 @@ impl Law {
 
     /// The extremes of a normal's `crps`. L §5.15, §7.3.
     fn score_extremes(self, (m, s): (&Ends, &Ends), at: &Ends) -> Result<Vec<Real>, NumError> {
-        let (nearest, farthest) = distances(m, at)?;
+        let Ends {
+            lo: nearest,
+            hi: farthest,
+        } = distances(m, at)?;
         let mut out = Vec::new();
         for d in [&nearest, &farthest] {
             for spread in end_points(s) {
@@ -636,7 +642,7 @@ fn width(a: &BigRat, b: &BigRat) -> Result<BigRat, NumError> {
 }
 
 /// The least and the greatest distance of a point of `at` from an m of `m`. L §7.3.
-fn distances(m: &Ends, at: &Ends) -> Result<(BigRat, BigRat), NumError> {
+pub(super) fn distances(m: &Ends, at: &Ends) -> Result<Ends, NumError> {
     let (low, high) = (at.lo.add(&m.hi.neg()?)?, at.hi.add(&m.lo.neg()?)?);
     let (below, above) = (low.neg()?, high.clone());
     let farthest = if below.compare(&above)? == Ordering::Greater {
@@ -651,7 +657,10 @@ fn distances(m: &Ends, at: &Ends) -> Result<(BigRat, BigRat), NumError> {
     } else {
         rat(0)
     };
-    Ok((nearest, farthest))
+    Ok(Ends {
+        lo: nearest,
+        hi: farthest,
+    })
 }
 
 /// Each row with each point added at its end. L §7.3.
@@ -747,7 +756,7 @@ mod tests {
     use crate::num::real::{CAP_BITS, Real};
     use crate::num::{Num, NumError};
     use Family::{Binomial, Exponential, Gamma, Lognormal, Negbin, Normal, Poisson, Uniform};
-    use Reading::{Cdf, Pdf, Pmf};
+    use Reading::{Cdf, Crps, Pdf, Pmf, Quantile};
 
     /// A test's number: `2.5` or `1/3`, exactly.
     fn n(text: &str) -> Num {
@@ -974,6 +983,52 @@ mod tests {
             let expected = Some((lo.to_owned(), hi.to_owned()));
             let got = hull(reading, family, held);
             assert_eq!(got, Ok(expected), "{reading:?} {family:?} {held}");
+        }
+    }
+
+    #[test]
+    fn the_extremes_of_a_quantile_and_a_score() {
+        // L §5.15, §5.16, §7.3, by T's second method: a quantile at the corners; a score at the
+        // nearest and the farthest distance, over the deviation least at d / √(ln 2)
+        let rows = [
+            (Quantile, Normal, "0..1, 1..2, 0.25", "-1.34898", "0.32551"),
+            (
+                Quantile,
+                Normal,
+                "0, 1, 0.25..0.975",
+                "-0.67449",
+                "1.959964",
+            ),
+            (Quantile, Lognormal, "0, 1..2, 0.9", "3.602224", "12.976021"),
+            (Quantile, Exponential, "1..2, 0.5", "0.346574", "0.693147"),
+            (Quantile, Gamma, "2..3, 1, 0.5", "1.678347", "2.67406"),
+            (Quantile, Uniform, "0..1, 3, 0.5..1", "1.5", "3"),
+            // whole trials alone: 3, 4 and 5 at ½; two sizes of a mean of 2
+            (Quantile, Binomial, "2.5..5.5, 0.5, 0.5", "1", "2"),
+            (Quantile, Negbin, "2, 1..2, 0.5", "1", "1"),
+            (Quantile, Poisson, "2..4, 0.5", "2", "4"),
+            (Crps, Normal, "0, 0.5..3, 1", "0.594904", "0.832848"),
+            (Crps, Normal, "0..1, 1, 0.5..3", "0.233695", "2.436575"),
+            // the low point is under the interval, then over it
+            (Crps, Normal, "0, 1..3, 0.5", "0.331404", "0.734253"),
+            (Crps, Normal, "0, 0.1..0.5, 1", "0.726396", "0.943581"),
+        ];
+        for (reading, family, held, lo, hi) in rows {
+            let expected = Some((lo.to_owned(), hi.to_owned()));
+            let got = hull(reading, family, held);
+            assert_eq!(got, Ok(expected), "{reading:?} {family:?} {held}");
+        }
+        // a level or a deviation at an end that has no value
+        let unbounded = [
+            (Quantile, Normal, "0, 1, 0..0.5"),
+            (Quantile, Normal, "0, 1, 0.5..1"),
+            (Quantile, Uniform, "0, 1, 0.5..1.5"),
+            (Quantile, Normal, "0, 0..1, 0.5"),
+            (Crps, Normal, "0, 0..1, 1"),
+        ];
+        for (reading, family, held) in unbounded {
+            let got = hull(reading, family, held);
+            assert_eq!(got, Ok(None), "{reading:?} {family:?} {held}");
         }
     }
 

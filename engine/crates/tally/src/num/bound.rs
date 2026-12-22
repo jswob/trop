@@ -233,7 +233,7 @@ impl Ends {
     }
 
     /// The products of a value of each: at the ends' four. L §7.3.
-    fn times(&self, o: &Ends) -> Result<Option<Ends>, NumError> {
+    pub(super) fn times(&self, o: &Ends) -> Result<Option<Ends>, NumError> {
         let mut products = Vec::with_capacity(4);
         for x in self.both() {
             for y in o.both() {
@@ -730,7 +730,7 @@ fn lesser(a: BigRat, b: BigRat) -> Result<BigRat, NumError> {
 }
 
 /// The greater of two, the first of equals. L §7.1.
-fn greater(a: BigRat, b: BigRat) -> Result<BigRat, NumError> {
+pub(super) fn greater(a: BigRat, b: BigRat) -> Result<BigRat, NumError> {
     Ok(if a.compare(&b)? == Ordering::Less {
         b
     } else {

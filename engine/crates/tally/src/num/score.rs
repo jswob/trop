@@ -11,7 +11,9 @@
 use super::big::BigRat;
 use super::bound::{Approx, Ends};
 use super::enclose::{Enclosure, total, whole_bits, words_for};
+use super::hull::distances;
 use super::normal::{Normal, Score};
+use super::quantile::less;
 use super::rational::{Num, NumError};
 use super::series::{self, Argument, rising};
 use core::cmp::Ordering;
@@ -133,7 +135,7 @@ fn interval(members: &[(Approx, Approx)], y: &Approx) -> Result<Option<Ends>, Nu
     }
     let (mut lo, mut hi) = (zero(), zero());
     for (share, x) in &shares {
-        let near = weighed(share, &distances(x, &y)?)?;
+        let near = products(share, &distances(x, &y)?)?;
         lo = lo.add(&near.lo)?;
         hi = hi.add(&near.hi)?;
     }
@@ -197,7 +199,7 @@ fn pairs_one_by_one(shares: &[(Ends, Ends)]) -> Result<Ends, NumError> {
     let mut rest = shares;
     while let [(share, x), others @ ..] = rest {
         for (other, o) in others {
-            let near = weighed(other, &distances(x, o)?)?;
+            let near = products(other, &distances(x, o)?)?;
             let pair = products(share, &near)?;
             lo = lo.add(&pair.lo)?;
             hi = hi.add(&pair.hi)?;
@@ -261,42 +263,9 @@ fn sum_of_weights(members: &[Weighed]) -> Result<BigRat, NumError> {
     Ok(sum)
 }
 
-/// The sizes of the differences of a value of each. L §7.3.
-fn distances(x: &Ends, y: &Ends) -> Result<Ends, NumError> {
-    let (over, under) = (less(&x.lo, &y.hi)?, less(&y.lo, &x.hi)?);
-    Ok(Ends {
-        lo: greater(greater(over.clone(), under.clone())?, zero())?,
-        hi: greater(over.neg()?, under.neg()?)?,
-    })
-}
-
-/// The products of a share and a distance, 0 or more: the share's ends each at the end of the
-/// distance that takes the product farther. L §7.3.
-fn weighed(share: &Ends, distance: &Ends) -> Result<Ends, NumError> {
-    let (least, most) = (&distance.lo, &distance.hi);
-    let low = share.lo.numer().is_negative();
-    let high = !share.hi.numer().is_negative();
-    Ok(Ends {
-        lo: share.lo.mul(if low { most } else { least })?,
-        hi: share.hi.mul(if high { most } else { least })?,
-    })
-}
-
-/// The products of a value of each, whatever their signs: at the ends' four. L §7.3.
+/// The products of a value of each. L §7.3.
 fn products(a: &Ends, b: &Ends) -> Result<Ends, NumError> {
-    let (low, high) = (weighed_by(&a.lo, b)?, weighed_by(&a.hi, b)?);
-    let hi = greater(low.hi, high.hi)?;
-    let lo = greater(low.lo.neg()?, high.lo.neg()?)?.neg()?;
-    Ok(Ends { lo, hi })
-}
-
-/// The products of the number `a` and a value of `b`. L §7.3.
-fn weighed_by(a: &BigRat, b: &Ends) -> Result<Ends, NumError> {
-    let (one, other) = (a.mul(&b.lo)?, a.mul(&b.hi)?);
-    if a.numer().is_negative() {
-        return Ok(Ends { lo: other, hi: one });
-    }
-    Ok(Ends { lo: one, hi: other })
+    a.times(b)?.ok_or(NumError::Invariant)
 }
 
 /// |a − b|. L §5.15.
@@ -308,21 +277,165 @@ fn apart(a: &BigRat, b: &BigRat) -> Result<BigRat, NumError> {
     Ok(over)
 }
 
-/// `a` − `b`. L §7.1.
-fn less(a: &BigRat, b: &BigRat) -> Result<BigRat, NumError> {
-    a.add(&b.neg()?)
-}
-
-/// The greater of two. L §7.1.
-fn greater(a: BigRat, b: BigRat) -> Result<BigRat, NumError> {
-    Ok(if a.compare(&b)? == Ordering::Less {
-        b
-    } else {
-        a
-    })
-}
-
 /// 0 as a fraction. L §7.1.
 fn zero() -> BigRat {
     BigRat::from_reduced_i128(0, 1)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{MOST_SIGNED, at_distance, crps, least_over_spread};
+    use crate::num::big::{Big, BigRat};
+    use crate::num::bound::{Approx, Ends};
+    use crate::num::enclose::Enclosure;
+    use crate::num::{Num, NumError};
+
+    /// 10^18, the places an enclosure is read to.
+    const PLACES: i128 = 1_000_000_000_000_000_000;
+
+    /// A test's number: `2.5` or `1/3`, exactly.
+    fn n(text: &str) -> Num {
+        if let Some((top, bottom)) = text.split_once('/') {
+            return n(top).checked_div(&n(bottom)).expect("a fraction");
+        }
+        Num::parse_decimal(text).expect("a decimal")
+    }
+
+    /// `2` or `2±0.5`.
+    fn arg(text: &str) -> Approx {
+        let Some((q, off)) = text.split_once('±') else {
+            return Approx::exact(n(text));
+        };
+        let (q, off) = (n(q), n(off));
+        let lo = q.checked_sub(&off).expect("an end").to_big();
+        let hi = q.checked_add(&off).expect("an end").to_big();
+        Approx::bounded(q, Some(Ends { lo, hi }))
+    }
+
+    /// The score of a sample `4 1, 1 2` of values with their weights at the outcome `y`: its
+    /// value, and its interval, `exact` where it has none and `none` where that is unbounded.
+    fn score(sample: &str, y: &str) -> Result<(String, String), NumError> {
+        let mut members = Vec::new();
+        for one in sample.split(", ") {
+            let (x, w) = one.split_once(' ').unwrap_or((one, "1"));
+            members.push((arg(w), arg(x)));
+        }
+        let got = crps(&members, &arg(y))?;
+        let text = |v: BigRat| Num::from_big(v)?.to_text();
+        let ends = match got.held() {
+            _ if !got.is_approx() => "exact".to_owned(),
+            Some(ends) => format!("{} to {}", text(ends.lo)?, text(ends.hi)?),
+            None => "none".to_owned(),
+        };
+        Ok((got.q.to_text()?, ends))
+    }
+
+    /// The value of a sample of exact parts.
+    fn exact(sample: &str, y: &str) -> String {
+        let (q, ends) = score(sample, y).expect("a score");
+        assert_eq!(ends, "exact", "{sample} at {y}");
+        q
+    }
+
+    /// The interval of a sample of parts that are approximate.
+    fn held(sample: &str, y: &str) -> String {
+        score(sample, y).expect("a score").1
+    }
+
+    /// The whole numbers of 10^−18 around an enclosure's value.
+    fn read(e: &Enclosure) -> (i128, i128) {
+        let places = BigRat::integer(Big::from_i128(PLACES));
+        let (lo, hi) = e
+            .times(&places)
+            .and_then(|e| e.whole_numbers())
+            .expect("two ends");
+        (lo.to_i128().expect("small"), hi.to_i128().expect("small"))
+    }
+
+    #[test]
+    fn the_closed_form_of_a_normal() {
+        // L §5.15; the digits by T's second method
+        let rows = [
+            ("0", 233_694_977_255_109_068),
+            ("0.3", 269_332_900_686_663_466),
+            ("1", 602_441_357_627_616_309),
+            ("5", 4_435_810_523_375_554_389),
+            ("40", 39_435_810_416_452_243_713),
+        ];
+        for (z, digits) in rows {
+            let e = at_distance(&n(z).to_big(), 100).expect("an enclosure");
+            assert_eq!(read(&e), (digits, digits + 1), "at {z}");
+        }
+    }
+
+    #[test]
+    fn the_low_point_over_the_deviation() {
+        // 2Φ(√(ln 2)) − 1 = erf(√(ln 2 / 2)), by the second method's Φ: the score of 0.8325546…,
+        // √(ln 2), by its own closed form is that times it
+        let e = least_over_spread(100).expect("an enclosure");
+        let (lo, hi) = read(&e);
+        assert_eq!(hi, lo + 1, "narrow");
+        let turn = n("0.832554611157697756353164644895").to_big();
+        let there = read(&at_distance(&turn, 100).expect("an enclosure")).0;
+        let held = read(&e.times(&turn).expect("scaled")).0;
+        assert!((-1..=1).contains(&(there - held)), "{there} is {held}");
+        assert_eq!(there, 495_290_096_342_498_993, "by the second method");
+    }
+
+    #[test]
+    fn a_sample_by_hand() {
+        // L §5.15: 4, 1, 2 at 2: mean distance (2 + 1 + 0)/3, pairs 3 + 2 + 1 over 9
+        let third = n("1/3").to_text().expect("a text");
+        assert_eq!(exact("4, 1, 2", "2"), third, "3/3 less 6/9");
+        assert_eq!(exact("4", "1"), "3", "one member is its distance");
+        assert_eq!(exact("2, 2, 2", "2"), "0", "all on it");
+        assert_eq!(exact("1, 1, 3, 3", "2"), "0.5", "equals: 1 less 8/16");
+        // weights 3, 1, 1 of 5: distances 6 + 1 + 0 over 5, pairs 9 + 6 + 1 over 25
+        assert_eq!(exact("4 3, 1 1, 2 1", "2"), "0.76", "weighted");
+        assert_eq!(exact("4 0, 1 1, 2 0", "2"), "1", "a weight of 0 drops out");
+        // weights 2 and −1 of 1: 2·2 − 1·1, less 2·(−1)·3
+        assert_eq!(exact("4 2, 1 -1", "2"), "9", "a weight below 0");
+    }
+
+    #[test]
+    fn a_sum_of_weights_of_0_has_no_score() {
+        assert_eq!(score("4 1, 1 -1", "2"), Err(NumError::Div), "it is 0");
+        assert_ne!(held("4 1±0.5, 1 0.5", "2"), "none", "it can't be 0");
+        assert_eq!(held("4 1±2, 1 0.5", "2"), "none", "it may be 0");
+        assert_eq!(held("4 1±2, 1 1", "2"), "none", "−1 + 1 is 0, at its end");
+    }
+
+    #[test]
+    fn the_interval_of_a_sample() {
+        // one member 4 ± 0.5 at 2, then the outcome 2 ± 0.5 inside a member's interval
+        assert_eq!(held("4±0.5", "2"), "1.5 to 2.5", "a member");
+        assert_eq!(held("2±0.25", "2±0.5"), "0 to 0.75", "both, 0 inside");
+        // members 4 ± 1 and 1 at 1: distances 2..4 and 0 over 2, the pair 2..4 over 4
+        assert_eq!(held("4±1, 1", "1"), "0 to 1.5", "a pair apart");
+        // 2 ± 1 and 1 ± 1 at 0: distances 1..3 and 0..2 over 2, the pair 0..3 over 4
+        assert_eq!(
+            held("2±1, 1±1", "0"),
+            "-0.25 to 2.5",
+            "a pair that may meet"
+        );
+        // weights 2 ± 1 and 2 of 3..5: shares 1/5..1 and 2/5..2/3, distances 3 and 0, the pair 3
+        assert_eq!(held("4 2±1, 1 2", "1"), "-1.4 to 2.76", "a weight");
+    }
+
+    #[test]
+    fn the_interval_with_a_weight_below_0() {
+        // weights 2 and −1 of 1, 4 ± 1 and 1 at 1: 2·(2..4), less 2·(−1)·(2..4)
+        let (q, ends) = score("4±1 2, 1 -1", "1").expect("a score");
+        assert_eq!(q, "12", "the value");
+        assert_eq!(ends, "8 to 16", "its interval");
+        // the same way as shares of 0 or more are taken in order
+        let one = (arg("1"), arg("0±1"));
+        let minus = (arg("-1"), arg("0"));
+        let mut members = vec![one; MOST_SIGNED - 1];
+        members.push(minus);
+        assert!(crps(&members, &arg("0")).is_ok(), "the most pairs");
+        members.push((arg("1"), arg("0")));
+        let past = crps(&members, &arg("0"));
+        assert!(matches!(past, Err(NumError::NotBuilt(_))), "one more");
+    }
 }
