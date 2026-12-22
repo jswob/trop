@@ -1,0 +1,32 @@
+model leak_where
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+  note "a `where` whose key y of mark is spelled as the next binding's variable"
+
+source s "invented"
+
+index slot = [a, b]
+
+index mark = [y, z]
+
+input p[x in slot, y in slot]: int
+
+input q[l in mark, x in slot]: int
+
+version v
+  cite s
+  governs always
+  known 2025-01-01
+  p[a, a] = 1
+  p[a, b] = 2
+  p[b, a] = 4
+  p[b, b] = 5
+  q[y, a] = 10
+  q[y, b] = 0
+  q[z] = 7
+
+ask t1: sum(p[x, y] for x in slot where q[y, x] > 0, y in slot), sum(p[x, y] for x in [b, a] where q[y, x] == 0, y in slot) law 2026-11-15
+
+ask t2: first(x in slot where q[y, x] >= 0, y in slot where p[x, y] > p[b, a]), last(x in slot where q[y, x] >= 0, y in slot where p[x, y] < p[b, a]) law 2026-11-15

@@ -3230,3 +3230,16 @@ fixes/m4p/quirk/before	fixes-m4pw		engine/tests/m4/fixes/m4p	engine/tests/m4/fix
 fixes/m4p/quirk/month_before	fixes-m4pw		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/quirk.tally	month_before		-
 fixes/m4p/perline/c1	fixes-m4pw		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/perline.tally	c1		-
 fixes/m4p/perline/c2	fixes-m4pw		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/perline.tally	c2		-
+fixes/m4p/leak_where/t1	fixes-m4pz		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/leak_where.tally	t1		-
+fixes/m4p/leak_where/t2	fixes-m4pz		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/leak_where.tally	t2		-
+fixes/m4p/leak_def/t1	fixes-m4pz		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/leak_def.tally	t1		-
+fixes/m4p/twice/neither	fixes-m4pz		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/twice.tally	neither		-
+fixes/m4p/twice/ahead	fixes-m4pz		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/twice.tally	ahead		-
+fixes/m4p/twice/line	fixes-m4pz		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/twice.tally	line		-
+fixes/m4p/twice/flow	fixes-m4pz		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/twice.tally	flow		-
+fixes/m4p/anchored/q1	fixes-m4pz		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/anchored.tally	q1		-
+fixes/m4p/anchored/q2	fixes-m4pz		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/anchored.tally	q2		-
+fixes/m4p/lastday/at_start	fixes-m4pz		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/lastday.tally	at_start		-
+fixes/m4p/lastday/at_end	fixes-m4pz		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/lastday.tally	at_end		-
+fixes/m4p/samelegs/after_both	fixes-m4pz		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/samelegs.tally	after_both		-
+fixes/m4p/samelegs/flow	fixes-m4pz		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/samelegs.tally	flow		-
