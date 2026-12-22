@@ -88,7 +88,7 @@ impl Engine {
         }
         let known = match self.known_dist(m, dist, env, ctx)? {
             Err(hole) => Err(hole),
-            Ok(known) => self.stepped(m, known, step, env, ctx)?,
+            Ok(known) => self.at_step(m, known, step, env, ctx)?,
         };
         let name = fn_word(f.func);
         let point = self.number(m, &f.at, name, env, ctx)?;
@@ -161,7 +161,7 @@ impl Engine {
     /// `known`, once the step a distribution is stated with is read: it rounds samples and
     /// quantiles, not these functions, but its hole and its refusal are the distribution's
     /// (refcore's `m_e_to`, its `dist` form). L §5.16, §7.1.
-    fn stepped(
+    fn at_step(
         &mut self,
         m: &Reality,
         known: Known,

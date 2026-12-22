@@ -179,6 +179,10 @@ pub struct Reality {
     /// the first such scenario by id (refcore's `declared_ids`): the base names none of them
     /// (L §6.4, issue #75). Empty for any other load.
     pub elsewhere: BTreeMap<String, String>,
+    /// The names the run's texts replace the value or the rules of, by a pin, an `as if`, a
+    /// `given` or a `replace rule` (L §5.11), as this load writes them: there a def's own rules
+    /// aren't all that can give its value.
+    pub replaced: BTreeSet<String>,
     /// The asks refused alone, each with its refusal: one that names a world the run doesn't
     /// load (refcore's `asks_alone`). L §6.4, §8.
     pub asks_alone: BTreeMap<String, Refusal>,

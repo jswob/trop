@@ -81,7 +81,8 @@ impl Operand {
 }
 
 /// The value of a number or money as an operand, or `None` for any other value; money with an
-/// error bound is money (L §3.2, §7.3).
+/// error bound is money, and money picked beside a `num` of its currency is that `num`
+/// (L §3.2, §7.3).
 pub(super) fn operand(m: &Reality, v: &Value) -> Result<Option<Operand>, Stop> {
     if let Value::Money(money) = v {
         return Ok(Some(Operand {
@@ -92,6 +93,8 @@ pub(super) fn operand(m: &Reality, v: &Value) -> Result<Option<Operand>, Stop> {
     if let Value::Number(n) = v {
         let kind = if let Class::Num(unit, Shown::Money) = &n.class {
             Kind::Money(currency_of(m, &unit.text())?)
+        } else if let Class::Num(unit, Shown::Picked) = &n.class {
+            Kind::Plain(Class::Num(unit.clone(), Shown::Plain))
         } else {
             Kind::Plain(n.class.clone())
         };
@@ -119,6 +122,37 @@ pub(super) fn finish(m: &Reality, value: Approx, kind: Kind) -> Result<Value, St
         Kind::Plain(class) => class,
     };
     Ok(Value::Number(Number::of(value, class)))
+}
+
+/// Value `v` of an operation whose type is a `num CUR`, picked as it stands from money and
+/// such a `num`: money keeps its look and takes the `num`'s rules; any other value is itself
+/// (refcore's `Num` with its `money` mark, its static type a `num`). L §3.2.
+pub(super) fn picked(m: &Reality, v: Value) -> Result<Value, Stop> {
+    let number = if let Value::Money(money) = v {
+        Number::plain(
+            money_num(m, &money).map_err(num_stop)?,
+            currency_unit(m, money.currency()).map_err(num_stop)?,
+        )
+    } else if let Value::Number(n) = v {
+        if !n.is_money() {
+            return Ok(Value::Number(n));
+        }
+        n
+    } else {
+        return Ok(v);
+    };
+    Ok(Value::Number(Number {
+        class: Class::Num(number.unit(), Shown::Picked),
+        ..number
+    }))
+}
+
+/// Whether `v` is a `num` in its type, money picked beside one among them, not money. L §3.2.
+pub(super) fn is_num(v: &Value) -> bool {
+    matches!(v, Value::Number(n) if matches!(
+        n.class,
+        Class::Num(_, Shown::Plain | Shown::Percent | Shown::Picked)
+    ))
 }
 
 /// `a op b` as L §8.4's refusal names it, `5 + true`.

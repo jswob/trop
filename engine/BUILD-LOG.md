@@ -10100,6 +10100,73 @@ The review's four blocking findings, each as pick P23 rules it. One commit on 93
 
 **Checks:** `check commit: green, 24 steps (345s)`; only this line was written after it.
 
+## 2026-12-22 M6 G5 `solve in a def, prints, load`: a rule's solve, explain's steps, load's checks (issue #267)
+
+The code is 8b1ca97c, on 340ffd3e.
+
+**The first step asked, a merge of `origin/tests/m6`, isn't done.** The guard refuses the build role `git merge` (R-79). So T's M6 vectors aren't on this branch, and its checks don't run them. They were run from a copy of `origin/tests/m6` at 0bf9fb5f, untracked. The coordinator merges, with `engine/tools/sums`.
+
+**Built,** by #268's items:
+
+| Item | What | Where |
+|---|---|---|
+| 11 | a rule states a `solve`; a `replace rule` line may, with or without `v` | `eval/rules.rs`, `load/check.rs`, `load/defs.rs` |
+| 12 | a money solve's literal step finer than the minor unit: `LOAD-PRECISION`; the same step read from a row: `RUN-DOMAIN` | `load/exact.rs`, `eval/solve.rs` |
+| 14, P18 | `explain` prints a `to u` step as a cause of its own, what it read under it; a def's whole step is the def's line; a long derivation folds through steps | `eval/trace.rs`, `eval/expr.rs`, `ask/explain.rs` |
+| 17 | `share`, `cdf`, `pdf`, `pmf` with no `to`, of a def whose every rule names a family that needs it: `LOAD-TO` | `load/random.rs`, `load/cone.rs` |
+| 19 | a check's side prints `to u`, `crps`, `cdf` and a distribution as written | `load/texts.rs` |
+| 20 | a distribution's parameter or weight is a number, so 2000 is no year | `load/random.rs` |
+| 28 | money picked by `min`, `max` or `if` beside a `num` of its currency computes as that `num` | `eval/arith.rs`, `eval/extremes.rs`, `eval/expr.rs` |
+| 29 | a name in a solve's bracket: `LOAD-KEY ambiguous key a for the bracket of solve` | `load/exact.rs` |
+
+`mentions` and its helpers moved to `ask/mentions.rs`, unchanged.
+
+**T's vectors** (0bf9fb5f), this binary against 340ffd3e's:
+
+| | Green before | Green now | Red now | Turned red |
+|---|---|---|---|---|
+| refcore's bytes | 586 | 672 | 213 | 0 |
+| T's text answers | 53 | 77 | 49 | 0 |
+
+Turned green: `constructs/solve*` 44, `paper/solve*` 35, `fixes/g2/*` 7; by the text, `paper` 13, `constructs` 8, `fixes` 3.
+
+**Reds left, by cause:**
+
+- Distributions, quantiles and scores, not built (G3, G4): 209 and 49. In this group's own texts: `paper/solve__approx/qc`, `qf`; `constructs/scores/explain/a_normal`, `b_inline`, `c_sample`; `spec/I:M:LH-17`; five of `fixes/g1/cap_cdf`.
+- `fixes/g1/cap_accrue/q_past`: G1's fix isn't in this base.
+- `paper/solve__units/qa`, `qb`, `qc`: the STOP-REPORT below.
+
+**Choices for the review:**
+
+- A row's step too fine for money is known only at run. A load refusal there would refuse the whole run, so it is `RUN-DOMAIN <v> is finer than the minor unit` on its own ask, as L §3.3 does for `periodic`.
+- A money step past the digit cap (`1e-4200`, item 30) still loads. Its answer is `RUN-DOMAIN` only where it falls between minor units.
+- `missing()` still needs the rule's own `v`. Item 11's reasoning may reach it in a `replace rule` line; #268 doesn't say so.
+- Item 14's row for a distribution, and `crps`'s order in `explain`, wait for G3 and G4.
+
+**Forms added, and the built forms they meet:** `solve` as a rule's value (law dates, versions, `replace rule`, keyed defs, `as if`, `with`, holes, `partial`, `explain`, `inputs-of`, `readers-of`, `check`, a solve inside a solve); a `to u` step's line (nested, met again, a whole value, pins, `for`, a 3 000-cell chain); `Shown::Picked` (`min`, `max`, `if`, products, sums, `explain`).
+
+**The sweep:** 885 asks against refcore's bytes and 126 against T's text answers, on both binaries: nothing turned red. Beside them, 40 load probes, 16 crossings and the pin probes on both engines. The differences are the step lines, the refusals above, and one older fault:
+
+- **Older than this group:** `explain` doesn't see a cell again under two equal pinned layers. Two defs that each read `net as if {x = five}` print `net` twice where refcore prints `(net: see [8])`; 340ffd3e does the same. The layer is freed after its block, so the second block's is a new one. A keyed def whose rule states a `solve` now meets it too, where two keys try the same point. E §3.2 and L §5.18 side with refcore. It belongs to `eval/context.rs`'s layers, so it is left for its own fix. No value is wrong.
+
+**Size:** 20 files, +981 −273: 301 lines are unit tests and 170 the move, so about 510 new lines of code against the plan's 650. No line in `walk/`, `book/`, `read/`, `num/`, `eval/dists.rs`, `eval/trans.rs` or `eval/builtin.rs`.
+
+**Exceptions:** delta 0; report-only 8, as before. **Mutants:** none run. **Usage:** about 0.55 % of the week.
+
+**Next:** the coordinator's merge of T's vectors, then the group's review. **STOP-REPORTs open:** the one below.
+
+**Checks:** `check commit: green, 24 steps (332s)`; only this line was written after it.
+
+## STOP-REPORT 2026-12-22: `paper/solve__units/qa`, `qb`, `qc` hold a def that #268 item 12 refuses at load
+
+- **Kind:** a test seems wrong
+- **Where:** `paper/solve__units.tally:28` of `origin/tests/m6` at 0bf9fb5f: `def ms2: money PLN`, `solve xm + xm == net_t for xm in [0 PLN, 1000 PLN] to 0.001 PLN`
+- **Rule or gate:** L §5.18 ("The bracket's literals and u take v's type"), L §3.1 (money finer than the minor unit is `LOAD-PRECISION`); #268 item 12
+- **What happens:** the engine: `refused: LOAD-PRECISION 0.001 is finer than the minor unit (solve__units.tally:28)` for all three asks. The vectors expect `qa: 0.1268 /year`, `qb: 50.50 PLN`, `qc: 51.00 PLN`, refcore's bytes. None of the three reads `ms2`, but a load refusal refuses the text.
+- **What I tried:** nothing in the code. The three print the expected bytes once `ms2` is out of the text (340ffd3e's engine stopped at `solve` itself).
+- **What I ask:** T takes `ms2` out of `solve__units.tally`, or holds the three "for #268" with the load refusal as their answer.
+- **State:** 8b1ca97c is green on `check quick`; nothing uncommitted but this log.
+
 ## 2026-12-22 M6 G3 `distributions`: cdf, pdf and pmf of the closed list, with their bound (issue #267)
 
 The plan's §1.3, §1.5, §1.8 and §4 G3, on 939b50b5. The commits: 8079f8bb (the functions and their bound), 4b19ef44 (a second series for far tails), 35d1cd5f and b4e9e553 (years, months and integers as a discrete's keys), 8890edc1 (a far tail held to what is proven of it), and this entry's.
@@ -10295,6 +10362,101 @@ Two commits: d15e6ee6, the merge the last entry waited for, and this entry's, `f
 **Exceptions:** delta 0; report-only 8, as before. **Mutants:** none run. **STOP-REPORTs open:** none.
 
 **Checks:** `check commit: green, 24 steps (395s)`; after it only this line and the one on the batches were written.
+
+## 2026-12-22: M6 G5, the review's fixes (issues #267, #268)
+
+The review's B1, B2, its non-blocking 2 and 3, and `missing()` (picks P30; #268 items 17, 31, 32). Commits: `fix(load)` and `perf(eval)`, this entry in the second.
+
+- **B1, a rule's `solve` takes its def's type** (`load/defs.rs`): the solve's type goes through the assignment `= x` goes through. Of 14 pairs of a def's type and a solve, all give the refusal or the answer's kind that `= x` gives, in a `replace rule` line too: `date`, `bool`, `dist`, a key, money or a rate for a `num`, a `num` for money. refcore answers them (item 31).
+- **`missing()` in a `replace rule` line** (`load/calls.rs`, `check.rs`): allowed with `v` and without; `Points` is one flag again, `cited`.
+- **B2, P30's sentence** (`load/stepless.rs`, new, 260 lines of code). Typing records each `share`, `cdf`, `pdf` or `pmf` with no `to u` of a def whose rules need one, and each `as if`: what its pins replace and what its value reads. After the random cone each read is judged, so `LOAD-RANDOM` comes first (non-blocking 3):
+  - in an ask: left to the run by an `as if` around it, the line's pins, its `in`, a diff's worlds, a `{scenario s}`;
+  - in any other item: by an ask or an `as if` that replaces the def and reaches the item through the graph or the walk;
+  - a scenario replaces a def where it, or one it is over, holds a `replace rule` of it.
+- **Three wrong refusals the crosses found, mended with it:**
+  - `def low = cdf(odds, h) as if {odds = alt}` was `LOAD-RANDOM`: the pin's value was typed as a sample. It is typed as a distribution (`load/pins.rs`), and `with odds = normal(h, h)` is now `LOAD-TO continuous distribution …`, as in refcore.
+  - A scenario's file may hold the ask or the def that pins what a base def reads; the base's load doesn't see it. `Reality.outside` names those defs.
+  - A joint's member was refused in its load alone, before the root's pin was seen. A member's defs are left to the run; its own asks are judged.
+- **Where load now says less than it could.** The run refuses these instead: a def's read in a scenario's file or in a member; a base def's read where a scenario's file names the def; a def read under a pin of one key of a keyed def, at its other keys.
+
+**The slow recurrence:** `eval/context.rs` `free_layers`. At each scope's end it cloned every open layer and compared every live layer with every open one, pin by pin: about n⁴ comparisons a scope for n nested scopes, n⁵ in all. A layer that an open scope names is held without a comparison, and a pin is looked for among the pins of its own depth. Quick profile, seconds:
+
+| Keys | `solve` before | now | `as if` before | now | refcore |
+|---|---|---|---|---|---|
+| 110 | 3.5 | 0.02 | 2.9 to 6.1 | 0.02 to 0.06 | 0.4 to 0.5 |
+| 200 | over 12, stopped | 0.02 to 0.08 | over 12, stopped | 0.04 | 0.5 to 0.6 |
+
+The answers are refcore's bytes. Two tests hold counts: one layer compared at a scope's end at 10, 100 and 200 deep, and 200 pin comparisons for 200 pins. The cell `explain` prints twice has another cause, so it stays.
+
+**The sweep** (T's vectors at 0bf9fb5f): the same 885 runs give 672 green and 213 red against refcore's bytes, the same 126 give 77 and 49 by the text; nothing turned red or green. 33 runs of the `checks` and `light` groups, not in the last sweep, add 30 green and 3 red. `I:M:CH-01` and `CH-03` aren't built (G4), before and now; `I:M:LH-10` gives refcore's bytes but takes over 60 s in the quick profile, and over 25 s before this change too. Beside them: 42 `solve` texts, 34 pin crosses, 19 with scenarios, 7 of `missing()`, 5 joints, and last turn's probes, where only `miss_rep` changed, as meant.
+
+**Not tried:** the values of `cdf`, `pdf` and `share` under these pins, since they aren't built in this base: here "left to the run" is seen as "not implemented". A read by a band, a move or a place under a pin has no text of its own.
+
+**Exceptions:** delta 0; report-only 8, as before. **Mutants:** none run. No line in `walk/`, `book/`, `read/`, `num/`, `eval/dists.rs`, `eval/trans.rs` or `eval/builtin.rs`. **STOP-REPORTs open:** `paper/solve__units`, above.
+
+**Usage:** about 0.31 % of the week for this turn, 0.85 % for the session. **Next:** the coordinator's merge into `build/m6`; `load/pins.rs`, `random.rs`, `types.rs` and `steps.rs` changed there too.
+
+**Checks:** `check commit: green, 24 steps (336s)`; only these two lines and one count above were written after it.
+
+## 2026-12-22: M6 G5, `missing record counted by` for a `replace rule` line (issues #267, #268 item 32)
+
+- **The fault:** a rule that wins by `missing()` in a `replace rule` line gave the right value and no `missing record counted by <version>` (L §5.11, §8.2). `eval/rules.rs` `rule_entries` took the version from the rule's `v` alone, and load keeps no `v` for such a line: the version that holds it is the one. `cited` now gives the version, for this entry and for `explain`'s `won (version …)`.
+- **The places that read a rule's `v`,** all looked at:
+  - `eval/rules.rs`: `assumed` reads both versions, as before; `won (version …, source …)` read the `v`, else the line's, as before; `missing record` is the one mended. `beaten by` names labels, no version.
+  - `read/rules.rs` (in force, known, world, `wording`), `eval/memo.rs` `rule_class`, `load/lawdates.rs` `own_dated`, `load/defs.rs` `cited`: all read both.
+  - `load/decls.rs`, `load/rows.rs`: check the name of the `v`; `syntax/canon.rs` prints it. The `v` of an index and of `takes` is no rule's.
+- **Two lines in `book/` see no rule at all, by `v` or by `replace rule`,** in refcore too. They are older than M6 and not touched here:
+  - `adjustment: … (version V)` names the versions of rows read. Where a row's version and a `replace rule`'s are known the same day and both changed the amount, only the row's is named; E §5 step 4 has each version that passed step 2 name it.
+  - `before from:` lists rows and lifespans. A movement before a scenario's `from`, with a law date after it, that reads the scenario's `replace rule` is refused: `ENGINE-INVARIANT scenario sc: … nothing it read is the scenario's (E §9 invariant 3)`. The same change as a row answers, with `before from: pay on 2026-03-10 reads amt`. A valid text is refused, so it needs an issue and a ruling on the item to name.
+
+**Crosses:** the same three rules written in the def with `v`, in `replace rule` lines with `v`, and without: 16 asks (a def read by a def, `explain`, `partial`, a sum, a leg's amount, a balance and its `explain`, a pin that fills the gap, `inputs-of`, `readers-of`, `check`, `as if`, a keyed def), once with the test true and once false. All three forms print the same bytes, refcore's for the def's. In a scenario's `replace rule`: `in`, `as if {scenario}`, a balance and two `diff`s list it, the base doesn't.
+
+**T's `fixes/g5`** (324759c5): 11 rows by the text are all as stored, the four red ones among them, and so are the 10 of refcore's bytes that aren't held. Nine held rows wait for a query over a random fact (T's note: M7, pick P3) and are "not implemented" here. The earlier sweep at 0bf9fb5f, 828 of refcore's runs and the 126 by the text: nothing turned red.
+
+**Exceptions:** delta 0. **Mutants:** none run. No line in `walk/`, `book/`, `read/`.
+
+**Usage:** about 0.1 % of the week. **Checks:** `check commit: green, 24 steps (234s)`; only this line and the paragraph on T's rows were written after it.
+
+## 2026-12-22: M6 G5, `LOAD-TO` only where no text replaces the distribution (issues #267, #268 item 17)
+
+- **The statement** (pick P33, in place of P30's sentence): load refuses with `LOAD-TO` only where no text of the run replaces the distribution: no pin, `as if`, `given` or `replace rule` names the def whose rules give the family. Otherwise the run decides, `RUN-DOMAIN … needs to u` for the read that needs it alone.
+- **What was wrong:** the fix review's B1 to B4. Load searched the graph and the worlds for what may reach a read, and missed a scenario's `given`, a read reached by the scenario's own rule, `modelled` and `residuals`, and a member's own scenario. Each refused a whole valid text.
+- **The set:** `load/stepless.rs` `replaced_names` reads the token lines of every file of the run before any of them loads: a pin's target (`with`, `as if`, `sample` included), a `given` row's, a `replace rule`'s def. A name counts only where the line replaces it: a read, a plain row, a `replace` of an input and a def's own rule don't. Every world of the run gets the same set, `Reality.replaced`.
+- **Members:** a def is held by its path. A joint model hands each member the names written under its alias, without the alias; the member adds those of all its own files, scenarios included, and hands them back under the alias. So `a.odds` at the root and `odds` in member `a` are one def, and `b.odds` is another. A member of a member goes the same way.
+- **The test:** `check_to`, one for `cdf`, `pdf`, `pmf` and `share`. "A def between it and the read" has no case of its own: `rules_need_to` takes only a def whose rules state the family themselves, and a `share` reads its fact directly.
+- **Taken out:** the pins' blocks, the graph search and the reads kept for them, each scenario's replaced defs and `Reality.outside`. `load/stepless.rs` goes from 583 lines to 542; before its tests, from 266 to 124: the header, the set and the test. Outside it, `check.rs`, `types.rs`, `random.rs`, `cone.rs`, `worlds.rs` and `steps.rs` shrink.
+- **A fifth fault, found by a cross and mended:** a member's ask that names its own scenario loads the member once more (`ask/members.rs`), without the root's names. `a.z` was refused with `LOAD-TO` where only the root pins `a.odds`. The second load now gets the run's names (`load_member`).
+
+**The texts:**
+
+- The review's B1 to B4 and the neighbours it lists: 28 changed, each a whole text refused with `LOAD-TO` before, and none is now. The three that still are, are right: `giv_def` and `c5` without the scenario's file (P33, non-blocking 2), and `d2_ctrl_plain`, which replaces nothing. Of all 187 of the reviewers' texts outside their type grid, 34 changed: 31 are left to the run; `gs_expr` and `g6_given_expr` give refcore's bytes, their scenario alone refused; `j3_nopin` is `LOAD-TO` in the member now, as nothing names its def. Ten are `LOAD-TO` in all, and none of them names the def.
+- Mine: 42 `solve` texts, 34 pin crosses, 19 with scenarios, 7 of `missing()`, 5 joints. 13 changed, each `LOAD-TO` before and left to the run now, because another line of the text names `odds`: `two_asks`, `def_unasked`, `def_beside`, `pin_value`, `pin_value2`, `after`, `sample_cdf`; `in_b`, `asif_b`, `base`, `def_b`, `diff_b`, `own_b`. Joints `plain` and `ownplain` are `LOAD-TO` in the member again, as nothing names its `odds`.
+- 20 new: members loaded twice, a scenario over a joint, part files, keyed defs, pins inside pins. All as P33 says.
+
+**Tests changed in `load/stepless.rs`,** since they held P30's finer line:
+
+- `a_pin_on_the_def_itself_leaves_the_step_to_the_run` is `a_text_that_replaces_the_def_leaves_every_read_of_it_to_the_run`: `cdf(odds, h) with sample odds = h` loads.
+- `a_pin_reaches_only_what_stands_under_it` is gone: its three `LOAD-TO` texts load, in the test above.
+- `a_def_is_left_to_the_run_where_a_pin_reaches_it` is `a_def_that_reads_it_is_judged_as_an_ask_is`: `h with odds = alt` and `risk + (h as if {odds = alt})` beside `risk` load.
+- `a_scenario_that_replaces_the_family_leaves_its_own_world_to_the_run` is `a_scenarios_rule_or_given_leaves_the_read_to_the_run_in_every_world`: the reads in `sb` and in the base load.
+- `a_members_def_is_left_to_the_run_and_its_ask_is_judged` is `a_members_def_is_named_by_its_path_above_it_and_by_its_own_name_inside`: a member whose `odds` nothing names is refused.
+- New: the set's grammar, B3's walk, a member of a member, a member loaded again.
+
+**T's vectors:** at 0bf9fb5f, 918 of refcore's runs (702 green, 216 red) and the 126 by the text (77, 49): nothing turned red or green. At 324759c5 one row of `fixes/g5` changes: `spec/fixes/g5/scen_base/qa` expects `LOAD-TO`, and its scenario replaces the def, so by P33 the run decides. The vector needs its new bytes from T. `pin_other/qa` stays as stored.
+
+**For after the merge,** since `cdf`, `pdf` and `share` have no values in this base ("not implemented" is how a text left to the run shows here), under `/Users/jswob/projects/trop/tmp/m6/review/g5fix/`:
+
+- `session/`: `b1` with `b1_sc`; `giv_asif`, `giv_diff`, `giv_in`, `giv_def`, `giv_own`, `gs_expr2`, `gs_own`, each with its `_sc`; `st_given` with `_sa` and `_sb`; `b1base`.
+- `agent/t/`: `x3_srow_base`, `x5_rule`, `x6_rule_asif`, `x7_rule_scen`, `x8_rule_same`; `m6_resid_in`, `m7_resid_risk`, `m10_gapmod`, `w12_resid`, `v15`, `v20_asif_mod`, `v21_def_mod`; `j9_member_scen`, `j10_member_scen_asif`; `b1_sib_ask`, `b2_sib_diff`, `b3_sib_asif`; `a1_scen_given_in`, `a2_scen_given_asif`, `a4_scen_given_risk`; `k06`.
+- T's `spec/fixes/g5/scen_base`: `qa` alone should be `RUN-DOMAIN … needs to u`.
+
+**Seen, older, not mended:** a scenario's expression row that names a distribution input, `given odds = m.alt`, is `LOAD-UNIT a row of odds is num, not dist` in both engines: its value is typed as a sample, as a pin's was. It refuses that scenario only. For #268 or the follow-up list.
+
+**Not tried:** any value or `RUN-DOMAIN` of these reads, for the same reason; a member three levels down; a scenario file of a member that can't be split into tokens (its names don't count, and it is refused where it loads).
+
+**Exceptions:** delta 0; report-only 8, as before. **Mutants:** none run. No line in `walk/`, `book/`, `read/`, `num/`, `eval/`.
+
+**Usage:** about 0.2 % of the week for this turn. **Checks:** `check commit: green, 24 steps (293s)`; after it only this entry was edited, no code.
 
 ## 2026-12-22 M6 G3, the review's fixes (issue #267, pick P31)
 

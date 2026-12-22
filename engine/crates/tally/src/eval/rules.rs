@@ -5,7 +5,8 @@
 //! context, its result kept, refusal included; a cell read while it is computed is `RUN-CYCLE`);
 //! L §4.4 (a window a def computes is the read's value in its cell's world; one it passes on
 //! keeps the read that made it); E §10 (a walk-bound def's cell at each walk point a decision
-//! read it, kept for `explain`).
+//! read it, kept for `explain`); L §5.18 (a `solve` a rule states, `solve.rs`'s), §7.3 (a
+//! `to u` step that is a rule's whole value prints as the def's own line).
 //! Twin: engine/tools/refcore/evaluate.py (`read_def`, `_read_def`, `law_value`, `def_cell`,
 //! `coerce_def`, `rule_in_force`, `beats_order`, `eval_rules`).
 //! Invariants: every result a cell computes is kept, with the register entries it met; the
@@ -23,7 +24,7 @@ use crate::model::{
     Window,
 };
 use crate::read::{Clocks, Test, candidates, choose, held, origin, rule_in_force, worded};
-use crate::syntax::{LawDate, RuleValue, Stop};
+use crate::syntax::{Expr, LawDate, RuleValue, Stop};
 use crate::time::Day;
 
 use super::convert::{ConvertFor, Converted, convert_read};
@@ -431,10 +432,19 @@ impl Engine {
                 let group = self.trace_group();
                 let value = self.ev(m, e, env, ctx);
                 self.trace_close(group);
+                if let Expr::To(..) = crate::load::unwrapped(e) {
+                    self.trace_whole(group);
+                }
                 self.trace_groups(node, &rule.label, (None, group));
                 at_cell(m, (def, keys), value)
             }
-            RuleValue::Solve(_) => Err(Stop::NotBuilt("`solve`")),
+            RuleValue::Solve(form) => {
+                let group = self.trace_group();
+                let value = self.solve(m, form, env, ctx);
+                self.trace_close(group);
+                self.trace_groups(node, &rule.label, (None, group));
+                at_cell(m, (def, keys), value)
+            }
         }
     }
 
@@ -606,8 +616,9 @@ impl Engine {
         }
     }
 
-    /// The register entries of the rule that wins: its versions' `assumed`, and `missing` for
-    /// a cited rule whose `when` read a `missing(…)` that held (L §8.2).
+    /// The register entries of the rule that wins: its versions' `assumed`, and `missing`, with
+    /// the version it is cited by, for a rule whose `when` read a `missing(…)` that held (L
+    /// §8.2, §5.11).
     fn rule_entries(
         &mut self,
         m: &Reality,
@@ -630,7 +641,7 @@ impl Engine {
             }
         }
         if missing_held.contains(&win)
-            && let Some(v) = &rule.v
+            && let Some(v) = cited(rule)
         {
             self.note("missing", v.clone(), String::new())?;
         }
@@ -772,10 +783,16 @@ fn beaten_state(def: &DefInfo, applicable: &[InForce], at: InForce) -> RuleState
     RuleState::Beaten(by.into_iter().map(str::to_owned).collect())
 }
 
-/// `won`, with the version that states the rule and its source where it cites one: its `v`,
-/// else the version holding it (refcore's `explain_node`, `rv.v or rv.version`). E §10.
+/// The version that cites a rule: its `v`, else, for a `replace rule` line, the version that
+/// holds it, to which a `v` on the line adds nothing (#268 item 32). L §5.11 step 2.
+fn cited(rule: &RuleVer) -> Option<&String> {
+    rule.v.as_ref().or(rule.version.as_ref())
+}
+
+/// `won`, with the version that cites the rule and its source, where one does (refcore's
+/// `explain_node`, `rv.v or rv.version`). E §10.
 fn won_state(m: &Reality, rule: &RuleVer) -> Result<RuleState, Stop> {
-    let Some(version) = rule.v.as_ref().or(rule.version.as_ref()) else {
+    let Some(version) = cited(rule) else {
         return Ok(RuleState::Won(None));
     };
     let cite = &m

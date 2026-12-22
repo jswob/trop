@@ -17,8 +17,9 @@
 
 use super::check::invariant;
 use super::merge::{Member, merge};
+use super::stepless::{names_in_member, names_of_member, replaced_names};
 use super::steps::load_among;
-use super::worlds::{Loaded, Split, declared_asks, load_split};
+use super::worlds::{Among, Loaded, Split, declared_asks, load_split};
 use crate::api::{Pin, Source};
 use crate::base::{Code, Load, Refusal};
 use crate::eval::How;
@@ -62,6 +63,9 @@ struct Frame {
     jfile: String,
     /// Its own files.
     own: Vec<Source>,
+    /// The names replaced by its own files, by those of the models that use it and by those of
+    /// its members loaded so far, as it writes them (`stepless.rs`).
+    replaced: BTreeSet<String>,
     /// The scenarios of a member that is a joint model, which its base's asks may name.
     worlds: BTreeSet<String>,
     /// The asks a member's scenario files declare.
@@ -206,7 +210,11 @@ pub(super) fn load_joint(
         .get(root)
         .map(|f| f.path.clone())
         .ok_or_else(|| invariant("the joint model's file past the files".to_owned()))?;
-    let first = start(frame(Vec::new(), jfile, own), &pool, disk)?;
+    let names = own
+        .iter()
+        .flat_map(|f| names_in(&f.text, &f.path))
+        .collect();
+    let first = start(frame(Vec::new(), jfile, own, names), &pool, disk)?;
     let mut stack = vec![first];
     loop {
         let Some(top) = stack.last_mut() else {
@@ -217,8 +225,11 @@ pub(super) fn load_joint(
             let mut chain = top.chain.clone();
             chain.push(alias.clone());
             let found = core::mem::take(found);
-            match member(alias.clone(), &found, chain, &pool, disk)? {
+            let above = names_in_member(&top.replaced, alias);
+            match member(alias.clone(), &found, (chain, above), &pool, disk)? {
                 Next::Alone(done, asks, alone) => {
+                    top.replaced
+                        .extend(names_of_member(&alone.reality.replaced, &done.alias));
                     top.asks.insert(done.alias.clone(), asks);
                     top.alone.insert(done.alias.clone(), *alone);
                     top.done.push(done);
@@ -238,12 +249,17 @@ pub(super) fn load_joint(
             alone: BTreeMap::new(),
         };
         let Some(parent) = stack.last_mut() else {
-            let mut loaded =
-                finish(files, merged.files, (&joint, how)).map_err(|s| tagged(s, &[]))?;
+            let mut loaded = finish(files, merged.files, &frame.replaced, (&joint, how))
+                .map_err(|s| tagged(s, &[]))?;
             hold_alone(base_of(&mut loaded), frame.alone)?;
             return Ok(loaded);
         };
-        let mut reality = load_lines(&merged.files, &frame.worlds, Some(&joint), how)
+        let among = Among {
+            worlds: frame.worlds.clone(),
+            replaced: frame.replaced,
+            ..Among::default()
+        };
+        let mut reality = load_lines(&merged.files, &among, Some(&joint), how)
             .map_err(|s| tagged(s, &frame.chain))?;
         hold_alone(&mut reality, frame.alone)?;
         let alias = frame
@@ -251,6 +267,9 @@ pub(super) fn load_joint(
             .last()
             .cloned()
             .ok_or_else(|| invariant("a member's frame without its alias".to_owned()))?;
+        parent
+            .replaced
+            .extend(names_of_member(&reality.replaced, &alias));
         let mut asks = ask_ids(&reality);
         asks.extend(frame.scenario_asks);
         parent.asks.insert(
@@ -309,7 +328,8 @@ pub(crate) fn reprint_members(
         if !is_model(&source.text) || header_uses(&source.text).is_empty() {
             continue;
         }
-        let model = frame(Vec::new(), source.path.clone(), vec![source.clone()]);
+        let own = vec![source.clone()];
+        let model = frame(Vec::new(), source.path.clone(), own, BTreeSet::new());
         let found = start(model, &pool, disk)?;
         for (alias, files) in &found.files {
             members.insert(
@@ -339,20 +359,21 @@ fn pin_nested(first: Frame, pool: &Pool, disk: &BTreeMap<&str, &[u8]>) -> Result
         chain.push(alias.clone());
         let (base, model) = member_base(files).map_err(|r| tagged(Stop::Refused(r), &chain))?;
         if is_joint(&model.text) {
-            let nested = nested_frame(&base, model, chain, pool, disk)?;
+            let nested = nested_frame(&base, model, (chain, BTreeSet::new()), pool, disk)?;
             stack.push((nested, 0));
         }
     }
     Ok(())
 }
 
-/// A joint model's frame before its members are found: its aliases, its model file and its
-/// own files.
-fn frame(chain: Vec<String>, jfile: String, own: Vec<Source>) -> Frame {
+/// A joint model's frame before its members are found: its aliases, its model file, its own
+/// files and the names replaced.
+fn frame(chain: Vec<String>, jfile: String, own: Vec<Source>, replaced: BTreeSet<String>) -> Frame {
     Frame {
         chain,
         jfile,
         own,
+        replaced,
         worlds: BTreeSet::new(),
         scenario_asks: BTreeSet::new(),
         member_files: Vec::new(),
@@ -360,6 +381,15 @@ fn frame(chain: Vec<String>, jfile: String, own: Vec<Source>) -> Frame {
         done: Vec::new(),
         asks: BTreeMap::new(),
         alone: BTreeMap::new(),
+    }
+}
+
+/// The names a file's text replaces; none for a text that can't be split into tokens, which
+/// is refused where it loads. L §2.1.
+fn names_in(text: &str, path: &str) -> BTreeSet<String> {
+    match split_lines(text, path) {
+        Ok(lines) => replaced_names(&lines),
+        Err(_) => BTreeSet::new(),
     }
 }
 
@@ -439,29 +469,38 @@ fn start(mut frame: Frame, pool: &Pool, disk: &BTreeMap<&str, &[u8]>) -> Result<
 
 /// A member's step (refcore's `joint_texts`, its loop over members): its base, the files that
 /// are no scenario's, with exactly one model file; a joint model's frame, or the base loaded
-/// alone among its scenarios. L §6.1, §6.4.
+/// alone among its scenarios; `replaced` holds the names replaced from above it, and takes
+/// those its own files, its scenarios' included, replace. L §6.1, §6.4.
 fn member(
     alias: String,
     files: &[MemberFile],
-    chain: Vec<String>,
+    (chain, mut replaced): (Vec<String>, BTreeSet<String>),
     pool: &Pool,
     disk: &BTreeMap<&str, &[u8]>,
 ) -> Result<Next, Stop> {
     let mut worlds = BTreeSet::new();
     let mut scenario_asks = BTreeSet::new();
+    for file in files {
+        replaced.extend(names_in(&file.text, &file.path));
+    }
     for file in files.iter().filter(|f| is_scenario(&f.text)) {
         worlds.extend(scenario_id(&file.text));
         scenario_asks.extend(declared_asks(&file.text));
     }
     let (base, model) = member_base(files).map_err(|r| tagged(Stop::Refused(r), &chain))?;
     if is_joint(&model.text) {
-        let mut nested = nested_frame(&base, model, chain, pool, disk)?;
+        let mut nested = nested_frame(&base, model, (chain, replaced), pool, disk)?;
         nested.worlds = worlds;
         nested.scenario_asks = scenario_asks;
         nested.member_files = sources(files);
         return Ok(Next::Nested(Box::new(nested)));
     }
-    let reality = alone(&base, &worlds, pool.how).map_err(|s| tagged(s, &chain))?;
+    let among = Among {
+        worlds: worlds.clone(),
+        replaced,
+        ..Among::default()
+    };
+    let reality = alone(&base, &among, pool.how).map_err(|s| tagged(s, &chain))?;
     let mut asks = ask_ids(&reality);
     asks.extend(scenario_asks);
     let named = asks_named(&reality);
@@ -514,11 +553,11 @@ fn member_base(files: &[MemberFile]) -> Result<(Vec<&MemberFile>, &MemberFile), 
 }
 
 /// The frame of a member that is itself a joint model, its own members found and pinned: its
-/// model file and its base's files.
+/// model file, its base's files and the names replaced.
 fn nested_frame(
     base: &[&MemberFile],
     model: &MemberFile,
-    chain: Vec<String>,
+    (chain, replaced): (Vec<String>, BTreeSet<String>),
     pool: &Pool,
     disk: &BTreeMap<&str, &[u8]>,
 ) -> Result<Frame, Stop> {
@@ -529,13 +568,13 @@ fn nested_frame(
             text: f.text.clone(),
         })
         .collect();
-    start(frame(chain, model.path.clone(), own), pool, disk)
+    start(frame(chain, model.path.clone(), own, replaced), pool, disk)
 }
 
 /// A member that is no joint model, loaded alone (refcore's `load_texts`): its files split in
 /// the order of their full paths, then loaded in the order of their paths in its tree, among
 /// its scenarios, what it evaluates computing as `how` says. L §6.1, §8.3.
-fn alone(files: &[&MemberFile], worlds: &BTreeSet<String>, how: How) -> Result<Reality, Stop> {
+fn alone(files: &[&MemberFile], among: &Among, how: How) -> Result<Reality, Stop> {
     let mut order: Vec<&&MemberFile> = files.iter().collect();
     order.sort_by(|a, b| a.path.cmp(&b.path));
     let mut split: BTreeMap<&str, Vec<Line>> = BTreeMap::new();
@@ -548,14 +587,14 @@ fn alone(files: &[&MemberFile], worlds: &BTreeSet<String>, how: How) -> Result<R
             lines.push((f.path.clone(), l));
         }
     }
-    load_lines(&lines, worlds, None, how)
+    load_lines(&lines, among, None, how)
 }
 
-/// Lines loaded as one reality among `worlds` (refcore's `load_lines`), what it evaluates
-/// computing as `how` says. E §3.1.
+/// A member's lines loaded as one reality among its run's other worlds, `among` (refcore's
+/// `load_lines`), what it evaluates computing as `how` says. E §3.1; L §6.1.
 fn load_lines(
     files: &[(String, Vec<Line>)],
-    worlds: &BTreeSet<String>,
+    among: &Among,
     joint: Option<&Joint>,
     how: How,
 ) -> Result<Reality, Stop> {
@@ -563,15 +602,16 @@ fn load_lines(
         .iter()
         .map(|(path, lines)| (path.as_str(), lines.as_slice()))
         .collect();
-    load_among(parse_split(&split)?, (worlds, &BTreeMap::new()), joint, how)
+    load_among(parse_split(&split)?, among, joint, how)
 }
 
 /// The run's merged lines loaded (refcore's `joint`, after `joint_texts`): one reality, or
-/// worlds when the joint model has scenario files of its own; what it evaluates computing as
-/// `how` says. L §6.1, §6.4.
+/// worlds when the joint model has scenario files of its own, among the names `replaced`;
+/// what it evaluates computing as `how` says. L §6.1, §6.4.
 fn finish(
     given: &[Split],
     merged: Vec<(String, Vec<Line>)>,
+    replaced: &BTreeSet<String>,
     (joint, how): (&Joint, How),
 ) -> Result<Loaded, Stop> {
     let mut splits = Vec::with_capacity(merged.len());
@@ -588,7 +628,7 @@ fn finish(
         }
         splits.push(split);
     }
-    load_split(&splits, Some(joint), how)
+    load_split(&splits, Some(joint), replaced, how)
 }
 
 /// A stop of a joint model's load named for the member it was met in, `chain` its aliases

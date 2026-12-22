@@ -21,7 +21,7 @@
 //! bindings in binding order read no `where` past it (#117).
 
 use super::aggregate::{Brings, Candidate, Kept, Step, Way};
-use super::arith::{Test, compare, compare_factor, finish, operand};
+use super::arith::{Test, compare, compare_factor, finish, is_num, operand, picked};
 use super::bindings::{reads_name, span_reads};
 use super::expr::hole_of;
 use super::state::{Ctx, Engine, Env, a_day, invariant, num_stop, refuse};
@@ -133,8 +133,16 @@ fn extreme_order(m: &Reality, a: &Value, b: &Value) -> Result<Ordering, Stop> {
 }
 
 /// The least (`End::Low`) or greatest of values none of which is a window, with its error
-/// bound where a value has one (refcore's `extreme`). L §5.11, §3.1, §7.3.
+/// bound where a value has one; of money and a `num` of its currency, a `num` (refcore's
+/// `extreme`). L §5.11, §3.1, §3.2, §7.3.
 fn extreme_of(m: &Reality, vals: Vec<Value>, pick: End) -> Result<Value, Stop> {
+    let of_num = vals.iter().any(is_num);
+    let best = bound_or_first(m, vals, pick)?;
+    if of_num { picked(m, best) } else { Ok(best) }
+}
+
+/// The least or greatest of values, with its error bound where a value has one. L §5.11, §7.3.
+fn bound_or_first(m: &Reality, vals: Vec<Value>, pick: End) -> Result<Value, Stop> {
     if vals
         .iter()
         .any(|v| matches!(v, Value::Number(n) if n.bound.is_some()))
@@ -904,6 +912,71 @@ version v
                 "q_min: 2026-05-01"
             ],
             "never orders after every date"
+        );
+    }
+
+    /// Money beside a `num` of its currency, picked by `min`, `max` and `if`.
+    const PICKED: &str = r#"model picked
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+unit PLN: currency minor 0.01
+index ks = [a, b]
+
+input two: num
+input paid: money PLN
+input due: num PLN
+input each[k in ks]: num PLN
+
+ask q_bare: min(paid, due), max(paid, due), if two > 1 then paid else due
+ask q_money: min(paid, paid) * two
+ask q_num: min(paid, due) * two, -min(paid, due) * two, min(paid, due) + paid
+ask q_if: (if two > 1 then paid else due) * two
+ask q_over: min(if k == a then paid else each[k] for k in ks) * two
+ask q_why: explain min_of
+
+def min_of: num PLN = min(paid, due)
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  two = 2 "s"
+  paid = 271.80 PLN "s"
+  due = 300 PLN "s"
+  each[*] = 400 PLN "s"
+"#;
+
+    #[test]
+    fn money_picked_beside_a_num_computes_as_that_num() {
+        // L §3.2: of money and a `num` of its currency, a `num` (#268 item 28); the value
+        // picked keeps its look, as refcore prints it
+        let given = vec![Given {
+            path: "picked.tally".to_owned(),
+            bytes: Some(PICKED.as_bytes().to_vec()),
+        }];
+        let ran = run(Files::new(given), &Request::new(Asks::Every)).expect("an answer");
+        let shown = ran.lines().iter().map(String::as_str);
+        let shown: Vec<&str> = shown
+            .filter(|l| !l.starts_with("  cut") && !l.contains("version v"))
+            .collect();
+        assert_eq!(
+            shown,
+            [
+                "q_bare: (271.80 PLN, 300 PLN, 271.80 PLN)",
+                "q_if: 543.6 PLN",
+                "q_money: 543.6 PLN",
+                "q_num: (543.6 PLN, -543.6 PLN, 543.6 PLN)",
+                "q_over: 543.6 PLN",
+                "q_why: 271.8 PLN",
+                "  [1] min_of = 271.8 PLN",
+                "      rule base: won",
+                "        [2] row v:paid = 271.80 PLN",
+            ],
+            "refcore's bytes"
         );
     }
 }

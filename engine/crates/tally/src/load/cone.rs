@@ -12,13 +12,14 @@
 
 use super::check::{Files, Scope, Stands, invariant};
 use super::random::{DrawKey, QueryAt, Support, strip, support_max};
+use super::stepless::check_to;
 use super::steps::refuse;
 use super::targets::place_target;
 use super::texts::{children, text};
 use super::types::refused;
 use crate::base::Load;
 use crate::model::{Graph, Mark, NameKind, Node, NodeKind, ReadRole, Reality, Rel, Target, Ty};
-use crate::syntax::{Ask, AskBody, Expr, Postfix, QueryFn, Stop};
+use crate::syntax::{Ask, AskBody, DistFnKind, Expr, Postfix, QueryFn, Stop};
 use std::collections::BTreeSet;
 
 /// How deep the affine form's recursion goes before it is an invariant (R-16).
@@ -417,9 +418,9 @@ fn no_closed(q: &str, why: &str) -> Stop {
     )
 }
 
-/// A query's closed form, decided at load; `LOAD-RANDOM` when there is none (refcore's
-/// `closed_form`). L §5.16, its table.
-fn closed_form(m: &Reality, items: &BTreeSet<Node>, form: &Expr) -> Result<(), Stop> {
+/// A query's closed form, decided at load: the random facts it reads; `LOAD-RANDOM` when
+/// there is none (refcore's `closed_form`). L §5.16, its table.
+fn closed_form(m: &Reality, items: &BTreeSet<Node>, form: &Expr) -> Result<Vec<String>, Stop> {
     let q = text(form);
     let Expr::Query(query) = form else {
         return Err(no_closed(&q, ""));
@@ -457,12 +458,25 @@ fn closed_form(m: &Reality, items: &BTreeSet<Node>, form: &Expr) -> Result<(), S
         }
         xs
     };
-    for name in xs {
-        if read_node(m, &name).is_some_and(|n| items.contains(&n)) {
+    for name in &xs {
+        if read_node(m, name).is_some_and(|n| items.contains(&n)) {
             return Err(no_closed(&q, &format!(" ({name} has a random parameter)")));
         }
     }
-    Ok(())
+    Ok(xs)
+}
+
+/// The refusal of a `share` at `at` of one of `facts` that needs `to u` and hasn't one
+/// (`stepless.rs`), at its line. L §5.16.
+fn stepless(m: &Reality, at: &QueryAt, facts: &[String]) -> Option<Stop> {
+    if !matches!(&at.form, Expr::Query(q) if q.func == QueryFn::Share) {
+        return None;
+    }
+    let scope = Scope::new(at.item.clone(), at.stands, &at.at.0, at.at.1);
+    let mut checks = facts
+        .iter()
+        .map(|def| check_to(m, def, DistFnKind::Cdf, ("share", at.under)));
+    checks.find_map(Result::err).map(|stop| scope.place(stop))
 }
 
 /// Whether an ask line's value is random: it reaches the cone outside a query, or its own
@@ -696,7 +710,8 @@ enum Projections {
 /// The cone marked, then each query (a closed form, or an ask's paths), each ask line (no
 /// random value outside a query), each ask's paths clause, and each ask that reaches `crps`
 /// or `pdf` (`orient`) checked (refcore's `finish_random`). E §3.1 step 10; L §5.16, §5.15,
-/// §5.18.
+/// §5.18. Returns the random items, and the refusals of a `share` with no `to u`, which come
+/// after every one made here.
 ///
 /// # Errors
 ///
@@ -707,7 +722,8 @@ pub(super) fn finish_random(
     orient_items: &BTreeSet<Node>,
     draws: &[DrawKey],
     files: &Files,
-) -> Result<BTreeSet<Node>, Stop> {
+) -> Result<(BTreeSet<Node>, Vec<Stop>), Stop> {
+    let mut shares = Vec::new();
     let cone = random_cone(m, &m.graph, Projections::Counted)?;
     check_draw_slots(m, &cone.items, draws)?;
     let asks: Vec<&Ask> = m
@@ -740,7 +756,7 @@ pub(super) fn finish_random(
                     let message = format!("{} has no closed form outside an ask", text(&at.form));
                     return Err(place(refused(Load::AskOnly, message)));
                 }
-                other => other.map_err(place)?,
+                other => shares.extend(stepless(m, at, &other.map_err(place)?)),
             }
             continue;
         }
@@ -754,7 +770,8 @@ pub(super) fn finish_random(
         if flat && let Some(q) = query {
             return Err(place(not_random(q)));
         }
-        closed_form(m, &cone.items, &at.form).map_err(place)?;
+        let facts = closed_form(m, &cone.items, &at.form).map_err(place)?;
+        shares.extend(stepless(m, at, &facts));
     }
     let base_cone = random_cone(m, &m.graph, Projections::Left)?;
     for ask in &asks {
@@ -818,5 +835,5 @@ pub(super) fn finish_random(
             return Err(scope.place(refused(Load::Orient, message)));
         }
     }
-    Ok(cone.items)
+    Ok((cone.items, shares))
 }

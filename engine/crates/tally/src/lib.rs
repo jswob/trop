@@ -211,8 +211,8 @@ pub mod eval {
     pub(crate) use time_arith::{keys_differ, periods_of};
     pub(crate) use timelines::combinations;
     pub(crate) use trace::{
-        Balance as TracedBalance, Keep as TraceKeep, Kind as TraceKind, Part as TracePart,
-        RuleLine, Snap, Trace, Walked,
+        Balance as TracedBalance, Keep as TraceKeep, Kind as TraceKind, Node as TraceNode,
+        Part as TracePart, RuleLine, Snap, Trace, Walked,
     };
     pub(crate) use windows::{End, held_by, one_day};
     pub(crate) use years::year_form;
@@ -315,6 +315,7 @@ pub mod ask {
     mod explain;
     mod instance;
     mod members;
+    mod mentions;
     mod register;
     mod residuals;
     mod walkbound;
@@ -368,6 +369,7 @@ pub mod load {
     mod scenarios;
     mod spans;
     mod srows;
+    mod stepless;
     mod steps;
     mod strata;
     mod targets;
@@ -381,14 +383,14 @@ pub mod load {
     pub use keys::index_key_of;
     pub(crate) use keys::literal_end;
     pub(crate) use pins::reach_axes;
-    pub(crate) use random::{dist_word, fn_word};
+    pub(crate) use random::{dist_word, fn_word, strip as unwrapped};
     pub(crate) use srows::ask_worlds;
     pub use steps::load;
     pub(crate) use texts::{
         Bound, bound_post_text, bound_span, bound_text, children as expr_children, cmp_sign,
         text as expr_text,
     };
-    pub use worlds::{Loaded, Split, Worlds, load_run, split_files};
+    pub use worlds::{Loaded, Split, Worlds, load_member, load_run, split_files};
 }
 
 /// The read rule (L §4.6): which row a read of an input, a def's givens, a dated rule or a
