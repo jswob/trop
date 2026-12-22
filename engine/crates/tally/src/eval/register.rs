@@ -11,10 +11,10 @@
 //! order entries are first noted, which no line is ever printed in: the entries print in their
 //! text order (the word, the text, the figure, by code point; R-47). A register's ids are a
 //! sorted list shared by every register equal to it, a clone a count: a merge keeps its own
-//! list where it holds the other's, takes the other's where that holds its own, and makes one
-//! new list otherwise. Its deciding entries (pins, `pin met`, assumptions) are a second list
-//! kept beside it, so reading them never scans the whole. A merge adds every entry, version,
-//! fact and row of the other, never its `missing`.
+//! list where it holds the other's, takes the other's where that holds its own, puts a single
+//! new id in its place, and makes one new list otherwise. Its deciding entries (pins, `pin
+//! met`, assumptions) are a second list kept beside it, so reading them never scans the whole.
+//! A merge adds every entry, version, fact and row of the other, never its `missing`.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
@@ -189,8 +189,8 @@ impl Ids {
         self.as_slice().binary_search_by_key(&id.0, |e| e.0).is_ok()
     }
 
-    /// Adds `id`: at the end where it is the newest (an entry met for the first time is),
-    /// else in a new list.
+    /// Adds `id` in its place: the end where it is the newest, as an entry met for the first
+    /// time is.
     fn insert(&mut self, id: EntryId) {
         let Some(list) = &mut self.0 else {
             self.0 = Some(Rc::new(vec![id]));
@@ -199,16 +199,18 @@ impl Ids {
         let Err(at) = list.binary_search_by_key(&id.0, |e| e.0) else {
             return;
         };
-        if at == list.len() {
-            Rc::make_mut(list).push(id);
-            return;
+        // each id after its place moves one on
+        let list = Rc::make_mut(list);
+        let mut moved = id;
+        for slot in list.iter_mut().skip(at) {
+            moved = core::mem::replace(slot, moved);
         }
-        *list = Rc::new(union(list, &[id]));
+        list.push(moved);
     }
 
-    /// Adds every id of `other`: unchanged where this holds them all, `other`'s list where
-    /// it holds every one of this, one new list otherwise (a few ids into many are each
-    /// found by bisection).
+    /// Adds every id of `other`: a single one, as a read's `held:` line is, in its place;
+    /// unchanged where this holds them all, `other`'s list where it holds every one of this,
+    /// one new list otherwise (a few ids into many are each found by bisection).
     fn merge(&mut self, other: &Ids) {
         let Some(theirs) = &other.0 else {
             return;
@@ -218,6 +220,10 @@ impl Ids {
             return;
         };
         if Rc::ptr_eq(ours, theirs) {
+            return;
+        }
+        if let [one] = theirs.as_slice() {
+            self.insert(*one);
             return;
         }
         let (a, b) = (ours.as_slice(), theirs.as_slice());
@@ -618,6 +624,29 @@ mod tests {
         back.merge(&other);
         assert_eq!(back.ids().len(), 4, "a union of both");
         assert!(back.holds(*ids.first().expect("a")), "a held");
+    }
+
+    #[test]
+    fn a_single_entry_merged_takes_its_place_and_leaves_the_shared_list() {
+        let mut table = Entries::default();
+        let ids: Vec<_> = ["a", "b", "c", "d"]
+            .iter()
+            .map(|t| table.intern(entry("held", t)).expect("an id"))
+            .collect();
+        let of = |at: &[usize]| {
+            let mut met = Collected::default();
+            for n in at {
+                met.note(*ids.get(*n).expect("an id"));
+            }
+            met
+        };
+        let kept = of(&[0, 2, 3]);
+        let mut reader = kept.clone();
+        reader.merge(&of(&[1]));
+        assert_eq!(reader.ids(), ids, "each once, by number");
+        reader.merge(&of(&[1]));
+        assert_eq!(reader.ids(), ids, "one it holds adds none");
+        assert_eq!(kept, of(&[0, 2, 3]), "what the reader shared is as it was");
     }
 
     #[test]

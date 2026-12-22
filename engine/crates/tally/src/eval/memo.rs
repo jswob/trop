@@ -1,4 +1,4 @@
-//! The memo: each def cell's result and read set under a typed key, shared by every law date of the cell's class.
+//! The memo: each def cell's and each input read's result and read set under a typed key, shared by every law date of the cell's class.
 //! Spec: E §3.2 (cells and the memo; the clauses are in the context; the law date is a class:
 //! the interval between consecutive boundaries of the governs spans of the rows and rules the
 //! item reaches and of the lifespans of the things at the keys it reads, every law date inside
@@ -6,7 +6,8 @@
 //! rows included"); P §3.1 (the memo key: key values, the context trimmed to what the item can
 //! depend on), §3.2 (the law date class layer), §3.3 (the test a trimming must pass: two
 //! contexts share a cell only where the cell's result, register included, is the same in
-//! both), §4 (read sets on every memo cell, built now).
+//! both), §3.4 (a read memo per input, keys, law date class and cut: cells of this memo), §4
+//! (read sets on every memo cell, built now).
 //! Twin: engine/tools/refcore/evaluate.py (`def_cell`, whose memo keys a cell by its exact law
 //! date and cut).
 //! Invariants: a cell kept for law date d holds for every law date of its class, and every
@@ -19,22 +20,27 @@
 //! outside a cell (a move's `at`, a def's window `at`) runs in a class of its own, which
 //! narrows the cell around it as its reads would have; a walk-bound cell is kept at its exact
 //! law date; under `Memo::Exact` every class is one day; a cell read under the
-//! ask line's `with uncertain` is a cell of its own. A kept cell's read set holds the inputs it
-//! read at their keys, the rows, bands and band rows it chose and the cells it read, never what
-//! those cells read, nor what a walk, a plan, adjustments or links read while it first needed
-//! them: those are shared by every reader.
+//! ask line's `with uncertain` is a cell of its own. An input's read is a cell of the cut and
+//! the world alone, always an unpinned read that gave a value, a hole or `none` for more than
+//! one law date (`Engine::kept_id`, `keep_read`); a reader that meets it gets its register
+//! entries, its rows and its class, as from a fresh read. A kept cell's read set holds the
+//! inputs it read itself at their keys, the rows, bands and band rows it chose and the cells it
+//! read, never what those cells read, nor what a walk, a plan, adjustments or links read while
+//! it first needed them: those are shared by every reader.
 //! PERF: P8-14 (def misses: the loan schedule's cells were each computed once per law date of
 //! the instance that read them, 480 law dates for one class); plain twin: refcore, whose memo
-//! keys each cell by its exact law date as `Memo::Exact` does here; the equivalence test runs
-//! the kernel corpus under both (crates/tally-cli/tests/walk_oracle.rs).
+//! keys each cell by its exact law date as `Memo::Exact` does here, which keeps no input's read
+//! and computes each one; the equivalence test runs the kernel corpus under both
+//! (crates/tally-cli/tests/walk_oracle.rs).
 
 use core::cmp::Ordering;
 use std::collections::{BTreeMap, BTreeSet};
 
 use super::ids::{ContextId, Keys, TupleId};
+use super::register::Collected;
 use super::state::{Cell, Ctx, Engine, invariant};
 use crate::base::Symbol;
-use crate::model::{BandInfo, DefInfo, Reality, Row, RuleVer, Span, World};
+use crate::model::{BandInfo, DefInfo, Reality, Row, RuleVer, Span, Value, World};
 use crate::read::row_span;
 use crate::syntax::Stop;
 use crate::time::Day;
@@ -137,8 +143,8 @@ impl LawClass {
 /// number (`ids.rs`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct CellKey {
-    /// The def.
-    def: Symbol,
+    /// The def or the input: no two items share a name (L §2.5).
+    item: Symbol,
     /// Its keys.
     keys: TupleId,
     /// The context the cell is read in.
@@ -148,7 +154,7 @@ pub(crate) struct CellKey {
 impl CellKey {
     /// Its numbers, by which only the memo looks up (R-47: no output is ordered by them).
     fn numbers(self) -> [u32; 3] {
-        [self.def.number(), self.keys.number(), self.ctx.number()]
+        [self.item.number(), self.keys.number(), self.ctx.number()]
     }
 }
 
@@ -212,7 +218,7 @@ pub(crate) enum Read {
     Band(Symbol, TupleId),
     /// A band row chosen: the band, its table's place among the band's, the row's in it.
     BandRow(Symbol, u32, u32),
-    /// A def cell read, at the reader's law date.
+    /// A cell read, a def's or an input's read, at the reader's law date.
     Cell(CellId),
 }
 
@@ -383,34 +389,110 @@ pub(super) struct Frame {
 }
 
 impl Engine {
-    /// The key of def `def`'s cell at `keys` in context `ctx`, its law date apart (E §3.2).
+    /// The key of the cell of `item`, a def or an input, at `keys` in context `ctx`, its law
+    /// date apart (E §3.2).
     ///
     /// # Errors
     ///
     /// `ENGINE-INVARIANT` past 2^32 contexts.
     pub(super) fn cell_key(
         &mut self,
-        def: &DefInfo,
+        item: Symbol,
         keys: &Keys,
         ctx: Ctx,
     ) -> Result<CellKey, Stop> {
         Ok(CellKey {
-            def: def.symbol,
+            item,
             keys: keys.tuple(),
             ctx: self.ids.context(ctx)?,
         })
     }
 
-    /// Opens a def cell's read set (E §3.2).
+    /// Whether an input's read may be a cell now: the memo's plain twin keeps none, and a
+    /// trace meets each row again (E §3.2, §10; P §3.3's on/off test).
+    pub(super) fn keeps_reads(&self) -> bool {
+        self.cells.memo == Memo::Classes && self.trace.is_none()
+    }
+
+    /// The input's read kept as cell `id` for law date `law`, handed to the reader as a fresh
+    /// read would: its register entries and rows, its law dates, itself in the read set
+    /// (E §3.2, L §8.2).
+    pub(super) fn kept_read(
+        &mut self,
+        id: CellId,
+        law: Option<Day>,
+    ) -> Option<Result<Value, Stop>> {
+        let (cell, class) = self.cells.get(id.key, law)?;
+        let (result, met) = (cell.result.clone(), cell.met.clone());
+        self.absorb(&met);
+        self.narrow(law, class);
+        self.read(Read::Cell(id));
+        Some(result)
+    }
+
+    /// Closes the input's read `id`, which gave `result` at law date `law`, and hands the
+    /// reader what it met. It is kept unless it is refused, or holds for its law date alone,
+    /// as a `held` row's does, whose entry names the day: then what it read is the reader's
+    /// own (E §3.2, L §8.2).
+    ///
+    /// # Errors
+    ///
+    /// The read's own refusal; `ENGINE-INVARIANT` with no cell's open innermost.
+    pub(super) fn keep_read(
+        &mut self,
+        id: CellId,
+        law: Option<Day>,
+        result: Result<Value, Stop>,
+    ) -> Result<Value, Stop> {
+        let (met, class, reads) = self.close_met()?;
+        self.absorb(&met);
+        self.narrow(law, class);
+        if result.is_err() || law.is_some_and(|day| class == LawClass::day(day)) {
+            for read in reads.list {
+                self.read(read);
+            }
+            return result;
+        }
+        let cell = Cell {
+            result: result.clone(),
+            met,
+            reads,
+        };
+        self.cells.keep(id.key, law, class, cell)?;
+        self.read(Read::Cell(id));
+        result
+    }
+
+    /// Opens what a cell computed at law date `law` gathers: its register entries, its class
+    /// and its read set (E §3.2).
+    pub(super) fn open_met(&mut self, law: Option<Day>) {
+        self.push();
+        self.open_class(law);
+        self.open_reads();
+    }
+
+    /// Opens a cell's read set (E §3.2).
     pub(super) fn open_reads(&mut self) {
         self.reads.push(Open::Cell(Reads::default()));
     }
 
-    /// Closes the innermost read set, a def cell's, and returns it as the cell keeps it.
+    /// Closes what [`Engine::open_met`] opened, and returns it.
     ///
     /// # Errors
     ///
-    /// `ENGINE-INVARIANT` with no def cell's open innermost.
+    /// `ENGINE-INVARIANT` with no cell's open innermost.
+    pub(super) fn close_met(&mut self) -> Result<(Collected, LawClass, Reads), Stop> {
+        let reads = self.close_reads();
+        let class = self.close_class();
+        let met = self.pop_alone();
+        Ok((met, class?, reads?))
+    }
+
+    /// Closes the innermost read set, a cell's, and returns it as the cell keeps it.
+    ///
+    /// # Errors
+    ///
+    /// `ENGINE-INVARIANT` with no cell's open innermost.
     pub(super) fn close_reads(&mut self) -> Result<Reads, Stop> {
         match self.reads.pop() {
             Some(Open::Cell(reads)) => Ok(reads.closed()),
@@ -442,7 +524,7 @@ impl Engine {
     }
 
     /// Opens the class of a def cell computed at law date `law` (E §3.2).
-    pub(super) fn open_class(&mut self, law: Option<Day>) {
+    fn open_class(&mut self, law: Option<Day>) {
         self.frames.push(Frame {
             law,
             class: LawClass::all(),
@@ -483,7 +565,7 @@ impl Engine {
     }
 
     /// Closes the innermost def cell's class and returns it.
-    pub(super) fn close_class(&mut self) -> Result<LawClass, Stop> {
+    fn close_class(&mut self) -> Result<LawClass, Stop> {
         self.frames
             .pop()
             .map(|f| f.class)
@@ -720,7 +802,7 @@ mod tests {
         let mut memo = Cells::new(Memo::Classes);
         let mut ids = Ids::new();
         let key = CellKey {
-            def: Interner::new().intern("debt").expect("a name"),
+            item: Interner::new().intern("debt").expect("a name"),
             keys: TupleId::EMPTY,
             ctx: ids
                 .context(Ctx::new(None, day(2026, 9, 30)))
@@ -814,17 +896,18 @@ ask t: total law 2026-03-01
             .value(&m, e, &crate::eval::Env::empty(), ctx)
             .expect("a value");
         assert_eq!(v.text(&m).expect("prints"), "11.00 PLN", "fee and its tax");
-        let mut key_of = |def: &str| {
-            let def = m.defs.get(def).expect("the def");
-            let keys = engine.ids.keys(&m, &def.binds, Vec::new()).expect("no key");
-            engine.cell_key(def, &keys, ctx).expect("its cell's key")
+        let mut key_of = |item| {
+            let keys = engine.ids.keys(&m, &[], Vec::new()).expect("no key");
+            engine.cell_key(item, &keys, ctx).expect("its cell's key")
         };
-        let (base_key, total_key) = (key_of("base"), key_of("total"));
+        let def = |name: &str| m.defs.get(name).expect("the def").symbol;
+        let (base_key, total_key) = (key_of(def("base")), key_of(def("total")));
+        let input = m.inputs.get("fee").expect("the input");
+        let fee_key = key_of(input.symbol);
         let reads_of = |key: CellKey| {
             let (cell, _) = engine.cells.get(key, Some(law)).expect("a kept cell");
             cell.reads.list.clone()
         };
-        let input = m.inputs.get("fee").expect("the input");
         let band = m.bands.get("tax").expect("the band");
         assert_eq!(input.rows.len(), 1, "one row, of v26");
         let fee = Read::Input(input.symbol, TupleId::EMPTY);
@@ -832,16 +915,18 @@ ask t: total law 2026-03-01
         let base = Read::Cell(CellId::new(base_key, Some(law)));
         let tax = Read::Band(band.symbol, TupleId::EMPTY);
         let tax_row = Read::band_row(band.symbol, 0, 0).expect("a row");
-        let of_base = reads_of(base_key);
-        assert!(of_base.contains(&fee), "base read fee");
-        assert!(of_base.contains(&fee_row), "and its row of v26");
-        assert_eq!(of_base.len(), 2, "and nothing else");
+        let fee_read = Read::Cell(CellId::new(fee_key, Some(law)));
+        assert_eq!(reads_of(base_key), [fee_read], "base read fee's cell");
+        let of_fee = reads_of(fee_key);
+        assert!(of_fee.contains(&fee), "which read fee");
+        assert!(of_fee.contains(&fee_row), "and its row of v26");
+        assert_eq!(of_fee.len(), 2, "and nothing else");
         let of_total = reads_of(total_key);
         assert!(of_total.contains(&base), "total read base's cell");
         assert!(of_total.contains(&tax), "the band tax");
         assert!(of_total.contains(&tax_row), "and its row");
         assert_eq!(of_total.len(), 3, "base read once, at one law date");
-        assert!(!of_total.contains(&fee), "what base read is base's");
+        assert!(!of_total.contains(&fee_read), "what base read is base's");
     }
 
     /// A def keyed by tenant with a given row for one tenant only.
@@ -907,14 +992,20 @@ ask qb: cap[b] law 2026-03-01
             engine.ids.keys(&m, &cap.binds, made).expect("a key")
         };
         let (keys_a, keys_b) = (keys_of("a"), keys_of("b"));
+        let input = m.inputs.get("fee").expect("the input");
+        let no_keys = engine.ids.keys(&m, &[], Vec::new()).expect("no key");
+        let fee_key = engine
+            .cell_key(input.symbol, &no_keys, ctx)
+            .expect("its cell's key");
         let mut reads_of = |keys: &Keys| {
-            let key = engine.cell_key(cap, keys, ctx).expect("its cell's key");
+            let key = engine
+                .cell_key(cap.symbol, keys, ctx)
+                .expect("its cell's key");
             let (cell, _) = engine.cells.get(key, Some(law)).expect("a kept cell");
             cell.reads.list.clone()
         };
         let givens = |keys: &Keys| Read::Givens(cap.symbol, keys.tuple());
-        let input = m.inputs.get("fee").expect("the input");
-        let fee = Read::Input(input.symbol, TupleId::EMPTY);
+        let fee = Read::Cell(CellId::new(fee_key, Some(law)));
         assert_eq!(cap.givens.len(), 1, "a's given row alone");
         let given_row = Read::row(cap.symbol, 0).expect("a row");
         let of_a = reads_of(&keys_a);

@@ -309,7 +309,7 @@ impl Engine {
         keys: &Keys,
         ctx: Ctx,
     ) -> Result<Result<CellId, Result<Value, Stop>>, Stop> {
-        let key = self.cell_key(def, keys, ctx)?;
+        let key = self.cell_key(def.symbol, keys, ctx)?;
         let id = CellId::new(key, ctx.law);
         // under a trace the cone is evaluated again: the memo gives only a cell the trace
         // has met, which is referenced by its node (E §10)
@@ -359,9 +359,7 @@ impl Engine {
             .depth
             .checked_add(1)
             .ok_or_else(|| invariant("the depth count"))?;
-        self.push();
-        self.open_class(ctx.law);
-        self.open_reads();
+        self.open_met(ctx.law);
         Ok(Ok(id))
     }
 
@@ -379,15 +377,12 @@ impl Engine {
         self.trace_close(node);
         self.trace_cell(id, node, &result);
         self.holder = outer;
-        let reads = self.close_reads();
-        let class = self.close_class();
-        let met = self.pop_alone();
+        let closed = self.close_met();
         self.depth = self
             .depth
             .checked_sub(1)
             .ok_or_else(|| invariant("the depth count"))?;
-        let class = class?;
-        let reads = reads?;
+        let (met, class, reads) = closed?;
         if result == Err(Stop::Deep) {
             self.suspend(id)?;
             #[cfg(feature = "counters")]

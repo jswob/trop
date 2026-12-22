@@ -3,7 +3,8 @@
 //! P §3.3 (a trimming changes no printed byte; its check runs a case with it on and off);
 //! L §4.6 (the read rule's spans; the gap's question names the day), §8.2 (`held` names the
 //! day read for), §5.11 (`RUN-NO-RULE` names the law date; a rule version in force by its
-//! version's span), §5.9 (a band's tables by their spans).
+//! version's span), §5.9 (a band's tables by their spans); P §3.4 (an input's read is kept,
+//! and gives each reader what a fresh read gives).
 //! Twin: engine/tools/refcore/evaluate.py (`def_cell`, its memo keyed by the exact law date);
 //! each expected line is refcore's run of the same text (`python3 -m refcore run`).
 //! Invariants: reads no test, vector or answer key (R-93); the text is written here; the same
@@ -143,17 +144,22 @@ ask t: taxed_at[i] for i in [1, 2, 3, 4, 5, 6]
         "  cut 2026-06-30",
     ];
 
-    /// The run's answer with the memo keeping cells as `memo` says.
-    fn answer(memo: Memo) -> Answer {
+    /// The answer to every ask of `text` with the memo keeping cells as `memo` says.
+    fn text_answer(text: &str, memo: Memo) -> Answer {
         let given = vec![Given {
             path: "r.tally".to_owned(),
-            bytes: Some(REALITY.as_bytes().to_vec()),
+            bytes: Some(text.as_bytes().to_vec()),
         }];
         let how = How {
             memo,
             ..How::FENCES
         };
         run_with_how(Files::new(given), &Request::new(Asks::Every), how).expect("an answer")
+    }
+
+    /// [`REALITY`]'s answer with the memo keeping cells as `memo` says.
+    fn answer(memo: Memo) -> Answer {
+        text_answer(REALITY, memo)
     }
 
     #[test]
@@ -236,15 +242,7 @@ ask c: flat
 
     /// [`WINDOWS`]' answer with the memo keeping cells as `memo` says.
     fn window_answer(memo: Memo) -> Answer {
-        let given = vec![Given {
-            path: "w.tally".to_owned(),
-            bytes: Some(WINDOWS.as_bytes().to_vec()),
-        }];
-        let how = How {
-            memo,
-            ..How::FENCES
-        };
-        run_with_how(Files::new(given), &Request::new(Asks::Every), how).expect("an answer")
+        text_answer(WINDOWS, memo)
     }
 
     #[test]
@@ -263,6 +261,180 @@ ask c: flat
             WINDOW_LINES,
             "the twin's lines"
         );
+    }
+
+    /// Reads of inputs met again, each hit what a fresh read gives (E §3.2, P §3.4): its law
+    /// date class, `held`, `assumed`, a pin, a `wording` pin, an earlier cut, a hole's question,
+    /// `missing` and the rows `inputs-of` lists.
+    const READS: &str = r#"model reads
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2027-12-31
+
+source card "a card"
+
+unit PLN: currency minor 0.01
+
+index k = int 1..3
+
+index m = month 2026-06..2026-08
+
+index who = [a, b]
+  assumed "two people"
+
+input fee: money PLN
+
+input due[w in who, p in m]: money PLN
+
+input cap: money PLN question "what is the cap?"
+
+input odd: int
+
+input when_of[i in k]: date
+
+def x: money PLN = fee at reader
+
+def y: money PLN = fee + fee at reader
+
+def on1[i in k]: money PLN = x + y at when_of[i]
+
+def owed[i in k]: int = count(w in who, p in m where due[w, p] > 0) + i at when_of[i]
+
+def lacks[i in k]: int at when_of[i]
+  rule plain = 0
+  rule gap beats plain v old = 1 when missing(cap)
+
+version old
+  cite card
+  governs 2026-01-01..
+  known 2026-01-01
+  fee = 10.00
+  odd = 1
+  due[a] = 3.00 governs 2026-02..
+  due[b, 2026-08] = 0.00 assumed "a guess"
+
+version new
+  cite card
+  governs 2026-05-02..
+  known 2026-05-10
+  replace fee = 20.00
+
+version dates
+  cite card
+  governs always
+  known 2026-01-01
+  when_of[1] = 2026-05-01
+  when_of[2] = 2026-06-30
+  when_of[3] = 2026-07-01
+
+ask class: on1[i] for i in [1, 2, 3]
+
+ask by_day: x as if {law 2026-06-30}, y as if {law 2026-06-30}, y as if {law 2026-07-01} law 2026-05-01
+
+ask cuts: fee, y as if {known 2026-05-09}, fee as if {known 2026-05-09}, y law 2026-06-01
+
+ask pins: y, y as if {fee = 1.00 PLN}, fee as if {odd = 7}, y as if {odd = 7}, fee law 2026-06-01
+
+ask wordings: y, y as if {wording 2026-05-01 for [fee]}, fee as if {wording 2026-05-01 for [fee]}, y law 2026-06-01
+
+ask keyed: owed[i] for i in [1, 2]
+
+ask holes: cap, cap law 2026-06-01
+
+ask each: due[a, 2026-08], due[b, 2026-08], due[b, 2026-07] for i in [1, 2]
+
+ask narrowed: x, y, y as if {law 2026-06-30} law 2026-05-01
+
+ask gone: lacks[1], lacks[2]
+
+ask listed: inputs-of on1[2]
+
+ask rows: inputs-of owed[3]
+"#;
+
+    /// refcore's lines for [`READS`].
+    const READ_LINES: [&str; 69] = [
+        "by_day: (20.00 PLN, 40.00 PLN, 40.00 PLN)",
+        "  pinned: law 2026-06-30",
+        "  pinned: law 2026-07-01",
+        "  held: fee = 20.00 PLN (new), read for 2026-07-01",
+        "  law date 2026-05-01, cut 2026-06-30",
+        "class (i = 1): 30.00 PLN",
+        "  cut 2026-06-30",
+        "class (i = 2): 60.00 PLN",
+        "  cut 2026-06-30",
+        "class (i = 3): 60.00 PLN",
+        "  held: fee = 20.00 PLN (new), read for 2026-07-01",
+        "  cut 2026-06-30",
+        "cuts: (20.00 PLN, 20.00 PLN, 10.00 PLN, 40.00 PLN)",
+        "  pinned: known 2026-05-09",
+        "  law date 2026-06-01, cut 2026-06-30",
+        "each (i = 1): (3.00 PLN, 0.00 PLN, ?\"due at b, 2026-07: no value for 2026-07\" (due[b, 2026-07]))",
+        "  assumed: a guess (due[b, 2026-08])",
+        "  assumed: who: two people",
+        "  held: due[a, 2026-08] = 3.00 PLN (old), read for 2026-08",
+        "  held: due[b, 2026-08] = 0.00 PLN (old), read for 2026-08",
+        "  cut 2026-06-30",
+        "each (i = 2): (3.00 PLN, 0.00 PLN, ?\"due at b, 2026-07: no value for 2026-07\" (due[b, 2026-07]))",
+        "  assumed: a guess (due[b, 2026-08])",
+        "  assumed: who: two people",
+        "  held: due[a, 2026-08] = 3.00 PLN (old), read for 2026-08",
+        "  held: due[b, 2026-08] = 0.00 PLN (old), read for 2026-08",
+        "  cut 2026-06-30",
+        "gone: (1, 1)",
+        "  missing record counted by old",
+        "  cut 2026-06-30",
+        "holes: (?\"what is the cap?\" (cap), ?\"what is the cap?\" (cap))",
+        "  law date 2026-06-01, cut 2026-06-30",
+        "keyed (i = 1): ?\"due at b, 2026-06: no value for 2026-06\" (due[b, 2026-06]) ?\"due at b, 2026-07: no value for 2026-07\" (due[b, 2026-07])",
+        "  assumed: a guess (due[b, 2026-08])",
+        "  assumed: who: two people",
+        "  held: due[a, 2026-07] = 3.00 PLN (old), read for 2026-07",
+        "  held: due[a, 2026-08] = 3.00 PLN (old), read for 2026-08",
+        "  held: due[b, 2026-08] = 0.00 PLN (old), read for 2026-08",
+        "  cut 2026-06-30",
+        "keyed (i = 2): ?\"due at b, 2026-06: no value for 2026-06\" (due[b, 2026-06]) ?\"due at b, 2026-07: no value for 2026-07\" (due[b, 2026-07])",
+        "  assumed: a guess (due[b, 2026-08])",
+        "  assumed: who: two people",
+        "  held: due[a, 2026-07] = 3.00 PLN (old), read for 2026-07",
+        "  held: due[a, 2026-08] = 3.00 PLN (old), read for 2026-08",
+        "  held: due[b, 2026-08] = 0.00 PLN (old), read for 2026-08",
+        "  cut 2026-06-30",
+        "listed:",
+        "  dates:when_of[2] (source card \"a card\")",
+        "  new:fee (source card \"a card\")",
+        "  cut 2026-06-30",
+        "narrowed: (10.00 PLN, 20.00 PLN, 40.00 PLN)",
+        "  pinned: law 2026-06-30",
+        "  law date 2026-05-01, cut 2026-06-30",
+        "pins: (40.00 PLN, 2.00 PLN, 20.00 PLN, 40.00 PLN, 20.00 PLN)",
+        "  pinned: fee = 1.00 PLN",
+        "  law date 2026-06-01, cut 2026-06-30",
+        "rows:",
+        "  dates:when_of[3] (source card \"a card\")",
+        "  old:due[a] (source card \"a card\")",
+        "  old:due[b, 2026-08] (source card \"a card\")",
+        "  assumed: a guess (due[b, 2026-08])",
+        "  assumed: who: two people",
+        "  held: due[a, 2026-07] = 3.00 PLN (old), read for 2026-07",
+        "  held: due[a, 2026-08] = 3.00 PLN (old), read for 2026-08",
+        "  held: due[b, 2026-08] = 0.00 PLN (old), read for 2026-08",
+        "  cut 2026-06-30",
+        "wordings: (40.00 PLN, 20.00 PLN, 10.00 PLN, 40.00 PLN)",
+        "  pinned: wording 2026-05-01 for [fee]",
+        "  law date 2026-06-01, cut 2026-06-30",
+    ];
+
+    #[test]
+    fn a_read_met_again_answers_as_refcore() {
+        for memo in [Memo::Classes, Memo::Exact] {
+            assert_eq!(
+                text_answer(READS, memo).lines(),
+                READ_LINES,
+                "refcore's lines, {memo:?}"
+            );
+        }
     }
 
     /// The `def_misses` count of a counted run's statistics line.
