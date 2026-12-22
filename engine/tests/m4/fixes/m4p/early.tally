@@ -1,0 +1,84 @@
+model early
+  tally 2
+  on 2026-03-20
+  start 2026-01-01
+  end 2026-12-31
+  note "windows from a day before the ask's cut: movements before, after and on no day"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index w = int 1..3
+
+place konto: accounts PLN lives 2026-01-01..
+
+place lost: accounts PLN lives 2026-01-01..
+
+place guess: accounts PLN lives 2026-01-01..
+
+place far: accounts PLN lives 2026-01-01..
+
+place world: outside lives 1900-01-01..
+
+input f[i in w]: date
+
+input z: date
+
+input pay: money PLN
+
+input lost_day: date
+
+input guess_day: date
+
+input far_day: date
+
+input spend_day: date
+
+move stray: transfers
+  on lost_day
+  leg cash from world to lost amount pay
+
+move hunch: transfers
+  on guess_day
+  leg cash from world to guess amount pay
+
+move later: transfers
+  on far_day
+  leg cash from world to far amount pay
+
+move spend: transfers
+  on spend_day
+  reads konto
+  leg cash from konto to far amount max(0, bal(konto))
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  f[1] = 2026-03-20
+  f[2] = 2026-02-10
+  f[3] = 2026-03-20
+  z = 2026-04-30
+  pay = 100.00 PLN
+  lost_day = ? "when did it move?"
+  guess_day = 2026-02-01 assumed "the day is a hunch"
+  far_day = 2027-02-01 assumed "next year, perhaps"
+  spend_day = 2026-04-10
+  opening[konto] = 40.00 PLN at 2026-01-01 start
+  opening[lost] = 0.00 PLN at 2026-01-01 start
+  opening[guess] = 0.00 PLN at 2026-01-01 start
+  opening[far] = 0.00 PLN at 2026-01-01 start
+
+version told
+  cite s
+  governs always
+  known 2026-03-01
+  replace lost_day = 2026-02-05
+  replace guess_day = 2026-02-01
+
+ask e_lost: bal(lost, z) from f[i] for i in w
+
+ask e_guess: bal(guess, z) from f[i] for i in w
+
+ask e_far: bal(far, z) from f[i] for i in w

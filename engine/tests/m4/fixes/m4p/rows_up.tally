@@ -1,0 +1,12 @@
+scenario up over base
+  tally 2
+  from 2026-07-01
+
+version up_fee
+  cite s
+  governs 2026-07-01..
+  known 2026-02-01
+  replace fee[one] = base.fee[one] * base.half
+  fee[two] = 7.00 PLN
+
+ask row_pins: fee[one], fee[one] as if {half = 0.1}, f[one] as if {half = 0.2}, fee[one] in up law 2026-08-01

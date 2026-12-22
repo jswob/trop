@@ -1,0 +1,29 @@
+model tup
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+index slot = [a, b]
+
+index mo = month 2026-01..2026-04
+
+input g[k in slot]: int
+
+input im[m in mo]: int
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  g = 7
+  im[2026-01] = 1
+  im[2026-02] = 2
+  im[2026-03] = 3
+  im[2026-04] = 4
+
+ask q1: sum(im[k] for k in mo), im[m] for y in slot, m in mo law end_of(m)
+
+ask q2: sum(g[k] for k in slot), im[m] for m in mo law end_of(m)

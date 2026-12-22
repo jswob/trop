@@ -1,0 +1,42 @@
+model lawcut
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+  note "the as known clause's own read, kept before the ask's cut moves"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input fee: money PLN
+
+input low: money PLN
+
+input day_one: date
+
+input day_two: date
+
+input cut_one: date
+
+input cut_two: date
+
+def h: money PLN = fee at day_one
+
+version v
+  cite s
+  governs 2026-01-01..
+  known 2025-12-31
+  fee = 100.00 PLN
+
+version w
+  cite s
+  governs always
+  known 2025-12-31
+  low = 1.00 PLN
+  day_one = 2026-06-01
+  day_two = 2026-07-01
+  cut_one = 2026-04-01
+  cut_two = 2026-05-01
+
+ask by_known: h as if {known 2026-03-01} law day_one as known (if h as if {known 2026-03-01} > low then cut_one else cut_two)

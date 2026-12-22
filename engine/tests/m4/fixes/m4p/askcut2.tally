@@ -1,0 +1,31 @@
+model askcut
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+  note "a probe: the ask's cut moves inside one engine"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input fee: money PLN
+
+input x: money PLN
+
+version v
+  cite s
+  governs 2026-01-01..
+  known 2025-12-31
+  fee = 100.00 PLN "s"
+  x = 1.00 PLN "s"
+
+def f: money PLN = fee at reader
+
+ask c1: (f as if {known 2026-03-01}) + x with x = 100.00 PLN, known 2026-04-01 law 2026-06-01
+
+ask c2: (f as if {known 2026-03-01}) + x with x = (f as if {known 2026-02-01}), known 2026-04-01 law 2026-06-01
+
+ask c3: (f as if {known 2026-03-01}) + x with x = (f as if {known 2026-03-01}), known 2026-04-01 law 2026-06-01
+
+ask c4: (fee as if {known 2026-03-01}) + x with x = (fee as if {known 2026-03-01}), known 2026-04-01 law 2026-06-01

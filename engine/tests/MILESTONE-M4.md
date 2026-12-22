@@ -261,3 +261,34 @@ On master's engine (fb3d596f's) and on build/m4's (G6b's first commit, 24739fed,
 - **P43's probes** (group `fixes-p43`, `m4_fixes_p43`, `m4/fixes/p40/`, 10, refcore's bytes): `p40b` `e4`, `f e4`, `e4 f`, held for #255 (the engine lists `ten`, `dz[2026-01]`, `d25` and r0406; refcore adds the whole list's rows, and after `f` its list guard and B2); the builder's `c6_own` (`tmp/m4/gate8/fix2/`): `efs`, `qfs`, `f`, `e4` held for #255 (270.00 PLN where refcore refuses `RUN-CYCLE spend reads its own instances`, P30; `e4` as `p40b`'s), `l4`, `c4`, `f3` gate.
 - **The sites P43's BUILD-LOG entry names** are held by these: `trace_existence`'s tuple search by `p40b` `e4` and `c4_when` `en`, row 73 by `c2_link` `ez` (all held, their answers in `spec-p43`), none needed apart.
 - `m4_narrow` regenerated (305 tests; 5 460 items).
+
+## M4p: a text per kept value (#270)
+
+The M4p run keeps more values under ids and changes no printed byte. Group `fixes-m4p` (`m4/fixes/m4p/`, `m4_fixes_m4p`, 45 vectors) holds one ask per way a kept value could be read past its key, refcore's bytes, each read against the spec. The rows are the build plan's §3 table (`tmp/m4p/build-plan.md`). The first 20 are the plan's own probes; T's next 20 were chosen by running all of them on a scratch copy of the engine with one wrong key switched on at a time: each of T's marked † changed its bytes under a key that none of the plan's caught.
+
+| Row | The plan's probes | T's, and the wrong key each catches |
+|---|---|---|
+| 1, 7, 8: key, tuple and variable ids, symbols | `kept` `tuples`, `siblings` | `names` `callee`: a caller's variable whose id a callee's bind of the same name overwrote (read from the code, not run) |
+| 2: context id | `kept` `by_cut`, `by_pin`; `worlds` `two_worlds`, `then_up` | `sides` `two_sets` †: the walk point; `flags` `two_unc` †: `with uncertain`; `two_partial` †: `partial` |
+| 3: a def's cell | `kept` `law_class` | `nested` `law_nested` †: a hit on a kept def that doesn't narrow the reading def's law class; `reads` `held_defs` †: a hit that doesn't replay `held:` and `assumed:` on a line of its own |
+| 5: the input read | `kept` `register`, `by_rows`, `by_pin`, `by_cut` | `reads` `two_known` †: the cut, read directly; `two_wordings` †: the `wording` pin; `priced` †: a priced input under a pin of its index; `rows` `row_pins` †: an expression row under a pin of what it reads; `nested` `cal_first` †: a calendar's read answering a plain one |
+| 6: the key check | `kept` `by_cut` | `nested` `key_up` †: a key that only the other world has |
+| 9: the cut's plan | `window` `starts`, `pins`, `cuts` | `sides` `two_cuts` †: a past cut's plan (the plan's `cuts` prints one value twice); `sides` `window_worlds` †: the timeline's world |
+| 10: its notes | `window` `ends` | `marks` `m_gate` †: a later day's false `when` in an earlier window, or a day past the window's end lost; `early` `e_lost` †: a hole day; `e_far` †: a movement past the reality's end; `e_guess` †: a day before the window's start |
+| the ask's cut (#271) | `kept` `askcut`; `askcut2` `c1` to `c4`; `askcut4` `c5`, `c6` | `askcut5` `c7`: a window kept before the cut moved; `lawcut` `by_known`: the `as known` clause's own read |
+
+- **#271:** `c3`, `c5` and `c7` were red on 09d57418 (a `held:` line missing) and are green on the builder's cf7e56e0.
+- **`with uncertain` and `partial`:** the plan names M2's `g3_b3_uncertain_partial` `t8` for these two parts of the context id. It doesn't catch either: each of its asks reads under one setting, and each ask has its own engine. `flags` does, with a def that a movement's amount reads plain and the ask reads under the flag.
+- **Held for #270** (`held.tsv`): `e_guess`, refcore lists the `assumed:` day of a movement after the window or on no day, not of one before its start, the engine all three, and L §8.2 doesn't settle which; `by_known`, refcore keeps the `as known` clause's read across the cut's move and drops its `held:` line, which L §8.2 asks for and the engine prints.
+- **`bound`** (G1's own probe: a bound variable's key read at two cuts and in two worlds, none of the 40 before it): `late_then_early`, `input_early`, and `run`, its nine asks in one run, so each asks after the ones before it.
+- **Held for #270, `worldkeys` `law_each`:** an ask `in ua` whose `law` names its `for` variable prints no line for a key only `ua` has; `one_law`, the same ask under one law date, prints it and gates.
+
+**G1's review, B1** (groups `fixes-m4px`, 11, refcore's bytes, and `spec-m4px`, 5, the forms refcore stops at; red on 46c365ed): a key's number carried from one engine into another. The places where an ask makes a second engine, and what it hands over:
+
+| Crossing | Hands over a number? | Held by |
+|---|---|---|
+| the engine that binds an ask's tuples into the one that answers each (`ask/answer.rs` `tuple_asks`, `Engine::in_tuple`), where its `law`, `as known` or a `with` pin names a `for` variable | **yes**, `Var::key` | `b1_min` `q1`, `q2`; `b1_forms` `a1`, `a3`, `b4`; `cross` `kind_in`, `kind_def`, `two_keys`, `per_check`, `per_explain`, `per_inputs`, `per_solve`, `in_world` |
+| the same, into the engine that evaluates the `as known` clause (`ask_lines`) | **yes** | `cross` `known_in`, `known_def`: the line's cut is another month's |
+| the same, on each side of a `diff` between two stacks of scenarios, two realities whose open index holds other keys (`side_cells`) | **yes** | `cross` `two_stacks` (a def and an input, both asks in one run) |
+| the `as known` engine into the answering one; one ask into the next; one side of a `diff` into the other; load's engines | no: a day, the bookings, the register's entries, printed cells | `lawcut` `by_known`, `bound` `run` |
+| a `diff` in one stack, an ask fanned out over an axis, `explain`'s trace, a pin evaluated outside the line | no second engine | `window` `two_worlds`, `sides`, `cross` `per_explain` |

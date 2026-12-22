@@ -1,0 +1,63 @@
+model kept
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+  note "staleness probes for ids and kept input reads"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index client: open
+
+index slot = [a, b]
+
+index tray = [b, a]
+
+input fee[c in client]: money PLN
+
+input p[x in slot, y in slot]: int
+
+input q[x in tray]: int
+
+def f[c in client]: money PLN = fee[c] at reader
+
+def g[c in client]: money PLN = fee[c] + fee[c] at reader
+
+def d[x in slot, y in slot]: int = p[x, y] at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  fee[one] = 100.00 PLN governs 2026-01-01..2026-06-30
+  fee[one] = 200.00 PLN governs 2026-07-01..
+  p[a, a] = 1
+  p[a, b] = 2
+  p[b, a] = 30
+  p[b, b] = 40
+  q[b] = 500
+  q[a] = 6000
+
+version late
+  cite s
+  governs 2026-01-01..
+  known 2026-05-01
+  fee[two] = 7.00 PLN assumed "a guess"
+
+ask law_class: f[one] as if {law 2026-03-01}, g[one] as if {law 2026-03-01}, g[one] as if {law 2026-08-01}, f[one] as if {law 2026-08-01} law 2026-03-01
+
+ask by_cut: f[two], fee[two], f[two] as if {known 2026-04-15} law 2026-08-01
+
+ask by_pin: fee[one], fee[one] as if {fee[one] = 5.00 PLN}, g[one] as if {fee[one] = 5.00 PLN}, fee[one] law 2026-03-01
+
+ask register: fee[two] + 0 * f[two] for n in [1, 2] law 2026-08-01
+
+ask tuples: d[a, b], d[b, a], p[a, b], p[b, a] law 2026-03-01
+
+ask siblings: sum(d[x, b] for x in slot), sum(q[x] for x in tray), first(x in slot), first(x in tray), d[a, a] law 2026-03-01
+
+ask by_rows: inputs-of g[one] law 2026-03-01
+
+ask askcut: fee[one] as if {known 2026-06-15} with fee[two] = fee[one] as if {known 2026-06-15}, known 2026-07-01 law 2026-08-01

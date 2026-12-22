@@ -1,0 +1,73 @@
+model reads
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+  note "a kept input read under another cut, wording, holding day and index"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index n = int 1..4
+
+index yr = year 2026..2027
+
+input fee: money PLN
+
+input rate: money PLN
+
+input law_day[i in n]: date
+
+input known_day[i in n]: date
+
+input word_day[i in n]: date
+
+input rent: money PLN prices 2026 by level
+
+input growth: num
+
+def level[y in yr]: num = if pos(y) == 1 then 1 else 1 + growth at start_of(y)
+
+def f: money PLN = fee at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  fee = 100.00 PLN governs 2026-01-01..
+  rate = 10.00 PLN governs 2026-01-01..
+  law_day[1] = 2026-11-01
+  law_day[2] = 2026-12-20
+  law_day[3] = 2026-12-25
+  law_day[4] = 2026-11-01
+  known_day[1] = 2026-12-01
+  known_day[2] = 2026-03-01
+  known_day[3] = 2026-12-01
+  known_day[4] = 2026-03-01
+  word_day[1] = 2026-07-01
+  word_day[2] = 2026-06-30
+  word_day[3] = 2026-07-01
+  word_day[4] = 2026-06-30
+  rent = 1000.00 PLN
+  growth = 0.1
+
+version corrected
+  cite s
+  governs 2026-01-01..
+  known 2026-05-01
+  replace fee = 150.00 PLN assumed "a corrected fee"
+
+version july
+  cite s
+  governs 2026-07-01..
+  known 2026-01-02
+  replace rate = 20.00 PLN
+
+ask two_known: fee as if {known known_day[i]} for i in n law 2026-08-01
+
+ask two_wordings: rate as if {wording word_day[i] for [rate]} for i in n law 2026-08-01
+
+ask held_defs: f as if {law law_day[i]} for i in n law 2026-08-01
+
+ask priced: rent as if {law 2027-03-01}, (rent as if {law 2027-03-01}) as if {growth = 0.5}, rent, rent as if {law 2027-03-01} law 2026-08-01

@@ -1,0 +1,71 @@
+model base
+  tally 2
+  on 2026-02-20
+  start 2026-01-01
+  end 2026-12-31
+  note "one window read twice in one ask: at two cuts, by two holders, in two worlds"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index month = month 2026-01..2026-12
+
+index n = int 1..3
+
+place konto: accounts PLN lives 2026-01-01..
+
+place sav: accounts PLN lives 2026-01-01..
+
+place world: outside lives 1900-01-01..
+
+input pay[m in month]: money PLN
+
+input top: money PLN
+
+input dd: int
+
+input f1: date
+
+input z1: date
+
+input z_end: date
+
+input known_day[i in n]: date
+
+def ahead[m in month]: money PLN = bal(konto, z_end) from day_of(m, dd)
+
+move salary[m in month]: transfers
+  on start_of(m)
+  leg cash from world to konto amount pay[m]
+
+move save[m in month]: transfers
+  on day_of(m, dd)
+  reads konto
+  leg cash from konto to sav amount min(top, max(0, ahead[m]))
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  pay = 100.00 PLN
+  top = 30.00 PLN
+  dd = 10
+  f1 = 2026-03-05
+  z1 = 2026-07-31
+  z_end = 2026-12-31
+  known_day[1] = 2026-02-20
+  known_day[2] = 2026-02-05
+  known_day[3] = 2026-02-20
+  opening[konto] = 50.00 PLN at 2026-01-01 start
+  opening[sav] = 0.00 PLN at 2026-01-01 start
+
+version june
+  cite s
+  governs always
+  known 2026-02-10
+  pay[2026-06] = 60.00 PLN assumed "a thin June"
+
+ask two_cuts: (bal(konto, z1) from f1) as if {known known_day[i]} for i in n
+
+ask two_sets: ahead[2026-03], bal(konto, z_end) from day_of(2026-03, dd), ahead[2026-03]
