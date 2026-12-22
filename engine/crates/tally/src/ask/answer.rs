@@ -371,7 +371,10 @@ fn cross_lines(
         return Err(no_turn());
     };
     match side_cells(realities, worlds, (sides, days), entries)? {
-        Ok(got) => crossed_tuples(m, (ask, diff), &got, entries),
+        Ok(got) => Ok(oriented(
+            ask,
+            crossed_tuples(m, (ask, diff), &got, entries)?,
+        )),
         Err(lines) => Ok(lines),
     }
 }
@@ -554,7 +557,7 @@ impl World {
         if let Some(form) = unbuilt_at_run(m, ask) {
             return Err(Stop::NotBuilt(form));
         }
-        answer_one(m, ask, days, &mut self.seen)
+        answer_one(m, ask, days, &mut self.seen).map(|lines| oriented(ask, lines))
     }
 }
 
@@ -569,14 +572,11 @@ fn keeps_parts(m: &Reality) -> bool {
 }
 
 /// A form load checks (M0) that the run doesn't evaluate yet, where the ask meets it: a random
-/// ask, `orient`, a fill, or a joint model's merged reality (L §5.12, §5.16, §5.18, §6.1). A
+/// ask, a fill, or a joint model's merged reality (L §5.12, §5.16, §5.18, §6.1). A
 /// version's rows and movements stated `same` are built (`eval/read.rs`, `book/same.rs`).
 fn unbuilt_at_run(m: &Reality, ask: &Ask) -> Option<&'static str> {
     if ask.random.is_some() || ask.paths.is_some() || ask.path.is_some() {
         return Some("a random ask at run");
-    }
-    if ask.orient.is_some() && !matches!(ask.body, AskBody::Exprs(_)) {
-        return Some("orient on a form that prints no values");
     }
     if !m.fills.is_empty() {
         return Some("fills at run");
@@ -614,20 +614,29 @@ fn answer_in(
     days: Days,
     seen: &mut Seen,
 ) -> Result<Vec<String>, Stop> {
-    let lines = refusal_line(ask, ask_lines(m, ask, env, days, seen))?;
-    if ask.orient.is_some() && lines.len() == 1 {
-        return Err(Stop::NotBuilt("orient under a line that stands alone"));
-    }
-    Ok(lines)
+    refusal_line(ask, ask_lines(m, ask, env, days, seen))
 }
 
-/// `orient lower|higher` under an ask's line, last, where the ask states it (refcore's
-/// `print_line`). L §5.15.
-fn orient_line(ask: &Ask) -> Option<&'static str> {
-    ask.orient.map(|orient| match orient {
-        Orient::Lower => "  orient lower",
-        Orient::Higher => "  orient higher",
-    })
+/// Ask `ask`'s lines with `orient lower|higher` last under each of its results, where it states
+/// it: whatever the ask prints, a hole or a refusal included. A result is its head's line and
+/// the lines set in under it (refcore's `print_line`). L §5.15.
+fn oriented(ask: &Ask, lines: Vec<String>) -> Vec<String> {
+    let last = match ask.orient {
+        None => return lines,
+        Some(Orient::Lower) => "  orient lower",
+        Some(Orient::Higher) => "  orient higher",
+    };
+    let mut out = Vec::with_capacity(lines.len());
+    for line in lines {
+        if !line.starts_with(' ') && !out.is_empty() {
+            out.push(last.to_owned());
+        }
+        out.push(line);
+    }
+    if !out.is_empty() {
+        out.push(last.to_owned());
+    }
+    out
 }
 
 /// Ask `ask`'s lines `lines`, or the one line of the run-time refusal its reading met; a load
@@ -905,11 +914,7 @@ fn tuple_lines(
     engine: &mut Engine,
     (ctx, pinned): (Ctx, &Collected),
 ) -> Result<Vec<String>, Stop> {
-    let orient = orient_line(ask);
     if let Some(axes) = Axes::of(m, ask)? {
-        if orient.is_some() {
-            return Err(Stop::NotBuilt("orient on an ask fanned out over axes"));
-        }
         return fanned_lines(m, ask, engine, (ctx, pinned), &axes);
     }
     let tuples = if ask.binds.is_empty() {
@@ -928,9 +933,6 @@ fn tuple_lines(
     for tuple in tuples {
         let head = format!("{}{}", ask.id, env_text(m, &ask.binds, &tuple.env)?);
         if let Some(hole) = tuple.unknown {
-            if orient.is_some() {
-                return Err(Stop::NotBuilt("orient under a tuple that is a hole"));
-            }
             out.push(format!("{head}: {}", hole.text()));
             continue;
         }
@@ -949,7 +951,6 @@ fn tuple_lines(
             None => register_lines(printed, ctx)?,
         };
         out.extend(register.into_iter().map(|l| format!("  {l}")));
-        out.extend(orient.map(str::to_owned));
     }
     Ok(out)
 }

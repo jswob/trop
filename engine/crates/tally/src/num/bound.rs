@@ -245,7 +245,7 @@ impl Ends {
 
     /// The quotients of a value of each; none where the divisor may be 0, for there the
     /// operation has no value. L §7.3.
-    fn over(&self, o: &Ends) -> Result<Option<Ends>, NumError> {
+    pub(super) fn over(&self, o: &Ends) -> Result<Option<Ends>, NumError> {
         if o.holds_zero() {
             return Ok(None);
         }
@@ -327,7 +327,7 @@ impl Approx {
     }
 
     /// Its interval, one point for an exact value; none where it is unbounded. L §7.3.
-    fn held(&self) -> Option<Ends> {
+    pub(super) fn held(&self) -> Option<Ends> {
         match &self.bound {
             None => Some(Ends::point(self.q.to_big())),
             Some(bound) => bound.0.clone(),
@@ -353,7 +353,7 @@ impl Approx {
     }
 
     /// The value `q` within `ends`, or unbounded. L §7.3.
-    fn bounded(q: Num, ends: Option<Ends>) -> Approx {
+    pub(super) fn bounded(q: Num, ends: Option<Ends>) -> Approx {
         Approx {
             q,
             bound: Some(Box::new(Bound(ends))),

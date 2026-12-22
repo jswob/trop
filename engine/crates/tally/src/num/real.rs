@@ -16,6 +16,7 @@ use super::enclose::{Enclosure, bits_of, length, level, total, whole_bits, words
 use super::exact::rational_power;
 use super::gamma::Gamma;
 use super::normal::Normal;
+use super::quantile::Quantile;
 use super::rational::{Num, NumError};
 use super::series;
 use core::cmp::Ordering;
@@ -68,6 +69,8 @@ enum Form {
     Normal(Normal),
     /// A gamma's or a Poisson's, at no point where it is known to be rational.
     Gamma(Gamma),
+    /// A standard normal's or a gamma's quantile, at no level where it is known to be rational.
+    Quantile(Quantile),
 }
 
 /// The exponent y of a value e^y.
@@ -81,6 +84,15 @@ enum Exponent {
         x: BigRat,
         /// The power.
         q: BigRat,
+    },
+    /// y = m + s × z, for a lognormal's quantile, z being the standard normal's.
+    OfQuantile {
+        /// z, boxed: every other value is two rationals at most.
+        z: Box<Quantile>,
+        /// The deviation of the log.
+        s: BigRat,
+        /// Its mean.
+        m: BigRat,
     },
 }
 
@@ -199,6 +211,17 @@ impl Real {
     /// A gamma's function, its value at 0 taken out by the caller. L §5.16, §7.3.
     pub(super) fn gamma(v: Gamma) -> Real {
         Real::plain(Form::Gamma(v))
+    }
+
+    /// A standard quantile, its value at a level of ½ taken out by the caller. L §5.16, §7.3.
+    pub(super) fn quantile(v: Quantile) -> Real {
+        Real::plain(Form::Quantile(v))
+    }
+
+    /// e^(m + s × z) for the standard normal's quantile z: a lognormal's. L §5.16, §7.3.
+    pub(super) fn exp_of_quantile(z: Quantile, s: &BigRat, m: &BigRat) -> Result<Real, NumError> {
+        let (z, s, m) = (Box::new(z), s.clone(), m.clone());
+        Real::power(Exponent::OfQuantile { z, s, m })
     }
 
     /// The value where it was a known rational when it was made, so that it needs no `to u`;
@@ -424,8 +447,9 @@ impl Real {
             Form::Ln(_)
             | Form::Normal(_)
             | Form::Gamma(_)
+            | Form::Quantile(_)
             | Form::Power {
-                exponent: Exponent::Plain(_),
+                exponent: Exponent::Plain(_) | Exponent::OfQuantile { .. },
                 ..
             } => None,
         };
@@ -446,6 +470,7 @@ impl Real {
             Form::Power { exponent, span } => exponential(exponent, span, finer)?,
             Form::Normal(v) => v.enclosure(finer)?,
             Form::Gamma(v) => v.enclosure(finer)?,
+            Form::Quantile(v) => v.enclosure(finer)?,
         };
         let b = Enclosure::rational(&self.b, e.words())?;
         e.times(&self.a)?.add(&b)
@@ -453,12 +478,16 @@ impl Real {
 }
 
 impl Exponent {
-    /// y between two ends about 2^−`bits` apart: for q × ln x, ln x finer by q's own bits.
-    /// L §7.3.
+    /// y between two ends about 2^−`bits` apart: for q × ln x, ln x finer by q's own bits, and
+    /// for m + s × z, z by s's. L §7.3.
     fn enclosure(&self, bits: u32) -> Result<Enclosure, NumError> {
         match self {
             Exponent::Plain(x) => Enclosure::rational(x, words_for(bits)?),
             Exponent::OfLog { x, q } => series::ln(x, total(&[bits, whole_bits(q)?])?)?.times(q),
+            Exponent::OfQuantile { z, s, m } => {
+                let z = z.enclosure(total(&[bits, whole_bits(s)?])?)?;
+                z.times(s)?.add(&Enclosure::rational(m, z.words())?)
+            }
         }
     }
 }

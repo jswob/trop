@@ -91,7 +91,7 @@ impl Engine {
             Expr::Calendar(..) => Err(Stop::NotBuilt("a calendar written in a rule")),
             Expr::Value(v) => self.valuation(m, v, env, ctx),
             Expr::Query(query) => self.key_query(m, query, env, ctx),
-            Expr::Crps(..) => Err(Stop::NotBuilt("`crps`")),
+            Expr::Crps(c) => self.score(m, c, env, ctx),
             Expr::DistFn(f) => self.dist_value(m, f, env, ctx),
             Expr::Dist(..) => Err(Stop::NotBuilt("distributions")),
             Expr::Prorata(p) => self.prorata(m, p, env, ctx),

@@ -9,6 +9,7 @@ use super::big::{Big, BigRat, Side};
 use super::enclose::{Enclosure, length, total, whole_bits, words_for};
 use super::gamma::{one_less, whole_part_bits};
 use super::rational::NumError;
+use super::score;
 use super::series::{self, Argument, bits_before_point, falling, rising};
 
 /// The bits a score is first looked at with. L §7.3 (which only sets the time).
@@ -49,6 +50,10 @@ pub(super) enum Normal {
         /// A number above 0 that |ln x − m| isn't below.
         least: BigRat,
     },
+    /// A normal forecast's `crps` in units of its s, at a z of 0 or more (`score.rs`).
+    Crps(BigRat),
+    /// The least of it over s, per unit of the outcome's distance (`score.rs`).
+    LeastCrps,
 }
 
 impl Normal {
@@ -59,6 +64,8 @@ impl Normal {
             Normal::Density(z) => density(z, bits),
             Normal::Bell(y) => bell_at(y, bits),
             Normal::Spread { x, m, least } => peak_over_spread((x, m), least, bits),
+            Normal::Crps(z) => score::at_distance(z, bits),
+            Normal::LeastCrps => score::least_over_spread(bits),
         }
     }
 }

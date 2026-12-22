@@ -1,7 +1,7 @@
-//! A distribution's `cdf`, `pdf` and `pmf` at a point, and the values that hold their extremes
-//! where a parameter or the point is known only to an interval.
-//! Spec: L §5.16 (the closed list and its parameters), §7.3 (a transcendental of an interval
-//! takes the hull of its exact values over it).
+//! A distribution's `cdf`, `pdf`, `pmf`, `quantile` or `crps` at a point, and the values that hold
+//! its extremes where a parameter or the point is only known to an interval.
+//! Spec: L §5.16 (the closed list and its parameters), §5.15 (`crps`), §7.3 (a transcendental of
+//! an interval takes the hull of its exact values over it).
 //! Twin: engine/tools/refcore/dists.py (`cdf`, `pdf`, `pmf`, `validate_known`); refcore gives
 //! no hull here (#268 item 1).
 //! Invariants: a value is one `Real`, never a rounded number; every extreme over the intervals
@@ -12,6 +12,7 @@ use super::bound::Ends;
 use super::discrete::{binomial_at, binomial_up_to, negbin_at, negbin_up_to};
 use super::gamma::Gamma;
 use super::normal::{Normal, Score};
+use super::quantile::NoQuantile;
 use super::rational::{Num, NumError};
 use super::real::{CAP_BITS, Real};
 use super::series;
@@ -30,6 +31,10 @@ pub enum Reading {
     Pdf,
     /// The chance of the point.
     Pmf,
+    /// The least value at which the `cdf` reaches the point, a level.
+    Quantile,
+    /// A normal forecast's `crps` at the point, the outcome (L §5.15).
+    Crps,
 }
 
 /// A family of the closed list, `discrete` apart, its parameters in the order written.
@@ -169,6 +174,8 @@ impl Law {
             Reading::Cdf => self.family.cdf(params, y),
             Reading::Pdf => self.family.pdf(params, y),
             Reading::Pmf => self.family.pmf(params, y),
+            Reading::Quantile => self.family.quantile(params, y),
+            Reading::Crps => self.family.crps(params, y),
         }
     }
 
@@ -180,6 +187,11 @@ impl Law {
     ///   extremes are at the corners; which way a normal's s turns it depends on the point's
     ///   side of m, and at a corner that is settled. A negbin's `size` is the exception: the
     ///   mean stands still while it changes, so every whole one inside is taken.
+    /// - **A `quantile`** rises with the level, and with a parameter the way the `cdf` falls: the
+    ///   same corners. A level that may have none leaves it without a value.
+    /// - **A normal's `crps`** rises as the point leaves m, and over s falls and then rises: the
+    ///   greatest is at the greatest distance d and an end of s, the least at the least d and an
+    ///   end of s, or at s = d / √(ln 2) where that lies inside (`score.rs`).
     /// - **A normal's `pdf`** falls as the point leaves m, and over s rises to s = |y − m| and
     ///   falls from there: the greatest is at the least distance and the s nearest it, the
     ///   least at the greatest distance and an end of s.
@@ -199,12 +211,22 @@ impl Law {
         }
         match (self.reading, self.family, params) {
             (Reading::Cdf, _, _) => self.corners(params, at).map(Some),
+            (Reading::Quantile, family, _) => {
+                for end in [&at.lo, &at.hi] {
+                    if NoQuantile::at(Some(family), end)?.is_some() {
+                        return Ok(None);
+                    }
+                }
+                self.corners(params, at).map(Some)
+            }
+            (Reading::Crps, Family::Normal, [m, s]) => self.score_extremes((m, s), at).map(Some),
+            (Reading::Crps, _, _) => Err(NumError::Invariant),
             (Reading::Pdf, Family::Normal, [m, s]) => self.bell_extremes((m, s), at).map(Some),
             (Reading::Pdf | Reading::Pmf, _, _) => self.along_one(params, at),
         }
     }
 
-    /// A `cdf` at every corner of the box. L §7.3.
+    /// A `cdf` or a `quantile` at every corner of the box. L §7.3.
     fn corners(self, params: &[Ends], at: &Ends) -> Result<Vec<Real>, NumError> {
         let mut rows: Vec<Vec<BigRat>> = vec![Vec::new()];
         for ((_, domain), ends) in self.family.parameters().iter().zip(params) {
@@ -226,20 +248,7 @@ impl Law {
 
     /// The extremes of a normal's density. L §7.3.
     fn bell_extremes(self, (m, s): (&Ends, &Ends), at: &Ends) -> Result<Vec<Real>, NumError> {
-        let (low, high) = (at.lo.add(&m.hi.neg()?)?, at.hi.add(&m.lo.neg()?)?);
-        let (below, above) = (low.neg()?, high.clone());
-        let farthest = if below.compare(&above)? == Ordering::Greater {
-            below
-        } else {
-            above
-        };
-        let nearest = if is_positive(&low) {
-            low
-        } else if high.numer().is_negative() {
-            high.neg()?
-        } else {
-            rat(0)
-        };
+        let (nearest, farthest) = distances(m, at)?;
         let turn = if s.holds(&nearest)? {
             nearest.clone()
         } else if nearest.compare(&s.lo)? == Ordering::Less {
@@ -252,6 +261,23 @@ impl Law {
             self.at(&[rat(0), s.lo.clone()], &farthest)?,
             self.at(&[rat(0), s.hi.clone()], &farthest)?,
         ])
+    }
+
+    /// The extremes of a normal's `crps`. L §5.15, §7.3.
+    fn score_extremes(self, (m, s): (&Ends, &Ends), at: &Ends) -> Result<Vec<Real>, NumError> {
+        let (nearest, farthest) = distances(m, at)?;
+        let mut out = Vec::new();
+        for d in [&nearest, &farthest] {
+            for spread in end_points(s) {
+                out.push(self.at(&[rat(0), spread], d)?);
+            }
+        }
+        // the low point lies inside where (d / s.hi)² ≤ ln 2 ≤ (d / s.lo)²
+        let square = |spread: &BigRat| nearest.mul(&spread.recip()?)?.power(2);
+        if log_is_inside(&rat(2), &square(&s.hi)?, &square(&s.lo)?)? {
+            out.push(Real::normal(Normal::LeastCrps).affine_at(&nearest, &rat(0))?);
+        }
+        Ok(out)
     }
 
     /// The extremes of a density or a chance of at most one interval: at its points, and a
@@ -336,6 +362,20 @@ impl Family {
             }
             _ => Err(NumError::Invariant),
         }
+    }
+
+    /// `crps`: s × the standard one's at |y − m| / s. L §5.15.
+    fn crps(self, params: &[BigRat], y: &BigRat) -> Result<Real, NumError> {
+        let (Family::Normal, [m, s]) = (self, params) else {
+            return Err(NumError::Invariant);
+        };
+        let away = y.add(&m.neg()?)?.mul(&s.recip()?)?;
+        let z = if away.numer().is_negative() {
+            away.neg()?
+        } else {
+            away
+        };
+        Real::normal(Normal::Crps(z)).affine_at(s, &rat(0))
     }
 
     /// `pdf`. L §5.16.
@@ -595,6 +635,25 @@ fn width(a: &BigRat, b: &BigRat) -> Result<BigRat, NumError> {
     b.add(&a.neg()?)
 }
 
+/// The least and the greatest distance of a point of `at` from an m of `m`. L §7.3.
+fn distances(m: &Ends, at: &Ends) -> Result<(BigRat, BigRat), NumError> {
+    let (low, high) = (at.lo.add(&m.hi.neg()?)?, at.hi.add(&m.lo.neg()?)?);
+    let (below, above) = (low.neg()?, high.clone());
+    let farthest = if below.compare(&above)? == Ordering::Greater {
+        below
+    } else {
+        above
+    };
+    let nearest = if is_positive(&low) {
+        low
+    } else if high.numer().is_negative() {
+        high.neg()?
+    } else {
+        rat(0)
+    };
+    Ok((nearest, farthest))
+}
+
 /// Each row with each point added at its end. L §7.3.
 fn crossed(rows: &[Vec<BigRat>], points: &[BigRat]) -> Vec<Vec<BigRat>> {
     let mut out = Vec::new();
@@ -644,7 +703,7 @@ fn every_whole(ends: &Ends) -> Result<Vec<BigRat>, NumError> {
 }
 
 /// The whole number at or below `v`, 0 or more, as a count. L §5.16.
-fn count(v: &BigRat) -> Result<u64, NumError> {
+pub(super) fn count(v: &BigRat) -> Result<u64, NumError> {
     floor(v)?
         .to_u64()
         .ok_or(NumError::NotBuilt("a distribution at a count past 64 bits"))
@@ -671,7 +730,7 @@ fn is_positive(v: &BigRat) -> bool {
 }
 
 /// The whole number `v` as a fraction. L §7.1.
-fn rat(v: i128) -> BigRat {
+pub(super) fn rat(v: i128) -> BigRat {
     BigRat::from_reduced_i128(v, 1)
 }
 
