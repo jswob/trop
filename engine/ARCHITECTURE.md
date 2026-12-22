@@ -758,8 +758,10 @@ refuses later, with another code or not at all (issues #72, #73, #75, and at M1 
   range minimum instead (`aggregate` decides by `lowest_shape` and `reads_lowest`, and
   `range_minimum` reads F5's tree, or one walk day by day where F5 declines). A timeline
   now keeps its last four projection walks; the next read of the same projection through a
-  later day continues the kept walk, once the plan pass shows the new read's acts are the
-  same on every day already walked. On X's September replay (P8-14's check) the days
+  later day continues the kept walk, if both walks hold one plan of the cut, compared whole
+  (since M4p; until then their acts were compared on every day already walked). Both take
+  their acts from that plan by one function, so on the days walked the acts are the same. On
+  X's September replay (P8-14's check) the days
   stepped fell from 9 868 to 1 826, with 534 walks shared and the same bytes. Forks across
   timelines (scenario worlds, axis options, pins, `as known` cuts) aren't built: P §2.5's
   first different day, taken from the plan pass, misses a decision's amount computed in the
