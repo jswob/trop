@@ -9,8 +9,7 @@ use super::big::{Big, BigRat, Side};
 use super::enclose::{Enclosure, length, total, whole_bits, words_for};
 use super::gamma::{less_than_one, whole_part_bits};
 use super::rational::NumError;
-use super::series::{self, Argument, bits_before_point, rising};
-use core::cmp::Ordering;
+use super::series::{self, Argument, bits_before_point, falling, rising};
 
 /// The bits a score is first looked at with. L §7.3 (which only sets the time).
 const ROUGH_BITS: u32 = 64;
@@ -95,9 +94,11 @@ impl Score {
 /// - **The identity:** for z ≥ 0, Φ(z) = ½ + φ(z)·Σ_(n≥0) z^(2n+1) / (1·3·…·(2n + 1)), and the
 ///   sum is z·K(½, z²/2), `series.rs`'s series with its tail's bound. Below 0,
 ///   Φ(z) = 1 − Φ(−z).
-/// - **Far out,** no series: for z ≥ 1, 0 < 1 − Φ(z) < φ(z)/z < e^(−z²/2), since
-///   ∫ φ(t) dt from z on is under ∫ (t/z)·φ(t) dt = φ(z)/z. Where z²/2 × 36/25 ≥ `bits` that
-///   is under 2^−`bits`, since log₂ e > 36/25.
+/// - **Far out,** no series: for z ≥ 1, 0 < 1 − Φ(z) < φ(z)/z < e^(−z²/2) ≤ 2^−t ([`depth`]),
+///   since ∫ φ(t) dt from z on is under ∫ (t/z)·φ(t) dt = φ(z)/z.
+/// - **On the way there,** for z ≥ 1, 1 − Φ(z) = φ(z)/z·A(½, z²/2), `series.rs`'s other series,
+///   by s = t²/2 in ∫ φ(t) dt, where that series serves. A value of 2^−t shows only the digits
+///   after its first t bits, so A works to `bits` − t.
 /// - **Where z may be on either side of 0,** Φ(z) lies between ½ + z/2 at the two ends, since
 ///   0 < φ < ½.
 /// - **The guard:** K's bits before the point are the density's, whose size they undo.
@@ -105,10 +106,13 @@ impl Score {
 /// L §5.16, §7.3.
 fn below(z: &Score, bits: u32) -> Result<Enclosure, NumError> {
     let rough = z.enclosure(ROUGH_BITS)?;
+    let negative = rough.lo().is_negative();
     let (floor, ceil) = rough.size()?.whole_numbers()?;
-    if is_far(&floor, bits)? {
+    let depth = depth(&floor, bits)?;
+    let left = bits.checked_sub(depth).ok_or(NumError::Invariant)?;
+    if left == 0 {
         let words = words_for(bits)?;
-        return if rough.lo().is_negative() {
+        return if negative {
             Ok(Enclosure::under_a_unit(words))
         } else {
             less_than_one(words)
@@ -123,10 +127,20 @@ fn below(z: &Score, bits: u32) -> Result<Enclosure, NumError> {
     }
     let size = near.size()?;
     let w = z.half_square(&size)?;
+    let words = words_for(total(&[bits, 3])?)?;
+    if !floor.is_zero()
+        && let Some(sum) = falling(&half, &w, total(&[left, 3])?)?
+    {
+        let density = bell(&w, total(&[bits, 4])?)?;
+        let part = density
+            .divided_by(&size, density.words())?
+            .product(&sum, words)?;
+        let one = Enclosure::rational(&BigRat::from_reduced_i128(1, 1), words)?;
+        return if negative { Ok(part) } else { one.sub(&part) };
+    }
     let sum = rising(&half, &w, total(&[bits, 4])?)?;
     let before = total(&[whole_part_bits(&sum)?, z_bits, 4])?;
     let density = bell(&w, total(&[bits, before])?)?;
-    let words = words_for(total(&[bits, 3])?)?;
     let part = density
         .product(&size, density.words())?
         .product(&sum, words)?;
@@ -138,20 +152,17 @@ fn below(z: &Score, bits: u32) -> Result<Enclosure, NumError> {
     }
 }
 
-/// Whether a z of at least `floor` in size is so far out that Φ needs no series: `floor` is 1
-/// or more and e^(−`floor`²/2) at most 2^−`bits`, by log₂ e > 36/25: 18 × `floor`² is at least
-/// 25 × `bits`. L §7.3.
-fn is_far(floor: &Big, bits: u32) -> Result<bool, NumError> {
-    let asked = Big::from_u128(bits.into()).mul(&Big::from_u128(25))?;
-    let held = floor.mul(floor)?.mul(&Big::from_u128(18))?;
-    Ok(!floor.is_zero() && held.order(&asked) != Ordering::Less)
+/// A t of at most `bits` with e^(−z²/2) ≤ 2^−t for a z of at least `floor` in size: 18/25 of
+/// `floor`² or just under, since log₂ e > 36/25. L §7.3.
+fn depth(floor: &Big, bits: u32) -> Result<u32, NumError> {
+    series::bits_under(&floor.mul(floor)?, (18, 25), bits)
 }
 
 /// φ(z) = e^(−z²/2) / √(2π), about 2^−`bits` wide. L §5.16, §7.3.
 fn density(z: &Score, bits: u32) -> Result<Enclosure, NumError> {
     let rough = z.enclosure(ROUGH_BITS)?.size()?;
     let (floor, ceil) = rough.whole_numbers()?;
-    if is_far(&floor, bits)? {
+    if depth(&floor, bits)? == bits {
         return Ok(Enclosure::under_a_unit(words_for(bits)?));
     }
     let z_bits = length(series::whole(&ceil)?)?;
@@ -207,7 +218,7 @@ fn over_root(power: &Enclosure, bits: u32) -> Result<Enclosure, NumError> {
 
 #[cfg(test)]
 mod tests {
-    use super::{Normal, Score, is_far};
+    use super::{Normal, Score, depth};
     use crate::num::big::{Big, BigRat};
 
     /// 10^15, the places a value is read to.
@@ -261,11 +272,11 @@ mod tests {
 
     #[test]
     fn far_out_there_is_no_series() {
-        // e^(−z²/2) is at most 2^−bits where 18·z² ≥ 25·bits: for 72 bits, from z = 10 on
-        let far = |z: u128, bits| is_far(&Big::from_u128(z), bits).expect("a bound");
-        assert!(far(10, 72), "10 at 72 bits");
-        assert!(!far(10, 73), "10 at 73 bits");
-        assert!(!far(0, 0), "never at 0");
+        // e^(−z²/2) ≤ 2^−t at t = 18·z²/25: 72 at z = 10, and no more than the bits asked for
+        let at_most = |z: u128, bits| depth(&Big::from_u128(z), bits).expect("a depth");
+        assert_eq!(at_most(10, 73), 72, "10 at 73 bits");
+        assert_eq!(at_most(300, 70), 70, "300 at 70 bits");
+        assert_eq!(at_most(0, 70), 0, "none at 0");
         let below = |z| Normal::Below(Score::Rational(rat(z, 1)));
         assert_eq!(at(&below(-40), 64), (0, 1), "none below −40");
         assert_eq!(at(&below(40), 64), (PLACES - 1, PLACES), "all below 40");

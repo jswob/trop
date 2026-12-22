@@ -91,9 +91,24 @@ pub(super) fn bits_before_point(ceil: &Big) -> Result<u32, NumError> {
     u32::try_from(bits).map_err(|_| NumError::Invariant)
 }
 
-/// `v` as a 64-bit count; past that no series is started. L §7.3.
+/// The whole number at or below v × `num` / `den`, 0 for a v below 0 and `most` where it is
+/// more: with v nats and 36/25 < log₂ e, bits a value of e^−v surely lies under 1 by. L §7.3.
+pub(super) fn bits_under(v: &Big, (num, den): (u32, u32), most: u32) -> Result<u32, NumError> {
+    if v.is_negative() {
+        return Ok(0);
+    }
+    let bits = v
+        .mul(&Big::from_u128(num.into()))?
+        .div_floor(&Big::from_u128(den.into()))?;
+    if bits.order(&Big::from_u128(most.into())) != Ordering::Less {
+        return Ok(most);
+    }
+    u32::try_from(whole(&bits)?).map_err(|_| NumError::Invariant)
+}
+
+/// `v` as a 64-bit count; past that no series is started, and [`TOO_LONG`] says so. L §7.3.
 pub(super) fn whole(v: &Big) -> Result<u64, NumError> {
-    v.to_u64().ok_or(NumError::Invariant)
+    v.to_u64().ok_or(TOO_LONG)
 }
 
 /// The terms t^k / k! of [`exp`]'s series, summed.
@@ -290,6 +305,25 @@ impl Argument {
         }
     }
 
+    /// The whole number at or below it. L §7.3.
+    fn floor(&self) -> Result<Big, NumError> {
+        match self {
+            Argument::Rational(q) => q.numer().div_floor(q.denom()),
+            Argument::Enclosed(e) => Ok(e.whole_numbers()?.0),
+        }
+    }
+
+    /// 1 / w for a w above 0, at the scale of `words` words. L §7.3.
+    fn over_it(&self, words: u32) -> Result<Enclosure, NumError> {
+        match self {
+            Argument::Rational(q) => Enclosure::quotient(q.denom(), q.numer(), words),
+            Argument::Enclosed(e) => {
+                let one = Big::from_u128(1);
+                Enclosure::quotient(&one, &one, 0)?.divided_by(e, words)
+            }
+        }
+    }
+
     /// It as an enclosure at the scale of `words` words. L §7.3.
     fn enclosed(&self, words: u32) -> Result<Enclosure, NumError> {
         match self {
@@ -308,13 +342,14 @@ const COARSER_WORDS: u32 = 8;
 /// 0 or more, so no digit is lost between them.
 ///
 /// - **What it is for:** the gamma's P(a, x) and Γ itself (`gamma.rs`), and Φ (`normal.rs`).
-/// - **The tail:** the term n + 1 is the term n times w / (a + n + 1). Where 2w ≤ a + n + 1,
-///   each term after t, the term n, is at most half the one before it, so t and all after it
-///   sum to at most 2t. The series stops at such a t with nothing more to add, and 2t is added
-///   at the high end alone, since every term is 0 or more.
+/// - **The tail:** the term n + 1 is the term n times w / (a + n + 1), a factor that falls. So
+///   where it is under 1, t, the term n, and all after it sum to at most a geometric series,
+///   t / (1 − w / (a + n + 1)). The series stops at such a t with nothing more to add, and that
+///   sum is added at the high end alone, since every term is 0 or more.
 /// - **How many terms:** from n = 2w each term is at most half the last, and none is over
-///   `e^w` < `2^(3w/2)`, so 2w + 3w/2 + V + a block are enough: the limit is fixed before the
-///   first.
+///   `e^w` < `2^(2w)`, so 4w + V + a block are enough: the limit is fixed before the first. For
+///   a large a it takes far fewer, about √(a × V). A series of more work than [`MOST_WORK`]
+///   isn't built.
 /// - **Blocks:** a long w is multiplied by once in m terms. Term n is t × w^j, j being n's
 ///   place in its block and t having w's powers of whole blocks alone, so K is the sum over j
 ///   of w^j × (the sum of the t at j): m sums, joined at the end. An error in the sum at j
@@ -327,13 +362,13 @@ const COARSER_WORDS: u32 = 8;
 pub(super) fn rising(a: &BigRat, w: &Argument, bits: u32) -> Result<Enclosure, NumError> {
     let ceil = w.ceil()?;
     let top = whole(&ceil)?;
-    let grown = u64::from(bits_before_point(&ceil)?);
     let block = w.block(bits, top)?;
     let guard = block.checked_mul(length(top)?).ok_or(NumError::Invariant)?;
     let most = [
         top,
         top,
-        grown,
+        top,
+        top,
         bits.into(),
         guard.into(),
         block.into(),
@@ -341,11 +376,12 @@ pub(super) fn rising(a: &BigRat, w: &Argument, bits: u32) -> Result<Enclosure, N
     ]
     .iter()
     .try_fold(0_u64, |sum, part| sum.checked_add(*part))
-    .ok_or(NumError::Invariant)?;
-    let words = words_for(total(&[bits, guard, length(most)?, 3])?)?;
-    let halving_from = Big::from_u128(top.into())
-        .mul(&Big::from_u128(2))?
-        .sub(&a.numer().div_floor(a.denom())?)?;
+    .ok_or(TOO_LONG)?;
+    let shape = length(whole(&a.numer().div_to(a.denom(), Side::Above)?)?)?;
+    let few = total(&[length(top)?, 1])?;
+    let words = words_for(total(&[bits, guard, length(most)?, few, shape, 3])?)?;
+    let allowed = terms_allowed(words)?;
+    let reached = ceil.mul(a.denom())?;
     let step = w.step(block, words)?;
     let mut term = Enclosure::quotient(&Big::from_u128(1), &Big::from_u128(1), words)?;
     let nothing = Enclosure::quotient(&Big::zero(), &Big::from_u128(1), words)?;
@@ -364,15 +400,19 @@ pub(super) fn rising(a: &BigRat, w: &Argument, bits: u32) -> Result<Enclosure, N
             };
             n = n.checked_add(1).ok_or(NumError::Invariant)?;
         }
-        let spent = at_most_a_unit(&term);
+        let spent = at_most_a_few_units(&term, few);
         if let Step::Block(power) = &step {
             term = term.product(power, term.words())?;
         }
-        // the term n is next, and 2w ≤ a + n + 1 halves each after it
-        let next = Big::from_u128(n.into()).add(&Big::from_u128(1))?;
-        if spent && next.order(&halving_from) != Ordering::Less {
-            let tail = term.hi().add(term.hi())?;
+        // the term n is next: a + n + 1, and what it is over w by, times a's denominator
+        let next = divisor.add(a.denom())?;
+        let over = next.sub(&reached)?;
+        if spent && !over.is_negative() && !over.is_zero() {
+            let tail = term.hi().mul(&next)?.div_to(&over, Side::Above)?;
             return w.joined(&sums)?.with_tail_above(&tail);
+        }
+        if n > allowed {
+            return Err(TOO_LONG);
         }
         if let Some(coarser) = coarser_scale(&term, words)? {
             term = term.rescale(coarser)?;
@@ -382,6 +422,80 @@ pub(super) fn rising(a: &BigRat, w: &Argument, bits: u32) -> Result<Enclosure, N
         }
     }
     Err(NumError::Invariant)
+}
+
+/// The most work one series does, in words multiplied through: a few seconds of it. A gamma of
+/// a shape or a Poisson of a mean up to about 10^11 stays under it. L §7.3 (which only sets the
+/// time).
+const MOST_WORK: u64 = 1 << 29;
+
+/// A series past [`MOST_WORK`], or of an argument past 64 bits. L §7.3.
+const TOO_LONG: NumError = NumError::NotBuilt("a gamma or a poisson of so long a series");
+
+/// The terms of `words` words [`MOST_WORK`] allows, a short one taking about as long as 64
+/// words. L §7.3 (which only sets the time).
+fn terms_allowed(words: u32) -> Result<u64, NumError> {
+    let each = u64::from(words)
+        .checked_add(64)
+        .ok_or(NumError::Invariant)?;
+    MOST_WORK.checked_div(each).ok_or(NumError::Invariant)
+}
+
+/// A(a, w) = Γ(a, w) / (w^(a−1)·e^(−w)) for a rational a above 0 and a w above it, about
+/// 2^−`bits` wide; none where w isn't far enough above a for so many bits. It is what is left
+/// of a gamma above w, over its density's shape there.
+///
+/// - **The series:** A = ∫ (1 + s/w)^(a−1)·e^(−s) ds over s > 0. With the term n
+///   u(n) = (a − 1)(a − 2)…(a − n) / w^n, Taylor's formula at order N gives A = the sum of the
+///   u(n) for n < N, and a rest R.
+/// - **The rest R** for N ≥ a − 1: Taylor's remainder is the term N of the power's series times
+///   (1 + θ)^(a−1−N) for a θ ≥ 0, a factor in (0, 1], so R lies between 0 and u(N).
+/// - **For N < a − 1** the terms from N to the first M ≥ a − 1 are 0 or more, and each is
+///   (a − n − 1) / w times the one before it, a factor under 1 that falls: with the rest at M,
+///   of u(M)'s sign and no larger, they sum to between 0 and u(N) / (1 − (a − N − 1) / w).
+/// - **It ends** at the first u(N) of a few units. The terms fall only while |a − n − 1| < w;
+///   where they stop falling before that, there is no value here, and [`rising`] serves.
+///
+/// L §7.3.
+pub(super) fn falling(a: &BigRat, w: &Argument, bits: u32) -> Result<Option<Enclosure>, NumError> {
+    let few = total(&[length(whole(&w.ceil()?)?)?, 1])?;
+    let words = words_for(total(&[bits, few, few, 4])?)?;
+    let allowed = terms_allowed(words)?;
+    let per = w.over_it(total(&[words, words_for(few)?])?)?;
+    let least = w.floor()?.mul(a.denom())?;
+    let mut term = Enclosure::quotient(&Big::from_u128(1), &Big::from_u128(1), words)?;
+    let mut sum = Enclosure::quotient(&Big::zero(), &Big::from_u128(1), words)?;
+    let mut below = false;
+    // a − n − 1, times a's denominator
+    let mut left = a.numer().sub(a.denom())?;
+    for _ in 0..=allowed {
+        let falls = left.abs().order(&least) == Ordering::Less;
+        if at_most_a_few_units(&term, few) {
+            let rest = if left.is_negative() || left.is_zero() {
+                term.hi().clone()
+            } else if falls {
+                let part = least.sub(&left)?;
+                term.hi().mul(&least)?.div_to(&part, Side::Above)?
+            } else {
+                return Ok(None);
+            };
+            return sum.with_tail(&rest).map(Some);
+        }
+        if !falls {
+            return Ok(None);
+        }
+        sum = if below {
+            sum.sub(&term)?
+        } else {
+            sum.add(&term)?
+        };
+        term = term
+            .by_fraction(&left.abs(), a.denom())?
+            .product(&per, words)?;
+        below = below != left.is_negative();
+        left = left.sub(a.denom())?;
+    }
+    Err(TOO_LONG)
 }
 
 /// The scale for a term that has grown, where that is some words coarser than its own: `words`
@@ -462,6 +576,14 @@ impl Argument {
     }
 }
 
+/// Whether the enclosure's high end is under 2^`few` units. Each step rounds a term up, so
+/// where its factor f is hardly under 1 it stays at about 1 / (1 − f) units: `few` is taken so
+/// that this is less, and a series has nothing more to add there. L §7.3 (which only sets the
+/// width).
+fn at_most_a_few_units(term: &Enclosure, few: u32) -> bool {
+    term.hi().bits() <= u64::from(few)
+}
+
 /// Whether the enclosure's high end is at most one unit: a series has nothing more to add.
 /// L §7.3.
 fn at_most_a_unit(term: &Enclosure) -> bool {
@@ -470,7 +592,7 @@ fn at_most_a_unit(term: &Enclosure) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::{Argument, exp, ln, near_one, pi, power_of, rising};
+    use super::{Argument, exp, falling, ln, near_one, pi, power_of, rising};
     use crate::num::NumError;
     use crate::num::big::{Big, BigRat};
     use crate::num::enclose::Enclosure;
@@ -600,6 +722,52 @@ mod tests {
         let enclosed = Enclosure::rational(&rat(10, 1), 8).expect("10");
         let k = rising(&rat(0, 1), &Argument::Enclosed(enclosed), 100).expect("an enclosure");
         assert_eq!(at_18_places(&k), e_10, "K(0, 10), 10 as an enclosure");
+    }
+
+    #[test]
+    fn the_falling_series_where_it_serves() {
+        // L §7.3: A(3, 10) = 1 + 2/10 + 2/100, the series having no more terms; the others by
+        // a continued fraction in Python's decimal
+        let rows = [
+            (
+                rat(3, 1),
+                10,
+                (1_220_000_000_000_000_000, 1_220_000_000_000_000_000),
+            ),
+            (
+                rat(1, 2),
+                100,
+                (995_073_187_824_469_747, 995_073_187_824_469_748),
+            ),
+            (
+                rat(5, 2),
+                100,
+                (1_015_074_630_489_086_835, 1_015_074_630_489_086_836),
+            ),
+            (
+                rat(61, 2),
+                400,
+                (1_079_391_505_752_489_857, 1_079_391_505_752_489_858),
+            ),
+        ];
+        for (a, w, (floor, ceil)) in rows {
+            let w = Argument::Rational(rat(w, 1));
+            let e = falling(&a, &w, 100).expect("a series").expect("a value");
+            let (lo, hi) = at_18_places(&e);
+            assert!(
+                lo <= floor && ceil <= hi && hi <= lo + 2,
+                "A({a:?}, {w:?}): {lo} to {hi}"
+            );
+        }
+        // the smallest term at w = 4 is about e^−4; at a = 9 and w = 4 the first term grows
+        for (a, w) in [(rat(1, 2), 4), (rat(9, 1), 4)] {
+            let point = Argument::Rational(rat(w, 1));
+            assert_eq!(
+                falling(&a, &point, 100),
+                Ok(None),
+                "A({a:?}, {w}) at 100 bits"
+            );
+        }
     }
 
     /// 1 in units of 10^−18.

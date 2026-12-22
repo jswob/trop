@@ -13,12 +13,17 @@
 //!
 //! - γ(a, x) = x^a·e^(−x)·K(a, x) / a, by parts again and again: so P(a, x), which is
 //!   γ(a, x) / Γ(a), is the mass times K(a, x);
-//! - at a whole X far above a, Γ(a + 1) = a·γ(a, X) + a·Γ(a, X), and the second part is small.
+//! - at a whole X far above a, Γ(a + 1) = a·γ(a, X) + a·Γ(a, X), and the second part is small;
+//! - Γ(a, x) = x^(a−1)·e^(−x)·A(a, x), `series.rs`'s other series, for an x far above a: so
+//!   1 − P(a, x) is the mass times (a/x)·A(a, x).
+//!
+//! A value of 2^−t shows only the digits after its first t bits: each function finds t first
+//! ([`depth`]), and its series work to `bits` − t.
 
 use super::big::{Big, BigRat, Side};
 use super::enclose::{Enclosure, length, total, words_for};
 use super::rational::NumError;
-use super::series::{self, Argument, bits_before_point, rising};
+use super::series::{self, Argument, bits_before_point, falling, rising};
 use core::cmp::Ordering;
 
 /// Guard bits of a quotient and a product of two enclosures. L §7.3 (which only sets the width).
@@ -53,39 +58,45 @@ impl Gamma {
     }
 }
 
-/// Where x stands, for a precision of so many bits.
-enum Reach {
-    /// So far below a that P(a, x) and the mass are under 2^−bits.
-    FarBelow,
-    /// Near enough that they are computed.
-    Near,
-    /// So far above a that 1 − P(a, x) and the mass are under 2^−bits.
-    FarAbove,
-}
-
 /// P(a, x), the chance that a gamma of shape a > 0 and scale 1 is at most x > 0, about
 /// 2^−`bits` wide.
 ///
-/// - **Far out,** no series: 1 − P(a, x) for x > a, and P(a, x) for x < a, are above 0 and at
-///   most c = (x/a)^a·e^(a−x) < 2^−`bits` ([`reach`]). The reason is Chernoff's: for a gamma G
-///   and an s of x − a's sign, s < 1, the chance that G passes x on that side is at most
+/// - **Far out,** no series: 1 − P(a, x) for x ≥ a, and P(a, x) for x < a, are above 0 and at
+///   most c = (x/a)^a·e^(a−x) ≤ 2^−t ([`depth`]). The reason is Chernoff's: for a gamma G and
+///   an s of x − a's sign, s < 1, the chance that G passes x on that side is at most
 ///   E(e^(sG)) / e^(sx) = (1 − s)^(−a)·e^(−sx), and s = 1 − a/x makes that c.
-/// - **Else** the mass times K(a, x), an identity (above). Both are above 0, and K's bits
-///   before the point are the mass's guard bits.
+/// - **Below a** it is the mass times K(a, x), an identity (above). K's bits before the point
+///   are the mass's guard bits.
+/// - **From a on** it is 1 − the mass times (a/x)·A(a, x), where that series serves; else as
+///   below a.
 ///
 /// L §5.16, §7.3.
 fn lower(a: &BigRat, x: &BigRat, bits: u32) -> Result<Enclosure, NumError> {
-    let words = words_for(total(&[bits, 2])?)?;
-    match reach(a, x, bits)? {
-        Reach::FarBelow => Ok(Enclosure::under_a_unit(words_for(bits)?)),
-        Reach::FarAbove => less_than_one(words_for(bits)?),
-        Reach::Near => {
-            let sum = rising(a, &Argument::Rational(x.clone()), total(&[bits, 3])?)?;
-            let before = whole_part_bits(&sum)?;
-            let mass = mass(a, x, total(&[bits, before, 3])?)?;
-            mass.product(&sum, words)
-        }
+    let above = x.compare(a)? != Ordering::Less;
+    let depth = depth(a, x, bits)?;
+    let left = bits.checked_sub(depth).ok_or(NumError::Invariant)?;
+    if left == 0 {
+        let words = words_for(bits)?;
+        return if above {
+            less_than_one(words)
+        } else {
+            Ok(Enclosure::under_a_unit(words))
+        };
     }
+    let words = words_for(total(&[bits, 2])?)?;
+    let point = Argument::Rational(x.clone());
+    if above && let Some(sum) = falling(a, &point, total(&[left, 3])?)? {
+        let before = whole_part_bits(&sum)?;
+        let mass = mass(a, x, total(&[bits, before, 3])?)?;
+        let part = mass.times(&a.mul(&x.recip()?)?)?.product(&sum, words)?;
+        let one = Enclosure::quotient(&Big::from_u128(1), &Big::from_u128(1), words)?;
+        return one.sub(&part);
+    }
+    let asked = if above { bits } else { left };
+    let sum = rising(a, &point, total(&[asked, 3])?)?;
+    let before = whole_part_bits(&sum)?;
+    let mass = mass(a, x, total(&[bits, before, 3])?)?;
+    mass.product(&sum, words)
 }
 
 /// A value below 1 by less than a unit. L §7.3.
@@ -103,16 +114,18 @@ pub(super) fn whole_part_bits(e: &Enclosure) -> Result<u32, NumError> {
 /// x^a·e^(−x) / Γ(a + 1) for a ≥ 0 and x > 0, about 2^−`bits` wide: the Poisson chance of a
 /// at a mean of x, and x/a times the gamma's density of shape a at x.
 ///
-/// - **Far out,** no series: it is above 0 and at most c of [`lower`], since Γ(a + 1) is at
-///   least ∫ t^a·e^(−t) dt from a on, which is at least a^a·∫ e^(−t) dt = a^a·e^(−a).
+/// - **Its size:** it is above 0 and at most c ≤ 2^−t of [`lower`], since Γ(a + 1) is at least
+///   ∫ t^a·e^(−t) dt from a on, which is at least a^a·∫ e^(−t) dt = a^a·e^(−a). Where that is
+///   under 2^−`bits`, no series.
 /// - **Else** it is e^y / (K(a, X) + r) for a whole X > a, exact, with y = a·ln(x/X) + X − x
 ///   and r = a·Γ(a, X) / (X^a·e^(−X)): Γ(a + 1) = X^a·e^(−X)·(K(a, X) + r).
 /// - **The part r left out of K:** 0 ≤ r < a / (X − a), so that much is added at the high end
 ///   alone. For a ≥ 1, Γ(a, X) = X^(a−1)·e^(−X)·∫ (1 + s/X)^(a−1)·e^(−s) ds, and 1 + s/X ≤
 ///   e^(s/X) makes the integral at most 1 / (1 − (a − 1)/X), so r ≤ a / (X − a + 1). For
 ///   a < 1 the bracket is at most 1, so r ≤ a / X. Both are at most a / (X − a).
-/// - **X** only decides the width: at [`far_above`] a, K(a, X) + r ≥ 2^`bits`, so r and the
-///   last bits of e^y don't show in the quotient.
+/// - **X** only decides the width: at [`far_above`] a for the p = `bits` − t bits that show,
+///   K(a, X) + r ≥ 2^p, so r doesn't show in the quotient, nor does what e^y is off by, t bits
+///   and a few after the point.
 ///
 /// L §5.16, §7.3.
 fn mass(a: &BigRat, x: &BigRat, bits: u32) -> Result<Enclosure, NumError> {
@@ -120,11 +133,13 @@ fn mass(a: &BigRat, x: &BigRat, bits: u32) -> Result<Enclosure, NumError> {
         return Err(NumError::Invariant);
     }
     let words = words_for(bits)?;
-    if !matches!(reach(a, x, bits)?, Reach::Near) {
+    let depth = depth(a, x, bits)?;
+    let left = bits.checked_sub(depth).ok_or(NumError::Invariant)?;
+    if left == 0 {
         return Ok(Enclosure::under_a_unit(words));
     }
     let shape_bits = length(series::whole(&a.numer().div_to(a.denom(), Side::Above)?)?)?;
-    let precise = total(&[bits, shape_bits, GUARD_BITS])?;
+    let precise = total(&[left, shape_bits, GUARD_BITS])?;
     let far = BigRat::integer(far_above(a, precise)?);
     let sum = rising(a, &Argument::Rational(far.clone()), precise)?;
     let left_out = a.mul(&far.add(&a.neg()?)?.recip()?)?;
@@ -132,8 +147,9 @@ fn mass(a: &BigRat, x: &BigRat, bits: u32) -> Result<Enclosure, NumError> {
     let gamma = sum.with_tail_above(left_out.hi())?;
     let (_, ceil) = exponent((a, x), &far, GUARD_BITS)?.whole_numbers()?;
     let own = bits_before_point(&ceil)?;
-    let finer = total(&[own, shape_bits, GUARD_BITS, 1])?;
-    let power = series::power_of(&exponent((a, x), &far, finer)?, GUARD_BITS)?;
+    let finer = total(&[own, depth, shape_bits, GUARD_BITS, 1])?;
+    let y = exponent((a, x), &far, finer)?;
+    let power = series::power_of(&y, total(&[depth, GUARD_BITS])?)?;
     power.divided_by(&gamma, words)
 }
 
@@ -145,32 +161,23 @@ fn exponent((a, x): (&BigRat, &BigRat), far: &BigRat, bits: u32) -> Result<Enclo
     log.add(&Enclosure::rational(&rest, log.words())?)
 }
 
-/// Which side x is on, for `bits` bits: with c the bound of [`lower`], −ln c is
-/// a·(h − ln(1 + h)) at x = a·(1 + h), and it must be at least l = `bits` × 7/10 > ln 2^bits.
-///
-/// - **Above:** [`far_above`].
-/// - **Below,** x = a·(1 − d): −d − ln(1 − d) ≥ d²/2 (its series), so −ln c ≥ (a − x)²/(2a),
-///   and (a − x)² ≥ 2·a·l is enough.
-///
-/// L §7.3.
-fn reach(a: &BigRat, x: &BigRat, bits: u32) -> Result<Reach, NumError> {
-    if x.compare(&BigRat::integer(far_above(a, bits)?))? != Ordering::Less {
-        return Ok(Reach::FarAbove);
-    }
-    let under = a.add(&x.neg()?)?;
-    if under.numer().is_negative() || under.numer().is_zero() {
-        return Ok(Reach::Near);
-    }
-    let needed = a.mul(&BigRat::integer(nats(bits)?.mul(&Big::from_u128(2))?))?;
-    Ok(if under.mul(&under)?.compare(&needed)? == Ordering::Less {
-        Reach::Near
+/// A t of at most `bits` with c ≤ 2^−t for the c of [`lower`]: from the whole number at or
+/// below −ln c = x − a − a·ln(x/a) ≥ 0, x itself at a = 0, and log₂ e > 36/25. L §7.3.
+fn depth(a: &BigRat, x: &BigRat, bits: u32) -> Result<u32, NumError> {
+    let floor = if a.numer().is_zero() {
+        x.numer().div_floor(x.denom())?
     } else {
-        Reach::FarBelow
-    })
+        let above = a.numer().div_to(a.denom(), Side::Above)?;
+        let fine = total(&[length(series::whole(&above)?)?, GUARD_BITS])?;
+        let log = series::ln(&x.mul(&a.recip()?)?, fine)?.times(a)?;
+        let rest = Enclosure::rational(&x.add(&a.neg()?)?, log.words())?;
+        rest.sub(&log)?.whole_numbers()?.0
+    };
+    series::bits_under(&floor, (36, 25), bits)
 }
 
 /// A whole X from which on −ln c of [`lower`] is at least l = [`nats`]: X ≥ a + l + √(2·a·l).
-/// With s = √(2l/a) that is h ≥ s + s²/2; there ln(1 + s + s²/2) ≤ s, since
+/// At x = a·(1 + h) it is a·(h − ln(1 + h)). With s = √(2l/a) that is h ≥ s + s²/2; there ln(1 + s + s²/2) ≤ s, since
 /// e^s ≥ 1 + s + s²/2, so a·(h − ln(1 + h)) ≥ a·s²/2 = l, and it grows with h. At a = 0 it is
 /// X ≥ l. L §7.3.
 fn far_above(a: &BigRat, bits: u32) -> Result<Big, NumError> {

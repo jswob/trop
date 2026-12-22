@@ -238,9 +238,10 @@ impl Real {
 
     /// The value between two ends, for an interval: itself twice where it is a known rational,
     /// else the two multiples of `grid` around it, found as [`Real::nearest`] finds a cell, so
-    /// the ends are the value's and the grid's alone. None for a value of 2^[`CAP_BITS`] or
-    /// more, or one the last precision leaves on two sides of a multiple. An end is no value at
-    /// a key, so the digit cap isn't asked (L §7.1; pick P16). L §7.3.
+    /// the ends are the value's and the grid's alone. A value the last precision leaves on two
+    /// sides of a multiple, as Φ far out, lies between the multiples next to that one. None for
+    /// a value of 2^[`CAP_BITS`] or more. An end is no value at a key, so the digit cap isn't
+    /// asked (L §7.1; pick P16). L §7.3.
     ///
     /// # Errors
     ///
@@ -258,13 +259,11 @@ impl Real {
             let e = self.enclosure(bits)?;
             let one = e.one()?;
             let below = floor_in(e.lo(), &one, grid)?;
-            if below == floor_in(e.hi(), &one, grid)? {
-                let above = below.add(&Big::from_u128(1))?;
+            let last = floor_in(e.hi(), &one, grid)?;
+            if below == last || bits == CAP_BITS {
+                let above = last.add(&Big::from_u128(1))?;
                 let low = BigRat::integer(below).mul(grid)?;
                 return Ok(Some((low, BigRat::integer(above).mul(grid)?)));
-            }
-            if bits == CAP_BITS {
-                return Ok(None);
             }
             bits = bits
                 .checked_mul(2)
