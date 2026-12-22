@@ -10075,3 +10075,70 @@ The review's four blocking findings, each as pick P23 rules it. One commit on 93
 **Usage:** about 0.3 % of the week.
 
 **Checks:** `check commit: green, 24 steps (345s)`; only this line was written after it.
+
+## 2026-12-22 M6 G5 `solve in a def, prints, load`: a rule's solve, explain's steps, load's checks (issue #267)
+
+The code is 8b1ca97c, on 340ffd3e.
+
+**The first step asked, a merge of `origin/tests/m6`, isn't done.** The guard refuses the build role `git merge` (R-79). So T's M6 vectors aren't on this branch, and its checks don't run them. They were run from a copy of `origin/tests/m6` at 0bf9fb5f, untracked. The coordinator merges, with `engine/tools/sums`.
+
+**Built,** by #268's items:
+
+| Item | What | Where |
+|---|---|---|
+| 11 | a rule states a `solve`; a `replace rule` line may, with or without `v` | `eval/rules.rs`, `load/check.rs`, `load/defs.rs` |
+| 12 | a money solve's literal step finer than the minor unit: `LOAD-PRECISION`; the same step read from a row: `RUN-DOMAIN` | `load/exact.rs`, `eval/solve.rs` |
+| 14, P18 | `explain` prints a `to u` step as a cause of its own, what it read under it; a def's whole step is the def's line; a long derivation folds through steps | `eval/trace.rs`, `eval/expr.rs`, `ask/explain.rs` |
+| 17 | `share`, `cdf`, `pdf`, `pmf` with no `to`, of a def whose every rule names a family that needs it: `LOAD-TO` | `load/random.rs`, `load/cone.rs` |
+| 19 | a check's side prints `to u`, `crps`, `cdf` and a distribution as written | `load/texts.rs` |
+| 20 | a distribution's parameter or weight is a number, so 2000 is no year | `load/random.rs` |
+| 28 | money picked by `min`, `max` or `if` beside a `num` of its currency computes as that `num` | `eval/arith.rs`, `eval/extremes.rs`, `eval/expr.rs` |
+| 29 | a name in a solve's bracket: `LOAD-KEY ambiguous key a for the bracket of solve` | `load/exact.rs` |
+
+`mentions` and its helpers moved to `ask/mentions.rs`, unchanged.
+
+**T's vectors** (0bf9fb5f), this binary against 340ffd3e's:
+
+| | Green before | Green now | Red now | Turned red |
+|---|---|---|---|---|
+| refcore's bytes | 586 | 672 | 213 | 0 |
+| T's text answers | 53 | 77 | 49 | 0 |
+
+Turned green: `constructs/solve*` 44, `paper/solve*` 35, `fixes/g2/*` 7; by the text, `paper` 13, `constructs` 8, `fixes` 3.
+
+**Reds left, by cause:**
+
+- Distributions, quantiles and scores, not built (G3, G4): 209 and 49. In this group's own texts: `paper/solve__approx/qc`, `qf`; `constructs/scores/explain/a_normal`, `b_inline`, `c_sample`; `spec/I:M:LH-17`; five of `fixes/g1/cap_cdf`.
+- `fixes/g1/cap_accrue/q_past`: G1's fix isn't in this base.
+- `paper/solve__units/qa`, `qb`, `qc`: the STOP-REPORT below.
+
+**Choices for the review:**
+
+- A row's step too fine for money is known only at run. A load refusal there would refuse the whole run, so it is `RUN-DOMAIN <v> is finer than the minor unit` on its own ask, as L §3.3 does for `periodic`.
+- A money step past the digit cap (`1e-4200`, item 30) still loads. Its answer is `RUN-DOMAIN` only where it falls between minor units.
+- `missing()` still needs the rule's own `v`. Item 11's reasoning may reach it in a `replace rule` line; #268 doesn't say so.
+- Item 14's row for a distribution, and `crps`'s order in `explain`, wait for G3 and G4.
+
+**Forms added, and the built forms they meet:** `solve` as a rule's value (law dates, versions, `replace rule`, keyed defs, `as if`, `with`, holes, `partial`, `explain`, `inputs-of`, `readers-of`, `check`, a solve inside a solve); a `to u` step's line (nested, met again, a whole value, pins, `for`, a 3 000-cell chain); `Shown::Picked` (`min`, `max`, `if`, products, sums, `explain`).
+
+**The sweep:** 885 asks against refcore's bytes and 126 against T's text answers, on both binaries: nothing turned red. Beside them, 40 load probes, 16 crossings and the pin probes on both engines. The differences are the step lines, the refusals above, and one older fault:
+
+- **Older than this group:** `explain` doesn't see a cell again under two equal pinned layers. Two defs that each read `net as if {x = five}` print `net` twice where refcore prints `(net: see [8])`; 340ffd3e does the same. The layer is freed after its block, so the second block's is a new one. A keyed def whose rule states a `solve` now meets it too, where two keys try the same point. E §3.2 and L §5.18 side with refcore. It belongs to `eval/context.rs`'s layers, so it is left for its own fix. No value is wrong.
+
+**Size:** 20 files, +981 −273: 301 lines are unit tests and 170 the move, so about 510 new lines of code against the plan's 650. No line in `walk/`, `book/`, `read/`, `num/`, `eval/dists.rs`, `eval/trans.rs` or `eval/builtin.rs`.
+
+**Exceptions:** delta 0; report-only 8, as before. **Mutants:** none run. **Usage:** about 0.55 % of the week.
+
+**Next:** the coordinator's merge of T's vectors, then the group's review. **STOP-REPORTs open:** the one below.
+
+**Checks:** `check commit: green, 24 steps (332s)`; only this line was written after it.
+
+## STOP-REPORT 2026-12-22: `paper/solve__units/qa`, `qb`, `qc` hold a def that #268 item 12 refuses at load
+
+- **Kind:** a test seems wrong
+- **Where:** `paper/solve__units.tally:28` of `origin/tests/m6` at 0bf9fb5f: `def ms2: money PLN`, `solve xm + xm == net_t for xm in [0 PLN, 1000 PLN] to 0.001 PLN`
+- **Rule or gate:** L §5.18 ("The bracket's literals and u take v's type"), L §3.1 (money finer than the minor unit is `LOAD-PRECISION`); #268 item 12
+- **What happens:** the engine: `refused: LOAD-PRECISION 0.001 is finer than the minor unit (solve__units.tally:28)` for all three asks. The vectors expect `qa: 0.1268 /year`, `qb: 50.50 PLN`, `qc: 51.00 PLN`, refcore's bytes. None of the three reads `ms2`, but a load refusal refuses the text.
+- **What I tried:** nothing in the code. The three print the expected bytes once `ms2` is out of the text (340ffd3e's engine stopped at `solve` itself).
+- **What I ask:** T takes `ms2` out of `solve__units.tally`, or holds the three "for #268" with the load refusal as their answer.
+- **State:** 8b1ca97c is green on `check quick`; nothing uncommitted but this log.
