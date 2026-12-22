@@ -41,12 +41,14 @@ const GUARD_BITS: u32 = 64;
 /// The bits at which a chance has all but gone, and the rest of them is bounded. L §7.3 (which
 /// only sets the time).
 const REST_BITS: u64 = 32;
-/// The bits a step of a walk costs beside its number's own. L §7.3.
-const STEP_BITS: u64 = 1_024;
-/// The most bits a walk over a count's chances goes through, about 5 seconds. L §7.3.
-const MOST_WORK: u64 = 1 << 34;
-/// The refusal of a walk past [`MOST_WORK`]. L §5.16.
-const TOO_MANY: NumError = NumError::NotBuilt("a quantile over so many counts");
+/// The work of one step of a walk or a series beside its number's own bits. L §7.3 (which only
+/// sets the limit).
+const STEP_WORK: u64 = 1_024;
+/// The most work the quantiles of one call take together, about 10 seconds: a step on a number
+/// is as many units as its bits, and [`STEP_WORK`]. L §7.3 (which only sets the limit).
+const MOST_WORK: u64 = 40_000_000_000;
+/// The refusal of a call past [`MOST_WORK`]. L §5.16.
+const TOO_LONG: NumError = NumError::NotBuilt("a quantile that takes so much work");
 
 /// Why a level has no quantile. L §5.16, §8.4 (`RUN-DOMAIN`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -64,6 +66,8 @@ pub(super) struct Quantile {
     of: Rise,
     /// The level q.
     level: BigRat,
+    /// The quantiles its call works out, this one among them.
+    times: u64,
 }
 
 /// A distribution function F that rises from 0 to 1.
@@ -167,9 +171,6 @@ struct Need {
     bits: Option<u64>,
 }
 
-/// The bits a walk over a count's chances has gone through so far. L §7.3.
-struct Work(u64);
-
 impl NoQuantile {
     /// Why the level `q` has no quantile in a distribution of `family`, none standing for a
     /// `discrete`; none where it has one. L §5.16, §8.4.
@@ -199,15 +200,26 @@ impl Family {
     ///   a normal's median m and a lognormal's e^m, for Φ(0) = ½.
     /// - **Through a standard one's:** a normal's m + s·z and a lognormal's e^(m + s·z), z being
     ///   Φ's quantile, and a gamma's scale × P(a, ·)'s.
-    /// - **A count,** exact: the least whole number at which the sum reaches q ([`Counts`]).
+    /// - **A count,** exact: the least whole number at which the sum reaches q ([`Counts`]), and
+    ///   a binomial's that needs no sum, whatever its trials.
+    ///
+    /// `times` is the quantiles its call works out, this one among them: what they take is
+    /// measured before any is, and shared.
     ///
     /// # Errors
     ///
-    /// `NumError::NotBuilt` for a sum of too many counts.
-    pub(super) fn quantile(self, params: &[BigRat], q: &BigRat) -> Result<Real, NumError> {
+    /// `NumError::NotBuilt` for a call past [`MOST_WORK`]; a gamma's and a normal's comes when
+    /// it is rounded.
+    pub(super) fn quantile(
+        self,
+        params: &[BigRat],
+        q: &BigRat,
+        times: u64,
+    ) -> Result<Real, NumError> {
         let standard = |of: Rise| Quantile {
             of,
             level: q.clone(),
+            times,
         };
         let median = q == &BigRat::from_reduced_i128(1, 2);
         match (self, params) {
@@ -223,7 +235,12 @@ impl Family {
             }
             (Family::Uniform, [a, b]) => Ok(Real::known(less(b, a)?.mul(q)?.add(a)?)),
             (Family::Poisson | Family::Binomial | Family::Negbin, _) => {
-                let least = Counts::of(self, params)?.reaching(q)?;
+                if let (Family::Binomial, [n, p]) = (self, params)
+                    && let Some(least) = with_no_sum(n, p, q)?
+                {
+                    return Ok(Real::known(least));
+                }
+                let least = Counts::of(self, params)?.reaching(q, times)?;
                 Ok(Real::known(BigRat::integer(whole(least))))
             }
             _ => Err(NumError::Invariant),
@@ -234,7 +251,12 @@ impl Family {
 impl Quantile {
     /// It between two points under 2^−`bits` apart, F below q at the low one and at least q at
     /// the high one. L §5.16, §7.3.
+    ///
+    /// # Errors
+    ///
+    /// `NumError::NotBuilt` where its call would go past [`MOST_WORK`].
     pub(super) fn enclosure(&self, bits: u32) -> Result<Enclosure, NumError> {
+        is_built(&self.work(bits)?, self.times)?;
         let words = words_for(total(&[bits, 1])?)?;
         let near = self.near(bits_of(words)?)?;
         let finer = words.checked_sub(near.words).ok_or(NumError::Invariant)?;
@@ -244,6 +266,37 @@ impl Quantile {
         let unit = one.raise(words)?;
         let low = Enclosure::quotient(&high.sub(&one)?, &unit, words)?;
         low.up_to(&Enclosure::quotient(&high, &unit, words)?)
+    }
+
+    /// About the work of [`Quantile::enclosure`]. L §7.3 (which only sets the limit).
+    ///
+    /// F is read about 6 + log₂ l + ½·log₂ a times with the first bits, and 5 with all of them:
+    /// a is the shape, 0 for Φ, and l the first bits × ln 2. A read's series take
+    /// 3·l + 8·√(2·a·l) terms, l now by the bits that show, and its ln x and e^y 5 × the square
+    /// of all its bits. The numbers are fitted to times on the reference Mac.
+    fn work(&self, bits: u32) -> Result<Big, NumError> {
+        let first = u64::from(self.first_bits()?);
+        let shape = match &self.of {
+            Rise::Normal => Big::zero(),
+            Rise::Gamma(a) => a.numer().div_floor(a.denom())?.add(&whole(1))?,
+        };
+        let half = whole(shape.bits()).div_floor(&whole(2))?;
+        let nats = |of: &Big| of.mul(&whole(7))?.div_floor(&whole(10));
+        let read = |shown: &Big, all: &Big| {
+            let l = nats(shown)?;
+            let root = shape.mul(&l)?.mul(&whole(2))?.iroot(2)?;
+            let terms = l.mul(&whole(3))?.add(&root.mul(&whole(8))?)?;
+            let series = terms.mul(&shown.add(&whole(STEP_WORK))?)?;
+            series.add(&all.mul(all)?.mul(&whole(5))?)
+        };
+        let shown = whole(bits.into()).add(&half)?;
+        let last = read(&shown, &shown.add(&whole(first))?)?.mul(&whole(5))?;
+        let looks = whole(nats(&whole(first))?.bits())
+            .add(&half)?
+            .add(&whole(6))?;
+        read(&whole(FIRST_BITS.into()), &whole(first))?
+            .mul(&looks)?
+            .add(&last)
     }
 
     /// The least j whose point F reaches q at, from `guess` on: up or down in steps that
@@ -514,25 +567,19 @@ impl Counts {
         Ok(Counts { of, more, less })
     }
 
-    /// The least count that holds a chance of `q` at or under it, `q` above 0 and at most 1.
-    /// L §5.16 (type 1).
+    /// The least count that holds a chance of `q` at or under it, `q` above 0 and below 1, one
+    /// of `times` that its call works out. L §5.16 (type 1).
+    ///
+    /// Each look is measured before it is taken. A second is needed only where q is as near to
+    /// a sum as the first one's bits can't tell.
     ///
     /// # Errors
     ///
     /// `NumError::NotBuilt` past [`MOST_WORK`].
-    fn reaching(&self, q: &BigRat) -> Result<u64, NumError> {
-        if let Count::Binomial(n) = self.of {
-            if q == &rat(1) {
-                return Ok(if self.more.is_zero() { 0 } else { n });
-            }
-            // as many are likely from either end: half of them, or the one below the middle two
-            if self.more == self.less && q == &BigRat::from_reduced_i128(1, 2) {
-                return n.checked_div(2).ok_or(NumError::Invariant);
-            }
-        }
+    fn reaching(&self, q: &BigRat, times: u64) -> Result<u64, NumError> {
         let mode = self.mode()?;
         let mut bits = total(&[FIRST_BITS, depth(q)?])?;
-        let mut work = Work(0);
+        let mut work = Big::zero();
         loop {
             let words = words_for(total(&[bits, GUARD_BITS])?)?;
             let peak = Chance {
@@ -540,10 +587,72 @@ impl Counts {
                 size: Big::from_u128(1).raise(words)?,
                 off: 0,
             };
-            if let Some(least) = self.found(&peak, q, &mut work)? {
+            work = work.add(&self.work(&peak)?)?;
+            is_built(&work, times)?;
+            if let Some(least) = self.found(&peak, q)? {
                 return Ok(least);
             }
             bits = bits.checked_mul(2).ok_or(NumError::Invariant)?;
+        }
+    }
+
+    /// At most the work of [`Counts::found`]: both sides walked, and the longer one again.
+    /// L §7.3 (which only sets the limit).
+    ///
+    /// The search goes no further out than the sides did: at the last count of either, the sum
+    /// is told from q or can't be.
+    fn work(&self, peak: &Chance) -> Result<Big, NumError> {
+        let bits = whole(peak.size.bits());
+        let down = whole(self.steps(peak, Way::Down)?);
+        let up = whole(self.steps(peak, Way::Up)?);
+        let longer = if down.order(&up) == Ordering::Less {
+            &up
+        } else {
+            &down
+        };
+        let steps = down.add(&up)?.add(longer)?;
+        // a chance times a ratio's parts: by the product of their bits where both are long
+        let ratio = whole(self.more.bits()).add(&whole(self.less.bits()))?;
+        let product = bits.mul(&ratio)?.div_floor(&whole(256))?;
+        steps.mul(&bits.add(&product)?.add(&whole(STEP_WORK))?)
+    }
+
+    /// At most the counts one side of `peak` is walked out to. L §5.16, §7.3.
+    ///
+    /// The ratios r fall on the way out, so each of the d steps from the d-th on is at most the
+    /// d-th's, and takes at least (1 − r) × 36/25 bits off a chance, for −log₂ r is at least
+    /// (1 − r) × log₂ e. The walk ends where the peak's bits are gone, or at the last count.
+    fn steps(&self, peak: &Chance, way: Way) -> Result<u64, NumError> {
+        // in 2^−64 of a bit
+        let mut left = whole(peak.size.bits()).raise(2)?;
+        let mut next = 1_u64;
+        loop {
+            let gone = next.checked_sub(1).ok_or(NumError::Invariant)?;
+            let from = match way {
+                Way::Down => peak.at.checked_sub(gone),
+                Way::Up => peak.at.checked_add(gone),
+            };
+            let last = match (way, self.of) {
+                (Way::Down, _) => peak.at,
+                (Way::Up, Count::Binomial(n)) => {
+                    n.checked_sub(peak.at).ok_or(NumError::Invariant)?
+                }
+                (Way::Up, Count::Poisson | Count::Negbin(_)) => u64::MAX,
+            };
+            if gone >= last {
+                return Ok(last);
+            }
+            let ratio = self.ratio(from.ok_or(TOO_LONG)?, way)?;
+            let Ratio { over, under, .. } = ratio.ok_or(NumError::Invariant)?;
+            let short = under.sub(&over)?.mul(&whole(36))?.raise(2)?;
+            let taken = short.div_floor(&under.mul(&whole(25))?)?;
+            let block = taken.mul(&whole(next))?;
+            if left.order(&block) != Ordering::Greater {
+                let steps = left.div_floor(&taken)?.add(&whole(1))?.add(&whole(gone))?;
+                return Ok(steps.to_u64().ok_or(TOO_LONG)?.min(last));
+            }
+            left = left.sub(&block)?;
+            next = next.checked_mul(2).ok_or(TOO_LONG)?;
         }
     }
 
@@ -553,9 +662,9 @@ impl Counts {
     /// The sum up to a count reaches q of the whole sum exactly when, less the sum below the
     /// mode, it reaches what q of the whole is over that. So the search starts at the mode, and
     /// goes down while the sum still does without the count left, or up until it does.
-    fn found(&self, peak: &Chance, q: &BigRat, work: &mut Work) -> Result<Option<u64>, NumError> {
-        let below = self.side(peak, Way::Down, work)?;
-        let above = self.side(peak, Way::Up, work)?;
+    fn found(&self, peak: &Chance, q: &BigRat) -> Result<Option<u64>, NumError> {
+        let below = self.side(peak, Way::Down)?;
+        let above = self.side(peak, Way::Up)?;
         let least = below.least.add(&peak.size)?.add(&above.least)?;
         let most = least.add(&below.off)?.add(&above.off)?;
         let part = |of: &Big| of.mul(q.numer())?.div_floor(q.denom());
@@ -571,7 +680,7 @@ impl Counts {
                 return Ok(None);
             };
             if reached {
-                return self.down(&last, &need, work);
+                return self.down(&last, &need);
             }
         }
         sum.gain(&last)?;
@@ -579,7 +688,7 @@ impl Counts {
             match self.meets(&need, &sum, last.at)? {
                 None => return Ok(None),
                 Some(true) => break,
-                Some(false) => last = last.next(&ratio, work)?,
+                Some(false) => last = last.next(&ratio)?,
             }
             sum.gain(&last)?;
         }
@@ -588,11 +697,11 @@ impl Counts {
 
     /// [`Counts::found`] below the mode `peak`, where the sum up to the count under it is
     /// known to reach `need`: the last count that sum can't do without. L §5.16.
-    fn down(&self, peak: &Chance, need: &Need, work: &mut Work) -> Result<Option<u64>, NumError> {
+    fn down(&self, peak: &Chance, need: &Need) -> Result<Option<u64>, NumError> {
         let mut last = peak.clone();
         let mut sum = Sum::zero();
         while let Some(ratio) = self.ratio(last.at, Way::Down)? {
-            last = last.next(&ratio, work)?;
+            last = last.next(&ratio)?;
             sum.lose(&last)?;
             let Some(under) = last.at.checked_sub(1) else {
                 break;
@@ -641,7 +750,7 @@ impl Counts {
 
     /// The chances of the counts on one side of `peak`, the mode, in its units: each from the
     /// one before, until none is left or the rest is under a geometric series'. L §5.16.
-    fn side(&self, peak: &Chance, way: Way, work: &mut Work) -> Result<Sum, NumError> {
+    fn side(&self, peak: &Chance, way: Way) -> Result<Sum, NumError> {
         let mut last = peak.clone();
         let mut sum = Sum::zero();
         while let Some(ratio) = self.ratio(last.at, way)? {
@@ -652,13 +761,13 @@ impl Counts {
                 sum.off = sum.off.add(&rest)?.add(&Big::from_u128(1))?;
                 break;
             }
-            last = last.next(&ratio, work)?;
+            last = last.next(&ratio)?;
             sum.gain(&last)?;
         }
         Ok(sum)
     }
 
-    /// The likeliest count, the lower of two: the least k whose next is less likely. L §5.16.
+    /// The likeliest count, the higher of two: the least k whose next is less likely. L §5.16.
     ///
     /// From `weight(k)`·`more` = (k + 1)·`less`, which is linear in k.
     fn mode(&self) -> Result<u64, NumError> {
@@ -672,7 +781,7 @@ impl Counts {
             Count::Negbin(_) => self.less.sub(&self.more)?,
         };
         let mode = over.div_floor(&falls)?.add(&whole(1))?;
-        let mode = mode.to_u64().ok_or(TOO_MANY)?;
+        let mode = mode.to_u64().ok_or(TOO_LONG)?;
         Ok(match self.of {
             Count::Binomial(n) => mode.min(n),
             Count::Poisson | Count::Negbin(_) => mode,
@@ -687,7 +796,7 @@ impl Counts {
             Count::Binomial(n) => n.checked_sub(k),
             Count::Negbin(size) => size.checked_add(k),
         };
-        weight.map(whole).ok_or(TOO_MANY)
+        weight.map(whole).ok_or(TOO_LONG)
     }
 
     /// The count beside `k` on the way out, and its chance over k's; none past the last.
@@ -704,7 +813,7 @@ impl Counts {
         if matches!(self.of, Count::Binomial(n) if n == k) {
             return Ok(None);
         }
-        let at = k.checked_add(1).ok_or(TOO_MANY)?;
+        let at = k.checked_add(1).ok_or(TOO_LONG)?;
         let over = self.weight(k)?.mul(&self.more)?;
         let under = whole(at).mul(&self.less)?;
         Ok(Some(Ratio { at, over, under }))
@@ -714,12 +823,11 @@ impl Counts {
 impl Chance {
     /// The chance `ratio` gives after this one, a ratio of at most 1: what it is short by falls
     /// with it, and the cut to a whole number adds at most 1. L §5.16, §7.3.
-    fn next(&self, ratio: &Ratio, work: &mut Work) -> Result<Chance, NumError> {
-        work.add(&self.size)?;
+    fn next(&self, ratio: &Ratio) -> Result<Chance, NumError> {
         Ok(Chance {
             at: ratio.at,
             size: self.size.mul(&ratio.over)?.div_floor(&ratio.under)?,
-            off: self.off.checked_add(1).ok_or(TOO_MANY)?,
+            off: self.off.checked_add(1).ok_or(TOO_LONG)?,
         })
     }
 }
@@ -749,16 +857,35 @@ impl Sum {
     }
 }
 
-impl Work {
-    /// One more step on a number as long as `of`, not built past [`MOST_WORK`]. L §7.3.
-    fn add(&mut self, of: &Big) -> Result<(), NumError> {
-        let step = of.bits().checked_add(STEP_BITS).ok_or(TOO_MANY)?;
-        self.0 = self.0.checked_add(step).ok_or(TOO_MANY)?;
-        if self.0 > MOST_WORK {
-            return Err(TOO_MANY);
-        }
-        Ok(())
+/// The quantile of a binomial of `n` trials, each a success by a chance of `p`, where it needs
+/// no sum: at a p of 0 or 1 there is one count, at a level of 1 it is every trial, and at ½ and
+/// ½, where as many are likely from either end, half of them or the lower of the middle two.
+/// L §5.16.
+fn with_no_sum(n: &BigRat, p: &BigRat, q: &BigRat) -> Result<Option<BigRat>, NumError> {
+    let half = BigRat::from_reduced_i128(1, 2);
+    if p.numer().is_zero() {
+        return Ok(Some(rat(0)));
     }
+    if p == &rat(1) || q == &rat(1) {
+        return Ok(Some(n.clone()));
+    }
+    if p == &half && q == &half {
+        let middle = n.numer().div_floor(&n.denom().mul(&whole(2))?)?;
+        return Ok(Some(BigRat::integer(middle)));
+    }
+    Ok(None)
+}
+
+/// Whether `times` quantiles of this `work` each are built. L §7.3 (which only sets the limit).
+///
+/// # Errors
+///
+/// `NumError::NotBuilt` past [`MOST_WORK`].
+fn is_built(work: &Big, times: u64) -> Result<(), NumError> {
+    if work.mul(&whole(times))?.order(&whole(MOST_WORK)) == Ordering::Greater {
+        return Err(TOO_LONG);
+    }
+    Ok(())
 }
 
 /// The bits that tell `q`, above 0 and below 1, from both: its and 1 − `q`'s to their first.
@@ -797,14 +924,14 @@ fn words_after(right: i64) -> Result<u32, NumError> {
 
 #[cfg(test)]
 mod tests {
-    use super::{Chance, Counts, MOST_WORK, NoQuantile, STEP_BITS, TOO_MANY, Way, Work};
+    use super::{Chance, Counts, NoQuantile, Quantile, Rise, TOO_LONG, Way};
+    use crate::num::Num;
     use crate::num::big::{Big, BigRat};
     use crate::num::discrete::{binomial_up_to, negbin_up_to};
     use crate::num::hull::Family::{
         self, Binomial, Exponential, Gamma, Lognormal, Negbin, Normal, Poisson, Uniform,
     };
     use crate::num::real::CAP_BITS;
-    use crate::num::{Num, NumError};
 
     fn rat(n: i128, d: i128) -> BigRat {
         BigRat::new(&Big::from_i128(n), &Big::from_i128(d)).expect("a fraction")
@@ -826,7 +953,7 @@ mod tests {
     /// The quantile to a step of 10^−`places`, as it prints.
     fn to(family: Family, params: &[BigRat], q: &BigRat, places: u32) -> String {
         let step = Num::from_big(tiny(places)).expect("a step");
-        let real = family.quantile(params, q).expect("a quantile");
+        let real = family.quantile(params, q, 1).expect("a quantile");
         let near = real.nearest(&step, CAP_BITS).expect("rounded");
         near.q.to_text().expect("its digits")
     }
@@ -921,7 +1048,7 @@ mod tests {
     fn a_quantile_known_as_it_is_made() {
         // L §5.16: a uniform's a + q(b − a), the medians of the symmetric ones, a count
         let exact = |family: Family, params: &[BigRat], q: &BigRat| {
-            let real = family.quantile(params, q).expect("a quantile");
+            let real = family.quantile(params, q, 1).expect("a quantile");
             real.exact().expect("a number").map(|v| v.to_big())
         };
         let half = rat(1, 2);
@@ -947,16 +1074,16 @@ mod tests {
     /// Each of a count's own sums up to `last`, as a level, has its count, and a level a little
     /// over it the next one: `sum` is the exact `cdf`.
     fn ties(family: Family, params: &[BigRat], last: u64, sum: &[BigRat]) {
-        let least = |q: &BigRat| Counts::of(family, params).expect("its counts").reaching(q);
+        let least = |q: &BigRat| to(family, params, q, 0);
         for (k, q) in (0_u64..).zip(sum) {
             let at = sum.iter().position(|other| other == q).expect("itself");
-            assert_eq!(least(q), Ok(place(at)), "{family:?} {params:?}: {k}'s sum");
+            assert_eq!(least(q), at.to_string(), "{family:?} {params:?}: {k}'s sum");
             let past = q.add(&tiny(60)).expect("a little over it");
             let next = sum.iter().position(|other| {
                 other.compare(&past).expect("an order") != core::cmp::Ordering::Less
             });
             if let Some(next) = next {
-                assert_eq!(least(&past), Ok(place(next)), "{family:?} past {k}'s");
+                assert_eq!(least(&past), next.to_string(), "{family:?} past {k}'s");
             }
             assert!(k <= last, "a sum past the last count");
         }
@@ -973,8 +1100,8 @@ mod tests {
                     .collect();
                 if place(sums.len()) <= n {
                     // a chance of 1: every trial, whatever the level
-                    let all = Counts::of(Binomial, &[rat(i128::from(n), 1), p]).expect("counts");
-                    assert_eq!(all.reaching(&rat(1, 3)), Ok(n), "{n} sure ones");
+                    let all = to(Binomial, &[rat(i128::from(n), 1), p], &rat(1, 3), 0);
+                    assert_eq!(all, n.to_string(), "{n} sure ones");
                     continue;
                 }
                 ties(Binomial, &[rat(i128::from(n), 1), p], n, &sums);
@@ -989,61 +1116,95 @@ mod tests {
     }
 
     #[test]
-    fn a_binomial_has_a_last_count_and_a_middle() {
-        // every trial at a level of 1; as many successes as failures at ½: half the trials, or
-        // the lower of the two in the middle, however many there are
-        let least = |n: i128, p: BigRat, q: BigRat| {
-            Counts::of(Binomial, &[rat(n, 1), p])
-                .expect("counts")
-                .reaching(&q)
+    fn a_binomial_that_needs_no_sum() {
+        // L §5.16: one count at a chance of 0 or 1, every trial at a level of 1, half of them at
+        // ½ and ½, the lower of the middle two; whatever the trials
+        let many = BigRat::integer(Big::pow(10, 40).expect("a power"));
+        let odd = many.add(&rat(1, 1)).expect("one more");
+        let half = many.mul(&rat(1, 2)).expect("its half");
+        let least = |n: &BigRat, p: BigRat, q: BigRat| {
+            let real = Binomial
+                .quantile(&[n.clone(), p], &q, 1)
+                .expect("a quantile");
+            real.exact().expect("a number").expect("a count").to_big()
         };
-        let many = 1_000_000_000_000_000_001;
-        assert_eq!(
-            least(many, rat(1, 9), rat(1, 1)),
-            Ok(1_000_000_000_000_000_001),
-            "all"
-        );
-        assert_eq!(least(9, rat(0, 1), rat(1, 1)), Ok(0), "none can be");
-        assert_eq!(
-            least(many, rat(1, 2), rat(1, 2)),
-            Ok(500_000_000_000_000_000),
-            "odd"
-        );
-        assert_eq!(least(8, rat(1, 2), rat(1, 2)), Ok(4), "even");
-        assert_eq!(least(9, rat(1, 2), rat(1, 2)), Ok(4), "odd and few");
-        // 10^9 trials at 0.3: the mean less 0.5244 deviations of 14 491
-        assert_eq!(
-            least(1_000_000_000, rat(3, 10), rat(3, 10)),
-            Ok(299_992_401),
-            "many"
-        );
+        assert_eq!(least(&many, rat(0, 1), rat(1, 1)), rat(0, 1), "none can be");
+        assert_eq!(least(&many, rat(1, 1), rat(1, 9)), many, "all are");
+        assert_eq!(least(&many, rat(1, 9), rat(1, 1)), many, "all may be");
+        assert_eq!(least(&many, rat(1, 2), rat(1, 2)), half, "even");
+        assert_eq!(least(&odd, rat(1, 2), rat(1, 2)), half, "odd");
+        for (n, p, q, k) in [
+            (9, rat(1, 2), rat(1, 2), 4),
+            (8, rat(1, 2), rat(1, 2), 4),
+            (9, rat(1, 2), rat(51, 100), 5),
+            (9, rat(1, 3), rat(1, 2), 3),
+            // the mean less 0.5244 deviations of 14 491
+            (1_000_000_000, rat(3, 10), rat(3, 10), 299_992_401),
+        ] {
+            assert_eq!(least(&rat(n, 1), p, q), rat(k, 1), "{n} trials");
+        }
     }
 
     #[test]
-    fn a_walk_past_its_limit_isn_t_built() {
-        let mut work = Work(MOST_WORK - STEP_BITS - 1);
-        assert_eq!(work.add(&Big::from_u128(1)), Ok(()), "the last step");
-        assert_eq!(work.add(&Big::zero()), Err(TOO_MANY), "one more");
-        let counts = Counts::of(Poisson, &[rat(5, 2)]).expect("counts");
-        let peak = Chance {
-            at: counts.mode().expect("a mode"),
-            size: Big::from_u128(1).raise(4).expect("2^128"),
-            off: 0,
+    fn a_walk_is_measured_before_it_is_taken() {
+        // the bound on its steps is never under them, nor half as many again
+        let rows = [
+            (Poisson, vec![rat(5, 2)], 2),
+            (Poisson, vec![rat(1_000_000, 1)], 4),
+            (Binomial, vec![rat(100_000, 1), rat(3, 10)], 6),
+            (Binomial, vec![rat(12, 1), rat(1, 2)], 6),
+            (Negbin, vec![rat(1_000, 1), rat(5, 1)], 4),
+        ];
+        for (family, params, words) in rows {
+            let counts = Counts::of(family, &params).expect("counts");
+            let peak = Chance {
+                at: counts.mode().expect("a mode"),
+                size: Big::from_u128(1).raise(words).expect("a power"),
+                off: 0,
+            };
+            for way in [Way::Down, Way::Up] {
+                let (mut last, mut taken) = (peak.clone(), 0_u64);
+                while !last.size.is_zero()
+                    && let Some(ratio) = counts.ratio(last.at, way).expect("a ratio")
+                {
+                    last = last.next(&ratio).expect("the next");
+                    taken += 1;
+                }
+                let most = counts.steps(&peak, way).expect("measured");
+                assert!(taken <= most, "{family:?} {way:?}: {taken} is over {most}");
+                assert!(
+                    2 * most <= 3 * taken + 120,
+                    "{family:?} {way:?}: {most} for {taken}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn a_call_of_too_much_work_isn_t_built() {
+        // pick P31: refused at once, by what all the quantiles of a call take together
+        let third = rat(1, 3);
+        let counts = |family: Family, params: &[BigRat], times: u64| {
+            Counts::of(family, params).and_then(|counts| counts.reaching(&third, times))
         };
-        assert_eq!(peak.at, 2, "the mode");
-        let mut none = Work(MOST_WORK);
-        assert!(
-            counts.side(&peak, Way::Up, &mut none).is_err(),
-            "no step left"
-        );
-        let past = Counts::of(Poisson, &[rat(i128::MAX, 1)]).expect("counts");
-        assert_eq!(
-            past.reaching(&rat(1, 2)),
-            Err(TOO_MANY),
-            "a mean past 64 bits"
-        );
-        let long = Counts::of(Binomial, &[rat(i128::MAX, 1), rat(1, 2)]);
-        assert!(matches!(long, Err(NumError::NotBuilt(_))), "so many trials");
+        let wide = rat(100_000_000_000_000_000, 1);
+        assert_eq!(counts(Poisson, &[wide], 1), Err(TOO_LONG), "a wide one");
+        let past = rat(i128::MAX, 1);
+        assert_eq!(counts(Poisson, &[past], 1), Err(TOO_LONG), "past 64 bits");
+        let few = [rat(1_000, 1)];
+        assert_eq!(counts(Poisson, &few, 1), Ok(986), "a small one");
+        let share = counts(Poisson, &few, 1_000_000_000);
+        assert_eq!(share, Err(TOO_LONG), "so many of them");
+        let of = |shape: BigRat, times: u64| Quantile {
+            of: Rise::Gamma(shape),
+            level: rat(1, 3),
+            times,
+        };
+        assert!(of(rat(3, 1), 1).enclosure(64).is_ok(), "a small shape");
+        let many = of(rat(3, 1), 1_000_000).enclosure(64);
+        assert_eq!(many, Err(TOO_LONG), "so many of them");
+        let long = BigRat::integer(Big::pow(10, 4_000).expect("a power"));
+        assert_eq!(of(long, 1).enclosure(64), Err(TOO_LONG), "a long shape");
     }
 
     #[test]

@@ -8,7 +8,7 @@
 //! is among the values [`Law::extremes`] gives, or it gives none or refuses as not built.
 
 use super::big::{Big, BigRat, Side};
-use super::bound::Ends;
+use super::bound::{Approx, Ends, Extreme};
 use super::discrete::{binomial_at, binomial_up_to, negbin_at, negbin_up_to};
 use super::gamma::Gamma;
 use super::normal::{Normal, Score};
@@ -163,6 +163,25 @@ impl Family {
 }
 
 impl Law {
+    /// The function at its arguments' values, the point's last. L §5.16.
+    ///
+    /// # Errors
+    ///
+    /// As [`Law::at`]; a quantile's call is measured whole, its bound's corners with it.
+    pub(super) fn value(self, args: &[Approx]) -> Result<Real, NumError> {
+        let values: Vec<BigRat> = args.iter().map(|x| x.q.to_big()).collect();
+        let (y, params) = values.split_last().ok_or(NumError::Invariant)?;
+        if self.reading != Reading::Quantile || !args.iter().any(Approx::is_approx) {
+            return self.at(params, y);
+        }
+        let held: Option<Vec<Ends>> = args.iter().map(Approx::held).collect();
+        let corners = match held.as_deref().and_then(<[Ends]>::split_last) {
+            Some((at, others)) => self.family.quantile_corners(others, at)?,
+            None => Vec::new(),
+        };
+        self.family.quantile(params, y, one_more(corners.len())?)
+    }
+
     /// The function of the family with these valid parameters at `y`. L §5.16.
     ///
     /// # Errors
@@ -174,7 +193,7 @@ impl Law {
             Reading::Cdf => self.family.cdf(params, y),
             Reading::Pdf => self.family.pdf(params, y),
             Reading::Pmf => self.family.pmf(params, y),
-            Reading::Quantile => self.family.quantile(params, y),
+            Reading::Quantile => self.family.quantile(params, y, 1),
             Reading::Crps => self.family.crps(params, y),
         }
     }
@@ -187,8 +206,8 @@ impl Law {
     ///   extremes are at the corners; which way a normal's s turns it depends on the point's
     ///   side of m, and at a corner that is settled. A negbin's `size` is the exception: the
     ///   mean stands still while it changes, so every whole one inside is taken.
-    /// - **A `quantile`** rises with the level, and with a parameter the way the `cdf` falls: the
-    ///   same corners. A level that may have none leaves it without a value.
+    /// - **A `quantile`** rises with the level, and with a parameter the way the `cdf` falls: at
+    ///   two opposite corners. A level that may have none leaves it without a value.
     /// - **A normal's `crps`** rises as the point leaves m, and over s falls and then rises: the
     ///   greatest is at the greatest distance d and an end of s, the least at the least d and an
     ///   end of s, or at s = d / √(ln 2) where that lies inside (`score.rs`).
@@ -217,7 +236,12 @@ impl Law {
                         return Ok(None);
                     }
                 }
-                self.corners(params, at).map(Some)
+                let corners = family.quantile_corners(params, at)?;
+                let times = one_more(corners.len())?;
+                let each = corners
+                    .iter()
+                    .map(|(row, q)| family.quantile(row, q, times));
+                each.collect::<Result<Vec<Real>, NumError>>().map(Some)
             }
             (Reading::Crps, Family::Normal, [m, s]) => self.score_extremes((m, s), at).map(Some),
             (Reading::Crps, _, _) => Err(NumError::Invariant),
@@ -226,16 +250,11 @@ impl Law {
         }
     }
 
-    /// A `cdf` or a `quantile` at every corner of the box. L §7.3.
+    /// A `cdf` at every corner of the box. L §7.3.
     fn corners(self, params: &[Ends], at: &Ends) -> Result<Vec<Real>, NumError> {
         let mut rows: Vec<Vec<BigRat>> = vec![Vec::new()];
         for ((_, domain), ends) in self.family.parameters().iter().zip(params) {
-            let points = match (self.family, domain) {
-                (Family::Negbin, Domain::CountFromOne) => every_whole(ends)?,
-                (_, Domain::Count | Domain::CountFromOne) => end_wholes(ends)?,
-                (_, Domain::Any | Domain::Positive | Domain::Chance) => end_points(ends),
-            };
-            rows = crossed(&rows, &points);
+            rows = crossed(&rows, &self.family.points_of(*domain, ends)?);
         }
         let mut out = Vec::new();
         for row in &rows {
@@ -328,6 +347,72 @@ impl Law {
 }
 
 impl Family {
+    /// The values of a parameter that an extreme can stand at while the others stand still: its
+    /// interval's ends, a count's whole ones, and of a negbin's `size` every whole one inside.
+    /// L §7.3.
+    fn points_of(self, domain: Domain, ends: &Ends) -> Result<Vec<BigRat>, NumError> {
+        match (self, domain) {
+            (Family::Negbin, Domain::CountFromOne) => every_whole(ends),
+            (_, Domain::Count | Domain::CountFromOne) => end_wholes(ends),
+            (_, Domain::Any | Domain::Positive | Domain::Chance) => Ok(end_points(ends)),
+        }
+    }
+
+    /// The parameters and levels a quantile's extremes over the intervals stand among: the low
+    /// level with each parameter where that makes it least, then the high one with the others.
+    /// L §5.16, §7.3.
+    fn quantile_corners(
+        self,
+        params: &[Ends],
+        at: &Ends,
+    ) -> Result<Vec<(Vec<BigRat>, BigRat)>, NumError> {
+        let mut out = Vec::new();
+        for (level, extreme) in [(&at.lo, Extreme::Least), (&at.hi, Extreme::Greatest)] {
+            let mut rows: Vec<Vec<BigRat>> = vec![Vec::new()];
+            for (which, ends) in params.iter().enumerate() {
+                let points = self.quantile_points((which, ends), level, extreme)?;
+                rows = crossed(&rows, &points);
+            }
+            out.extend(rows.into_iter().map(|row| (row, level.clone())));
+        }
+        Ok(out)
+    }
+
+    /// Where in its interval the parameter in this place makes a quantile at `level` least or
+    /// greatest: at one end, a negbin's `size` at any whole one. L §5.16, §7.3.
+    fn quantile_points(
+        self,
+        (which, ends): (usize, &Ends),
+        level: &BigRat,
+        extreme: Extreme,
+    ) -> Result<Vec<BigRat>, NumError> {
+        let (_, domain) = self.parameters().get(which).ok_or(NumError::Invariant)?;
+        let points = self.points_of(*domain, ends)?;
+        if (self, *domain) == (Family::Negbin, Domain::CountFromOne) {
+            return Ok(points);
+        }
+        let end = if self.quantile_rises(which, level)? == (extreme == Extreme::Greatest) {
+            points.last()
+        } else {
+            points.first()
+        };
+        Ok(end.cloned().into_iter().collect())
+    }
+
+    /// Whether a quantile at `level` rises with this parameter, or stands still: a normal's
+    /// m + s × z with s where z isn't below 0, an exponential's falls with the rate, and
+    /// (1 − q) × a + q × b, a gamma's and a count's rise with each. L §5.16.
+    fn quantile_rises(self, which: usize, level: &BigRat) -> Result<bool, NumError> {
+        match (self, which) {
+            (Family::Normal | Family::Lognormal, 1) => {
+                let half = BigRat::from_reduced_i128(1, 2);
+                Ok(level.compare(&half)? != Ordering::Less)
+            }
+            (Family::Exponential, _) => Ok(false),
+            _ => Ok(true),
+        }
+    }
+
     /// `cdf`. L §5.16.
     fn cdf(self, params: &[BigRat], y: &BigRat) -> Result<Real, NumError> {
         let one_less = |r: Real| r.affine_at(&rat(-1), &rat(1));
@@ -692,6 +777,12 @@ fn end_wholes(ends: &Ends) -> Result<Vec<BigRat>, NumError> {
         return Ok(vec![BigRat::integer(first)]);
     }
     Ok(vec![BigRat::integer(first), BigRat::integer(last)])
+}
+
+/// `corners` and the value itself. L §7.3.
+fn one_more(corners: usize) -> Result<u64, NumError> {
+    let corners = u64::try_from(corners).map_err(|_| NumError::Invariant)?;
+    corners.checked_add(1).ok_or(NumError::Invariant)
 }
 
 /// Every whole number inside, at most [`MOST_COUNTS`]. L §7.3.

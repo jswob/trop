@@ -547,11 +547,7 @@ impl Function {
                 Real::pow(&base.q, &power.q)?.affine(&of.q, &of.q.checked_neg()?)
             }
             Function::Exact(v) => Ok(Real::known(v.q.to_big())),
-            Function::Law { law, args } => {
-                let args: Vec<BigRat> = args.iter().map(|x| x.q.to_big()).collect();
-                let (y, params) = args.split_last().ok_or(NumError::Invariant)?;
-                law.at(params, y)
-            }
+            Function::Law { law, args } => law.value(args),
             Function::Share { weights, counted } => {
                 let weights: Vec<BigRat> = weights.iter().map(|w| w.q.to_big()).collect();
                 let split = weights.split_at_checked(*counted);
