@@ -676,8 +676,18 @@ impl Checker {
                 return Err(uerr("pdf of a discrete distribution".to_owned()));
             }
             let key = Ty::Key(ix.clone());
-            let yt = self.expr(m, scope, &f.at, Some(&key), depth)?;
-            self.assign(m, scope, &key, &f.at, &yt, &format!("the point of {name}"))?;
+            // a year, a quarter or a month there is the index's key of that text, as it is
+            // compared with one (L §2.1, §2.5); refcore takes no year
+            let at = self.operand(m, scope, &f.at, Some(&key), depth)?;
+            if self.period_literal(m, scope, &at, &at.ty, &key)? {
+                return Ok(num(Unit::one()));
+            }
+            let what = format!("the point of {name}");
+            if matches!(at.ty, Ty::Year4) {
+                let why = format!("{what} is year4, not a key of {ix}");
+                return Err(refused(Load::Key, why));
+            }
+            self.assign(m, scope, &key, &f.at, &at.ty, &what)?;
             return Ok(num(Unit::one()));
         }
         let unit = if whole {

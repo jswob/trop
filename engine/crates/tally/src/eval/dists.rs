@@ -466,17 +466,49 @@ version v1
   v[2026] = 5 "s"
 "#;
 
+    /// The first line an ask prints.
+    fn first_line(what: &str) -> String {
+        let given = vec![Given {
+            path: "dists.tally".to_owned(),
+            bytes: Some(DISTS.replace("ASK", what).into_bytes()),
+        }];
+        let ran = run(Files::new(given), &Request::new(Asks::Every)).expect("an answer");
+        ran.lines().first().expect("a line").clone()
+    }
+
     /// Each ask of `rows` prints its line first.
     fn all_print(rows: &[(&str, &str)]) {
         for (what, line) in rows {
-            let given = vec![Given {
-                path: "dists.tally".to_owned(),
-                bytes: Some(DISTS.replace("ASK", what).into_bytes()),
-            }];
-            let ran = run(Files::new(given), &Request::new(Asks::Every)).expect("an answer");
-            let first = ran.lines().first().expect("a line").clone();
-            assert_eq!(first, format!("q: {line}"), "{what}");
+            assert_eq!(first_line(what), format!("q: {line}"), "{what}");
         }
+    }
+
+    #[test]
+    fn a_year_that_is_no_key_of_the_index_is_refused_at_load() {
+        // L §2.1, §2.5 Keys: a four-digit literal is a year where the index is of years, a
+        // key of it or not; an index of names holds no year
+        let share = |at: &str, over: &str| format!("cdf(discrete({over}), {at})");
+        let years = "v[y] for y in ys";
+        let rows = [
+            (share("2030", years), "2030 is not a key of ys"),
+            (
+                share("if one > two then 2030 else 2025", years),
+                "2030 is not a key of ys",
+            ),
+            (
+                share("2025", "w[k] for k in ks"),
+                "the point of cdf is year4, not a key of ks",
+            ),
+        ];
+        for (what, why) in rows {
+            let refused = format!("refused: LOAD-KEY {why} (dists.tally:28)");
+            assert_eq!(first_line(&what), refused, "{what}");
+        }
+        assert_eq!(
+            first_line(&share("(if one > two then 2026 else 2025)", years)),
+            "q: 0.375",
+            "an if's arms"
+        );
     }
 
     #[test]
