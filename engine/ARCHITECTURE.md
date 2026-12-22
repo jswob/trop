@@ -4,11 +4,11 @@ The map of `engine/crates/`, for the owner, who audits the engine through this p
 file's `//!` header and the trace from code to spec (`engine/tools/trace --map`). It names
 modules and never links them. Written at milestone S (2026-11-02), brought to M0
 (2026-11-05), to M1 (2026-11-11), to M2 (2026-11-15), to tally 2.2's nine cuts
-(2026-11-18), to M3 (2026-11-19), to tally 2.3's windows (2026-11-22), to M4 (2026-11-23)
-and to M6 (2026-12-22, built before M5); updated only at a milestone (R-119). The spec is the
-authority: L is `spec/LANGUAGE.md`, E `spec/ENGINE.md`, P `spec/PERFORMANCE.md`. The twin of
-each file, refcore's file and functions it mirrors, is on its header's `Twin:` line; the
-load tables below repeat the main ones.
+(2026-11-18), to M3 (2026-11-19), to tally 2.3's windows (2026-11-22), to M4 (2026-11-23),
+to M6 (2026-12-22, built before M5) and to M4p, the performance run (2026-12-22); updated only
+at a milestone (R-119). The spec is the authority: L is `spec/LANGUAGE.md`, E `spec/ENGINE.md`,
+P `spec/PERFORMANCE.md`. The twin of each file, refcore's file and functions it mirrors, is on
+its header's `Twin:` line; the load tables below repeat the main ones.
 
 ## Bird's-eye view
 
@@ -233,12 +233,16 @@ of the input's rows: an input's read met again is taken from the memo instead (f
 `eval/memo.rs`).
 
 **The evaluator** (`eval/`, E §3.2), in six parts.
-- *The core.* `expr.rs`: one arm per node kind. `rules.rs`: a def cell, its law date set by
-  `at`, its value from a given or the winning rule (since M4 a `given` row lists its
-  `assumed:` and `held:` lines as an input's row does). `memo.rs`: the memo (fence F2).
+- *The core.* `expr.rs`: one arm per node kind; since M4p a name is looked up by its text once
+  in the scope and once in the namespace, which gives the item's id (`Item`). `rules.rs`: a def
+  cell, its law date set by `at`, its value from a given or the winning rule (since M4 a `given` row lists its
+  `assumed:` and `held:` lines as an input's row does). `memo.rs`: the memo (fence F2), which
+  since M4p keeps an input's read too (fence F3). `ids.rs` (M4p): the small numbers the memo
+  finds a cell by, one per key, per list of keys and per context (below, "The ideas M4p added").
   `stack.rs`: the outermost reads; past the counted depth a cell waits on the work stack and
   the read is replayed. `state.rs`: the context (law date, cut, walk point, the line's
-  `with uncertain`, the layer, the world), scopes, the `Engine` of one ask, the walks up to
+  `with uncertain`, the layer, the world), scopes (since M4p a variable, `Var`, carries its
+  key's number beside its value), the `Engine` of one ask, the walks up to
   a day it keeps, the fences' switches it runs with and, for F6, the projection walks it
   keeps past their reads; since M4 also `given`, the one step every built-in takes for each
   argument in written order (a `none` refuses, a hole waits, a known value runs its own
@@ -259,7 +263,8 @@ of the input's rows: an input's read met again is taken from the memo instead (f
   one sorted list that registers equal to it share, so a merge keeps or takes a list where
   one holds the other and makes one new list otherwise; the deciding entries (pins, `pin
   met`, assumptions) are a second list beside it. Before M4 every register was copied at
-  every merge, which grew with the square of a long walk's horizon (P8-L10).
+  every merge, which grew with the square of a long walk's horizon (P8-L10). Since M4p a few
+  ids go into a long list with the runs around them copied whole (`with`), never id by id.
 - *The context's layers* (E §3.2, §3.3; L §5.5, §5.11, §5.18, §6.4). `context.rs`: a layer,
   the pins, wording pins and axis options in force, interned as one small id, and trimmed
   for each def to what it can depend on, but for a def keyed by a movement, which keeps every
@@ -277,16 +282,22 @@ of the input's rows: an input's read met again is taken from the memo instead (f
   a figure on `num %` or `num %/year` taken as hundredths, and refused (`LOAD-KEY`,
   `LOAD-UNIT`) where a row would be.
   `timelines.rs`: one timeline per cut, world and pin set the moves reach, parked and swapped
-  at a scope's edge with the projection walks it keeps. `srows.rs`: a scenario's expression
+  at a scope's edge with the projection walks and, since M4p, the plans it keeps; and
+  `move_ask_cut`, the one place an ask's cut moves (`with known`), which lets go of the memo,
+  the walks and the plans, so nothing kept outlives the cut it was read under (#271).
+  `srows.rs`: a scenario's expression
   row at run, the base's items it names read in the base.
   `solve.rs`: `solve`'s exact bisection on its grid, each step a pin layer freed after it;
   since the gate's fix its centre a + u/2 is exact, a money e there may hold part of a minor
   unit, and only the answer is on the grid (L §5.18 step 3; pick P36). Since M6 `rules.rs`
   calls it for a rule whose whole value is a `solve`, its answer in the def's type.
 - *Reads and keys.* `read.rs`: an input read, the row the read rule takes and its value with
-  its register entries, `last` and `since`. `keys.rs`: a read's keys, each made a key of its
+  its register entries, `last` and `since`; since M4p `kept_id` says which reads the memo may
+  keep, every other one computed each time. `keys.rs`: a read's keys, each made a key of its
   position's index, kind, axis, list or range, and checked against what the cut and the
-  world see; since M6 also `held_key`: a def or a pin of type `key IDX` that works out a value
+  world see; since M4p a read whose keys are all variables takes the numbers they were bound
+  with (`bound_keys`), so nothing is made or checked twice;
+  since M6 also `held_key`: a def or a pin of type `key IDX` that works out a value
   outside its index is `RUN-KEY` where the value is given, not where it is used (#275).
   `convert.rs`: a row's value converted to its target's type; since M6 also `int_given`, the
   one place where a value an expression works out is given to an `int`, by a rule, a pin, a
@@ -310,7 +321,8 @@ of the input's rows: an input's read met again is taken from the memo instead (f
   its bound as a key or a label reads it), `time_arith.rs` (date, period and
   key arithmetic: a day moved by days or a duration, a period by its periods, a key by
   positions, and the difference of two; split from `arith.rs` at M2), `aggregate.rs` (`sum`,
-  `count`, `any`, `all`, the unknown members a hole `where` makes; a `min` of a projection
+  `count`, `any`, `all`, the unknown members a hole `where` makes; since M4p its loop holds one
+  scope and puts each value in place of the last, `Walk::bind`; a `min` of a projection
   over days handed to the range minimum, `walk/projection.rs`'s `range_minimum`, and read
   term by term where that leaves it), `queries.rs` (`mean`,
   `share` and `quantile` over keys with `for`: the exact average, the exact fraction, the
@@ -391,20 +403,23 @@ ideas M6 added"):
   `convert.rs` `int_given`). Since M4 a move's list is made once per cut and shared
   (`Rc`), never copied, by the walks that read it (G6a), and its loop body is one step,
   `tuple_instance`, which F7's narrow reads take too. `tuples.rs`: a move's binding tuples,
-  bound depth first at its law date, and the tuple and places a link names;
+  bound depth first at its law date;
   since M3 a key whose `where` reads a law-dated fact while the move's `at` still needs that
   key waits, and is read at its tuple's own `at` once the tuple has one (L §4.3, picks P30,
-  P31). Since M4 `o.fulfils` is an existence read (`linked_instance`, `linked_day`): it reads
-  the named instance's tuple, `when` and day, never the move's list or bodies, and takes no
-  guard on that list, so a cycle is only a read that returns to a cell still being
-  evaluated (picks P22, P30, P32). `legs.rs`: each leg's two places, its day (its
+  P31). `legs.rs`: each leg's two places, its day (its
   instance's) and its amount as a quantity of its unit.
-- *The day walk* (E §4.2). `agenda.rs`: the acts handed to the day walk, each at its point
-  (plan instances, decisions, observations, readings, the modelled past's instances); the
-  next day to step (fence F1: only days with an act); a hole day's legs from the walk's start.
+- *The cut's plan* (M4p, `window.rs`; E §4.1, §4.3). `CutPlan`: every move's instances at one
+  cut in the movement order, with what each hands a walk (the refusals and holes, the marks,
+  what decided that a movement doesn't count, the days left out), made once for each cut and set
+  of moves left out (and, for a walk up to a day, that day), and kept by the timeline. `take_plan` puts on a walk's agenda the acts of
+  the walk's own days, a projection's window or the main walk's whole run, by one function; the
+  instances and their legs were `agenda.rs`'s to put before.
+- *The day walk* (E §4.2). `agenda.rs`: the plan pass (`plan_walk`) and the acts it hands the
+  day walk, each at its point: the plan's from `window.rs`, the readings, observations and
+  adjustments its own; the next day to step (fence F1: only days with an act).
   Since M4 a walk holds each plan instance as a handle into the shared list (`Planned`), not
-  a copy; only a decision's, an uncertain and a modelled instance are copied where they are
-  made.
+  a copy; since M4p those handles are in the plan it shares, and only a decision's instances,
+  due and run, are the walk's own.
   `point.rs`: a point of the walk's order (day, step, stratum, rank, instance; since M3 an
   unordered cycle's instances each at its own point after the act's, as E §4.2 step 3 says).
   `day.rs`: one day: acts in order, legs booked at both ends, the close with invariants 1, 2
@@ -443,8 +458,8 @@ ideas M6 added"):
   where no number on the way can pass the digit cap, the walk answering otherwise.
   `fork.rs`: fence F6 (M2): a timeline keeps its last four projection walks past their
   reads; a read of the same projection through a later day continues the kept walk from
-  where it stood, if the new read's plan agrees with it on every day it walked, and walks
-  anew otherwise; since M3 it also holds the month-end horizon a kept walk plans to
+  where it stood, if both hold one plan of the cut (until M4p their acts were compared, day by
+  day), and walks anew otherwise; since M3 it also holds the month-end horizon a kept walk plans to
   (`planned_through`) and counts a read served from a kept walk's log as a walk shared
   (P §1.1). The twin, `Forks::Off`, gives every read a walk of its own, planned through that
   read's day (P §2.5); since M4 `planned_through` is the twin's, in `projection.rs` (#238
@@ -468,13 +483,12 @@ hole-day or hole-`at` instance's read set makes an adjustment whose existence is
 (`measure_hole_day`, `law_hole_adjustments`); since M4 the instances it measures at a past
 cut come from F7's `measured_list`. `settle.rs`: settlements and waivers.
 `members.rs`: movements as values in bindings (a decision's movements, the pads); a leg read
-by name; `o.fulfils` (`fulfils_of`), since M4 the existence read of `walk/tuples.rs`; a
+by name; `o.fulfils` (`fulfils_of`), since tally 2.3.1 the name alone; a
 binding over a kind with decision members (`decided_members`), which `count(m in transfers
 over …)` reads and, under `explain`, prints with the runs that decided it. A hole-day
 instance is never waited for: a hole-day decision is a member of a binding over its kind,
-with its hole, and the binding reads its places as planned
-(`hole_day_member`, `plan.rs` `hole_day_legs`); a leg a later version changes reads as that
-hole (`changed_leg`).
+with its hole (`hole_day_member`), and a leg of it reads as that hole, through the binding as
+by its name; so does a leg a later version changes (`changed_leg`).
 `same.rs` (M2): movements stated `same`, one movement on two statements: counted and bound
 once, each end booked once, the two rows' disagreement a `HOLE-SAME` naming both; a line
 between two observed rows held at every cut that sees both; `RUN-RECORD` for a `same` side
@@ -810,15 +824,12 @@ refuses later, with another code or not at all (issues #72, #73, #75, and at M1 
   and `eval/trace/parts.rs` (each instance's reads kept apart, taken only by a read that
   counts it), `walk/body.rs` (a run read again where it ran), `walk/order.rs` (what an order
   tested).
-- **An existence read** (picks P22, P30, P32; L §5.19, §5.11, §8.2). `o.fulfils` asks
-  whether the instance an observation names exists, and existence rests on three things: the
-  tuple's `where`, its `when` and its day. Each is an ordinary read, and nothing else is
-  read: not the instance's amount, not the move's other instances. So a plan may read the
-  observations that name its own instances, a cycle is only a read that comes back to a cell
-  still being computed (`RUN-CYCLE` there, never "the move is busy"), and the answer never
-  depends on the order the asks come in. Refcore builds the move's whole list there and can
-  stop `ENGINE-INVARIANT`; held for #255. Where: `walk/tuples.rs` (`linked_instance`,
-  `linked_day`), read by `book/members.rs` `fulfils_of`.
+- **A link is a name** (picks P22, P30, P32; since tally 2.3.1 as it stands here; L §5.19
+  Links). M4 made `o.fulfils` a read of whether the named instance exists, and of nothing else.
+  Tally 2.3.1 went one step further: `o.fulfils` is the name the observation writes, its move and
+  its keys, and nothing is read for it. So a plan may read the observations that name its own
+  instances without waiting for itself. A field read through it takes the instance at the
+  reader's cut, and is `RUN-NONE` where there is none. Where: `book/members.rs` `fulfils_of`.
 - **The shared register** (group G6b; the perf plan's cause 1). Every value carries the
   register of what it read (the `held:`, `assumed:`, `pinned:` lines). It was a set of
   strings copied into each reader, so a monthly read of 30 balances over a 34-year walk kept
@@ -915,12 +926,88 @@ refuses later, with another code or not at all (issues #72, #73, #75, and at M1 
   about a function somebody monkey-patches: it can miss an early warning, never refuse a valid
   text. Where: `load/stepless.rs`.
 
+## The ideas M4p added
+
+M4p makes long runs take fewer steps and less memory. It adds no meaning, and each idea takes
+the slower form away rather than standing beside it; only a kept input's read is a fence with a
+plain twin (F3). To 2059, one ask of change 1's household took 2 343 G instructions and
+9.0 GB before the run, 449 G and 2.7 GB after it, with the same bytes. Three printed forms did
+change, none of them a number: a `held:` line lost under `with known` is there again, `explain`
+under it gains its `see [n]` lines, and one hole prints where an engine fault did.
+
+- **A value kept under a number, and what the number must say** (group G1; picks P9, P11;
+  E §3.2, P §3.1, §3.4). The memo is a table of values already worked out. Its key was text: the
+  def's name, each key's index and name, the cut, the pins; so each lookup copied and compared
+  text, though most lookups find what they want. Now each list of keys and each context gets a
+  small number the first time it is met, a def has its own from load, and the memo's key is those
+  three numbers. It is string interning. The danger is interning's too: a number says nothing by
+  itself, so what it stands for must be the same wherever it is read. Two rules hold that, each
+  written after a review found a wrong answer without it:
+  - *A number that travels means one key everywhere.* A bound variable carries its key's number
+    into every read of it, and an ask whose law date differs per line answers each line in an
+    engine of its own. So that number (`KeyId`) is the key's place in the reality, "the third
+    key of the second index", which every engine reads alike. Any other number means something
+    only to the engine that gave it, and has a type a variable can't hold. In the first form the
+    engines numbered keys as they met them, and `x[m]` read March's row for January.
+  - *What is found by a number alone must hold for every key that has it.* A few keys share a
+    number without being equal: 1.25 PLN as money and 1.25 as a plain number of PLN print alike,
+    and the memo's order joins them. So an input's read is kept only where its keys are the only
+    ones of their number (`Keys::alone`). A def's own cell still joins such a pair, as before
+    the run: a wrong number, held on #273.
+
+  No output is ordered by a number (R-47), and a number is never given twice, so one kept too long
+  finds nothing instead of something else. Where: `eval/ids.rs`; the key itself, `CellKey` in
+  `eval/memo.rs`.
+- **An input's read is a cell of the memo** (group G2; fence F3; P §3.4). To read an input at a
+  key, the engine goes through the input's rows for the one in force. That answer is now kept as
+  a def's is, in the same table: with its register lines, the rows it took and the law dates it
+  holds for, so a reader that finds it kept gets what a fresh read would give. One store and one
+  lifetime, not a second cache with rules of its own.
+  - *Kept from the second read at its keys on:* a text that reads each value once pays nothing.
+  - *Computed each time:* a pinned read (the pin is looked at first), a read under `explain`, one
+    that is refused, a reading, a calendar's days, a figure in a year's prices, a scenario's row
+    that is an expression, and an answer that holds for one law date alone.
+  - *Let go when the ask's cut moves:* a `held:` line is measured from that cut, so `with known`
+    empties the memo and the walks. The engine before M4p kept them there and could lose the
+    line (#271).
+
+  Where: `eval/read.rs` (`kept_id`), `eval/memo.rs` (`kept_read`, `keep_read`),
+  `eval/timelines.rs` (`move_ask_cut`).
+- **A place found once, when it is bound** (group G3; P §1.2 item 2). A sum over clients and
+  months visits every pair. For each pair the engine copied every variable in scope twice, and
+  each name in the body was looked up by its text up to nine times. Now the loop has one scope of
+  its own: a value is put in its binding's place, and is cut off again before the next value
+  comes, as a loop variable is in any language. The value comes with its key's number, set where
+  the domain's values are made, so a read at it neither makes the key nor checks it again. A name
+  is looked up once in the scope and once in the namespace, and its item is taken by id. A name is
+  still its text, not a slot number: the rest of that change would save about an eighth of such a
+  test at most, and was left (pick P18). Where: `eval/aggregate.rs` (`Walk::bind`),
+  `eval/state.rs` (`Var`, `Binding`), `eval/keys.rs` (`bound_keys`), `eval/expr.rs` (`Item`).
+- **One plan per cut, and a projection's window of it** (group G4; E §4.1, §4.3, P §2.3). A
+  cut's plan is every movement the moves give as known that day, sorted. `bal(x, d) from t` is a
+  walk of its own from t to d, and each one built that whole plan, out to the run's last day, to
+  use a month of it. Now the plan is made once for each cut and set of moves left out, and a walk
+  finds its own days in it by halving, as one opens a sorted list at the right page. The main walk
+  takes the whole run by the same function, so there is one path. Three things outside the window
+  come with it: a refused movement or a hole dated before it or on no day, which acts from its
+  start; one mark past its end, so the walk knows that more is to come and a later read can go
+  on with it (F6); and what decided that a movement doesn't count, which each read lists by its
+  own days. A kept plan serves only while every move's list is the very list it was made from.
+  Where: `walk/window.rs` (`CutPlan`, `acting`, `take_plan`), `walk/agenda.rs` (`plan_walk`).
+- **A long list copied in runs** (group G5; pick P19; P §3.5). A register is a sorted list of
+  ids that its readers share, so it is copied before it changes. In a long sum each read brings
+  one to three new ids into a list of hundreds, and the list was written out again id by id: that
+  was 44 % of the time of the stage run `b1` cut at 2046. Now the stretches between the new ids
+  are copied whole, as memory: the same list for a small part of the price. It still grows with
+  the list. Where: `eval/register.rs` (`with`, `Ids::add`).
+
 ## Cross-cutting ideas
 
 - **Contexts.** Every value is computed in a context: a law date, a cut, inside the walk a
   walk and a point, the layer of pins and axis options, and the world; an ask line's own
   reads also carry its `with uncertain`, which no decision or timeline sees (L §5.14). The
-  memo keys a def cell by (def, keys, cut, walk point, `with uncertain`, layer, world) and
+  memo keys a def cell by (def, keys, cut, walk point, `with uncertain`, layer, world), since
+  M4p as three numbers (the def, the keys, the rest), and
   keeps one cell per law-date class: the law dates whose answer can't differ, found from the
   spans of the rows and rules the cell actually read (E §3.2). A text that names the day (a
   hole's question, a `held` entry) keeps the cell at its own day.
@@ -985,9 +1072,12 @@ refuses later, with another code or not at all (issues #72, #73, #75, and at M1 
   cut's adjustment or its settling movement is explained since the gate's fixes X3 and P37). Not
   built and not printed: the result's `hash` and `version` (E §1), which nothing prints until
   VER-1 (pick P11, #224). Not built in M4 by its picks: `held:` lines merged into runs (P2, for
-  the spec round). The 17 stage runs of P8-L10 (the seven changes' walks to 2059) still pass
-  their budget (fitted at about 125 s and 10.5 GB each; stopped at 8 GB when run): they wait for
-  a later milestone (`tests/m4/load/stages.tsv`, the user's U2). M5a: fills, holdings,
+  the spec round). Not built in M4p: F7 at every past cut, the fifth of its builds
+  (`BUILD-ORDER.md` § M4p), which rests on whose reads a link's are and waits with the links
+  (#262); and a run's asks sharing one engine, tried and left out, since 21 of 1 772 texts
+  printed something else (#279 is the older fault it showed). So the 17 stage runs of P8-L10
+  (the seven changes' walks to 2059, `tests/m4/load/stages.tsv`) still pass 10 s; the gate's
+  report, `perf/M4p.md`, has each one's time and memory. M5a: fills, holdings,
   ownership. M5b: parts and labels at run. M5c: joint models' asks and a member's reads at run.
   M7: a fact that is itself a distribution (its `cdf`, `quantile`, `mean`, `share` or `crps`,
   with paths or without: M6's pick P3), random asks, paths and timelines of paths. From M6,
@@ -1047,7 +1137,10 @@ refuses later, with another code or not at all (issues #72, #73, #75, and at M1 
     every vector of the kernel, M1 and M2 stores and every record of the four corpora by
     `m2_forks` (214 tests), and by `tally-cli/tests/fork_oracle.rs` on T's corpora, X's
     P8-14 check and F6's own realities (`tally-cli/tests/forks/`), each under F5's tree and
-    under the projection's own walk; a local single-mutant proof in `walk/fork.rs` counts
+    under the projection's own walk. Since M4p it asks whether the two walks hold one plan of
+    the cut (`walk/window.rs`), where it compared their acts one by one, and the functions that
+    did are gone; the plan itself is no fence, it is the only form there is. A local
+    single-mutant proof in `walk/fork.rs` counts
     both (`fence_catchers` in `tools/milestones.toml`). Its benchmark is X end to end, the
     `F6-*` rows through `tools/perf`; the counter "walks shared" shows it at work.
   - F7 the narrow reads (`walk/narrow.rs`, P8-L10; the user's U1 and pick P17 on #252),
@@ -1058,8 +1151,8 @@ refuses later, with another code or not at all (issues #72, #73, #75, and at M1 
     declines under a trace (`explain`, `inputs-of`), at the ask's cut K or later, and for a
     move whose skipped instances could stop the whole list (a refused tuple whose later keys
     are unbound, a hole booking, a decision, an uncertain kind, a cut on or after the first
-    day a link to another move in its cone is known: G6c's review B1). Since P22 and P30
-    `o.fulfils` is no fence's: in both forms it is an existence read (above, "The ideas M4
+    day a link to another move in its cone is known: G6c's review B1). `o.fulfils` is no
+    fence's: in both forms it is a name and reads no list (above, "The ideas M4
     added"). A third site, F5's tree at a projection's cut, was built, measured slower and
     not kept (G6c's widened entry). The switch is `How`'s `plans` (`Plans::Narrow` in
     `How::FENCES`), the twin `Plans::Whole`, the whole list (`move_instances`, `plan_list`,
@@ -1074,12 +1167,14 @@ refuses later, with another code or not at all (issues #72, #73, #75, and at M1 
 
 - **M3, the operations,** is built (above). The store, `plan` and the gate on a law part are
   the store's or wait (`OPERATIONS.md` §4, §5); the result's `hash` and `version`, VER-1.
-- **M4, law breadth,** is built (above), but for the 17 stage runs of P8-L10: the seven
-  changes' walks to 2059 still pass 10 s and 4 GB. What is left of their cost is measured in
-  BUILD-LOG's G6a and G6c entries: each projection walk still visits every instance of
-  every list (G6a's kept loop), and plans and cells are kept by the exact cut, not by
-  P §3.2's cut class. A short study after M4 sizes the cut classes (the user, 2026-11-23);
-  F5's tree at a projection's cut (site iii) waits with them.
+- **M4, law breadth,** is built (above).
+- **M4p, the performance run,** built four of its five steps (above). What is left of a long
+  run's cost: the whole lists of moves made at past cuts (in profiles to 2038 most of what
+  changes 4 and 5 still cost), which the fifth step takes out once the links are settled (#262),
+  F5's tree at a projection's cut (site iii) with it; the tests of a `where`, whose number grows
+  with the square of the horizon; and each ask of a run starting from nothing (#279). The study
+  after M4 found that P §3.2's cut classes would not help: they share work between past cuts, and
+  most of the work is at one cut, the ask's.
 - **M6, exact functions and iteration,** is built (above), before M5. M7 finds the kernel's
   side of its closed forms done: `hull.rs`'s `Law` answers for a distribution, whoever read it.
   LH-10 is right but slow, over a minute of CPU for its 38 asks, in exact fractions that grow
@@ -1115,7 +1210,9 @@ refuses later, with another code or not at all (issues #72, #73, #75, and at M1 
   four since S), `m4_constructs` (the corners of M4's forms and the paper check's 139 probes),
   `m4_items` (#238's, #245's and #250's in-scope items), `m4_fixes` (a vector per review fix
   and per ruling; refcore's misses held for their issue, the spec's answers beside them),
-  `m4_narrow` (F7 against its twin); `m4/load/runs.tsv`, the load rows' run list. For M6
+  `m4_narrow` (F7 against its twin); `m4/load/runs.tsv`, the load rows' run list. For M4p, in
+  the same targets (`tests/MILESTONE-M4.md` § M4p): a text for each way a kept value could be
+  read past what it was kept for, chosen by planting such a fault. For M6
   (`tests/MILESTONE-M6.md`): `m6_checks` and `m6_light` (the 36 checks but two; `m6_light` the
   slow ones, in the release run alone), `m6_constructs` (the corners of M6's forms and the paper
   check's probes), `m6_digits` (the figures proven by a second method, `m6/second.py`), `m6_real`
@@ -1158,7 +1255,10 @@ refuses later, with another code or not at all (issues #72, #73, #75, and at M1 
 | a load refusal's text | the check's file in the tables above; the code in `base/code.rs` |
 | which row a read takes | `read/rows.rs`, `read/gap.rs` |
 | which rule version is in force | `read/rules.rs`, then `eval/rules.rs` |
-| a def's value and its memo cell | `eval/rules.rs`, `eval/memo.rs` |
+| a def's value and its memo cell | `eval/rules.rs`, `eval/memo.rs`; the numbers a cell is found by, `eval/ids.rs` |
+| whether an input's read is kept (F3) | `eval/read.rs` (`kept_id`); its twin, `Memo::Exact` in `eval/memo.rs` |
+| what is let go when an ask's cut moves | `eval/timelines.rs` (`move_ask_cut`) |
+| a loop's variable, bound and taken out | `eval/aggregate.rs` (`Walk::bind`), `eval/state.rs` (`Var`, `unbind_past`) |
 | a read's keys | `eval/keys.rs`, `eval/ranges.rs`, `eval/bindings.rs` |
 | a pin, `as if`, `with` | `eval/pins.rs`, `eval/context.rs`; a pin's bindings in order, `eval/bindings.rs` (`walk_order`) |
 | `accrue`, `periodic`, `factor` | `eval/rates.rs`; a power that isn't whole, `eval/trans.rs` |
@@ -1174,7 +1274,7 @@ refuses later, with another code or not at all (issues #72, #73, #75, and at M1 
 | `argmin`/`argmax` over several bindings, the tuple | `eval/extremes.rs`, `model/value.rs` |
 | a `check`'s difference of two keys | `ask/check.rs`; which checks are keyed, `load/check.rs` (`keyed_checks`) |
 | the register's entries and their order | `eval/register.rs` (`Entries`, `Collected`); printed by `ask/register.rs` |
-| `o.fulfils`, a link's existence | `walk/tuples.rs` (`linked_instance`, `linked_day`), from `book/members.rs` (`fulfils_of`) |
+| `o.fulfils`, the movement a row names | `book/members.rs` (`fulfils_of`) |
 | a read at a past booking cut (F7) | `walk/narrow.rs`; its twin, `walk/plan.rs` (`move_instances`) |
 | a scenario's world at run | `ask/worlds.rs`, `eval/srows.rs`; the timeline, `eval/timelines.rs` |
 | an ask over axes | `ask/axes.rs`, `eval/context.rs` |
@@ -1187,6 +1287,7 @@ refuses later, with another code or not at all (issues #72, #73, #75, and at M1 
 | `solve` (an ask's or a rule's), `check`, `diff` | `eval/solve.rs`, `ask/check.rs`, `ask/diff.rs` |
 | a hole's question | `hole/questions.rs`; where it is made, `read/gap.rs` |
 | a plan instance's day and amount | `walk/plan.rs`, `walk/instance.rs`, `walk/body.rs`, `walk/tuples.rs`, `walk/legs.rs` |
+| the acts a walk takes from its cut's plan; a movement that doesn't count, for the register | `walk/window.rs` |
 | the movement order | `walk/instance.rs` |
 | what happens on a day | `walk/day.rs`, `walk/order.rs`; a refused or hole leg's kept ends, `walk/ends.rs` |
 | the order of a day's decisions | `walk/order.rs` |
