@@ -14,7 +14,7 @@
 use core::cmp::Ordering;
 
 use super::arith::operand;
-use super::convert::key_value;
+use super::convert::{int_given, key_value};
 use super::expr::{hole_of, typed};
 use super::keys::Given;
 use super::memo::{LawClass, Read, may_hold, tables_class};
@@ -253,7 +253,8 @@ impl Engine {
         let x = if let Value::Window(_) = x {
             single(&x).into_owned()
         } else {
-            x
+            // an `int` argument takes a whole number, any other is refused (L §3.2)
+            int_given(m, &band.arg_type, x)?
         };
         self.read(Read::Band {
             id: band.id.clone(),
@@ -542,9 +543,10 @@ fn interval_text(row: &BandRow) -> Result<String, Stop> {
     ))
 }
 
-/// A row's value in the band's type: a bare figure takes it, a key literal is a key of a
-/// `key` band, money's zero stands for a money band, a money value of a `num` band is its
-/// number (refcore's `band_value`, check.py's fit of a row's value). L §5.9, §3.2.
+/// A row's value in the band's type: a bare figure takes it, any other number of an `int`
+/// band is a whole one or `RUN-NOT-INT`, a key literal is a key of a `key` band, money's zero
+/// stands for a money band, a money value of a `num` band is its number (refcore's
+/// `band_value`, check.py's fit of a row's value). L §5.9, §3.2.
 fn band_typed(m: &Reality, band: &BandInfo, expr: &Expr, v: Value) -> Result<Value, Stop> {
     if let Value::Number(Number {
         q,
@@ -555,6 +557,7 @@ fn band_typed(m: &Reality, band: &BandInfo, expr: &Expr, v: Value) -> Result<Val
     {
         return Ok(typed(m, q, &band.ty)?.unwrap_or(v));
     }
+    let v = int_given(m, &band.ty, v)?;
     if let (Ty::Key(ix), Value::Word(word)) = (&band.ty, &v) {
         return key_value(m, &Lit::Name(word.clone()), ix);
     }

@@ -10,8 +10,8 @@
 
 use super::keys::literal_key;
 use super::read::keyed;
-use super::state::{invariant, num_stop, unit_stop};
-use crate::base::{Load, Refusal};
+use super::state::{invariant, num_stop, refuse, unit_stop};
+use crate::base::{Load, Refusal, Run};
 use crate::model::{
     BindInfo, Class, Code, CodeKind, Domain, NameKind, Number, Pat, PeriodWord, Reality, Ty, Unit,
     Value, Window, currency_id, num_money,
@@ -302,6 +302,40 @@ fn list_value(items: &[Lit], ty: &Ty, target: &str) -> Result<Value, Stop> {
         days.push(Value::Day(*d));
     }
     Ok(Value::List(days))
+}
+
+/// Value `v` given to a place of type `ty` by an expression, a rule's, a scenario row's, a
+/// band's argument or row, an attribute's, a whole number's pin: at an `int` a whole number
+/// is that int, its error bound kept, and any other number is `RUN-NOT-INT`; a record's
+/// fields each so; any other value stands. A record nests as deep as its type is written.
+/// L §3.2, §5.11, §7.3.
+///
+/// # Errors
+///
+/// `RUN-NOT-INT`; a number error from the number's text.
+pub(crate) fn int_given(m: &Reality, ty: &Ty, v: Value) -> Result<Value, Stop> {
+    match (ty, v) {
+        (Ty::Int, Value::Number(n)) if n.q.is_integer() => Ok(Value::Number(Number {
+            class: Class::Int,
+            ..n
+        })),
+        (Ty::Int, Value::Number(n)) => {
+            let shown = Value::Number(n).text(m).map_err(num_stop)?;
+            Err(refuse(Run::NotInt, format!("{shown} is not an integer")))
+        }
+        (Ty::Record(types), Value::Record(fields)) => {
+            let mut out = Vec::with_capacity(fields.len());
+            for (name, value) in fields {
+                let value = match types.iter().find(|(field, _)| *field == name) {
+                    Some((_, field_ty)) => int_given(m, field_ty, value)?,
+                    None => value,
+                };
+                out.push((name, value));
+            }
+            Ok(Value::Record(out))
+        }
+        (_, v) => Ok(v),
+    }
 }
 
 /// A record's fields, each named once and each a field of its type, converted, then in the
@@ -752,4 +786,139 @@ fn calendar_value(cal: &CalendarLit) -> Result<Value, Stop> {
         from,
         added,
     ))))
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::api::{Asks, Files, Given, Request, run};
+
+    /// An `int` given 5, ≈ 2 ± 0.5 and 2.5 at each place an expression gives it one: an
+    /// attribute, a record's field, a band's argument and row, a pin, and a scenario's row.
+    const INTS: &str = r#"model ints
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+unit PLN: currency minor 0.01
+place konto: accounts PLN lives 2026-01-01..
+place work: accounts PLN lives 2026-01-01..
+kind pays: event certain
+  leg cash: PLN
+  attr seq: int
+
+input two: num
+input five: num
+input p: money PLN
+input n: int
+input d0: date
+
+band steps(v: int): money PLN
+band whole(v: num): int
+
+def cnt: int = sqrt(five) to 1 at reader
+def rec: (a int, b num) = (a: five, b: five / two) at reader
+def bad: (a int, b num) = (a: five / two, b: five) at reader
+def cost: money PLN = p * n at reader
+
+move good: pays
+  on d0
+  leg cash from konto to work amount p
+  attr seq = five
+
+move wrong: pays
+  on d0
+  leg cash from konto to work amount p
+  attr seq = five / two
+
+ask attribute: good.seq * p, wrong.seq law 2026-06-30
+ask field: rec.a * p, rec.b, bad.a law 2026-06-30
+ask argument: steps(five), steps(cnt), steps(five / two) law 2026-06-30
+ask row: whole(two) * p, whole(five + five) law 2026-06-30
+ask pin: cost with n = five law 2026-06-30
+ask pin_bound: cost with n = cnt law 2026-06-30
+ask pin_def: cnt * p with cnt = five law 2026-06-30
+ask inner: cost as if {n = five} law 2026-06-30
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  two = 2 "s"
+  five = 5 "s"
+  p = 100.00 PLN "s"
+  n = 3 "s"
+  d0 = 2026-02-01 "s"
+  steps: [0, inf) = v * p "s"
+  whole: [0, 5) = five "s"
+  whole: [5, inf) = five / two "s"
+  opening[konto] = 1000 PLN at 2026-01-01 start "s"
+  opening[work] = 0 PLN at 2026-01-01 start "s"
+
+
+ask scen: cost, n in sc law 2026-06-30
+"#;
+
+    /// The scenario whose row gives `n` an expression.
+    const SCENARIO: &str = r#"scenario sc over ints
+  tally 2
+  from 2026-01-01
+
+source guess "a guess"
+
+version trial
+  cite guess
+  governs 2026-01-01..
+  known 2026-01-01
+  replace n = ints.five "s"
+"#;
+
+    /// The value lines of `INTS` with scenario row `n = row`.
+    fn values(row: &str) -> Vec<String> {
+        let scenario = SCENARIO.replace("n = ints.five", &format!("n = {row}"));
+        let given =
+            [("ints.tally", INTS.to_owned()), ("sc.tally", scenario)].map(|(path, text)| Given {
+                path: path.to_owned(),
+                bytes: Some(text.into_bytes()),
+            });
+        let answer =
+            run(Files::new(given.to_vec()), &Request::new(Asks::Every)).expect("an answer");
+        let values = answer.lines().iter().filter(|line| !line.starts_with("  "));
+        values.cloned().collect()
+    }
+
+    #[test]
+    fn an_int_takes_a_whole_number_with_its_bound_and_refuses_any_other() {
+        // L §3.2: a `num` that is an integer is accepted where an `int` is expected, any other
+        // is refused at that key; so 5 × 100.00 PLN is money and 2.5 is RUN-NOT-INT (the
+        // gate's review B5, #268 item 40)
+        assert_eq!(
+            values("ints.five"),
+            [
+                "argument: (500.00 PLN, ≈ 200.00 PLN ± 50 PLN, refused: RUN-NOT-INT 2.5 is not an integer)",
+                "attribute: (500.00 PLN, refused: RUN-NOT-INT 2.5 is not an integer)",
+                "field: (500.00 PLN, 2.5, refused: RUN-NOT-INT 2.5 is not an integer)",
+                "inner: 500.00 PLN",
+                "pin: 500.00 PLN",
+                "pin_bound: ≈ 200.00 PLN ± 50 PLN",
+                "pin_def: 500.00 PLN",
+                "row: (500.00 PLN, refused: RUN-NOT-INT 2.5 is not an integer)",
+                "scen: (500.00 PLN, 5)"
+            ],
+            "each place an int is given a number"
+        );
+        assert_eq!(
+            values("ints.five / ints.two").last().map(String::as_str),
+            Some(
+                "scen: (refused: RUN-NOT-INT 2.5 is not an integer, refused: RUN-NOT-INT 2.5 is not an integer)"
+            ),
+            "a scenario's row of 2.5"
+        );
+        assert_eq!(
+            values("ints.cnt").last().map(String::as_str),
+            Some("scen: (≈ 200.00 PLN ± 50 PLN, ≈ 2 ± 0.5)"),
+            "a scenario's row of a whole number with a bound"
+        );
+    }
 }

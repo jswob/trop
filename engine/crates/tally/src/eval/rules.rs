@@ -27,7 +27,7 @@ use crate::read::{Clocks, Test, candidates, choose, held, origin, rule_in_force,
 use crate::syntax::{Expr, LawDate, RuleValue, Stop};
 use crate::time::Day;
 
-use super::convert::{ConvertFor, Converted, convert_read};
+use super::convert::{ConvertFor, Converted, convert_read, int_given};
 use super::memo::{CellId, CellKey, LawClass, Read, rows_class, rules_class};
 use super::read::{at_keys, pinned_at, row_cell, shown};
 use super::trace::{RuleState, Seen};
@@ -707,7 +707,7 @@ impl Engine {
         let of = ConvertFor::row(&def.unit_factor, &def.ty, &def.binds, &row.pattern);
         let value = if let crate::syntax::Value::Expr(e) = &row.value {
             // a scenario's expression row, at the def's law date (L §6.4)
-            self.row_expr(m, (row, e), &figure, ctx)?
+            self.row_expr(m, (row, e, Some(&def.ty)), &figure, ctx)?
         } else {
             match convert_read(m, &row.value, &def.ty, &def.id, &of)? {
                 Converted::Hole(text) => Value::Hole(Hole::asked(&text, &figure)),
@@ -931,21 +931,7 @@ fn coerce_def(m: &Reality, def: &DefInfo, v: Value) -> Result<Value, Stop> {
         return Ok(v);
     }
     match (&def.ty, v) {
-        (Ty::Int, Value::Number(n)) => {
-            if !n.q.is_integer() {
-                return Err(refuse(
-                    Run::NotInt,
-                    format!(
-                        "{} is not an integer",
-                        Value::Number(n).text(m).map_err(num_stop)?
-                    ),
-                ));
-            }
-            Ok(Value::Number(Number {
-                class: Class::Int,
-                ..n
-            }))
-        }
+        (Ty::Int | Ty::Record(_), v) => int_given(m, &def.ty, v),
         (Ty::Num(_, shown), Value::Number(n)) if matches!(n.class, Class::Int) => {
             Ok(Value::Number(Number {
                 class: Class::Num(Unit::one(), *shown),
