@@ -27,8 +27,8 @@ use crate::base::{Load, Run};
 use crate::book::inst_ref;
 use crate::hole::{Hole, spread};
 use crate::model::{
-    BindInfo, Class, Code, DefInfo, Domain, InputInfo, KeyVal, MvRef, MvSrc, Name, NameKind,
-    Number, Reality, Shown, Ty, Unit, Value, currency_id, num_money,
+    BindInfo, Class, Code, DefId, Domain, InputId, KeyVal, MvRef, MvSrc, Name, NameKind, Number,
+    Reality, Shown, Ty, Unit, Value, currency_id, num_money,
 };
 use crate::read::{Asked, member_span};
 use crate::syntax::{
@@ -114,7 +114,7 @@ impl Engine {
             return Ok(var.value.clone());
         }
         let named = m.names.get(name);
-        if let Some(item) = Item::of(m, named)? {
+        if let Some(item) = named.and_then(Item::of) {
             return self.read_item(m, item, &[], env, (ctx, ctx));
         }
         match named {
@@ -182,19 +182,20 @@ impl Engine {
     pub(super) fn read_item(
         &mut self,
         m: &Reality,
-        item: Item<'_>,
+        item: Item,
         keys: &[Key],
         env: &Env,
         (ctx, read): (Ctx, Ctx),
     ) -> Result<Value, Stop> {
         let input = match item {
-            Item::Def(def) => {
+            Item::Def(id) => {
+                let def = m.defs.at(id)?;
                 return match self.item_keys(m, (&def.id, &def.binds), keys, env, ctx)? {
                     Err(hole) => Ok(Value::Hole(hole)),
                     Ok(made) => self.read_def_at(m, def, &made, read),
                 };
             }
-            Item::Input(input) => input,
+            Item::Input(id) => m.inputs.at(id)?,
         };
         if input.observed {
             return self.observed_row(m, (&input.id, keys), read.cut);
@@ -239,7 +240,7 @@ impl Engine {
         ctx: Ctx,
     ) -> Result<Value, Stop> {
         let named = m.names.get(name);
-        if let Some(item) = Item::of(m, named)? {
+        if let Some(item) = named.and_then(Item::of) {
             return self.read_item(m, item, keys, env, (ctx, ctx));
         }
         if m.places.get(name).is_some() {
@@ -949,28 +950,25 @@ fn based_in(m: &Reality, thing: &crate::model::Thing, kind: &str) -> bool {
     false
 }
 
-/// What a read names: a def or an input. L §2.5.
-#[derive(Debug, Clone, Copy)]
-pub(super) enum Item<'m> {
+/// What a read names: a def or an input, by its id. L §2.5.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Item {
     /// A def.
-    Def(&'m DefInfo),
+    Def(DefId),
     /// An input.
-    Input(&'m InputInfo),
+    Input(InputId),
 }
 
-impl Item<'_> {
-    /// The def or the input that `named` is, found by its id; none for a name of any other
-    /// sort. L §2.5.
-    ///
-    /// # Errors
-    ///
-    /// `ENGINE-INVARIANT` for an id its table lacks.
-    pub(super) fn of(m: &Reality, named: Option<Name>) -> Result<Option<Item<'_>>, Stop> {
-        Ok(match named {
-            Some(Name::Def(id)) => Some(Item::Def(m.defs.at(id)?)),
-            Some(Name::Input(id)) => Some(Item::Input(m.inputs.at(id)?)),
-            Some(_) | None => None,
-        })
+impl Item {
+    /// The def or the input that `named` is; none for a name of any other sort. L §2.5.
+    pub(super) fn of(named: Name) -> Option<Item> {
+        if let Name::Def(id) = named {
+            return Some(Item::Def(id));
+        }
+        if let Name::Input(id) = named {
+            return Some(Item::Input(id));
+        }
+        None
     }
 }
 

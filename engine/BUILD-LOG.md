@@ -10052,3 +10052,52 @@ T's fifth re-run, on the eighth pin, is in the build (de4030b0). This turn takes
 - **Exceptions:** delta 0. **STOP-REPORTs open:** the one above. **Mutants:** none run (one run at the gate).
 - **Next:** this group's review; G3 (slots) after M6 merges.
 - `check commit: green, 24 steps (312s)`.
+
+## 2026-12-22, M4p G3: a value bound in place, an item found once (slots, in part)
+
+- **What changed.**
+  - An aggregate's walk holds one scope of its own, a copy of its reader's, and puts each binding's value past it in place of the last. It copied the scope twice a tuple. The scope is copied now only for a member that is kept.
+  - What a binding binds (its name, its domain, its text) is one shared record: one per binding a walk, one per def an engine.
+  - A read looks its base name up once in the scope and once in the namespace, then takes the item by its id. It asked the scope up to five times and the namespace and the tables up to four, by text.
+  - The def as a projection's holder, and whether an index of its keys is `assumed`, are made once an engine. A year form is looked for only beside an int, and without a list on the heap.
+- **What is removed:** both scope copies, `Frame`'s own scopes, `bind_texts`, `with_bind`, `bind_written`, `is_read`, `read_item_in`.
+- **Not done: a name carries no symbol yet.** `Expr::Name` still holds its text, so the scope compares texts and the namespace is searched by text, once a name. A payload other than `String` changes three lines of kernel files, which this group may not touch: `walk/value.rs` 476 and 477 (`By::UnkeyedLast(id.clone())`, `By::Keyed(id.clone(), …)`) and `book/observe.rs` 38 (`Ok(name.clone())`). What it would still save, by the profile: at most 12 % of a micro R test (compares 5.9 %, the search beside them), and on `b1` at 2030 about 1.5 % in compares and at most 2.2 % in searches. My advice is to leave it.
+
+**The measurement** (instructions, release binary; all 12 short runs' hashes are the ones before the run). A test is micro at 2033 divided by 561 024:
+
+| Per test | Before the run | After G4 | Now |
+|---|---|---|---|
+| Q, no read | 15.8 k | 15.7 k | 4.9 k |
+| H − Q, two def reads | 25.1 k | 7.8 k | 5.4 k |
+| R − H, one input read | 38.5 k | 6.4 k | 6.4 k |
+| R | 79.5 k | 30.0 k | 16.7 k |
+
+| Run | After G4 | Now |
+|---|---|---|
+| `b1` 2030 | 33.6 G, 317 MB | 27.1 G, 308 MB |
+| `b1` 2034 | 74.4 G, 573 MB | 55.7 G, 559 MB |
+| `b1` 2038 | 138.1 G, 874 MB | 100.9 G, 861 MB |
+| `b5` 2034 | 181.4 G, 1 445 MB | 147.6 G, 1 405 MB |
+| `c4` 2030 | 86.4 G, 680 MB | 75.5 G, 664 MB |
+| `b1_list`'s text (this Mac) | 2.78 G, 116 MB | 2.62 G, 109 MB |
+
+- **Against the plan:** R was expected at 11 to 15 k and fails over 20 k. It misses the expected range by about 2 k and passes the fail line.
+- **What still costs most in an R test,** by samples: finding the keys' number in the memo's tables (`item_keys`, about a tenth), money beside a bare `0`, which builds both units to compare them (about 7 %), a kept cell's lookup and what it hands its reader, a built-in's argument list (about 5 %), then the name texts above. None of it is a name's but the last.
+- **The bindings checked, each against refcore or the binary after G4:**
+
+| What could leave a value bound | What holds |
+|---|---|
+| A hole, a refusal, an early stop (`any`, `all`, `first`, `last`) | the walk binds in its own scope; the reader's is only borrowed, so no path can leave a value in it |
+| The next value of an outer binding | the scope is cut back to the binding's place before each value |
+| A nested aggregate, a def called in the body, a def that reads itself at other keys, a projection in the body | each takes a scope of its own, a copy or a def's |
+| Kept values | none is new but a def's shared record, found by the def's symbol, in an engine that reads one reality; it holds nothing a binding decides |
+| Scenarios, `diff`, pins, per-tuple asks | the same engine per ask as before; nothing here passes between engines |
+| `LOAD-SHADOW` | one place checks every binding (`load/binds.rs`), but it lets a variable be spelled as a key of another index |
+
+- **That last row is where a leak shows.** With the cut-back taken out on purpose, only one kind of ask changed: an outer `where` that names key `y` of another index while the inner variable is `y`. It is `spelt` in the new `tests/bind_cases.rs`, whose lines are refcore's. Eight folders of random texts, run on that build, showed nothing.
+- **Checked against the binary after G4:** 78 folders of random texts (266 865 lines), T's 20 texts and the groups' probes: no byte differs. The random texts, `b1` at 2038 and `b1_list`'s text ran on the build before a last rewording of `Item`; the short runs were run again after it.
+- **For M6's merge:** by a dry merge of the two trees, no engine file conflicts and M6's code calls nothing that was removed; it was not compiled. Its one read of a name, `member.env.get(&bind.var)` in `eval/dists.rs`, stands as it is. New code that reads an item by a name takes `m.names.get(name).and_then(Item::of)` and `read_item`; new code that binds many values makes one `binding(m, bind)` and uses `Env::and`, or `push` and `unbind_past` on a scope of its own.
+- **Exceptions:** delta 0. **STOP-REPORTs open:** none from this group. **Mutants:** none run (one run at the gate).
+- **Size** (`git diff --shortstat 695193a9 -- engine/crates`): 9 files, +602 −353: the library +414 −353, the new test file 188. The plan said 0.7 to 1.1 k.
+- **Next:** this group's review, then M6's merge.
+- `check commit: green, 24 steps (263s)`.

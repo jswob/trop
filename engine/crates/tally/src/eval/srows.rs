@@ -89,7 +89,7 @@ impl Engine {
             .ok_or_else(|| invariant("a base read outside an expression row"))?;
         let read = ctx.in_world(world);
         if let [Postfix::Keys(keys), ..] = rest
-            && let Some(item) = Item::of(m, m.names.get(name))?
+            && let Some(item) = m.names.get(name).and_then(Item::of)
         {
             let value = self.read_item(m, item, keys, env, (ctx, read))?;
             return Ok((value, true));
