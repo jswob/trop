@@ -18,7 +18,7 @@ mod tests {
 
     /// The groups this target tests, one `#[test]` each: refcore's (`fixes-…`) and the
     /// spec's (`spec-…`).
-    const GROUPS: [&str; 51] = [
+    const GROUPS: [&str; 44] = [
         "fixes-g1",
         "fixes-g2",
         "fixes-g2fix",
@@ -32,11 +32,6 @@ mod tests {
         "fixes-gate8",
         "fixes-gatefix",
         "fixes-gatelead",
-        "fixes-m4p",
-        "fixes-m4pk",
-        "fixes-m4pw",
-        "fixes-m4pz",
-        "fixes-m4px",
         "fixes-narrow",
         "fixes-p12",
         "fixes-p21",
@@ -65,8 +60,6 @@ mod tests {
         "spec-g3fix",
         "spec-gate",
         "spec-p12",
-        "spec-m4pw",
-        "spec-m4px",
         "spec-p21",
         "spec-p22",
         "spec-p31",
@@ -94,6 +87,18 @@ mod tests {
         );
     }
 
+    /// The M4p run's groups (#270), a list apart so that another run's groups join `GROUPS`
+    /// without touching these.
+    const M4P_GROUPS: [&str; 7] = [
+        "fixes-m4p",
+        "fixes-m4pk",
+        "fixes-m4pw",
+        "fixes-m4pz",
+        "fixes-m4px",
+        "spec-m4pw",
+        "spec-m4px",
+    ];
+
     #[test]
     fn m4_fixes_every_group_is_tested() {
         let named: BTreeSet<String> = vectors(VECTORS)
@@ -103,7 +108,11 @@ mod tests {
             .map(|v| v.group)
             .filter(|g| g.starts_with("fixes-") || g.starts_with("spec-"))
             .collect();
-        let tested: BTreeSet<String> = GROUPS.iter().map(|g| (*g).to_owned()).collect();
+        let tested: BTreeSet<String> = GROUPS
+            .iter()
+            .chain(&M4P_GROUPS)
+            .map(|g| (*g).to_owned())
+            .collect();
         assert_eq!(
             named, tested,
             "each fixes- and spec- group of M4's stores has its test here"
