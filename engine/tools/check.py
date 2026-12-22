@@ -76,7 +76,7 @@ LOGS = os.path.join(ENGINE, "target", "check-logs")
 WALLS_GREEN = os.path.join(ENGINE, "target", "walls-green")
 FRESH = False  # `--fresh`: the walls' self-tests run whatever their inputs' hash says
 NIGHTLY = "nightly-2026-10-21"
-FUZZ_SECONDS = 20  # per target; three targets keep the step near its one-target time (R-91, 2026-11-04)
+FUZZ_SECONDS = 20  # per target, so four take little more than one did at 60 (R-91; `real` since 2026-12-22)
 FUZZ_TIMEOUT = 10  # seconds one input may run before it counts as a hang
 MODES = ("quick", "commit", "full")  # each runs at least what the one before it runs
 # the modes that stop at their first red step (R-82, 2026-11-16); full and CI's groups don't
@@ -692,7 +692,8 @@ def tree_probe(env, log):
 
 def fuzz(env, log):
     """Each fuzz target for FUZZ_SECONDS, its regressions replayed first (gate 9's PR part); its
-    corpus seeded with M0's texts (fuzz/seeds.py), the dictionary of L §2.2-§2.3's tokens, and
+    corpus seeded by fuzz/seeds.py (M0's texts, or the `real` target's inputs), the dictionary
+    of L §2.2-§2.3's tokens, and
     an input that runs FUZZ_TIMEOUT seconds a finding, a hang (R-91). The corpus is fresh on
     every run, the seeds alone in target/fuzz-corpus/<target>/, as on CI: fuzz/corpus/, which
     long runs grow, is never read, so its size can't exhaust libFuzzer's memory (issue #78)."""
