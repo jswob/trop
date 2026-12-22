@@ -9916,7 +9916,7 @@ T's fifth re-run, on the eighth pin, is in the build (de4030b0). This turn takes
   - A read is kept from the second read of any input at its keys on. Keeping the first cost the `b1_list` text 0.7 G for nothing (100 000 values, each read once); it now costs what it did after group 1.
   - `eval/register.rs`: a register that gains one entry puts it in its place, where it made a whole new list. Nearly every kept `fee` read past the cut brings one `held:` line, and R − H was 11.7 k with the lists made anew.
   - `ask/answer.rs` and `eval/band.rs` needed nothing.
-- **Kept values checked against the code (plan §3, rows 5 and 6):** all hold. New probes in `tmp/m4p/probes/`, refcore's bytes each: `reads` (law date class, an earlier cut, a value pin, a pin on another input, a `wording` pin, `held`, `assumed` on a row and on an index, a hole's question, `missing`, `inputs-of`) and `mixed` with `mixed_up` (two worlds with an expression row, `none` past a lifespan, `last`, `explain`). `reads` is also a test here (`memo_cases.rs`), under both memos. Its text's output goes wrong with the register left out on a hit, with the class left out, and with the `wording` pin left out of the key (three trials, taken back).
+- **Kept values checked against the code (plan §3, rows 5 and 6):** all hold but the input and its keys, where the review found F1 (the entry of its fix, below). New probes in `tmp/m4p/probes/`, refcore's bytes each: `reads` (law date class, an earlier cut, a value pin, a pin on another input, a `wording` pin, `held`, `assumed` on a row and on an index, a hole's question, `missing`, `inputs-of`) and `mixed` with `mixed_up` (two worlds with an expression row, `none` past a lifespan, `last`, `explain`). `reads` is also a test here (`memo_cases.rs`), under both memos. Its text's output goes wrong with the register left out on a hit, with the class left out, and with the `wording` pin left out of the key (three trials, taken back).
 - **For T:** `reads` and `mixed`; the plan has no probe of a `wording` pin, a lifespan's `none`, a scenario's expression row or `missing`.
 
 **The measurement** (instructions, release binary; every output's hash is the one before):
@@ -9971,3 +9971,27 @@ T's fifth re-run, on the eighth pin, is in the build (de4030b0). This turn takes
 - **Exceptions:** delta 0. **STOP-REPORTs open:** none from this group. **Mutants:** none run (one run at the gate).
 - **Next:** group 2's review, then G3 (slots).
 - `check commit: green, 24 steps (473s)`.
+
+## 2026-12-22, M4p G2, the review's fix: a kept read answers only for its own keys
+
+- **The fault (F1), group 2's own:** `g[mon], g[mon], g[nup]` gave `(125, 125, 125)` for `(125, 125, 7)`, where `g` is keyed by a stepped range of money and `mon` and `nup` are 1.25 PLN as money and as a `num PLN`. The memo numbers such keys by the lookup's order, which joins the two; the read rule's `==` tells them apart. Group 2's entry above said the plan's rows 5 and 6 "all hold"; it is corrected.
+- **What holds now (pick P11):** what is found by a key's number alone holds for every key of that number. An input's read is kept only where its keys are the only ones of their number (`Keys::alone`, `eval/ids.rs`). By kind, the order (`lookup_order`) against `==`:
+
+| Key | The order compares | `==` compares | A read at it |
+|---|---|---|---|
+| any key numbered by its place in the reality (an index's, a period of an index included; a thing) | its place, which `pos` settles by `==` | the same | kept |
+| an index's key or an axis's option by value; a thing; a day; an integer | all of it | the same | kept |
+| a period outside an index (a key list's) | its first and last day | its kind and step too | computed |
+| a movement | its id | its day and what it is too | computed, as before |
+| a stepped range's value that is no plain integer | its text | its value, so its type too | computed |
+
+  Two keys of different kinds never compare equal, and the match has an arm per kind, so a new kind must be placed before it compiles.
+- **A def's own cells still join such keys,** as before the run: `dg[nup], dg[mon], dg[nup]` is `(14, 14, 14)`, refcore `(14, 250, 14)`. Held on #273; `ids.rs`'s header says so.
+- **Docs:** N1 (`kept_id`), N3 (`memo.rs`: "cell" where an input's read opens one too), `lib.rs` on fence F3. N2, noted: `eval/memo.rs` is past 1 000 lines (R-127, reported).
+- **Tests:** `memo_cases.rs` holds the review's text under both memos; `ids.rs` holds one pair of unequal keys with one number for each kind that has one.
+- **Probes run again:** the review's 249 texts (283 837 lines) against the binary before the run: 231 the same, `f1_min` and `f1_forms` among them; 18 differ in `held:` lines only, each the same as group 1's binary (#271). Group 1's and 2's own probes print refcore's bytes.
+- **Measured:** the 12 short runs, every hash the one before. R − H 6.6 k a test, H − Q 7.7 k; `b1` at 2030 40.4 G, 323 MB, at 2034 91.8 G, 585 MB; `b5` at 2034 197.7 G; `c4` at 2030 92.8 G; `b1_list`'s text 2.74 G. No gain is lost: each is within a few hundredths of the last build.
+- **Size** (`git diff --shortstat 1481fb94 -- engine/crates`): 5 files, +157 −25.
+- **Exceptions:** delta 0. **STOP-REPORTs open:** none from this group. **Mutants:** none run (one run at the gate).
+- **Next:** one fix review for both groups' fixes, then G3 (slots).
+- `check commit: green, 24 steps (235s)`.

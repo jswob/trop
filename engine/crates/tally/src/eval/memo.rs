@@ -201,7 +201,7 @@ impl PartialOrd for CellId {
     }
 }
 
-/// One read a def cell made (E §3.2: "the rows and cells it read, band rows included"), each
+/// One read a cell made (E §3.2: "the rows and cells it read, band rows included"), each
 /// item, list of keys and row by its number.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Read {
@@ -264,7 +264,7 @@ fn row_number(place: usize) -> Result<u32, Stop> {
     u32::try_from(place).map_err(|_| invariant("a row past 2^32 in its item"))
 }
 
-/// A def cell's read set: what its own evaluation read, the cells it read included but not
+/// A cell's read set: what its own evaluation read, the cells it read included but not
 /// what they read (E §3.2, P §4). A walk, a plan, adjustments and links are shared by every
 /// cell that reads them, so what they read is theirs, not the cell's that first needed them.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -284,11 +284,11 @@ impl Reads {
     }
 }
 
-/// A read set open now: a def cell's, or a shared structure's (a walk, a plan, adjustments,
+/// A read set open now: a cell's, or a shared structure's (a walk, a plan, adjustments,
 /// links), which keeps none, since what it reads is no reading cell's (E §3.2).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) enum Open {
-    /// A def cell's, gathering.
+    /// A cell's, a def's or an input's read, gathering.
     Cell(Reads),
     /// A shared structure's: its reads aren't kept.
     Apart,
@@ -379,8 +379,8 @@ impl Cells {
     }
 }
 
-/// An open def cell's class: the law date it is computed at and the law dates its reads so
-/// far hold for.
+/// An open cell's class, a def's or an input's read's: the law date it is computed at and the
+/// law dates its reads so far hold for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) struct Frame {
     /// The law date.
@@ -517,14 +517,14 @@ impl Engine {
         self.reads.truncate(mark);
     }
 
-    /// Adds `read` to the innermost read set, when it is a def cell's (E §3.2).
+    /// Adds `read` to the innermost read set, when it is a cell's (E §3.2).
     pub(super) fn read(&mut self, read: Read) {
         if let Some(Open::Cell(top)) = self.reads.last_mut() {
             top.list.push(read);
         }
     }
 
-    /// Opens the class of a def cell computed at law date `law` (E §3.2).
+    /// Opens the class of a cell computed at law date `law` (E §3.2).
     fn open_class(&mut self, law: Option<Day>) {
         self.frames.push(Frame {
             law,
@@ -532,7 +532,7 @@ impl Engine {
         });
     }
 
-    /// Opens the class of a computation at law date `day` that is no def cell (a window's
+    /// Opens the class of a computation at law date `day` that is no cell (a window's
     /// law dates read once per class, L §4.4's cost line; E §3.2); returns the mark
     /// [`Engine::close_law_class`] takes.
     pub(crate) fn open_law_class(&mut self, day: Day) -> usize {
@@ -565,7 +565,7 @@ impl Engine {
         })
     }
 
-    /// Closes the innermost def cell's class and returns it.
+    /// Closes the innermost cell's class and returns it.
     fn close_class(&mut self) -> Result<LawClass, Stop> {
         self.frames
             .pop()
@@ -573,7 +573,7 @@ impl Engine {
             .ok_or_else(|| invariant("a cell's law date class closed with none open"))
     }
 
-    /// Narrows the class of the innermost def cell to `class`, when it is computed at law
+    /// Narrows the class of the innermost cell to `class`, when it is computed at law
     /// date `law`: a read at another law date tells nothing of its own (E §3.2).
     pub(super) fn narrow(&mut self, law: Option<Day>, class: LawClass) {
         if law.is_none() {
@@ -586,7 +586,7 @@ impl Engine {
         }
     }
 
-    /// Narrows the class of the innermost def cell to law date `law` alone: what it read
+    /// Narrows the class of the innermost cell to law date `law` alone: what it read
     /// names the day, or turns on it beyond a span (E §3.2).
     pub(super) fn narrow_to_day(&mut self, law: Option<Day>) {
         if let Some(day) = law {
@@ -594,7 +594,7 @@ impl Engine {
         }
     }
 
-    /// A cycle met, of cells, a plan, links or adjustments: every open def cell is kept at its
+    /// A cycle met, of cells, a plan, links or adjustments: every open cell is kept at its
     /// own law date alone, since what it gives turns on what is in progress (E §3.2, L §5.11
     /// `RUN-CYCLE`).
     pub(crate) fn narrow_open_to_days(&mut self) {

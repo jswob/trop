@@ -11,10 +11,12 @@
 //! can't hold one, and what one engine hands the next (the bookings, the register's entries)
 //! holds none. An engine gives a number once and never again, so one kept past what it stands
 //! for names nothing else; two keys have one number exactly when they are one key of one
-//! index, or equal by the keys' lookup order anywhere else (a movement by its stable id); a
-//! list of keys seen at a cut in a world is seen at every later cut in it, since what a
-//! version adds stays; nothing orders output by a number, and the id types have no `Ord`
-//! (R-47).
+//! index, or equal by the keys' lookup order anywhere else (a movement by its stable id),
+//! which may join keys that aren't `==`, so what is found by a number alone must hold for
+//! every key that has it (an input's kept read: `Keys::alone`; a def's cell doesn't yet for a
+//! stepped range's values, issue #273); a list of keys seen at a cut in a world is seen at
+//! every later cut in it, since what a version adds stays; nothing orders output by a number,
+//! and the id types have no `Ord` (R-47).
 
 use core::cmp::Ordering;
 use core::ops::Deref;
@@ -173,6 +175,27 @@ impl Keys {
     pub(super) fn bound(&self, at: usize) -> Option<KeyId> {
         let no = self.list.ids.get(at).copied()?;
         (no.table != OWN).then_some(KeyId(no))
+    }
+
+    /// Whether these are the only keys of the list's number: whatever is found by the number
+    /// alone holds for them only then. A key the reality holds is its place's one key. One an
+    /// engine numbered has the number of every key the lookup's order calls equal to it
+    /// (`lookup_order`), so its kind decides whether those are all `==`, as the read rule
+    /// compares keys (L §2.5, §4.6 step 1; P §3.3).
+    pub(super) fn alone(&self) -> bool {
+        let mut each = self.list.vals.iter().zip(&self.list.ids);
+        each.all(|(key, no)| no.table != OWN || told_apart(key))
+    }
+}
+
+/// Whether the lookup's order tells `key` from every key that isn't `==` to it. An index's key
+/// or an option, a thing, a day and an integer are all the order compares. A period is ordered
+/// by its days, not its kind and step; a movement by its id, not the day it is read at; a
+/// stepped range's value by its text, not its type (`1.25 PLN` is money or a number).
+fn told_apart(key: &KeyVal) -> bool {
+    match key {
+        KeyVal::Key { .. } | KeyVal::Thing(_) | KeyVal::Day(_) | KeyVal::Int(_) => true,
+        KeyVal::Period(_) | KeyVal::Mv(_) | KeyVal::Value(_) => false,
     }
 }
 
@@ -480,8 +503,8 @@ fn after(from: u32, count: usize) -> Result<u32, Stop> {
 mod tests {
     use super::{Ids, KeyId, Keys, TupleId};
     use crate::eval::state::Ctx;
-    use crate::model::{KeyVal, Reality, World};
-    use crate::time::Day;
+    use crate::model::{KeyVal, MvRef, MvSrc, RangeValue, Reality, Value, World};
+    use crate::time::{Day, Period, PeriodKind, Step};
 
     /// Two indexes with a key of one name, and a def keyed by both.
     const TWO: &str = r#"model ids
@@ -635,6 +658,48 @@ ask qa: cap[a, c] law 2026-03-01
         assert_ne!(next, first, "a new number");
         assert!(ids.free(&[layer + 1].into()).is_empty(), "no such layer");
         assert_eq!(ids.context(ctx), Ok(next), "kept");
+    }
+
+    /// Two keys that aren't `==` have one number where the order calls them equal: each kind
+    /// that has such a pair is one `told_apart` refuses.
+    #[test]
+    fn unequal_keys_with_one_number_are_of_the_kinds_not_told_apart() {
+        let year = |step| {
+            let period = Period::new(PeriodKind::Year, day(1, 1), day(12, 31), step);
+            KeyVal::Period(period.expect("a period"))
+        };
+        let mv = |on| {
+            KeyVal::Mv(Box::new(MvRef {
+                id: "bank[r1]".to_owned(),
+                day: Some(on),
+                src: MvSrc::Obs,
+            }))
+        };
+        let shown = |value| {
+            KeyVal::Value(Box::new(RangeValue {
+                value,
+                text: "1.25 PLN".to_owned(),
+            }))
+        };
+        let pairs = [
+            (year(Step::Months(12)), year(Step::Days(364))),
+            (mv(day(3, 1)), mv(day(4, 1))),
+            (shown(Value::Text("a".to_owned())), shown(Value::None)),
+        ];
+        let m = reality();
+        let mut ids = Ids::new();
+        for (one, other) in pairs {
+            assert_ne!(one, other, "two keys");
+            let one = ids.keys(&m, &[], vec![one]).expect("numbered");
+            let other = ids.keys(&m, &[], vec![other]).expect("numbered");
+            assert_eq!(one.tuple(), other.tuple(), "with one number");
+            assert!(!one.alone() && !other.alone(), "{one:?} isn't alone");
+        }
+        for key in [KeyVal::Day(day(3, 1)), KeyVal::Int(3), key("tenant", "a")] {
+            let keys = ids.keys(&m, &[], vec![key]).expect("numbered");
+            assert!(keys.alone(), "{keys:?} has its number alone");
+        }
+        assert!(cap(&mut ids, &m, "a", "b").alone(), "an index's keys");
     }
 
     #[test]

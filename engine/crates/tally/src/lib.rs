@@ -392,8 +392,8 @@ pub mod load {
 
 /// The read rule (L §4.6): which row a read of an input, a def's givens, a dated rule or a
 /// band takes, and what a read with none gives. The kernel's (gate 8); the module's code
-/// is its files under `read/`, a plain scan (the row index is fence F3, opened when a
-/// budget row asks).
+/// is its files under `read/`, a plain scan (an input's read met again is taken from the
+/// memo instead: fence F3, in F2's module, `eval/memo.rs`).
 pub mod read {
     mod bands;
     mod gap;

@@ -450,6 +450,72 @@ ask rows: inputs-of owed[3]
         }
     }
 
+    /// An input keyed by a stepped range of money, read at two keys that print alike and
+    /// aren't equal: money, which the row states, and a number of the same unit, which it
+    /// doesn't. The memo's number joins the two; a read at one never answers for the other
+    /// (L §2.5, §4.6 step 1; P §3.3).
+    const ALIKE: &str = r#"model f1
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input lo: money PLN
+
+input hi: money PLN
+
+input stp: money PLN
+
+input g[v in lo .. hi step stp]: int
+
+input mon: money PLN
+
+input nup: num PLN
+
+version ver
+  cite s
+  governs always
+  known 2026-01-01
+  lo = 1.00 PLN
+  hi = 2.00 PLN
+  stp = 0.25 PLN
+  g[1.25 PLN] = 125
+  g = 7
+  mon = 1.25 PLN
+  nup = 1.25 PLN
+
+ask q1: g[mon], g[mon], g[nup]
+
+ask q2: g[nup], g[nup], g[mon]
+
+ask q5: g[mon / 2 + mon / 2], g[mon], g[mon], g[mon / 2 + mon / 2]
+"#;
+
+    /// refcore's lines for [`ALIKE`].
+    const ALIKE_LINES: [&str; 6] = [
+        "q1: (125, 125, 7)",
+        "  cut 2026-06-30",
+        "q2: (7, 7, 125)",
+        "  cut 2026-06-30",
+        "q5: (7, 125, 125, 7)",
+        "  cut 2026-06-30",
+    ];
+
+    #[test]
+    fn a_read_at_a_key_that_prints_alike_is_its_own() {
+        for memo in [Memo::Classes, Memo::Exact] {
+            assert_eq!(
+                text_answer(ALIKE, memo).lines(),
+                ALIKE_LINES,
+                "refcore's lines, {memo:?}"
+            );
+        }
+    }
+
     /// Asks whose law date is formed per tuple: one engine binds the tuples, and each is then
     /// answered by an engine of its own that meets the indexes in another order, `q1`'s `mo`
     /// before `slot` and `q2`'s `slot` before `mo`. A bound key is the same key to them all.
