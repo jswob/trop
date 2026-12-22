@@ -486,6 +486,8 @@ pub struct Engine {
     /// The projections' walks the timeline in force keeps past their reads, for fence F6
     /// (P §2.5, §3.5; `walk/fork.rs`).
     pub(crate) parked: crate::walk::Parked,
+    /// The plans of the cuts walked in the timeline in force (E §4.1; `walk/window.rs`).
+    pub(crate) cut_plans: crate::walk::CutPlans,
     /// The fault planted in the run, while it waits for its day: none once planted, and
     /// always none without it (INTERFACE §4, pick P8).
     #[cfg(feature = "fault-injection")]
@@ -682,6 +684,7 @@ impl Engine {
             forks: crate::walk::Forks::On,
             plan_reads: crate::walk::Plans::Narrow,
             parked: crate::walk::Parked::default(),
+            cut_plans: crate::walk::CutPlans::default(),
             #[cfg(feature = "fault-injection")]
             plant: None,
             trees: crate::walk::Trees::default(),

@@ -255,6 +255,12 @@ impl PartialOrd for Order {
 }
 
 impl Order {
+    /// The day; none for a hole day or no day, which sort last. E §4.1.
+    #[must_use]
+    pub(super) fn day(&self) -> Option<Day> {
+        self.day
+    }
+
     /// The order as one typed term, `(day, stratum, move, ((kind, place, id), …))`, a hole
     /// day after every day, 9999-12-31 included, so a binding's members and the residual ledger's last ties
     /// compare it term by term (refcore's `inst_order` under `order_key`; tally 2.1.2). E §4.1,

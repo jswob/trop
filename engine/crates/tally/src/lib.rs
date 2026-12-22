@@ -244,9 +244,9 @@ pub mod walk {
     mod state;
     mod tuples;
     mod value;
+    mod window;
 
-    pub(crate) use agenda::Planned;
-    pub use agenda::{Act, Mv, Reading, endings, reading_point};
+    pub use agenda::{Act, Mv, Reading, reading_point};
     pub use day::Ends;
     #[cfg(feature = "fault-injection")]
     pub use day::Fault;
@@ -274,6 +274,7 @@ pub mod walk {
         WalkObs,
     };
     pub use tuples::Law;
+    pub(crate) use window::CutPlans;
 }
 
 /// The book (E §5, §6.1, §6.3): observations the cut sees, the places versions cover and the

@@ -9995,3 +9995,60 @@ T's fifth re-run, on the eighth pin, is in the build (de4030b0). This turn takes
 - **Exceptions:** delta 0. **STOP-REPORTs open:** none from this group. **Mutants:** none run (one run at the gate).
 - **Next:** one fix review for both groups' fixes, then G3 (slots).
 - `check commit: green, 24 steps (235s)`.
+
+## STOP-REPORT 2026-12-22: a shared projection walk drops an `assumed:` line that the unshared one prints (older than M4p)
+
+- **Kind:** other: the code, and perhaps the spec. No value differs; one register line does. It stops nothing: M4p G4 keeps today's bytes.
+- **Where:** fence F6 plans a projection's walk through the month's end (`horizon`, `walk/fork.rs`). A refused movement, or one whose day or existence is a hole, is listed only where its day is after the last day the walk was planned through (`Noted::Stopped`, `walk/window.rs`; before this group, `outside_window` in `walk/agenda.rs`).
+- **Rule or gate:** L §8.2, One read set; P §2.5 (the unforked walk is F6's oracle); DONE gate 10. Beside #273, item 3.
+- **What happens:** `konto` holds 40.00 PLN. A gift is due on 2026-04-20, a day that is `assumed`, and whether it comes is a hole (`when gb`, `gb = ?`).
+  - `ask before: bal(konto, 2026-04-10) from 2026-03-01` prints `40.00 PLN` with no line for the gift's day.
+  - `ask month_before: bal(konto, 2026-03-31) from 2026-03-01` prints `40.00 PLN` and `assumed: the gift's day is a guess (gd)`.
+  - With `Forks::Off`, `before` prints the line too. Refcore prints it for neither ask. The binary after G2, before this group, prints what today's does.
+- **What I tried:** nothing in the code. A throwaway test compared `Forks::On` with `Forks::Off` on this text; `before` differs by that line. The text is `tmp/m4p/probes/quirk.tally` (untracked).
+- **What I ask:** a ruling with #273's item 3, on whether a read lists what decided a refused or a hole movement dated outside its days; then one rule for all of them. By §8.2's words "a movement dated outside the span adds nothing to it", refcore looks right here.
+- **State:** the group's code is complete; this entry goes in with its commit.
+
+## 2026-12-22, M4p G4: a projection walks its window
+
+- **What changed.** One plan per cut and set of moves left out, kept by the timeline (`walk/window.rs`, new). It holds each instance by its place in its move's list, sorted once. A projection's walk takes from it the instances of its own days, found by halving. It also takes the refused and hole instances dated before its days or on none, which act from its start, and one mark after its days, so it still pauses there and F6 can go on with it. The main walk takes its whole span from the same plan by the same function.
+- **What is removed.** The build, sort and visit of the whole horizon for each projection; each walk's own copy of the movement orders, of what was left out and of what didn't count; F6's comparison of two walks act by act. F6 now asks whether both walks hold one plan.
+- **Where it differs from the plan.** The notes are not two running unions. They are grouped by what decided them, each group with its days, and a read asks each group at its place. No fence was opened, so there is no `PERF:` line.
+
+**The measurement** (instructions, release binary; every output's hash is the one before the run, at 2046 the one after G2):
+
+| Run | Before the run | After G2 | Now |
+|---|---|---|---|
+| `b1` 2030 | 61.3 G, 560 MB | 40.5 G, 322 MB | 33.6 G, 317 MB |
+| `b1` 2034 | 155.7 G, 1 166 MB | 91.8 G, 582 MB | 74.3 G, 574 MB |
+| `b1` 2038 | 307.2 G, 1 905 MB | 171.2 G, 890 MB | 138.1 G, 874 MB |
+| `b1` 2046 | not run | 420.2 G, 1 528 MB | 347.9 G, 1 496 MB |
+| `b5` 2034 | 283.5 G, 2 326 MB | 197.8 G, 1 432 MB | 181.3 G, 1 447 MB |
+| `b5` 2038 | 500.6 G, 3 554 MB | 327.9 G, 2 087 MB | 296.7 G, 2 091 MB |
+| `c4` 2030 | 122.6 G, 1 038 MB | 92.8 G, 680 MB | 86.2 G, 682 MB |
+| one projection read, 2034 | 8.7 M (the study) | 8.5 M | 1.3 M |
+| one projection read, 2046 | 17.3 M (the study) | 17.3 M | 2.4 M (fail line 4 M) |
+
+- **How far to trust the last two rows:** they multiply a share of time by a count of instructions (the study's method), so a walk that waits on memory is overstated. The totals alone say a read got 5.4 M cheaper at 2034 and 9.5 M at 2046. What still grows with the horizon in a read is merging the main walk's register at the projection's start, not the plan.
+- **On which build:** every row on the last one, but `b5` at 2038 and the two rows of one read. Those are from the build before four small steps got names of their own; the instructions of every row taken on both agree within 0.3 %.
+- **`F6-X`:** 960 days stepped (limit 1 152).
+- **Kept values, rows 9 and 10.** Who can hold the same cut and moves left out and need another plan, and what keeps them apart:
+
+| Holder | What keeps it apart |
+|---|---|
+| A walk up to a day | the day is in the plan's name |
+| Pins, a world, an axis option | each is a timeline, and the plans go with it |
+| Another ask's cut (#271) | the timelines are emptied when it moves |
+| A list still being made, or answered since | the plan serves only while every move's list is the very one it was made from |
+| A projection read during the plan pass | a plan is kept only once its pass is done |
+
+- **Checked against the binaries before:** T's 20 texts and the groups' probes print the bytes of `09d57418`, but for #271's asks, which print refcore's. Random texts, whole outputs against the binary after G2: 1 200 texts without scenarios and 1 200 with them (67 172 asks), then 800 with defs that hold several projections and their `inputs-of` (21 149 asks), the last 400 on the last build: no difference. Left out: 2 texts too slow on both, and 1 251 `explain` asks that end in "not built".
+- **The generator** (`tmp/m4p/win/win.py`, untracked) makes moves whose days are known, guessed, holes, before or after the run, or replaced by a later version, with refused, absent, uncertain and modelled ones, decisions, observations and a scenario, and reads them in random windows. With a fault planted on purpose (holes and refusals before the window forgotten) it differed on 20 of 100 texts, and two of this group's unit tests failed.
+- **For T:** no other test in `check quick` failed on that planted fault, and `quick` leaves out T's gating vectors, so whether one of those sees it is not known.
+- **One mistake the tests caught on the way:** a left-out decision's instances were not counted for the `left out:` line. The tests already there failed on it.
+- **Older differences from refcore the random texts show,** in 28 of 40 texts, none in a value: `assumed:` lines of movements outside a read's days (#273 item 3's kind, on plain balances and `flows` too); in `explain`, a hole movement's label (`mv4[2026-09]:` here, `mv4[2026-09] (hole):` in refcore) and a changed movement's hole (`the walk` here, `adjustments[…] (adjustment)` there). The binary after G2 prints the same as today's.
+- **Doubts:** the plans kept have no cap. Memory rose by at most 15 MB in the runs above, since the lists the plans point into are kept anyway; a model read at very many cuts is the case to watch. A list answered while its cut's plan is in use is covered by a unit test and by reading, not by a text that shows it.
+- **Size** (`git diff --shortstat e8ffa9a1 -- engine/crates`): 14 files, +1 675 −892, three times the plan's 0.5 to 0.8 k changed lines. The new file is 1 082 lines, 253 of them comments, and 333 of tests; the library parts of `agenda.rs`, `state.rs` and `fork.rs` lose 661. Few lines moved word for word (about 130): what the plan pass did for each walk had to be written again for a plan that many walks read. `window.rs` is past 1 000 lines (R-127, reported).
+- **Exceptions:** delta 0. **STOP-REPORTs open:** the one above. **Mutants:** none run (one run at the gate).
+- **Next:** this group's review; G3 (slots) after M6 merges.
+- `check commit: green, 24 steps (312s)`.

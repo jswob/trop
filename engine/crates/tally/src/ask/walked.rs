@@ -28,7 +28,7 @@ use crate::num::Num;
 use crate::syntax::{Ask, Bal, Expr, Stop};
 use crate::time::Day;
 use crate::walk::{
-    ALL, Amount, At, Change, Dated, Ent, LegVal, Planned, Status, Walk, qty_value, state_value,
+    ALL, Amount, At, Change, Dated, Ent, LegVal, Status, Walk, qty_value, state_value,
 };
 
 /// The line of `explain bal(…)`: its value as the read gives it, then, but for a refusal or a
@@ -186,9 +186,9 @@ fn modelled_lines(
         ents.push((e, unit));
     }
     let mut rows = entry_rows(m, engine, walk, ents)?;
+    let modelled = walk.modelled_insts();
     for (ii, li, sign) in counted.legs {
-        let inst = walk
-            .modelled
+        let inst = modelled
             .get(ii)
             .ok_or_else(|| invariant("a modelled instance the walk lacks"))?;
         let lg = inst
@@ -332,9 +332,9 @@ fn projection_lines(
     out.push("counted:".to_owned());
     out.extend(by_day(rows).into_iter().map(|l| format!("  {l}")));
     let left = walk
-        .proj
-        .iter()
-        .flat_map(|p| p.counted.values())
+        .plan
+        .counted()
+        .values()
         .flatten()
         .any(|d| t <= *d && *d <= end);
     if left {
@@ -597,12 +597,7 @@ fn status_word(engine: &Engine, walk: &Walk, id: &str) -> Option<&'static str> {
     let run = walk.run_ids.get(id).and_then(|i| walk.runs.get(*i));
     let status = match run {
         Some(r) => Some(r.inst.status),
-        None => walk
-            .insts
-            .iter()
-            .filter_map(Planned::inst)
-            .find(|i| i.id == id)
-            .map(|i| i.status),
+        None => walk.booked_plan(id).map(|i| i.status),
     };
     if let Some(status) = status {
         return status_text(status);
@@ -643,7 +638,7 @@ fn uncertain_rows(
     (place, end, since): (&str, Day, Option<At>),
     rows: &mut Vec<(Day, String)>,
 ) -> Result<(), Stop> {
-    for inst in &walk.uncertain {
+    for inst in walk.uncertain_insts() {
         // its legs are on its day
         let Some(gd) = inst.day.as_ref().and_then(Dated::day) else {
             continue;
