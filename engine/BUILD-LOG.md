@@ -10034,3 +10034,44 @@ The plan's §1.8 and §4 G2, on 7a372849. Six commits: 3332f436 (the field alone
 **Not pushed:** `commit-check origin/master` is red on one commit of this group, "perf(hole): share a question …": `hole` isn't a scope of `CONVENTIONS.md`; it should read `perf(eval)`. It has three commits above it, and the guard refuses a build session every git command that reaches it (`reset`, `rebase`, `cherry-pick`). The coordinator rewords it, then pushes.
 
 **Next:** the group's review, with G1's P20 fix merged; then G3. For the coordinator: LH-10's time against its 3 s target.
+
+## 2026-12-22 M6 G2, the review's fixes: the bound, the rates and `solve`'s step (issue #267)
+
+The review's four blocking findings, each as pick P23 rules it. One commit on 939b50b5.
+
+| | Was | Now | How |
+|---|---|---|---|
+| B1 | `marginal` at a row's edge printed 0.1, plain | ≈ 0.1 ± 0.05 | a slice is `min(x, hi) − lo` over the interval (`width_below`) |
+| B2 | a rate with no `to` over an ≈ argument: ± 8e-30 | ± 2.5e-32 | one exact whole power takes its ends exactly; the grid 2^−96 stays under an ≈ power |
+| B3 | a long end gave the bound up: `s^3500 / s^3500` was ± unbounded | ± 1.8e-97 | one rule, `Ends::kept`, in the one place an interval is made |
+| B4 | `solve … to 1e-4200` was `RUN-DIGITS` | 0.5; `half * 3 == 1` stays `RUN-DIGITS` | the step is a `Precision`, uncapped, as `to u`'s; one way of solving, as before |
+
+**`Ends::kept`** reads each end alone: past 2^65 536 in size, the bound is `unbounded`; a denominator past 2^18 bits is rounded outward to a multiple of 2^−65 536; anything else is held as it is. `LONGEST_END`'s comment says so.
+
+**Siblings, fixed with them:**
+
+- B1: the row below the one x is in, and a falling band: a bound that was too narrow (0.0005 for 0.0025), not only a missing one.
+- B2: the codes `nominal m` and `discount`.
+- B3: a whole power past 2^20 bits or past an `i64` (`pow(min(…, 1), 100000000)`: ± 1), by squarings, each outward; a hull the last precision leaves on two sides of a multiple (`ln(sqrt(y) to 1) to 1e-30000`: ± 0.7).
+- B4: money, `int`, a def as the target; `[lo, hi]` with hi below lo is `LOAD-DOMAIN` at such a step too, as at any other.
+
+**Looked at and left:**
+
+- `pow(tiny, ≈)`: under an ≈ power the grid 2^−96 is far wider than a value of 1e-40, so its reciprocal is unbounded. P23 keeps that grid, and refcore prints the same.
+- `prorata` at a step of 1e-4200 is `RUN-DIGITS` in both engines (P9).
+
+**For #268:** where a product's end passes 2^65 536 the engine now prints `± unbounded` and refcore the number, 46 000 characters long (item 5). refcore's `marginal` lacks B1's bound. refcore's refusal of a rate's step prints `0.0001 %%/year`.
+
+**The sweep** of T's 383 asks for `to`, the bound and the rates: 354 as refcore, 20 as T's text answer, 9 differ; it was 354, 18 and 11. The two that turned are B1's (`bound__over2` qg, `bound__over3` qa). No ask turned from same to different, and no other line changed. The 9 are the review's own: five of G5's prints, three that wait for G3's distributions, and T's slip in `bound__slack` qb.
+
+**Random texts:** 1 000 asks (`marginal`, rates with no step, whole powers from −9 to 3 000) against exact fractions: none wrong. The binary from before the fixes gets 26 of the first 250 wrong, so the batch sees the faults.
+
+**Cost of longer ends:** `I:light/LH-15-light` prints the same bytes, 565 G instructions before and after, 395 MB both (`quick` profile). LH-10 and the budget rows weren't measured again.
+
+**Size:** 6 files, +475 −156, about 200 of the added lines unit tests.
+
+**Exceptions:** delta 0; report-only 8, as before. **Mutants:** none run. **STOP-REPORTs open:** none.
+
+**Usage:** about 0.3 % of the week.
+
+**Checks:** `check commit: green, 24 steps (345s)`; only this line was written after it.

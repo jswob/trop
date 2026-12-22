@@ -7,9 +7,10 @@
 //! (a `solve` step's pin layer, freed when the step ends).
 //! Twin: engine/tools/refcore/eval2.py (`m_solve_value`, its `F`); check2.py
 //! (`m_check_solve`, whose refusals load makes first).
-//! Invariants: every grid point is exact; the interval [low, high] holds a sign change and
-//! halves on the grid at each step, so the search ends; each step's layer is freed before the
-//! next; a solve in a rule stops `NotBuilt`.
+//! Invariants: every grid point is exact, and one past the digit cap is `RUN-DIGITS`, a value
+//! like any other; the step is no value, so the cap doesn't reach it (L §7.1; pick P23); the
+//! interval [low, high] holds a sign change and halves on the grid at each step, so the search
+//! ends; each step's layer is freed before the next; a solve in a rule stops `NotBuilt`.
 
 use core::cmp::Ordering;
 
@@ -24,7 +25,7 @@ use crate::model::{
     Class, KeyVal, NameKind, Number, Reality, Shown, Ty, Unit, Value, currency_unit, money_num,
     num_money,
 };
-use crate::num::{Mode, Money, Num, NumError};
+use crate::num::{Money, Num, Precision};
 use crate::syntax::{Expr, Key, Lit, Postfix, Solve, Step, Stop};
 
 /// The type of a solve's grid points, with the unit its numbers are in (L §5.18: "The
@@ -42,23 +43,24 @@ enum Grid {
 }
 
 impl Grid {
-    /// The grid of v's type `ty`, a rate's period the step's; none for a type load refuses.
-    fn of(ty: &Ty, step: &Value) -> Option<Grid> {
+    /// The grid of v's type `ty`, a rate's period that of `step`, given where the step has a
+    /// value; an invariant's break for a type load refuses.
+    fn of(ty: &Ty, step: Option<&Value>) -> Result<Grid, Stop> {
         if let Ty::Money(cur) = ty {
-            return Some(Grid::Money(cur.clone()));
+            return Ok(Grid::Money(cur.clone()));
         }
         if let Ty::Num(unit, shown) = ty {
-            return Some(Grid::Num(unit.clone(), *shown));
+            return Ok(Grid::Num(unit.clone(), *shown));
         }
         if *ty == Ty::Int {
-            return Some(Grid::Int);
+            return Ok(Grid::Int);
         }
         if *ty == Ty::Rate
-            && let Value::Number(n) = step
+            && let Some(Value::Number(n)) = step
         {
-            return Some(Grid::Rate(n.unit()));
+            return Ok(Grid::Rate(n.unit()));
         }
-        None
+        Err(invariant("a solve's type or step load didn't check"))
     }
 
     /// The value at grid number `q` (refcore's `mk`).
@@ -192,8 +194,8 @@ impl Engine {
         let hi = literal(m, &form.hi, env.figures)?;
         let lq = grid_number(m, (&lo, bare(&form.lo)), &target.grid)?;
         let hq = grid_number(m, (&hi, bare(&form.hi)), &target.grid)?;
-        let span = hq.checked_sub(&lq).map_err(num_stop)?;
-        if span.is_negative() || !span.checked_div(&step).map_err(num_stop)?.is_integer() {
+        let falls = hq.compare(&lq).map_err(num_stop)? == Ordering::Less;
+        if falls || !step.divides(&lq, &hq).map_err(num_stop)? {
             return Err(refuse_load(
                 Load::Domain,
                 "solve: [lo, hi] is not on the grid lo + i u".to_owned(),
@@ -231,18 +233,8 @@ impl Engine {
         // step 2: halve [low, high] on the grid while it holds more than one step; F(low)
         // keeps F(lo)'s sign
         let (mut low, mut high) = (lq, hq);
-        while high
-            .checked_sub(&low)
-            .and_then(|width| width.compare(&step))
-            .map_err(num_stop)?
-            == Ordering::Greater
-        {
-            let half = high
-                .checked_sub(&low)
-                .and_then(|width| width.checked_div(&Num::int(2)))
-                .and_then(|width| width.round(&step, Mode::Floor))
-                .map_err(num_stop)?;
-            let mid = low.checked_add(&half).map_err(num_stop)?;
+        while step.is_under(&low, &high).map_err(num_stop)? {
+            let mid = step.middle(&low, &high).map_err(num_stop)?;
             match self.sign_at(m, form, &target, &mid, (env, ctx))? {
                 Sign::Hole(hole) => return Ok(Value::Hole(hole)),
                 Sign::Of(Ordering::Equal) => return target.grid.value(m, &mid),
@@ -251,10 +243,7 @@ impl Engine {
             }
         }
         // step 3: the grid point nearer the root, a tie going up
-        let centre = step
-            .checked_div(&Num::int(2))
-            .and_then(|width| low.checked_add(&width))
-            .map_err(num_stop)?;
+        let centre = step.centre(&low).map_err(num_stop)?;
         match self.sign_at(m, form, &target, &centre, (env, ctx))? {
             Sign::Hole(hole) => Ok(Value::Hole(hole)),
             Sign::Of(sign) if sign == Ordering::Equal || sign == at_lo => {
@@ -314,7 +303,8 @@ impl Engine {
 
     /// The step u as a number of the grid's unit, and the grid: v's type, a rate's period the
     /// step's (refcore's `m_solve_value`, its step); the hole of a read that is one. A bare
-    /// step takes v's unit. L §5.18, §7.2.
+    /// step takes v's unit, one finer than the digit cap holds too (L §7.1; pick P23).
+    /// L §5.18, §7.2.
     fn solve_grid(
         &mut self,
         m: &Reality,
@@ -322,7 +312,7 @@ impl Engine {
         ty: &Ty,
         env: &Env,
         ctx: Ctx,
-    ) -> Result<Result<(Num, Grid), Hole>, Stop> {
+    ) -> Result<Result<(Precision, Grid), Hole>, Stop> {
         let (written, is_bare) = match &form.unit {
             Step::Number(n) => (
                 literal(m, &Lit::Num(n.clone()), env.figures)?,
@@ -332,23 +322,24 @@ impl Engine {
                 Value::Money(Money::from_minor(1, currency_of(m, cur)?)),
                 false,
             ),
-            // the answer would stand on it, past the cap (L §7.1; pick P9)
-            Step::Fine { .. } => return Err(num_stop(NumError::Digits)),
+            Step::Fine { places, .. } => {
+                let step = Precision::tenth(*places).map_err(num_stop)?;
+                return Ok(Ok((step, Grid::of(ty, None)?)));
+            }
             Step::Ref(e) => {
                 let read = self.value(m, e, env, ctx)?;
                 if let Value::Hole(hole) = read {
                     return Ok(Err(hole));
                 }
                 let (q, unit) = step_number(m, &read)?;
-                let grid = Grid::of(ty, &read)
-                    .ok_or_else(|| invariant("a solve's type or step load didn't check"))?;
-                return Ok(Ok((step_in_grid(m, (&read, q, unit), &grid)?, grid)));
+                let grid = Grid::of(ty, Some(&read))?;
+                let step = step_in_grid(m, (&read, q, unit), &grid)?;
+                return Ok(Ok((Precision::of(&step), grid)));
             }
         };
-        let grid = Grid::of(ty, &written)
-            .ok_or_else(|| invariant("a solve's type or step load didn't check"))?;
+        let grid = Grid::of(ty, Some(&written))?;
         let step = grid_number(m, (&written, is_bare), &grid)?;
-        Ok(Ok((step, grid)))
+        Ok(Ok((Precision::of(&step), grid)))
     }
 
     /// F's sign at grid number `point`: f and g read in a layer pinning v there, freed after

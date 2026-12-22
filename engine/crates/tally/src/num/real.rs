@@ -209,15 +209,17 @@ impl Real {
 
     /// The value between two ends, for an interval: itself twice where it is a known rational,
     /// else the two multiples of `grid` around it, found as [`Real::nearest`] finds a cell, so
-    /// the ends are the value's and the grid's alone. None for a value of 2^[`CAP_BITS`] or
-    /// more, or one the last precision leaves on two sides of a multiple. An end is no value at
-    /// a key, so the digit cap isn't asked (L §7.1; pick P16). L §7.3.
+    /// the ends are the value's and the grid's alone; where the last precision still leaves it
+    /// on two sides of a multiple, those around its enclosure there. None for a value certain to
+    /// pass 2^[`CAP_BITS`]; the caller judges one near it (pick P23). An end is no value at a
+    /// key, so the digit cap isn't asked (L §7.1; pick P16). L §7.3.
     ///
     /// # Errors
     ///
     /// A number error of the kernel's own.
     pub(super) fn between(&self, grid: &BigRat) -> Result<Option<(BigRat, BigRat)>, NumError> {
-        if self.at_least(i64::from(CAP_BITS))? {
+        let past = CAP_BITS.checked_add(1).ok_or(NumError::Invariant)?;
+        if self.at_least(past.into())? {
             return Ok(None);
         }
         if let Some(value) = self.known_rational(grid)? {
@@ -229,13 +231,11 @@ impl Real {
             let e = self.enclosure(bits)?;
             let one = e.one()?;
             let below = floor_in(e.lo(), &one, grid)?;
-            if below == floor_in(e.hi(), &one, grid)? {
-                let above = below.add(&Big::from_u128(1))?;
+            let last = floor_in(e.hi(), &one, grid)?;
+            if below == last || bits == CAP_BITS {
+                let above = last.add(&Big::from_u128(1))?;
                 let low = BigRat::integer(below).mul(grid)?;
                 return Ok(Some((low, BigRat::integer(above).mul(grid)?)));
-            }
-            if bits == CAP_BITS {
-                return Ok(None);
             }
             bits = bits
                 .checked_mul(2)
