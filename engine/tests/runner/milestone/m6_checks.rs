@@ -71,7 +71,7 @@ mod tests {
 
     /// CH-01 and CH-03: distribution functions, quantiles and `crps` (L §5.15, §5.16).
     /// LH-17 is held for #268 item 1: the text gives its ruin probabilities a wider bound than
-    /// refcore prints, and its own test holds the engine to that (pick P6).
+    /// refcore prints, and `m6_fixes_spec_checks` holds the engine to that (pick P6).
     #[test]
     fn m6_checks_dists() {
         group_holds("checks-dists");

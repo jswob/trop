@@ -17,7 +17,8 @@ mod tests {
     use tally_runner::m6::{SPEC, VECTORS};
 
     /// The groups this target tests, one `#[test]` each.
-    const GROUPS: [&str; 10] = [
+    const GROUPS: [&str; 11] = [
+        "spec-checks",
         "fixes-g1",
         "spec-to",
         "spec-digits",
@@ -126,6 +127,15 @@ mod tests {
     #[test]
     fn m6_fixes_spec_quantiles() {
         group_holds(SPEC, "spec-quantiles");
+    }
+
+    /// The whole output of `I:M:LH-17` with the text's bounds (#268 item 1, L §7.3): the 136
+    /// ruin probabilities whose shape and scale rest on `ln(2) to 1e-30` print the hull's bound,
+    /// and 136 lines refcore merges over `lam_round` print once per reading. Built by
+    /// `m6/lh17.py`, which first works every figure and bound of refcore's output again.
+    #[test]
+    fn m6_fixes_spec_checks() {
+        group_holds(SPEC, "spec-checks");
     }
 
     /// `crps` and `orient` where the text and refcore differ (#268, L §5.15, §8): the hull over

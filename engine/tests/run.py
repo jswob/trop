@@ -733,8 +733,9 @@ def self_test(checks):
         say(p.returncode == 0, p.stdout.strip().split('\n')[-1] if p.stdout.strip() else p.stderr[-200:])
         # 8x. M6's vectors (issue #267): refcore's bytes for m6/vectors.tsv; and the text's answers where they
         # differ (#268), written by hand, stored as m6/spec.tsv gives them; the second method's own check; and the
-        # corpus m6/digits.py writes from its seed, every printed figure of it proven
-        for script in ('m6/vectors.py', 'm6/spec.py', 'm6/second.py', 'm6/digits.py'):
+        # corpus m6/digits.py writes from its seed, every printed figure of it proven; and LH-17's whole output with
+        # the text's bounds, every figure of refcore's worked again
+        for script in ('m6/vectors.py', 'm6/spec.py', 'm6/second.py', 'm6/digits.py', 'm6/lh17.py'):
             p = subprocess.run([sys.executable, '-I', '-B', T + script, '--check'], capture_output=True, text=True)
             say(p.returncode == 0, p.stdout.strip().split('\n')[-1] if p.stdout.strip() else p.stderr[-200:])
         # 9. U2 (4.5f): under fast, a check with no baseline runs on refcore (its cache entry is refcore's)

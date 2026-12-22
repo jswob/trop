@@ -125,7 +125,7 @@ mod tests {
             assert!(v.group.starts_with("spec-"), "{}", v.id);
             table_holds_its_paths(v);
             if let Some(r) = refcore.get(of) {
-                let held = ["m6_constructs", "m6_digits", "m6_fixes"];
+                let held = ["m6_checks", "m6_constructs", "m6_digits", "m6_fixes"];
                 assert!(
                     held.iter().any(|t| is_held(t, of)),
                     "{of}: refcore's isn't held"

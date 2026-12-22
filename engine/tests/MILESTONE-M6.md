@@ -11,10 +11,10 @@ M6 is built before M5a. A later rules step moves it in `engine/tools/milestones.
 | # | What | Ids, vectors | Run by | Gate | Today |
 |---|---|---|---|---|---|
 | 1 | BUILD-ORDER § M6's 36 checks | 34 in `m6/vectors.tsv`, groups `checks-…` and `light-…` (§ Row 1); `U:rand/RAND-02` gates in `s_kernel` since S; `I:M:LH-11~key` is a key script that runs no engine and stays run.py's | `m6_checks` (4 tests), `m6_light` (3 tests) | 1, 3 | 25 green; 8 red (`checks-to` 4, `checks-dists` 2, `light-to` 2); `I:M:LH-17` held for #268 |
-| 2 | the corners of M6's constructs, and the paper check | in `m6/vectors.tsv`, groups `constructs-…`: T's own texts in `m6/constructs/`, the paper check's probes in `m6/paper/` (§ Row 2). Chunk C1: `to u` for `exp`, `ln`, `sqrt`, `pow`; C2: the bound and the rates; C3: distributions and quantiles; C4: scores, iteration, `solve` in a def; 802 in all | `m6_constructs` (12 tests) | 1, 5 | 166 green; 574 red; 62 held for #268 |
+| 2 | the corners of M6's constructs, and the paper check | in `m6/vectors.tsv`, groups `constructs-…`: T's own texts in `m6/constructs/`, the paper check's probes in `m6/paper/` (§ Row 2). Chunk C1: `to u` for `exp`, `ln`, `sqrt`, `pow`; C2: the bound and the rates; C3: distributions and quantiles; C4: scores, iteration, `solve` in a def; 806 in all | `m6_constructs` (12 tests) | 1, 5 | 166 green; 574 red; 66 held for #268 |
 | 3 | § M6's property: every transcendental's printed digits are correct, against a second method | 72 in `m6/vectors.tsv`, groups `digits-…` (§ Row 3, chunk C5), 2 740 printed figures; `m6/real.tsv`, the same inputs for the kernel alone | `m6_digits` (8 tests), `m6_real` (8 tests) | 1 | `m6_digits`: 57 red, all "not implemented"; 15 held for #268. `m6_real`: green on G1's fix (45a18187); on G1's kernel (47107566) the cap's test is red (row 6) |
-| 4 | where the text is clear and refcore differs: the text's answers | 87 in `m6/spec.tsv`, groups `spec-to` 9, `spec-digits` 15, `spec-bound` 10, `spec-rates` 3, `spec-dists` 15, `spec-quantiles` 4, `spec-scores` 11, `spec-solve` 11, `spec-listings` 9 (§ Row 4) | `m6_fixes` (11 tests, row 6's one among them) | 1 | 87 red |
-| 5 | LH-17's whole output with the text's bounds (Q1, pick P6) | `m6/lh17.py` (chunk C6) | `m6_checks` | 1, 3 | to come |
+| 4 | where the text is clear and refcore differs: the text's answers | 92 in `m6/spec.tsv`, groups `spec-checks` 1 (row 5), `spec-to` 9, `spec-digits` 15, `spec-bound` 10, `spec-rates` 3, `spec-dists` 19, `spec-quantiles` 4, `spec-scores` 11, `spec-solve` 11, `spec-listings` 9 (§ Row 4) | `m6_fixes` (12 tests, row 6's one among them) | 1 | 92 red |
+| 5 | LH-17's whole output with the text's bounds (Q1, pick P6) | `spec/I:M:LH-17` in `m6/spec.tsv`, built by `m6/lh17.py` (§ Row 5) | `m6_fixes_spec_checks` | 1, 3 | red |
 | 6 | the group reviews' findings; gate 8 | `m6/fixes/<group>/`, groups `fixes-…`: G1's 9 (§ Row 6) | `m6_fixes`; `m6_real` for what no text reaches | 1, 8 | 8 red; 1 held for #268 |
 
 ## Row 1: the 36 checks (chunk C1)
@@ -44,7 +44,7 @@ Every text is invented. One vector is one ask; a file refused whole is one vecto
 | `constructs-digits` (`to`) | 21 | 17 red, 4 held | the 4 096-digit cap (`RUN-DIGITS`, L §7.1), on the result alone |
 | `constructs-bound` (`bound`) | 127: 124 and 3 | 114 red, 10 held | the interval behind `≈` (L §7.3), through every operation in the order written, and its two digits |
 | `constructs-rates` (`rates`) | 134: 99 and 35 | 35 green, 98 red, 1 held | `periodic`, `factor`, `accrue` `to u` where the power isn't whole (L §3.3); `<function> needs to u` without a step (#256). Every `dcf` vector is green today |
-| `constructs-dists` (`dists`) | 81: 79 and 2 | 2 green, 64 red, 15 held | `cdf`, `pdf`, `pmf` of L §5.16's families, their parameters (`RUN-PARAM`) and supports |
+| `constructs-dists` (`dists`) | 85: 83 and 2 | 2 green, 64 red, 19 held | `cdf`, `pdf`, `pmf` of L §5.16's families, their parameters (`RUN-PARAM`) and supports |
 | `constructs-quantiles` (`quantile`, `scores`) | 38: 37 and 1 | 34 red, 4 held | `quantile`; one `crps` of a normal with a rounded mean |
 | `constructs-scores` (`scores`) | 85: 83 and 2 | 2 green, 68 red, 15 held | `crps` of a normal, a sample, a weighted sample (L §5.15); `orient` printed on every form |
 | `constructs-iter` (`to`) | 53: 5 and 48 | 48 green, 5 red | `exp` and `ln` `to u` alone: the iteration itself (`first`, `last` over an index) is built |
@@ -118,6 +118,7 @@ Where the spec's text is clear and refcore differs, refcore's bytes stay in `m6/
 | item 12, a money `solve` with a step finer than the minor unit | `paper/solve__money/qa`, `constructs/solve/load_finestep/qa`, `load_askfine/qa` | stored: `LOAD-PRECISION` at the step's line, as refcore refuses a bracket's end. In an ask today's engine ends in `ENGINE-INVARIANT` |
 | item 14, `explain` leaves out a `to u` step (pick P18), lists a `crps`'s outcome first | `paper/to__explain/qa`, `/qb`, `rates__views/qc`; `crps__views/qa`, three of `constructs/scores/explain/` | stored (below) |
 | item 15, `crps` reads its outcome before its forecast | `paper/crps__over/qa`, `/qb`, four of `constructs/scores/order/` | stored: the normal's mean, its sd and their check, or the members and weights, then the outcome |
+| item 17, a `share` with no `to u` is refused at run | `load_share`, `load_sharedef`, `load_shareform`, `load_cdffact` of `constructs/dists/` | stored: `LOAD-TO`, since the def's rule names the family. Where a row names it, the run refuses, which is M7's with the query |
 | item 18, `orient` left out | `paper/crps__views/qj`, `/qk` | stored: the line last, under a `diff` and under a law date that is a hole |
 | item 19, `check` names a side "to" | `paper/to__check/qb`, `bound__check/qc` | stored |
 | item 26, a known rational within 2^-65536 of an edge is answered (pick P19) | `fixes/g1/cap_exact/q_within` | stored: `RUN-UNDECIDED`, as any value there |
@@ -129,6 +130,17 @@ Where the spec's text is clear and refcore differs, refcore's bytes stay in `m6/
 **A step's line in `explain`** (item 14, pick P18): `[3] exp(x) to 1e-3 = ≈ 2.718 ± 0.0005`, at its term's place, the expression as written. The bound prints as everywhere else (L §2.4: one form wherever a value prints), so ± 0.0005, not the pick's ± 0.00050. What it read is nested two spaces under it, as under every cause that has no rule line. A step that is a def's whole expression is the def's own line.
 
 **`marginal` where x's interval holds a row's edge** (`bound__over3/qa`: x in [1.095, 1.105], the edge 1.099): the sum as L §5.9 writes it, `min(x, hi)` an operation on the interval, gives ± 0.0021, the answer stored; a first slice taken as passed whole would give ± 0.0017. Both hold the true value. The other three asks give one answer either way.
+
+**#268's items with nothing held:** 3 (pick P4), 7, 9, 13, 16 and 25, where the engine prints refcore's bytes; 10 and the rest of 17, a query over a random fact, M7's (pick P3); 22, a rule for the engine's own bounds that no stored digit shows; 23, a bound the engine doesn't build (pick P13).
+
+## Row 5: LH-17's whole output (chunk C6)
+
+`m6/lh17.py` writes LH-17's defs and its asks again on `second.py` and exact fractions, reading only the text's rows, and works each line twice (5 s):
+
+- **By refcore's rule** (a rounded argument's interval dropped) it gives every figure and every bound of the stored output: 900 figures, none differs. The five asks that are holes have none.
+- **By the text's rule** it builds the answer. 136 lines under `lam_round = exact` print a wider bound, from 0.51 to 1 of a step (`bal_40k`: ± 0.00000000098), and 136 lines refcore prints once with `lam_round = *` print once per reading, in the axis's order. The other lines stay refcore's.
+
+No widened bound lies within 0.0002 of a digit of the next one, so the last digit rests on no enclosure's width.
 
 ## Row 6: the group reviews
 

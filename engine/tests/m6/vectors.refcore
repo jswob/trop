@@ -106823,4 +106823,110 @@ ask a_before: gross, fl law 2026-06-30
 
 ask b_after: gross, fl law 2027-02-01
 ,,1:1,89:refused: LOAD-ASKONLY solve outside an ask (allowed in a rule with v) (replace.tally:50)
+,32:constructs/dists/load_cdffact/qa,16:constructs-dists,31:run load_cdffact.tally --ask qa,364:18:load_cdffact.tally,337:model m6dloadcdffact
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input two: num
+
+input yy: num
+
+def nd: dist = normal(two, yy) to 1e-3 at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  two = 2 "s"
+  yy = 1.5 "s"
+
+ask qa: cdf(nd, yy) law 2026-06-30
+,,1:0,77:qa: refused: RUN-DOMAIN cdf needs to u
+  law date 2026-06-30, cut 2026-10-25
+,30:constructs/dists/load_share/qa,16:constructs-dists,29:run load_share.tally --ask qa,363:16:load_share.tally,338:model m6dloadshare
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input two: num
+
+input yy: num
+
+def nd: dist = normal(two, yy) to 1e-3 at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  two = 2 "s"
+  yy = 1.5 "s"
+
+ask qa: share(nd > yy) law 2026-06-30
+,,1:0,116:qa: refused: RUN-DOMAIN share of normal needs to u (a cdf of normal needs to)
+  law date 2026-06-30, cut 2026-10-25
+,33:constructs/dists/load_sharedef/qa,16:constructs-dists,32:run load_sharedef.tally --ask qa,397:19:load_sharedef.tally,369:model m6dloadsharedef
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input two: num
+
+input yy: num
+
+def nd: dist = normal(two, yy) to 1e-3 at reader
+
+def sh: num = share(nd > yy) at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  two = 2 "s"
+  yy = 1.5 "s"
+
+ask qa: sh law 2026-06-30
+,,1:0,116:qa: refused: RUN-DOMAIN share of normal needs to u (a cdf of normal needs to)
+  law date 2026-06-30, cut 2026-10-25
+,34:constructs/dists/load_shareform/qa,16:constructs-dists,33:run load_shareform.tally --ask qa,382:20:load_shareform.tally,353:model m6dloadshareform
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input two: num
+
+input yy: num
+
+def nd: dist = normal(two, yy) to 1e-3 at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  two = 2 "s"
+  yy = 1.5 "s"
+
+ask qa: share(two * nd - yy > yy) law 2026-06-30
+,,1:0,116:qa: refused: RUN-DOMAIN share of normal needs to u (a cdf of normal needs to)
+  law date 2026-06-30, cut 2026-10-25
 ,

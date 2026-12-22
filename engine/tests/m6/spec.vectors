@@ -11214,4 +11214,3194 @@ ask a_before: gross, fl law 2026-06-30
 ask b_after: gross, fl law 2027-02-01
 ,,1:0,56:b_after: (147, 7)
   law date 2027-02-01, cut 2026-10-25
+,35:spec/constructs/dists/load_share/qa,10:spec-dists,29:run load_share.tally --ask qa,363:16:load_share.tally,338:model m6dloadshare
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input two: num
+
+input yy: num
+
+def nd: dist = normal(two, yy) to 1e-3 at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  two = 2 "s"
+  yy = 1.5 "s"
+
+ask qa: share(nd > yy) law 2026-06-30
+,,1:1,56:refused: LOAD-TO share needs to u (load_share.tally:24)
+,38:spec/constructs/dists/load_sharedef/qa,10:spec-dists,32:run load_sharedef.tally --ask qa,397:19:load_sharedef.tally,369:model m6dloadsharedef
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input two: num
+
+input yy: num
+
+def nd: dist = normal(two, yy) to 1e-3 at reader
+
+def sh: num = share(nd > yy) at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  two = 2 "s"
+  yy = 1.5 "s"
+
+ask qa: sh law 2026-06-30
+,,1:1,59:refused: LOAD-TO share needs to u (load_sharedef.tally:17)
+,39:spec/constructs/dists/load_shareform/qa,10:spec-dists,33:run load_shareform.tally --ask qa,382:20:load_shareform.tally,353:model m6dloadshareform
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input two: num
+
+input yy: num
+
+def nd: dist = normal(two, yy) to 1e-3 at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  two = 2 "s"
+  yy = 1.5 "s"
+
+ask qa: share(two * nd - yy > yy) law 2026-06-30
+,,1:1,60:refused: LOAD-TO share needs to u (load_shareform.tally:24)
+,37:spec/constructs/dists/load_cdffact/qa,10:spec-dists,31:run load_cdffact.tally --ask qa,364:18:load_cdffact.tally,337:model m6dloadcdffact
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input two: num
+
+input yy: num
+
+def nd: dist = normal(two, yy) to 1e-3 at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  two = 2 "s"
+  yy = 1.5 "s"
+
+ask qa: cdf(nd, yy) law 2026-06-30
+,,1:1,56:refused: LOAD-TO cdf needs to u (load_cdffact.tally:24)
+,14:spec/I:M:LH-17,11:spec-checks,34:run integration/models/LH-17.tally,18486:30:integration/models/LH-17.tally,18445:model lh17
+  tally 2
+  on 2026-10-18
+  start 2026-01-01
+  end 2026-12-31
+  note "Milevsky and Robinson (2005). Ruin is the event that the stochastic present value (SPV) of $1 a year of real spending exceeds the initial wealth w. Returns are lognormal with drift mu and volatility sigma, and the remaining lifetime is exponential with rate lam."
+  note "Eq. 8: prob[SPV > w] = GammaDist(alpha, beta | 1/w), with alpha = (2 mu + 4 lam) / (sigma^2 + lam) - 1 and beta = (sigma^2 + lam) / 2. It is exact for lam = 0 (an endowment, eventual ruin) and a moment-matched approximation for lam > 0."
+  note "Spending is a continuous flow, as in Eq. 8; the paper gives no other timing for its tables. The 'exact' finite-lifetime figures integrate the ruin over the RP-2000 mortality table: a numerical integral the language can't do, so they are a bound (§5.17). The case doesn't carry the table either."
+
+source kalas2014 "Martin Kalaš, Sustainable Retirement Spending (slides, 21 November 2014), Czech Society of Actuaries" at "https://www.actuaria.cz/uploads-old/sustainable_retirement_spending_sav_20141121.pdf"
+
+source lifted_1_0_1 "Figures tally 1.0.1 allowed inline in rules"
+
+source mr2005 "Milevsky and Robinson, A Sustainable Spending Rate without Simulation, Financial Analysts Journal 61(6), 2005, pp. 89-100 (QWeMA reprint, Internet Archive capture 2016-08-03)" at "http://web.archive.org/web/20160803142333/http://www.qwema.ca:80/pdf_research/2007SEPT_SustSpending.pdf"
+
+axis gamma_form
+  scale_beta "beta is the gamma scale, so the gamma mean is alpha x beta: Eq. 5, Kalaš slide 16, Excel's GAMMA.DIST"
+  rate_beta "beta is the gamma rate, so the gamma mean is alpha / beta"
+
+axis lam_round
+  exact "lam = ln(2) / median remaining lifetime, unrounded"
+  four_dp "lam rounded to 4 decimals before use, as the text and Tables 2-3 print it"
+
+index life = [endow, a50, a55, a60, a65, a70, a75, a80, m10, m20, m30]
+
+index pf = [eq, balanced, hi, mu10, p300, p400, p500, p600, p700, p800]
+
+index rlvl = [r05, r10]
+
+index spend = [k2, k3, k4, k5, k6, k7, k8, k9, k10, w20, b40k, b50k, b60k, b90k]
+
+input age_at[l in life]: num
+
+input alpha_2: int
+  note "lifted from an inline figure of tally 1.0.1"
+
+input alpha_4: int
+  note "lifted from an inline figure of tally 1.0.1"
+
+input avg_spend_2: int
+  note "lifted from an inline figure of tally 1.0.1"
+
+input bb_lam: num
+
+input bb_s1: num
+
+input bb_s2: num
+
+input beta_2: int
+  note "lifted from an inline figure of tally 1.0.1"
+
+input det_r: num
+
+input det_t: int
+
+input det_w: num
+
+input eventual_2: int
+  note "lifted from an inline figure of tally 1.0.1"
+
+input k_solve: num question "the spending per $100 that a solve pins; it has no value of its own"
+
+input lam_0_0001: num
+  note "lifted from an inline figure of tally 1.0.1"
+
+input lam_2: num
+  note "lifted from an inline figure of tally 1.0.1"
+
+input med_death[l in life]: num
+
+input med_life_2: num
+  note "lifted from an inline figure of tally 1.0.1"
+
+input mu[p in pf]: num
+
+input neg_ret_10_2: int
+  note "lifted from an inline figure of tally 1.0.1"
+
+input neg_ret_7_2: int
+  note "lifted from an inline figure of tally 1.0.1"
+
+input rg_alpha: num
+
+input rg_beta: num
+
+input ruin_lvl[r in rlvl]: num
+
+input sigma[p in pf]: num
+
+input spend_amt[s in spend]: num
+
+input t2_geo_2: int
+  note "lifted from an inline figure of tally 1.0.1"
+
+input t3_geo_2: int
+  note "lifted from an inline figure of tally 1.0.1"
+
+input t5_geo_2: int
+  note "lifted from an inline figure of tally 1.0.1"
+
+input wealth[s in spend]: num
+
+def alpha[p in pf, l in life]: num = (alpha_2 * mu[p] + alpha_4 * lam[l]) / (pow(sigma[p], alpha_2) + lam[l]) - 1 at reader
+
+def avg_spend[p in pf, l in life]: num at reader
+  note "1 / E(SPV): 'The expected value of the SPV is (mu - sigma^2 + lam)^-1' (p. 94); p. 99 calls it the average-sustainability spending"
+  rule base = mu[p] - pow(sigma[p], avg_spend_2) + lam[l]
+
+def beta[p in pf, l in life]: num = (pow(sigma[p], beta_2) + lam[l]) / beta_2 at reader
+
+def eventual[p in pf, s in spend]: num at reader
+  note "Eventual ruin (lam = 0), as Kalaš slide 18 prints it after Milevsky (1997): G(k/w; 2 mu / sigma^2 - 1, sigma^2 / 2). Table 2's 'Exact.' row for the endowment"
+  rule base v kalas2014_v = cdf(gamma(eventual_2 * mu[p] / pow(sigma[p], eventual_2) - 1, pow(sigma[p], eventual_2) / eventual_2), inv_w[s]) to 1e-9
+  rule rate_form beats base = cdf(gamma(eventual_2 * mu[p] / pow(sigma[p], eventual_2) - 1, eventual_2 / pow(sigma[p], eventual_2)), inv_w[s]) to 1e-9 when gamma_form == rate_beta
+
+def inv_w[s in spend]: num = spend_amt[s] / wealth[s] at reader
+
+def lam[l in life]: num at reader
+  note "lam = ln(2) / median remaining lifetime (p. 94, p. 96). The endowment's lam = 0 is a given. The 1e-30 precision of ln(2) is the modeller's"
+  rule base = (ln(lam_2) to 1e-30) / med_rem[l]
+  rule four_dp beats base = round((ln(lam_2) to 1e-30) / med_rem[l], lam_0_0001, half-up) when lam_round == four_dp
+
+def med_rem[l in life]: num = med_death[l] - age_at[l] at reader
+
+def rp2000_exact: num
+  note "the 'exact' ruin probabilities for finite lifetimes"
+  rule base = ?"they integrate the ruin over the RP-2000 Society of Actuaries mortality table from age 65 (note 8; p. 96): the present value of spending over a lifetime drawn from a table has no closed form, and the language has no numerical integral; the case doesn't carry the table either. Eq. 8 gives only the exponential-lifetime approximation"
+
+def ruin[p in pf, l in life, s in spend]: num at reader
+  note "Eq. 8 at 1/w = spending per $1 of wealth. The 1e-9 precision is the modeller's; the source prints at most 4 significant digits"
+  rule base = cdf(gamma(alpha[p, l], beta[p, l]), inv_w[s]) to 1e-9
+  rule rate_form beats base = cdf(gamma(alpha[p, l], 1 / beta[p, l]), inv_w[s]) to 1e-9 when gamma_form == rate_beta
+
+def ruin_k[p in pf, l in life]: num at reader
+  note "Eq. 8 at k_solve per $100, for p. 98's inversion ('inverting Equation 8 to solve for the level of spending')"
+  rule base = cdf(gamma(alpha[p, l], beta[p, l]), k_solve * 1 %) to 1e-9
+  rule rate_form beats base = cdf(gamma(alpha[p, l], 1 / beta[p, l]), k_solve * 1 %) to 1e-9 when gamma_form == rate_beta
+
+ask avg_sust: avg_spend[eq, endow] law 2026-10-18
+
+ask bal_40k: ruin[balanced, a65, b40k] law 2026-10-18
+
+ask bal_60k: ruin[balanced, a65, b60k] law 2026-10-18
+
+ask bal_70_60k: ruin[balanced, a70, b60k] law 2026-10-18
+
+ask base_erg: ruin[eq, a65, b60k] law 2026-10-18
+
+ask base_exact: rp2000_exact law 2026-10-18
+
+ask base_gap: ruin[eq, a65, b60k] - rp2000_exact law 2026-10-18
+
+ask e_life: 1 / bb_lam law 2026-10-18
+
+ask endow_high: ruin[eq, endow, k10] law 2026-10-18
+
+ask endow_low: ruin[eq, endow, k2] law 2026-10-18
+
+ask endow_range: min(ruin[p, endow, s] for p in [eq, balanced], s in [k4, k5, k6]), max(ruin[p, endow, s] for p in [eq, balanced], s in [k4, k5, k6]) law 2026-10-18
+
+ask erg_40k: ruin[eq, a65, b40k] law 2026-10-18
+
+ask erg_50k: ruin[eq, a65, b50k] law 2026-10-18
+
+ask erg_90k: ruin[eq, a65, b90k] law 2026-10-18
+
+ask exact_40k: rp2000_exact law 2026-10-18
+
+ask exact_50k: rp2000_exact law 2026-10-18
+
+ask exact_90k: rp2000_exact law 2026-10-18
+
+ask extra_10: avg_spend[eq, m10] - avg_spend[eq, endow] law 2026-10-18
+
+ask extra_20: avg_spend[eq, m20] - avg_spend[eq, endow] law 2026-10-18
+
+ask extra_30: avg_spend[eq, m30] - avg_spend[eq, endow] law 2026-10-18
+
+ask hi_4: ruin[hi, endow, k4] law 2026-10-18
+
+ask hi_5: ruin[hi, endow, k5] law 2026-10-18
+
+ask hi_6: ruin[hi, endow, k6] law 2026-10-18
+
+ask lam_50: lam[a50] law 2026-10-18
+
+ask lam_65: lam[a65] law 2026-10-18
+
+ask mass_ruin: ruin[eq, a50, w20] law 2026-10-18
+
+ask mass_sust: 1 - ruin[eq, a50, w20] law 2026-10-18
+
+ask med_life: (ln(med_life_2) to 1e-30) / bb_lam law 2026-10-18
+
+ask neg_ret_10: cdf(normal(mu[mu10] - pow(sigma[mu10], neg_ret_10_2) / neg_ret_10_2, sigma[mu10]), 0) to 1e-9 law 2026-10-18
+
+ask neg_ret_7: cdf(normal(mu[eq] - pow(sigma[eq], neg_ret_7_2) / neg_ret_7_2, sigma[eq]), 0) to 1e-9 law 2026-10-18
+
+ask perp: 1 / det_r law 2026-10-18
+
+ask pv_25: (1 - 1 / pow(1 + det_r, det_t)) / det_r law 2026-10-18
+
+ask rg_mean: 1 / (rg_beta * (rg_alpha - 1)) law 2026-10-18
+
+ask ruin_ex: ruin[eq, a50, w20] law 2026-10-18
+
+ask runout_years: (ln(1 / (1 - det_w * det_r)) to 1e-12) / (ln(1 + det_r) to 1e-12) law 2026-10-18
+
+ask spv_mean: 1 / avg_spend[eq, a65] law 2026-10-18
+
+ask ss_10: solve ruin_k[balanced, a65] == ruin_lvl[r10] for k_solve in [0, 20] to 0.01 law 2026-10-18
+
+ask ss_5: solve ruin_k[balanced, a65] == ruin_lvl[r05] for k_solve in [0, 20] to 0.01 law 2026-10-18
+
+ask surv_25: exp(-bb_lam * bb_s1) to 1e-9 law 2026-10-18
+
+ask surv_40: exp(-bb_lam * bb_s2) to 1e-9 law 2026-10-18
+
+ask t2_a50: ruin[eq, a50, s] for s in [k2, k3, k4, k5, k6, k7, k8, k9, k10] law 2026-10-18
+
+ask t2_a55: ruin[eq, a55, s] for s in [k2, k3, k4, k5, k6, k7, k8, k9, k10] law 2026-10-18
+
+ask t2_a60: ruin[eq, a60, s] for s in [k2, k3, k4, k5, k6, k7, k8, k9, k10] law 2026-10-18
+
+ask t2_a65: ruin[eq, a65, s] for s in [k2, k3, k4, k5, k6, k7, k8, k9, k10] law 2026-10-18
+
+ask t2_a70: ruin[eq, a70, s] for s in [k2, k3, k4, k5, k6, k7, k8, k9, k10] law 2026-10-18
+
+ask t2_a75: ruin[eq, a75, s] for s in [k2, k3, k4, k5, k6, k7, k8, k9, k10] law 2026-10-18
+
+ask t2_a80: ruin[eq, a80, s] for s in [k2, k3, k4, k5, k6, k7, k8, k9, k10] law 2026-10-18
+
+ask t2_endow: ruin[eq, endow, s] for s in [k2, k3, k4, k5, k6, k7, k8, k9, k10] law 2026-10-18
+
+ask t2_endow_diff: eventual[eq, s] - ruin[eq, endow, s] for s in [k2, k3, k4, k5, k6, k7, k8, k9, k10] law 2026-10-18
+
+ask t2_endow_exact: eventual[eq, s] for s in [k2, k3, k4, k5, k6, k7, k8, k9, k10] law 2026-10-18
+
+ask t2_geo: mu[eq] - pow(sigma[eq], t2_geo_2) / t2_geo_2 law 2026-10-18
+
+ask t2_lam: lam[l] for l in [a50, a55, a60, a65, a70, a75, a80] law 2026-10-18
+
+ask t3_a50: ruin[balanced, a50, s] for s in [k2, k3, k4, k5, k6, k7, k8, k9, k10] law 2026-10-18
+
+ask t3_a55: ruin[balanced, a55, s] for s in [k2, k3, k4, k5, k6, k7, k8, k9, k10] law 2026-10-18
+
+ask t3_a60: ruin[balanced, a60, s] for s in [k2, k3, k4, k5, k6, k7, k8, k9, k10] law 2026-10-18
+
+ask t3_a65: ruin[balanced, a65, s] for s in [k2, k3, k4, k5, k6, k7, k8, k9, k10] law 2026-10-18
+
+ask t3_a70: ruin[balanced, a70, s] for s in [k2, k3, k4, k5, k6, k7, k8, k9, k10] law 2026-10-18
+
+ask t3_a75: ruin[balanced, a75, s] for s in [k2, k3, k4, k5, k6, k7, k8, k9, k10] law 2026-10-18
+
+ask t3_a80: ruin[balanced, a80, s] for s in [k2, k3, k4, k5, k6, k7, k8, k9, k10] law 2026-10-18
+
+ask t3_endow: ruin[balanced, endow, s] for s in [k2, k3, k4, k5, k6, k7, k8, k9, k10] law 2026-10-18
+
+ask t3_geo: mu[balanced] - pow(sigma[balanced], t3_geo_2) / t3_geo_2 law 2026-10-18
+
+ask t5_geo: mu[p] - pow(sigma[p], t5_geo_2) / t5_geo_2 for p in [p300, p400, p500, p600, p700, p800] law 2026-10-18
+
+ask t5a_p300: solve ruin_k[p300, endow] == ruin_lvl[r10] for k_solve in [0, 20] to 0.01 law 2026-10-18
+
+ask t5a_p400: solve ruin_k[p400, endow] == ruin_lvl[r10] for k_solve in [0, 20] to 0.01 law 2026-10-18
+
+ask t5a_p500: solve ruin_k[p500, endow] == ruin_lvl[r10] for k_solve in [0, 20] to 0.01 law 2026-10-18
+
+ask t5a_p600: solve ruin_k[p600, endow] == ruin_lvl[r10] for k_solve in [0, 20] to 0.01 law 2026-10-18
+
+ask t5a_p700: solve ruin_k[p700, endow] == ruin_lvl[r10] for k_solve in [0, 20] to 0.01 law 2026-10-18
+
+ask t5a_p800: solve ruin_k[p800, endow] == ruin_lvl[r10] for k_solve in [0, 20] to 0.01 law 2026-10-18
+
+ask t5b_p300: solve ruin_k[p300, endow] == ruin_lvl[r05] for k_solve in [0, 20] to 0.01 law 2026-10-18
+
+ask t5b_p400: solve ruin_k[p400, endow] == ruin_lvl[r05] for k_solve in [0, 20] to 0.01 law 2026-10-18
+
+ask t5b_p500: solve ruin_k[p500, endow] == ruin_lvl[r05] for k_solve in [0, 20] to 0.01 law 2026-10-18
+
+ask t5b_p600: solve ruin_k[p600, endow] == ruin_lvl[r05] for k_solve in [0, 20] to 0.01 law 2026-10-18
+
+ask t5b_p700: solve ruin_k[p700, endow] == ruin_lvl[r05] for k_solve in [0, 20] to 0.01 law 2026-10-18
+
+ask t5b_p800: solve ruin_k[p800, endow] == ruin_lvl[r05] for k_solve in [0, 20] to 0.01 law 2026-10-18
+
+version lifted_figures
+  cite lifted_1_0_1
+  governs always
+  known 2005-11-01
+  alpha_2 = 2 "inline in tally 1.0.1: alpha line 60, factor; alpha line 60, argument 2 of pow"
+  alpha_4 = 4 "inline in tally 1.0.1: alpha line 60, factor"
+  avg_spend_2 = 2 "inline in tally 1.0.1: avg_spend line 64, argument 2 of pow"
+  beta_2 = 2 "inline in tally 1.0.1: beta line 66, argument 2 of pow; beta line 66, factor"
+  eventual_2 = 2 "inline in tally 1.0.1: eventual line 70, factor; eventual line 70, argument 2 of pow; eventual line 71, factor; eventual line 71, argument 2 of pow"
+  lam_0_0001 = 0.0001 "inline in tally 1.0.1: lam line 78, round step"
+  lam_2 = 2 "inline in tally 1.0.1: lam line 77, argument 1 of ln; lam line 78, argument 1 of ln"
+  med_life_2 = 2 "inline in tally 1.0.1: med_life line 148, argument 1 of ln"
+  neg_ret_10_2 = 2 "inline in tally 1.0.1: neg_ret_10 line 150, argument 2 of pow; neg_ret_10 line 150, factor"
+  neg_ret_7_2 = 2 "inline in tally 1.0.1: neg_ret_7 line 152, argument 2 of pow; neg_ret_7 line 152, factor"
+  t2_geo_2 = 2 "inline in tally 1.0.1: t2_geo line 194, argument 2 of pow; t2_geo line 194, factor"
+  t3_geo_2 = 2 "inline in tally 1.0.1: t3_geo line 214, argument 2 of pow; t3_geo line 214, factor"
+  t5_geo_2 = 2 "inline in tally 1.0.1: t5_geo line 216, argument 2 of pow; t5_geo line 216, factor"
+
+version mr2005_v
+  cite mr2005
+  governs always
+  known 2005-11-01
+  note "known: the article's own date, 1 November 2005, as the publisher's page gives it for Financial Analysts Journal 61(6), the November/December 2005 issue (https://rpc.cfainstitute.org/research/financial-analysts-journal/2005/a-sustainable-spending-rate-without-simulation). Round 1 used the date the Internet Archive captured the reprint, 2016-08-03, which is the copy's, not the article's (§4.5)"
+  age_at[a50] = 50 "Tables 2 and 3, row 50; p. 94: a 50-year-old"
+  age_at[a55] = 55 "Tables 2 and 3, row 55"
+  age_at[a60] = 60 "Tables 2 and 3, row 60"
+  age_at[a65] = 65 "Tables 2 and 3, row 65; p. 94: base case age 65"
+  age_at[a70] = 70 "Tables 2 and 3, row 70; p. 96: waits until age 70 to retire"
+  age_at[a75] = 75 "Tables 2 and 3, row 75"
+  age_at[a80] = 80 "Tables 2 and 3, row 80"
+  bb_lam = 0.05 "p. 93, after Eq. 4c: lambda = 0.05"
+  bb_s1 = 25 "p. 93, after Eq. 4c: living at least 25 more years"
+  bb_s2 = 40 "p. 93, after Eq. 4c: living for 40 more years"
+  det_r = 0.07 "p. 91, Eq. 1: R = 7 percent"
+  det_t = 25 "p. 91, Eq. 1: T = 25 years"
+  det_w = 10 "p. 91: starting wealth 10 times real consumption"
+  given lam[endow] = 0 "p. 94: 'In the infinite horizon case of lambda = 0'; Table 2 row NA, Infinity, 0.00%"
+  med_death[a50] = 78.1 "Tables 2 and 3, row 50, median age at death (RP-2000)"
+  med_death[a55] = 83 "Tables 2 and 3, row 55, median 83.0"
+  med_death[a60] = 83.4 "Tables 2 and 3, row 60, median"
+  med_death[a65] = 83.9 "Tables 2 and 3, row 65, median"
+  med_death[a70] = 84.6 "Tables 2 and 3, row 70, median"
+  med_death[a75] = 85.7 "Tables 2 and 3, row 75, median"
+  med_death[a80] = 87.4 "Tables 2 and 3, row 80, median"
+  given med_rem[m10] = 10 "p. 99, left column: a median of 10 more years"
+  given med_rem[m20] = 20 "p. 99, left column: 20 more years"
+  given med_rem[m30] = 30 "p. 99, left column: 30 more years"
+  mu[eq] = 0.07 "Table 2 notes: mean arithmetic portfolio return 7 percent; p. 94: 7 percent real return"
+  mu[balanced] = 0.05 "Table 3 note: mean arithmetic portfolio return 5 percent"
+  mu[hi] = 0.09 "p. 97, right column: mu = 9 percent"
+  mu[mu10] = 0.1 "p. 93, after Eq. 3d: an expected return of 10 percent"
+  mu[p300] = 0.03 "p. 98, Table 5 column head 3.00% [10.00%]"
+  mu[p400] = 0.04 "Table 5 column head 4.00% [10.00%]"
+  mu[p500] = 0.05 "Table 5 column head 5.00% [12.00%]"
+  mu[p600] = 0.06 "Table 5 column head 6.00% [15.00%]"
+  mu[p700] = 0.07 "Table 5 column head 7.00% [17.00%]"
+  mu[p800] = 0.08 "Table 5 column head 8.00% [20.00%]"
+  rg_alpha = 5 "p. 93, after Eq. 7b: alpha = 5"
+  rg_beta = 0.03 "p. 93, after Eq. 7b: beta = 0.03"
+  ruin_lvl[r05] = 0.05 "p. 98, Table 5, B. Probability of ruin 5%; p. 98 text: 5 percent ruin"
+  ruin_lvl[r10] = 0.1 "p. 98, Table 5, A. Probability of ruin 10%"
+  sigma[eq] = 0.2 "Table 2 notes: s.d. 20 percent; p. 94: volatility of 20 percent"
+  sigma[balanced] = 0.12 "Table 3 note: s.d. 12 percent"
+  sigma[hi] = 0.16 "p. 97, right column: sigma = 16 percent"
+  sigma[mu10] = 0.2 "p. 93, after Eq. 3d: sigma = 20 percent"
+  sigma[p300] = 0.1 "Table 5 column head 3.00% [10.00%]"
+  sigma[p400] = 0.1 "Table 5 column head 4.00% [10.00%]"
+  sigma[p500] = 0.12 "Table 5 column head 5.00% [12.00%]"
+  sigma[p600] = 0.15 "Table 5 column head 6.00% [15.00%]"
+  sigma[p700] = 0.17 "Table 5 column head 7.00% [17.00%]"
+  sigma[p800] = 0.2 "Table 5 column head 8.00% [20.00%]"
+  spend_amt[k2] = 2 "Tables 2 and 3 column heads: $2.0 per $100"
+  spend_amt[k3] = 3 "column head $3.0"
+  spend_amt[k4] = 4 "column head $4.0; p. 97: real $4"
+  spend_amt[k5] = 5 "column head $5.0; p. 97: $5"
+  spend_amt[k6] = 6 "column head $6.0; p. 97: $6"
+  spend_amt[k7] = 7 "column head $7.0"
+  spend_amt[k8] = 8 "column head $8.0"
+  spend_amt[k9] = 9 "column head $9.0"
+  spend_amt[k10] = 10 "column head $10.0"
+  spend_amt[w20] = 1 "p. 94: intends to consume $1 after inflation a year"
+  spend_amt[b40k] = 40000 "p. 95, text below Table 2: $40,000"
+  spend_amt[b50k] = 50000 "p. 95, text below Table 2: $50,000"
+  spend_amt[b60k] = 60000 "p. 94: $60,000 a year"
+  spend_amt[b90k] = 90000 "p. 95, text below Table 2: $90,000"
+  wealth[k2] = 100 "Tables 2 and 3: spending per $100 of initial nest egg"
+  wealth[k3] = 100 "per $100"
+  wealth[k4] = 100 "per $100"
+  wealth[k5] = 100 "per $100"
+  wealth[k6] = 100 "per $100"
+  wealth[k7] = 100 "per $100"
+  wealth[k8] = 100 "per $100"
+  wealth[k9] = 100 "per $100"
+  wealth[k10] = 100 "per $100"
+  wealth[w20] = 20 "p. 94: w = 20, $20 per $1 of consumption"
+  wealth[b40k] = 1000000 "p. 94: a $1,000,000 nest egg"
+  wealth[b50k] = 1000000 "p. 94: a $1,000,000 nest egg"
+  wealth[b60k] = 1000000 "p. 94: a $1,000,000 nest egg"
+  wealth[b90k] = 1000000 "p. 94: a $1,000,000 nest egg"
+
+version kalas2014_v
+  cite kalas2014
+  governs always
+  known 2014-11-21
+  note "No rows: it is the version eventual's base rule points at, so the slides' formula for eventual ruin is cited and the source is read (§5.3)"
+  note "known: the date on the slides, 21 November 2014 (§4.5)"
+,,1:0,132714:avg_sust [lam_round = *]: 0.03
+  given: lam[endow] = 0 (mr2005_v)
+  law date 2026-10-18, cut 2026-10-18
+bal_40k [gamma_form = scale_beta, lam_round = exact]: ≈ 0.08972033 ± 0.00000000098
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+bal_40k [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.08964162 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+bal_40k [gamma_form = rate_beta, lam_round = exact]: ≈ 0 ± 0.00000000051
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+bal_40k [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+bal_60k [gamma_form = scale_beta, lam_round = exact]: ≈ 0.239728673 ± 0.00000000058
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+bal_60k [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.239544251 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+bal_60k [gamma_form = rate_beta, lam_round = exact]: ≈ 0 ± 0.00000000051
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+bal_60k [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+bal_70_60k [gamma_form = scale_beta, lam_round = exact]: ≈ 0.17590322 ± 0.00000000089
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+bal_70_60k [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.175787382 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+bal_70_60k [gamma_form = rate_beta, lam_round = exact]: ≈ 0 ± 0.00000000051
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+bal_70_60k [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+base_erg [gamma_form = scale_beta, lam_round = exact]: ≈ 0.262165733 ± 0.00000000068
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+base_erg [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.261997097 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+base_erg [gamma_form = rate_beta, lam_round = exact]: ≈ 0.000000014 ± 0.00000000093
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+base_erg [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0.000000014 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+base_exact: ?"they integrate the ruin over the RP-2000 Society of Actuaries mortality table from age 65 (note 8; p. 96): the present value of spending over a lifetime drawn from a table has no closed form, and the language has no numerical integral; the case doesn't carry the table either. Eq. 8 gives only the exponential-lifetime approximation" (rp2000_exact)
+  law date 2026-10-18, cut 2026-10-18
+base_gap [gamma_form = *, lam_round = *]: ?"they integrate the ruin over the RP-2000 Society of Actuaries mortality table from age 65 (note 8; p. 96): the present value of spending over a lifetime drawn from a table has no closed form, and the language has no numerical integral; the case doesn't carry the table either. Eq. 8 gives only the exponential-lifetime approximation" (rp2000_exact)
+  law date 2026-10-18, cut 2026-10-18
+e_life: 20
+  law date 2026-10-18, cut 2026-10-18
+endow_high [gamma_form = scale_beta, lam_round = *]: ≈ 0.924764754 ± 0.0000000005
+  given: lam[endow] = 0 (mr2005_v)
+  reading: gamma_form = scale_beta
+  law date 2026-10-18, cut 2026-10-18
+endow_high [gamma_form = rate_beta, lam_round = *]: ≈ 0.000000054 ± 0.0000000005
+  given: lam[endow] = 0 (mr2005_v)
+  reading: gamma_form = rate_beta
+  law date 2026-10-18, cut 2026-10-18
+endow_low [gamma_form = scale_beta, lam_round = *]: ≈ 0.150854964 ± 0.0000000005
+  given: lam[endow] = 0 (mr2005_v)
+  reading: gamma_form = scale_beta
+  law date 2026-10-18, cut 2026-10-18
+endow_low [gamma_form = rate_beta, lam_round = *]: ≈ 0.000000001 ± 0.0000000005
+  given: lam[endow] = 0 (mr2005_v)
+  reading: gamma_form = rate_beta
+  law date 2026-10-18, cut 2026-10-18
+endow_range [gamma_form = scale_beta, lam_round = *]: (≈ 0.450584049 ± 0.0000000005, ≈ 0.842772766 ± 0.0000000005)
+  given: lam[endow] = 0 (mr2005_v)
+  reading: gamma_form = scale_beta
+  law date 2026-10-18, cut 2026-10-18
+endow_range [gamma_form = rate_beta, lam_round = *]: (≈ 0 ± 0.0000000005, ≈ 0.000000015 ± 0.0000000005)
+  given: lam[endow] = 0 (mr2005_v)
+  reading: gamma_form = rate_beta
+  law date 2026-10-18, cut 2026-10-18
+erg_40k [gamma_form = scale_beta, lam_round = exact]: ≈ 0.122665891 ± 0.0000000007
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+erg_40k [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.12257023 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+erg_40k [gamma_form = rate_beta, lam_round = exact]: ≈ 0.000000004 ± 0.00000000098
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+erg_40k [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0.000000004 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+erg_50k [gamma_form = scale_beta, lam_round = exact]: ≈ 0.189320726 ± 0.0000000009
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+erg_50k [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.189186588 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+erg_50k [gamma_form = rate_beta, lam_round = exact]: ≈ 0.000000008 ± 0.00000000074
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+erg_50k [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0.000000008 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+erg_90k [gamma_form = scale_beta, lam_round = exact]: ≈ 0.482584537 ± 0.0000000009
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+erg_90k [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.482355095 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+erg_90k [gamma_form = rate_beta, lam_round = exact]: ≈ 0.000000041 ± 0.00000000067
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+erg_90k [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0.000000041 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+exact_40k: ?"they integrate the ruin over the RP-2000 Society of Actuaries mortality table from age 65 (note 8; p. 96): the present value of spending over a lifetime drawn from a table has no closed form, and the language has no numerical integral; the case doesn't carry the table either. Eq. 8 gives only the exponential-lifetime approximation" (rp2000_exact)
+  law date 2026-10-18, cut 2026-10-18
+exact_50k: ?"they integrate the ruin over the RP-2000 Society of Actuaries mortality table from age 65 (note 8; p. 96): the present value of spending over a lifetime drawn from a table has no closed form, and the language has no numerical integral; the case doesn't carry the table either. Eq. 8 gives only the exponential-lifetime approximation" (rp2000_exact)
+  law date 2026-10-18, cut 2026-10-18
+exact_90k: ?"they integrate the ruin over the RP-2000 Society of Actuaries mortality table from age 65 (note 8; p. 96): the present value of spending over a lifetime drawn from a table has no closed form, and the language has no numerical integral; the case doesn't carry the table either. Eq. 8 gives only the exponential-lifetime approximation" (rp2000_exact)
+  law date 2026-10-18, cut 2026-10-18
+extra_10 [lam_round = exact]: ≈ 0.0693147180559945309417232121458 (0.0693147180559945) ± 0.00000000000000000000000000000005
+  given: lam[endow] = 0 (mr2005_v)
+  given: med_rem[m10] = 10 (mr2005_v)
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+extra_10 [lam_round = four_dp]: 0.0693
+  given: lam[endow] = 0 (mr2005_v)
+  given: med_rem[m10] = 10 (mr2005_v)
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+extra_20 [lam_round = exact]: ≈ 0.0346573590279972654708616060729 (0.0346573590279973) ± 0.000000000000000000000000000000025
+  given: lam[endow] = 0 (mr2005_v)
+  given: med_rem[m20] = 20 (mr2005_v)
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+extra_20 [lam_round = four_dp]: 0.0347
+  given: lam[endow] = 0 (mr2005_v)
+  given: med_rem[m20] = 20 (mr2005_v)
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+extra_30 [lam_round = exact]: ≈ 346573590279972654708616060729/15000000000000000000000000000000 (0.0231049060186648) ± 0.000000000000000000000000000000017
+  given: lam[endow] = 0 (mr2005_v)
+  given: med_rem[m30] = 30 (mr2005_v)
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+extra_30 [lam_round = four_dp]: 0.0231
+  given: lam[endow] = 0 (mr2005_v)
+  given: med_rem[m30] = 30 (mr2005_v)
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+hi_4 [gamma_form = scale_beta, lam_round = *]: ≈ 0.094582326 ± 0.0000000005
+  given: lam[endow] = 0 (mr2005_v)
+  reading: gamma_form = scale_beta
+  law date 2026-10-18, cut 2026-10-18
+hi_4 [gamma_form = rate_beta, lam_round = *]: ≈ 0 ± 0.0000000005
+  given: lam[endow] = 0 (mr2005_v)
+  reading: gamma_form = rate_beta
+  law date 2026-10-18, cut 2026-10-18
+hi_5 [gamma_form = scale_beta, lam_round = *]: ≈ 0.196499564 ± 0.0000000005
+  given: lam[endow] = 0 (mr2005_v)
+  reading: gamma_form = scale_beta
+  law date 2026-10-18, cut 2026-10-18
+hi_5 [gamma_form = rate_beta, lam_round = *]: ≈ 0 ± 0.0000000005
+  given: lam[endow] = 0 (mr2005_v)
+  reading: gamma_form = rate_beta
+  law date 2026-10-18, cut 2026-10-18
+hi_6 [gamma_form = scale_beta, lam_round = *]: ≈ 0.324489346 ± 0.0000000005
+  given: lam[endow] = 0 (mr2005_v)
+  reading: gamma_form = scale_beta
+  law date 2026-10-18, cut 2026-10-18
+hi_6 [gamma_form = rate_beta, lam_round = *]: ≈ 0 ± 0.0000000005
+  given: lam[endow] = 0 (mr2005_v)
+  reading: gamma_form = rate_beta
+  law date 2026-10-18, cut 2026-10-18
+lam_50 [lam_round = exact]: ≈ 346573590279972654708616060729/14050000000000000000000000000000 (0.0246671594505319) ± 0.000000000000000000000000000000018
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+lam_50 [lam_round = four_dp]: 0.0247
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+lam_65 [lam_round = exact]: ≈ 49510512897138950672659437247/1350000000000000000000000000000 (0.0366744539978807) ± 0.000000000000000000000000000000027
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+lam_65 [lam_round = four_dp]: 0.0367
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+mass_ruin [gamma_form = scale_beta, lam_round = exact]: ≈ 0.267855035 ± 0.00000000053
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+mass_ruin [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.267590954 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+mass_ruin [gamma_form = rate_beta, lam_round = exact]: ≈ 0.000000007 ± 0.00000000097
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+mass_ruin [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0.000000007 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+mass_sust [gamma_form = scale_beta, lam_round = exact]: ≈ 0.732144965 ± 0.00000000053
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+mass_sust [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.732409046 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+mass_sust [gamma_form = rate_beta, lam_round = exact]: ≈ 0.999999993 ± 0.00000000097
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+mass_sust [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0.999999993 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+med_life: ≈ 13.86294361119890618834464242916 (13.8629436111989) ± 0.00000000000000000000000000001
+  law date 2026-10-18, cut 2026-10-18
+neg_ret_10: ≈ 0.344578258 ± 0.0000000005
+  law date 2026-10-18, cut 2026-10-18
+neg_ret_7: ≈ 0.401293674 ± 0.0000000005
+  law date 2026-10-18, cut 2026-10-18
+perp: 100/7 (14.2857142857143)
+  law date 2026-10-18, cut 2026-10-18
+pv_25: 6324903771604128140033641392384097484092810427190100/542743264012288969802354897466886823886496729903307 (11.6535831782537)
+  law date 2026-10-18, cut 2026-10-18
+rg_mean: 25/3 (8.33333333333333)
+  law date 2026-10-18, cut 2026-10-18
+ruin_ex [gamma_form = scale_beta, lam_round = exact]: ≈ 0.267855035 ± 0.00000000053
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+ruin_ex [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.267590954 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+ruin_ex [gamma_form = rate_beta, lam_round = exact]: ≈ 0.000000007 ± 0.00000000097
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+ruin_ex [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0.000000007 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+runout_years: ≈ 601986402163/33829324237 (17.7948101459441) ± 0.00000000014
+  law date 2026-10-18, cut 2026-10-18
+spv_mean [lam_round = exact]: ≈ 1350000000000000000000000000000/90010512897138950672659437247 (14.9982480551215) ± 0.000000000000000000000000000006
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+spv_mean [lam_round = four_dp]: 10000/667 (14.9925037481259)
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+ss_10 [gamma_form = scale_beta, lam_round = *]: 4.17
+  reading: gamma_form = scale_beta
+  law date 2026-10-18, cut 2026-10-18
+ss_10 [gamma_form = rate_beta, lam_round = *]: refused: RUN-SOLVE no sign change on [0, 20]
+  reading: gamma_form = rate_beta
+  law date 2026-10-18, cut 2026-10-18
+ss_5 [gamma_form = scale_beta, lam_round = *]: 3.24
+  reading: gamma_form = scale_beta
+  law date 2026-10-18, cut 2026-10-18
+ss_5 [gamma_form = rate_beta, lam_round = *]: refused: RUN-SOLVE no sign change on [0, 20]
+  reading: gamma_form = rate_beta
+  law date 2026-10-18, cut 2026-10-18
+surv_25: ≈ 0.286504797 ± 0.0000000005
+  law date 2026-10-18, cut 2026-10-18
+surv_40: ≈ 0.135335283 ± 0.0000000005
+  law date 2026-10-18, cut 2026-10-18
+t2_a50 (s = k2) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.042747393 ± 0.00000000067
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a50 (s = k2) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.04268709 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_a50 (s = k2) [gamma_form = rate_beta, lam_round = exact]: ≈ 0.000000001 ± 0.00000000087
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a50 (s = k2) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0.000000001 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_a50 (s = k3) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.102670067 ± 0.00000000059
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a50 (s = k3) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.10254192 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_a50 (s = k3) [gamma_form = rate_beta, lam_round = exact]: ≈ 0.000000002 ± 0.00000000062
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a50 (s = k3) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0.000000002 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_a50 (s = k4) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.18044377 ± 0.00000000073
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a50 (s = k4) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.180243612 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_a50 (s = k4) [gamma_form = rate_beta, lam_round = exact]: ≈ 0.000000004 ± 0.0000000006
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a50 (s = k4) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0.000000004 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_a50 (s = k5) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.267855035 ± 0.00000000053
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a50 (s = k5) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.267590954 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_a50 (s = k5) [gamma_form = rate_beta, lam_round = exact]: ≈ 0.000000007 ± 0.00000000097
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a50 (s = k5) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0.000000007 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_a50 (s = k6) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.35801567 ± 0.00000000091
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a50 (s = k6) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.357702549 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_a50 (s = k6) [gamma_form = rate_beta, lam_round = exact]: ≈ 0.000000012 ± 0.0000000007
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a50 (s = k6) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0.000000012 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_a50 (s = k7) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.445856085 ± 0.00000000075
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a50 (s = k7) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.445511216 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_a50 (s = k7) [gamma_form = rate_beta, lam_round = exact]: ≈ 0.000000018 ± 0.00000000096
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a50 (s = k7) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0.000000018 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_a50 (s = k8) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.528026674 ± 0.00000000078
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a50 (s = k8) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.527666808 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_a50 (s = k8) [gamma_form = rate_beta, lam_round = exact]: ≈ 0.000000026 ± 0.00000000093
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a50 (s = k8) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0.000000026 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_a50 (s = k9) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.602588611 ± 0.00000000052
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a50 (s = k9) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.60222828 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_a50 (s = k9) [gamma_form = rate_beta, lam_round = exact]: ≈ 0.000000036 ± 0.00000000078
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a50 (s = k9) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0.000000036 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_a50 (s = k10) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.668665009 ± 0.00000000052
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a50 (s = k10) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.668315775 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_a50 (s = k10) [gamma_form = rate_beta, lam_round = exact]: ≈ 0.000000048 ± 0.00000000066
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a50 (s = k10) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0.000000048 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_a55 (s = k2) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.042585875 ± 0.00000000085
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a55 (s = k2) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.042504144 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_a55 (s = k2) [gamma_form = rate_beta, lam_round = exact]: ≈ 0.000000001 ± 0.00000000087
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a55 (s = k2) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0.000000001 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_a55 (s = k3) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.102326764 ± 0.00000000084
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a55 (s = k3) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.102152966 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_a55 (s = k3) [gamma_form = rate_beta, lam_round = exact]: ≈ 0.000000002 ± 0.00000000061
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a55 (s = k3) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0.000000002 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_a55 (s = k4) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.179907457 ± 0.000000001
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a55 (s = k4) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.179635832 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_a55 (s = k4) [gamma_form = rate_beta, lam_round = exact]: ≈ 0.000000004 ± 0.0000000006
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a55 (s = k4) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0.000000004 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_a55 (s = k5) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.267147327 ± 0.00000000071
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a55 (s = k5) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.266788752 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_a55 (s = k5) [gamma_form = rate_beta, lam_round = exact]: ≈ 0.000000007 ± 0.00000000098
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a55 (s = k5) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0.000000007 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_a55 (s = k6) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.357176408 ± 0.00000000081
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a55 (s = k6) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.356751015 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_a55 (s = k6) [gamma_form = rate_beta, lam_round = exact]: ≈ 0.000000012 ± 0.0000000007
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a55 (s = k6) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0.000000012 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_a55 (s = k7) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.444931582 ± 0.00000000078
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a55 (s = k7) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.44446281 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_a55 (s = k7) [gamma_form = rate_beta, lam_round = exact]: ≈ 0.000000018 ± 0.00000000097
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a55 (s = k7) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0.000000018 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_a55 (s = k8) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.527061823 ± 0.00000000071
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a55 (s = k8) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.526572413 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_a55 (s = k8) [gamma_form = rate_beta, lam_round = exact]: ≈ 0.000000026 ± 0.00000000095
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a55 (s = k8) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0.000000026 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_a55 (s = k9) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.601622368 ± 0.00000000078
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a55 (s = k9) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.601132077 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_a55 (s = k9) [gamma_form = rate_beta, lam_round = exact]: ≈ 0.000000036 ± 0.00000000081
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a55 (s = k9) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0.000000036 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_a55 (s = k10) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.667728387 ± 0.00000000061
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a55 (s = k10) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.667252957 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_a55 (s = k10) [gamma_form = rate_beta, lam_round = exact]: ≈ 0.000000048 ± 0.0000000007
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a55 (s = k10) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0.000000048 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_a60 (s = k2) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.034769002 ± 0.00000000061
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a60 (s = k2) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.034799497 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_a60 (s = k2) [gamma_form = rate_beta, lam_round = exact]: ≈ 0.000000001 ± 0.00000000086
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a60 (s = k2) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0.000000001 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_a60 (s = k3) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.085444439 ± 0.0000000008
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a60 (s = k3) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.085511373 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_a60 (s = k3) [gamma_form = rate_beta, lam_round = exact]: ≈ 0.000000002 ± 0.00000000057
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a60 (s = k3) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0.000000002 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_a60 (s = k4) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.153147828 ± 0.0000000007
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a60 (s = k4) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.153255476 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_a60 (s = k4) [gamma_form = rate_beta, lam_round = exact]: ≈ 0.000000004 ± 0.00000000072
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a60 (s = k4) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0.000000004 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_a60 (s = k5) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.231347222 ± 0.00000000054
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a60 (s = k5) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.231493213 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_a60 (s = k5) [gamma_form = rate_beta, lam_round = exact]: ≈ 0.000000008 ± 0.00000000079
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a60 (s = k5) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0.000000008 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_a60 (s = k6) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.314154489 ± 0.00000000096
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a60 (s = k6) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.314332233 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_a60 (s = k6) [gamma_form = rate_beta, lam_round = exact]: ≈ 0.000000013 ± 0.00000000085
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a60 (s = k6) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0.000000013 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_a60 (s = k7) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.396922155 ± 0.00000000091
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a60 (s = k7) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.397123023 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_a60 (s = k7) [gamma_form = rate_beta, lam_round = exact]: ≈ 0.000000019 ± 0.00000000072
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a60 (s = k7) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0.000000019 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_a60 (s = k8) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.476314812 ± 0.00000000052
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a60 (s = k8) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.476529763 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_a60 (s = k8) [gamma_form = rate_beta, lam_round = exact]: ≈ 0.000000028 ± 0.00000000091
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a60 (s = k8) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0.000000028 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_a60 (s = k9) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.550158704 ± 0.0000000007
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a60 (s = k9) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.550379334 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_a60 (s = k9) [gamma_form = rate_beta, lam_round = exact]: ≈ 0.000000038 ± 0.00000000053
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a60 (s = k9) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0.000000038 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_a60 (s = k10) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.617216431 ± 0.00000000091
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a60 (s = k10) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.617435564 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_a60 (s = k10) [gamma_form = rate_beta, lam_round = exact]: ≈ 0.000000051 ± 0.00000000097
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a60 (s = k10) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0.000000051 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_a65 (s = k2) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.026443789 ± 0.00000000098
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a65 (s = k2) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.026418639 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_a65 (s = k2) [gamma_form = rate_beta, lam_round = exact]: ≈ 0.000000001 ± 0.00000000083
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a65 (s = k2) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0.000000001 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_a65 (s = k3) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.066818191 ± 0.00000000099
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a65 (s = k3) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.066760781 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_a65 (s = k3) [gamma_form = rate_beta, lam_round = exact]: ≈ 0.000000002 ± 0.00000000054
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a65 (s = k3) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0.000000002 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_a65 (s = k4) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.122665891 ± 0.0000000007
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a65 (s = k4) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.12257023 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_a65 (s = k4) [gamma_form = rate_beta, lam_round = exact]: ≈ 0.000000004 ± 0.00000000098
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a65 (s = k4) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0.000000004 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_a65 (s = k5) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.189320726 ± 0.0000000009
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a65 (s = k5) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.189186588 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_a65 (s = k5) [gamma_form = rate_beta, lam_round = exact]: ≈ 0.000000008 ± 0.00000000074
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a65 (s = k5) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0.000000008 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_a65 (s = k6) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.262165733 ± 0.00000000068
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a65 (s = k6) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.261997097 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_a65 (s = k6) [gamma_form = rate_beta, lam_round = exact]: ≈ 0.000000014 ± 0.00000000093
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a65 (s = k6) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0.000000014 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_a65 (s = k7) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.337247557 ± 0.00000000096
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a65 (s = k7) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.337050945 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_a65 (s = k7) [gamma_form = rate_beta, lam_round = exact]: ≈ 0.000000021 ± 0.00000000081
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a65 (s = k7) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0.000000021 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_a65 (s = k8) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.411470277 ± 0.00000000078
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a65 (s = k8) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.411253357 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_a65 (s = k8) [gamma_form = rate_beta, lam_round = exact]: ≈ 0.00000003 ± 0.00000000068
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a65 (s = k8) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0.00000003 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_a65 (s = k9) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.482584537 ± 0.0000000009
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a65 (s = k9) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.482355095 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_a65 (s = k9) [gamma_form = rate_beta, lam_round = exact]: ≈ 0.000000041 ± 0.00000000067
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a65 (s = k9) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0.000000041 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_a65 (s = k10) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.549084681 ± 0.000000001
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a65 (s = k10) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.548849938 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_a65 (s = k10) [gamma_form = rate_beta, lam_round = exact]: ≈ 0.000000055 ± 0.00000000058
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a65 (s = k10) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0.000000055 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_a70 (s = k2) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.018090946 ± 0.00000000087
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a70 (s = k2) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.018076446 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_a70 (s = k2) [gamma_form = rate_beta, lam_round = exact]: ≈ 0.000000001 ± 0.00000000077
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a70 (s = k2) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0.000000001 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_a70 (s = k3) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.047308001 ± 0.00000000078
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a70 (s = k3) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.047273286 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_a70 (s = k3) [gamma_form = rate_beta, lam_round = exact]: ≈ 0.000000002 ± 0.00000000077
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a70 (s = k3) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0.000000002 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_a70 (s = k4) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.08946939 ± 0.00000000058
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a70 (s = k4) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.089408997 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_a70 (s = k4) [gamma_form = rate_beta, lam_round = exact]: ≈ 0.000000005 ± 0.00000000054
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a70 (s = k4) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0.000000005 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_a70 (s = k5) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.141839733 ± 0.00000000087
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a70 (s = k5) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.141751542 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_a70 (s = k5) [gamma_form = rate_beta, lam_round = exact]: ≈ 0.000000009 ± 0.00000000084
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a70 (s = k5) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0.000000009 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_a70 (s = k6) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.201317307 ± 0.0000000008
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a70 (s = k6) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.201202027 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_a70 (s = k6) [gamma_form = rate_beta, lam_round = exact]: ≈ 0.000000015 ± 0.00000000098
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a70 (s = k6) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0.000000015 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_a70 (s = k7) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.264960191 ± 0.00000000093
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a70 (s = k7) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.264820595 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_a70 (s = k7) [gamma_form = rate_beta, lam_round = exact]: ≈ 0.000000024 ± 0.00000000079
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a70 (s = k7) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0.000000024 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_a70 (s = k8) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.330227655 ± 0.00000000074
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a70 (s = k8) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.330067816 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_a70 (s = k8) [gamma_form = rate_beta, lam_round = exact]: ≈ 0.000000034 ± 0.00000000083
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a70 (s = k8) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0.000000034 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_a70 (s = k9) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.3950645 ± 0.00000000079
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a70 (s = k9) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.394889148 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_a70 (s = k9) [gamma_form = rate_beta, lam_round = exact]: ≈ 0.000000048 ± 0.00000000095
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a70 (s = k9) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0.000000048 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_a70 (s = k10) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.457900086 ± 0.00000000058
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a70 (s = k10) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.457714101 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_a70 (s = k10) [gamma_form = rate_beta, lam_round = exact]: ≈ 0.000000064 ± 0.00000000085
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a70 (s = k10) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0.000000064 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_a75 (s = k2) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.010663351 ± 0.00000000066
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a75 (s = k2) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.010657378 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_a75 (s = k2) [gamma_form = rate_beta, lam_round = exact]: ≈ 0.000000001 ± 0.00000000061
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a75 (s = k2) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0.000000001 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_a75 (s = k3) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.029045399 ± 0.00000000055
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a75 (s = k3) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.029030274 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_a75 (s = k3) [gamma_form = rate_beta, lam_round = exact]: ≈ 0.000000003 ± 0.0000000007
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a75 (s = k3) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0.000000003 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_a75 (s = k4) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.056919785 ± 0.0000000008
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a75 (s = k4) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.056892107 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_a75 (s = k4) [gamma_form = rate_beta, lam_round = exact]: ≈ 0.000000006 ± 0.00000000079
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a75 (s = k4) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0.000000006 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_a75 (s = k5) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.093202639 ± 0.00000000068
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a75 (s = k5) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.093160248 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_a75 (s = k5) [gamma_form = rate_beta, lam_round = exact]: ≈ 0.000000012 ± 0.00000000075
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a75 (s = k5) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0.000000012 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_a75 (s = k6) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.136309079 ± 0.00000000071
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a75 (s = k6) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.136251072 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_a75 (s = k6) [gamma_form = rate_beta, lam_round = exact]: ≈ 0.00000002 ± 0.00000000089
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a75 (s = k6) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0.00000002 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_a75 (s = k7) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.1845038 ± 0.00000000071
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a75 (s = k7) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.184430362 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_a75 (s = k7) [gamma_form = rate_beta, lam_round = exact]: ≈ 0.00000003 ± 0.00000000074
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a75 (s = k7) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0.00000003 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_a75 (s = k8) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.236102239 ± 0.00000000077
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a75 (s = k8) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.23601441 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_a75 (s = k8) [gamma_form = rate_beta, lam_round = exact]: ≈ 0.000000044 ± 0.00000000053
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a75 (s = k8) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0.000000044 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_a75 (s = k9) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.28957981 ± 0.00000000054
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a75 (s = k9) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.28947924 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_a75 (s = k9) [gamma_form = rate_beta, lam_round = exact]: ≈ 0.000000061 ± 0.0000000007
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a75 (s = k9) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0.000000061 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_a75 (s = k10) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.343623638 ± 0.000000001
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a75 (s = k10) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.343512363 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_a75 (s = k10) [gamma_form = rate_beta, lam_round = exact]: ≈ 0.000000082 ± 0.00000000075
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a75 (s = k10) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0.000000082 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_a80 (s = k2) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.005165807 ± 0.00000000097
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a80 (s = k2) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.005162163 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_a80 (s = k2) [gamma_form = rate_beta, lam_round = exact]: ≈ 0.000000001 ± 0.00000000079
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a80 (s = k2) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0.000000001 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_a80 (s = k3) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.014721551 ± 0.00000000079
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a80 (s = k3) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.014711741 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_a80 (s = k3) [gamma_form = rate_beta, lam_round = exact]: ≈ 0.000000004 ± 0.00000000059
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a80 (s = k3) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0.000000004 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_a80 (s = k4) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.030017794 ± 0.00000000099
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a80 (s = k4) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.029998817 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_a80 (s = k4) [gamma_form = rate_beta, lam_round = exact]: ≈ 0.000000009 ± 0.00000000078
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a80 (s = k4) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0.000000009 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_a80 (s = k5) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.050972335 ± 0.00000000067
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a80 (s = k5) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.050941715 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_a80 (s = k5) [gamma_form = rate_beta, lam_round = exact]: ≈ 0.000000018 ± 0.00000000099
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a80 (s = k5) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0.000000018 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_a80 (s = k6) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.077123866 ± 0.00000000088
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a80 (s = k6) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.077079813 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_a80 (s = k6) [gamma_form = rate_beta, lam_round = exact]: ≈ 0.000000029 ± 0.00000000094
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a80 (s = k6) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0.000000029 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_a80 (s = k7) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.107798181 ± 0.00000000064
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a80 (s = k7) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.107739627 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_a80 (s = k7) [gamma_form = rate_beta, lam_round = exact]: ≈ 0.000000046 ± 0.00000000085
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a80 (s = k7) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0.000000046 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_a80 (s = k8) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.142219594 ± 0.00000000086
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a80 (s = k8) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.142146146 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_a80 (s = k8) [gamma_form = rate_beta, lam_round = exact]: ≈ 0.000000067 ± 0.00000000074
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a80 (s = k8) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0.000000067 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_a80 (s = k9) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.179585454 ± 0.00000000091
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a80 (s = k9) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.179497317 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_a80 (s = k9) [gamma_form = rate_beta, lam_round = exact]: ≈ 0.000000093 ± 0.00000000086
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a80 (s = k9) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0.000000093 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_a80 (s = k10) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.219114966 ± 0.00000000064
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a80 (s = k10) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.21901283 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_a80 (s = k10) [gamma_form = rate_beta, lam_round = exact]: ≈ 0.000000126 ± 0.00000000051
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_a80 (s = k10) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0.000000126 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_endow (s = k2) [gamma_form = scale_beta, lam_round = *]: ≈ 0.150854964 ± 0.0000000005
+  given: lam[endow] = 0 (mr2005_v)
+  reading: gamma_form = scale_beta
+  law date 2026-10-18, cut 2026-10-18
+t2_endow (s = k2) [gamma_form = rate_beta, lam_round = *]: ≈ 0.000000001 ± 0.0000000005
+  given: lam[endow] = 0 (mr2005_v)
+  reading: gamma_form = rate_beta
+  law date 2026-10-18, cut 2026-10-18
+t2_endow (s = k3) [gamma_form = scale_beta, lam_round = *]: ≈ 0.300014164 ± 0.0000000005
+  given: lam[endow] = 0 (mr2005_v)
+  reading: gamma_form = scale_beta
+  law date 2026-10-18, cut 2026-10-18
+t2_endow (s = k3) [gamma_form = rate_beta, lam_round = *]: ≈ 0.000000003 ± 0.0000000005
+  given: lam[endow] = 0 (mr2005_v)
+  reading: gamma_form = rate_beta
+  law date 2026-10-18, cut 2026-10-18
+t2_endow (s = k4) [gamma_form = scale_beta, lam_round = *]: ≈ 0.450584049 ± 0.0000000005
+  given: lam[endow] = 0 (mr2005_v)
+  reading: gamma_form = scale_beta
+  law date 2026-10-18, cut 2026-10-18
+t2_endow (s = k4) [gamma_form = rate_beta, lam_round = *]: ≈ 0.000000005 ± 0.0000000005
+  given: lam[endow] = 0 (mr2005_v)
+  reading: gamma_form = rate_beta
+  law date 2026-10-18, cut 2026-10-18
+t2_endow (s = k5) [gamma_form = scale_beta, lam_round = *]: ≈ 0.584119813 ± 0.0000000005
+  given: lam[endow] = 0 (mr2005_v)
+  reading: gamma_form = scale_beta
+  law date 2026-10-18, cut 2026-10-18
+t2_endow (s = k5) [gamma_form = rate_beta, lam_round = *]: ≈ 0.00000001 ± 0.0000000005
+  given: lam[endow] = 0 (mr2005_v)
+  reading: gamma_form = rate_beta
+  law date 2026-10-18, cut 2026-10-18
+t2_endow (s = k6) [gamma_form = scale_beta, lam_round = *]: ≈ 0.693781082 ± 0.0000000005
+  given: lam[endow] = 0 (mr2005_v)
+  reading: gamma_form = scale_beta
+  law date 2026-10-18, cut 2026-10-18
+t2_endow (s = k6) [gamma_form = rate_beta, lam_round = *]: ≈ 0.000000015 ± 0.0000000005
+  given: lam[endow] = 0 (mr2005_v)
+  reading: gamma_form = rate_beta
+  law date 2026-10-18, cut 2026-10-18
+t2_endow (s = k7) [gamma_form = scale_beta, lam_round = *]: ≈ 0.779359692 ± 0.0000000005
+  given: lam[endow] = 0 (mr2005_v)
+  reading: gamma_form = scale_beta
+  law date 2026-10-18, cut 2026-10-18
+t2_endow (s = k7) [gamma_form = rate_beta, lam_round = *]: ≈ 0.000000022 ± 0.0000000005
+  given: lam[endow] = 0 (mr2005_v)
+  reading: gamma_form = rate_beta
+  law date 2026-10-18, cut 2026-10-18
+t2_endow (s = k8) [gamma_form = scale_beta, lam_round = *]: ≈ 0.843764372 ± 0.0000000005
+  given: lam[endow] = 0 (mr2005_v)
+  reading: gamma_form = scale_beta
+  law date 2026-10-18, cut 2026-10-18
+t2_endow (s = k8) [gamma_form = rate_beta, lam_round = *]: ≈ 0.000000031 ± 0.0000000005
+  given: lam[endow] = 0 (mr2005_v)
+  reading: gamma_form = rate_beta
+  law date 2026-10-18, cut 2026-10-18
+t2_endow (s = k9) [gamma_form = scale_beta, lam_round = *]: ≈ 0.890935842 ± 0.0000000005
+  given: lam[endow] = 0 (mr2005_v)
+  reading: gamma_form = scale_beta
+  law date 2026-10-18, cut 2026-10-18
+t2_endow (s = k9) [gamma_form = rate_beta, lam_round = *]: ≈ 0.000000041 ± 0.0000000005
+  given: lam[endow] = 0 (mr2005_v)
+  reading: gamma_form = rate_beta
+  law date 2026-10-18, cut 2026-10-18
+t2_endow (s = k10) [gamma_form = scale_beta, lam_round = *]: ≈ 0.924764754 ± 0.0000000005
+  given: lam[endow] = 0 (mr2005_v)
+  reading: gamma_form = scale_beta
+  law date 2026-10-18, cut 2026-10-18
+t2_endow (s = k10) [gamma_form = rate_beta, lam_round = *]: ≈ 0.000000054 ± 0.0000000005
+  given: lam[endow] = 0 (mr2005_v)
+  reading: gamma_form = rate_beta
+  law date 2026-10-18, cut 2026-10-18
+t2_endow_diff (s = k2) [gamma_form = *, lam_round = *]: ≈ 0 ± 0.000000001
+  given: lam[endow] = 0 (mr2005_v)
+  law date 2026-10-18, cut 2026-10-18
+t2_endow_diff (s = k3) [gamma_form = *, lam_round = *]: ≈ 0 ± 0.000000001
+  given: lam[endow] = 0 (mr2005_v)
+  law date 2026-10-18, cut 2026-10-18
+t2_endow_diff (s = k4) [gamma_form = *, lam_round = *]: ≈ 0 ± 0.000000001
+  given: lam[endow] = 0 (mr2005_v)
+  law date 2026-10-18, cut 2026-10-18
+t2_endow_diff (s = k5) [gamma_form = *, lam_round = *]: ≈ 0 ± 0.000000001
+  given: lam[endow] = 0 (mr2005_v)
+  law date 2026-10-18, cut 2026-10-18
+t2_endow_diff (s = k6) [gamma_form = *, lam_round = *]: ≈ 0 ± 0.000000001
+  given: lam[endow] = 0 (mr2005_v)
+  law date 2026-10-18, cut 2026-10-18
+t2_endow_diff (s = k7) [gamma_form = *, lam_round = *]: ≈ 0 ± 0.000000001
+  given: lam[endow] = 0 (mr2005_v)
+  law date 2026-10-18, cut 2026-10-18
+t2_endow_diff (s = k8) [gamma_form = *, lam_round = *]: ≈ 0 ± 0.000000001
+  given: lam[endow] = 0 (mr2005_v)
+  law date 2026-10-18, cut 2026-10-18
+t2_endow_diff (s = k9) [gamma_form = *, lam_round = *]: ≈ 0 ± 0.000000001
+  given: lam[endow] = 0 (mr2005_v)
+  law date 2026-10-18, cut 2026-10-18
+t2_endow_diff (s = k10) [gamma_form = *, lam_round = *]: ≈ 0 ± 0.000000001
+  given: lam[endow] = 0 (mr2005_v)
+  law date 2026-10-18, cut 2026-10-18
+t2_endow_exact (s = k2) [gamma_form = scale_beta]: ≈ 0.150854964 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  law date 2026-10-18, cut 2026-10-18
+t2_endow_exact (s = k2) [gamma_form = rate_beta]: ≈ 0.000000001 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  law date 2026-10-18, cut 2026-10-18
+t2_endow_exact (s = k3) [gamma_form = scale_beta]: ≈ 0.300014164 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  law date 2026-10-18, cut 2026-10-18
+t2_endow_exact (s = k3) [gamma_form = rate_beta]: ≈ 0.000000003 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  law date 2026-10-18, cut 2026-10-18
+t2_endow_exact (s = k4) [gamma_form = scale_beta]: ≈ 0.450584049 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  law date 2026-10-18, cut 2026-10-18
+t2_endow_exact (s = k4) [gamma_form = rate_beta]: ≈ 0.000000005 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  law date 2026-10-18, cut 2026-10-18
+t2_endow_exact (s = k5) [gamma_form = scale_beta]: ≈ 0.584119813 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  law date 2026-10-18, cut 2026-10-18
+t2_endow_exact (s = k5) [gamma_form = rate_beta]: ≈ 0.00000001 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  law date 2026-10-18, cut 2026-10-18
+t2_endow_exact (s = k6) [gamma_form = scale_beta]: ≈ 0.693781082 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  law date 2026-10-18, cut 2026-10-18
+t2_endow_exact (s = k6) [gamma_form = rate_beta]: ≈ 0.000000015 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  law date 2026-10-18, cut 2026-10-18
+t2_endow_exact (s = k7) [gamma_form = scale_beta]: ≈ 0.779359692 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  law date 2026-10-18, cut 2026-10-18
+t2_endow_exact (s = k7) [gamma_form = rate_beta]: ≈ 0.000000022 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  law date 2026-10-18, cut 2026-10-18
+t2_endow_exact (s = k8) [gamma_form = scale_beta]: ≈ 0.843764372 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  law date 2026-10-18, cut 2026-10-18
+t2_endow_exact (s = k8) [gamma_form = rate_beta]: ≈ 0.000000031 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  law date 2026-10-18, cut 2026-10-18
+t2_endow_exact (s = k9) [gamma_form = scale_beta]: ≈ 0.890935842 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  law date 2026-10-18, cut 2026-10-18
+t2_endow_exact (s = k9) [gamma_form = rate_beta]: ≈ 0.000000041 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  law date 2026-10-18, cut 2026-10-18
+t2_endow_exact (s = k10) [gamma_form = scale_beta]: ≈ 0.924764754 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  law date 2026-10-18, cut 2026-10-18
+t2_endow_exact (s = k10) [gamma_form = rate_beta]: ≈ 0.000000054 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  law date 2026-10-18, cut 2026-10-18
+t2_geo: 0.05
+  law date 2026-10-18, cut 2026-10-18
+t2_lam (l = a50) [lam_round = exact]: ≈ 346573590279972654708616060729/14050000000000000000000000000000 (0.0246671594505319) ± 0.000000000000000000000000000000018
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_lam (l = a50) [lam_round = four_dp]: 0.0247
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_lam (l = a55) [lam_round = exact]: ≈ 0.0247552564485694753363297186235 (0.0247552564485695) ± 0.000000000000000000000000000000018
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_lam (l = a55) [lam_round = four_dp]: 0.0248
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_lam (l = a60) [lam_round = exact]: ≈ 346573590279972654708616060729/11700000000000000000000000000000 (0.0296216743829036) ± 0.000000000000000000000000000000022
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_lam (l = a60) [lam_round = four_dp]: 0.0296
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_lam (l = a65) [lam_round = exact]: ≈ 49510512897138950672659437247/1350000000000000000000000000000 (0.0366744539978807) ± 0.000000000000000000000000000000027
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_lam (l = a65) [lam_round = four_dp]: 0.0367
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_lam (l = a70) [lam_round = exact]: ≈ 346573590279972654708616060729/7300000000000000000000000000000 (0.0474758342849278) ± 0.000000000000000000000000000000035
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_lam (l = a70) [lam_round = four_dp]: 0.0475
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_lam (l = a75) [lam_round = exact]: ≈ 346573590279972654708616060729/5350000000000000000000000000000 (0.0647801103327052) ± 0.000000000000000000000000000000047
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_lam (l = a75) [lam_round = four_dp]: 0.0648
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t2_lam (l = a80) [lam_round = exact]: ≈ 346573590279972654708616060729/3700000000000000000000000000000 (0.0936685379135061) ± 0.000000000000000000000000000000068
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t2_lam (l = a80) [lam_round = four_dp]: 0.0937
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a50 (s = k2) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.017969963 ± 0.00000000093
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a50 (s = k2) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.017945585 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a50 (s = k2) [gamma_form = rate_beta, lam_round = exact]: ≈ 0 ± 0.00000000051
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a50 (s = k2) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a50 (s = k3) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.063615779 ± 0.00000000094
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a50 (s = k3) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.063527298 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a50 (s = k3) [gamma_form = rate_beta, lam_round = exact]: ≈ 0 ± 0.00000000051
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a50 (s = k3) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a50 (s = k4) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.140407863 ± 0.00000000054
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a50 (s = k4) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.140220872 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a50 (s = k4) [gamma_form = rate_beta, lam_round = exact]: ≈ 0 ± 0.00000000051
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a50 (s = k4) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a50 (s = k5) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.240314031 ± 0.00000000099
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a50 (s = k5) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.240018613 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a50 (s = k5) [gamma_form = rate_beta, lam_round = exact]: ≈ 0 ± 0.00000000051
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a50 (s = k5) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a50 (s = k6) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.351628073 ± 0.0000000008
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a50 (s = k6) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.351239009 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a50 (s = k6) [gamma_form = rate_beta, lam_round = exact]: ≈ 0 ± 0.00000000051
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a50 (s = k6) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a50 (s = k7) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.463459346 ± 0.00000000096
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a50 (s = k7) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.463006974 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a50 (s = k7) [gamma_form = rate_beta, lam_round = exact]: ≈ 0 ± 0.00000000051
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a50 (s = k7) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a50 (s = k8) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.567802225 ± 0.00000000079
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a50 (s = k8) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.567321825 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a50 (s = k8) [gamma_form = rate_beta, lam_round = exact]: ≈ 0 ± 0.00000000051
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a50 (s = k8) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a50 (s = k9) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.659906332 ± 0.0000000009
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a50 (s = k9) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.65943014 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a50 (s = k9) [gamma_form = rate_beta, lam_round = exact]: ≈ 0 ± 0.00000000051
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a50 (s = k9) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a50 (s = k10) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.737775972 ± 0.00000000087
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a50 (s = k10) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.737328828 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a50 (s = k10) [gamma_form = rate_beta, lam_round = exact]: ≈ 0 ± 0.00000000051
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a50 (s = k10) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a55 (s = k2) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.017904672 ± 0.00000000079
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a55 (s = k2) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.017871637 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a55 (s = k2) [gamma_form = rate_beta, lam_round = exact]: ≈ 0 ± 0.00000000051
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a55 (s = k2) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a55 (s = k3) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.063378811 ± 0.00000000091
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a55 (s = k3) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.063258928 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a55 (s = k3) [gamma_form = rate_beta, lam_round = exact]: ≈ 0 ± 0.00000000051
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a55 (s = k3) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a55 (s = k4) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.139907018 ± 0.00000000091
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a55 (s = k4) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.139653583 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a55 (s = k4) [gamma_form = rate_beta, lam_round = exact]: ≈ 0 ± 0.00000000051
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a55 (s = k4) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a55 (s = k5) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.239522645 ± 0.00000000099
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a55 (s = k5) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.239122039 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a55 (s = k5) [gamma_form = rate_beta, lam_round = exact]: ≈ 0 ± 0.00000000051
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a55 (s = k5) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a55 (s = k6) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.350585611 ± 0.00000000095
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a55 (s = k6) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.350057655 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a55 (s = k6) [gamma_form = rate_beta, lam_round = exact]: ≈ 0 ± 0.00000000051
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a55 (s = k6) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a55 (s = k7) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.462246979 ± 0.00000000077
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a55 (s = k7) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.461632638 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a55 (s = k7) [gamma_form = rate_beta, lam_round = exact]: ≈ 0 ± 0.00000000051
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a55 (s = k7) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a55 (s = k8) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.566514427 ± 0.0000000007
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a55 (s = k8) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.565861476 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a55 (s = k8) [gamma_form = rate_beta, lam_round = exact]: ≈ 0 ± 0.00000000051
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a55 (s = k8) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a55 (s = k9) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.65862948 ± 0.000000001
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a55 (s = k9) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.65798167 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a55 (s = k9) [gamma_form = rate_beta, lam_round = exact]: ≈ 0 ± 0.00000000051
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a55 (s = k9) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a55 (s = k10) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.736576681 ± 0.00000000081
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a55 (s = k10) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.735967824 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a55 (s = k10) [gamma_form = rate_beta, lam_round = exact]: ≈ 0 ± 0.00000000051
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a55 (s = k10) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a60 (s = k2) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.014754016 ± 0.00000000088
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a60 (s = k2) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.014766282 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a60 (s = k2) [gamma_form = rate_beta, lam_round = exact]: ≈ 0 ± 0.00000000051
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a60 (s = k2) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a60 (s = k3) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.051987381 ± 0.00000000053
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a60 (s = k3) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.05203156 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a60 (s = k3) [gamma_form = rate_beta, lam_round = exact]: ≈ 0 ± 0.00000000051
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a60 (s = k3) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a60 (s = k4) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.115657721 ± 0.00000000064
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a60 (s = k4) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.115752428 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a60 (s = k4) [gamma_form = rate_beta, lam_round = exact]: ≈ 0 ± 0.00000000051
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a60 (s = k4) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a60 (s = k5) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.20071863 ± 0.00000000067
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a60 (s = k5) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.200872066 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a60 (s = k5) [gamma_form = rate_beta, lam_round = exact]: ≈ 0 ± 0.00000000051
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a60 (s = k5) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a60 (s = k6) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.29864663 ± 0.000000001
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a60 (s = k6) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.298855212 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a60 (s = k6) [gamma_form = rate_beta, lam_round = exact]: ≈ 0 ± 0.00000000051
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a60 (s = k6) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a60 (s = k7) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.400728781 ± 0.00000000075
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a60 (s = k7) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.400980203 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a60 (s = k7) [gamma_form = rate_beta, lam_round = exact]: ≈ 0 ± 0.00000000051
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a60 (s = k7) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a60 (s = k8) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.499851565 ± 0.00000000075
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a60 (s = k8) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.500129218 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a60 (s = k8) [gamma_form = rate_beta, lam_round = exact]: ≈ 0 ± 0.00000000051
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a60 (s = k8) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a60 (s = k9) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.591112373 ± 0.00000000054
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a60 (s = k9) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.591399239 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a60 (s = k9) [gamma_form = rate_beta, lam_round = exact]: ≈ 0 ± 0.00000000051
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a60 (s = k9) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a60 (s = k10) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.671728559 ± 0.00000000071
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a60 (s = k10) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.672009826 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a60 (s = k10) [gamma_form = rate_beta, lam_round = exact]: ≈ 0 ± 0.00000000051
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a60 (s = k10) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a65 (s = k2) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.0114062 ± 0.00000000059
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a65 (s = k2) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.011396075 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a65 (s = k2) [gamma_form = rate_beta, lam_round = exact]: ≈ 0 ± 0.00000000051
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a65 (s = k2) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a65 (s = k3) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.039979953 ± 0.00000000098
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a65 (s = k3) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.039943795 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a65 (s = k3) [gamma_form = rate_beta, lam_round = exact]: ≈ 0 ± 0.00000000051
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a65 (s = k3) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a65 (s = k4) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.08972033 ± 0.00000000098
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a65 (s = k4) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.08964162 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a65 (s = k4) [gamma_form = rate_beta, lam_round = exact]: ≈ 0 ± 0.00000000051
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a65 (s = k4) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a65 (s = k5) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.15812081 ± 0.00000000097
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a65 (s = k5) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.157989756 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a65 (s = k5) [gamma_form = rate_beta, lam_round = exact]: ≈ 0 ± 0.00000000051
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a65 (s = k5) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a65 (s = k6) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.239728673 ± 0.00000000058
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a65 (s = k6) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.239544251 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a65 (s = k6) [gamma_form = rate_beta, lam_round = exact]: ≈ 0 ± 0.00000000051
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a65 (s = k6) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a65 (s = k7) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.328289005 ± 0.00000000074
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a65 (s = k7) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.328057778 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a65 (s = k7) [gamma_form = rate_beta, lam_round = exact]: ≈ 0 ± 0.00000000051
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a65 (s = k7) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a65 (s = k8) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.41810104 ± 0.00000000064
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a65 (s = k8) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.417834521 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a65 (s = k8) [gamma_form = rate_beta, lam_round = exact]: ≈ 0 ± 0.00000000051
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a65 (s = k8) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a65 (s = k9) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.504671973 ± 0.00000000082
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a65 (s = k9) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.504383828 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a65 (s = k9) [gamma_form = rate_beta, lam_round = exact]: ≈ 0 ± 0.00000000051
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a65 (s = k9) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a65 (s = k10) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.58488718 ± 0.00000000098
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a65 (s = k10) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.584590954 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a65 (s = k10) [gamma_form = rate_beta, lam_round = exact]: ≈ 0 ± 0.00000000051
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a65 (s = k10) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a70 (s = k2) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.008026671 ± 0.00000000092
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a70 (s = k2) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.00802076 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a70 (s = k2) [gamma_form = rate_beta, lam_round = exact]: ≈ 0 ± 0.00000000051
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a70 (s = k2) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a70 (s = k3) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.027967232 ± 0.00000000075
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a70 (s = k3) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.027946322 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a70 (s = k3) [gamma_form = rate_beta, lam_round = exact]: ≈ 0 ± 0.00000000051
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a70 (s = k3) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a70 (s = k4) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.06336127 ± 0.00000000085
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a70 (s = k4) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.063315008 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a70 (s = k4) [gamma_form = rate_beta, lam_round = exact]: ≈ 0 ± 0.00000000051
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a70 (s = k4) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a70 (s = k5) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.113593513 ± 0.00000000077
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a70 (s = k5) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.113514199 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a70 (s = k5) [gamma_form = rate_beta, lam_round = exact]: ≈ 0 ± 0.00000000051
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a70 (s = k5) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a70 (s = k6) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.17590322 ± 0.00000000089
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a70 (s = k6) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.175787382 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a70 (s = k6) [gamma_form = rate_beta, lam_round = exact]: ≈ 0 ± 0.00000000051
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a70 (s = k6) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a70 (s = k7) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.246551952 ± 0.00000000076
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a70 (s = k7) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.246400419 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a70 (s = k7) [gamma_form = rate_beta, lam_round = exact]: ≈ 0 ± 0.00000000052
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a70 (s = k7) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a70 (s = k8) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.321674778 ± 0.00000000072
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a70 (s = k8) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.321491856 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a70 (s = k8) [gamma_form = rate_beta, lam_round = exact]: ≈ 0 ± 0.00000000052
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a70 (s = k8) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a70 (s = k9) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.397800153 ± 0.00000000063
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a70 (s = k9) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.397592451 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a70 (s = k9) [gamma_form = rate_beta, lam_round = exact]: ≈ 0 ± 0.00000000053
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a70 (s = k9) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a70 (s = k10) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.472106514 ± 0.00000000071
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a70 (s = k10) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.471881765 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a70 (s = k10) [gamma_form = rate_beta, lam_round = exact]: ≈ 0 ± 0.00000000054
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a70 (s = k10) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a75 (s = k2) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.004956325 ± 0.0000000008
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a75 (s = k2) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.004953808 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a75 (s = k2) [gamma_form = rate_beta, lam_round = exact]: ≈ 0 ± 0.00000000051
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a75 (s = k2) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a75 (s = k3) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.01715881 ± 0.00000000065
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a75 (s = k3) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.017149997 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a75 (s = k3) [gamma_form = rate_beta, lam_round = exact]: ≈ 0 ± 0.00000000051
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a75 (s = k3) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a75 (s = k4) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.039259051 ± 0.00000000074
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a75 (s = k4) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.039239235 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a75 (s = k4) [gamma_form = rate_beta, lam_round = exact]: ≈ 0 ± 0.00000000052
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a75 (s = k4) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a75 (s = k5) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.071665493 ± 0.00000000092
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a75 (s = k5) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.071630492 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a75 (s = k5) [gamma_form = rate_beta, lam_round = exact]: ≈ 0 ± 0.00000000053
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a75 (s = k5) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a75 (s = k6) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.113514624 ± 0.00000000084
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a75 (s = k6) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.113461527 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a75 (s = k6) [gamma_form = rate_beta, lam_round = exact]: ≈ 0 ± 0.00000000055
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a75 (s = k6) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a75 (s = k7) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.163165381 ± 0.00000000086
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a75 (s = k7) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.163092836 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a75 (s = k7) [gamma_form = rate_beta, lam_round = exact]: ≈ 0 ± 0.00000000058
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a75 (s = k7) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a75 (s = k8) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.218610491 ± 0.00000000074
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a75 (s = k8) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.218518667 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a75 (s = k8) [gamma_form = rate_beta, lam_round = exact]: ≈ 0 ± 0.00000000062
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a75 (s = k8) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a75 (s = k9) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.277776811 ± 0.00000000075
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a75 (s = k9) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.27766716 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a75 (s = k9) [gamma_form = rate_beta, lam_round = exact]: ≈ 0 ± 0.00000000069
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a75 (s = k9) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a75 (s = k10) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.338722791 ± 0.00000000093
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a75 (s = k10) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.338597721 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a75 (s = k10) [gamma_form = rate_beta, lam_round = exact]: ≈ 0 ± 0.00000000077
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a75 (s = k10) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a80 (s = k2) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.002577695 ± 0.00000000062
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a80 (s = k2) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.00257606 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a80 (s = k2) [gamma_form = rate_beta, lam_round = exact]: ≈ 0 ± 0.00000000051
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a80 (s = k2) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a80 (s = k3) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.008867062 ± 0.00000000097
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a80 (s = k3) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.008861394 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a80 (s = k3) [gamma_form = rate_beta, lam_round = exact]: ≈ 0 ± 0.00000000054
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a80 (s = k3) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a80 (s = k4) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.020480128 ± 0.00000000056
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a80 (s = k4) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.020467189 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a80 (s = k4) [gamma_form = rate_beta, lam_round = exact]: ≈ 0 ± 0.0000000006
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a80 (s = k4) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a80 (s = k5) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.038049569 ± 0.00000000053
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a80 (s = k5) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.038026069 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a80 (s = k5) [gamma_form = rate_beta, lam_round = exact]: ≈ 0 ± 0.0000000007
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a80 (s = k5) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a80 (s = k6) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.061629356 ± 0.00000000095
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a80 (s = k6) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.061592407 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a80 (s = k6) [gamma_form = rate_beta, lam_round = exact]: ≈ 0 ± 0.00000000086
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a80 (s = k6) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a80 (s = k7) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.09084489 ± 0.00000000081
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a80 (s = k7) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.090792288 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a80 (s = k7) [gamma_form = rate_beta, lam_round = exact]: ≈ 0.000000001 ± 0.0000000009
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a80 (s = k7) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0.000000001 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a80 (s = k8) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.125034359 ± 0.00000000052
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a80 (s = k8) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.124964715 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a80 (s = k8) [gamma_form = rate_beta, lam_round = exact]: ≈ 0.000000001 ± 0.00000000056
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a80 (s = k8) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0.000000001 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a80 (s = k9) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.163367509 ± 0.00000000065
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a80 (s = k9) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.16328027 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a80 (s = k9) [gamma_form = rate_beta, lam_round = exact]: ≈ 0.000000001 ± 0.00000000092
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a80 (s = k9) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0.000000001 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a80 (s = k10) [gamma_form = scale_beta, lam_round = exact]: ≈ 0.20493884 ± 0.00000000092
+  reading: gamma_form = scale_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a80 (s = k10) [gamma_form = scale_beta, lam_round = four_dp]: ≈ 0.204834226 ± 0.0000000005
+  reading: gamma_form = scale_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_a80 (s = k10) [gamma_form = rate_beta, lam_round = exact]: ≈ 0.000000002 ± 0.00000000052
+  reading: gamma_form = rate_beta
+  reading: lam_round = exact
+  law date 2026-10-18, cut 2026-10-18
+t3_a80 (s = k10) [gamma_form = rate_beta, lam_round = four_dp]: ≈ 0.000000002 ± 0.0000000005
+  reading: gamma_form = rate_beta
+  reading: lam_round = four_dp
+  law date 2026-10-18, cut 2026-10-18
+t3_endow (s = k2) [gamma_form = scale_beta, lam_round = *]: ≈ 0.06650777 ± 0.0000000005
+  given: lam[endow] = 0 (mr2005_v)
+  reading: gamma_form = scale_beta
+  law date 2026-10-18, cut 2026-10-18
+t3_endow (s = k2) [gamma_form = rate_beta, lam_round = *]: ≈ 0 ± 0.0000000005
+  given: lam[endow] = 0 (mr2005_v)
+  reading: gamma_form = rate_beta
+  law date 2026-10-18, cut 2026-10-18
+t3_endow (s = k3) [gamma_form = scale_beta, lam_round = *]: ≈ 0.24918945 ± 0.0000000005
+  given: lam[endow] = 0 (mr2005_v)
+  reading: gamma_form = scale_beta
+  law date 2026-10-18, cut 2026-10-18
+t3_endow (s = k3) [gamma_form = rate_beta, lam_round = *]: ≈ 0 ± 0.0000000005
+  given: lam[endow] = 0 (mr2005_v)
+  reading: gamma_form = rate_beta
+  law date 2026-10-18, cut 2026-10-18
+t3_endow (s = k4) [gamma_form = scale_beta, lam_round = *]: ≈ 0.489967673 ± 0.0000000005
+  given: lam[endow] = 0 (mr2005_v)
+  reading: gamma_form = scale_beta
+  law date 2026-10-18, cut 2026-10-18
+t3_endow (s = k4) [gamma_form = rate_beta, lam_round = *]: ≈ 0 ± 0.0000000005
+  given: lam[endow] = 0 (mr2005_v)
+  reading: gamma_form = rate_beta
+  law date 2026-10-18, cut 2026-10-18
+t3_endow (s = k5) [gamma_form = scale_beta, lam_round = *]: ≈ 0.700073195 ± 0.0000000005
+  given: lam[endow] = 0 (mr2005_v)
+  reading: gamma_form = scale_beta
+  law date 2026-10-18, cut 2026-10-18
+t3_endow (s = k5) [gamma_form = rate_beta, lam_round = *]: ≈ 0 ± 0.0000000005
+  given: lam[endow] = 0 (mr2005_v)
+  reading: gamma_form = rate_beta
+  law date 2026-10-18, cut 2026-10-18
+t3_endow (s = k6) [gamma_form = scale_beta, lam_round = *]: ≈ 0.842772766 ± 0.0000000005
+  given: lam[endow] = 0 (mr2005_v)
+  reading: gamma_form = scale_beta
+  law date 2026-10-18, cut 2026-10-18
+t3_endow (s = k6) [gamma_form = rate_beta, lam_round = *]: ≈ 0 ± 0.0000000005
+  given: lam[endow] = 0 (mr2005_v)
+  reading: gamma_form = rate_beta
+  law date 2026-10-18, cut 2026-10-18
+t3_endow (s = k7) [gamma_form = scale_beta, lam_round = *]: ≈ 0.924729328 ± 0.0000000005
+  given: lam[endow] = 0 (mr2005_v)
+  reading: gamma_form = scale_beta
+  law date 2026-10-18, cut 2026-10-18
+t3_endow (s = k7) [gamma_form = rate_beta, lam_round = *]: ≈ 0 ± 0.0000000005
+  given: lam[endow] = 0 (mr2005_v)
+  reading: gamma_form = rate_beta
+  law date 2026-10-18, cut 2026-10-18
+t3_endow (s = k8) [gamma_form = scale_beta, lam_round = *]: ≈ 0.966482402 ± 0.0000000005
+  given: lam[endow] = 0 (mr2005_v)
+  reading: gamma_form = scale_beta
+  law date 2026-10-18, cut 2026-10-18
+t3_endow (s = k8) [gamma_form = rate_beta, lam_round = *]: ≈ 0 ± 0.0000000005
+  given: lam[endow] = 0 (mr2005_v)
+  reading: gamma_form = rate_beta
+  law date 2026-10-18, cut 2026-10-18
+t3_endow (s = k9) [gamma_form = scale_beta, lam_round = *]: ≈ 0.985925404 ± 0.0000000005
+  given: lam[endow] = 0 (mr2005_v)
+  reading: gamma_form = scale_beta
+  law date 2026-10-18, cut 2026-10-18
+t3_endow (s = k9) [gamma_form = rate_beta, lam_round = *]: ≈ 0 ± 0.0000000005
+  given: lam[endow] = 0 (mr2005_v)
+  reading: gamma_form = rate_beta
+  law date 2026-10-18, cut 2026-10-18
+t3_endow (s = k10) [gamma_form = scale_beta, lam_round = *]: ≈ 0.994368528 ± 0.0000000005
+  given: lam[endow] = 0 (mr2005_v)
+  reading: gamma_form = scale_beta
+  law date 2026-10-18, cut 2026-10-18
+t3_endow (s = k10) [gamma_form = rate_beta, lam_round = *]: ≈ 0 ± 0.0000000005
+  given: lam[endow] = 0 (mr2005_v)
+  reading: gamma_form = rate_beta
+  law date 2026-10-18, cut 2026-10-18
+t3_geo: 0.0428
+  law date 2026-10-18, cut 2026-10-18
+t5_geo (p = p300): 0.025
+  law date 2026-10-18, cut 2026-10-18
+t5_geo (p = p400): 0.035
+  law date 2026-10-18, cut 2026-10-18
+t5_geo (p = p500): 0.0428
+  law date 2026-10-18, cut 2026-10-18
+t5_geo (p = p600): 0.04875
+  law date 2026-10-18, cut 2026-10-18
+t5_geo (p = p700): 0.05555
+  law date 2026-10-18, cut 2026-10-18
+t5_geo (p = p800): 0.06
+  law date 2026-10-18, cut 2026-10-18
+t5a_p300 [gamma_form = scale_beta, lam_round = *]: 1.22
+  given: lam[endow] = 0 (mr2005_v)
+  reading: gamma_form = scale_beta
+  law date 2026-10-18, cut 2026-10-18
+t5a_p300 [gamma_form = rate_beta, lam_round = *]: refused: RUN-SOLVE no sign change on [0, 20]
+  given: lam[endow] = 0 (mr2005_v)
+  reading: gamma_form = rate_beta
+  law date 2026-10-18, cut 2026-10-18
+t5a_p400 [gamma_form = scale_beta, lam_round = *]: 1.95
+  given: lam[endow] = 0 (mr2005_v)
+  reading: gamma_form = scale_beta
+  law date 2026-10-18, cut 2026-10-18
+t5a_p400 [gamma_form = rate_beta, lam_round = *]: refused: RUN-SOLVE no sign change on [0, 20]
+  given: lam[endow] = 0 (mr2005_v)
+  reading: gamma_form = rate_beta
+  law date 2026-10-18, cut 2026-10-18
+t5a_p500 [gamma_form = scale_beta, lam_round = *]: 2.24
+  given: lam[endow] = 0 (mr2005_v)
+  reading: gamma_form = scale_beta
+  law date 2026-10-18, cut 2026-10-18
+t5a_p500 [gamma_form = rate_beta, lam_round = *]: refused: RUN-SOLVE no sign change on [0, 20]
+  given: lam[endow] = 0 (mr2005_v)
+  reading: gamma_form = rate_beta
+  law date 2026-10-18, cut 2026-10-18
+t5a_p600 [gamma_form = scale_beta, lam_round = *]: 2.22
+  given: lam[endow] = 0 (mr2005_v)
+  reading: gamma_form = scale_beta
+  law date 2026-10-18, cut 2026-10-18
+t5a_p600 [gamma_form = rate_beta, lam_round = *]: refused: RUN-SOLVE no sign change on [0, 20]
+  given: lam[endow] = 0 (mr2005_v)
+  reading: gamma_form = rate_beta
+  law date 2026-10-18, cut 2026-10-18
+t5a_p700 [gamma_form = scale_beta, lam_round = *]: 2.37
+  given: lam[endow] = 0 (mr2005_v)
+  reading: gamma_form = scale_beta
+  law date 2026-10-18, cut 2026-10-18
+t5a_p700 [gamma_form = rate_beta, lam_round = *]: refused: RUN-SOLVE no sign change on [0, 20]
+  given: lam[endow] = 0 (mr2005_v)
+  reading: gamma_form = rate_beta
+  law date 2026-10-18, cut 2026-10-18
+t5a_p800 [gamma_form = scale_beta, lam_round = *]: 2.2
+  given: lam[endow] = 0 (mr2005_v)
+  reading: gamma_form = scale_beta
+  law date 2026-10-18, cut 2026-10-18
+t5a_p800 [gamma_form = rate_beta, lam_round = *]: refused: RUN-SOLVE no sign change on [0, 20]
+  given: lam[endow] = 0 (mr2005_v)
+  reading: gamma_form = rate_beta
+  law date 2026-10-18, cut 2026-10-18
+t5b_p300 [gamma_form = scale_beta, lam_round = *]: 0.99
+  given: lam[endow] = 0 (mr2005_v)
+  reading: gamma_form = scale_beta
+  law date 2026-10-18, cut 2026-10-18
+t5b_p300 [gamma_form = rate_beta, lam_round = *]: refused: RUN-SOLVE no sign change on [0, 20]
+  given: lam[endow] = 0 (mr2005_v)
+  reading: gamma_form = rate_beta
+  law date 2026-10-18, cut 2026-10-18
+t5b_p400 [gamma_form = scale_beta, lam_round = *]: 1.64
+  given: lam[endow] = 0 (mr2005_v)
+  reading: gamma_form = scale_beta
+  law date 2026-10-18, cut 2026-10-18
+t5b_p400 [gamma_form = rate_beta, lam_round = *]: refused: RUN-SOLVE no sign change on [0, 20]
+  given: lam[endow] = 0 (mr2005_v)
+  reading: gamma_form = rate_beta
+  law date 2026-10-18, cut 2026-10-18
+t5b_p500 [gamma_form = scale_beta, lam_round = *]: 1.86
+  given: lam[endow] = 0 (mr2005_v)
+  reading: gamma_form = scale_beta
+  law date 2026-10-18, cut 2026-10-18
+t5b_p500 [gamma_form = rate_beta, lam_round = *]: refused: RUN-SOLVE no sign change on [0, 20]
+  given: lam[endow] = 0 (mr2005_v)
+  reading: gamma_form = rate_beta
+  law date 2026-10-18, cut 2026-10-18
+t5b_p600 [gamma_form = scale_beta, lam_round = *]: 1.76
+  given: lam[endow] = 0 (mr2005_v)
+  reading: gamma_form = scale_beta
+  law date 2026-10-18, cut 2026-10-18
+t5b_p600 [gamma_form = rate_beta, lam_round = *]: refused: RUN-SOLVE no sign change on [0, 20]
+  given: lam[endow] = 0 (mr2005_v)
+  reading: gamma_form = rate_beta
+  law date 2026-10-18, cut 2026-10-18
+t5b_p700 [gamma_form = scale_beta, lam_round = *]: 1.84
+  given: lam[endow] = 0 (mr2005_v)
+  reading: gamma_form = scale_beta
+  law date 2026-10-18, cut 2026-10-18
+t5b_p700 [gamma_form = rate_beta, lam_round = *]: refused: RUN-SOLVE no sign change on [0, 20]
+  given: lam[endow] = 0 (mr2005_v)
+  reading: gamma_form = rate_beta
+  law date 2026-10-18, cut 2026-10-18
+t5b_p800 [gamma_form = scale_beta, lam_round = *]: 1.64
+  given: lam[endow] = 0 (mr2005_v)
+  reading: gamma_form = scale_beta
+  law date 2026-10-18, cut 2026-10-18
+t5b_p800 [gamma_form = rate_beta, lam_round = *]: refused: RUN-SOLVE no sign change on [0, 20]
+  given: lam[endow] = 0 (mr2005_v)
+  reading: gamma_form = rate_beta
+  law date 2026-10-18, cut 2026-10-18
 ,

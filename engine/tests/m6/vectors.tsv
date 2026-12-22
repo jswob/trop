@@ -916,3 +916,7 @@ constructs/solve/walk/qa	constructs-solve		engine/tests/m6/constructs/solve	engi
 constructs/solve/walk/qb	constructs-solve		engine/tests/m6/constructs/solve	engine/tests/m6/constructs/solve/walk.tally	qb		solve
 constructs/solve/walk/qc	constructs-solve		engine/tests/m6/constructs/solve	engine/tests/m6/constructs/solve/walk.tally	qc		solve
 constructs/solve/replace	constructs-loads		engine/tests/m6/constructs/solve	engine/tests/m6/constructs/solve/replace.tally			-
+constructs/dists/load_cdffact/qa	constructs-dists		engine/tests/m6/constructs/dists	engine/tests/m6/constructs/dists/load_cdffact.tally	qa		dists
+constructs/dists/load_share/qa	constructs-dists		engine/tests/m6/constructs/dists	engine/tests/m6/constructs/dists/load_share.tally	qa		dists
+constructs/dists/load_sharedef/qa	constructs-dists		engine/tests/m6/constructs/dists	engine/tests/m6/constructs/dists/load_sharedef.tally	qa		dists
+constructs/dists/load_shareform/qa	constructs-dists		engine/tests/m6/constructs/dists	engine/tests/m6/constructs/dists/load_shareform.tally	qa		dists

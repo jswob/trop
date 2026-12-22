@@ -11,7 +11,8 @@ answer, one vector per row, in m4/spec.tsv's columns:
 answer is written, `code` the exit code and `out` the whole output, `\\n` a new line and `\\\\` a backslash, by hand
 from the text, never from an engine's run. A text that hangs refcore (#268 item 6) has its row here alone. The rows of
 group `spec-digits` are digits.py's (`--spec`): refcore's output with each bound it gets wrong replaced by the one
-second.py proves (#268 item 1); `digits.py --prove` holds them to it.
+second.py proves (#268 item 1); `digits.py --prove` holds them to it. Group `spec-checks` is lh17.py's: the whole output
+of I:M:LH-17 with the text's bounds, which it proves and rebuilds.
 
 Stored in spec.vectors in vectors.refcore's six netstrings, which runner/src/m6.rs embeds (milestone/m6_fixes.rs).
 No refcore run is needed.
@@ -35,6 +36,9 @@ KV, R = S.KV, S.R
 
 LIST = os.path.join(HERE, 'spec.tsv')
 STORED = os.path.join(HERE, 'spec.vectors')
+
+
+csv.field_size_limit(1 << 20)  # LH-17's whole output is one field
 
 
 def rows():
