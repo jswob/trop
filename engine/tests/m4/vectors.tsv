@@ -3275,3 +3275,5 @@ fixes/m4p/unsetplace/konto_after	fixes-m4pz		engine/tests/m4/fixes/m4p	engine/te
 fixes/m4p/samemodel/between	fixes-m4pz		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/samemodel.tally	between		-
 fixes/m4p/samemodel/booked	fixes-m4pz		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/samemodel.tally	booked		-
 fixes/m4p/samemodel/after	fixes-m4pz		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/samemodel.tally	after		-
+fixes/m4p/countout/n_out	fixes-m4pz		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/countout.tally engine/tests/m4/fixes/m4p/countout_up.tally	n_out		-
+fixes/m4p/countout/n_start	fixes-m4pz		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/countout.tally engine/tests/m4/fixes/m4p/countout_start_up.tally	n_start		-

@@ -488,9 +488,9 @@ mod tests {
     /// day, one movement stated on two days, a decision's key written twice on a hole day; and the
     /// texts held for an issue (`rowed`, `readorder`, `pads`, `booked`, `member`). Then gate 8's
     /// survivors: a fulfilled payment's own day (`fulfilled`), a statement after a payment that
-    /// didn't come (`reopened`), a decision on its scenario's first day (`fromday`), a refused
-    /// payment to an account nobody named (`unsetplace`), one payment on two days, `modelled`
-    /// (`samemodel`). L §5.11, §5.14, §5.18, §5.19, §6.1, §6.4, §8.2, §8.4.
+    /// didn't come (`reopened`), a decision on its scenario's first day (`fromday`), the count of
+    /// a scenario's decisions left out (`countout`), a refused payment to an account nobody named
+    /// (`unsetplace`), one payment on two days, `modelled` (`samemodel`). L §5.11, §5.14, §5.18, §5.19, §6.1, §6.4, §8.2, §8.4.
     #[test]
     fn m4_fixes_m4pz() {
         group_holds(VECTORS, "fixes-m4pz");

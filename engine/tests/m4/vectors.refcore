@@ -405287,4 +405287,115 @@ ask after: bal(konto, 2026-03-31) modelled
 ask booked: bal(konto, 2026-03-31)
 ,,1:0,145:after: ?"in1 and in2 are one, but leg cash differs on 2026-03-05, 2026-03-10: 100.00 PLN (in1) and 100.00 PLN (in2)" (in1, in2)
   cut 2026-01-01
+,24:fixes/m4p/countout/n_out,10:fixes-m4pz,48:run countout.tally countout_up.tally --ask n_out,1167:14:countout.tally,537:model countout
+  tally 2
+  on 2026-03-20
+  start 2026-01-01
+  end 2026-12-31
+  note "the base of a plan with payments before its scenario starts, in the run and after it"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index n = month 2026-01..2026-07
+
+place konto: accounts PLN lives 2025-01-01..
+
+place sav: accounts PLN lives 2025-01-01..
+
+input amt: money PLN
+
+version v
+  cite s
+  governs always
+  known 2025-01-01
+  opening[konto] = 50.00 PLN at 2026-01-01 start
+  opening[sav] = 5.00 PLN at 2026-01-01 start
+  amt = 1.00 PLN
+,17:countout_up.tally,581:scenario up over countout
+  tally 2
+  from 2026-04-01
+  note "one payment before the scenario, four in the run, one of them on its last day, and two after it"
+
+input sd[k in n]: date
+
+move save[k in n]: transfers
+  on sd[k]
+  reads konto
+  leg cash from konto to sav amount min(amt, bal(konto))
+
+version u
+  cite s
+  governs always
+  known 2025-02-01
+  sd[2026-01] = 2026-03-01
+  sd[2026-02] = 2026-12-31
+  sd[2026-03] = 2026-06-10
+  sd[2026-04] = 2026-06-11
+  sd[2026-05] = 2026-06-12
+  sd[2026-06] = 2027-02-01
+  sd[2026-07] = 2027-02-02
+
+ask n_out: bal(konto, 2026-04-30) in up
+,,1:0,94:n_out: 50.00 PLN
+  world: up
+  left out: save, 3 instances, first 2026-03-01
+  cut 2026-03-20
+,26:fixes/m4p/countout/n_start,10:fixes-m4pz,56:run countout.tally countout_start_up.tally --ask n_start,1147:14:countout.tally,537:model countout
+  tally 2
+  on 2026-03-20
+  start 2026-01-01
+  end 2026-12-31
+  note "the base of a plan with payments before its scenario starts, in the run and after it"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index n = month 2026-01..2026-07
+
+place konto: accounts PLN lives 2025-01-01..
+
+place sav: accounts PLN lives 2025-01-01..
+
+input amt: money PLN
+
+version v
+  cite s
+  governs always
+  known 2025-01-01
+  opening[konto] = 50.00 PLN at 2026-01-01 start
+  opening[sav] = 5.00 PLN at 2026-01-01 start
+  amt = 1.00 PLN
+,23:countout_start_up.tally,555:scenario up over countout
+  tally 2
+  from 2026-01-01
+  note "a scenario from the run's first day: one payment before it, one on it"
+
+input sd[k in n]: date
+
+move save[k in n]: transfers
+  on sd[k]
+  reads konto
+  leg cash from konto to sav amount min(amt, bal(konto))
+
+version u
+  cite s
+  governs always
+  known 2025-02-01
+  sd[2026-01] = 2025-12-20
+  sd[2026-02] = 2026-01-01
+  sd[2026-03] = 2026-06-10
+  sd[2026-04] = 2026-06-11
+  sd[2026-05] = 2026-06-12
+  sd[2026-06] = 2026-07-01
+  sd[2026-07] = 2026-07-02
+
+ask n_start: bal(sav, 2026-01-31) in up
+,,1:0,124:n_start: 6.00 PLN
+  world: up
+  unfulfilled: save[2026-02]
+  left out: save, 1 instances, first 2025-12-20
+  cut 2026-03-20
 ,

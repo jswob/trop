@@ -2129,7 +2129,7 @@ mod tests {
     /// `m4`'s group `fixes-m4pz`, part 1 of 1 (its vectors at 0 modulo 1; #270).
     #[test]
     fn m4_narrow_m4_fixes_m4pz_part_1() {
-        group_holds(M4, "fixes-m4pz", (0, 1), 43);
+        group_holds(M4, "fixes-m4pz", (0, 1), 45);
     }
 
     /// `m4`'s group `fixes-m4px`, part 1 of 1 (its vectors at 0 modulo 1; #270).

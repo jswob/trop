@@ -1,0 +1,25 @@
+scenario up over countout
+  tally 2
+  from 2026-04-01
+  note "one payment before the scenario, four in the run, one of them on its last day, and two after it"
+
+input sd[k in n]: date
+
+move save[k in n]: transfers
+  on sd[k]
+  reads konto
+  leg cash from konto to sav amount min(amt, bal(konto))
+
+version u
+  cite s
+  governs always
+  known 2025-02-01
+  sd[2026-01] = 2026-03-01
+  sd[2026-02] = 2026-12-31
+  sd[2026-03] = 2026-06-10
+  sd[2026-04] = 2026-06-11
+  sd[2026-05] = 2026-06-12
+  sd[2026-06] = 2027-02-01
+  sd[2026-07] = 2027-02-02
+
+ask n_out: bal(konto, 2026-04-30) in up

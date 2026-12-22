@@ -246,7 +246,7 @@ The M4p run keeps more values under ids and changes no printed byte. Group `fixe
 - **No text shows a refused movement before the window forgotten:** a projection counts none dated before its start (E §4.3 step 2), and where its asking cut knows the refusal, its start is refused already.
 - **Held for #273** (`held.tsv`): `served` `sides`, `quirk` `month_before`, `spans` `past_absent`, `perline` `c2`.
 
-**The last rows** (group `fixes-m4pz`, 45; green on 34ca4da2 but the held ones). Each fault was planted in a scratch copy:
+**The last rows** (group `fixes-m4pz`, 47; green on 34ca4da2 but the held ones). Each fault was planted in a scratch copy:
 
 | Fault planted | Gating rows that catch it |
 |---|---|
@@ -279,6 +279,7 @@ The M4p run keeps more values under ids and changes no printed byte. Group `fixe
 | `window.rs` `met`, a fulfilled payment's own day read as outside a span that starts on it (`<=`) or ends on it (`>=`) | `fulfilled` `flow_from`; `on_day`, `flow_to` | the day is inside the span, and the row that stands in decides nothing by its day (L §5.19, §8.2) |
 | `met`, a payment that didn't come, before a projection's start, listed (`==`, `>`) | `reopened` `absent_own` | a movement dated outside the span adds nothing (L §8.2); `plain`, the statement's own balance, is its control |
 | `add_decisions`, a decision on its scenario's `from` left out (`<=`) | `fromday` `on_from`, `to_sav` | only a day before `from` books nothing (L §6.4) |
+| `add_decisions`, which of a scenario's decisions are outside the run (its seven at line 515) | `countout` `n_out`, `n_start` | the line counts the one before `from` (L §6.4) and those before the run's first day or after its last (L §5.14.3), a day on either end being in the run |
 | `put_refused`, a refused movement with one place unknown reaching the known place alone (`\|\|`) | `unsetplace` `sav_after`; `sav_before` is its control. The refusal is in the key's `where`: a refused `when` leaves no leg to read, so it can't show this | a leg whose place can't be read refuses every place from its day (L §8.4) |
 | `modelled.rs` `closed`, the hole between two days that are one never closed | `spec/m4p/samemodel/after` | a modelled read's holes are the plain read's (L §5.19) |
 

@@ -1,0 +1,26 @@
+model countout
+  tally 2
+  on 2026-03-20
+  start 2026-01-01
+  end 2026-12-31
+  note "the base of a plan with payments before its scenario starts, in the run and after it"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index n = month 2026-01..2026-07
+
+place konto: accounts PLN lives 2025-01-01..
+
+place sav: accounts PLN lives 2025-01-01..
+
+input amt: money PLN
+
+version v
+  cite s
+  governs always
+  known 2025-01-01
+  opening[konto] = 50.00 PLN at 2026-01-01 start
+  opening[sav] = 5.00 PLN at 2026-01-01 start
+  amt = 1.00 PLN
