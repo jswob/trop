@@ -201,9 +201,9 @@ The M4p run keeps more values under ids and changes no printed byte. Group `fixe
 
 - **#271:** `c3`, `c5` and `c7` were red on 09d57418 (a `held:` line missing) and are green on the builder's cf7e56e0.
 - **`with uncertain` and `partial`:** the plan names M2's `g3_b3_uncertain_partial` `t8` for these two parts of the context id. It doesn't catch either: each of its asks reads under one setting, and each ask has its own engine. `flags` does, with a def that a movement's amount reads plain and the ask reads under the flag.
-- **Held for #270** (`held.tsv`): `e_guess`, refcore lists the `assumed:` day of a movement after the window or on no day, not of one before its start, the engine all three, and L §8.2 doesn't settle which; `by_known`, refcore keeps the `as known` clause's read across the cut's move and drops its `held:` line, which L §8.2 asks for and the engine prints.
+- **Held for #273** (`held.tsv`; items 3 and 4): `e_guess`, refcore lists the `assumed:` day of a movement after the window or on no day, not of one before its start, the engine all three, and L §8.2 doesn't settle which; `by_known`, refcore keeps the `as known` clause's read across the cut's move and drops its `held:` line, which L §8.2 asks for and the engine prints.
 - **`bound`** (G1's own probe: a bound variable's key read at two cuts and in two worlds, none of the 40 before it): `late_then_early`, `input_early`, and `run`, its nine asks in one run, so each asks after the ones before it.
-- **Held for #270, `worldkeys` `law_each`:** an ask `in ua` whose `law` names its `for` variable prints no line for a key only `ua` has; `one_law`, the same ask under one law date, prints it and gates.
+- **Held for #273 (item 6), `worldkeys` `law_each`:** an ask `in ua` whose `law` names its `for` variable prints no line for a key only `ua` has; `one_law`, the same ask under one law date, prints it and gates.
 
 **G1's review, B1** (groups `fixes-m4px`, 11, refcore's bytes, and `spec-m4px`, 5, the forms refcore stops at; red on 46c365ed): a key's number carried from one engine into another. The places where an ask makes a second engine, and what it hands over:
 
@@ -246,7 +246,7 @@ The M4p run keeps more values under ids and changes no printed byte. Group `fixe
 - **No text shows a refused movement before the window forgotten:** a projection counts none dated before its start (E §4.3 step 2), and where its asking cut knows the refusal, its start is refused already.
 - **Held for #273** (`held.tsv`): `served` `sides`, `quirk` `month_before`, `spans` `past_absent`, `perline` `c2`.
 
-**The last rows** (group `fixes-m4pz`, 13; green on 34ca4da2 but the three held). Each fault was planted in a scratch copy:
+**The last rows** (group `fixes-m4pz`, 28; green on 34ca4da2 but the held ones). Each fault was planted in a scratch copy:
 
 | Fault planted | Gating rows that catch it |
 |---|---|
@@ -259,6 +259,18 @@ The M4p run keeps more values under ids and changes no printed byte. Group `fixe
 - **The mark after a window** only keeps a projection's walk open, and closing one prints nothing: its warnings are the main walk's. No difference in 142 generated realities or in the texts here.
 - **Held for #273** (`held.tsv`): `anchored` `q1` (item 16), `lastday` `at_start`, `samelegs` `after_both`.
 - **`samelegs`** is the one difference with refcore that nothing named, from the comparison of 4 160 texts at the run's end: a pair stated `same` on two days, two legs at one account, stays a hole after both days (`CHANGES.md` 2.3.1-4 says known). `h2` and `rv2f-f6-leg-reads` of `m3/` show it too, in asks no row held.
+
+**Held at the run's close** (in `fixes-m4pz`; run on 57894672, 09d57418 and refcore): each is older than the run but where said, and no right answer is claimed where one awaits a ruling.
+
+| Text | Held | For | What differs |
+|---|---|---|---|
+| `rowed` | `plain`, `pinned` | #262 | a bank row stands in for a movement whose day is refused: the engine prints what decided that day (`assumed:`, `pinned:`), refcore nothing; the balance is one (pick P22) |
+| `dechole` | `why_june` | #277 | `explain` of a def over a projection isn't built; before G4 the engine printed its own fault there. Its `left`, `why_left`, `june` gate: a decision whose key is written twice, on a hole day, was `ENGINE-INVARIANT` on 09d57418 and prints the hole since G4, as refcore does (pick P23) |
+| `explproj` | `why_low` | #277 | the same form on a small text; its `low_june` and `why_held` (over a plain balance) gate |
+| `readorder` | `alone`, `after` | #279 | one cell, refused alone and a number after another read of the line, on both interpreters: the stored bytes claim nothing. Its `before` gates, a balance up to a day before the refused one (L §5.10) |
+| `pads`, `booked`, `member` | `why_up`, `line`, `on_days` | #273, items 18 to 20 | `ENGINE-INVARIANT` where refcore answers or refuses with a code; whether the texts are valid isn't checked |
+
+- **Not stored, #276:** a `partial` balance `from` a day over a payment that reads its own balance. The engine overflows its stack, which ends the test process whether the row is held or not, and refcore stops (`REFCORE-NOT-YET`), so there are no bytes to store. An excerpt of the text is in the issue.
 
 ## Row 6: the performance groups' guard (chunk C5)
 

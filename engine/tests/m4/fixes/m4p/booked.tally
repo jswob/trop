@@ -1,0 +1,45 @@
+model st
+  tally 2
+  on 2026-04-11
+  start 2026-01-01
+  end 2026-12-31
+  note "a settlement of an adjustment whose amount is a hole"
+source s "invented"
+unit PLN: currency minor 0.01
+kind settles: transfers
+kind basics: transfers
+index month = month 2026-01..2026-06
+place world: outside lives 1900-01-01..
+place p0: accounts PLN lives 2026-01-01..
+place p2: accounts PLN lives 2026-01-01..
+input bank: observed
+input zn: int
+input nine: int
+input sv: money PLN
+input backd: date
+input gon0[m in month]: int
+input gamt0[m in month]: int
+input gto0[m in month]: int
+input d0[m in month]: date
+input a0[m in month]: money PLN
+move mv0[m in month]: basics
+  on if zn / gon0[m] == nine then d0[m] else d0[m]
+  leg cash from world to if zn / gto0[m] == nine then p0 else p0 amount if zn / gamt0[m] == nine then a0[m] + sv else a0[m] + sv
+move back[a in adjustments over .. where a.adjusts in basics]: settles
+  on backd
+  leg cash from world to p2 amount max(0 PLN, a.change)
+  fulfils a
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  sv = 5.00 PLN
+  backd = 2026-01-25
+  d0[2026-01] = 2026-01-24
+  a0[2026-01] = 0.00 PLN
+version l1
+  cite s
+  governs always
+  known 2026-02-09
+  replace a0[2026-01] = 54.00 PLN assumed "later"
+ask line: min(bal(p2, d) for d in 2026-06-14 .. 2026-07-26 step 1 day), bal(p0, 2026-06-14), count(e in bank over 2026-04)

@@ -1,0 +1,29 @@
+model st
+  tally 2
+  on 2026-05-06
+  start 2026-01-01
+  end 2026-12-31
+  note "a pad in the base, a decision in the scenario"
+source s "invented"
+unit PLN: currency minor 0.01
+kind basics: transfers
+index month = month 2026-01..2026-06
+place world: outside lives 1900-01-01..
+place p0: accounts PLN lives 2026-01-01..
+place p1: accounts PLN lives 2026-01-01..
+place p2: accounts PLN lives 2026-01-01..
+input zn: int
+input nine: int
+input top: money PLN
+input gon0[m in month]: int
+input d0[m in month]: date
+input a0[m in month]: money PLN
+move mv0[m in month]: basics
+  on if zn / gon0[m] == nine then d0[m] else d0[m]
+  leg cash from p2 to world amount a0[m]
+version stmt0
+  cite s
+  known 2026-02-28
+  pad p0 from world
+  stated[p0] = 663.00 PLN at 2026-02-28 end
+ask why_up: explain bal(p1, 2026-06-27) from 2026-03-09 in up

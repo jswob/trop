@@ -1,0 +1,47 @@
+model twice
+  tally 2
+  on 2026-03-20
+  start 2026-01-01
+  end 2026-12-31
+  note "a decision with one key written twice, on a day nobody knows"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index month = month 2026-01..2026-12
+
+place konto: accounts PLN lives 2026-01-01..
+
+place sav: accounts PLN lives 2026-01-01..
+
+place world: outside lives 1900-01-01..
+
+input hd: date
+
+input amt: money PLN
+
+move save[n in [1, 1]]: transfers
+  on hd
+  reads konto
+  leg cash from konto to sav amount min(amt, bal(konto))
+
+def room[m in month]: money PLN at start_of(m)
+  rule base = bal(konto, end_of(m)) from start_of(m)
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  amt = 1.00 PLN
+  hd = ? "which day?"
+  opening[konto] = 50.00 PLN at 2026-01-01 start
+  opening[sav] = 5.00 PLN at 2026-01-01 start
+
+ask left: bal(konto, 2026-06-30)
+
+ask why_left: explain bal(konto, 2026-06-30)
+
+ask june: room[2026-06]
+
+ask why_june: explain room[2026-06]

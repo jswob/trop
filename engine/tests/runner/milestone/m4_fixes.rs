@@ -482,9 +482,10 @@ mod tests {
     }
 
     /// The M4p run's last rows (#270; `m4/fixes/m4p/leak_where`, `leak_def`, `twice`, `anchored`,
-    /// `lastday`, `samelegs`): a binding's value gone at the next one, two movements of one id that don't
-    /// come, a balance after an anchor, a false `when` on a read's last day, one
-    /// movement stated on two days. L §5.11, §5.18, §5.19, §6.1, §8.2.
+    /// `lastday`, `samelegs`, `dechole`, `explproj`): a binding's value gone at the next one, two
+    /// movements of one id that don't come, a balance after an anchor, a false `when` on a read's last
+    /// day, one movement stated on two days, a decision's key written twice on a hole day; and the
+    /// texts held for an issue (`rowed`, `readorder`, `pads`, `booked`, `member`). L §5.11, §5.18, §5.19, §6.1, §8.2.
     #[test]
     fn m4_fixes_m4pz() {
         group_holds(VECTORS, "fixes-m4pz");
