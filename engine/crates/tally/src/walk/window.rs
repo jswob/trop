@@ -25,7 +25,6 @@ use super::plan::{invariant, scenario_from};
 use super::point::{At, Step};
 use super::state::{ALL, Walk};
 use crate::eval::{Collected, Engine, Entries, Entry};
-use crate::hole::Hole;
 use crate::model::{KeyVal, MoveInfo, Reality, Value, World};
 use crate::syntax::Stop;
 use crate::time::Day;
@@ -41,25 +40,7 @@ type PlanKey = (Day, Option<Day>, BTreeSet<String>);
 /// The plans a timeline keeps, for as long as it keeps the lists they name: a plan holds an
 /// instance by its place in its move's list, so the lists, kept for each cut read, outweigh it.
 /// E §3.3, §4.1; P §3.5.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub(crate) struct CutPlans {
-    /// Each plan under its name, one per name.
-    kept: Vec<(PlanKey, Rc<CutPlan>)>,
-}
-
-impl CutPlans {
-    /// The plan kept under `key`. E §4.1.
-    fn find(&self, key: &PlanKey) -> Option<Rc<CutPlan>> {
-        let kept = self.kept.iter().find(|(k, _)| k == key);
-        kept.map(|(_, plan)| Rc::clone(plan))
-    }
-
-    /// Keeps `plan` under `key`, in the place of one kept there before. E §4.1, P §3.5.
-    fn keep(&mut self, key: PlanKey, plan: Rc<CutPlan>) {
-        self.kept.retain(|(k, _)| *k != key);
-        self.kept.push((key, plan));
-    }
-}
+pub(crate) type CutPlans = BTreeMap<PlanKey, Rc<CutPlan>>;
 
 /// What the plan pass at one cut, with some moves left out, hands every walk of it. E §4.1.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -78,15 +59,11 @@ pub(crate) struct CutPlan {
     /// The refused and the hole instances, by their place in `plans`: each acts from a walk's
     /// start where its day is before it or not known.
     standing: Vec<usize>,
-    /// The instances whose place in the order isn't their day's, by their place in `plans`:
-    /// every walk visits them.
-    strays: Vec<usize>,
-    /// The days with a register mark, each with an instance that puts one there, by its place
-    /// in `plans`: by day.
-    marks: Vec<(Day, usize)>,
+    /// The instances that put a register mark on their day, by their place in `plans`.
+    marks: Vec<usize>,
     /// The places, each with its unit, where what decided a plan instance doesn't exist joins
-    /// the read set, by the instance's place in `plans`.
-    absent_at: BTreeMap<usize, Vec<(String, String)>>,
+    /// the read set, by its id: the instances of a key a list names twice share one.
+    absent_at: BTreeMap<String, Vec<(String, String)>>,
     /// The places the legs of a decision's instance name where its day is a hole, early or
     /// decided by a pin or an assumption, by its id.
     hole_places: BTreeMap<String, HolePlaces>,
@@ -304,7 +281,7 @@ impl CutPlan {
         let mut at: usize = 0;
         let mut found = false;
         for sorted in [&self.plans, &self.decided] {
-            let before = sorted.partition_point(|p| sorts_before(p, order));
+            let before = sorted.partition_point(|p| p.order() < Some(order));
             found = found || sorted.get(before).and_then(Planned::order) == Some(order);
             at = at
                 .checked_add(before)
@@ -322,26 +299,38 @@ impl CutPlan {
             .ok_or_else(|| invariant("a movement's rank"))
     }
 
+    /// The point of plan instance `inst`'s acts on day `day`: among the day's plans, at its
+    /// rank. E §4.1, §4.2 step 2.
+    ///
+    /// # Errors
+    ///
+    /// As [`CutPlan::rank`].
+    fn point(&self, inst: &Inst, day: Day) -> Result<At, Stop> {
+        Ok(At {
+            rank: self.rank(&inst.order)?,
+            ..At::of(day, Step::Plans)
+        })
+    }
+
     /// The instance named `id` that a walk of this plan books, holes or refuses: for a
     /// projection's walk, one it plans through day `through`. E §4.1 step 3, §4.3 step 2.
     pub(super) fn booked(&self, id: &str, through: Option<Day>) -> Option<&Inst> {
-        let mut insts = self.plans.iter().filter_map(Planned::inst);
-        insts.find(|inst| inst.id == id && self.books(inst, through))
-    }
-
-    /// Whether a walk of this plan books, holes or refuses instance `inst`: for a projection's
-    /// walk, one it plans through day `through`. E §4.1 step 3, §4.3 step 2.
-    fn books(&self, inst: &Inst, through: Option<Day>) -> bool {
-        let stands = match inst.status {
-            Status::Refused | Status::Hole | Status::Past | Status::Plan => true,
-            Status::Open
-            | Status::None
-            | Status::LeftOut
-            | Status::Decision
-            | Status::Uncertain
-            | Status::Modelled => false,
-        };
-        stands && !self.leaves_out(&inst.move_id) && !through.is_some_and(|last| past(inst, last))
+        let insts = self.plans.iter().filter_map(Planned::inst);
+        for inst in insts.filter(|i| i.id == id) {
+            if self.leaves_out(&inst.move_id) || through.is_some_and(|last| past(inst, last)) {
+                continue;
+            }
+            match inst.status {
+                Status::Refused | Status::Hole | Status::Past | Status::Plan => return Some(inst),
+                Status::Open
+                | Status::None
+                | Status::LeftOut
+                | Status::Decision
+                | Status::Uncertain
+                | Status::Modelled => {}
+            }
+        }
+        None
     }
 
     /// What decided that a movement at `place` doesn't count in a read by `reader` over the
@@ -424,9 +413,6 @@ impl CutPlan {
             }
             return Ok(());
         }
-        if inst.order.day() != known_day(inst) {
-            self.strays.push(ix);
-        }
         match inst.status {
             Status::LeftOut => {
                 for lg in &inst.legs {
@@ -434,35 +420,37 @@ impl CutPlan {
                 }
                 self.left_out.add(inst, None)?;
             }
-            Status::None => self.add_absent(ix, inst),
+            Status::None => self.add_absent(ix, inst)?,
             Status::Modelled => {
                 self.note_legs(inst, Noted::Out);
                 self.modelled.push(ix);
-                self.add_open_marks(ix, inst);
+                // where nothing fulfils it, it marks its places `open` on its day (L §5.19)
+                if inst.obs.is_empty() && inst.legs.iter().any(|lg| !leg_places(lg).is_empty()) {
+                    self.marks.push(ix);
+                }
             }
             Status::Uncertain => self.uncertain.push(ix),
             Status::Refused | Status::Hole => {
-                if known_day(inst).is_some() {
-                    self.note_legs(inst, Noted::Stopped);
-                }
+                self.note_legs(inst, Noted::Stopped);
                 self.standing.push(ix);
             }
-            // a read whose span leaves a leg's day out doesn't count it (221.1)
+            // a read whose span leaves its day out doesn't count it (221.1)
             Status::Past | Status::Plan => self.note_legs(inst, Noted::Out),
             Status::Decision | Status::Open => {}
         }
         Ok(())
     }
 
-    /// What decided instance `inst`'s legs don't count where a read leaves their day out, kept
-    /// at each place they name, each leg on its day as `noted` keeps it (a hole day holes the
-    /// read itself), with what its day read (refcore's `sched_leg`, `later_by_place`). L §8.2
-    /// One read set (221.1, N1, B3 and P35 on #241).
+    /// What decided instance `inst`'s legs don't count where a read leaves its day out, kept
+    /// at each place they name as `noted` keeps that day (a hole day holes the read itself),
+    /// with what the day read (refcore's `sched_leg`, `later_by_place`). L §8.2 One read set
+    /// (221.1, N1, B3 and P35 on #241).
     fn note_legs(&mut self, inst: &Inst, noted: fn(Day) -> Noted) {
+        let Some(day) = known_day(inst) else {
+            return;
+        };
         for lg in &inst.legs {
-            if let Some(day) = lg.day.day() {
-                self.note(&leg_places(lg), noted(day), &inst.day_coll);
-            }
+            self.note(&leg_places(lg), noted(day), &inst.day_coll);
         }
     }
 
@@ -470,31 +458,32 @@ impl CutPlan {
     /// but the reads that decided it join the read set of a balance of each place its legs
     /// give, from its day: one whose days reach it, whatever the line's form (refcore's
     /// `note_none`; P35, S4 on #241). L §8.2 One read set (tally 2.1.7 R7, T's SR-8).
-    fn add_absent(&mut self, ix: usize, inst: &Inst) {
+    ///
+    /// # Errors
+    ///
+    /// As [`CutPlan::absent_places`].
+    fn add_absent(&mut self, ix: usize, inst: &Inst) -> Result<(), Stop> {
         let Some(day) = known_day(inst) else {
-            return;
+            return Ok(());
         };
-        let places = self.absent_at.get(&ix).cloned().unwrap_or_else(Vec::new);
+        let places = self.absent_places(inst)?.clone();
         let named: Vec<&str> = places.iter().map(|(p, _)| p.as_str()).collect();
         self.note(&named, Noted::From(day), &inst.coll);
         if !named.is_empty() {
-            self.marks.push((day, ix));
+            self.marks.push(ix);
         }
+        Ok(())
     }
 
-    /// The days modelled-past instance `inst`, where nothing fulfils it, marks its places
-    /// `open` on: its legs'. L §5.19, E §4.1 step 3.
-    fn add_open_marks(&mut self, ix: usize, inst: &Inst) {
-        if !inst.obs.is_empty() {
-            return;
-        }
-        for lg in &inst.legs {
-            if let Some(day) = lg.day.day()
-                && !leg_places(lg).is_empty()
-            {
-                self.marks.push((day, ix));
-            }
-        }
+    /// The places, each with its unit, that instance `inst`, which doesn't exist, marks.
+    /// L §8.2 One read set.
+    ///
+    /// # Errors
+    ///
+    /// `ENGINE-INVARIANT` where the plan pass read none for it.
+    fn absent_places(&self, inst: &Inst) -> Result<&Vec<(String, String)>, Stop> {
+        let read = self.absent_at.get(&inst.id);
+        read.ok_or_else(|| invariant("an instance that doesn't exist with no places read"))
     }
 
     /// The instances of decision move `mv`, not left out: what decided that one doesn't count,
@@ -539,7 +528,6 @@ impl CutPlan {
         for days in self.counted.values_mut() {
             days.sort();
         }
-        self.marks.sort_by_key(|(day, _)| *day);
         for one in self.uncounted.values_mut().flatten() {
             one.stopped.sort();
             one.absent.sort();
@@ -561,9 +549,8 @@ impl CutPlan {
         let after = self.standing.partition_point(|ix| *ix < undated);
         acting.extend(self.standing.iter().take(before));
         acting.extend(self.standing.iter().skip(after));
-        acting.extend(&self.strays);
-        let later = self.marks.partition_point(|(day, _)| *day <= through);
-        acting.extend(self.marks.get(later).map(|(_, ix)| *ix));
+        let later = self.marks.partition_point(|ix| *ix < end);
+        acting.extend(self.marks.get(later));
         acting
     }
 }
@@ -585,13 +572,13 @@ impl Engine {
         without: BTreeSet<String>,
     ) -> Result<Rc<CutPlan>, Stop> {
         let key = (seen.0, self.body_upto, without);
-        if let Some(kept) = self.cut_plans.find(&key)
+        if let Some(kept) = self.cut_plans.get(&key).map(Rc::clone)
             && self.lists_stand(m, seen, &kept)?
         {
             return Ok(kept);
         }
         let plan = Rc::new(self.make_cut_plan(m, seen, &key.2)?);
-        self.cut_plans.keep(key, Rc::clone(&plan));
+        self.cut_plans.insert(key, Rc::clone(&plan));
         Ok(plan)
     }
 
@@ -636,7 +623,6 @@ impl Engine {
             endings: endings(m, (cut, world)),
             ..CutPlan::default()
         };
-        let mut absent = BTreeMap::new();
         let mut rank: u32 = 0;
         for mv in m.moves_in(world) {
             // the list the plan pass keeps, shared, never copied (P §3.5)
@@ -663,7 +649,7 @@ impl Engine {
             } else {
                 for inst in list.iter().filter(|i| i.status == Status::None) {
                     let places = self.decided_places(m, mv, inst, cut)?;
-                    absent.insert(inst.id.clone(), places);
+                    plan.absent_at.insert(inst.id.clone(), places);
                 }
                 plan.plans.extend(every);
             }
@@ -676,9 +662,6 @@ impl Engine {
             let inst = planned
                 .inst()
                 .ok_or_else(|| invariant("a plan instance its list lacks"))?;
-            if let Some(places) = absent.remove(&inst.id) {
-                plan.absent_at.insert(ix, places);
-            }
             plan.add_plan(ix, inst)?;
         }
         plan.plans = plans;
@@ -793,7 +776,7 @@ impl Walk {
     ) -> Result<(), Stop> {
         let outside = self.proj.is_some() && past(inst, self.plans_through());
         match inst.status {
-            Status::None => self.put_absent(plan, mv, inst),
+            Status::None => self.put_absent(plan, inst),
             Status::Modelled => self.put_open(plan, inst, entries),
             Status::Refused if !outside => self.put_refused(plan, mv, inst),
             Status::Hole if !outside => self.put_hole(plan, mv, inst),
@@ -812,37 +795,30 @@ impl Walk {
     /// The marks of an instance that doesn't exist, from its day at the places its legs give
     /// (refcore's `note_none`, its `decided` act). L §8.2 One read set (tally 2.1.7 R7, T's
     /// SR-8).
-    fn put_absent(&mut self, plan: &CutPlan, mv: Mv, inst: &Inst) -> Result<(), Stop> {
+    fn put_absent(&mut self, plan: &CutPlan, inst: &Inst) -> Result<(), Stop> {
         let Some(day) = known_day(inst).filter(|d| *d >= self.start) else {
             return Ok(());
         };
-        let at = At {
-            rank: plan.rank(&inst.order)?,
-            ..At::of(day, Step::Plans)
-        };
-        for (place, unit) in plan.absent_at.get(&mv.0).into_iter().flatten() {
+        let at = plan.point(inst, day)?;
+        for (place, unit) in plan.absent_places(inst)? {
             let act = Act::Mark(place.clone(), unit.clone(), None, inst.coll.clone());
             self.at(at, act);
         }
         Ok(())
     }
 
-    /// A modelled-past instance nothing fulfils marks its places `open` from its legs' days
-    /// (refcore's `prepare`, its modelled plans; its `same_observed` clause serves a joint
-    /// model's lines, M5c). E §4.1 step 3, L §5.19, §6.1.
+    /// A modelled-past instance nothing fulfils marks its places `open` from its day (refcore's
+    /// `prepare`, its modelled plans; its `same_observed` clause serves a joint model's lines,
+    /// M5c). E §4.1 step 3, L §5.19, §6.1.
     fn put_open(&mut self, plan: &CutPlan, inst: &Inst, entries: &mut Entries) -> Result<(), Stop> {
+        let Some(day) = known_day(inst).filter(|d| *d >= self.start) else {
+            return Ok(());
+        };
         if !inst.obs.is_empty() {
             return Ok(());
         }
-        let rank = plan.rank(&inst.order)?;
+        let at = plan.point(inst, day)?;
         for lg in &inst.legs {
-            let Some(day) = lg.day.day().filter(|d| *d >= self.start) else {
-                continue;
-            };
-            let at = At {
-                rank,
-                ..At::of(day, Step::Plans)
-            };
             let unit = lg.unit.clone().unwrap_or_else(|| ALL.to_owned());
             for place in leg_places(lg) {
                 let entry = entries.intern(Entry {
@@ -876,10 +852,7 @@ impl Walk {
             self.at(At::before(day), Act::GlobalBad(err));
             return Ok(());
         }
-        let at = At {
-            rank: plan.rank(&inst.order)?,
-            ..At::of(day, Step::Plans)
-        };
+        let at = plan.point(inst, day)?;
         for leg in 0..inst.legs.len() {
             self.at(at, Act::LegBad(mv, leg, err.clone()));
         }
@@ -905,10 +878,7 @@ impl Walk {
             Exists::Yes | Exists::No => None,
         };
         let day = known_day(inst).map_or(self.start, |d| d.max(self.start));
-        let at = At {
-            rank: plan.rank(&inst.order)?,
-            ..At::of(day, Step::Plans)
-        };
+        let at = plan.point(inst, day)?;
         for (leg, lg) in inst.legs.iter().enumerate() {
             // a leg of amount 0 of a movement that exists books nothing on any day (L §5.14;
             // refcore's `sched_leg_hole`; #214)
@@ -920,25 +890,16 @@ impl Walk {
         Ok(())
     }
 
-    /// A booked instance's legs, each on its day where the walk reaches it; a leg before the
-    /// walk's start is in the state a projection's walk starts from (refcore's `sched_leg`).
-    /// E §4.2 step 2, §4.3 step 1.
+    /// A booked instance's legs on its day, a known one, where the walk reaches it; before the
+    /// walk's start they are in the state a projection's walk starts from (refcore's
+    /// `sched_leg`). E §4.2 step 2, §4.3 step 1.
     fn put_legs(&mut self, plan: &CutPlan, mv: Mv, inst: &Inst) -> Result<(), Stop> {
-        let rank = plan.rank(&inst.order)?;
-        for (leg, lg) in inst.legs.iter().enumerate() {
-            match &lg.day {
-                Dated::Day(d) if *d >= self.start => {
-                    let at = At {
-                        rank,
-                        ..At::of(*d, Step::Plans)
-                    };
-                    self.at(at, Act::Leg(mv, leg));
-                }
-                Dated::Day(_) => {}
-                Dated::Hole(h) => {
-                    self.at(At::before(self.start), Act::Perm(mv, leg, h.clone()));
-                }
-            }
+        let Some(day) = known_day(inst).filter(|d| *d >= self.start) else {
+            return Ok(());
+        };
+        let at = plan.point(inst, day)?;
+        for leg in 0..inst.legs.len() {
+            self.at(at, Act::Leg(mv, leg));
         }
         Ok(())
     }
@@ -1016,26 +977,15 @@ impl Walk {
             .hole_places
             .get(&inst.id)
             .ok_or_else(|| invariant("a decision's hole day with no places read"))?;
-        self.put_hole_places((at, h), inst, places.as_ref());
-        Ok(())
-    }
-
-    /// Decision instance `inst`'s hole `h` from point `at`: at each of `places`, or at every
-    /// place for none (refcore's `dec_hole`). E §4.2 Holes in the walk.
-    fn put_hole_places(
-        &mut self,
-        (at, h): (At, &Hole),
-        inst: &Inst,
-        places: Option<&BTreeSet<String>>,
-    ) {
         let Some(places) = places else {
             self.at(at, Act::GlobalHole(h.clone()));
-            return;
+            return Ok(());
         };
         for place in places {
             let act = Act::PlaceHole(place.clone(), h.clone(), inst.id.clone(), inst.coll.clone());
             self.at(at, act);
         }
+        Ok(())
     }
 }
 
@@ -1048,11 +998,6 @@ fn known_day(inst: &Inst) -> Option<Day> {
 /// day (E §4.2 step 2). E §4.3 step 2.
 fn past(inst: &Inst, last: Day) -> bool {
     known_day(inst).is_some_and(|d| d > last)
-}
-
-/// Whether plan instance `one` sorts before movement order `order`. E §4.1.
-fn sorts_before(one: &Planned, order: &Order) -> bool {
-    one.order().is_some_and(|o| o < order)
 }
 
 /// Whether movement order `order` has a known day before `day`. E §4.1.
@@ -1194,9 +1139,13 @@ ask q_end: bal(konto, 2026-12-31)
 "#;
 
     fn reality() -> Reality {
+        loaded(REALITY.to_owned())
+    }
+
+    fn loaded(text: String) -> Reality {
         let files = parse_reality(&[Source {
             path: "windows.tally".to_owned(),
-            text: REALITY.to_owned(),
+            text,
         }])
         .expect("parses");
         load(files).expect("loads")
@@ -1321,6 +1270,38 @@ ask q_end: bal(konto, 2026-12-31)
             ["pay[2026-07]", "pay[2026-09]", "pay[2026-03]"],
             "November, no mark after it"
         );
+        // a window is found by halving the order, whose days are the instances' own
+        for planned in plan.plans.iter().chain(&plan.decided) {
+            let inst = planned.inst().expect("an instance");
+            assert_eq!(inst.order.day(), known_day(inst), "{}", inst.id);
+        }
+    }
+
+    #[test]
+    fn two_instances_of_a_key_written_twice_each_mark_their_place() {
+        const TWIN: &str = "input td: date
+
+input tw: bool
+
+input ta: money DUK
+
+move twin[n in [1, 1]]: transfers
+  on td
+  when tw
+  leg cash from far to konto amount ta
+
+version facts";
+        const ROWS: &str = "  a = 10.00\n  td = 2026-06-30\n  tw = false\n  ta = 1.00\n";
+        let text = REALITY.replace("version facts", TWIN);
+        let m = loaded(text.replace("  a = 10.00\n", ROWS));
+        let plan = plan(&mut Engine::new(m.on), &m, &[]);
+        let mut walk = Walk::new(m.on, (m.start, m.end), World::Whole);
+        walk.take_plan(&plan, &mut Entries::default())
+            .expect("taken");
+        let june = walk.agenda.get(&day(6, 30)).expect("June's last day");
+        let at_konto = |act: &Act| matches!(act, Act::Mark(place, ..) if place == "konto");
+        let marks = june.iter().filter(|(_, act)| at_konto(act)).count();
+        assert_eq!(marks, 2, "neither instance exists, and both mark konto");
     }
 
     #[test]
@@ -1410,6 +1391,6 @@ ask q_end: bal(konto, 2026-12-31)
         engine.plans.insert(key, Rc::new(list));
         let anew = plan(&mut engine, &m, &[]);
         assert!(!Rc::ptr_eq(&first, &anew), "made again");
-        assert_eq!(engine.cut_plans.kept.len(), 3, "in the old one's place");
+        assert_eq!(engine.cut_plans.len(), 3, "in the old one's place");
     }
 }

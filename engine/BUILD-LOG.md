@@ -10101,3 +10101,22 @@ T's fifth re-run, on the eighth pin, is in the build (de4030b0). This turn takes
 - **Size** (`git diff --shortstat 695193a9 -- engine/crates`): 9 files, +602 −353: the library +414 −353, the new test file 188. The plan said 0.7 to 1.1 k.
 - **Next:** this group's review, then M6's merge.
 - `check commit: green, 24 steps (263s)`.
+
+## 2026-12-22, M4p G4, the review's fixes: a smaller plan file
+
+- **The review** found 0 blocking and 4 non-blocking. This entry takes N1, N2 and what could go from `walk/window.rs` (pick P17). `Noted::Stopped` and N3 stay as they are until #273 is ruled (P15).
+- **N1, `strays` is gone: no instance can have an order day other than its known day.** `Order` is formed in one function, `inst_order`, from the instance's own day.
+  - It runs at the three places an instance enters a list or a narrow read (`plan.rs`, `narrow.rs` twice), each time after the last write to the instance's `day`; every write to a `day` in the crate is before that.
+  - After it, a list's instances take only a status, their observations and what judging them read. An instance a later version answered is a clone of the listed one with that version's existence, legs or refusal (`measure_inst`), so its day and its order come over together. The one measure that starts from an instance with no order yet, a hole day's, throws its answers away (`measure_hole_day`).
+  - The decisions' halving stands on the same proof. It is written once, at `inst_order`, and a unit test holds it for every instance of its text.
+- **N2, a missing `absent_at` entry is an `ENGINE-INVARIANT`. The review's "no text reaches it" was not so:** `move gift[x in [1, 1]]`, with a `when` that is false, loads and makes two instances with one id. The places were handed over by id and taken away by the first, so the second had none. No printed byte showed it, since both are one key and mark the same places; but the plain change would have turned an ask that answers into an `ENGINE-INVARIANT`. The places are now kept by id, as a decision's `hole_places` are, and both instances find them. A unit test holds the two.
+- **Taken from the table:** `CutPlans` is a plain map; `marks` holds places in the order, like `standing`; one helper (`CutPlan::point`) makes the point of a plan instance's acts; `books`, `put_hole_places` and `sorts_before` are folded into their one caller.
+- **Taken beside it, on a leg having no day of its own (`LegVal::day`):** `put_legs`, `put_open` and `note_legs` ask the instance's day once, not each leg's. The arm of `put_legs` for a leg with a hole day went: a booked instance has a known day.
+- **Left: `count_decisions`.** Inside its caller it only moves lines, and it goes past the nesting limit there.
+- **Size** (`git diff --shortstat d80880d2 -- engine/crates`): 2 files, +140 −155 `window.rs` without its tests is 1 027 lines, from 1 082; with them 1 396, from 1 415. It is still past R-127's 1 000, reported.
+- **The runs** (instructions; every hash the one before the run): `b1` 2030 27.02 → 26.96 G, 2034 55.63 → 55.52 G; `b5` 2034 147.2 → 147.0 G; `c4` 2030 75.41 → 75.29 G; memory within 3 MB. Q at 2033 reads 2.76 or 2.85 G from run to run on this build and 2.76 to 2.77 G on the one before; its lowest is the same, no projection is in it, and the binary after G4 jumps the same way (8.71 to 8.83 G). `F6-X` steps 960 days.
+- **Compared with the binary after G3,** whole output and exit code: 400 fresh random texts (10 573 asks); 101 folders of texts, the review's with four of the key written twice (166 384 lines). No difference. One folder of the review, `ip`, runs past 45 s on both and shows nothing.
+- **Exceptions:** delta 0. **STOP-REPORTs open:** G4's one, ruled to the next spec round (P15). **Mutants:** none run (one run at the gate).
+- **For T:** a row for the key written twice with a false `when`.
+- **Next:** the gate's mutation run.
+- `check commit: green, 24 steps (266s)`.
