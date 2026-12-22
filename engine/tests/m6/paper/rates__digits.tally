@@ -1,0 +1,43 @@
+model ratesdigits
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input r: rate
+
+input n: int
+
+input half: num
+
+input p: money PLN
+
+input d0: date
+
+input d1: date
+
+input d2: date
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  r = 5.123456789 %/year "s"
+  n = 900 "s"
+  half = 0.5 "s"
+  p = 100.00 PLN "s"
+  d0 = 1001-01-01 "s"
+  d1 = 1901-01-01 "s"
+  d2 = 9000-01-01 "s"
+
+ask qa: factor(r, n, year, effective) law 2026-06-30
+
+ask qb: factor(r, n, year, effective) to 1e-9 law 2026-06-30
+
+ask qc: factor(r, n + half, year, effective) to 1e-9 law 2026-06-30
+
+ask qd: accrue(p, r, d0, d2, act365, effective) to 0.01 law 2026-06-30

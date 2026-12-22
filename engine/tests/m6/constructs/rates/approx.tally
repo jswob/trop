@@ -1,0 +1,67 @@
+model m6rapprox
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input x: num
+
+input r: rate
+
+input fall: rate
+
+input p: money PLN
+
+input near: num
+
+input n: int
+
+input half: num
+
+input a: date
+
+input b: date
+
+def e: num = exp(x) to 1e-3 at reader
+
+def rough: num = exp(x) to 1 at reader
+
+def d: num = e - near at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  x = 1 "s"
+  r = 5 %/year "s"
+  fall = -5 %/year "s"
+  p = 1000.00 PLN "s"
+  near = 2.7183 "s"
+  n = 2 "s"
+  half = 0.5 "s"
+  a = 2026-01-01 "s"
+  b = 2026-07-02 "s"
+
+ask a_rate: factor(r * e, half, year, effective) to 1e-6, periodic(r * e, month, effective) to 1e-6 law 2026-06-30
+
+ask b_count: factor(r, e, year, effective) to 1e-6, factor(fall, e, year, effective) to 1e-6 law 2026-06-30
+
+ask c_both: factor(fall * e, rough, year, effective) to 1e-3 law 2026-06-30
+
+ask d_principal: accrue(p * e, r, a, b, act365, effective) to 0.01, accrue(p * e, r, a, b, act365, simple) law 2026-06-30
+
+ask e_sign: accrue(d, r, a, b, act365, effective) to 1e-6, accrue(d, fall, a, b, act365, effective) to 1e-6 law 2026-06-30
+
+ask f_ratefall: accrue(p, fall * e, a, b, act365, effective) to 0.01, accrue(-p, r * e, a, b, act365, effective) to 0.01 law 2026-06-30
+
+ask g_wholerate: factor(r * e, n, year, effective), periodic(r * e, year, effective) law 2026-06-30
+
+ask h_discount: periodic(r * e, quarter, discount) to 1e-6, periodic(r * e, year, discount) law 2026-06-30
+
+ask i_mix: periodic(r, month, effective) to 1e-9, (periodic(r, month, effective) to 1e-9) * p law 2026-06-30
+
+ask j_annuity: p * (periodic(r, month, effective) to 1e-9) / (1 - 1 / (factor(r, half, year, effective) to 1e-9)) law 2026-06-30

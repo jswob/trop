@@ -15,7 +15,13 @@ mod tests {
     use tally_runner::m6::SPEC;
 
     /// The groups this target tests, one `#[test]` each.
-    const GROUPS: [&str; 4] = ["spec-to", "spec-digits", "spec-bound", "spec-listings"];
+    const GROUPS: [&str; 5] = [
+        "spec-to",
+        "spec-digits",
+        "spec-bound",
+        "spec-rates",
+        "spec-listings",
+    ];
 
     /// Runs every vector of `group` on the engine and holds it to the text's answer.
     fn group_holds(group: &str) {
@@ -73,6 +79,13 @@ mod tests {
     #[test]
     fn m6_fixes_spec_bound() {
         group_holds("spec-bound");
+    }
+
+    /// Two `factor`s on which refcore never ends (#268 item 6, L §3.3, §7.3): a power 1e-60
+    /// above 1/2, just above a cell's edge, and 10 to 5 000.5, past the digits cap.
+    #[test]
+    fn m6_fixes_spec_rates() {
+        group_holds("spec-rates");
     }
 
     /// What `explain` and `check` print of a `to u` step (#268, L §5.18, §7.3): an inline step

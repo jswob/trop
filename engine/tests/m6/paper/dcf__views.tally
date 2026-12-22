@@ -1,0 +1,110 @@
+model dcfviews
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input r: rate
+
+input yr: num 1/year
+
+input da: date
+
+input dbb: date
+
+input dc: daycount
+
+input cc: compounding
+
+input p: money PLN
+
+input half: num
+
+axis cmp
+  c_e "effective"
+  c_n "nominal monthly"
+
+input cx[o in cmp]: compounding
+
+input hq: num
+
+def f1: num = factor(r, half, year, effective) to 1e-6 at reader
+
+def i1: num PLN = accrue(p, r, da, dbb, act365, cx[cmp]) to 0.01 at reader
+
+def i2: money PLN = round(accrue(p, r, da, dbb, act365, cc) to 1e-6, minor(PLN), half-up) at reader
+
+def dy: num = dcf(da, dbb, dc) at reader
+
+def pm: num = periodic(r, month, cc) to 1e-9 at reader
+
+index ks = [k1, k2]
+
+input dk[k in ks]: date
+
+band bb(v: num): num
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  da = 2026-01-01 "s"
+  dbb = 2026-07-02 "s"
+  dc = act365 "s"
+  cc = effective "s"
+  p = 1000.00 PLN "s"
+  half = 0.5 "s"
+  cx[c_e] = effective "s"
+  cx[c_n] = nominal 12 "s"
+  hq = ?"which?" "s"
+  yr = 5 %/year "s"
+  dk[k1] = 2026-03-01 "s"
+  dk[k2] = 2026-05-01 "s"
+  bb: [0, 0.3) = 1 "s"
+  bb: [0.3, inf) = 2 * v "s"
+
+version z26
+  cite s
+  governs 2026
+  known 2026-01-01
+  r = 5 %/year "s"
+
+version z27
+  cite s
+  governs 2027..
+  known 2026-05-01
+  r = 6 %/year "s"
+
+ask qa: dy, dy * p, p * dy * half law 2026-06-30
+
+ask qb: explain dy law 2026-06-30
+
+ask qc: check dy == dcf(da, dbb, act365) law 2026-06-30
+
+ask qd: sum(dcf(da, dk[k], act365) for k in ks) law 2026-06-30
+
+ask qe: bb(dy), if dy > half then 1 else 0 law 2026-06-30
+
+ask qf: dy with dbb = 2027-01-01 law 2026-06-30
+
+ask qg: dy with dbb = da law 2026-06-30
+
+ask qh: dcf(da, end_of(2026), act365), dcf(da, end_of(2026) + 1 day, act365) law 2026-06-30
+
+ask qj: pow(1 + dy, dy) to 1e-6 law 2026-06-30
+
+ask qk: round(dy, 0.01, half-up), dy + half law 2026-06-30
+
+ask ql: inputs-of dy law 2026-06-30
+
+ask qm: dy law 2026-06-30 as known 2025-01-01
+
+ask qn: dcf(cut, dbb, act365) law 2026-06-30
+
+ask qo: dcf(da, never, act365) law 2026-06-30
+
+ask qq: dy law dk[k1]

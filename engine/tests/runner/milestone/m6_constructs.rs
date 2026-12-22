@@ -17,12 +17,13 @@ mod tests {
     use tally_runner::m6::VECTORS;
 
     /// The groups this target tests, one `#[test]` each.
-    const GROUPS: [&str; 5] = [
+    const GROUPS: [&str; 6] = [
         "constructs-to",
         "constructs-edges",
         "constructs-digits",
         "constructs-loads",
         "constructs-bound",
+        "constructs-rates",
     ];
 
     /// Runs every vector of `group` on the engine and holds it to refcore's run.
@@ -102,6 +103,17 @@ mod tests {
     #[test]
     fn m6_constructs_bound() {
         group_holds("constructs-bound");
+    }
+
+    /// `periodic`, `factor`, `accrue` and `dcf` (L §3.3; paper cells D-27 to D-35, D-40, the
+    /// edge table): beside a hole, a hole day, a law date, an axis, pins, `check`, `explain`,
+    /// aggregates; exact where the power is whole, else rounded once to the step, `RUN-DOMAIN
+    /// <function> needs to u` without one (#256; #144's accrue of a monthly rate, waiting in
+    /// `later/` since tally 2.1.7); T's rates below 0, leap days and a period of 0 days, each
+    /// compounding over each period, and a rounded rate, count or principal under each.
+    #[test]
+    fn m6_constructs_rates() {
+        group_holds("constructs-rates");
     }
 
     /// Texts load refuses whole (L §7.3, §8.3; D-9 to D-15): a step of another unit or

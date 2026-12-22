@@ -1,0 +1,52 @@
+model m6rbelow
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input ra: rate
+
+input rb: rate
+
+input p: money PLN
+
+input m: money PLN
+
+input d0: date
+
+input d1: date
+
+input d2: date
+
+input half: num
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  ra = -68.359375 %/year "s"
+  rb = -47.799375 %/year "s"
+  p = 100.00 PLN "s"
+  m = -100.00 PLN "s"
+  d0 = 2025-01-01 "s"
+  d1 = 2025-03-15 "s"
+  d2 = 2026-01-01 "s"
+  half = 0.5 "s"
+
+ask a_tie: periodic(ra, quarter, effective) to 0.1, periodic(rb, quarter, effective) to 0.1 law 2026-06-30
+
+ask b_exact: periodic(ra, quarter, effective) to 0.01, periodic(rb, quarter, effective) to 1e-9 law 2026-06-30
+
+ask c_factor: factor(ra, half, year, effective) to 0.125, factor(ra, half, year, effective) to 1e-6 law 2026-06-30
+
+ask d_debt: accrue(m, ra, d0, d1, act365, effective) to 0.01, accrue(p, ra, d0, d1, act365, effective) to 0.01 law 2026-06-30
+
+ask e_debtwhole: accrue(m, rb, d0, d2, act365, effective), accrue(m, rb, d2, d0, act365, simple) law 2026-06-30
+
+ask f_back: accrue(p, rb, d1, d0, act365, effective) to 0.01 law 2026-06-30
+
+ask g_nominal: periodic(ra, month, nominal 4) to 1e-6, periodic(ra, month, nominal 12) law 2026-06-30

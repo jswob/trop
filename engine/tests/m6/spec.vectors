@@ -7958,4 +7958,210 @@ ask qc: inputs-of two law 2026-06-30
   law date 2026-06-30, cut 2026-10-25
 warning: WARN-UNREAD def e is read by nothing
 warning: WARN-UNREAD input y is read by nothing
+,26:spec/paper/rates__views/qc,13:spec-listings,31:run rates__views.tally --ask qc,2261:18:rates__views.tally,2233:model ratesviews
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input r: rate
+
+input yr: num 1/year
+
+input da: date
+
+input dbb: date
+
+input dc: daycount
+
+input cc: compounding
+
+input p: money PLN
+
+input half: num
+
+axis cmp
+  c_e "effective"
+  c_n "nominal monthly"
+
+input cx[o in cmp]: compounding
+
+input hq: num
+
+def f1: num = factor(r, half, year, effective) to 1e-6 at reader
+
+def i1: num PLN = accrue(p, r, da, dbb, act365, cx[cmp]) to 0.01 at reader
+
+def i2: money PLN = round(accrue(p, r, da, dbb, act365, cc) to 1e-6, minor(PLN), half-up) at reader
+
+def dy: num = dcf(da, dbb, dc) at reader
+
+def pm: num = periodic(r, month, cc) to 1e-9 at reader
+
+index ks = [k1, k2]
+
+input dk[k in ks]: date
+
+band bb(v: num): num
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  da = 2026-01-01 "s"
+  dbb = 2026-07-02 "s"
+  dc = act365 "s"
+  cc = effective "s"
+  p = 1000.00 PLN "s"
+  half = 0.5 "s"
+  cx[c_e] = effective "s"
+  cx[c_n] = nominal 12 "s"
+  hq = ?"which?" "s"
+  yr = 5 %/year "s"
+  dk[k1] = 2026-03-01 "s"
+  dk[k2] = 2026-05-01 "s"
+  bb: [0, 0.3) = 1 "s"
+  bb: [0.3, inf) = 2 * v "s"
+
+version z26
+  cite s
+  governs 2026
+  known 2026-01-01
+  r = 5 %/year "s"
+
+version z27
+  cite s
+  governs 2027..
+  known 2026-05-01
+  r = 6 %/year "s"
+
+ask qa: i1 law 2026-06-30
+
+ask qb: i1 with cmp = c_n law 2026-06-30
+
+ask qc: explain i2 law 2026-06-30
+
+ask qd: explain pm law 2026-06-30
+
+ask qe: inputs-of i2 law 2026-06-30
+
+ask qf: check f1 == i2 / p law 2026-06-30
+
+ask qg: check accrue(p, r, da, dbb, act365, effective) to 0.01 == i2 law 2026-06-30
+
+ask qh: f1 with r = 10 %/year law 2026-06-30
+
+ask qi: i2 with cc = nominal 4 law 2026-06-30
+
+ask qj: i2 with cc = simple law 2026-06-30
+
+ask qk: sum(accrue(p, r, da, dk[k], act365, effective) to 0.01 for k in ks) law 2026-06-30
+
+ask ql: bb(accrue(1, r, da, dbb, act365, effective) to 1e-3) law 2026-06-30
+
+ask qm: if pm > 0 then p * pm else 0 law 2026-06-30
+
+ask qn: argmax(accrue(p, r, da, dk[k], act365, effective) to 0.01 for k in ks) law 2026-06-30
+
+ask qo: i2 with dbb = 2027-01-01 law 2026-06-30
+
+ask qq: i1 with dbb = window(2026-07-01, 2026-07-03) law 2026-06-30
+
+ask qs: readers-of cc law 2026-06-30
+,,1:0,1016:qc: 24.63 PLN
+  [1] i2 = 24.63 PLN, law date 2026-06-30
+      rule base: won
+        [2] accrue(p, r, da, dbb, act365, cc) to 1e-6 = ≈ 24.626593 PLN ± 0.0000005 PLN
+          [3] row v:p = 1 000.00 PLN
+              version v, source s, "invented", locator "s", governs always, known 2026-01-01
+          [4] row z26:r = 0.05 /year
+              version z26, source s, "invented", locator "s", governs 2026-01-01..2026-12-31, known 2026-01-01
+          [5] row v:da = 2026-01-01
+              version v, source s, "invented", locator "s", governs always, known 2026-01-01
+          [6] row v:dbb = 2026-07-02
+              version v, source s, "invented", locator "s", governs always, known 2026-01-01
+          [7] row v:cc = effective
+              version v, source s, "invented", locator "s", governs always, known 2026-01-01
+  law date 2026-06-30, cut 2026-10-25
+warning: WARN-UNREAD def dy is read by nothing
+warning: WARN-UNREAD input hq is read by nothing
+warning: WARN-UNREAD input yr is read by nothing
+,24:spec/paper/near__root/qa,10:spec-rates,29:run near__root.tally --ask qa,600:16:near__root.tally,575:model nearroot
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input half: num
+
+input a1: num
+
+input a2: num
+
+input zero: num
+
+input one: num
+
+input yy: num
+
+input r21: rate
+
+input eps: num
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  half = 0.5 "s"
+  a1 = 2.25 "s"
+  a2 = 6.25 "s"
+  zero = 0 "s"
+  one = 1 "s"
+  yy = 2.5 "s"
+  r21 = 21 %/year "s"
+  eps = 0.000000000000000000000000000000000000000000000000000000000001 "s"
+
+ask qa: factor(r21, half + eps, year, effective) to 0.2 law 2026-06-30
+,,1:0,305:qa: ≈ 1.2 ± 0.1
+  law date 2026-06-30, cut 2026-10-25
+warning: WARN-UNREAD input a1 is read by nothing
+warning: WARN-UNREAD input a2 is read by nothing
+warning: WARN-UNREAD input one is read by nothing
+warning: WARN-UNREAD input yy is read by nothing
+warning: WARN-UNREAD input zero is read by nothing
+,28:spec/paper/rates__digits2/qa,10:spec-rates,33:run rates__digits2.tally --ask qa,383:20:rates__digits2.tally,354:model ratesdigits2
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input r: rate
+
+input half: num
+
+input y: num
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  r = 900 %/year "s"
+  half = 0.5 "s"
+  y = 5000 "s"
+
+ask qa: factor(r, y + half, year, effective) to 1 law 2026-06-30
+,,1:0,118:qa: refused: RUN-DIGITS a value passes 4 096 digits; round where the law rounds
+  law date 2026-06-30, cut 2026-10-25
 ,
