@@ -821,6 +821,7 @@ fn pin_typed(
             Ok(Value::Number(Number::plain(q, unit)))
         }
         (Some(Ty::Num(..)), Value::Number(n)) => Ok(Value::Number(n.unmoneyed())),
+        (Some(Ty::Key(ix)), v) => super::keys::held_key(m, ix, v),
         (_, v) => Ok(v),
     }
 }

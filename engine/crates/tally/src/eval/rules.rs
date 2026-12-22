@@ -982,6 +982,7 @@ fn coerce_def(m: &Reality, def: &DefInfo, v: Value) -> Result<Value, Stop> {
             ))
         }
         (Ty::Key(ix), Value::Word(word)) => Ok(index_word(m, ix, word)),
+        (Ty::Key(ix), v) => super::keys::held_key(m, ix, v),
         (_, v) => Ok(v),
     }
 }
@@ -1103,6 +1104,116 @@ version v
   vb = 2 PLN "s"
   vt = 3 PLN "s"
 "#;
+
+    /// Defs whose rule works a key out past its index, of each kind of index that has a value to
+    /// work out (#275).
+    const PAST: &str = r#"model past
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented values"
+
+index ks = 1..3
+index fives = int 0..10 by 5
+index ls = [aa, bb, cc]
+index ds = day 2026-03-01..2026-03-31
+index weeks = day 2026-03-01..2026-03-29 by 7
+index ms = month 2026-01..2026-03
+
+input n: int
+input d: date
+input l: key ls
+input fee[k in ks]: num
+
+def int: key ks at reader
+  rule law v v = n
+
+def step: key fives at reader
+  rule law v v = n
+
+def list: key ls at reader
+  rule law v v = l + 1
+
+def day: key ds at reader
+  rule law v v = d
+
+def week: key weeks at reader
+  rule law v v = d
+
+def month_: key ms at reader
+  rule law v v = month_of(d)
+
+def new: key ks at reader
+  rule law v v = 1
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  n = 4 "s"
+  d = 2026-06-10 "s"
+  l = cc "s"
+  fee[1] = 10 "s"
+  fee[2] = 10 "s"
+  fee[3] = 10 "s"
+
+version w
+  cite s
+  governs always
+  known 2026-02-01
+  replace rule new.law = n
+
+ASK
+"#;
+
+    /// The first line of the ask `body` on [`PAST`].
+    fn past(body: &str) -> String {
+        let text = PAST.replace("ASK", &format!("ask q: {body} law 2026-06-30"));
+        let given = vec![Given {
+            path: "past.tally".to_owned(),
+            bytes: Some(text.into_bytes()),
+        }];
+        let answer = run(Files::new(given), &Request::new(Asks::Every)).expect("an answer");
+        answer.lines().first().cloned().expect("a line")
+    }
+
+    #[test]
+    fn a_key_worked_out_past_its_index_is_refused_whoever_reads_it() {
+        // L §2.1, §5.3, §8 (#275): the def, a row at it, a sum and a comparison with it, a pin
+        for (body, want) in [
+            ("int", "4 is outside ks"),
+            ("fee[int]", "4 is outside ks"),
+            ("int + n", "4 is outside ks"),
+            ("int == none", "4 is outside ks"),
+            ("step", "4 is outside fives"),
+            ("list", "cc + 1 is outside ls"),
+            ("list == none", "cc + 1 is outside ls"),
+            ("day", "2026-06-10 is outside ds"),
+            ("week", "2026-06-10 is outside weeks"),
+            ("month_", "2026-06 is outside ms"),
+            ("new", "4 is outside ks"),
+            ("new with new = n", "4 is outside ks"),
+            ("n with new = n", "4 is outside ks"),
+        ] {
+            let got = past(body);
+            assert!(
+                got.ends_with(&format!("refused: RUN-KEY {want}")),
+                "{body}: {got}"
+            );
+        }
+        for (body, want) in [
+            ("int with n = 3", "q: 3"),
+            ("step with n = 5", "q: 5"),
+            ("list with l = bb", "q: cc"),
+            ("day with d = 2026-03-31", "q: 2026-03-31"),
+            ("month_ with d = 2026-03-31", "q: 2026-03"),
+            ("new with new = n - 1", "q: 3"),
+        ] {
+            assert_eq!(past(body), want, "{body}");
+        }
+    }
 
     #[test]
     fn an_unknown_rule_that_could_change_a_conflict_makes_the_def_its_hole() {
