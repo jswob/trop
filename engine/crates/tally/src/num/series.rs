@@ -348,8 +348,7 @@ const COARSER_WORDS: u32 = 8;
 ///   sum is added at the high end alone, since every term is 0 or more.
 /// - **How many terms:** from n = 2w each term is at most half the last, and none is over
 ///   `e^w` < `2^(2w)`, so 4w + V + a block are enough: the limit is fixed before the first. For
-///   a large a it takes far fewer, about √(a × V). A series of more work than [`MOST_WORK`]
-///   isn't built.
+///   a large a it takes far fewer, about √(a × V): [`rising_work`].
 /// - **Blocks:** a long w is multiplied by once in m terms. Term n is t × w^j, j being n's
 ///   place in its block and t having w's powers of whole blocks alone, so K is the sum over j
 ///   of w^j × (the sum of the t at j): m sums, joined at the end. An error in the sum at j
@@ -360,28 +359,13 @@ const COARSER_WORDS: u32 = 8;
 ///
 /// L §7.3.
 pub(super) fn rising(a: &BigRat, w: &Argument, bits: u32) -> Result<Enclosure, NumError> {
-    let ceil = w.ceil()?;
-    let top = whole(&ceil)?;
-    let block = w.block(bits, top)?;
-    let guard = block.checked_mul(length(top)?).ok_or(NumError::Invariant)?;
-    let most = [
-        top,
-        top,
-        top,
-        top,
-        bits.into(),
-        guard.into(),
-        block.into(),
-        128,
-    ]
-    .iter()
-    .try_fold(0_u64, |sum, part| sum.checked_add(*part))
-    .ok_or(TOO_LONG)?;
-    let shape = length(whole(&a.numer().div_to(a.denom(), Side::Above)?)?)?;
-    let few = total(&[length(top)?, 1])?;
-    let words = words_for(total(&[bits, guard, length(most)?, few, shape, 3])?)?;
-    let allowed = terms_allowed(words)?;
-    let reached = ceil.mul(a.denom())?;
+    let Plan {
+        most,
+        block,
+        few,
+        words,
+    } = Plan::of(a, w, bits)?;
+    let reached = w.ceil()?.mul(a.denom())?;
     let step = w.step(block, words)?;
     let mut term = Enclosure::quotient(&Big::from_u128(1), &Big::from_u128(1), words)?;
     let nothing = Enclosure::quotient(&Big::zero(), &Big::from_u128(1), words)?;
@@ -411,9 +395,6 @@ pub(super) fn rising(a: &BigRat, w: &Argument, bits: u32) -> Result<Enclosure, N
             let tail = term.hi().mul(&next)?.div_to(&over, Side::Above)?;
             return w.joined(&sums)?.with_tail_above(&tail);
         }
-        if n > allowed {
-            return Err(TOO_LONG);
-        }
         if let Some(coarser) = coarser_scale(&term, words)? {
             term = term.rescale(coarser)?;
             for sum in &mut sums {
@@ -424,21 +405,237 @@ pub(super) fn rising(a: &BigRat, w: &Argument, bits: u32) -> Result<Enclosure, N
     Err(NumError::Invariant)
 }
 
-/// The most work one series does, in words multiplied through: a few seconds of it. A gamma of
-/// a shape or a Poisson of a mean up to about 10^11 stays under it. L §7.3 (which only sets the
-/// time).
-const MOST_WORK: u64 = 1 << 29;
+/// The scale [`rising`] works at, and what bounds its terms.
+struct Plan {
+    /// More terms than it takes.
+    most: u64,
+    /// The terms of a block.
+    block: u32,
+    /// The bits of the units a last term is under.
+    few: u32,
+    /// The scale's words.
+    words: u32,
+}
 
-/// A series past [`MOST_WORK`], or of an argument past 64 bits. L §7.3.
-const TOO_LONG: NumError = NumError::NotBuilt("a gamma or a poisson of so long a series");
+impl Plan {
+    /// The plan of K(a, w) to `bits` bits. L §7.3.
+    fn of(a: &BigRat, w: &Argument, bits: u32) -> Result<Plan, NumError> {
+        let top = whole(&w.ceil()?)?;
+        let block = w.block(bits, top)?;
+        let guard = block.checked_mul(length(top)?).ok_or(NumError::Invariant)?;
+        let most = [
+            top,
+            top,
+            top,
+            top,
+            bits.into(),
+            guard.into(),
+            block.into(),
+            128,
+        ]
+        .iter()
+        .try_fold(0_u64, |sum, part| sum.checked_add(*part))
+        .ok_or(TOO_LONG)?;
+        let shape = length(whole(&a.numer().div_to(a.denom(), Side::Above)?)?)?;
+        let few = total(&[length(top)?, 1])?;
+        let words = words_for(total(&[bits, guard, length(most)?, few, shape, 3])?)?;
+        Ok(Plan {
+            most,
+            block,
+            few,
+            words,
+        })
+    }
+}
 
-/// The terms of `words` words [`MOST_WORK`] allows, a short one taking about as long as 64
-/// words. L §7.3 (which only sets the time).
-fn terms_allowed(words: u32) -> Result<u64, NumError> {
-    let each = u64::from(words)
-        .checked_add(64)
-        .ok_or(NumError::Invariant)?;
-    MOST_WORK.checked_div(each).ok_or(NumError::Invariant)
+/// The most work of one call of a distribution's function, its value's and its bound's
+/// together, in units of about 10 ns: about 10 s on the reference Mac (the texts of every form
+/// that took over 3 s took 7 to 12 ns a unit, 2026-12-22). The work is told before any of it is done, from the
+/// arguments' lengths and sizes alone, and a call of more isn't built. The one limit of the
+/// engine's own here; L §5.16 and §7.3 set none.
+pub(super) const MOST_WORK: u64 = 1_000_000_000;
+/// The least work a value is counted as, whatever it takes. L §7.3 (as [`MOST_WORK`]).
+pub(super) const LEAST_WORK: u64 = 5_000;
+/// The refusal of a call past [`MOST_WORK`], or of one whose work passes 64 bits. L §7.3.
+pub(super) const TOO_LONG: NumError =
+    NumError::NotBuilt("a distribution's function of so much work");
+
+/// What a call may still do of [`MOST_WORK`]. L §7.3.
+pub(super) struct Budget(u64);
+
+impl Budget {
+    /// A whole call's. L §7.3 (as [`MOST_WORK`]).
+    pub(super) fn whole() -> Budget {
+        Budget(MOST_WORK)
+    }
+
+    /// Refuses `work` where it isn't all left: how the first round of a call, its value's and
+    /// every end's of its bound, is told before any of it. L §7.3 (as [`MOST_WORK`]).
+    pub(super) fn holds(&self, work: u64) -> Result<(), NumError> {
+        self.0.checked_sub(work).map(|_| ()).ok_or(TOO_LONG)
+    }
+
+    /// Takes `work` off, before it is done. L §7.3 (as [`MOST_WORK`]).
+    pub(super) fn take(&mut self, work: u64) -> Result<(), NumError> {
+        self.0 = self.0.checked_sub(work).ok_or(TOO_LONG)?;
+        Ok(())
+    }
+}
+
+/// The sum of the parts of a call's work. L §7.3 (as [`MOST_WORK`]).
+pub(super) fn work_of(parts: &[u64]) -> Result<u64, NumError> {
+    let sum = parts.iter().try_fold(0_u64, |sum, x| sum.checked_add(*x));
+    sum.ok_or(TOO_LONG)
+}
+
+/// The work of a few logarithms, powers and roots to `bits` bits, π among them: words^2.5,
+/// twice, and from about 150 words on, where the fast products take over, 25 words². L §7.3
+/// (as [`MOST_WORK`]).
+pub(super) fn elementary_work(bits: u32) -> Result<u64, NumError> {
+    let words = u64::from(words_for(bits)?);
+    let long = words
+        .checked_mul(words)
+        .and_then(|square| square.checked_mul(words.isqrt().checked_mul(2)?.min(25)));
+    work_of(&[LEAST_WORK, long.ok_or(TOO_LONG)?])
+}
+
+/// The work of `terms` terms of a series at a scale of `words` words, each multiplied and
+/// divided by whole numbers of `factor` bits together and, in a block's stead, by `products`
+/// full products in all. L §7.3 (as [`MOST_WORK`]).
+fn terms_work(terms: u128, words: u32, factor: u64, products: u128) -> Result<u64, NumError> {
+    let (words, factor) = (u128::from(words), u128::from(factor));
+    // a division by more than a few words passes over the number some times more, but takes
+    // two of its words at once; `passes` are in sixths
+    let (once, passes, per): (u128, u128, u128) = if factor > 200 {
+        (105, 18, 1_280)
+    } else {
+        (45, 5, 640)
+    };
+    let work = || {
+        let by = words.checked_mul(factor)?.checked_div(per)?;
+        // the factors themselves are made anew at each term
+        let own = words.checked_mul(passes)?.checked_div(6)?;
+        let own = own.checked_add(once)?;
+        let own = own.checked_add(factor.checked_div(100)?)?;
+        let each = by.checked_add(own)?;
+        let full = words.checked_mul(words)?.checked_div(40)?;
+        let full = full.checked_mul(products)?;
+        u64::try_from(terms.checked_mul(each)?.checked_add(full)?).ok()
+    };
+    work().ok_or(TOO_LONG)
+}
+
+/// The work of [`rising`], from a bound on its terms.
+///
+/// With D(u) = u·ln(u/w) − u + w, at least 0 and 0 at u = w, the term n is e^(D(a) − D(a + n))
+/// but for a factor near 1. It grows to n = w − a, and the series ends some b nats below its
+/// largest, b being the scale's. By Bennett's inequality D(w + s) ≥ s²/(2w + 2s/3), so
+/// D(w + s) ≥ t from s = t/3 + √(t²/9 + 2wt) on.
+///
+/// - **a up to w:** (w − a) + that s for t = b.
+/// - **a past w:** the terms only fall, and D(a) ≤ (a − w)²/2w: that s for t = b + D(a), less
+///   a − w; and no more than b·a/(a − w), since each is under w/a times the one before and
+///   ln(a/w) ≥ (a − w)/a.
+///
+/// L §7.3 (as [`MOST_WORK`]).
+pub(super) fn rising_work(a: &BigRat, w: &Argument, bits: u32) -> Result<u64, NumError> {
+    let plan = Plan::of(a, w, bits)?;
+    let (from, top) = (shape_of(a)?, u128::from(whole(&w.ceil()?)?).max(1));
+    // the scale is coarsened some words late
+    let late = plan.words.checked_add(COARSER_WORDS);
+    let fall = nats_of(late.ok_or(NumError::Invariant)?)?;
+    let terms = || {
+        let apart = from.abs_diff(top);
+        let last = if from <= top {
+            reach(top, fall)?.checked_add(apart)?
+        } else {
+            let depth = apart.checked_mul(apart)?.checked_div(top.checked_mul(2)?)?;
+            let near = reach(top, fall.checked_add(depth)?)?.checked_sub(apart)?;
+            near.min(fall.checked_mul(from)?.checked_div(apart)?.checked_add(2)?)
+        };
+        last.checked_add(u128::from(plan.block))
+    };
+    let terms = terms().ok_or(TOO_LONG)?;
+    let own = if plan.block == 1 { w.length() } else { None };
+    let (own, products) = if let Some(own) = own {
+        (own, 0)
+    } else {
+        // one a block, a block's to make w^m, and a block's to join the sums
+        let block = u128::from(plan.block);
+        let blocks = terms.checked_div(block).and_then(|n| n.checked_add(block));
+        let all = blocks.and_then(|n| n.checked_add(block));
+        (0, all.ok_or(TOO_LONG)?)
+    };
+    let factor = shape_length(a).and_then(|shape| shape.checked_add(own));
+    terms_work(terms, plan.words, factor.ok_or(TOO_LONG)?, products)
+}
+
+/// The work of [`falling`] and whether it is sure to serve, from a bound on its terms: with
+/// the D of [`rising_work`], its term n is e^(D(a) − D(a − n)) or less down to n = a, and from
+/// there on falls until n = a + w, by w nats or more in all. As D(w − s) ≥ s²/2w and D(a) is
+/// at most w and (w − a)²/2a, it is under b nats from n = √(2w·(b + D(a))) − (w − a) on; and
+/// from b·w/(w − a), each being under a/w times the one before, down to n = 2a. L §7.3 (as
+/// [`MOST_WORK`]).
+pub(super) fn falling_work(a: &BigRat, w: &Argument, bits: u32) -> Result<(u64, bool), NumError> {
+    let (_, words) = falling_scale(w, bits)?;
+    let (from, top) = (shape_of(a)?, u128::from(whole(&w.ceil()?)?));
+    let fall = nats_of(words)?;
+    let sure = fall.checked_add(64).is_some_and(|least| least <= top);
+    let terms = || {
+        let apart = top.checked_sub(from)?.max(1);
+        let depth = apart
+            .checked_mul(apart)?
+            .checked_div(from.checked_mul(2)?)?;
+        let t = fall.checked_add(depth.min(top))?;
+        let near = top.checked_mul(t)?.checked_mul(2)?.isqrt();
+        let near = near.max(apart).checked_sub(apart)?.checked_add(2)?;
+        // of a whole shape the term n = a is 0
+        let past = if a.denom().bits() == 1 { 0 } else { top };
+        let most = past.checked_add(from)?.checked_add(1)?;
+        let steep = fall.checked_mul(top)?.checked_div(apart)?.checked_add(2)?;
+        Some(if near <= from || steep <= from {
+            near.min(steep)
+        } else {
+            most
+        })
+    };
+    let terms = terms().ok_or(TOO_LONG)?;
+    let own = if w.is_short() { w.length() } else { None };
+    let (own, products) = match own {
+        Some(own) => (own, 0),
+        None => (0, terms),
+    };
+    let factor = shape_length(a).and_then(|shape| shape.checked_add(own));
+    let work = terms_work(terms, words, factor.ok_or(TOO_LONG)?, products)?;
+    Ok((work, sure))
+}
+
+/// An s past w from which on D(w + s) ≥ t, the D of [`rising_work`]: t/3 + √(t²/9 + 2wt) and
+/// a little. L §7.3.
+fn reach(w: u128, t: u128) -> Option<u128> {
+    let ninth = t.checked_mul(t)?.checked_div(9)?;
+    let root = ninth.checked_add(w.checked_mul(t)?.checked_mul(2)?)?;
+    let third = t.checked_div(3)?;
+    third.checked_add(root.isqrt())?.checked_add(2)
+}
+
+/// The whole number at or above a shape. L §7.3.
+fn shape_of(a: &BigRat) -> Result<u128, NumError> {
+    whole(&a.numer().div_to(a.denom(), Side::Above)?).map(u128::from)
+}
+
+/// The bits a shape puts into the two factors of a step: its denominator in both, and its
+/// numerator. L §7.3.
+fn shape_length(a: &BigRat) -> Option<u64> {
+    let denom = a.denom().bits();
+    denom.checked_add(denom)?.checked_add(a.numer().bits())
+}
+
+/// More than ln 2^V for the V bits of `words` words: ln 2 < 7/10. L §7.3.
+fn nats_of(words: u32) -> Result<u128, NumError> {
+    let tenths = u128::from(bits_of(words)?).checked_mul(7);
+    let nats = tenths.and_then(|n| n.checked_div(10)?.checked_add(1));
+    nats.ok_or(NumError::Invariant)
 }
 
 /// A(a, w) = Γ(a, w) / (w^(a−1)·e^(−w)) for a rational a above 0 and a w above it, about
@@ -458,17 +655,17 @@ fn terms_allowed(words: u32) -> Result<u64, NumError> {
 ///
 /// L §7.3.
 pub(super) fn falling(a: &BigRat, w: &Argument, bits: u32) -> Result<Option<Enclosure>, NumError> {
-    let few = total(&[length(whole(&w.ceil()?)?)?, 1])?;
-    let words = words_for(total(&[bits, few, few, 4])?)?;
-    let allowed = terms_allowed(words)?;
-    let per = w.over_it(total(&[words, words_for(few)?])?)?;
+    let (few, words) = falling_scale(w, bits)?;
+    let step = w.divisor(a, total(&[words, words_for(few)?])?)?;
     let least = w.floor()?.mul(a.denom())?;
+    // past a + w terms they no longer fall
+    let most = whole(&w.ceil()?.add(&a.numer().div_to(a.denom(), Side::Above)?)?)?;
     let mut term = Enclosure::quotient(&Big::from_u128(1), &Big::from_u128(1), words)?;
     let mut sum = Enclosure::quotient(&Big::zero(), &Big::from_u128(1), words)?;
     let mut below = false;
     // a − n − 1, times a's denominator
     let mut left = a.numer().sub(a.denom())?;
-    for _ in 0..=allowed {
+    for _ in 0..=most {
         let falls = left.abs().order(&least) == Ordering::Less;
         if at_most_a_few_units(&term, few) {
             let rest = if left.is_negative() || left.is_zero() {
@@ -489,13 +686,23 @@ pub(super) fn falling(a: &BigRat, w: &Argument, bits: u32) -> Result<Option<Encl
         } else {
             sum.add(&term)?
         };
-        term = term
-            .by_fraction(&left.abs(), a.denom())?
-            .product(&per, words)?;
+        term = match &step {
+            Step::Fraction(num, den) => term.by_fraction(&left.abs().mul(num)?, den)?,
+            Step::Block(per) => {
+                let next = term.by_fraction(&left.abs(), a.denom())?;
+                next.product(per, words)?
+            }
+        };
         below = below != left.is_negative();
         left = left.sub(a.denom())?;
     }
-    Err(TOO_LONG)
+    Err(NumError::Invariant)
+}
+
+/// The bits of the units a last term of [`falling`] is under, and its scale in words. L §7.3.
+fn falling_scale(w: &Argument, bits: u32) -> Result<(u32, u32), NumError> {
+    let few = total(&[length(whole(&w.ceil()?)?)?, 1])?;
+    Ok((few, words_for(total(&[bits, few, few, 4])?)?))
 }
 
 /// The scale for a term that has grown, where that is some words coarser than its own: `words`
@@ -516,11 +723,12 @@ fn coarser_scale(term: &Enclosure, words: u32) -> Result<Option<u32>, NumError> 
     Ok((least <= term.words()).then_some(enough))
 }
 
-/// What a term of [`rising`] is multiplied by, besides 1 / (a + n + 1).
+/// What a term of [`rising`] is multiplied by, besides 1 / (a + n + 1), or one of [`falling`],
+/// besides |a − n − 1|.
 enum Step {
-    /// w itself, its two parts, at each term.
+    /// w itself, its two parts, at each term; 1 / (w × a's denominator).
     Fraction(Big, Big),
-    /// w^m, once in m terms.
+    /// w^m, once in m terms; 1 / w.
     Block(Enclosure),
 }
 
@@ -530,9 +738,7 @@ impl Argument {
     /// no more than keeps the guard bits under the bits asked for. L §7.3 (which only sets the
     /// time).
     fn block(&self, bits: u32, top: u64) -> Result<u32, NumError> {
-        if let Argument::Rational(q) = self
-            && q.numer().bits().max(q.denom().bits()) <= SHORT_BITS
-        {
+        if self.is_short() {
             return Ok(1);
         }
         let terms = top.checked_add(bits.into()).ok_or(NumError::Invariant)?;
@@ -540,6 +746,34 @@ impl Argument {
             .checked_div(u64::from(length(top)?).max(1))
             .ok_or(NumError::Invariant)?;
         u32::try_from(terms.isqrt().min(few).max(1)).map_err(|_| NumError::Invariant)
+    }
+
+    /// Whether it is multiplied by at each term. L §7.3 (which only sets the time).
+    fn is_short(&self) -> bool {
+        match self {
+            Argument::Rational(q) => q.numer().bits().max(q.denom().bits()) <= SHORT_BITS,
+            Argument::Enclosed(_) => false,
+        }
+    }
+
+    /// The bits of its two parts together, none for an enclosure. L §7.3 (as [`MOST_WORK`]).
+    fn length(&self) -> Option<u64> {
+        match self {
+            Argument::Rational(q) => q.numer().bits().checked_add(q.denom().bits()),
+            Argument::Enclosed(_) => None,
+        }
+    }
+
+    /// What [`falling`] multiplies by at each term: 1 / (w × a's denominator) for a short w,
+    /// else 1 / w at the scale of `words` words. L §7.3.
+    fn divisor(&self, a: &BigRat, words: u32) -> Result<Step, NumError> {
+        if let Argument::Rational(q) = self
+            && self.is_short()
+        {
+            let below = q.numer().mul(a.denom())?;
+            return Ok(Step::Fraction(q.denom().clone(), below));
+        }
+        self.over_it(words).map(Step::Block)
     }
 
     /// The factor of a block of `block` terms. L §7.3.
@@ -592,7 +826,7 @@ fn at_most_a_unit(term: &Enclosure) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::{Argument, exp, falling, ln, near_one, pi, power_of, rising};
+    use super::{Argument, exp, falling, falling_work, ln, near_one, pi, power_of, rising};
     use crate::num::NumError;
     use crate::num::big::{Big, BigRat};
     use crate::num::enclose::Enclosure;
@@ -722,6 +956,17 @@ mod tests {
         let enclosed = Enclosure::rational(&rat(10, 1), 8).expect("10");
         let k = rising(&rat(0, 1), &Argument::Enclosed(enclosed), 100).expect("an enclosure");
         assert_eq!(at_18_places(&k), e_10, "K(0, 10), 10 as an enclosure");
+    }
+
+    #[test]
+    fn a_whole_shape_s_falling_series_ends_at_the_shape() {
+        // L §7.3: its term n = a is 0, so far out a shape of 1 costs a few terms; one of 3/2
+        // runs on to about a + w of them where w holds too few nats
+        let w = Argument::Rational(rat(40_000, 1));
+        let at = |a: BigRat| falling_work(&a, &w, 60_000).expect("its work").0;
+        let (one, half) = (at(rat(1, 1)), at(rat(3, 2)));
+        assert!(one < 10_000, "a shape of 1: {one}");
+        assert!(half > 10_000_000, "a shape of 3/2: {half}");
     }
 
     #[test]

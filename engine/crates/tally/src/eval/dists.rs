@@ -56,11 +56,10 @@ impl Engine {
         };
         let real = made.function.real();
         let real = real.map_err(|error| outside(&made.function, error))?;
-        let Some(q) = real.exact().map_err(num_stop)? else {
-            return Err(needs_step(fn_word(f.func)));
-        };
-        let value = made.function.unrounded(q).map_err(num_stop)?;
-        Ok(real_value(value, made.unit))
+        match made.function.exact(&real).map_err(num_stop)? {
+            Some(value) => Ok(real_value(value, made.unit)),
+            None => Err(needs_step(fn_word(f.func))),
+        }
     }
 
     /// The function a `cdf`, `pdf` or `pmf` is at its known distribution and point, or the
@@ -121,8 +120,11 @@ impl Engine {
         Ok(Ok(RealCall { function, unit }))
     }
 
-    /// The distribution at its parameters, each read and then checked in the order written, or
-    /// their hole (refcore's `m_e_dist`, `validate_known`). L §5.16, §8, §8.4.
+    /// The distribution at its parameters, each read and checked in the order written, before
+    /// the next is read: the first refusal stands, a read's or an invalid value's. A hole
+    /// refuses nothing, so the next is read all the same. A check that needs two, a uniform's
+    /// b, waits for the second. (refcore's `m_e_dist` and `validate_known` read them all
+    /// first: #268 item 33.) L §5.16, §8, §8.4.
     ///
     /// # Errors
     ///
@@ -137,26 +139,13 @@ impl Engine {
         let name = dist_word(dist.func);
         let family = family_of(dist.func)?;
         let mut reads: Vec<Read> = Vec::with_capacity(dist.args.len());
+        let mut params: Vec<Option<Approx>> = Vec::with_capacity(dist.args.len());
+        let mut unit = Unit::one();
         for arg in &dist.args {
             reads.push(self.number(m, arg, name, env, ctx)?);
-        }
-        let unit = unit_of(family, &reads)?;
-        let mut params: Vec<Option<Approx>> = Vec::with_capacity(reads.len());
-        let mut values: Vec<Option<Num>> = Vec::with_capacity(reads.len());
-        for (at, read) in reads.iter().enumerate() {
-            let param = match read {
-                Err(_) => None,
-                Ok((v, own)) => Some(in_unit(name, v.clone(), own, &takes(family, at, &unit)?)?),
-            };
-            values.push(param.as_ref().map(|v| v.q.clone()));
-            params.push(param);
-        }
-        if let Some((at, param)) = family.invalid(&values).map_err(num_stop)? {
-            let v = values.get(at).and_then(Option::as_ref);
-            let v = v.ok_or_else(|| invariant("an invalid parameter that isn't known"))?;
-            let v = v.to_text().map_err(num_stop)?;
-            let why = format!("{name} parameter {param} = {v} is invalid");
-            return Err(refuse(Run::Param, why));
+            unit = unit_of(family, &reads)?;
+            params = in_units((family, name), &reads, &unit)?;
+            valid((family, name), &params)?;
         }
         let holes: Vec<Option<&Hole>> = reads.iter().map(|r| r.as_ref().err()).collect();
         if let Some(hole) = spread(&holes) {
@@ -395,6 +384,46 @@ fn takes(family: Family, at: usize, unit: &Unit) -> Result<Unit, Stop> {
             _,
         ) => Ok(Unit::one()),
     }
+}
+
+/// The parameters read so far, each in the unit it takes in a distribution of unit `unit`,
+/// none for a hole. L §5.16.
+fn in_units(
+    (family, name): (Family, &str),
+    reads: &[Read],
+    unit: &Unit,
+) -> Result<Vec<Option<Approx>>, Stop> {
+    let mut params = Vec::with_capacity(reads.len());
+    for (at, read) in reads.iter().enumerate() {
+        params.push(match read {
+            Err(_) => None,
+            Ok((v, own)) => {
+                let to = takes(family, at, unit)?;
+                Some(in_unit(name, v.clone(), own, &to)?)
+            }
+        });
+    }
+    Ok(params)
+}
+
+/// Refuses the first of the parameters read so far that is invalid. L §5.16, §8.4.
+///
+/// # Errors
+///
+/// `RUN-PARAM <function> parameter <name> = <v> is invalid`.
+fn valid((family, name): (Family, &str), params: &[Option<Approx>]) -> Result<(), Stop> {
+    let mut values = Vec::with_capacity(params.len());
+    for param in params {
+        values.push(param.as_ref().map(|v| v.q.clone()));
+    }
+    let Some((at, param)) = family.invalid(&values).map_err(num_stop)? else {
+        return Ok(());
+    };
+    let v = values.get(at).and_then(Option::as_ref);
+    let v = v.ok_or_else(|| invariant("an invalid parameter that isn't known"))?;
+    let v = v.to_text().map_err(num_stop)?;
+    let why = format!("{name} parameter {param} = {v} is invalid");
+    Err(refuse(Run::Param, why))
 }
 
 /// `v` of unit `own` as a number of the unit `to`; a plain one as it is (refcore's `inu`).

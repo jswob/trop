@@ -276,6 +276,25 @@ impl BigRat {
         Ok(BigRat { n, d })
     }
 
+    /// `n` / `base`^`exp` reduced, `n` and `base` above 0. Every prime of the denominator is
+    /// one of `base`, so what the two parts share is taken out by gcds with `base`, or with
+    /// its square, its fourth power, … after each that finds something: none is over 1 only
+    /// where nothing is shared. Each costs about a division, where a gcd with the denominator
+    /// would cost the square of its length. L §7.1, §5.16 (a binomial's chances).
+    pub(crate) fn over_power(n: Big, base: &Big, exp: u32) -> Result<BigRat, NumError> {
+        let (mut n, mut d, mut by) = (n, base.power(exp)?, base.clone());
+        let one = Big::from_u128(1);
+        loop {
+            let shared = gcd::gcd_big(&gcd::gcd_big(&n, &by)?, &d)?;
+            if shared == one {
+                return Ok(BigRat { n, d });
+            }
+            n = n.div_exact(&shared)?;
+            d = d.div_exact(&shared)?;
+            by = by.mul(&by)?;
+        }
+    }
+
     /// The integer `n`. L §7.1.
     pub(crate) fn integer(n: Big) -> BigRat {
         BigRat {
@@ -380,6 +399,23 @@ mod tests {
         let r = rat(6, -4);
         assert_eq!(r.numer(), &Big::from_i128(-3), "numerator");
         assert_eq!(r.denom(), &Big::from_i128(2), "denominator");
+    }
+
+    #[test]
+    fn a_fraction_over_a_power_is_reduced() {
+        // L §7.1: 12/6², 5/10³, 7/10², and 2^20 over 2^21, where one gcd with the base isn't
+        // enough; 3 × 2^30 over 6^7 leaves the numerator's twos
+        let over = |n: Big, base: i128, exp: u32| {
+            BigRat::over_power(n, &Big::from_i128(base), exp).expect("a fraction")
+        };
+        let whole = Big::from_i128;
+        assert_eq!(over(whole(12), 6, 2), rat(1, 3), "12/36");
+        assert_eq!(over(whole(5), 10, 3), rat(1, 200), "5/1000");
+        assert_eq!(over(whole(7), 10, 2), rat(7, 100), "7/100");
+        let twos = Big::pow(2, 20).expect("2^20");
+        assert_eq!(over(twos, 2, 21), rat(1, 2), "2^20/2^21");
+        let more = whole(3 << 30);
+        assert_eq!(over(more, 6, 7), rat(1 << 23, 729), "3 × 2^30 / 6^7");
     }
 
     #[test]

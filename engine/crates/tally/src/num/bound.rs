@@ -16,6 +16,7 @@ use super::enclose::level;
 use super::hull::Law;
 use super::rational::{Num, NumError};
 use super::real::{CAP_BITS, Place, Real, is_longer, size_order, two_to};
+use super::series::{Budget, work_of};
 use super::text::two_digits_up;
 use core::cmp::Ordering;
 
@@ -356,7 +357,8 @@ impl Ends {
             return Ok(None);
         };
         if is_longer(&lo, LONGEST_END) || is_longer(&hi, LONGEST_END) {
-            return Ends::around(&[Real::known(lo), Real::known(hi)]);
+            let values = [Real::known(lo), Real::known(hi)];
+            return Ends::around(&values, &mut Budget::whole());
         }
         Ok(Some(Ends { lo, hi }))
     }
@@ -365,12 +367,13 @@ impl Ends {
     /// isn't held exactly is rounded outward to the first of [`FEWEST_BITS`], four times as
     /// many, … [`LEADING_BITS`] leading bits whose rounding is at most 2^−[`SPARE_BITS`] × w² / m,
     /// w the hull's width and m the power of two over the value ([`Real::scale`]), or to the
-    /// last; each is worked out no further than that. L §7.3 (picks P25, P29).
-    fn around(values: &[Real]) -> Result<Option<Ends>, NumError> {
+    /// last; each is worked out no further than that, its work taken off `budget` first. L §7.3
+    /// (picks P25, P29).
+    fn around(values: &[Real], budget: &mut Budget) -> Result<Option<Ends>, NumError> {
         let mut held = Vec::with_capacity(values.len());
         let mut sized = Vec::with_capacity(values.len());
         for value in values {
-            match value.place(LONGEST_END)? {
+            match value.place(LONGEST_END, budget)? {
                 Place::Past => return Ok(None),
                 Place::Between(lo, hi) => held.extend([lo, hi]),
                 Place::Sized(size) => sized.push((value, size, two_to(value.scale(size)?)?)),
@@ -381,7 +384,7 @@ impl Ends {
             let mut points = held.clone();
             let mut coarsest = zero();
             for (value, size, scale) in &sized {
-                let (lo, hi) = value.leading(*size, bits)?;
+                let (lo, hi) = value.leading(*size, bits, budget)?;
                 coarsest = greater(coarsest, hi.add(&lo.neg()?)?.mul(scale)?)?;
                 points.extend([lo, hi]);
             }
@@ -576,13 +579,24 @@ impl Function {
     ///
     /// [`Real::nearest`]'s.
     pub fn rounded(&self, real: &Real, step: &Precision) -> Result<Approx, NumError> {
-        let at = real.nearest_at(&step.0, CAP_BITS)?;
-        let hull = if self.arguments().iter().any(|x| x.is_approx()) {
-            self.hull(Some(&step.grid()?))?
-        } else if at.exact {
-            return Ok(Approx::exact(at.q));
-        } else {
-            Some(Ends::point(at.q.to_big()))
+        real.refused_at(&step.0, CAP_BITS)?;
+        let mut budget = Budget::whole();
+        let mut all = real.first_work(&step.0)?;
+        budget.holds(all)?;
+        let is_approx = self.is_approx();
+        let extremes = if is_approx { self.extremes()? } else { None };
+        let grid = step.grid()?;
+        for v in extremes.iter().flatten() {
+            all = work_of(&[all, v.first_work(&grid)?])?;
+            budget.holds(all)?;
+        }
+        let real = real.clone().worked_out(&mut budget)?;
+        let at = real.nearest_at(&step.0, CAP_BITS, &mut budget)?;
+        let hull = match extremes {
+            Some(values) => on_grid(values, &grid, &mut budget)?,
+            None if is_approx => None,
+            None if at.exact => return Ok(Approx::exact(at.q)),
+            None => Some(Ends::point(at.q.to_big())),
         };
         let ends = match hull {
             Some(ends) => Some(ends.widened(&step.half()?)?),
@@ -598,10 +612,43 @@ impl Function {
     ///
     /// A number error of the kernel's own.
     pub fn unrounded(&self, q: Num) -> Result<Approx, NumError> {
-        if !self.arguments().iter().any(|x| x.is_approx()) {
+        if !self.is_approx() {
             return Ok(Approx::exact(q));
         }
-        Approx::bounded(q, self.hull(None)?)
+        with_hull(q, self.extremes()?, &mut Budget::whole())
+    }
+
+    /// `real`, the function's own value ([`Function::real`]), where it needs no `to u`, with
+    /// the hull alone; none where it needs one. L §5.16, §7.3.
+    ///
+    /// # Errors
+    ///
+    /// `NumError::Digits` for a value past the 4 096-digit cap; `NumError::NotBuilt`.
+    pub fn exact(&self, real: &Real) -> Result<Option<Approx>, NumError> {
+        if !real.is_known() {
+            return Ok(None);
+        }
+        let mut budget = Budget::whole();
+        let mut all = real.work(FEWEST_BITS)?;
+        budget.holds(all)?;
+        let is_approx = self.is_approx();
+        let extremes = if is_approx { self.extremes()? } else { None };
+        for v in extremes.iter().flatten() {
+            all = work_of(&[all, v.work(FEWEST_BITS)?])?;
+            budget.holds(all)?;
+        }
+        let Some(q) = real.clone().worked_out(&mut budget)?.exact()? else {
+            return Ok(None);
+        };
+        if !is_approx {
+            return Ok(Some(Approx::exact(q)));
+        }
+        with_hull(q, extremes, &mut budget).map(Some)
+    }
+
+    /// Whether an argument rests on a rounded transcendental. L §7.3.
+    fn is_approx(&self) -> bool {
+        self.arguments().iter().any(|x| x.is_approx())
     }
 
     /// The function's real value at its arguments. L §7.3.
@@ -647,15 +694,13 @@ impl Function {
         }
     }
 
-    /// The hull of the function's exact values over its arguments' intervals, each end that
-    /// isn't a known rational rounded outward: to `grid`, a `to u`'s own (pick P12), or, for a
-    /// call with none, to its leading bits ([`Ends::around`]). None where the function has no
-    /// value somewhere in them. L §7.3.
+    /// Values that hold the extremes of the function over its arguments' intervals, none where
+    /// it has no value somewhere in them. L §7.3.
     ///
     /// Each function but a distribution's ([`Law::extremes`]) is monotone in each argument, so
     /// its extremes stand at the intervals' ends; a whole power's stands at a base of 0 too,
     /// where that lies inside.
-    fn hull(&self, grid: Option<&BigRat>) -> Result<Option<Ends>, NumError> {
+    fn extremes(&self) -> Result<Option<Vec<Real>>, NumError> {
         let mut held = Vec::with_capacity(3);
         for x in self.arguments() {
             let Some(ends) = x.held() else {
@@ -664,42 +709,55 @@ impl Function {
             held.push(ends);
         }
         let corners = match (self, held.as_slice()) {
-            (Function::Exact(_), [v]) => return Ok(Some(v.clone())),
-            (Function::Law { law, .. }, held) => match law.extremes(held)? {
-                Some(corners) => corners,
-                None => return Ok(None),
-            },
-            (Function::Share { counted, .. }, held) => match shares(held, *counted)? {
-                Some(corners) => corners,
-                None => return Ok(None),
-            },
+            (Function::Exact(_), [v]) => at_ends(v, |end| Ok(Real::known(end.clone())))?,
+            (Function::Law { law, .. }, held) => return law.extremes(held),
+            (Function::Share { counted, .. }, held) => return shares(held, *counted),
             (Function::Exp(_), [x]) => at_ends(x, Real::exp_at)?,
             (Function::Ln(_), [x]) if above_zero(&x.lo) => at_ends(x, Real::ln_at)?,
             (Function::Sqrt(_), [x]) if !x.lo.numer().is_negative() => at_ends(x, Real::sqrt_at)?,
             (Function::Ln(_) | Function::Sqrt(_), [_]) => return Ok(None),
-            (Function::Power { .. }, [base, power]) => match powers(base, power)? {
-                Some(corners) => corners,
-                None => return Ok(None),
-            },
+            (Function::Power { .. }, [base, power]) => return powers(base, power),
             (Function::Growth { .. }, [of, base, power]) => match powers(base, power)? {
                 Some(corners) => grown(of, &corners)?,
                 None => return Ok(None),
             },
             _ => return Err(NumError::Invariant),
         };
-        let Some(grid) = grid else {
-            return Ends::around(&corners);
-        };
-        let mut points = Vec::with_capacity(corners.len());
-        for corner in &corners {
-            let Some((lo, hi)) = corner.between(grid)? else {
-                return Ok(None);
-            };
-            points.push(lo);
-            points.push(hi);
-        }
-        Ends::hull(&points)
+        Ok(Some(corners))
     }
+}
+
+/// `q` with the hull of a function's `extremes`, each that isn't a known rational rounded
+/// outward to its leading bits ([`Ends::around`]); unbounded for none. L §7.3.
+fn with_hull(q: Num, extremes: Option<Vec<Real>>, budget: &mut Budget) -> Result<Approx, NumError> {
+    let Some(values) = extremes else {
+        return Approx::bounded(q, None);
+    };
+    let mut known = Vec::with_capacity(values.len());
+    for v in values {
+        known.push(v.worked_out(budget)?);
+    }
+    Approx::bounded(q, Ends::around(&known, budget)?)
+}
+
+/// The hull of these values, each rounded outward to `grid`, a `to u`'s own (pick P12), but
+/// for a known rational of at most [`LONGEST_END`] bits a part; none where one is certain to
+/// pass 2^[`CAP_BITS`]. A longer one wouldn't be held as it is either ([`Ends::kept`]), and
+/// comparing two costs more than working them out. L §7.3.
+fn on_grid(
+    values: Vec<Real>,
+    grid: &BigRat,
+    budget: &mut Budget,
+) -> Result<Option<Ends>, NumError> {
+    let mut points = Vec::with_capacity(values.len());
+    for v in values {
+        let Some((lo, hi)) = v.worked_out(budget)?.between((grid, LONGEST_END), budget)? else {
+            return Ok(None);
+        };
+        points.push(lo);
+        points.push(hi);
+    }
+    Ends::hull(&points)
 }
 
 /// `f` at the interval's two ends. L §7.3.
@@ -851,6 +909,8 @@ fn greater(a: BigRat, b: BigRat) -> Result<BigRat, NumError> {
 mod tests {
     use super::{Approx, Bound, Ends, Extreme, Function, LEADING_BITS, Precision, zero};
     use crate::num::big::{Big, BigRat};
+    use crate::num::hull::{Family, Law, Reading};
+    use crate::num::series::MOST_WORK;
     use crate::num::{Num, NumError};
 
     /// A test's number: `2.5`, `1/3` or `1e-60`, exactly.
@@ -1085,6 +1145,96 @@ mod tests {
         for (at, (function, step, want)) in rows.into_iter().enumerate() {
             assert_eq!(shown(&rounded(&function, step)), want, "row {at}");
         }
+    }
+
+    /// The function of the family at these arguments, the point last.
+    fn law(reading: Reading, family: Family, args: &[Approx]) -> Function {
+        Function::Law {
+            law: Law { reading, family },
+            args: args.to_vec(),
+        }
+    }
+
+    #[test]
+    fn what_needs_no_sum_is_given_whatever_the_size() {
+        // L §5.16, pick P31: a far tail and a p of 0 or 1 at counts past 64 bits; a lognormal's
+        // greatest density, e^(s² / 2) / (s × √(2π)), is past 2^65536 at an s of 1 000
+        let most = "1000000000000000000000000000000";
+        let near_0 = within("0.5", "0", "1");
+        let rows = [
+            (Reading::Cdf, Family::Gamma, [x(most), x("1"), x("1")], "0"),
+            (Reading::Pdf, Family::Gamma, [x(most), x("1"), x("1")], "0"),
+            (Reading::Cdf, Family::Gamma, [x("1"), x("1"), x(most)], "1"),
+            (Reading::Cdf, Family::Normal, [x("0"), x("1"), x(most)], "1"),
+        ];
+        for (reading, family, args, q) in rows {
+            let got = shown(&rounded(&law(reading, family, &args), "1e-6"));
+            assert_eq!(got, format!("{q} ± 0.0000005"), "{reading:?} {family:?}");
+        }
+        let sure = law(Reading::Pmf, Family::Binomial, &[x(most), x("1"), x(most)]);
+        assert_eq!(rounded(&sure, "1e-6"), x("1"), "every trial a success");
+        let peak = law(
+            Reading::Pdf,
+            Family::Lognormal,
+            &[x("0"), x("1000"), near_0],
+        );
+        let got = shown(&rounded(&peak, "1e-6"));
+        assert_eq!(got, "0.000798 ± unbounded", "a peak past every size");
+    }
+
+    #[test]
+    fn one_limit_holds_a_distribution_s_whole_call() {
+        // pick P31: a value under the limit is refused with the two ends of its bound, and a
+        // bound over many sizes, each cheap, with all of them; nothing is worked out first
+        let step = Precision::of(&n("1e-9"));
+        let mean = x("10000000000");
+        let one = law(Reading::Cdf, Family::Poisson, &[mean.clone(), mean.clone()]);
+        let work = one.real().and_then(|real| real.first_work(&step.0));
+        let work = work.expect("its work");
+        assert!(work <= MOST_WORK, "a mean of 10^10: {work}");
+        let near = within("10000000000", "9999998500", "10000001500");
+        let sizes = within("10000", "9500", "10500");
+        let many = within("200000", "50000", "350000");
+        let refused = [
+            law(Reading::Cdf, Family::Poisson, &[near, mean]),
+            law(Reading::Cdf, Family::Negbin, &[x("5000"), sizes, x("5000")]),
+            law(Reading::Pmf, Family::Negbin, &[x("5"), many, x("2")]),
+            law(
+                Reading::Cdf,
+                Family::Binomial,
+                &[x("4000000"), x("0.5"), x("2000000")],
+            ),
+        ];
+        for (at, function) in refused.iter().enumerate() {
+            let real = function.real().expect("a value");
+            let got = function.rounded(&real, &step);
+            assert!(matches!(got, Err(NumError::NotBuilt(_))), "row {at}");
+        }
+    }
+
+    #[test]
+    fn an_exact_chance_needs_no_step() {
+        // L §5.16, by hand: C(4, 2) / 16; at a size of 1 and a mean of 2, up to 1 failure:
+        // 1 − (2/3)² = 5/9, the only whole number in 1 ± 0.5
+        let exact = |function: &Function| {
+            let real = function.real().expect("a value");
+            function.exact(&real).expect("built")
+        };
+        let two = law(Reading::Pmf, Family::Binomial, &[x("4"), x("0.5"), x("2")]);
+        assert_eq!(exact(&two), Some(x("0.375")), "2 of 4");
+        let size = within("1", "0.5", "1.5");
+        let few = law(Reading::Cdf, Family::Negbin, &[x("2"), size, x("1")]);
+        let got = exact(&few).map(|v| shown(&v));
+        assert_eq!(got.as_deref(), Some("5/9 (0.555555555555556)"), "a size");
+        let far = law(Reading::Cdf, Family::Normal, &[x("0"), x("1"), x("1")]);
+        assert_eq!(exact(&far), None, "no rational");
+        let digits = law(
+            Reading::Pmf,
+            Family::Binomial,
+            &[x("20000"), x("0.5"), x("0")],
+        );
+        let real = digits.real().expect("a value");
+        assert_eq!(digits.exact(&real), Err(NumError::Digits), "1 / 2^20000");
     }
 
     #[test]

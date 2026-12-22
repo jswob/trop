@@ -9,17 +9,13 @@
 
 use super::big::{Big, BigRat, Side};
 use super::bound::Ends;
-use super::discrete::{binomial_at, binomial_up_to, negbin_at, negbin_up_to};
+use super::discrete::{Chance, Trials};
 use super::gamma::Gamma;
 use super::normal::{Normal, Score};
 use super::rational::{Num, NumError};
 use super::real::{CAP_BITS, Real};
-use super::series;
+use super::series::{self, LEAST_WORK, MOST_WORK, TOO_LONG};
 use core::cmp::Ordering;
-
-/// The most whole numbers inside an interval of a count whose values don't only rise or only
-/// fall with it. L §7.3.
-const MOST_COUNTS: u64 = 1_000;
 
 /// Which function of a distribution. L §5.16.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -90,15 +86,25 @@ impl Domain {
         })
     }
 
-    /// Whether a value of `ends` may be outside it, a count's fractions apart: a count has
-    /// values at the whole numbers alone. L §7.3.
+    /// The interval its points in `ends` span: a count's are the whole numbers inside, no
+    /// other, and it has one, its value (pick P31). L §7.3.
+    fn points_in(self, ends: &Ends) -> Result<Ends, NumError> {
+        Ok(match self {
+            Domain::Any | Domain::Positive | Domain::Chance => ends.clone(),
+            Domain::Count | Domain::CountFromOne => Ends {
+                lo: BigRat::integer(ceil(&ends.lo)?),
+                hi: BigRat::integer(floor(&ends.hi)?),
+            },
+        })
+    }
+
+    /// Whether a point of `ends` may be outside it. L §7.3.
     fn may_miss(self, ends: &Ends) -> Result<bool, NumError> {
         Ok(match self {
             Domain::Any => false,
             Domain::Positive => !is_positive(&ends.lo),
             Domain::Chance => !self.holds(&ends.lo)? || !self.holds(&ends.hi)?,
-            Domain::Count => ends.lo.numer().is_negative(),
-            Domain::CountFromOne => ends.lo.compare(&rat(1))? == Ordering::Less,
+            Domain::Count | Domain::CountFromOne => !self.holds(&ends.lo)?,
         })
     }
 }
@@ -174,7 +180,8 @@ impl Law {
 
     /// Values among which stand the least and the greatest of the function over the
     /// intervals, the point's last; none where it has no value, or no greatest one, somewhere
-    /// in them. L §5.16, §7.3.
+    /// in them. None is worked out here, so the caller can tell the work of them all first.
+    /// L §5.16, §7.3.
     ///
     /// - **A `cdf`** rises or falls with each argument while the others stand still, so its
     ///   extremes are at the corners; which way a normal's s turns it depends on the point's
@@ -191,9 +198,14 @@ impl Law {
     ///
     /// `NumError::NotBuilt`.
     pub(super) fn extremes(self, held: &[Ends]) -> Result<Option<Vec<Real>>, NumError> {
-        let Some((at, params)) = held.split_last() else {
+        let Some((at, given)) = held.split_last() else {
             return Err(NumError::Invariant);
         };
+        let mut points = Vec::with_capacity(given.len());
+        for ((_, domain), ends) in self.family.parameters().iter().zip(given) {
+            points.push(domain.points_in(ends)?);
+        }
+        let params = points.as_slice();
         if self.family.may_be_invalid(params)? {
             return Ok(None);
         }
@@ -210,8 +222,14 @@ impl Law {
         for ((_, domain), ends) in self.family.parameters().iter().zip(params) {
             let points = match (self.family, domain) {
                 (Family::Negbin, Domain::CountFromOne) => every_whole(ends)?,
-                (_, Domain::Count | Domain::CountFromOne) => end_wholes(ends)?,
-                (_, Domain::Any | Domain::Positive | Domain::Chance) => end_points(ends),
+                (
+                    _,
+                    Domain::Any
+                    | Domain::Positive
+                    | Domain::Chance
+                    | Domain::Count
+                    | Domain::CountFromOne,
+                ) => end_points(ends),
             };
             rows = crossed(&rows, &points);
         }
@@ -330,9 +348,19 @@ impl Family {
                 x: mean.clone(),
             })),
             (Family::Binomial, [n, _]) if y.compare(n)? != Ordering::Less => Ok(known(1)),
-            (Family::Binomial, [n, p]) => binomial_up_to(count(n)?, p, count(y)?).map(Real::known),
+            // no success, or none but successes, whatever the count
+            (Family::Binomial, [_, p]) if p.numer().is_zero() => Ok(known(1)),
+            (Family::Binomial, [_, p]) if p == &rat(1) => Ok(known(0)),
+            (Family::Binomial, [n, p]) => {
+                let trials = Trials::of(count(n)?, p)?;
+                Ok(Real::chance(Chance::UpTo(trials, count(y)?)))
+            }
+            // fewer than `size` successes in y + `size` trials leave more failures than y
             (Family::Negbin, [mean, size]) => {
-                negbin_up_to(mean, count(size)?, count(y)?).map(Real::known)
+                let size = count(size)?;
+                let trials = Trials::until(mean, size, count(y)?)?;
+                let fewer = size.checked_sub(1).ok_or(NumError::Invariant)?;
+                Ok(Real::chance(Chance::FailuresUpTo { trials, fewer }))
             }
             _ => Err(NumError::Invariant),
         }
@@ -391,9 +419,19 @@ impl Family {
                 x: mean.clone(),
             })),
             (Family::Binomial, [n, _]) if y.compare(n)? == Ordering::Greater => Ok(known(0)),
-            (Family::Binomial, [n, p]) => binomial_at(count(n)?, p, count(y)?).map(Real::known),
+            // no success, or none but successes, whatever the count
+            (Family::Binomial, [n, p]) if p.numer().is_zero() || p == &rat(1) => {
+                let sure = n.mul(p)?;
+                Ok(known(i128::from(y == &sure)))
+            }
+            (Family::Binomial, [n, p]) => {
+                let trials = Trials::of(count(n)?, p)?;
+                Ok(Real::chance(Chance::At(trials, count(y)?)))
+            }
             (Family::Negbin, [mean, size]) => {
-                negbin_at(mean, count(size)?, count(y)?).map(Real::known)
+                let size = count(size)?;
+                let trials = Trials::until(mean, size, count(y)?)?;
+                Ok(Real::chance(Chance::FailuresAt { trials, size }))
             }
             _ => Err(NumError::Invariant),
         }
@@ -414,7 +452,9 @@ impl Family {
     /// - poisson and negbin in the mean: to y; binomial in p: to y / n;
     /// - a chance over the point is 0 between whole numbers, and over the whole ones rises to
     ///   the family's mode and falls;
-    /// - binomial's n and negbin's size: every whole one inside.
+    /// - binomial in n: the chance is 0 below y, and n + 1 trials give at least that of n while
+    ///   (n + 1)·p ≤ y, so it rises to n = ⌊y / p⌋ and falls; at a p of 0 it stands still;
+    /// - negbin's size: every whole one inside.
     fn turns(
         self,
         reading: Reading,
@@ -450,8 +490,9 @@ impl Family {
             | (Family::Poisson, [_], 0)
             | (Family::Negbin, [_, _], 0) => vec![y.clone()],
             (Family::Uniform, [a, b], 2) => vec![a.clone(), b.clone()],
-            (Family::Binomial, [_, _], 0) | (Family::Negbin, [_, _], 1) => {
-                return every_whole(ends).map(Some);
+            (Family::Negbin, [_, _], 1) => return every_whole(ends).map(Some),
+            (Family::Binomial, [_, p], 0) if is_positive(p) => {
+                vec![BigRat::integer(floor(&y.mul(&p.recip()?)?)?)]
             }
             (Family::Binomial, [n, _], 1) if is_positive(n) => vec![y.mul(&n.recip()?)?],
             // falling, still, or a lognormal's
@@ -468,7 +509,8 @@ impl Family {
 
     /// The points of a chance over an interval of its point: the first and the last whole
     /// number inside, the mode where it lies between them, and ½ for the fractions inside,
-    /// where the chance is 0 as it is there. L §7.3.
+    /// where the chance is 0 as it is there. A binomial's mode is the least of n and
+    /// ⌊(n + 1)·p⌋, which is n + 1 at a p of 1 (pick P31). L §7.3.
     fn whole_points(self, row: &[BigRat], ends: &Ends) -> Result<Vec<BigRat>, NumError> {
         let mut points = vec![BigRat::from_reduced_i128(1, 2)];
         let (first, last) = (ceil(&ends.lo)?, floor(&ends.hi)?);
@@ -477,7 +519,15 @@ impl Family {
         }
         let mode = match (self, row) {
             (Family::Poisson, [mean]) => floor(mean)?,
-            (Family::Binomial, [n, p]) => floor(&n.add(&rat(1))?.mul(p)?)?,
+            (Family::Binomial, [n, p]) => {
+                let mode = floor(&n.add(&rat(1))?.mul(p)?)?;
+                let most = floor(n)?;
+                if mode.order(&most) == Ordering::Greater {
+                    most
+                } else {
+                    mode
+                }
+            }
             (Family::Negbin, [mean, size]) => {
                 floor(&size.add(&rat(-1))?.mul(mean)?.mul(&size.recip()?)?)?
             }
@@ -616,24 +666,14 @@ fn end_points(ends: &Ends) -> Vec<BigRat> {
     vec![ends.lo.clone(), ends.hi.clone()]
 }
 
-/// The first and the last whole number inside; the value's own is one, so there is one.
-/// L §7.3.
-fn end_wholes(ends: &Ends) -> Result<Vec<BigRat>, NumError> {
-    let (first, last) = (ceil(&ends.lo)?, floor(&ends.hi)?);
-    if first == last {
-        return Ok(vec![BigRat::integer(first)]);
-    }
-    Ok(vec![BigRat::integer(first), BigRat::integer(last)])
-}
-
-/// Every whole number inside, at most [`MOST_COUNTS`]. L §7.3.
+/// Every whole number inside, none taken where a value at each, of the least work there is,
+/// would already pass a call's [`MOST_WORK`]. L §7.3.
 fn every_whole(ends: &Ends) -> Result<Vec<BigRat>, NumError> {
     let (mut next, last) = (ceil(&ends.lo)?, floor(&ends.hi)?);
-    let many = last.sub(&next)?.to_u64().filter(|n| *n < MOST_COUNTS);
-    if many.is_none() {
-        return Err(NumError::NotBuilt(
-            "the bound of a distribution over so many counts",
-        ));
+    let many = last.sub(&next)?.to_u64();
+    let least = many.and_then(|many| many.checked_mul(LEAST_WORK));
+    if least.is_none_or(|least| least > MOST_WORK) {
+        return Err(TOO_LONG);
     }
     let mut out = Vec::new();
     while next.order(&last) != Ordering::Greater {
@@ -643,11 +683,10 @@ fn every_whole(ends: &Ends) -> Result<Vec<BigRat>, NumError> {
     Ok(out)
 }
 
-/// The whole number at or below `v`, 0 or more, as a count. L §5.16.
+/// The whole number at or below `v`, 0 or more, as a count: past 64 bits it is too much work.
+/// L §5.16.
 fn count(v: &BigRat) -> Result<u64, NumError> {
-    floor(v)?
-        .to_u64()
-        .ok_or(NumError::NotBuilt("a distribution at a count past 64 bits"))
+    floor(v)?.to_u64().ok_or(TOO_LONG)
 }
 
 /// The whole number at or below `v`. L §7.1.
@@ -837,6 +876,18 @@ mod tests {
             ),
             (Pmf, Binomial, "2, 0.5, 1", "0.5"),
             (Pmf, Binomial, "2, 0.5, 3", "0"),
+            // a p of 0 or 1 needs no sum, whatever the count
+            (Cdf, Binomial, "100000000000000000000, 1, 5", "0"),
+            (Cdf, Binomial, "100000000000000000000, 0, 5", "1"),
+            (Pmf, Binomial, "100000000000000000000, 1, 5", "0"),
+            (
+                Pmf,
+                Binomial,
+                "100000000000000000000, 1, 100000000000000000000",
+                "1",
+            ),
+            (Pmf, Binomial, "100000000000000000000, 0, 0", "1"),
+            (Pmf, Binomial, "0, 0, 0", "1"),
             (Cdf, Negbin, "2, 2, 1", "0.5"),
             (Pmf, Negbin, "2, 2, 1", "0.25"),
         ];
@@ -909,6 +960,24 @@ mod tests {
             (Pmf, Binomial, "2..6, 0.5, 2", "0.234375", "0.375"),
             (Pmf, Negbin, "2, 1..3, 1", "0.222222", "0.2592"),
             (Pmf, Negbin, "1..3, 2, 2", "0.148148", "0.1875"),
+            // the ends of each domain: at a p of 1 every trial is a success, so the mode is n
+            // and no more, at 0 none is
+            (Pmf, Binomial, "2, 1, 0..4", "0", "1"),
+            (Pmf, Binomial, "2, 0, -1..1", "0", "1"),
+            (Pmf, Binomial, "0, 1, -1..1", "0", "1"),
+            (Pmf, Binomial, "2, 0..1, 1", "0", "0.5"),
+            (Pmf, Binomial, "0..3, 1, 2", "0", "1"),
+            (Pmf, Binomial, "0..3, 0, 0", "1", "1"),
+            (Cdf, Binomial, "0..2, 0..1, 1", "0", "1"),
+            (Pmf, Negbin, "2, 1, -1..3", "0", "0.333333"),
+            (Pmf, Poisson, "0.5, -1..2", "0", "0.606531"),
+            (Pdf, Gamma, "1, 1, -1..1", "0", "1"),
+            // over n the top is at ⌊y / p⌋ = 6: C(6, 2) × 0.3² × 0.7⁴
+            (Pmf, Binomial, "2..2000, 0.3, 2", "0", "0.324135"),
+            // a count's points are the whole numbers inside, no other
+            (Pmf, Binomial, "1.5..3.5, 0.5, 2", "0.25", "0.375"),
+            (Cdf, Negbin, "2, 0.5..1.5, 1", "0.555556", "0.555556"),
+            (Cdf, Binomial, "-0.5..0.5, 0.5, 0", "1", "1"),
             (Cdf, Negbin, "2, 1..3, 1", "0.4752", "0.555556"),
         ];
         for (reading, family, held, lo, hi) in rows {
@@ -926,7 +995,8 @@ mod tests {
             (Cdf, Normal, "0, 0..1, 1"),
             (Cdf, Uniform, "0..2, 1..3, 1"),
             (Cdf, Binomial, "2, 0.5..1.1, 1"),
-            (Cdf, Negbin, "2, 0.5..1.5, 1"),
+            (Cdf, Negbin, "2, 0..1.5, 1"),
+            (Cdf, Binomial, "-1..2, 0.5, 1"),
             (Pdf, Gamma, "0.5, 1, 0..1"),
         ];
         for (reading, family, held) in unbounded {
@@ -938,7 +1008,7 @@ mod tests {
             (Pdf, Exponential, "1..2, 1..2"),
             (Pmf, Binomial, "2, 0.5..0.6, 1..2"),
             (Pdf, Gamma, "1..2, 1, 1"),
-            (Pmf, Binomial, "1..2000, 0.5, 1"),
+            (Pmf, Negbin, "2, 1..1000000, 1"),
         ];
         for (reading, family, held) in not_built {
             let got = hull(reading, family, held);

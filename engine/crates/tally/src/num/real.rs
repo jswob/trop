@@ -12,13 +12,14 @@
 //! depend on how a value was computed: the limit is measured from the value, so an enclosure
 //! that proves neither side of it is only refined, whatever its precision.
 
-use super::big::{Big, BigRat};
+use super::big::{Big, BigRat, Side};
+use super::discrete::Chance;
 use super::enclose::{Enclosure, bits_of, length, level, total, whole_bits, words_for};
 use super::exact::rational_power;
 use super::gamma::Gamma;
 use super::normal::Normal;
 use super::rational::{Num, NumError};
-use super::series;
+use super::series::{self, Budget};
 use core::cmp::Ordering;
 
 /// The limit in a run: a value off a cell's edge by at most 2^−65536 is refused. L §7.3.
@@ -82,6 +83,9 @@ enum Form {
     Normal(Normal),
     /// A gamma's or a Poisson's, at no point where it is known to be rational.
     Gamma(Gamma),
+    /// A binomial's or a negative binomial's, a rational not worked out yet: its work is told
+    /// first ([`Real::work`]).
+    Chance(Chance),
 }
 
 /// The exponent y of a value e^y.
@@ -215,6 +219,48 @@ impl Real {
         Real::plain(Form::Gamma(v))
     }
 
+    /// A binomial's or a negative binomial's chance, worked out by [`Real::worked_out`].
+    /// L §5.16.
+    pub(super) fn chance(v: Chance) -> Real {
+        Real::plain(Form::Chance(v))
+    }
+
+    /// The value with its chance worked out, its work taken off `budget` first; any other as
+    /// it is. L §5.16, §7.3.
+    pub(super) fn worked_out(self, budget: &mut Budget) -> Result<Real, NumError> {
+        let Form::Chance(chance) = &self.form else {
+            return Ok(self);
+        };
+        budget.take(chance.work()?)?;
+        let form = Form::Known(chance.value()?);
+        Ok(Real { form, ..self })
+    }
+
+    /// The work of the value to `bits` bits: of a chance, whatever they are, and of a series
+    /// of a distribution's function. The other forms are counted as none, whatever their
+    /// arguments: a power, a root or a logarithm to all of [`CAP_BITS`] takes well under a
+    /// call's [`series::MOST_WORK`]. L §7.3 (which only sets what isn't built).
+    pub(super) fn work(&self, bits: u32) -> Result<u64, NumError> {
+        let finer = total(&[bits, whole_bits(&self.a)?])?;
+        match &self.form {
+            Form::Chance(v) => v.work(),
+            Form::Normal(v) => v.work(finer),
+            Form::Gamma(v) => v.work(finer),
+            Form::Known(_) | Form::Ln(_) | Form::Sqrt(_) | Form::Power { .. } => Ok(0),
+        }
+    }
+
+    /// The work of the first enclosure that is judged against `step`, or put on it as a grid.
+    /// L §7.3 (as [`Real::work`]).
+    pub(super) fn first_work(&self, step: &BigRat) -> Result<u64, NumError> {
+        self.work(first_bits(step, CAP_BITS)?)
+    }
+
+    /// Whether the value is a rational that needs no `to u`. L §5.16, §7.3.
+    pub(super) fn is_known(&self) -> bool {
+        matches!(self.form, Form::Known(_) | Form::Chance(_))
+    }
+
     /// The value where it was a known rational when it was made, so that it needs no `to u`;
     /// none for another. L §5.16, §7.3.
     ///
@@ -222,8 +268,12 @@ impl Real {
     ///
     /// `NumError::Digits` for one past the 4 096-digit cap.
     pub fn exact(&self) -> Result<Option<Num>, NumError> {
-        let Form::Known(v) = &self.form else {
-            return Ok(None);
+        let v = match &self.form {
+            Form::Known(v) => v.clone(),
+            Form::Chance(v) => v.value()?,
+            Form::Ln(_) | Form::Sqrt(_) | Form::Power { .. } | Form::Normal(_) | Form::Gamma(_) => {
+                return Ok(None);
+            }
         };
         Num::from_big(v.mul(&self.a)?.add(&self.b)?).map(Some)
     }
@@ -250,22 +300,32 @@ impl Real {
         })
     }
 
-    /// The value between two ends, for an interval: itself twice where it is a known rational,
-    /// else the two multiples of `grid` around it. None for a value certain to pass
+    /// The value between two ends, for an interval: itself twice where it is a known rational of
+    /// at most `longest` bits a part, else the two multiples of `grid` around it. None for a value certain to pass
     /// 2^[`CAP_BITS`]; the caller judges one near it (pick P25). An end is no value at a key, so
     /// the digit cap isn't asked (L §7.1; pick P16). L §7.3.
     ///
     /// # Errors
     ///
     /// A number error of the kernel's own.
-    pub(super) fn between(&self, grid: &BigRat) -> Result<Option<(BigRat, BigRat)>, NumError> {
+    pub(super) fn between(
+        &self,
+        (grid, longest): (&BigRat, u32),
+        budget: &mut Budget,
+    ) -> Result<Option<(BigRat, BigRat)>, NumError> {
         if self.passes()? {
             return Ok(None);
         }
         if let Some(value) = self.known_rational(grid, 0)? {
+            if is_longer(&value, longest) {
+                let (below, above) =
+                    multiples_around((value.numer(), value.numer()), value.denom(), grid)?;
+                let low = BigRat::integer(below).mul(grid)?;
+                return Ok(Some((low, BigRat::integer(above).mul(grid)?)));
+            }
             return Ok(Some((value.clone(), value)));
         }
-        self.around(grid, CAP_BITS).map(Some)
+        self.around(grid, CAP_BITS, budget).map(Some)
     }
 
     /// Where the value stands, for an interval's end that no `to u` gives a grid; a rational of
@@ -274,7 +334,7 @@ impl Real {
     /// # Errors
     ///
     /// A number error of the kernel's own.
-    pub(super) fn place(&self, longest: u32) -> Result<Place, NumError> {
+    pub(super) fn place(&self, longest: u32, budget: &mut Budget) -> Result<Place, NumError> {
         if self.passes()? {
             return Ok(Place::Past);
         }
@@ -291,6 +351,7 @@ impl Real {
         }
         let mut near = FIRST_BITS;
         loop {
+            budget.take(self.work(near)?)?;
             let e = self.enclosure(near)?;
             if let Some(size) = size(&e)? {
                 return Ok(Place::Sized(size));
@@ -324,7 +385,12 @@ impl Real {
     /// # Errors
     ///
     /// A number error of the kernel's own.
-    pub(super) fn leading(&self, size: i64, bits: u32) -> Result<(BigRat, BigRat), NumError> {
+    pub(super) fn leading(
+        &self,
+        size: i64,
+        bits: u32,
+        budget: &mut Budget,
+    ) -> Result<(BigRat, BigRat), NumError> {
         let grid = two_to(size.checked_sub(bits.into()).ok_or(NumError::Invariant)?)?;
         if let Some(value) = self.known_rational(&grid, 0)? {
             // too long to be held, so it stands on no multiple of the grid
@@ -334,22 +400,30 @@ impl Real {
             return Ok((low, high));
         }
         // the grid is 2^−(CAP_BITS + bits) at the finest
-        self.around(&grid, CAP_BITS.checked_mul(2).ok_or(NumError::Invariant)?)
+        let last = CAP_BITS.checked_mul(2).ok_or(NumError::Invariant)?;
+        self.around(&grid, last, budget)
     }
 
     /// The two multiples of `grid` around the value, found as [`Real::nearest`] finds a cell, so
     /// they are the value's and the grid's alone; where the precision `last` still leaves it on
-    /// two sides of a multiple, those around its enclosure there. L §7.3.
-    fn around(&self, grid: &BigRat, last: u32) -> Result<(BigRat, BigRat), NumError> {
-        let own = whole_bits(&grid.recip()?)?;
-        let mut bits = total(&[FIRST_BITS, own])?.min(last);
+    /// two sides of a multiple, those around its enclosure there. A value that isn't known as
+    /// a rational is on no multiple, so an enclosure may end on one and still have a cell of
+    /// its own: 1 less a far tail's. L §7.3.
+    fn around(
+        &self,
+        grid: &BigRat,
+        last: u32,
+        budget: &mut Budget,
+    ) -> Result<(BigRat, BigRat), NumError> {
+        let one_more = Big::from_u128(1);
+        let mut bits = first_bits(grid, last)?;
         loop {
+            budget.take(self.work(bits)?)?;
             let e = self.enclosure(bits)?;
-            let one = e.one()?;
-            let below = floor_in(e.lo(), &one, grid)?;
-            let top = floor_in(e.hi(), &one, grid)?;
-            if below == top || bits == last {
-                let above = top.add(&Big::from_u128(1))?;
+            let (below, above) = multiples_around((e.lo(), e.hi()), &e.one()?, grid)?;
+            let next = below.add(&one_more)?;
+            if above.order(&next) != Ordering::Greater || bits == last {
+                let above = if above == below { next } else { above };
                 let low = BigRat::integer(below).mul(grid)?;
                 return Ok((low, BigRat::integer(above).mul(grid)?));
             }
@@ -404,26 +478,56 @@ impl Real {
     /// `NumError::Domain` for a step that isn't positive, `NumError::Digits` for a result past
     /// the 4 096-digit cap, `NumError::Undecided` for a value off an edge by at most the limit.
     pub fn nearest(&self, step: &Num, cap_bits: u32) -> Result<Rounded, NumError> {
-        self.nearest_at(&step.to_big(), cap_bits)
+        self.nearest_at(&step.to_big(), cap_bits, &mut Budget::whole())
     }
 
-    /// [`Real::nearest`] at an uncapped step, which is no value at a key (L §7.1; pick P17).
-    /// L §7.3.
-    pub(super) fn nearest_at(&self, step: &BigRat, cap_bits: u32) -> Result<Rounded, NumError> {
+    /// What refuses the value at `step` whatever it is, with nothing of it worked out: steps 1
+    /// and 3 of [`Real::nearest`] and a step that isn't positive. L §7.3.
+    pub(super) fn refused_at(&self, step: &BigRat, cap_bits: u32) -> Result<(), NumError> {
         if step.numer().is_zero() || step.numer().is_negative() {
             return Err(NumError::Domain);
         }
         self.under_the_cap()?;
+        let off_every_edge = match &self.form {
+            Form::Ln(_)
+            | Form::Normal(_)
+            | Form::Gamma(_)
+            | Form::Power {
+                exponent: Exponent::Plain(_),
+                ..
+            } => true,
+            Form::Known(_)
+            | Form::Chance(_)
+            | Form::Sqrt(_)
+            | Form::Power {
+                exponent: Exponent::OfLog { .. },
+                ..
+            } => false,
+        };
+        if off_every_edge && is_within(step, cap_bits)? {
+            return Err(NumError::Undecided);
+        }
+        Ok(())
+    }
+
+    /// [`Real::nearest`] at an uncapped step, which is no value at a key (L §7.1; pick P17),
+    /// each enclosure's work taken off `budget` first. L §7.3.
+    pub(super) fn nearest_at(
+        &self,
+        step: &BigRat,
+        cap_bits: u32,
+        budget: &mut Budget,
+    ) -> Result<Rounded, NumError> {
+        self.refused_at(step, cap_bits)?;
         if let Some(value) = self.known_rational(step, 0)? {
             return rounded_exactly(&value, step, cap_bits);
         }
-        let twice = step.denom().mul(&Big::from_u128(2))?;
-        if within_limit(step.numer(), &twice, cap_bits)? {
+        if is_within(step, cap_bits)? {
             return Err(NumError::Undecided);
         }
-        let own = whole_bits(&step.recip()?)?;
-        let mut bits = total(&[FIRST_BITS, own])?.min(cap_bits);
+        let mut bits = first_bits(step, cap_bits)?;
         loop {
+            budget.take(self.work(bits)?)?;
             if let Some(k) = decided(&self.enclosure(bits)?, step, cap_bits)? {
                 let q = Num::from_big(BigRat::integer(k).mul(step)?)?;
                 return Ok(Rounded { q, exact: false });
@@ -471,20 +575,30 @@ impl Real {
         Ok(())
     }
 
-    /// Whether a power's value is certain to be over 2^(`bits` − 1), before it is computed.
+    /// Whether a power's value is certain to be over 2^(`bits` − 1), before it is computed, or
+    /// a lognormal's greatest density over its point, e^(y − ln √(2π)), which is over e^(y − 1).
     /// From y ≥ floor and log₂ e > 36/25, |a × e^y| ≥ 2^p with p = 36/25 × floor + a whole
     /// number at most log₂|a|. Where p ≥ `bits` and |b| < 2^(p − 1), the value is over
     /// 2^(p − 1). L §7.1.
     fn at_least(&self, bits: i64) -> Result<bool, NumError> {
-        let Form::Power { span, .. } = &self.form else {
-            return Ok(false);
+        let floor = match &self.form {
+            Form::Power { span, .. } => span.floor.clone(),
+            Form::Normal(Normal::Bell(y)) => {
+                let below = y.numer().div_floor(y.denom())?;
+                below.sub(&Big::from_u128(1))?
+            }
+            Form::Known(_)
+            | Form::Chance(_)
+            | Form::Ln(_)
+            | Form::Sqrt(_)
+            | Form::Normal(_)
+            | Form::Gamma(_) => return Ok(false),
         };
-        if span.floor.is_negative() {
+        if floor.is_negative() {
             return Ok(false);
         }
         // a floor too long for these products is past every size by itself
-        let scaled = span
-            .floor
+        let scaled = floor
             .to_i128()
             .and_then(|floor| i64::try_from(floor).ok())
             .and_then(|floor| floor.checked_mul(36))
@@ -516,6 +630,7 @@ impl Real {
             .ok_or(NumError::Invariant)?;
         let e = match &self.form {
             Form::Known(v) => Some(v.clone()),
+            Form::Chance(v) => Some(v.value()?),
             Form::Sqrt(x) => {
                 let half = BigRat::from_reduced_i128(1, 2);
                 rational_power(x, &half, longest)?
@@ -546,6 +661,7 @@ impl Real {
         let finer = total(&[bits, whole_bits(&self.a)?])?;
         let e = match &self.form {
             Form::Known(v) => Enclosure::rational(v, words_for(finer)?)?,
+            Form::Chance(v) => Enclosure::rational(&v.value()?, words_for(finer)?)?,
             Form::Ln(x) => series::ln(x, finer)?,
             Form::Sqrt(x) => Enclosure::root(x, words_for(finer)?)?,
             Form::Power { exponent, span } => power_of_e(exponent, span, finer)?,
@@ -697,9 +813,33 @@ fn within_limit(r: &Big, whole: &Big, cap_bits: u32) -> Result<bool, NumError> {
     Ok(r.is_zero() || whole.div_floor(r)?.bits() > u64::from(cap_bits))
 }
 
+/// The whole numbers of `grid`s at or below lo / d and at or above hi / d, d positive. L §7.3.
+fn multiples_around(
+    (lo, hi): (&Big, &Big),
+    d: &Big,
+    grid: &BigRat,
+) -> Result<(Big, Big), NumError> {
+    let unit = d.mul(grid.numer())?;
+    let below = lo.mul(grid.denom())?.div_floor(&unit)?;
+    let above = hi.mul(grid.denom())?.div_to(&unit, Side::Above)?;
+    Ok((below, above))
+}
+
 /// The whole number of `grid`s at or below n / d, d positive. L §7.3.
 fn floor_in(n: &Big, d: &Big, grid: &BigRat) -> Result<Big, NumError> {
     n.mul(grid.denom())?.div_floor(&d.mul(grid.numer())?)
+}
+
+/// Whether no point of a cell of `step` is farther than 2^−`cap_bits` from an edge. L §7.3.
+fn is_within(step: &BigRat, cap_bits: u32) -> Result<bool, NumError> {
+    let twice = step.denom().mul(&Big::from_u128(2))?;
+    within_limit(step.numer(), &twice, cap_bits)
+}
+
+/// The precision first tried against `step`: [`FIRST_BITS`] more than its own bits, at most
+/// `last`. L §7.3.
+fn first_bits(step: &BigRat, last: u32) -> Result<u32, NumError> {
+    Ok(total(&[FIRST_BITS, whole_bits(&step.recip()?)?])?.min(last))
 }
 
 /// The precision tried after `bits`: twice it, at most `last`. L §7.3.
@@ -764,7 +904,7 @@ fn whole(v: u128) -> BigRat {
 
 #[cfg(test)]
 mod tests {
-    use super::{CAP_BITS, Real, Rounded, finer};
+    use super::{Big, BigRat, Budget, CAP_BITS, Real, Rounded, finer};
     use crate::num::{Num, NumError};
     use core::cmp::Ordering;
 
@@ -1041,6 +1181,26 @@ mod tests {
                 );
             }
         }
+    }
+
+    #[test]
+    fn a_long_rational_s_end_goes_on_the_grid() {
+        // L §7.3: 1/3 to a grid of 1/8 is itself while its two parts are short enough, else
+        // from 2/8 to 3/8; one on a multiple stands there
+        let third = BigRat::from_reduced_i128(1, 3);
+        let grid = BigRat::from_reduced_i128(1, 8);
+        let ends = |v: &BigRat, longest: u32| {
+            let mut budget = Budget::whole();
+            let ends = Real::known(v.clone()).between((&grid, longest), &mut budget);
+            ends.expect("ends").expect("held")
+        };
+        let eighths = |k: i128| {
+            let whole = BigRat::integer(Big::from_i128(k));
+            whole.mul(&grid).expect("k eighths")
+        };
+        assert_eq!(ends(&third, 2), (third.clone(), third.clone()), "short");
+        assert_eq!(ends(&third, 1), (eighths(2), eighths(3)), "long");
+        assert_eq!(ends(&grid, 1), (eighths(1), eighths(1)), "on a multiple");
     }
 
     #[test]

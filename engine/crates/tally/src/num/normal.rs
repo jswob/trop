@@ -9,7 +9,10 @@ use super::big::{Big, BigRat, Side};
 use super::enclose::{Enclosure, length, total, whole_bits, words_for};
 use super::gamma::{one_less, whole_part_bits};
 use super::rational::NumError;
-use super::series::{self, Argument, bits_before_point, falling, rising};
+use super::series::{
+    self, Argument, LEAST_WORK, bits_before_point, elementary_work, falling, falling_work, rising,
+    rising_work, work_of,
+};
 
 /// The bits a score is first looked at with. L §7.3 (which only sets the time).
 const ROUGH_BITS: u32 = 64;
@@ -61,6 +64,43 @@ impl Normal {
             Normal::Spread { x, m, least } => peak_over_spread((x, m), least, bits),
         }
     }
+
+    /// The work of [`Normal::enclosure`]. L §7.3 (which only sets what isn't built).
+    pub(super) fn work(&self, bits: u32) -> Result<u64, NumError> {
+        match self {
+            Normal::Below(z) => below_work(z, bits),
+            Normal::Density(_) | Normal::Bell(_) => elementary_work(bits),
+            Normal::Spread { least, .. } => {
+                let own = whole_bits(&least.recip()?)?;
+                elementary_work(total(&[bits, own, own])?)
+            }
+        }
+    }
+}
+
+/// The work of [`below`]: its two series, its density and its score; none far out. L §7.3
+/// (which only sets what isn't built).
+fn below_work(z: &Score, bits: u32) -> Result<u64, NumError> {
+    let size = z.enclosure(ROUGH_BITS)?.size()?;
+    let (floor, ceil) = size.whole_numbers()?;
+    let left = bits.checked_sub(depth(&floor, bits)?);
+    let left = left.ok_or(NumError::Invariant)?;
+    if left == 0 {
+        return Ok(LEAST_WORK);
+    }
+    let half = BigRat::from_reduced_i128(1, 2);
+    let w = z.half_square(&size)?;
+    let z_bits = length(series::whole(&ceil)?)?;
+    let powers = elementary_work(total(&[bits, z_bits, ROUGH_BITS])?)?;
+    let mut first = 0;
+    if !floor.is_zero() {
+        let (falls, sure) = falling_work(&half, &w, total(&[left, 3])?)?;
+        if sure {
+            return work_of(&[powers, falls]);
+        }
+        first = falls;
+    }
+    work_of(&[powers, first, rising_work(&half, &w, total(&[bits, 4])?)?])
 }
 
 impl Score {

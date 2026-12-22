@@ -10295,3 +10295,76 @@ Two commits: d15e6ee6, the merge the last entry waited for, and this entry's, `f
 **Exceptions:** delta 0; report-only 8, as before. **Mutants:** none run. **STOP-REPORTs open:** none.
 
 **Checks:** `check commit: green, 24 steps (395s)`; after it only this line and the one on the batches were written.
+
+## 2026-12-22 M6 G3, the review's fixes (issue #267, pick P31)
+
+Two commits: 6a3676a9, the merge of G2's ends held by their size, and this entry's, the fixes.
+
+**The merge** prints as G2's 7a3a6d05 on 635 of 676 rows. Of the rest, 40 are distributions, which that commit hasn't, and one is `cap_accrue/q_past`, G1's fix, which it hasn't either.
+
+**The findings:**
+
+- **B1:** the binomial's mode is the least of n and ⌊(n + 1)·p⌋, so p = 1 has its peak at n. The other extremes were tried at each end of their domains (`edges.py`, below): no other was wrong.
+- **B2:** a parameter is converted, checked and refused before the next one is read; a uniform's b waits for its a. refcore reads them all first: #268 item 33.
+- **B3, N1, N3:** one limit of work for a whole call, below. What needs no series and no sum is answered at any size: a far tail, a p of 0 or 1, a count of 0.
+- **N2:** the points of a count are the whole numbers inside its interval. A size of `≈ 1 ± 0.5` is 1. `± unbounded` only where one of those has no value.
+- **N7, a correction to this group's first entry:** the rule on a `none` before a hole is in L §8, "What an operation decides", not in §8.4.
+- **N4** (a weight under 0 beside a hole): the code stays; it is for #268.
+
+**The limit, for the pull request.** Each distribution function's work is told from its arguments' sizes and lengths before any of it is done: the value's and every point's of its bound, added up. Past `MOST_WORK` (`num/series.rs`), 1 000 million units of about 10 ns, the call is "not implemented", exit 69. It takes the place of the older limits (a sum's length, a series' terms, 200 000 whole numbers). A count past 64 bits that needs a sum is past it, and what pick P13 leaves out stays out. The edges, user time on the reference Mac, each at the function's costliest point unless it says otherwise:
+
+| Function | Step | Answered | Not implemented |
+|---|---|---|---|
+| binomial `cdf`, p = 0.5 | 10^−9 | 365 000 trials, 9.8 s | 380 000 |
+| binomial `cdf`, p of nine digits | 10^−9 | 110 000 trials, 10.0 s | 115 000 |
+| the same at k = 1 | 10^−9 | 2 000 000 trials, 8.4 s | 2 100 000 |
+| binomial `cdf`, p of 3 990 digits | 10^−9 | 400 trials, 1.4 s | 3 000 |
+| binomial `pmf`, p = 0.5 | 10^−9 | 450 000 trials, 9.3 s | 470 000 |
+| negbin `cdf`, size and mean alike | 10^−9 | 170 000 each, 8.4 s | 200 000 |
+| negbin(5, 2) `cdf` | 0.01 | 18 000 000 failures, 8.1 s | 21 000 000 |
+| poisson and gamma `cdf` at the mean | 10^−9 | 4 × 10^10, 8.3 s | 6 × 10^10 |
+| the same | 10^−3990 | 1.5 × 10^7, 7.2 s | 3 × 10^7 |
+| poisson `pmf` at the mean | 10^−9 | 10^11, 9.0 s | 1.3 × 10^11 |
+| gamma `pdf` at the mean | 10^−20 | 6 × 10^10, 8.1 s | 4 × 10^11 |
+| gamma `cdf`, a shape of 3 990 digits | 10^−9 | 10^8, 8.3 s | 5 × 10^8 |
+
+- **An approximate argument** counts every point its bound needs. `cdf(negbin(m, ≈ size), k)` over sizes 1 000 ± 450 takes 1.1 s; over 10 000 ± 450 it is refused.
+- **Never refused** in any text tried: normal and lognormal, 0.7 s at most, at 10^−19000.
+- **Refusals** took 0.1 s at most.
+- **Where the measure is too high:** a binomial of p = 0.5 far from its middle. `cdf(binomial(60 000 000, 0.5), 1)` would take 0.1 s and is refused, as it was before. A shortcut for a denominator that is a power of 2 would answer it; not built.
+- **When it is told late:** a value within 2^−64 of a cell's edge needs further rungs, and each is counted when it is reached. The slowest found, 4 000 digits a hair off the limit, takes 5.3 s and answers as before.
+
+**N1's texts,** user time:
+
+| Text | Before | After |
+|---|---|---|
+| `cdf(binomial(100000, 0.123456789), 12345)` | 32 s | 0.6 s |
+| `cdf(binomial(100000, 0.456789123), 45000)` | 69 s | 6.5 s |
+| `cdf(negbin(5, 2), 1000000) to 0.01` | 11 s | 0.1 s |
+| `pmf(binomial(500000, 0.5), 250000)` | 14 s | refused, 0.0 s |
+| `cdf(poisson(≈ 10^10), 10^10)` | 13 s | refused, 0.0 s |
+| `cdf(negbin(m, ≈ size), k)`, sizes 10^5 and 10^4, ± 450 | stopped at 100 s | refused, 0.0 s |
+| the same, size 1 000 ± 450 | 3.7 s | 1.1 s |
+| `pmf(binomial(≈ 20 000 ± 450, 0.5), 10000)` | 22 s | 0.1 s |
+
+**What made the sums slow** was mostly the greatest common divisor of the long result, not the factor's length alone. The result is now reduced by the short base of its denominator (`BigRat::over_power`), and the common power is put in once, at the end. In a bound, a rational end too long to compare goes on the step's grid, outward.
+
+**Nothing lost:** 165 texts near the limit or at great depth, on the binary of 75b7fa63 and on this one: each that answered within 10 s before still answers. Earlier settings of the measure refused some that had taken 4 to 9 s; its rates were corrected until none was lost.
+
+**Green:** the review's texts print as P31 rules. T's rows on hand: 23 of 1 311 differ from the merge, all in `fixes/g3` (`count`, `first`, `huge`, `mode`) and their `spec/` twins, each by its finding above. `LH-17`: the text's 2 697 lines. T's new vectors on `origin/tests/m6` weren't compiled here, and `m6_real` wasn't run again.
+
+**Checks on the final code,** a release build, fresh seeds:
+
+- **Domain ends** (B1's shape): 4 232 intervals on and around each end of each domain, against the hull by brute force: 0 false, 0 too wide, 0 wrongly unbounded. The merge had 2 false and 88 wrongly unbounded.
+- **Exact sums:** 3 600 against Python's fractions, all the same.
+- **Bounds:** 2 340, 0 false, 0 too wide.
+- **Digits:** 920 against a second method, 0 differ.
+- **The review's own scripts:** 1 000 digits, 700 near edges, 500 bounds: nothing wrong.
+
+**Not tried:** more than one costly function in one ask (the limit is a call's, not an ask's), and another machine's speed.
+
+**Exceptions:** delta 0; report-only 8, as before. **Mutants:** none run. **STOP-REPORTs open:** none.
+
+**Usage:** about 0.6 % of the week.
+
+**Checks:** `check commit: green, 24 steps (210s)`; after it only this line and the figures of N1's table and the limit's wording were edited.

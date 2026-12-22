@@ -23,11 +23,17 @@
 use super::big::{Big, BigRat, Side};
 use super::enclose::{Enclosure, length, total, words_for};
 use super::rational::NumError;
-use super::series::{self, Argument, bits_before_point, falling, rising};
+use super::series::{
+    self, Argument, LEAST_WORK, bits_before_point, elementary_work, falling, falling_work, rising,
+    rising_work, work_of,
+};
 use core::cmp::Ordering;
 
 /// Guard bits of a quotient and a product of two enclosures. L §7.3 (which only sets the width).
 const GUARD_BITS: u32 = 8;
+/// The bits before the point a sum is counted with before it is known. L §7.3 (which only sets
+/// what isn't built).
+const SUM_BITS: u32 = 64;
 
 /// A function of the gamma's, for a shape a and an x above 0.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -56,6 +62,51 @@ impl Gamma {
             Gamma::Mass { a, x } => mass(a, x, bits),
         }
     }
+
+    /// The work of [`Gamma::enclosure`]. L §7.3 (which only sets what isn't built).
+    pub(super) fn work(&self, bits: u32) -> Result<u64, NumError> {
+        match self {
+            Gamma::Lower { a, x } => lower_work(a, x, bits),
+            Gamma::Mass { a, x } => mass_work(a, x, bits),
+        }
+    }
+}
+
+/// The work of [`lower`]: its two series and its mass, whose bits past `bits` are a sum's
+/// before the point; none far out. L §7.3 (which only sets what isn't built).
+fn lower_work(a: &BigRat, x: &BigRat, bits: u32) -> Result<u64, NumError> {
+    let left = bits.checked_sub(depth(a, x, bits)?);
+    let left = left.ok_or(NumError::Invariant)?;
+    if left == 0 {
+        return Ok(LEAST_WORK);
+    }
+    let point = Argument::Rational(x.clone());
+    let mass = mass_work(a, x, total(&[bits, SUM_BITS])?)?;
+    if x.compare(a)? == Ordering::Less {
+        return work_of(&[mass, rising_work(a, &point, total(&[left, 3])?)?]);
+    }
+    let (first, sure) = falling_work(a, &point, total(&[left, 3])?)?;
+    if sure {
+        return work_of(&[mass, first]);
+    }
+    work_of(&[mass, first, rising_work(a, &point, total(&[bits, 3])?)?])
+}
+
+/// The work of [`mass`]: Γ's series, whose terms take a quarter longer than most, and the
+/// powers. L §7.3 (which only sets what isn't built).
+fn mass_work(a: &BigRat, x: &BigRat, bits: u32) -> Result<u64, NumError> {
+    let left = bits.checked_sub(depth(a, x, bits)?);
+    let left = left.ok_or(NumError::Invariant)?;
+    if left == 0 {
+        return Ok(LEAST_WORK);
+    }
+    let shape_bits = length(series::whole(&a.numer().div_to(a.denom(), Side::Above)?)?)?;
+    let precise = total(&[left, shape_bits, GUARD_BITS])?;
+    let far = Argument::Rational(BigRat::integer(far_above(a, precise)?));
+    let powers = elementary_work(total(&[bits, shape_bits, GUARD_BITS])?)?;
+    let series = rising_work(a, &far, precise)?;
+    let more = series.checked_div(4).ok_or(NumError::Invariant)?;
+    work_of(&[series, more, powers])
 }
 
 /// P(a, x), the chance that a gamma of shape a > 0 and scale 1 is at most x > 0, about
@@ -163,7 +214,9 @@ fn depth(a: &BigRat, x: &BigRat, bits: u32) -> Result<u32, NumError> {
         x.numer().div_floor(x.denom())?
     } else {
         let above = a.numer().div_to(a.denom(), Side::Above)?;
-        let fine = total(&[length(series::whole(&above)?)?, GUARD_BITS])?;
+        // a shape past 64 bits has no series, but its far tail needs none
+        let own = u32::try_from(above.bits()).map_err(|_| series::TOO_LONG)?;
+        let fine = total(&[own, GUARD_BITS])?;
         let log = series::ln(&x.mul(&a.recip()?)?, fine)?.times(a)?;
         let rest = Enclosure::rational(&x.add(&a.neg()?)?, log.words())?;
         rest.sub(&log)?.whole_numbers()?.0
