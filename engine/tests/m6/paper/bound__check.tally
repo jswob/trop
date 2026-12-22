@@ -1,0 +1,38 @@
+model boundcheck
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input x: num
+
+input y: num
+
+input bal0: money PLN
+
+input two: int
+
+def e: num = exp(x) to 1e-3 at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  x = 1 "s"
+  y = 2.7 "s"
+  bal0 = 100.00 PLN "s"
+  two = 2 "s"
+
+ask qa: check e == y law 2026-06-30
+
+ask qb: check e == exp(x) to 1e-3 law 2026-06-30
+
+ask qc: check e == exp(x) to 1e-6 law 2026-06-30
+
+ask qd: check e - y == e - y law 2026-06-30
+
+ask qf: check bal0 * e == bal0 law 2026-06-30

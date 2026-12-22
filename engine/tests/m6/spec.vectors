@@ -101,7 +101,7 @@ ask qb: exp(x2) to 1 law 2026-06-30
 ask qc: exp(x3) to 1 law 2026-06-30
 ,,1:0,118:qc: refused: RUN-DIGITS a value passes 4 096 digits; round where the law rounds
   law date 2026-06-30, cut 2026-10-25
-,23:spec/paper/to__check/qb,7:spec-to,28:run to__check.tally --ask qb,502:15:to__check.tally,478:model tocheck
+,23:spec/paper/to__check/qb,13:spec-listings,28:run to__check.tally --ask qb,502:15:to__check.tally,478:model tocheck
   tally 2
   on 2026-10-25
   start 2026-01-01
@@ -7270,4 +7270,692 @@ b (j = j15): ≈ 0.98 ± 0.017
   cut 2026-10-25
 b (j = j16): ≈ 1.4 ± 0.082
   cut 2026-10-25
+,25:spec/paper/to__digits3/qa,10:spec-bound,30:run to__digits3.tally --ask qa,427:17:to__digits3.tally,401:model todigits3
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input x: num
+
+input x2: num
+
+input x3: num
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  x = 9431 "s"
+  x2 = 45426 "s"
+  x3 = 46000 "s"
+
+ask qa: ln(exp(x) to 1) to 1e-3 law 2026-06-30
+
+ask qb: exp(x2) to 1 law 2026-06-30
+
+ask qc: exp(x3) to 1 law 2026-06-30
+,,1:0,63:qa: ≈ 9 431 ± 0.00051
+  law date 2026-06-30, cut 2026-10-25
+,26:spec/paper/bound__slack/qf,10:spec-bound,31:run bound__slack.tally --ask qf,882:18:bound__slack.tally,855:model boundslack
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input x: num
+
+def e30: num = exp(x) to 1e-30 at reader
+
+def e40: num = exp(x) to 1e-40 at reader
+
+def e20: num = exp(x) to 1e-20 at reader
+
+input big: num
+
+input k9: num
+
+input tiny: num
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  x = 1 "s"
+  big = 9431 "s"
+  k9 = 9000 "s"
+  tiny = 0.0000000001 "s"
+
+ask qa: ln(e20) to 1e-20 law 2026-06-30
+
+ask qb: ln(e30) to 1e-30 law 2026-06-30
+
+ask qc: ln(e40) to 1e-40 law 2026-06-30
+
+ask qd: e40 * 1, e40 + e40 law 2026-06-30
+
+ask qe: ln(exp(k9) to 1) to 1e-3 law 2026-06-30
+
+ask qf: ln(exp(big) to 1) to 1e-3 law 2026-06-30
+
+ask qg: exp(-k9) to 1e-9, exp(exp(x) to 1e-3) to 1e-3 law 2026-06-30
+
+ask qh: sqrt((exp(x) to 1e-3) - (exp(x) to 1e-3)) to 1e-3 law 2026-06-30
+,,1:0,114:qf: ≈ 9 431 ± 0.00051
+  law date 2026-06-30, cut 2026-10-25
+warning: WARN-UNREAD input tiny is read by nothing
+,26:spec/paper/bound__slack/qb,10:spec-bound,31:run bound__slack.tally --ask qb,882:18:bound__slack.tally,855:model boundslack
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input x: num
+
+def e30: num = exp(x) to 1e-30 at reader
+
+def e40: num = exp(x) to 1e-40 at reader
+
+def e20: num = exp(x) to 1e-20 at reader
+
+input big: num
+
+input k9: num
+
+input tiny: num
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  x = 1 "s"
+  big = 9431 "s"
+  k9 = 9000 "s"
+  tiny = 0.0000000001 "s"
+
+ask qa: ln(e20) to 1e-20 law 2026-06-30
+
+ask qb: ln(e30) to 1e-30 law 2026-06-30
+
+ask qc: ln(e40) to 1e-40 law 2026-06-30
+
+ask qd: e40 * 1, e40 + e40 law 2026-06-30
+
+ask qe: ln(exp(k9) to 1) to 1e-3 law 2026-06-30
+
+ask qf: ln(exp(big) to 1) to 1e-3 law 2026-06-30
+
+ask qg: exp(-k9) to 1e-9, exp(exp(x) to 1e-3) to 1e-3 law 2026-06-30
+
+ask qh: sqrt((exp(x) to 1e-3) - (exp(x) to 1e-3)) to 1e-3 law 2026-06-30
+,,1:0,136:qb: ≈ 1 ± 0.0000000000000000000000000000081
+  law date 2026-06-30, cut 2026-10-25
+warning: WARN-UNREAD input tiny is read by nothing
+,26:spec/paper/bound__slack/qc,10:spec-bound,31:run bound__slack.tally --ask qc,882:18:bound__slack.tally,855:model boundslack
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input x: num
+
+def e30: num = exp(x) to 1e-30 at reader
+
+def e40: num = exp(x) to 1e-40 at reader
+
+def e20: num = exp(x) to 1e-20 at reader
+
+input big: num
+
+input k9: num
+
+input tiny: num
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  x = 1 "s"
+  big = 9431 "s"
+  k9 = 9000 "s"
+  tiny = 0.0000000001 "s"
+
+ask qa: ln(e20) to 1e-20 law 2026-06-30
+
+ask qb: ln(e30) to 1e-30 law 2026-06-30
+
+ask qc: ln(e40) to 1e-40 law 2026-06-30
+
+ask qd: e40 * 1, e40 + e40 law 2026-06-30
+
+ask qe: ln(exp(k9) to 1) to 1e-3 law 2026-06-30
+
+ask qf: ln(exp(big) to 1) to 1e-3 law 2026-06-30
+
+ask qg: exp(-k9) to 1e-9, exp(exp(x) to 1e-3) to 1e-3 law 2026-06-30
+
+ask qh: sqrt((exp(x) to 1e-3) - (exp(x) to 1e-3)) to 1e-3 law 2026-06-30
+,,1:0,147:qc: ≈ 1 ± 0.000000000000000000000000000000000000000086
+  law date 2026-06-30, cut 2026-10-25
+warning: WARN-UNREAD input tiny is read by nothing
+,26:spec/paper/bound__over2/qg,10:spec-bound,31:run bound__over2.tally --ask qg,1571:18:bound__over2.tally,1543:model boundover2
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input x: num
+
+input y: num
+
+input bal0: money PLN
+
+input two: int
+
+def e: num = exp(x) to 1e-3 at reader
+
+input ks_a[k in ks]: num
+
+index ks = [k1, k2, k3]
+
+def l[k in ks]: num = ln(ks_a[k]) to 1e-2 at reader
+
+band tax(v: num): num
+
+input near: num
+
+input near2: num
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  x = 1 "s"
+  y = 2.7 "s"
+  bal0 = 100.00 PLN "s"
+  two = 2 "s"
+  near = 2.7182 "s"
+  near2 = 2.7181 "s"
+  ks_a[k1] = 1 "s"
+  ks_a[k2] = 2 "s"
+  ks_a[k3] = 3 "s"
+  tax: [0, 1.099) = 0.1 * v "s"
+  tax: [1.099, inf) = 0.2 * v "s"
+
+ask qa: sum(l[k] for k in ks), mean(l[k] for k in ks), count(k in ks where l[k] > 1) law 2026-06-30
+
+ask qb: min(l[k] for k in ks), max(l[k] for k in ks) law 2026-06-30
+
+ask qb2: argmax(l[k] for k in ks) law 2026-06-30
+
+ask qc: quantile(l[k] for k in ks, 50 %), share(l[k] > 0 for k in ks) law 2026-06-30
+
+ask qd: first(k in ks where l[k] > 0) law 2026-06-30
+
+ask qf: tax(l[k3]) law 2026-06-30
+
+ask qg: marginal(tax, l[k3]) law 2026-06-30
+
+ask qh: any(l[k] > 1 for k in ks), l[k1] law 2026-06-30
+
+ask qi: e > near, if e > near then x else y, if e > near then e else 0 law 2026-06-30
+
+ask qj: 1 / (e - near2) law 2026-06-30
+
+ask qj2: 1 / (e - near2) - 1 law 2026-06-30
+
+ask qk: min(e, near), max(e, near) law 2026-06-30
+
+ask ql: ln(e - near2) to 1e-3 law 2026-06-30
+
+ask qm: sqrt(near2 - e) to 1e-3 law 2026-06-30
+
+ask qn: ln(near2 - e) to 1e-3 law 2026-06-30
+,,1:0,165:qg: ≈ 0.12111 ± 0.0021
+  law date 2026-06-30, cut 2026-10-25
+warning: WARN-UNREAD input bal0 is read by nothing
+warning: WARN-UNREAD input two is read by nothing
+,26:spec/paper/bound__over3/qa,10:spec-bound,31:run bound__over3.tally --ask qa,1096:18:bound__over3.tally,1068:model boundover3
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input x: num
+
+input ks_a[k in ks]: num
+
+index ks = [k1, k2, k3]
+
+def e: num = exp(x) to 1e-3 at reader
+
+def l[k in ks]: num = ln(ks_a[k]) to 1e-2 at reader
+
+band tax(v: num): num
+
+input px[k in ks]: money PLN
+
+input cap: money PLN
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  x = 1 "s"
+  ks_a[k1] = 1 "s"
+  ks_a[k2] = 2 "s"
+  ks_a[k3] = 3 "s"
+  tax: [0, 1.099) = 0.1 * v "s"
+  tax: [1.099, inf) = 0.2 * v "s"
+  px[k1..k3] = 5 PLN "s"
+  cap = 13.60 PLN "s"
+
+ask qa: tax(l[k3]), marginal(tax, l[k3]) law 2026-06-30
+
+ask qb: tax(l[k2]), marginal(tax, l[k2]) law 2026-06-30
+
+ask qc: argmin(abs(l[k] - 1) for k in ks) law 2026-06-30
+
+ask qd: sum(if l[k] > 1 then l[k] else 0 for k in ks) law 2026-06-30
+
+ask qf: tax(e), marginal(tax, e) law 2026-06-30
+
+ask qg: l[k3] > 1, l[k3] == l[k3] law 2026-06-30
+
+ask qh: e * px[k1], if e * px[k1] < cap then e * px[k1] else cap law 2026-06-30
+
+ask qi: min(e * px[k1], cap) law 2026-06-30
+,,1:0,85:qa: (≈ 0.22 ± 0.001, ≈ 0.12111 ± 0.0021)
+  law date 2026-06-30, cut 2026-10-25
+,26:spec/paper/bound__over3/qb,10:spec-bound,31:run bound__over3.tally --ask qb,1096:18:bound__over3.tally,1068:model boundover3
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input x: num
+
+input ks_a[k in ks]: num
+
+index ks = [k1, k2, k3]
+
+def e: num = exp(x) to 1e-3 at reader
+
+def l[k in ks]: num = ln(ks_a[k]) to 1e-2 at reader
+
+band tax(v: num): num
+
+input px[k in ks]: money PLN
+
+input cap: money PLN
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  x = 1 "s"
+  ks_a[k1] = 1 "s"
+  ks_a[k2] = 2 "s"
+  ks_a[k3] = 3 "s"
+  tax: [0, 1.099) = 0.1 * v "s"
+  tax: [1.099, inf) = 0.2 * v "s"
+  px[k1..k3] = 5 PLN "s"
+  cap = 13.60 PLN "s"
+
+ask qa: tax(l[k3]), marginal(tax, l[k3]) law 2026-06-30
+
+ask qb: tax(l[k2]), marginal(tax, l[k2]) law 2026-06-30
+
+ask qc: argmin(abs(l[k] - 1) for k in ks) law 2026-06-30
+
+ask qd: sum(if l[k] > 1 then l[k] else 0 for k in ks) law 2026-06-30
+
+ask qf: tax(e), marginal(tax, e) law 2026-06-30
+
+ask qg: l[k3] > 1, l[k3] == l[k3] law 2026-06-30
+
+ask qh: e * px[k1], if e * px[k1] < cap then e * px[k1] else cap law 2026-06-30
+
+ask qi: min(e * px[k1], cap) law 2026-06-30
+,,1:0,87:qb: (≈ 0.069 ± 0.0005, ≈ 0.04761 ± 0.0007)
+  law date 2026-06-30, cut 2026-10-25
+,26:spec/paper/bound__over3/qf,10:spec-bound,31:run bound__over3.tally --ask qf,1096:18:bound__over3.tally,1068:model boundover3
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input x: num
+
+input ks_a[k in ks]: num
+
+index ks = [k1, k2, k3]
+
+def e: num = exp(x) to 1e-3 at reader
+
+def l[k in ks]: num = ln(ks_a[k]) to 1e-2 at reader
+
+band tax(v: num): num
+
+input px[k in ks]: money PLN
+
+input cap: money PLN
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  x = 1 "s"
+  ks_a[k1] = 1 "s"
+  ks_a[k2] = 2 "s"
+  ks_a[k3] = 3 "s"
+  tax: [0, 1.099) = 0.1 * v "s"
+  tax: [1.099, inf) = 0.2 * v "s"
+  px[k1..k3] = 5 PLN "s"
+  cap = 13.60 PLN "s"
+
+ask qa: tax(l[k3]), marginal(tax, l[k3]) law 2026-06-30
+
+ask qb: tax(l[k2]), marginal(tax, l[k2]) law 2026-06-30
+
+ask qc: argmin(abs(l[k] - 1) for k in ks) law 2026-06-30
+
+ask qd: sum(if l[k] > 1 then l[k] else 0 for k in ks) law 2026-06-30
+
+ask qf: tax(e), marginal(tax, e) law 2026-06-30
+
+ask qg: l[k3] > 1, l[k3] == l[k3] law 2026-06-30
+
+ask qh: e * px[k1], if e * px[k1] < cap then e * px[k1] else cap law 2026-06-30
+
+ask qi: min(e * px[k1], cap) law 2026-06-30
+,,1:0,91:qf: (≈ 0.5436 ± 0.0001, ≈ 1.1787966 ± 0.00049)
+  law date 2026-06-30, cut 2026-10-25
+,26:spec/paper/bound__units/qb,10:spec-bound,31:run bound__units.tally --ask qb,930:18:bound__units.tally,903:model boundunits
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input x: num
+
+input y: num
+
+input bal0: money PLN
+
+input two: int
+
+def e: num = exp(x) to 1e-3 at reader
+
+def m: num PLN = bal0 * e at reader
+
+def r1: money PLN = round(m, minor(PLN), half-up) at reader
+
+def ri: int = round(e, 1, half-up) at reader
+
+def pc: num % = e at reader
+
+def rt: num 1/year = e * r at reader
+
+input r: num 1/year
+
+input hrs: num hour
+
+unit hour "h"
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  x = 1 "s"
+  y = 2.7 "s"
+  bal0 = 100.00 PLN "s"
+  two = 2 "s"
+  r = 5 %/year "s"
+  hrs = 7 hour "s"
+
+ask qa: r1, r1 * e, ri law 2026-06-30
+
+ask qb: pc, rt, hrs * e law 2026-06-30
+
+ask qc: round(e, 0.001, half-even) law 2026-06-30
+
+ask qd: m, m - m, m * m law 2026-06-30
+
+ask qf: pc + 1 % law 2026-06-30
+
+ask qg: rt * 1 month law 2026-06-30
+,,1:0,234:qb: (≈ 271.8 % ± 0.05 %, ≈ 0.1359 1/year ± 0.000025 1/year, ≈ 19.026 hour ± 0.0035 hour)
+  law date 2026-06-30, cut 2026-10-25
+warning: WARN-UNREAD input two is read by nothing
+warning: WARN-UNREAD input y is read by nothing
+,26:spec/paper/bound__units/qf,10:spec-bound,31:run bound__units.tally --ask qf,930:18:bound__units.tally,903:model boundunits
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input x: num
+
+input y: num
+
+input bal0: money PLN
+
+input two: int
+
+def e: num = exp(x) to 1e-3 at reader
+
+def m: num PLN = bal0 * e at reader
+
+def r1: money PLN = round(m, minor(PLN), half-up) at reader
+
+def ri: int = round(e, 1, half-up) at reader
+
+def pc: num % = e at reader
+
+def rt: num 1/year = e * r at reader
+
+input r: num 1/year
+
+input hrs: num hour
+
+unit hour "h"
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  x = 1 "s"
+  y = 2.7 "s"
+  bal0 = 100.00 PLN "s"
+  two = 2 "s"
+  r = 5 %/year "s"
+  hrs = 7 hour "s"
+
+ask qa: r1, r1 * e, ri law 2026-06-30
+
+ask qb: pc, rt, hrs * e law 2026-06-30
+
+ask qc: round(e, 0.001, half-even) law 2026-06-30
+
+ask qd: m, m - m, m * m law 2026-06-30
+
+ask qf: pc + 1 % law 2026-06-30
+
+ask qg: rt * 1 month law 2026-06-30
+,,1:0,162:qf: ≈ 272.8 % ± 0.05 %
+  law date 2026-06-30, cut 2026-10-25
+warning: WARN-UNREAD input two is read by nothing
+warning: WARN-UNREAD input y is read by nothing
+,26:spec/paper/bound__check/qc,13:spec-listings,31:run bound__check.tally --ask qc,613:18:bound__check.tally,586:model boundcheck
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input x: num
+
+input y: num
+
+input bal0: money PLN
+
+input two: int
+
+def e: num = exp(x) to 1e-3 at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  x = 1 "s"
+  y = 2.7 "s"
+  bal0 = 100.00 PLN "s"
+  two = 2 "s"
+
+ask qa: check e == y law 2026-06-30
+
+ask qb: check e == exp(x) to 1e-3 law 2026-06-30
+
+ask qc: check e == exp(x) to 1e-6 law 2026-06-30
+
+ask qd: check e - y == e - y law 2026-06-30
+
+ask qf: check bal0 * e == bal0 law 2026-06-30
+,,1:0,206:qc: differs: e = ≈ 2.718 ± 0.0005, exp(x) to 1e-6 = ≈ 2.718282 ± 0.0000005, difference ≈ -0.000282 ± 0.00051
+  law date 2026-06-30, cut 2026-10-25
+warning: WARN-UNREAD input two is read by nothing
+,25:spec/paper/to__explain/qa,13:spec-listings,30:run to__explain.tally --ask qa,599:17:to__explain.tally,573:model toexplain
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input x: num
+
+input y: num
+
+input bal0: money PLN
+
+def e: num = exp(x) to 1e-3 at reader
+
+def one: money PLN = round(bal0 * (exp(x) to 1e-3), minor(PLN), half-up) at reader
+
+def two: num = ln(exp(x) to 1e-3) to 1e-4 at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  x = 1 "s"
+  y = 2.7 "s"
+  bal0 = 100.00 PLN "s"
+
+ask qa: explain one law 2026-06-30
+
+ask qb: explain two law 2026-06-30
+
+ask qc: inputs-of two law 2026-06-30
+,,1:0,507:qa: 271.80 PLN
+  [1] one = 271.80 PLN, law date 2026-06-30
+      rule base: won
+        [2] row v:bal0 = 100.00 PLN
+            version v, source s, "invented", locator "s", governs always, known 2026-01-01
+        [3] exp(x) to 1e-3 = ≈ 2.718 ± 0.0005
+          [4] row v:x = 1
+              version v, source s, "invented", locator "s", governs always, known 2026-01-01
+  law date 2026-06-30, cut 2026-10-25
+warning: WARN-UNREAD def e is read by nothing
+warning: WARN-UNREAD input y is read by nothing
+,25:spec/paper/to__explain/qb,13:spec-listings,30:run to__explain.tally --ask qb,599:17:to__explain.tally,573:model toexplain
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input x: num
+
+input y: num
+
+input bal0: money PLN
+
+def e: num = exp(x) to 1e-3 at reader
+
+def one: money PLN = round(bal0 * (exp(x) to 1e-3), minor(PLN), half-up) at reader
+
+def two: num = ln(exp(x) to 1e-3) to 1e-4 at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  x = 1 "s"
+  y = 2.7 "s"
+  bal0 = 100.00 PLN "s"
+
+ask qa: explain one law 2026-06-30
+
+ask qb: explain two law 2026-06-30
+
+ask qc: inputs-of two law 2026-06-30
+,,1:0,402:qb: ≈ 0.9999 ± 0.00024
+  [1] two = ≈ 0.9999 ± 0.00024, law date 2026-06-30
+      rule base: won
+        [2] exp(x) to 1e-3 = ≈ 2.718 ± 0.0005
+          [3] row v:x = 1
+              version v, source s, "invented", locator "s", governs always, known 2026-01-01
+  law date 2026-06-30, cut 2026-10-25
+warning: WARN-UNREAD def e is read by nothing
+warning: WARN-UNREAD input y is read by nothing
 ,

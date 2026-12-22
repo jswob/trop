@@ -1,0 +1,54 @@
+model boundover3
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input x: num
+
+input ks_a[k in ks]: num
+
+index ks = [k1, k2, k3]
+
+def e: num = exp(x) to 1e-3 at reader
+
+def l[k in ks]: num = ln(ks_a[k]) to 1e-2 at reader
+
+band tax(v: num): num
+
+input px[k in ks]: money PLN
+
+input cap: money PLN
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  x = 1 "s"
+  ks_a[k1] = 1 "s"
+  ks_a[k2] = 2 "s"
+  ks_a[k3] = 3 "s"
+  tax: [0, 1.099) = 0.1 * v "s"
+  tax: [1.099, inf) = 0.2 * v "s"
+  px[k1..k3] = 5 PLN "s"
+  cap = 13.60 PLN "s"
+
+ask qa: tax(l[k3]), marginal(tax, l[k3]) law 2026-06-30
+
+ask qb: tax(l[k2]), marginal(tax, l[k2]) law 2026-06-30
+
+ask qc: argmin(abs(l[k] - 1) for k in ks) law 2026-06-30
+
+ask qd: sum(if l[k] > 1 then l[k] else 0 for k in ks) law 2026-06-30
+
+ask qf: tax(e), marginal(tax, e) law 2026-06-30
+
+ask qg: l[k3] > 1, l[k3] == l[k3] law 2026-06-30
+
+ask qh: e * px[k1], if e * px[k1] < cap then e * px[k1] else cap law 2026-06-30
+
+ask qi: min(e * px[k1], cap) law 2026-06-30

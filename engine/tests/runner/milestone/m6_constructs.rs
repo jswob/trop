@@ -17,11 +17,12 @@ mod tests {
     use tally_runner::m6::VECTORS;
 
     /// The groups this target tests, one `#[test]` each.
-    const GROUPS: [&str; 4] = [
+    const GROUPS: [&str; 5] = [
         "constructs-to",
         "constructs-edges",
         "constructs-digits",
         "constructs-loads",
+        "constructs-bound",
     ];
 
     /// Runs every vector of `group` on the engine and holds it to refcore's run.
@@ -76,18 +77,31 @@ mod tests {
     /// edge table): exp 0, ln 1, perfect squares and powers, ties half-even, 1e-60 to either
     /// side; T's twelfth root of 1.01^12 (LH-15's shape), a square of 39 digits and one more
     /// or less than it, a cube root, money's square; and roots past 2^53, where refcore misses
-    /// the perfect power (held for #268).
+    /// the perfect power (held for #268 item 24).
     #[test]
     fn m6_constructs_edges() {
         group_holds("constructs-edges");
     }
 
     /// The 4 096 digits of a value beside `to u` (L §7.1, §7.3; D-17): the last argument of
-    /// `exp` that fits and the first that doesn't, a step of 1e-4095, a step of 1e-4200
-    /// refused at its own ask (pick P9), a value far past the cap (held for #268 item 6).
+    /// `exp` that fits and the first that doesn't, a value far past the cap (held for #268
+    /// item 6). The cap is on the result alone (pick P17, #268 item 25): ln 2 to 1e-4096
+    /// answers, exp 0 to 1e-4200 is a plain 1, ln 2 to 1e-4200 is refused at its own ask.
     #[test]
     fn m6_constructs_digits() {
         group_holds("constructs-digits");
+    }
+
+    /// The `≈` bound (L §7.3; paper cells D-18 to D-26): beside a hole, a law date, an
+    /// expression's pin, an axis, `explain`, `check`, `round` and `prorata`, `min`, `max`,
+    /// `abs`, a product by 0, aggregates, a booking; T's two digits rounded up over a power of
+    /// ten, hulls that hold 0 or 1, a function of a rounded value in each direction, two
+    /// options that differ in the bound alone, units. Held for #268 where refcore drops
+    /// `marginal`'s bound (item 2), stops at 96 bits (4), gives no bound where one exists (5),
+    /// drops a `%` (8) or names a side "to" (19).
+    #[test]
+    fn m6_constructs_bound() {
+        group_holds("constructs-bound");
     }
 
     /// Texts load refuses whole (L §7.3, §8.3; D-9 to D-15): a step of another unit or

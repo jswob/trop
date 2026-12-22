@@ -15,7 +15,7 @@ mod tests {
     use tally_runner::m6::SPEC;
 
     /// The groups this target tests, one `#[test]` each.
-    const GROUPS: [&str; 2] = ["spec-to", "spec-digits"];
+    const GROUPS: [&str; 4] = ["spec-to", "spec-digits", "spec-bound", "spec-listings"];
 
     /// Runs every vector of `group` on the engine and holds it to the text's answer.
     fn group_holds(group: &str) {
@@ -51,8 +51,8 @@ mod tests {
     }
 
     /// `to u` where refcore and the text differ (#268): `RUN-DIGITS`, not `RUN-UNDECIDED`, for
-    /// a value past 4 096 digits, and an answer where refcore never ends (item 6); a `check`
-    /// side named as written (item 19); a perfect root past 2^53 found exactly.
+    /// a value past 4 096 digits, and an answer where refcore never ends (item 6); a perfect
+    /// root past 2^53 found exactly (item 24).
     #[test]
     fn m6_fixes_spec_to() {
         group_holds("spec-to");
@@ -64,5 +64,22 @@ mod tests {
     #[test]
     fn m6_fixes_spec_digits() {
         group_holds("spec-digits");
+    }
+
+    /// The bound where refcore and the text differ (#268, L §7.3): `marginal` carries its
+    /// slices' bound (item 2), a nested bound's two digits are decided past 96 bits (item 4),
+    /// a hull whose ends pass the digits cap is still a hull (item 5), a `≈` of a `num %`
+    /// prints value and bound in `%` (item 8).
+    #[test]
+    fn m6_fixes_spec_bound() {
+        group_holds("spec-bound");
+    }
+
+    /// What `explain` and `check` print of a `to u` step (#268, L §5.18, §7.3): an inline step
+    /// is a cause of its own, at its term's place, what it read nested under it (item 14, pick
+    /// P18); a `check` names a side as written (item 19).
+    #[test]
+    fn m6_fixes_spec_listings() {
+        group_holds("spec-listings");
     }
 }

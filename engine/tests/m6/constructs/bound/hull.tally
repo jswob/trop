@@ -1,0 +1,52 @@
+model m6bhull
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input x: num
+
+input near: num
+
+input two: int
+
+input minus: int
+
+def e: num = exp(x) to 1e-3 at reader
+
+def d: num = e - near at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  x = 1 "s"
+  near = 2.7183 "s"
+  two = 2 "s"
+  minus = -2 "s"
+
+ask a_square: pow(d, two), d * d law 2026-06-30
+
+ask b_rootpow: sqrt(pow(d, two)) to 1e-6 law 2026-06-30
+
+ask c_rootprod: sqrt(d * d) to 1e-6 law 2026-06-30
+
+ask d_abs: abs(d), abs(d) * two law 2026-06-30
+
+ask e_inverse: 1 / d law 2026-06-30
+
+ask f_power: pow(d, minus) law 2026-06-30
+
+ask g_powerfar: pow(e, minus) law 2026-06-30
+
+ask h_order: e * two - e * two, two * (e - e) law 2026-06-30
+
+ask i_quotient: e / (e + 1), 1 - 1 / (e + 1) law 2026-06-30
+
+ask j_negative: -e, -e * two, near - e * two law 2026-06-30
+
+ask k_minmax: min(d, 0 * x), max(d, 0 * x) law 2026-06-30
