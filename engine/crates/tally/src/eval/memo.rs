@@ -31,13 +31,13 @@
 use core::cmp::Ordering;
 use std::collections::{BTreeMap, BTreeSet};
 
-use super::context::Layer;
+use super::ids::{ContextId, Keys, TupleId};
 use super::state::{Cell, Ctx, Engine, invariant};
-use crate::model::{BandInfo, DefInfo, KeyVal, Reality, Row, RuleVer, Span, World};
+use crate::base::Symbol;
+use crate::model::{BandInfo, DefInfo, Reality, Row, RuleVer, Span, World};
 use crate::read::row_span;
 use crate::syntax::Stop;
 use crate::time::Day;
-use crate::walk::WalkAt;
 
 /// How the memo keeps a cell across law dates (E §3.2; the switch of P §3.3's on/off test).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -131,185 +131,60 @@ impl LawClass {
     }
 }
 
-/// A key value's place in the memo's order: by kind, then by what the key holds, a
-/// movement by its stable id (E §3.2: keys are values). Only the memo looks it up; no output
-/// is ordered by it (R-47).
-fn key_order(a: &KeyVal, b: &KeyVal) -> Ordering {
-    match (a, b) {
-        (
-            KeyVal::Key {
-                index: ia,
-                name: na,
-            },
-            KeyVal::Key {
-                index: ib,
-                name: nb,
-            },
-        ) => ia.cmp(ib).then_with(|| na.cmp(nb)),
-        (KeyVal::Thing(x), KeyVal::Thing(y)) => x.cmp(y),
-        (KeyVal::Day(x), KeyVal::Day(y)) => x.cmp(y),
-        (KeyVal::Period(x), KeyVal::Period(y)) => x
-            .start()
-            .cmp(&y.start())
-            .then_with(|| x.end().cmp(&y.end())),
-        (KeyVal::Int(x), KeyVal::Int(y)) => x.cmp(y),
-        (KeyVal::Mv(x), KeyVal::Mv(y)) => x.id.cmp(&y.id),
-        (KeyVal::Value(x), KeyVal::Value(y)) => x.text.cmp(&y.text),
-        _ => kind_rank(a).cmp(&kind_rank(b)),
-    }
-}
-
-/// The rank of a key value's kind in the memo's order.
-fn kind_rank(k: &KeyVal) -> u8 {
-    match k {
-        KeyVal::Key { .. } => 0,
-        KeyVal::Thing(_) => 1,
-        KeyVal::Day(_) => 2,
-        KeyVal::Period(_) => 3,
-        KeyVal::Int(_) => 4,
-        KeyVal::Mv(_) => 5,
-        KeyVal::Value(_) => 6,
-    }
-}
-
-/// Two key lists in the memo's order: position by position, then the shorter first.
-fn keys_order(a: &[KeyVal], b: &[KeyVal]) -> Ordering {
-    for (x, y) in a.iter().zip(b) {
-        let o = key_order(x, y);
-        if o != Ordering::Equal {
-            return o;
-        }
-    }
-    a.len().cmp(&b.len())
-}
-
-/// Two walk points in the memo's order: none first, then the walk, then the point.
-fn walk_at_order(a: Option<WalkAt>, b: Option<WalkAt>) -> Ordering {
-    match (a, b) {
-        (None, None) => Ordering::Equal,
-        (None, Some(_)) => Ordering::Less,
-        (Some(_), None) => Ordering::Greater,
-        (Some(x), Some(y)) => x.walk.cmp(&y.walk).then_with(|| x.point.cmp(&y.point)),
-    }
-}
-
-/// A cell's key in the memo, its law date apart: the def, its keys, the cut, for a
-/// walk-bound def the walk point, and the ask line's `with uncertain` (E §3.2: the clauses
-/// are in the context).
-#[derive(Debug, Clone)]
+/// A cell's key in the memo, its law date apart: the def, its keys, and its context, the cut,
+/// for a walk-bound def the walk point, the ask line's clauses, the pins trimmed to those the
+/// def reaches and the world (E §3.2: the clauses are in the context; P §3.1), each by its
+/// number (`ids.rs`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct CellKey {
     /// The def.
-    def: String,
+    def: Symbol,
     /// Its keys.
-    keys: Vec<KeyVal>,
-    /// The cut.
-    cut: Day,
-    /// The walk point of a walk-bound def's cell.
-    at: Option<WalkAt>,
-    /// Whether the cell is read under the ask line's `with uncertain` (L §5.18).
-    unc: bool,
-    /// Whether the cell is read under the ask line's `partial`, a cell of its own (L §5.18).
-    partial: bool,
-    /// The pins in force, trimmed to those the def reaches (E §3.2, P §3.1).
-    layer: Layer,
-    /// The world the cell is read in (L §6.4), never trimmed: no cell is shared across worlds.
-    world: World,
+    keys: TupleId,
+    /// The context the cell is read in.
+    ctx: ContextId,
 }
 
 impl CellKey {
-    /// The def of the cell, for the counted build's misses by def (P §1.1).
-    #[cfg(feature = "counters")]
-    pub(super) fn def(&self) -> &str {
-        &self.def
-    }
-
-    /// The key of def `def` at `keys` in context `ctx`, its law date apart.
-    pub(super) fn new(def: &str, keys: &[KeyVal], ctx: Ctx) -> CellKey {
-        CellKey {
-            def: def.to_owned(),
-            keys: keys.to_vec(),
-            cut: ctx.cut,
-            at: ctx.at,
-            unc: ctx.unc,
-            partial: ctx.partial,
-            layer: ctx.layer,
-            world: ctx.world,
-        }
+    /// Its numbers, by which only the memo looks up (R-47: no output is ordered by them).
+    fn numbers(self) -> [u32; 3] {
+        [self.def.number(), self.keys.number(), self.ctx.number()]
     }
 }
-
-impl Ord for CellKey {
-    /// The memo's order: the def, the keys, then the context.
-    fn cmp(&self, other: &CellKey) -> Ordering {
-        self.def
-            .cmp(&other.def)
-            .then_with(|| keys_order(&self.keys, &other.keys))
-            .then_with(|| self.context_order(other))
-    }
-}
-
-impl CellKey {
-    /// The contexts' order: the cut, the walk point, the clause, the pins, the world.
-    fn context_order(&self, other: &CellKey) -> Ordering {
-        let clocks = self
-            .cut
-            .cmp(&other.cut)
-            .then_with(|| walk_at_order(self.at, other.at))
-            .then_with(|| self.unc.cmp(&other.unc))
-            .then_with(|| self.partial.cmp(&other.partial));
-        clocks
-            .then_with(|| self.layer.number().cmp(&other.layer.number()))
-            .then_with(|| world_order(self.world, other.world))
-    }
-}
-
-/// Two worlds in the memo's order: the lowest layers first, the whole stack last.
-fn world_order(a: World, b: World) -> Ordering {
-    match (a, b) {
-        (World::Whole, World::Whole) => Ordering::Equal,
-        (World::Lowest(_), World::Whole) => Ordering::Less,
-        (World::Whole, World::Lowest(_)) => Ordering::Greater,
-        (World::Lowest(x), World::Lowest(y)) => x.cmp(&y),
-    }
-}
-
-impl PartialOrd for CellKey {
-    fn partial_cmp(&self, other: &CellKey) -> Option<Ordering> {
-        Some(self.cmp(other))
-    }
-}
-
-impl PartialEq for CellKey {
-    fn eq(&self, other: &CellKey) -> bool {
-        self.cmp(other) == Ordering::Equal
-    }
-}
-
-impl Eq for CellKey {}
 
 /// One cell exactly, its law date included: what is in progress, or waits on the work stack
 /// (E §3.2: a cell read while it is computed is `RUN-CYCLE`).
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct CellId {
     /// The cell's key.
     pub(super) key: CellKey,
-    /// Its law date.
-    law: Option<Day>,
+    /// Its law date's number, which starts at 1 (`Day::number`); 0 for none.
+    law: u32,
 }
 
 impl CellId {
     /// The cell of `key` at law date `law`.
     pub(super) fn new(key: CellKey, law: Option<Day>) -> CellId {
-        CellId { key, law }
+        CellId {
+            key,
+            law: match law {
+                Some(day) => day.number(),
+                None => 0,
+            },
+        }
+    }
+
+    /// Its numbers, by which only the memo looks up (R-47: no output is ordered by them).
+    fn numbers(self) -> [u32; 4] {
+        let [def, keys, ctx] = self.key.numbers();
+        [def, keys, ctx, self.law]
     }
 }
 
 impl Ord for CellId {
-    /// The key's order, then the law date, none first.
+    /// The lookup's order, by the numbers. No output is ordered by it (R-47).
     fn cmp(&self, other: &CellId) -> Ordering {
-        self.key
-            .cmp(&other.key)
-            .then_with(|| self.law.cmp(&other.law))
+        self.numbers().cmp(&other.numbers())
     }
 }
 
@@ -319,138 +194,68 @@ impl PartialOrd for CellId {
     }
 }
 
-impl PartialEq for CellId {
-    fn eq(&self, other: &CellId) -> bool {
-        self.cmp(other) == Ordering::Equal
-    }
-}
-
-impl Eq for CellId {}
-
-/// One read a def cell made (E §3.2: "the rows and cells it read, band rows included").
-#[derive(Debug, Clone)]
+/// One read a def cell made (E §3.2: "the rows and cells it read, band rows included"), each
+/// item, list of keys and row by its number.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Read {
     /// An input read at its keys: a new candidate row or key there is what can change the
     /// cell (P §4.1 step 2).
-    Input {
-        /// The input.
-        id: String,
-        /// The keys read.
-        keys: Vec<KeyVal>,
-    },
+    Input(Symbol, TupleId),
     /// A def's `given` rows read at its keys, whether or not one was chosen: a new given row
     /// there is what can change the cell (L §5.11 step 1, P §4.1 step 2).
-    Givens {
-        /// The def.
-        def: String,
-        /// The keys read.
-        keys: Vec<KeyVal>,
-    },
-    /// A row the read rule chose, an input's or a def's given: its version, its stable id
-    /// (L §2.5).
-    Row {
-        /// The version that states it.
-        version: String,
-        /// Its stable id, `v1:rent[2026-03]`.
-        sid: String,
-    },
-    /// A band read at its key: a new table or row there is what can change the cell.
-    Band {
-        /// The band.
-        id: String,
-        /// Its key, for a keyed band.
-        key: Option<KeyVal>,
-    },
+    Givens(Symbol, TupleId),
+    /// A row the read rule chose, an input's or a def's given: the item and the row's place
+    /// among its rows.
+    Row(Symbol, u32),
+    /// A band read at its key, none for a band with no key: a new table or row there is what
+    /// can change the cell.
+    Band(Symbol, TupleId),
     /// A band row chosen: the band, its table's place among the band's, the row's in it.
-    BandRow {
-        /// The band.
-        band: String,
-        /// The table's place.
-        table: usize,
-        /// The row's place.
-        row: usize,
-    },
+    BandRow(Symbol, u32, u32),
     /// A def cell read, at the reader's law date.
     Cell(CellId),
 }
 
 impl Read {
-    /// The rank of a read's kind in the set's order.
-    fn rank(&self) -> u8 {
+    /// The read of the row of `item` at `place` among its rows.
+    ///
+    /// # Errors
+    ///
+    /// `ENGINE-INVARIANT` past 2^32 rows.
+    pub(super) fn row(item: Symbol, place: usize) -> Result<Read, Stop> {
+        Ok(Read::Row(item, row_number(place)?))
+    }
+
+    /// The read of row `row` of table `table` of `band`, each by its place.
+    ///
+    /// # Errors
+    ///
+    /// `ENGINE-INVARIANT` past 2^32 of either.
+    pub(super) fn band_row(band: Symbol, table: usize, row: usize) -> Result<Read, Stop> {
+        Ok(Read::BandRow(band, row_number(table)?, row_number(row)?))
+    }
+
+    /// Its kind and its numbers, by which only the set sorts (R-47: no output is ordered by
+    /// them).
+    fn numbers(self) -> [u32; 5] {
         match self {
-            Read::Input { .. } => 0,
-            Read::Givens { .. } => 1,
-            Read::Row { .. } => 2,
-            Read::Band { .. } => 3,
-            Read::BandRow { .. } => 4,
-            Read::Cell(_) => 5,
-        }
-    }
-}
-
-/// Two keys of a band read: none first, then by the key (the memo's order).
-fn band_key_order(a: Option<&KeyVal>, b: Option<&KeyVal>) -> Ordering {
-    match (a, b) {
-        (None, None) => Ordering::Equal,
-        (None, Some(_)) => Ordering::Less,
-        (Some(_), None) => Ordering::Greater,
-        (Some(x), Some(y)) => key_order(x, y),
-    }
-}
-
-impl Ord for Read {
-    /// The set's order: by kind, then by what the read names. Only the set looks it up; no
-    /// output is ordered by it (R-47).
-    fn cmp(&self, other: &Read) -> Ordering {
-        match (self, other) {
-            (Read::Input { id: a, keys: x }, Read::Input { id: b, keys: y })
-            | (Read::Givens { def: a, keys: x }, Read::Givens { def: b, keys: y }) => {
-                a.cmp(b).then_with(|| keys_order(x, y))
+            Read::Input(item, keys) => [0, item.number(), keys.number(), 0, 0],
+            Read::Givens(def, keys) => [1, def.number(), keys.number(), 0, 0],
+            Read::Row(item, row) => [2, item.number(), row, 0, 0],
+            Read::Band(band, key) => [3, band.number(), key.number(), 0, 0],
+            Read::BandRow(band, table, row) => [4, band.number(), table, row, 0],
+            Read::Cell(id) => {
+                let [def, keys, ctx, law] = id.numbers();
+                [5, def, keys, ctx, law]
             }
-            (
-                Read::Row {
-                    version: va,
-                    sid: a,
-                },
-                Read::Row {
-                    version: vb,
-                    sid: b,
-                },
-            ) => va.cmp(vb).then_with(|| a.cmp(b)),
-            (Read::Band { id: a, key: x }, Read::Band { id: b, key: y }) => a
-                .cmp(b)
-                .then_with(|| band_key_order(x.as_ref(), y.as_ref())),
-            (
-                Read::BandRow {
-                    band: a,
-                    table: ta,
-                    row: ra,
-                },
-                Read::BandRow {
-                    band: b,
-                    table: tb,
-                    row: rb,
-                },
-            ) => a.cmp(b).then_with(|| (ta, ra).cmp(&(tb, rb))),
-            (Read::Cell(a), Read::Cell(b)) => a.cmp(b),
-            _ => self.rank().cmp(&other.rank()),
         }
     }
 }
 
-impl PartialOrd for Read {
-    fn partial_cmp(&self, other: &Read) -> Option<Ordering> {
-        Some(self.cmp(other))
-    }
+/// A row's or a table's place as a read keeps it.
+fn row_number(place: usize) -> Result<u32, Stop> {
+    u32::try_from(place).map_err(|_| invariant("a row past 2^32 in its item"))
 }
-
-impl PartialEq for Read {
-    fn eq(&self, other: &Read) -> bool {
-        self.cmp(other) == Ordering::Equal
-    }
-}
-
-impl Eq for Read {}
 
 /// A def cell's read set: what its own evaluation read, the cells it read included but not
 /// what they read (E §3.2, P §4). A walk, a plan, adjustments and links are shared by every
@@ -465,7 +270,7 @@ pub(crate) struct Reads {
 impl Reads {
     /// The set as a cell keeps it: sorted, each read once, no spare room.
     fn closed(mut self) -> Reads {
-        self.list.sort();
+        self.list.sort_by_key(|read| read.numbers());
         self.list.dedup();
         self.list.shrink_to_fit();
         self
@@ -498,8 +303,8 @@ struct Kept {
 pub(super) struct Cells {
     /// How cells are shared across law dates.
     memo: Memo,
-    /// The kept cells by key.
-    kept: BTreeMap<CellKey, Vec<Kept>>,
+    /// The kept cells by their key's numbers.
+    kept: BTreeMap<[u32; 3], Vec<Kept>>,
 }
 
 impl Cells {
@@ -517,8 +322,8 @@ impl Cells {
     }
 
     /// The cell kept for `key` that holds law date `law`, with its class.
-    pub(super) fn get(&self, key: &CellKey, law: Option<Day>) -> Option<(&Cell, LawClass)> {
-        let kept = self.kept.get(key)?;
+    pub(super) fn get(&self, key: CellKey, law: Option<Day>) -> Option<(&Cell, LawClass)> {
+        let kept = self.kept.get(&key.numbers())?;
         kept.iter()
             .find(|k| match (k.law, law) {
                 (None, None) => true,
@@ -551,20 +356,19 @@ impl Cells {
             ));
         }
         let kept = Kept { law, class, cell };
-        match self.kept.get_mut(&key) {
+        match self.kept.get_mut(&key.numbers()) {
             Some(cells) => cells.push(kept),
             None => {
-                self.kept.insert(key, vec![kept]);
+                self.kept.insert(key.numbers(), vec![kept]);
             }
         }
         Ok(class)
     }
 
-    /// Frees the cells kept under the layers numbered in `freed`, whose scopes have ended
+    /// Frees the cells read in the contexts numbered in `freed`, whose scopes have ended
     /// (P §3.5).
     pub(super) fn free(&mut self, freed: &BTreeSet<u32>) {
-        self.kept
-            .retain(|key, _| !freed.contains(&key.layer.number()));
+        self.kept.retain(|[_, _, ctx], _| !freed.contains(ctx));
     }
 }
 
@@ -579,6 +383,24 @@ pub(super) struct Frame {
 }
 
 impl Engine {
+    /// The key of def `def`'s cell at `keys` in context `ctx`, its law date apart (E §3.2).
+    ///
+    /// # Errors
+    ///
+    /// `ENGINE-INVARIANT` past 2^32 contexts.
+    pub(super) fn cell_key(
+        &mut self,
+        def: &DefInfo,
+        keys: &Keys,
+        ctx: Ctx,
+    ) -> Result<CellKey, Stop> {
+        Ok(CellKey {
+            def: def.symbol,
+            keys: keys.tuple(),
+            ctx: self.ids.context(ctx)?,
+        })
+    }
+
     /// Opens a def cell's read set (E §3.2).
     pub(super) fn open_reads(&mut self) {
         self.reads.push(Open::Cell(Reads::default()));
@@ -803,12 +625,13 @@ pub(super) fn may_hold(span: &Span) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::{CellId, CellKey, Cells, LawClass, Memo, Read, Reads, keys_order};
+    use super::{CellId, CellKey, Cells, LawClass, Memo, Read, Reads};
+    use crate::base::Interner;
     use crate::eval::Collected;
+    use crate::eval::ids::{Ids, Keys, TupleId};
     use crate::eval::state::{Cell, Ctx};
     use crate::model::{KeyVal, Span, Value};
     use crate::time::Day;
-    use core::cmp::Ordering;
 
     fn day(y: u16, m: u8, d: u8) -> Day {
         Day::from_ymd(y, m, d).expect("a day")
@@ -895,34 +718,38 @@ mod tests {
     #[test]
     fn a_kept_cell_answers_every_law_date_of_its_class_and_no_other() {
         let mut memo = Cells::new(Memo::Classes);
-        let key = CellKey::new("debt", &[KeyVal::Int(3)], Ctx::new(None, day(2026, 9, 30)));
+        let mut ids = Ids::new();
+        let key = CellKey {
+            def: Interner::new().intern("debt").expect("a name"),
+            keys: TupleId::EMPTY,
+            ctx: ids
+                .context(Ctx::new(None, day(2026, 9, 30)))
+                .expect("a context"),
+        };
         let class = LawClass {
             from: Some(day(2026, 1, 1)),
             until: Some(day(2027, 1, 1)),
         };
-        memo.keep(key.clone(), Some(day(2026, 6, 5)), class, cell(7))
+        memo.keep(key, Some(day(2026, 6, 5)), class, cell(7))
             .expect("kept");
-        let at = |d: Day| memo.get(&key, Some(d)).map(|(c, _)| c.result.clone());
+        let at = |d: Day| memo.get(key, Some(d)).map(|(c, _)| c.result.clone());
         assert_eq!(
             at(day(2026, 12, 5)),
             Some(Ok(Value::int(7))),
             "in the class"
         );
         assert_eq!(at(day(2027, 1, 5)), None, "outside it");
-        assert!(
-            memo.get(&key, None).is_none(),
-            "no law date is another cell"
-        );
+        assert!(memo.get(key, None).is_none(), "no law date is another cell");
         let mut exact = Cells::new(Memo::Exact);
         exact
-            .keep(key.clone(), Some(day(2026, 6, 5)), class, cell(7))
+            .keep(key, Some(day(2026, 6, 5)), class, cell(7))
             .expect("kept");
         assert!(
-            exact.get(&key, Some(day(2026, 6, 5))).is_some(),
+            exact.get(key, Some(day(2026, 6, 5))).is_some(),
             "its own day"
         );
         assert!(
-            exact.get(&key, Some(day(2026, 12, 5))).is_none(),
+            exact.get(key, Some(day(2026, 12, 5))).is_none(),
             "the twin keeps the day"
         );
         let elsewhere = LawClass {
@@ -934,20 +761,6 @@ mod tests {
                 .is_err(),
             "a class that doesn't hold its own day is an invariant break"
         );
-    }
-
-    #[test]
-    fn keys_compare_by_kind_then_value() {
-        let a = [KeyVal::Thing("ana".to_owned()), KeyVal::Int(2)];
-        let b = [KeyVal::Thing("ana".to_owned()), KeyVal::Int(10)];
-        assert_eq!(keys_order(&a, &b), Ordering::Less, "by value");
-        assert_eq!(keys_order(&a, &a), Ordering::Equal, "equal");
-        assert_eq!(
-            keys_order(&[KeyVal::Int(9)], &[KeyVal::Day(day(2026, 1, 1))]),
-            Ordering::Greater,
-            "by kind"
-        );
-        assert_eq!(keys_order(&a[..1], &a), Ordering::Less, "the shorter first");
     }
 
     /// A def reading an input, a def reading that def and a band.
@@ -1001,36 +814,29 @@ ask t: total law 2026-03-01
             .value(&m, e, &crate::eval::Env::empty(), ctx)
             .expect("a value");
         assert_eq!(v.text(&m).expect("prints"), "11.00 PLN", "fee and its tax");
-        let reads_of = |def: &str| {
-            let key = CellKey::new(def, &[], ctx);
-            let (cell, _) = engine.cells.get(&key, Some(law)).expect("a kept cell");
+        let mut key_of = |def: &str| {
+            let def = m.defs.get(def).expect("the def");
+            let keys = engine.ids.keys(&m, &def.binds, Vec::new()).expect("no key");
+            engine.cell_key(def, &keys, ctx).expect("its cell's key")
+        };
+        let (base_key, total_key) = (key_of("base"), key_of("total"));
+        let reads_of = |key: CellKey| {
+            let (cell, _) = engine.cells.get(key, Some(law)).expect("a kept cell");
             cell.reads.list.clone()
         };
         let input = m.inputs.get("fee").expect("the input");
-        let row = input.rows.first().expect("its row");
-        let fee = Read::Input {
-            id: "fee".to_owned(),
-            keys: Vec::new(),
-        };
-        let fee_row = Read::Row {
-            version: "v26".to_owned(),
-            sid: row.sid.clone(),
-        };
-        let base = Read::Cell(CellId::new(CellKey::new("base", &[], ctx), Some(law)));
-        let tax = Read::Band {
-            id: "tax".to_owned(),
-            key: None,
-        };
-        let tax_row = Read::BandRow {
-            band: "tax".to_owned(),
-            table: 0,
-            row: 0,
-        };
-        let of_base = reads_of("base");
+        let band = m.bands.get("tax").expect("the band");
+        assert_eq!(input.rows.len(), 1, "one row, of v26");
+        let fee = Read::Input(input.symbol, TupleId::EMPTY);
+        let fee_row = Read::row(input.symbol, 0).expect("a row");
+        let base = Read::Cell(CellId::new(base_key, Some(law)));
+        let tax = Read::Band(band.symbol, TupleId::EMPTY);
+        let tax_row = Read::band_row(band.symbol, 0, 0).expect("a row");
+        let of_base = reads_of(base_key);
         assert!(of_base.contains(&fee), "base read fee");
         assert!(of_base.contains(&fee_row), "and its row of v26");
         assert_eq!(of_base.len(), 2, "and nothing else");
-        let of_total = reads_of("total");
+        let of_total = reads_of(total_key);
         assert!(of_total.contains(&base), "total read base's cell");
         assert!(of_total.contains(&tax), "the band tax");
         assert!(of_total.contains(&tax_row), "and its row");
@@ -1095,35 +901,29 @@ ask qb: cap[b] law 2026-03-01
             index: "tenant".to_owned(),
             name: name.to_owned(),
         };
-        let reads_of = |key: &KeyVal| {
-            let key = CellKey::new("cap", core::slice::from_ref(key), ctx);
-            let (cell, _) = engine.cells.get(&key, Some(law)).expect("a kept cell");
+        let cap = m.defs.get("cap").expect("the def");
+        let mut keys_of = |name: &str| {
+            let made = vec![tenant(name)];
+            engine.ids.keys(&m, &cap.binds, made).expect("a key")
+        };
+        let (keys_a, keys_b) = (keys_of("a"), keys_of("b"));
+        let mut reads_of = |keys: &Keys| {
+            let key = engine.cell_key(cap, keys, ctx).expect("its cell's key");
+            let (cell, _) = engine.cells.get(key, Some(law)).expect("a kept cell");
             cell.reads.list.clone()
         };
-        let givens = |key: KeyVal| Read::Givens {
-            def: "cap".to_owned(),
-            keys: vec![key],
-        };
-        let fee = Read::Input {
-            id: "fee".to_owned(),
-            keys: Vec::new(),
-        };
-        let given_row = m
-            .defs
-            .get("cap")
-            .and_then(|d| d.givens.first())
-            .map(|row| Read::Row {
-                version: "v26".to_owned(),
-                sid: row.sid.clone(),
-            })
-            .expect("cap's given row");
-        let of_a = reads_of(&tenant("a"));
-        assert!(of_a.contains(&givens(tenant("a"))), "a's givens");
+        let givens = |keys: &Keys| Read::Givens(cap.symbol, keys.tuple());
+        let input = m.inputs.get("fee").expect("the input");
+        let fee = Read::Input(input.symbol, TupleId::EMPTY);
+        assert_eq!(cap.givens.len(), 1, "a's given row alone");
+        let given_row = Read::row(cap.symbol, 0).expect("a row");
+        let of_a = reads_of(&keys_a);
+        assert!(of_a.contains(&givens(&keys_a)), "a's givens");
         assert!(of_a.contains(&given_row), "and the given row chosen");
         assert!(!of_a.contains(&fee), "the rule isn't read past a given");
-        let of_b = reads_of(&tenant("b"));
+        let of_b = reads_of(&keys_b);
         assert!(
-            of_b.contains(&givens(tenant("b"))),
+            of_b.contains(&givens(&keys_b)),
             "b's givens, though none was chosen"
         );
         assert!(!of_b.contains(&given_row), "a's row isn't b's");

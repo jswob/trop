@@ -13,6 +13,7 @@
 //! that hole, unless no thing of the kind could be a member; a key a version added after the
 //! cut is no value.
 
+use super::ids::KeyId;
 use super::keys::{lacks_at_run, literal_key};
 use super::state::{Ctx, Engine, Env, a_day, invariant, refuse, wrong_type};
 use super::windows::{imprecise, one_day};
@@ -34,6 +35,9 @@ use std::collections::BTreeSet;
 pub(super) enum Values {
     /// The values, in binding order.
     Known(Vec<(Value, Option<Hole>)>),
+    /// An index's keys or a kind's things, in binding order, each with its key's number, by
+    /// which a read at it finds its cell (`Var::key`).
+    Keyed(Vec<(Value, KeyId)>),
     /// The domain is a hole.
     Unknown(Hole),
     /// Movements, each with what it brings to a reader that keeps it.
@@ -60,7 +64,8 @@ impl Engine {
                     if bind.on.is_some() || bind.over.is_some() {
                         return Err(Stop::NotBuilt("a binding over an index with a day or span"));
                     }
-                    return index_values(m, ix, (ctx.cut, ctx.world)).map(Values::Known);
+                    let first = self.ids.index(ix)?;
+                    return index_values(m, (ix, first), (ctx.cut, ctx.world)).map(Values::Keyed);
                 }
                 if m.kinds
                     .get(id)
@@ -142,12 +147,13 @@ impl Engine {
             }
         }
         alive.sort_by_key(|t| order_text(t));
-        Ok(Values::Known(
-            alive
-                .into_iter()
-                .map(|t| (Value::Key(KeyVal::Thing(t.name.clone())), None))
-                .collect(),
-        ))
+        let mut out = Vec::with_capacity(alive.len());
+        for thing in alive {
+            let key = KeyVal::Thing(thing.name.clone());
+            let id = self.ids.key(m, None, &key)?;
+            out.push((Value::Key(key), id));
+        }
+        Ok(Values::Keyed(out))
     }
 
     /// A span as written, `a..b`, `a..`, `..`, or one period or day (refcore's `span_value`).
@@ -213,15 +219,16 @@ pub(super) fn bind_domain(m: &Reality, bind: &Bind) -> Option<Domain> {
     m.kinds.get(id).map(|_| Domain::Kind(id.clone()))
 }
 
-/// The keys of an index the cut and the world of `seen` see, in its order (refcore's
+/// The keys of an index the cut and the world of `seen` see, in its order, each with its number,
+/// the index's first key's being `first` (refcore's
 /// `keys_at`, `IndexInfo.visible`). L §4.5, §2.5, §6.4.
 fn index_values(
     m: &Reality,
-    ix: &IndexInfo,
+    (ix, first): (&IndexInfo, KeyId),
     (cut, world): (Day, World),
-) -> Result<Vec<(Value, Option<Hole>)>, Stop> {
+) -> Result<Vec<(Value, KeyId)>, Stop> {
     let mut out = Vec::with_capacity(ix.keys().len());
-    for key in ix.keys() {
+    for (at, key) in ix.keys().iter().enumerate() {
         if let Some(version) = ix.added_by(key) {
             let known = m
                 .versions
@@ -232,7 +239,7 @@ fn index_values(
                 continue;
             }
         }
-        out.push((Value::of_key(key), None));
+        out.push((Value::of_key(key), first.plus(at)?));
     }
     Ok(out)
 }
@@ -367,7 +374,7 @@ impl Engine {
         };
         let written = self.bind_text(&bind.text);
         for value in cands {
-            let inner = env.with_bind((&bind.var, &written), value, bind_domain(m, bind));
+            let inner = env.with_bind((&bind.var, &written), (value, None), bind_domain(m, bind));
             self.push();
             let tested = self.ev(m, filter, &inner, ctx);
             self.pop_alone();

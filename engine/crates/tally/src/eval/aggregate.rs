@@ -21,6 +21,7 @@ use super::arith::{Op, arith};
 use super::bindings::{Values, bind_domain, none_here};
 use super::expr::hole_of;
 use super::extremes::{bare_key, min_max};
+use super::ids::KeyId;
 use super::partial;
 use super::register::Collected;
 use super::state::{Ctx, Engine, Env, invariant, not_typed, num_stop, refuse};
@@ -95,6 +96,7 @@ fn moves_frame(
         brought,
         values,
         next: 0,
+        keys: Vec::new(),
         colls,
         refused,
     }
@@ -115,6 +117,9 @@ struct Frame {
     values: Vec<(Value, Option<Hole>)>,
     /// The next value's position.
     next: usize,
+    /// Each value's key's number, where they are an index's keys or a kind's things
+    /// (`Var::key`).
+    keys: Vec<KeyId>,
     /// What each value brings to a reader that keeps it: a movement's register.
     colls: Vec<Collected>,
     /// What each value's existence refused at run: a movement's, read as a refused member
@@ -138,6 +143,7 @@ impl Frame {
     fn taken(mut self, way: Way) -> Frame {
         if way == Way::Back {
             self.values.reverse();
+            self.keys.reverse();
             self.colls.reverse();
             self.refused.reverse();
         }
@@ -650,6 +656,7 @@ impl Engine {
                 walk.frames.pop();
                 continue;
             };
+            let key = frame.keys.get(frame.next).copied();
             let brought = frame.colls.get(frame.next).cloned();
             let exists = frame.refused.get(frame.next).cloned().flatten();
             frame.next = frame
@@ -669,7 +676,7 @@ impl Engine {
                 .checked_add(1)
                 .ok_or_else(|| invariant("a binding's position"))?;
             let written = self.bind_text(&bind.text);
-            let inner = scope.with_bind((&bind.var, &written), value, bind_domain(m, bind));
+            let inner = scope.with_bind((&bind.var, &written), (value, key), bind_domain(m, bind));
             let kept = match self.where_keeps(m, bind, &inner, ctx) {
                 Err(Stop::Refused(r)) if a_terms_refusal(&r) => {
                     let last = binds.get(next).is_none().then_some(inner);
@@ -697,19 +704,9 @@ impl Engine {
                 }
                 values => values?,
             };
-            let deeper = match values {
-                Values::Unknown(h) => return Ok(Step::Hole(h)),
-                Values::Known(values) => Frame {
-                    level: next,
-                    env: inner,
-                    unknown,
-                    brought: path,
-                    values,
-                    next: 0,
-                    colls: Vec::new(),
-                    refused: Vec::new(),
-                },
-                Values::Moves(moves) => moves_frame(next, (inner, unknown, path), moves),
+            let deeper = match frame_at(next, (inner, unknown, path), values) {
+                Err(h) => return Ok(Step::Hole(h)),
+                Ok(deeper) => deeper,
             };
             walk.frames.push(deeper.taken(walk.way));
         }
@@ -731,12 +728,17 @@ impl Engine {
             Err(hole) => return Ok(Err(hole)),
             Ok(frame) => frame,
         };
+        let mut keys = frame.keys.into_iter();
         let mut colls = frame.colls.into_iter();
         let mut out = Vec::with_capacity(frame.values.len());
         let written = self.bind_text(&bind.text);
         for (value, own) in frame.values {
             out.push(Candidate {
-                env: env.with_bind((&bind.var, &written), value, bind_domain(m, bind)),
+                env: env.with_bind(
+                    (&bind.var, &written),
+                    (value, keys.next()),
+                    bind_domain(m, bind),
+                ),
                 own,
                 brings: colls.next(),
             });
@@ -786,16 +788,14 @@ impl Engine {
         ctx: Ctx,
     ) -> Result<Decided, Stop> {
         self.push();
-        let values = self.bind_values(m, bind, env, (ctx, Reading::Stops));
+        let bound = self.bind_values(m, bind, env, (ctx, Reading::Stops));
         let domain = self.pop_alone();
-        let (values, brings) = match values? {
-            Values::Unknown(h) => return Ok(Err((h, domain))),
-            Values::Known(values) => (values, Vec::new()),
-            Values::Moves(moves) => {
-                let frame = moves_frame(0, (env.clone(), None, Collected::default()), moves);
-                (frame.values, frame.colls)
-            }
+        let frame = match frame_of(bound?, env) {
+            Err(h) => return Ok(Err((h, domain))),
+            Ok(frame) => frame,
         };
+        let (values, brings) = (frame.values, frame.colls);
+        let mut keys = frame.keys.into_iter();
         let mut out = Vec::with_capacity(values.len());
         let written = self.bind_text(&bind.text);
         for (i, (value, own)) in values.into_iter().enumerate() {
@@ -803,7 +803,8 @@ impl Engine {
             if let Some(c) = brings.get(i) {
                 read.merge(c);
             }
-            let inner = env.with_bind((&bind.var, &written), value, bind_domain(m, bind));
+            let keyed = (value, keys.next());
+            let inner = env.with_bind((&bind.var, &written), keyed, bind_domain(m, bind));
             self.push();
             let kept = self.where_keeps(m, bind, &inner, ctx);
             read.merge(&self.pop_alone());
@@ -856,19 +857,36 @@ impl Engine {
 /// The frame of the first binding's values `values` in scope `env`, or the hole of a domain
 /// that is one (refcore's `members`, its first binding). L §5.11.
 fn frame_of(values: Values, env: &Env) -> Result<Frame, Hole> {
-    Ok(match values {
+    frame_at(0, (env.clone(), None, Collected::default()), values)
+}
+
+/// The frame of the values `values` of the binding at position `level`, in scope `env`, with
+/// the unknown-member hole and the registers so far; or the hole of a domain that is one
+/// (refcore's `members`, one binding). L §5.11.
+fn frame_at(
+    level: usize,
+    (env, unknown, brought): (Env, Option<Hole>, Collected),
+    values: Values,
+) -> Result<Frame, Hole> {
+    let (values, keys) = match values {
         Values::Unknown(h) => return Err(h),
-        Values::Known(values) => Frame {
-            level: 0,
-            env: env.clone(),
-            unknown: None,
-            brought: Collected::default(),
-            values,
-            next: 0,
-            colls: Vec::new(),
-            refused: Vec::new(),
-        },
-        Values::Moves(moves) => moves_frame(0, (env.clone(), None, Collected::default()), moves),
+        Values::Moves(moves) => return Ok(moves_frame(level, (env, unknown, brought), moves)),
+        Values::Known(values) => (values, Vec::new()),
+        Values::Keyed(keyed) => keyed
+            .into_iter()
+            .map(|(value, key)| ((value, None), key))
+            .unzip(),
+    };
+    Ok(Frame {
+        level,
+        env,
+        unknown,
+        brought,
+        values,
+        next: 0,
+        keys,
+        colls: Vec::new(),
+        refused: Vec::new(),
     })
 }
 

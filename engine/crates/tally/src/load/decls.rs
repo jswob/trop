@@ -157,7 +157,8 @@ impl Loader {
     /// An input: its key binds, type, `prices` and question. L §5.8, §3.4.
     fn declare_input(&mut self, decl: &Input, file: &str) -> Result<(), Stop> {
         let line = decl.line;
-        let mut input = InputInfo::new(&decl.id, Some(line));
+        let symbol = self.m.symbols.intern(&decl.id)?;
+        let mut input = InputInfo::new((&decl.id, symbol), Some(line));
         input.binds = self.decl_binds(&decl.binds, Declares::Input, file, line)?;
         match &decl.form {
             InputForm::Observed => input.observed = true,
@@ -223,6 +224,7 @@ impl Loader {
         }
         let time_pos = self.time_pos(&binds);
         let def = DefInfo {
+            symbol: self.m.symbols.intern(&decl.id)?,
             id: decl.id.clone(),
             binds,
             ty,
@@ -261,6 +263,7 @@ impl Loader {
         }
         let (ty, unit_factor) = self.decl_type(&decl.ty, &binds, file, decl.line)?;
         let band = BandInfo {
+            symbol: self.m.symbols.intern(&decl.id)?,
             id: decl.id.clone(),
             binds,
             arg: decl.arg.clone(),

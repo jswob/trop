@@ -14,6 +14,7 @@
 use core::cmp::Ordering;
 
 use super::arith::{Op, Test, arith, compare, negate, same_value};
+use super::ids::Keys;
 use super::keys::{Given, lacks_at_run, literal_key};
 use super::partial;
 use super::state::{
@@ -26,8 +27,8 @@ use crate::base::{Load, Run};
 use crate::book::inst_ref;
 use crate::hole::{Hole, spread};
 use crate::model::{
-    Class, Code, Domain, KeyVal, MvRef, MvSrc, NameKind, Number, Reality, Shown, Ty, Unit, Value,
-    currency_id, num_money,
+    BindInfo, Class, Code, Domain, KeyVal, MvRef, MvSrc, NameKind, Number, Reality, Shown, Ty,
+    Unit, Value, currency_id, num_money,
 };
 use crate::read::{Asked, member_span};
 use crate::syntax::{
@@ -194,36 +195,43 @@ impl Engine {
         env: &Env,
         (ctx, read): (Ctx, Ctx),
     ) -> Result<Value, Stop> {
-        if m.inputs.get(id).is_some_and(|i| i.observed) {
+        let not_read = || invariant("a read of an item that is neither an input nor a def");
+        if let Some(def) = m.defs.get(id) {
+            return match self.item_keys(m, (id, &def.binds), keys, env, ctx)? {
+                Err(hole) => Ok(Value::Hole(hole)),
+                Ok(made) => self.read_def_at(m, def, &made, read),
+            };
+        }
+        let input = m.inputs.get(id).ok_or_else(not_read)?;
+        if input.observed {
             return self.observed_row(m, (id, keys), read.cut);
         }
-        let mut given = Vec::with_capacity(keys.len());
-        for key in keys {
-            let Key::Expr(e) = key else {
-                return Err(Stop::NotBuilt("`*` in a read's keys"));
-            };
-            given.push(self.given_key(m, e, env, ctx)?);
-        }
-        if let Some(input) = m.inputs.get(id) {
-            return match self.make_keys(m, id, &input.binds, given, ctx)? {
-                Err(hole) => Ok(Value::Hole(hole)),
-                Ok(made) => {
-                    self.movement_keys(m, &input.binds, &made, ctx)?;
-                    self.read_input_at(m, input, &made, read, Asked::Plain)
-                }
-            };
-        }
-        let def = m
-            .defs
-            .get(id)
-            .ok_or_else(|| invariant("a read of an item that is neither an input nor a def"))?;
-        match self.make_keys(m, id, &def.binds, given, ctx)? {
+        match self.item_keys(m, (id, &input.binds), keys, env, ctx)? {
             Err(hole) => Ok(Value::Hole(hole)),
-            Ok(made) => {
-                self.movement_keys(m, &def.binds, &made, ctx)?;
-                self.read_def_at(m, def, &made, read)
-            }
+            Ok(made) => self.read_input_at(m, input, &made, read, Asked::Plain),
         }
+    }
+
+    /// The keys of a read of `item` written `keys`, or the hole a key is: as they stand where
+    /// each is a variable bound over its position's domain, seen there before; else each made
+    /// and checked, a movement's kind too. L §2.5, §5.7, §8.1.
+    fn item_keys(
+        &mut self,
+        m: &Reality,
+        (item, binds): (&str, &[BindInfo]),
+        keys: &[Key],
+        env: &Env,
+        ctx: Ctx,
+    ) -> Result<Result<Keys, Hole>, Stop> {
+        if let Some(bound) = self.bound_keys(binds, keys, env, ctx) {
+            return Ok(Ok(bound));
+        }
+        let given = self.given_keys(m, keys, env, ctx)?;
+        let made = self.numbered_keys(m, (item, binds), given, ctx)?;
+        if let Ok(made) = &made {
+            self.movement_keys(m, binds, made, ctx)?;
+        }
+        Ok(made)
     }
 
     /// A keyed place at the keys written: its thing; a hole key makes it that hole;

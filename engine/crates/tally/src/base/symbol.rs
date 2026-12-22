@@ -13,6 +13,12 @@ use std::collections::BTreeMap;
 pub struct Symbol(u32);
 
 impl Symbol {
+    /// Its number, by which a lookup may find it and nothing may order (R-47).
+    #[must_use]
+    pub(crate) fn number(self) -> u32 {
+        self.0
+    }
+
     /// Its slot: the position of its text in the interner, and of its item in a table's slots.
     ///
     /// # Errors

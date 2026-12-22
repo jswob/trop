@@ -25,7 +25,7 @@ use std::collections::{BTreeMap, BTreeSet};
 mod parts;
 pub(crate) use parts::{Keep, Part};
 
-use super::memo::{CellId, CellKey, Cells, Open};
+use super::memo::{CellId, Cells, Open};
 use super::stack::Item;
 use super::state::{Ctx, Engine, Env, invariant};
 use crate::base::Code;
@@ -596,13 +596,12 @@ impl Engine {
         self.trace_close(at);
     }
 
-    /// Whether a read now is traced and the trace has met def cell `key` at law date `law`,
+    /// Whether a read now is traced and the trace has met def cell `id`,
     /// with its node, or met it under a term an extreme's explanation dropped.
-    pub(super) fn trace_seen(&self, key: &CellKey, law: Option<Day>) -> Seen {
+    pub(super) fn trace_seen(&self, id: CellId) -> Seen {
         let Some(trace) = self.trace.as_ref().filter(|_| self.tracing()) else {
             return Seen::Untraced;
         };
-        let id = CellId::new(key.clone(), law);
         match (trace.cells.get(&id), trace.dropped.get(&id)) {
             (Some(at), _) => Seen::Met(*at),
             (None, Some(at)) => Seen::Dropped(*at),
@@ -636,7 +635,7 @@ impl Engine {
     /// returns it.
     pub(super) fn trace_def(
         &mut self,
-        id: &CellId,
+        id: CellId,
         (def, keys): (&str, &[KeyVal]),
         law: Option<Day>,
     ) -> Option<usize> {
@@ -650,7 +649,7 @@ impl Engine {
         let mut node = Node::new(Kind::Def(law), label);
         node.cell = Some((def.to_owned(), written));
         let at = trace.added(node)?;
-        trace.cells.insert(id.clone(), at);
+        trace.cells.insert(id, at);
         trace.open.push(at);
         Some(at)
     }
@@ -742,7 +741,7 @@ impl Engine {
     /// replay reads the cell again (E §3.2, §10).
     pub(super) fn trace_cell(
         &mut self,
-        id: &CellId,
+        id: CellId,
         at: Option<usize>,
         result: &Result<Value, Stop>,
     ) {
@@ -751,9 +750,9 @@ impl Engine {
             return;
         }
         if let Some(trace) = self.trace.as_mut()
-            && trace.cells.get(id).copied() == at
+            && trace.cells.get(&id).copied() == at
         {
-            trace.cells.remove(id);
+            trace.cells.remove(&id);
         }
     }
 

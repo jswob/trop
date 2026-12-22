@@ -19,15 +19,16 @@ use super::state::{
 use crate::base::{Load, Run};
 use crate::hole::{Hole, spread};
 use crate::model::{
-    Class, DefInfo, KeyVal, Node, NodeKind, Number, Reality, RuleVer, Shown, Ty, Unit, Value,
-    Window,
+    BindInfo, Class, DefInfo, KeyVal, Node, NodeKind, Number, Reality, RuleVer, Shown, Ty, Unit,
+    Value, Window,
 };
 use crate::read::{Clocks, Test, candidates, choose, held, origin, rule_in_force, worded};
 use crate::syntax::{LawDate, RuleValue, Stop};
 use crate::time::Day;
 
 use super::convert::{ConvertFor, Converted, convert_read};
-use super::memo::{CellId, CellKey, LawClass, Read, rows_class, rules_class};
+use super::ids::Keys;
+use super::memo::{CellId, LawClass, Read, rows_class, rules_class};
 use super::read::{at_keys, pinned_at, row_cell, shown};
 use super::trace::{RuleState, Seen};
 use super::windows::{Takes, as_read, held_by, listed, named_window, window_days};
@@ -45,12 +46,20 @@ impl Engine {
         &mut self,
         m: &Reality,
         def: &DefInfo,
-        keys: &[KeyVal],
+        keys: &Keys,
         ctx: Ctx,
     ) -> Result<Value, Stop> {
-        let outer = self.holding(Node::new(NodeKind::Def, &def.id));
-        let read = self.read_def_held(m, def, keys, ctx);
-        self.holder = outer;
+        // a def whose cell's context reads nothing holds nothing here, and binds its keys only
+        // where its rules run
+        let read = if reads_first(def) {
+            let env = key_env(def, keys);
+            let outer = self.holding(Node::new(NodeKind::Def, &def.id));
+            let read = self.read_def_held(m, def, (keys, Some(&env)), ctx);
+            self.holder = outer;
+            read
+        } else {
+            self.read_def_held(m, def, (keys, None), ctx)
+        };
         self.keep_walk_cell(m, def, keys, ctx, &read)?;
         read
     }
@@ -99,23 +108,22 @@ impl Engine {
         Ok(())
     }
 
-    /// [`Engine::read_def_at`] with the def holding what its `where` and `at` read. L §5.11,
-    /// §5.14.1.
+    /// [`Engine::read_def_at`] with the def holding what its `where` and `at` read, its keys
+    /// bound in `env` where it has any (`reads_first`). L §5.11, §5.14.1.
     fn read_def_held(
         &mut self,
         m: &Reality,
         def: &DefInfo,
-        keys: &[KeyVal],
+        (keys, env): (&Keys, Option<&Env>),
         ctx: Ctx,
     ) -> Result<Value, Stop> {
         // the cell's context is made in a frame of its own, gone while the cell reads on
         // (R-16)
-        let env = key_env(def, keys);
-        let cell = match self.cell_ctx(m, def, (keys, &env), ctx)? {
+        let cell = match self.cell_ctx(m, def, (keys, env), ctx)? {
             Err(read) => return Ok(read),
             Ok(cell) => cell,
         };
-        let value = self.def_cell(m, def, keys, &env, cell)?;
+        let value = self.def_cell(m, def, keys, cell)?;
         // only a window is named by its read: any other value is itself, its cell's names
         // never built (#244 row 8)
         if !matches!(value, Value::Window(_)) {
@@ -136,7 +144,7 @@ impl Engine {
         &mut self,
         m: &Reality,
         def: &DefInfo,
-        (keys, env): (&[KeyVal], &Env),
+        (keys, env): (&Keys, Option<&Env>),
         ctx: Ctx,
     ) -> Result<Result<Ctx, Value>, Stop> {
         let ctx = if m.graph.walk_bound.contains(&def.id) {
@@ -156,6 +164,7 @@ impl Engine {
             let Some(filter) = &bind.node.filter else {
                 continue;
             };
+            let env = env.ok_or_else(unbound)?;
             if self.ev(m, filter, env, ctx.at_law(None))? != Value::Bool(true) {
                 return Err(refuse(
                     Run::Domain,
@@ -175,14 +184,14 @@ impl Engine {
                 ctx
             }
             Some(LawDate::Expr(e)) => {
-                let law = self.ev(m, e, env, ctx)?;
+                let law = self.ev(m, e, env.ok_or_else(unbound)?, ctx)?;
                 if let Value::Hole(_) = law {
                     return Ok(Err(law));
                 }
                 if let Value::Window(w) = &law {
                     // a window `at` reads the def at each law date the window can take
                     // (L §4.3, §5.14 `at e`); the memo shares a class's cells
-                    return self.def_window(m, def, (keys, env), ctx, w).map(Err);
+                    return self.def_window(m, def, keys, ctx, w).map(Err);
                 }
                 let Value::Day(day) = law else {
                     return Err(bad_law_date(m, def, &law)?);
@@ -205,7 +214,7 @@ impl Engine {
         &mut self,
         m: &Reality,
         def: &DefInfo,
-        (keys, env): (&[KeyVal], &Env),
+        keys: &Keys,
         ctx: Ctx,
         w: &Window,
     ) -> Result<Value, Stop> {
@@ -218,7 +227,7 @@ impl Engine {
                 continue;
             }
             let mark = self.open_law_class(day);
-            let value = self.def_cell(m, def, keys, env, ctx.at_law(Some(day)));
+            let value = self.def_cell(m, def, keys, ctx.at_law(Some(day)));
             class = Some(self.close_law_class(mark, day)?);
             vals.push(as_read(value?, (&def.id, keys), ctx.world()));
         }
@@ -268,8 +277,7 @@ impl Engine {
         &mut self,
         m: &Reality,
         def: &DefInfo,
-        keys: &[KeyVal],
-        env: &Env,
+        keys: &Keys,
         ctx: Ctx,
     ) -> Result<Value, Stop> {
         // the memo's lookup and the keeping run in frames of their own, gone while the rules
@@ -279,11 +287,17 @@ impl Engine {
             Ok(id) => id,
         };
         let outer = self.holding(Node::new(NodeKind::Def, &def.id));
-        let node = self.trace_def(&id, (&def.id, keys), ctx.law);
+        let node = self.trace_def(id, (&def.id, keys), ctx.law);
+        let env = key_env(def, keys);
         let result = self
-            .rules(m, def, (keys, env, ctx), node)
+            .rules(m, def, (keys, &env, ctx), node)
             .and_then(|v| coerce_def(m, def, v));
-        self.close_cell(id, (node, outer), ctx, result)
+        let result = self.close_cell(id, (node, outer), ctx, result);
+        #[cfg(feature = "counters")]
+        if result != Err(Stop::Deep) && result != Err(Stop::NotBuilt(super::GUARDED)) {
+            self.counts.miss(&def.id);
+        }
+        result
     }
 
     /// The start of def `def`'s cell at its keys: the memo's result, a cell read while it is
@@ -292,26 +306,22 @@ impl Engine {
     fn open_cell(
         &mut self,
         def: &DefInfo,
-        keys: &[KeyVal],
+        keys: &Keys,
         ctx: Ctx,
     ) -> Result<Result<CellId, Result<Value, Stop>>, Stop> {
-        let key = CellKey::new(&def.id, keys, ctx);
+        let key = self.cell_key(def, keys, ctx)?;
+        let id = CellId::new(key, ctx.law);
         // under a trace the cone is evaluated again: the memo gives only a cell the trace
         // has met, which is referenced by its node (E §10)
-        let seen = self.trace_seen(&key, ctx.law);
-        if let Some((cell, class)) = self
-            .cells
-            .get(&key, ctx.law)
-            .filter(|_| seen != Seen::Unmet)
-        {
+        let seen = self.trace_seen(id);
+        if let Some((cell, class)) = self.cells.get(key, ctx.law).filter(|_| seen != Seen::Unmet) {
             let result = cell.result.clone();
             let met = cell.met.clone();
             self.absorb(&met);
             self.narrow(ctx.law, class);
-            let id = CellId::new(key, ctx.law);
             match seen {
                 Seen::Met(at) => self.trace_again(at),
-                Seen::Dropped(at) => self.trace_taken_back(id.clone(), at),
+                Seen::Dropped(at) => self.trace_taken_back(id, at),
                 Seen::Untraced | Seen::Unmet => {}
             }
             self.read(Read::Cell(id));
@@ -319,10 +329,9 @@ impl Engine {
             self.counts.add(crate::Unit::DefHit);
             return Ok(Err(result));
         }
-        let id = CellId::new(key, ctx.law);
         if self.active.contains(&id) {
             self.narrow_open_to_days();
-            self.read(Read::Cell(id.clone()));
+            self.read(Read::Cell(id));
             if self.guarded.as_ref().is_some_and(|g| g.contains(&id)) {
                 // the walk a leg's read started inside this cell needs it: that walk's
                 // attempt is given up (refcore's `outer_hit`)
@@ -339,13 +348,13 @@ impl Engine {
         if self.depth >= DEPTH_LIMIT {
             self.work.push(Task {
                 def: def.id.clone(),
-                keys: keys.to_vec(),
+                keys: keys.clone(),
                 ctx,
                 unwound: Vec::new(),
             });
             return Ok(Err(Err(Stop::Deep)));
         }
-        self.active.insert(id.clone());
+        self.active.insert(id);
         self.depth = self
             .depth
             .checked_add(1)
@@ -368,7 +377,7 @@ impl Engine {
         result: Result<Value, Stop>,
     ) -> Result<Value, Stop> {
         self.trace_close(node);
-        self.trace_cell(&id, node, &result);
+        self.trace_cell(id, node, &result);
         self.holder = outer;
         let reads = self.close_reads();
         let class = self.close_class();
@@ -391,8 +400,6 @@ impl Engine {
             return result;
         }
         self.absorb(&met);
-        #[cfg(feature = "counters")]
-        self.counts.miss(id.key.def());
         // a walk-bound cell is kept at its own point and law date (E §3.2)
         let class = match (ctx.at, ctx.law) {
             (Some(_), Some(day)) => LawClass::day(day),
@@ -403,10 +410,9 @@ impl Engine {
             met,
             reads,
         };
-        let read = Read::Cell(id.clone());
         let kept = self.cells.keep(id.key, ctx.law, class, cell)?;
         self.narrow(ctx.law, kept);
-        self.read(read);
+        self.read(Read::Cell(id));
         result
     }
 
@@ -417,7 +423,7 @@ impl Engine {
         &mut self,
         m: &Reality,
         def: &DefInfo,
-        (keys, env, ctx): (&[KeyVal], &Env, Ctx),
+        (keys, env, ctx): (&Keys, &Env, Ctx),
         node: Option<usize>,
     ) -> Result<Value, Stop> {
         // the rule is chosen in its own frame, gone before its value reads on (R-16)
@@ -445,7 +451,7 @@ impl Engine {
         &mut self,
         m: &Reality,
         def: &DefInfo,
-        (keys, env, ctx): (&[KeyVal], &Env, Ctx),
+        (keys, env, ctx): (&Keys, &Env, Ctx),
         node: Option<usize>,
     ) -> Result<Result<InForce, Value>, Stop> {
         let figure = origin(&def.id, keys);
@@ -644,23 +650,20 @@ impl Engine {
         &mut self,
         m: &Reality,
         def: &DefInfo,
-        keys: &[KeyVal],
+        keys: &Keys,
         ctx: Ctx,
         node: Option<usize>,
     ) -> Result<Option<Value>, Stop> {
         if def.givens.is_empty() {
             return Ok(None);
         }
-        self.read(Read::Givens {
-            def: def.id.clone(),
-            keys: keys.to_vec(),
-        });
+        self.read(Read::Givens(def.symbol, keys.tuple()));
         if let Some(day) = ctx.law {
             let class = rows_class(m, &def.givens, (ctx.cut, ctx.world), day)?;
             self.narrow(ctx.law, class);
         }
         let clocks = self.clocks(ctx, &def.id)?;
-        let binds = (def.binds.as_slice(), keys);
+        let binds: (&[BindInfo], &[KeyVal]) = (&def.binds, keys);
         let givens = &def.givens;
         let cands = candidates(m, givens, binds, Test::At(ctx.law), clocks)?;
         let cands = worded(m, givens, cands, clocks)?;
@@ -688,10 +691,7 @@ impl Engine {
         if let Some(reason) = &version.assumed {
             self.note("assumed", reason.clone(), figure.clone())?;
         }
-        self.read(Read::Row {
-            version: row.version.clone(),
-            sid: row.sid.clone(),
-        });
+        self.read(Read::row(def.symbol, at)?);
         let traced = self.trace_row(m, row);
         let of = ConvertFor::row(&def.unit_factor, &def.ty, &def.binds, &row.pattern);
         let value = if let crate::syntax::Value::Expr(e) = &row.value {
@@ -978,15 +978,26 @@ fn index_word(m: &Reality, ix: &str, word: String) -> Value {
     Value::Word(word)
 }
 
+/// Whether the context def `def`'s cell is computed in is itself read at its keys: a key bind's
+/// `where`, or an `at` that is an expression. L §5.11, §4.3.
+fn reads_first(def: &DefInfo) -> bool {
+    matches!(def.at, Some(LawDate::Expr(_))) || def.binds.iter().any(|b| b.node.filter.is_some())
+}
+
+/// A def whose `where` or `at` reads (`reads_first`) without its keys bound.
+fn unbound() -> Stop {
+    invariant("a def's `where` or `at` read with its keys unbound")
+}
+
 /// A def's scope at its keys: each key variable bound to its key, with its domain (refcore's
 /// `read_def`, the env it builds). L §5.11.
-pub(super) fn key_env(def: &DefInfo, keys: &[KeyVal]) -> Env {
+fn key_env(def: &DefInfo, keys: &Keys) -> Env {
     let mut env = Env::empty();
-    for (bind, key) in def.binds.iter().zip(keys) {
+    for (at, (bind, key)) in def.binds.iter().zip(keys.iter()).enumerate() {
         let written = std::rc::Rc::from(bind.node.text.as_str());
         env.bind_written(
             (&bind.var, &written),
-            Value::of_key(key),
+            (Value::of_key(key), keys.bound(at, &bind.domain)),
             Some(bind.domain.clone()),
         );
     }

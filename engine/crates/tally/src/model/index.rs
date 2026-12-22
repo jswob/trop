@@ -13,7 +13,7 @@
 
 use super::key::{KeyVal, Span};
 use super::world::{Scenarios, World};
-use crate::time::{Day, PeriodKind};
+use crate::time::{Day, Period, PeriodKind};
 use core::cmp::Ordering;
 
 /// How an index's keys come (refcore's `IndexInfo.form`).
@@ -178,12 +178,31 @@ impl IndexInfo {
             .map(|(_, v)| v.as_str())
     }
 
-    /// The key whose day or period holds `day` (refcore's `IndexInfo.holding`). L §4.6.
+    /// The key whose day or period holds `day`, sought by halving: an index of days or periods
+    /// holds them one after another, each once (refcore's `IndexInfo.holding`). L §4.1, §4.6.
     #[must_use]
     pub fn holding(&self, day: Day) -> Option<&KeyVal> {
-        self.keys.iter().find(|k| match k {
+        let past = self
+            .keys
+            .partition_point(|key| matches!(key.start(), Some(start) if start <= day));
+        self.keys.get(past.checked_sub(1)?).filter(|key| match key {
             KeyVal::Day(d) => *d == day,
             KeyVal::Period(p) => p.contains(day),
+            KeyVal::Key { .. }
+            | KeyVal::Thing(_)
+            | KeyVal::Int(_)
+            | KeyVal::Mv(_)
+            | KeyVal::Value(_) => false,
+        })
+    }
+
+    /// The key that is period `period` or whose period holds it all: the key holding its first
+    /// day, or none (refcore's `to_key` of a period). L §4.6.
+    #[must_use]
+    pub fn holding_all(&self, period: &Period) -> Option<&KeyVal> {
+        self.holding(period.start()).filter(|key| match key {
+            KeyVal::Day(_) => period.kind() == PeriodKind::Day,
+            KeyVal::Period(held) => period.end() <= held.end(),
             KeyVal::Key { .. }
             | KeyVal::Thing(_)
             | KeyVal::Int(_)
@@ -196,7 +215,7 @@ impl IndexInfo {
 /// The order `pos` sorts and halves keys by: the kind of key, then its text, day, period or
 /// number; keys it calls equal are told apart by `==`. Only the lookup reads it: no output
 /// and no rule is ordered by it (R-47). L §4.1, §5.6.
-fn lookup_order(one: &KeyVal, other: &KeyVal) -> Ordering {
+pub(crate) fn lookup_order(one: &KeyVal, other: &KeyVal) -> Ordering {
     match (one, other) {
         (
             KeyVal::Key { index, name },
@@ -334,7 +353,7 @@ pub enum OwnTime {
 mod tests {
     use super::{IndexForm, IndexInfo};
     use crate::model::KeyVal;
-    use crate::time::Day;
+    use crate::time::{Day, Period};
 
     fn key(index: &str, name: &str) -> KeyVal {
         KeyVal::Key {
@@ -400,6 +419,26 @@ mod tests {
             "the foreign key"
         );
         assert_eq!(one_by_one.pos(&key("acc", "n0")), Some(1), "still found");
+    }
+
+    #[test]
+    fn a_day_or_a_period_is_found_in_the_period_holding_it() {
+        let day = |m: u8, d: u8| Day::from_ymd(2026, m, d).expect("a day");
+        let month = |m: u8| Period::month_of(day(m, 1)).expect("a month");
+        let mut months = IndexInfo::new("mon", IndexForm::List);
+        months.set_keys(vec![
+            KeyVal::Period(month(3)),
+            KeyVal::Period(month(4)),
+            KeyVal::Period(month(6)),
+        ]);
+        let april = KeyVal::Period(month(4));
+        assert_eq!(months.holding(day(4, 1)), Some(&april), "its first day");
+        assert_eq!(months.holding(day(4, 30)), Some(&april), "its last day");
+        assert_eq!(months.holding(day(2, 28)), None, "before them all");
+        assert_eq!(months.holding(day(5, 15)), None, "between two");
+        assert_eq!(months.holding(day(7, 1)), None, "past them all");
+        assert_eq!(months.holding_all(&month(4)), Some(&april), "itself");
+        assert_eq!(months.holding_all(&month(5)), None, "between two");
     }
 
     #[test]

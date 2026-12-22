@@ -68,11 +68,7 @@ impl Engine {
         for at in rows {
             let (_, row) = band_row(band, at)?;
             if holds(row, &point)? {
-                self.read(Read::BandRow {
-                    band: band.id.clone(),
-                    table: at.table,
-                    row: at.row,
-                });
+                self.read(Read::band_row(band.symbol, at.table, at.row)?);
                 return self.band_value(m, band, &figure, at, x, ctx);
             }
         }
@@ -136,11 +132,7 @@ impl Engine {
             let Some(width) = width_below(row, &point)? else {
                 continue;
             };
-            self.read(Read::BandRow {
-                band: band.id.clone(),
-                table: at.table,
-                row: at.row,
-            });
+            self.read(Read::band_row(band.symbol, at.table, at.row)?);
             let v = self.band_value(m, band, &figure, at, x.clone(), ctx)?;
             if let Value::Hole(h) = v {
                 holes.push(h);
@@ -252,10 +244,9 @@ impl Engine {
         } else {
             x
         };
-        self.read(Read::Band {
-            id: band.id.clone(),
-            key: key.clone(),
-        });
+        let made: Vec<KeyVal> = key.iter().cloned().collect();
+        let keys = self.ids.keys(m, &band.binds, made)?;
+        self.read(Read::Band(band.symbol, keys.tuple()));
         if let Some(day) = ctx.law {
             let class = tables_class(m, band, (ctx.cut, ctx.world), day)?;
             self.narrow(ctx.law, class);

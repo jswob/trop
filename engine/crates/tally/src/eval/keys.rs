@@ -12,6 +12,7 @@
 //! see (L §6.4); a hole key makes the read that hole, built in the hole module.
 
 use super::arith::int_of;
+use super::ids::{Keys, TupleId};
 use super::ranges::value_key;
 use super::state::{Ctx, Engine, Env, Figures, a_day, invariant, num_stop, refuse};
 use super::windows::{Takes, imprecise, listed, single};
@@ -19,7 +20,7 @@ use crate::base::Run;
 use crate::hole::Hole;
 use crate::load::index_key_of;
 use crate::model::{BindInfo, Domain, IndexInfo, KeyVal, Reality, Value};
-use crate::syntax::{Lit, Stop};
+use crate::syntax::{Expr, Key, Lit, Stop};
 use crate::time::{Day, Period, PeriodKind};
 
 /// A key a read is given: a value, or a key literal its position resolves (L §2.5).
@@ -57,6 +58,57 @@ impl Engine {
             }
         }
         Ok(())
+    }
+
+    /// The keys of a read of `item` ([`Engine::make_keys`]) with their list's number, noted
+    /// as seen by the cut and the world of `ctx`; or the hole a key is. L §2.5, §8.1, §4.5.
+    ///
+    /// # Errors
+    ///
+    /// As [`Engine::make_keys`].
+    pub(super) fn numbered_keys(
+        &mut self,
+        m: &Reality,
+        (item, binds): (&str, &[BindInfo]),
+        given: Vec<Given>,
+        ctx: Ctx,
+    ) -> Result<Result<Keys, Hole>, Stop> {
+        let made = match self.make_keys(m, item, binds, given, ctx)? {
+            Err(hole) => return Ok(Err(hole)),
+            Ok(made) => made,
+        };
+        let keys = self.ids.keys(m, binds, made)?;
+        self.ids.note_seen(&keys, (ctx.cut, ctx.world))?;
+        Ok(Ok(keys))
+    }
+
+    /// The keys of a read at the written `keys`, where each is a variable bound over its
+    /// position's own domain and `ctx`'s cut and world are known to see them all: they are
+    /// the read's keys as they stand, with nothing to make or check. None for any other read,
+    /// and on a `partial` line, whose variables are read as its rules say (L §5.18). L §2.5,
+    /// §4.5, §6.4.
+    pub(super) fn bound_keys(
+        &self,
+        binds: &[BindInfo],
+        keys: &[Key],
+        env: &Env,
+        ctx: Ctx,
+    ) -> Option<Keys> {
+        if ctx.partial || keys.len() != binds.len() {
+            return None;
+        }
+        let mut tuple = TupleId::EMPTY;
+        for (key, bind) in keys.iter().zip(binds) {
+            let Key::Expr(Expr::Name(name)) = key else {
+                return None;
+            };
+            let var = env.get(name)?;
+            if var.domain.as_ref() != Some(&bind.domain) {
+                return None;
+            }
+            tuple = self.ids.with_key(tuple, var.key?)?;
+        }
+        self.ids.seen_keys(tuple, (ctx.cut, ctx.world))
     }
 
     /// The keys of a read: each given key made a key of its position's domain, checked
@@ -362,24 +414,7 @@ fn period_key(m: &Reality, item: &str, ix: &IndexInfo, v: &Value) -> Result<KeyV
         });
     }
     if let Value::Period(p) = v {
-        for key in ix.keys() {
-            match key {
-                KeyVal::Day(d) if p.kind() == PeriodKind::Day && *d == p.start() => {
-                    return Ok(key.clone());
-                }
-                KeyVal::Period(k) if k == p || (k.start() <= p.start() && p.end() <= k.end()) => {
-                    return Ok(key.clone());
-                }
-                KeyVal::Day(_)
-                | KeyVal::Period(_)
-                | KeyVal::Key { .. }
-                | KeyVal::Thing(_)
-                | KeyVal::Int(_)
-                | KeyVal::Mv(_)
-                | KeyVal::Value(_) => {}
-            }
-        }
-        return Err(outside(p.label()));
+        return ix.holding_all(p).cloned().ok_or_else(|| outside(p.label()));
     }
     Err(outside(v.text(m).map_err(num_stop)?))
 }

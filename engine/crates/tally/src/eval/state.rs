@@ -18,7 +18,7 @@ use std::rc::Rc;
 use crate::Days;
 use crate::base::{Code, Refusal, Run, Warn};
 use crate::book::{Adjustment, Coverage, Linked, Measured, Obs};
-use crate::model::{Domain, KeyVal, Node, NodeKind, Reality, Thing, UnitError, Value, World};
+use crate::model::{Domain, Node, NodeKind, Reality, Thing, UnitError, Value, World};
 use crate::num::NumError;
 use crate::syntax::{Ask, AskBody, Expr, Stop};
 use crate::time::Day;
@@ -28,6 +28,7 @@ use super::register::{Collected, Entries, Entry, EntryId};
 
 use super::bindings::{names_walked, reads_name};
 use super::context::{Layer, Layers};
+use super::ids::{Ids, KeyId, Keys};
 use super::memo::{CellId, Cells, Frame, Memo, Open, Reads};
 use super::timelines::Timelines;
 
@@ -174,6 +175,9 @@ pub struct Var {
     pub value: Value,
     /// The index or kind it is a key of.
     pub domain: Option<Domain>,
+    /// Its key's number, where it is a key of `domain` wherever that domain is read: a read at
+    /// it needs neither make nor check the key (`Engine::bound_keys`). None for any other.
+    pub(crate) key: Option<KeyId>,
     /// The binding as written, an aggregate's, an ask's `for` or a def's key bind: what a pin
     /// formed per binding tuple prints beside itself (L §8.2); none for a band's argument.
     /// One text per binding, shared by every member's scope (L §7.6 item 2).
@@ -218,6 +222,7 @@ impl Env {
                 value: x,
                 domain: None,
                 written: None,
+                key: None,
             }],
             figures: Figures::Band,
         }
@@ -252,16 +257,17 @@ impl Env {
             value,
             domain,
             written: None,
+            key: None,
         })
     }
 
     /// This scope with variable `var` bound to `value` too, its binding written `written`,
-    /// the text shared (L §8.2).
+    /// the text shared (L §8.2), and its key's number where it has one (`Var::key`).
     #[must_use]
-    pub fn with_bind(
+    pub(super) fn with_bind(
         &self,
         (var, written): (&str, &Rc<str>),
-        value: Value,
+        (value, key): (Value, Option<KeyId>),
         domain: Option<Domain>,
     ) -> Env {
         self.and(Var {
@@ -269,6 +275,7 @@ impl Env {
             value,
             domain,
             written: Some(Rc::clone(written)),
+            key,
         })
     }
 
@@ -318,14 +325,16 @@ impl Env {
             value,
             domain,
             written: None,
+            key: None,
         });
     }
 
-    /// Binds `name` to `value` in this scope, the binding written `text`.
-    pub fn bind_written(
+    /// Binds `name` to `value` in this scope, the binding written `text`, with its key's number
+    /// where it has one (`Var::key`).
+    pub(super) fn bind_written(
         &mut self,
         (name, text): (&str, &Rc<str>),
-        value: Value,
+        (value, key): (Value, Option<KeyId>),
         domain: Option<Domain>,
     ) {
         self.vars.push(Var {
@@ -333,6 +342,7 @@ impl Env {
             value,
             domain,
             written: Some(Rc::clone(text)),
+            key,
         });
     }
 }
@@ -377,7 +387,7 @@ pub(super) struct Task {
     /// The def.
     pub def: String,
     /// Its keys.
-    pub keys: Vec<KeyVal>,
+    pub keys: Keys,
     /// The cell's context, its law date set by the def's `at`.
     pub ctx: Ctx,
     /// The cells in progress that unwound so it could be computed from depth 0: they stay in
@@ -412,6 +422,10 @@ impl PinsRead {
 pub struct Engine {
     /// The memo: each cell's result, kept for the law dates of its class (E §3.2).
     pub(super) cells: Cells,
+    /// The numbers of the keys, lists of keys and contexts the memo's cells are read at, kept
+    /// while a trace's own memo stands in and when `move_ask_cut` empties it, so a cell in
+    /// progress keeps its name (E §3.2; `ids.rs`).
+    pub(super) ids: Ids,
     /// The classes of the def cells open now, the innermost last (E §3.2).
     pub(super) frames: Vec<Frame>,
     /// The read sets open now, the innermost last: each open def cell's, and a shared
@@ -643,6 +657,7 @@ impl Engine {
     pub fn new(ask_cut: Day) -> Engine {
         Engine {
             cells: Cells::new(Memo::Classes),
+            ids: Ids::new(),
             frames: Vec::new(),
             reads: Vec::new(),
             active: BTreeSet::new(),
