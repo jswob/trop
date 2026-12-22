@@ -39,6 +39,18 @@ use std::collections::{BTreeMap, BTreeSet};
 /// `if`s, 64 chained reads) keep every tree far below it.
 const MAX_DEPTH: u32 = 512;
 
+/// How a rule points at a version (L §5.11 step 2, §5.18).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Points {
+    /// It doesn't, or it is no rule.
+    Nowhere,
+    /// By its own `v`: `missing()` and `solve` may stand in it.
+    ByV,
+    /// By the version's line that states it, a `replace rule` with or without `v`: `solve`
+    /// may stand in it (#268 item 11).
+    ByLine,
+}
+
 /// Where an expression stands, for the literal rule (refcore's `Scope.where`). L §7.1.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum Stands {
@@ -163,8 +175,8 @@ pub(super) struct Scope {
     pub(super) stands: Stands,
     /// Whether a figure is allowed here (a key offset, a `pos` comparison, a step).
     pub(super) allow_lit: bool,
-    /// Whether it is in a rule with `v` (`missing()`).
-    pub(super) cited: bool,
+    /// The version the rule it is in points at (`missing()`, `solve`).
+    pub(super) points: Points,
     /// Whether it is in a rule's `when`.
     pub(super) in_when: bool,
     /// The spans a `covered()` guard holds here (L §5.19).
@@ -215,7 +227,7 @@ impl Scope {
             at: (file.to_owned(), line),
             stands,
             allow_lit: false,
-            cited: false,
+            points: Points::Nowhere,
             in_when: false,
             covered: BTreeSet::new(),
             guards: BTreeSet::new(),

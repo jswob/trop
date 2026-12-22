@@ -11,14 +11,15 @@
 //! recursion is counted.
 
 use super::check::{Files, Scope, Stands, invariant};
-use super::random::{DrawKey, QueryAt, Support, strip, support_max};
+use super::exact::under_to;
+use super::random::{DrawKey, QueryAt, Support, rules_need_to, strip, support_max};
 use super::steps::refuse;
 use super::targets::place_target;
 use super::texts::{children, text};
 use super::types::refused;
 use crate::base::Load;
 use crate::model::{Graph, Mark, NameKind, Node, NodeKind, ReadRole, Reality, Rel, Target, Ty};
-use crate::syntax::{Ask, AskBody, Expr, Postfix, QueryFn, Stop};
+use crate::syntax::{Ask, AskBody, DistFnKind, Expr, Postfix, QueryFn, Stop};
 use std::collections::BTreeSet;
 
 /// How deep the affine form's recursion goes before it is an invariant (R-16).
@@ -417,11 +418,12 @@ fn no_closed(q: &str, why: &str) -> Stop {
     )
 }
 
-/// A query's closed form, decided at load; `LOAD-RANDOM` when there is none (refcore's
-/// `closed_form`). L §5.16, its table.
-fn closed_form(m: &Reality, items: &BTreeSet<Node>, form: &Expr) -> Result<(), Stop> {
-    let q = text(form);
-    let Expr::Query(query) = form else {
+/// A query's closed form, decided at load; `LOAD-RANDOM` when there is none, `LOAD-TO` for a
+/// `share` with no step of a def whose rules name a family that needs one (refcore's
+/// `closed_form`; #268 item 17). L §5.16, its table.
+fn closed_form(m: &Reality, items: &BTreeSet<Node>, at: &QueryAt) -> Result<(), Stop> {
+    let q = text(&at.form);
+    let Expr::Query(query) = &at.form else {
         return Err(no_closed(&q, ""));
     };
     if query.filter.is_some() {
@@ -460,6 +462,9 @@ fn closed_form(m: &Reality, items: &BTreeSet<Node>, form: &Expr) -> Result<(), S
     for name in xs {
         if read_node(m, &name).is_some_and(|n| items.contains(&n)) {
             return Err(no_closed(&q, &format!(" ({name} has a random parameter)")));
+        }
+        if query.func == QueryFn::Share && rules_need_to(m, &name, DistFnKind::Cdf) {
+            under_to(at.under, "share")?;
         }
     }
     Ok(())
@@ -735,7 +740,7 @@ pub(super) fn finish_random(
             if flat {
                 return Err(place(not_random(q)));
             }
-            match closed_form(m, &cone.items, &at.form) {
+            match closed_form(m, &cone.items, at) {
                 Err(Stop::Refused(r)) if r.code() == crate::base::Code::Load(Load::Random) => {
                     let message = format!("{} has no closed form outside an ask", text(&at.form));
                     return Err(place(refused(Load::AskOnly, message)));
@@ -754,7 +759,7 @@ pub(super) fn finish_random(
         if flat && let Some(q) = query {
             return Err(place(not_random(q)));
         }
-        closed_form(m, &cone.items, &at.form).map_err(place)?;
+        closed_form(m, &cone.items, at).map_err(place)?;
     }
     let base_cone = random_cone(m, &m.graph, Projections::Left)?;
     for ask in &asks {

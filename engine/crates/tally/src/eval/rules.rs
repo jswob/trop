@@ -5,7 +5,8 @@
 //! context, its result kept, refusal included; a cell read while it is computed is `RUN-CYCLE`);
 //! L §4.4 (a window a def computes is the read's value in its cell's world; one it passes on
 //! keeps the read that made it); E §10 (a walk-bound def's cell at each walk point a decision
-//! read it, kept for `explain`).
+//! read it, kept for `explain`); L §5.18 (a `solve` a rule states, `solve.rs`'s), §7.3 (a
+//! `to u` step that is a rule's whole value prints as the def's own line).
 //! Twin: engine/tools/refcore/evaluate.py (`read_def`, `_read_def`, `law_value`, `def_cell`,
 //! `coerce_def`, `rule_in_force`, `beats_order`, `eval_rules`).
 //! Invariants: every result a cell computes is kept, with the register entries it met; the
@@ -23,7 +24,7 @@ use crate::model::{
     Window,
 };
 use crate::read::{Clocks, Test, candidates, choose, held, origin, rule_in_force, worded};
-use crate::syntax::{LawDate, RuleValue, Stop};
+use crate::syntax::{Expr, LawDate, RuleValue, Stop};
 use crate::time::Day;
 
 use super::convert::{ConvertFor, Converted, convert_read};
@@ -431,10 +432,19 @@ impl Engine {
                 let group = self.trace_group();
                 let value = self.ev(m, e, env, ctx);
                 self.trace_close(group);
+                if let Expr::To(..) = crate::load::unwrapped(e) {
+                    self.trace_whole(group);
+                }
                 self.trace_groups(node, &rule.label, (None, group));
                 at_cell(m, (def, keys), value)
             }
-            RuleValue::Solve(_) => Err(Stop::NotBuilt("`solve`")),
+            RuleValue::Solve(form) => {
+                let group = self.trace_group();
+                let value = self.solve(m, form, env, ctx);
+                self.trace_close(group);
+                self.trace_groups(node, &rule.label, (None, group));
+                at_cell(m, (def, keys), value)
+            }
         }
     }
 

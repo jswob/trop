@@ -210,8 +210,8 @@ pub mod eval {
     pub(crate) use time_arith::{keys_differ, periods_of};
     pub(crate) use timelines::combinations;
     pub(crate) use trace::{
-        Balance as TracedBalance, Keep as TraceKeep, Kind as TraceKind, Part as TracePart,
-        RuleLine, Snap, Trace, Walked,
+        Balance as TracedBalance, Keep as TraceKeep, Kind as TraceKind, Node as TraceNode,
+        Part as TracePart, RuleLine, Snap, Trace, Walked,
     };
     pub(crate) use windows::{End, held_by, one_day};
     pub(crate) use years::year_form;
@@ -314,6 +314,7 @@ pub mod ask {
     mod explain;
     mod instance;
     mod members;
+    mod mentions;
     mod register;
     mod residuals;
     mod walkbound;
@@ -380,6 +381,7 @@ pub mod load {
     pub use keys::index_key_of;
     pub(crate) use keys::literal_end;
     pub(crate) use pins::reach_axes;
+    pub(crate) use random::strip as unwrapped;
     pub(crate) use srows::ask_worlds;
     pub use steps::load;
     pub(crate) use texts::{

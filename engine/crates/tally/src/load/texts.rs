@@ -3,7 +3,9 @@
 //! as `F.taken[s, d]`), §5.19 (the spans a `covered()` guard names).
 //! Twin: engine/tools/refcore/check.py (`_txt`); check2.py (`m_fill_ref`); check3.py (`_txt`,
 //! `span_txt`, `m_covered_spans_of`).
-//! Invariants: a text is refcore's byte for byte, made from the tree alone, never from a value,
+//! Invariants: a text is refcore's byte for byte, but for `to u`, `crps`, `cdf`, `pdf`, `pmf`
+//! and a distribution, printed as written where refcore prints its node's word (L §2.4; #268
+//! item 19); a text is made from the tree alone, never from a value,
 //! but a name node a caller's bindings give, which prints as the value's text it is handed
 //! (`bound_text`, refcore's `env_txt`); `children` gives every expression directly under a
 //! node, so a walk over them sees the whole tree.
@@ -11,9 +13,10 @@
 use std::collections::BTreeMap;
 
 use super::check::Scope;
+use super::random::{dist_word, fn_word};
 use crate::model::{NameKind, Reality, Unit};
 use crate::syntax::{
-    AddOp, CmpOp, Domain, Expr, Field, FieldValue, Key, Lit, MulOp, Postfix, QueryFn, Span,
+    AddOp, CmpOp, Domain, Expr, Field, FieldValue, Key, Lit, MulOp, Postfix, QueryFn, Span, Step,
 };
 
 /// A binding's domain as the text writes it: an index or kind with its member's prefix, a
@@ -126,7 +129,7 @@ pub(crate) fn bound_text(e: &Expr, bound: &Bound) -> String {
         Expr::List(_) => "list".to_owned(),
         Expr::Record(_) => "record".to_owned(),
         Expr::LegOf(..) => "legof".to_owned(),
-        Expr::To(..) => "to".to_owned(),
+        Expr::To(inner, step) => format!("{} to {}", t(inner), step_text(step, bound)),
         Expr::Flows(flows) => flows_text(flows, bound),
         Expr::Covered(_) => "covered".to_owned(),
         Expr::Calendar(_) => "calendar".to_owned(),
@@ -150,10 +153,51 @@ pub(crate) fn bound_text(e: &Expr, bound: &Bound) -> String {
             };
             format!("{word}({s})")
         }
-        Expr::Crps(_) => "crps".to_owned(),
-        Expr::DistFn(_) => "distfn".to_owned(),
-        Expr::Dist(_) => "dist".to_owned(),
+        Expr::Crps(c) => {
+            let mut s = t(&c.forecast);
+            if let Some(weight) = &c.weight {
+                s.push_str(" weight ");
+                s.push_str(&t(weight));
+            }
+            if c.bind.is_some() {
+                s.push_str(" for ...");
+            }
+            format!("crps({s}, {})", t(&c.outcome))
+        }
+        Expr::DistFn(f) => format!("{}({}, {})", fn_word(f.func), t(&f.value), t(&f.at)),
+        Expr::Dist(d) => match &d.term {
+            Some(term) => format!("{}({} for ...)", dist_word(d.func), t(term)),
+            None => format!("{}({})", dist_word(d.func), list_text(&d.args, bound)),
+        },
         Expr::Prorata(_) => "prorata".to_owned(),
+    }
+}
+
+/// The step of `to u` as the text writes it: `1e-3`, `0.0001 %/year`, `minor(PLN)`, a
+/// reference (#268 item 19). L §2.4 Values, §7.1 precision steps.
+fn step_text(step: &Step, bound: &Bound) -> String {
+    let n = match step {
+        Step::Number(n) => n,
+        Step::Fine { text, .. } => return text.clone(),
+        Step::Minor(cur) => return format!("minor({cur})"),
+        Step::Ref(e) => return bound_text(e, bound),
+    };
+    let Some(unit) = &n.unit else {
+        return n.text.clone();
+    };
+    let written = |t: &crate::syntax::UnitTerm| (t.base.clone(), t.power.clone());
+    let rest = unit.terms.iter().filter(|t| t.base != "%").map(written);
+    let Ok((other, _)) = Unit::from_syntax(rest.collect()) else {
+        return n.text.clone();
+    };
+    let other = other.text();
+    if !unit.terms.iter().any(|t| t.base == "%") {
+        return format!("{} {other}", n.text);
+    }
+    match other.strip_prefix("1/") {
+        Some(per) => format!("{} %/{per}", n.text),
+        None if other.is_empty() => format!("{} %", n.text),
+        None => format!("{} %*{other}", n.text),
     }
 }
 

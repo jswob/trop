@@ -12,7 +12,7 @@
 //! band's, a built-in's with its arm, or a name looked up (`unknown id`, `is not called`), as
 //! refcore's `t_call`: no call is left untyped.
 
-use super::check::{Checker, Reading, Scope, Stands};
+use super::check::{Checker, Points, Reading, Scope, Stands};
 use super::ops::unify;
 use super::steps::num_stop;
 use super::targets::named_parts;
@@ -658,7 +658,7 @@ impl Checker {
     /// `c_missing`). L §5.11.
     fn missing(&mut self, m: &Reality, scope: &Scope, call: &Call, depth: u32) -> Typed {
         arity(call, 1)?;
-        if !(scope.cited && scope.in_when) {
+        if !(scope.points == Points::ByV && scope.in_when) {
             return Err(refused(
                 Load::Missing,
                 "missing() outside the when of a cited rule".to_owned(),

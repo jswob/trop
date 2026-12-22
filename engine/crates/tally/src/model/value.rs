@@ -84,10 +84,11 @@ impl Number {
         }
     }
 
-    /// Whether it is money with an error bound, which money alone can't hold (L §3.2, §7.3).
+    /// Whether it is shown as money: money with an error bound, which money alone can't hold,
+    /// or money picked beside a `num` of its currency (L §3.2, §7.3).
     #[must_use]
     pub fn is_money(&self) -> bool {
-        matches!(self.class, Class::Num(_, Shown::Money))
+        matches!(self.class, Class::Num(_, Shown::Money | Shown::Picked))
     }
 
     /// The number in its unit, money no longer shown as money: what a `num CUR` takes of it
@@ -440,7 +441,7 @@ fn number_text(m: &Reality, n: &Number) -> Result<String, NumError> {
             marked(n, &n.q.to_text()?, &format!(" /{period}"), &one)
         }
         Class::Num(unit, _) if unit.is_one() => marked(n, &n.q.to_text()?, "", &one),
-        Class::Num(unit, Shown::Money) => {
+        Class::Num(unit, Shown::Money | Shown::Picked) => {
             let name = unit.text();
             let cur = currency_id(m, &name)?;
             let (_, minor) = currency(m, cur)?;

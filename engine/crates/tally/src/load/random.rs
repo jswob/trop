@@ -33,6 +33,8 @@ pub(super) struct QueryAt {
     pub(super) stands: Stands,
     /// The file and line it is written on.
     pub(super) at: (String, u32),
+    /// Whether it stands under `to u`.
+    pub(super) under: Under,
 }
 
 /// A slot key that a range up to a value gives, at a key of an index (refcore's
@@ -113,7 +115,7 @@ fn discrete_max(m: &Reality, bind: &Bind) -> Option<Num> {
 }
 
 /// The expression inside any brackets (refcore's `strip`).
-pub(super) fn strip(e: &Expr) -> &Expr {
+pub(crate) fn strip(e: &Expr) -> &Expr {
     let mut inner = e;
     while let Expr::Paren(nested) = inner {
         inner = nested;
@@ -158,7 +160,7 @@ pub(super) fn continuous(kind: DistKind) -> bool {
 }
 
 /// A function's name as written.
-fn fn_word(kind: DistFnKind) -> &'static str {
+pub(super) fn fn_word(kind: DistFnKind) -> &'static str {
     match kind {
         DistFnKind::Cdf => "cdf",
         DistFnKind::Pdf => "pdf",
@@ -517,9 +519,12 @@ impl Checker {
                 format!("cannot parse: {name} takes {arity} parameters"),
             ));
         }
+        // a parameter is a number, so a four-digit figure is never a year here (L §2.1; #268
+        // item 20)
+        let number = num(Unit::one());
         let mut ts = Vec::new();
         for arg in &d.args {
-            ts.push(self.expr(m, &scope.child(), arg, None, depth)?);
+            ts.push(self.expr(m, &scope.child(), arg, Some(&number), depth)?);
         }
         let missing = || invariant(format!("{name} has fewer parameters"));
         let first = ts.first().ok_or_else(missing)?;
@@ -624,7 +629,7 @@ impl Checker {
                 "discrete over {what}: its quantile walks the keys in index order, and they have none"
             )));
         }
-        let tt = self.expr(m, &inner, term, None, depth)?;
+        let tt = self.expr(m, &inner, term, Some(&num(Unit::one())), depth)?;
         if !plain(m, &tt)? {
             return Err(uerr(format!(
                 "discrete: the weight is {}, not a plain number",
@@ -707,25 +712,7 @@ impl Checker {
             }
         }
         if let Expr::Dist(d) = strip_to(x) {
-            let needs_to = match f.func {
-                DistFnKind::Cdf => matches!(
-                    d.func,
-                    DistKind::Normal
-                        | DistKind::Lognormal
-                        | DistKind::Exponential
-                        | DistKind::Gamma
-                        | DistKind::Poisson
-                ),
-                DistFnKind::Pdf => matches!(
-                    d.func,
-                    DistKind::Normal
-                        | DistKind::Lognormal
-                        | DistKind::Exponential
-                        | DistKind::Gamma
-                ),
-                DistFnKind::Pmf => d.func == DistKind::Poisson,
-            };
-            if needs_to && under_to == Under::Bare {
+            if needs_to(f.func, d.func) && under_to == Under::Bare {
                 return Err(refused(
                     Load::To,
                     format!("{name} of {} needs to u", dist_word(d.func)),
@@ -745,6 +732,13 @@ impl Checker {
                 return Err(uerr(format!("pmf of the continuous {}", dist_word(d.func))));
             }
         }
+        if under_to == Under::Bare
+            && let Some(target) = read_target(m, scope, x)
+            && target.kind == NodeKind::Def
+            && rules_need_to(m, &target.id, f.func)
+        {
+            return Err(refused(Load::To, format!("{name} needs to u")));
+        }
         if f.func == DistFnKind::Pdf {
             self.orient_items.insert(scope.item.clone());
             return Ok(num(unit.inv().map_err(super::steps::num_stop)?));
@@ -760,7 +754,7 @@ impl Checker {
             if matches!(strip_to(&q.arg), Expr::Dist(_)) {
                 return self.dist_value_query(m, scope, q, under_to, depth);
             }
-            return self.query_random(m, scope, q, depth);
+            return self.query_random(m, scope, (q, under_to), depth);
         };
         let mut inner = scope.in_aggregate();
         for bind in binds {
@@ -815,7 +809,13 @@ impl Checker {
 
     /// A query over a random value: its argument and `where` read inside the query,
     /// recorded for the closed forms (refcore's `t_query_random`). L §5.16.
-    fn query_random(&mut self, m: &Reality, scope: &Scope, q: &Query, depth: u32) -> Typed {
+    fn query_random(
+        &mut self,
+        m: &Reality,
+        scope: &Scope,
+        (q, under): (&Query, Under),
+        depth: u32,
+    ) -> Typed {
         let name = query_word(q.func);
         let mut inner = scope.child();
         inner.read_in = ReadIn::Query;
@@ -831,6 +831,7 @@ impl Checker {
             item: scope.item.clone(),
             stands: scope.stands,
             at: scope.file_line(),
+            under,
         });
         if matches!(tt, Ty::Unseen) {
             return Ok(tt);
@@ -966,6 +967,7 @@ impl Checker {
                 item: scope.item.clone(),
                 stands: scope.stands,
                 at: scope.file_line(),
+                under: under_to,
             });
             num_unit(m, &et)?
         };
@@ -1047,6 +1049,46 @@ fn plain_param(m: &Reality, name: &str, t: &Ty, what: &str) -> Result<(), Stop> 
         )));
     }
     Ok(())
+}
+
+/// Whether function `function` of a `family` is transcendental, so stands under `to u`.
+/// L §5.16.
+fn needs_to(function: DistFnKind, family: DistKind) -> bool {
+    let smooth = matches!(
+        family,
+        DistKind::Normal | DistKind::Lognormal | DistKind::Exponential | DistKind::Gamma
+    );
+    match function {
+        DistFnKind::Cdf => smooth || family == DistKind::Poisson,
+        DistFnKind::Pdf => smooth,
+        DistFnKind::Pmf => family == DistKind::Poisson,
+    }
+}
+
+/// Whether each rule of def `id` that states a distribution names a family whose `function`
+/// stands under `to u`, and one does, so load sees what the run would (#268 item 17). A def
+/// with `given` rows, or a rule that reads its distribution, is the run's to check. L §5.16,
+/// §8.4.
+pub(super) fn rules_need_to(m: &Reality, id: &str, function: DistFnKind) -> bool {
+    let Some(def) = m.defs.get(id).filter(|def| def.givens.is_empty()) else {
+        return false;
+    };
+    let mut found = false;
+    for version in def.rules.iter().flat_map(|(_, versions)| versions) {
+        let e = match &version.rule.value {
+            RuleValue::Expr(e) => e,
+            RuleValue::Hole(_) => continue,
+            RuleValue::Solve(_) => return false,
+        };
+        let Expr::Dist(d) = strip_to(e) else {
+            return false;
+        };
+        if !needs_to(function, d.func) {
+            return false;
+        }
+        found = true;
+    }
+    found
 }
 
 /// How a random fact's read is typed: as the X of an affine form under `cdf`, `pdf` or

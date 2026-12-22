@@ -10,7 +10,7 @@
 //! check names; a `beats` cycle is named from the first label in text order, its walk a
 //! worklist, never a recursion.
 
-use super::check::{Checker, Offsets, Scope, Stands, law_date};
+use super::check::{Checker, Offsets, Points, Scope, Stands, law_date};
 use super::random::dist_whole;
 use super::steps::refuse;
 use super::texts::{children, covered_spans};
@@ -74,7 +74,13 @@ impl Checker {
             for version in versions {
                 let rule = &version.rule;
                 let mut scope = self.def_scope(m, def, Stands::Rule, (file, rule.line))?;
-                scope.cited = version.v.is_some();
+                scope.points = if version.v.is_some() {
+                    Points::ByV
+                } else if version.version.is_some() {
+                    Points::ByLine
+                } else {
+                    Points::Nowhere
+                };
                 scope.guards = guards.get(label).map_or_else(BTreeSet::new, Clone::clone);
                 covered_spans(rule.when.as_ref(), &mut scope.covered);
                 // a kind test of the `when` narrows throughout its value and its when (L §5.7)
@@ -110,7 +116,9 @@ impl Checker {
     }
 
     /// A rule's or a band row's value, of the type `ty` (refcore's `check_def`, its value
-    /// arm; `check_band`). L §5.11, §5.9.
+    /// arm; `check_band`); a `solve` stands in a rule that points at a version, as a
+    /// `replace rule` line does at the version that holds it (L §5.11 step 2; #268 item 11).
+    /// L §5.11, §5.9, §5.18.
     pub(super) fn rule_value(
         &mut self,
         m: &Reality,
@@ -122,7 +130,7 @@ impl Checker {
         match value {
             RuleValue::Hole(_) => Ok(()),
             RuleValue::Solve(solve) => {
-                if !scope.cited {
+                if scope.points == Points::Nowhere {
                     let message = "solve outside an ask (allowed in a rule with v)".to_owned();
                     return Err(scope.place(refused(Load::AskOnly, message)));
                 }

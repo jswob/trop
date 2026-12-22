@@ -1,4 +1,4 @@
-//! `solve` in an ask: the grid point nearest the root of f − g by exact bisection, each step's pin a layer freed after it.
+//! `solve`, in an ask or as a rule's value: the grid point nearest the root of f − g by exact bisection, each step's pin a layer freed after it.
 //! Spec: L §5.18 (`solve f == g for v in [lo, hi] to u`: v an input or a def, pinned at each
 //! step, the pin replacing v's own row and listed nowhere; the grid lo + i·u holding lo and
 //! hi; the bracket's literals and u in v's type, a rate solved over rates; a hole in F at any
@@ -10,7 +10,8 @@
 //! Invariants: every grid point is exact, and one past the digit cap is `RUN-DIGITS`, a value
 //! like any other; the step is no value, so the cap doesn't reach it (L §7.1; pick P23); the
 //! interval [low, high] holds a sign change and halves on the grid at each step, so the search
-//! ends; each step's layer is freed before the next; a solve in a rule stops `NotBuilt`.
+//! ends; each step's layer is freed before the next; a rule's solve searches inside its def's cell,
+//! under the pins in force there.
 
 use core::cmp::Ordering;
 
@@ -18,14 +19,14 @@ use super::arith::{Op, arith, currency_of};
 use super::expr::literal;
 use super::register::Collected;
 use super::stack::Item;
-use super::state::{Ctx, Engine, Env, invariant, num_stop, refuse, refuse_load};
+use super::state::{Ctx, Engine, Env, invariant, num_stop, refuse, refuse_load, unit_stop};
 use crate::base::{Code, Load, Run};
 use crate::hole::{Hole, spread};
 use crate::model::{
     Class, KeyVal, NameKind, Number, Reality, Shown, Ty, Unit, Value, currency_unit, money_num,
     num_money,
 };
-use crate::num::{Money, Num, Precision};
+use crate::num::{Money, Num, NumError, Precision};
 use crate::syntax::{Expr, Key, Lit, Postfix, Solve, Step, Stop};
 
 /// The type of a solve's grid points, with the unit its numbers are in (L §5.18: "The
@@ -63,12 +64,24 @@ impl Grid {
         Err(invariant("a solve's type or step load didn't check"))
     }
 
-    /// The value at grid number `q` (refcore's `mk`).
+    /// The value at grid number `q` (refcore's `mk`); `RUN-DOMAIN` for money no whole
+    /// number of its minor units (L §3.1).
     fn value(&self, m: &Reality, q: &Num) -> Result<Value, Stop> {
         match self {
             Grid::Money(cur) => {
                 let id = currency_of(m, cur)?;
-                Ok(Value::Money(num_money(m, q, id).map_err(num_stop)?))
+                match num_money(m, q, id) {
+                    Ok(money) => Ok(Value::Money(money)),
+                    // a step past the digit cap may land there (#268 items 12, 30)
+                    Err(NumError::Domain) => Err(refuse(
+                        Run::Domain,
+                        format!(
+                            "{} {cur} is finer than the minor unit",
+                            q.to_text().map_err(num_stop)?
+                        ),
+                    )),
+                    Err(error) => Err(num_stop(error)),
+                }
             }
             Grid::Num(unit, shown) => Ok(Value::Number(Number {
                 q: q.clone(),
@@ -314,10 +327,7 @@ impl Engine {
         ctx: Ctx,
     ) -> Result<Result<(Precision, Grid), Hole>, Stop> {
         let (written, is_bare) = match &form.unit {
-            Step::Number(n) => (
-                literal(m, &Lit::Num(n.clone()), env.figures)?,
-                n.unit.is_none(),
-            ),
+            Step::Number(n) => (written_step(n)?, n.unit.is_none()),
             Step::Minor(cur) => (
                 Value::Money(Money::from_minor(1, currency_of(m, cur)?)),
                 false,
@@ -334,6 +344,7 @@ impl Engine {
                 let (q, unit) = step_number(m, &read)?;
                 let grid = Grid::of(ty, Some(&read))?;
                 let step = step_in_grid(m, (&read, q, unit), &grid)?;
+                minor_step(m, (&read, &step), &grid)?;
                 return Ok(Ok((Precision::of(&step), grid)));
             }
         };
@@ -436,6 +447,47 @@ fn step_in_grid(m: &Reality, (v, q, unit): (&Value, Num, Unit), grid: &Grid) -> 
     converted((&v.text(m).map_err(num_stop)?, q, &unit), &grid.unit(m)?)
 }
 
+/// A step `n` as written, a number of its own unit: a step in a currency is no money, so it may
+/// be finer than the minor unit where v is a `num` (L §7.1 precision steps, §5.18).
+///
+/// # Errors
+///
+/// The unit's or the number's.
+fn written_step(n: &crate::syntax::Number) -> Result<Value, Stop> {
+    let Some(unit) = &n.unit else {
+        return Ok(Value::Number(Number::plain(n.value.clone(), Unit::one())));
+    };
+    let terms = unit.terms.iter();
+    let terms = terms.map(|t| (t.base.clone(), t.power.clone())).collect();
+    let (own, factor) = Unit::from_syntax(terms).map_err(unit_stop)?;
+    let q = n.value.checked_mul(&factor).map_err(num_stop)?;
+    Ok(Value::Number(Number::plain(q, own)))
+}
+
+/// `RUN-DOMAIN` for a step read at run, `read`, no whole number of a money grid's minor
+/// units, in load's words (L §5.18 "u take v's type", §3.1, §8.4; #268 item 12).
+///
+/// # Errors
+///
+/// That refusal, for a money grid alone.
+fn minor_step(m: &Reality, (read, step): (&Value, &Num), grid: &Grid) -> Result<(), Stop> {
+    let Grid::Money(cur) = grid else {
+        return Ok(());
+    };
+    let minor = m
+        .currencies
+        .get(cur)
+        .ok_or_else(|| invariant("a currency load didn't declare"))?;
+    if step.checked_div(minor).map_err(num_stop)?.is_integer() {
+        return Ok(());
+    }
+    let text = read.text(m).map_err(num_stop)?;
+    Err(refuse(
+        Run::Domain,
+        format!("{text} is finer than the minor unit"),
+    ))
+}
+
 /// A step `q` of `unit`, written or printed as `text`, as a number of the value's unit `to`: a
 /// step with no unit as it is (refcore's `m_step_value`). L §7.1.
 ///
@@ -501,4 +553,145 @@ fn grid_number(m: &Reality, (v, is_bare): (&Value, bool), grid: &Grid) -> Result
         )
     })?;
     q.checked_mul(&factor).map_err(num_stop)
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::api::{Asks, Files, Given, Request, run};
+
+    /// A `solve` a rule states, one a later version replaces, and money and a `num` solved for.
+    const SOLVED: &str = r#"model solved
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+source act "invented act"
+unit PLN: currency minor 0.01
+
+input x: num
+input lo: num
+input want: num
+input kept: num
+input amount: money PLN
+input figure: num PLN
+input total: money PLN
+input fine: num PLN
+input m: dist
+
+def net: num = x * kept at reader
+def gross: num at reader
+  rule law v old = solve net == want for x in [0, 1000] to 0.01
+def half: money PLN at reader
+  rule law v old = solve amount + amount == total for amount in [0 PLN, 1000 PLN] to fine
+def odds: dist = normal(want, kept) to 0.001 at reader
+
+ask q: ASK
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  x = ?"solved for" "s"
+  lo = 0 "s"
+  want = 68 "s"
+  kept = 0.68 "s"
+  amount = ?"solved for" "s"
+  figure = ?"solved for" "s"
+  total = 107.25 PLN "s"
+  fine = 0.01 PLN "s"
+  m = binomial(2000, 0.5) "s"
+
+version old
+  cite act
+  governs 2026..
+  known 2026-01-01
+
+version new
+  cite act
+  governs 2027..
+  known 2026-01-01
+  replace rule gross.law = solve net == want for x in [0, 1000] to 8
+"#;
+
+    /// The first line of an ask of `SOLVED`.
+    fn asked(what: &str) -> String {
+        let given = vec![Given {
+            path: "solved.tally".to_owned(),
+            bytes: Some(SOLVED.replace("ASK", what).into_bytes()),
+        }];
+        let ran = run(Files::new(given), &Request::new(Asks::Every)).expect("an answer");
+        ran.lines().first().expect("a line").clone()
+    }
+
+    #[test]
+    fn a_rule_solves_by_the_version_that_states_it() {
+        // L §5.18, §5.11 step 2: a `replace rule` line points at the version that holds it, so
+        // its `solve` loads with no `v` (#268 item 11)
+        for (what, line) in [
+            ("gross law 2026-06-30", "q: 100"),
+            ("gross law 2027-06-30", "q: 104"),
+            ("gross as if {kept = 0.5} law 2026-06-30", "q: 136"),
+            (
+                "gross with want = 5000 law 2026-06-30",
+                "q: refused: RUN-SOLVE no sign change on [0, 1 000]",
+            ),
+        ] {
+            assert_eq!(asked(what), line, "{what}");
+        }
+    }
+
+    #[test]
+    fn money_is_solved_on_whole_minor_units() {
+        // L §5.18 "u take v's type", §3.1: load refuses a literal step, the run a row's (#268
+        // item 12); a `num` of a currency has no minor unit
+        for (what, line) in [
+            ("half law 2026-06-30", "q: 53.63 PLN"),
+            (
+                "half with fine = 0.001 PLN law 2026-06-30",
+                "q: refused: RUN-DOMAIN 0.001 PLN is finer than the minor unit",
+            ),
+            (
+                "solve amount + amount == total for amount in [0, 1024] to 1e-4200 law 2026-06-30",
+                "q: refused: RUN-DOMAIN 53.625 PLN is finer than the minor unit",
+            ),
+            (
+                "solve amount + amount == total for amount in [0, 1000] to 0.025 law 2026-06-30",
+                "refused: LOAD-PRECISION 0.025 is finer than the minor unit (solved.tally:28)",
+            ),
+            (
+                "solve figure + figure == total for figure in [0 PLN, 1000 PLN] to 0.001 PLN law 2026-06-30",
+                "q: 53.625 PLN",
+            ),
+        ] {
+            assert_eq!(asked(what), line, "{what}");
+        }
+    }
+
+    #[test]
+    fn a_name_is_no_bracket() {
+        // L §2.3 `slit`: a name is a literal only as a key (#268 item 29)
+        assert_eq!(
+            asked("solve net == want for x in [lo, 1000] to 1 law 2026-06-30"),
+            "refused: LOAD-KEY ambiguous key lo for the bracket of solve (solved.tally:28)",
+            "an input's name"
+        );
+    }
+
+    #[test]
+    fn load_sees_the_step_a_rules_family_needs() {
+        // L §5.16, §8.4 (#268 item 17): the rule of `odds` names a normal
+        for (what, function) in [
+            ("share(odds > want)", "share"),
+            ("share(odds * kept - want > want)", "share"),
+            ("cdf(odds, want)", "cdf"),
+        ] {
+            assert_eq!(
+                asked(&format!("{what} law 2026-06-30")),
+                format!("refused: LOAD-TO {function} needs to u (solved.tally:28)"),
+                "{what}"
+            );
+        }
+    }
 }
