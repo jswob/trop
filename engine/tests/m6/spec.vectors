@@ -7400,7 +7400,7 @@ ask qf: ln(exp(big) to 1) to 1e-3 law 2026-06-30
 ask qg: exp(-k9) to 1e-9, exp(exp(x) to 1e-3) to 1e-3 law 2026-06-30
 
 ask qh: sqrt((exp(x) to 1e-3) - (exp(x) to 1e-3)) to 1e-3 law 2026-06-30
-,,1:0,136:qb: ≈ 1 ± 0.0000000000000000000000000000081
+,,1:0,137:qb: ≈ 1 ± 0.00000000000000000000000000000081
   law date 2026-06-30, cut 2026-10-25
 warning: WARN-UNREAD input tiny is read by nothing
 ,26:spec/paper/bound__slack/qc,10:spec-bound,31:run bound__slack.tally --ask qc,882:18:bound__slack.tally,855:model boundslack
@@ -14404,4 +14404,2413 @@ t5b_p800 [gamma_form = rate_beta, lam_round = *]: refused: RUN-SOLVE no sign cha
   given: lam[endow] = 0 (mr2005_v)
   reading: gamma_form = rate_beta
   law date 2026-10-18, cut 2026-10-18
+,29:spec/fixes/g2/marginal/a_onlo,10:spec-bound,31:run marginal.tally --ask a_onlo,2061:14:marginal.tally,2037:model m6g2marginal
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input half: num
+
+input x1: num
+
+input three: num
+
+input two: num
+
+input mp: money PLN
+
+input amt: num PLN
+
+input cap: money PLN
+
+band flat(v: num): num
+
+band down(v: num): num
+
+band low(v: num): num
+
+band on(v: num): num
+
+band up(v: num): num
+
+band tax(v: num): num
+
+band tm(v: num PLN): num
+
+band rt(v: num PLN): num
+
+def one: num = sqrt(half) to 1 at reader
+
+def l3: num = ln(three) to 1e-2 at reader
+
+def e: num = exp(x1) to 1e-3 at reader
+
+def c: num = exp(x1) to 1 at reader
+
+def m: num PLN = mp * e at reader
+
+def mg: num PLN = marginal(rt, amt) at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  half = 0.5 "s"
+  x1 = 1 "s"
+  three = 3 "s"
+  two = 2 "s"
+  mp = 100 PLN "s"
+  amt = 100 PLN "s"
+  cap = 250 PLN "s"
+  flat: [0, 1) = 0.1 "s"
+  flat: [1, 2.9) = 0.2 "s"
+  flat: [2.9, inf) = 0.5 "s"
+  down: [0, 1.099) = 0.5 "s"
+  down: [1.099, inf) = 0 "s"
+  low: [0, 1.099) = 0.5 "s"
+  low: [1.099, inf) = 0.1 "s"
+  on: [0, 1.1) = 0.5 "s"
+  on: [1.1, inf) = 0.1 "s"
+  up: [0, 2.7181) = 0.1 "s"
+  up: [2.7181, inf) = 0.5 "s"
+  tax: [0, 1.099) = 0.1 * v "s"
+  tax: [1.099, 2.9) = 0.2 "s"
+  tax: [2.9, inf) = 0.5 "s"
+  tm: [0 PLN, 200 PLN) = 0 "s"
+  tm: [200 PLN, 272 PLN) = 0.12 "s"
+  tm: [272 PLN, inf) = 0.32 "s"
+  rt: [0 PLN, 200 PLN) = 0.1 "s"
+  rt: [200 PLN, inf) = 0.2 "s"
+
+ask a_onlo: marginal(flat, one) law 2026-06-30
+
+ask b_zero: marginal(down, l3) law 2026-06-30
+
+ask c_lower: marginal(low, l3) law 2026-06-30
+
+ask d_reaches: marginal(up, e) law 2026-06-30
+
+ask e_onhi: marginal(on, l3) law 2026-06-30
+
+ask f_wide: marginal(flat, c) law 2026-06-30
+
+ask g_vrow: marginal(tax, l3) law 2026-06-30
+
+ask h_money: marginal(tm, m) law 2026-06-30
+
+ask i_pin: mg as if {amt = max(amt * e, cap)} law 2026-06-30
+
+ask j_exact: marginal(flat, three), marginal(low, two), mg law 2026-06-30
+
+ask k_carried: marginal(down, l3) * two, round(marginal(down, l3), 0.01, half-up) law 2026-06-30
+,,1:0,62:a_onlo: ≈ 0.1 ± 0.05
+  law date 2026-06-30, cut 2026-10-25
+,29:spec/fixes/g2/marginal/b_zero,10:spec-bound,31:run marginal.tally --ask b_zero,2061:14:marginal.tally,2037:model m6g2marginal
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input half: num
+
+input x1: num
+
+input three: num
+
+input two: num
+
+input mp: money PLN
+
+input amt: num PLN
+
+input cap: money PLN
+
+band flat(v: num): num
+
+band down(v: num): num
+
+band low(v: num): num
+
+band on(v: num): num
+
+band up(v: num): num
+
+band tax(v: num): num
+
+band tm(v: num PLN): num
+
+band rt(v: num PLN): num
+
+def one: num = sqrt(half) to 1 at reader
+
+def l3: num = ln(three) to 1e-2 at reader
+
+def e: num = exp(x1) to 1e-3 at reader
+
+def c: num = exp(x1) to 1 at reader
+
+def m: num PLN = mp * e at reader
+
+def mg: num PLN = marginal(rt, amt) at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  half = 0.5 "s"
+  x1 = 1 "s"
+  three = 3 "s"
+  two = 2 "s"
+  mp = 100 PLN "s"
+  amt = 100 PLN "s"
+  cap = 250 PLN "s"
+  flat: [0, 1) = 0.1 "s"
+  flat: [1, 2.9) = 0.2 "s"
+  flat: [2.9, inf) = 0.5 "s"
+  down: [0, 1.099) = 0.5 "s"
+  down: [1.099, inf) = 0 "s"
+  low: [0, 1.099) = 0.5 "s"
+  low: [1.099, inf) = 0.1 "s"
+  on: [0, 1.1) = 0.5 "s"
+  on: [1.1, inf) = 0.1 "s"
+  up: [0, 2.7181) = 0.1 "s"
+  up: [2.7181, inf) = 0.5 "s"
+  tax: [0, 1.099) = 0.1 * v "s"
+  tax: [1.099, 2.9) = 0.2 "s"
+  tax: [2.9, inf) = 0.5 "s"
+  tm: [0 PLN, 200 PLN) = 0 "s"
+  tm: [200 PLN, 272 PLN) = 0.12 "s"
+  tm: [272 PLN, inf) = 0.32 "s"
+  rt: [0 PLN, 200 PLN) = 0.1 "s"
+  rt: [200 PLN, inf) = 0.2 "s"
+
+ask a_onlo: marginal(flat, one) law 2026-06-30
+
+ask b_zero: marginal(down, l3) law 2026-06-30
+
+ask c_lower: marginal(low, l3) law 2026-06-30
+
+ask d_reaches: marginal(up, e) law 2026-06-30
+
+ask e_onhi: marginal(on, l3) law 2026-06-30
+
+ask f_wide: marginal(flat, c) law 2026-06-30
+
+ask g_vrow: marginal(tax, l3) law 2026-06-30
+
+ask h_money: marginal(tm, m) law 2026-06-30
+
+ask i_pin: mg as if {amt = max(amt * e, cap)} law 2026-06-30
+
+ask j_exact: marginal(flat, three), marginal(low, two), mg law 2026-06-30
+
+ask k_carried: marginal(down, l3) * two, round(marginal(down, l3), 0.01, half-up) law 2026-06-30
+,,1:0,66:b_zero: ≈ 0.5495 ± 0.002
+  law date 2026-06-30, cut 2026-10-25
+,30:spec/fixes/g2/marginal/c_lower,10:spec-bound,32:run marginal.tally --ask c_lower,2061:14:marginal.tally,2037:model m6g2marginal
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input half: num
+
+input x1: num
+
+input three: num
+
+input two: num
+
+input mp: money PLN
+
+input amt: num PLN
+
+input cap: money PLN
+
+band flat(v: num): num
+
+band down(v: num): num
+
+band low(v: num): num
+
+band on(v: num): num
+
+band up(v: num): num
+
+band tax(v: num): num
+
+band tm(v: num PLN): num
+
+band rt(v: num PLN): num
+
+def one: num = sqrt(half) to 1 at reader
+
+def l3: num = ln(three) to 1e-2 at reader
+
+def e: num = exp(x1) to 1e-3 at reader
+
+def c: num = exp(x1) to 1 at reader
+
+def m: num PLN = mp * e at reader
+
+def mg: num PLN = marginal(rt, amt) at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  half = 0.5 "s"
+  x1 = 1 "s"
+  three = 3 "s"
+  two = 2 "s"
+  mp = 100 PLN "s"
+  amt = 100 PLN "s"
+  cap = 250 PLN "s"
+  flat: [0, 1) = 0.1 "s"
+  flat: [1, 2.9) = 0.2 "s"
+  flat: [2.9, inf) = 0.5 "s"
+  down: [0, 1.099) = 0.5 "s"
+  down: [1.099, inf) = 0 "s"
+  low: [0, 1.099) = 0.5 "s"
+  low: [1.099, inf) = 0.1 "s"
+  on: [0, 1.1) = 0.5 "s"
+  on: [1.1, inf) = 0.1 "s"
+  up: [0, 2.7181) = 0.1 "s"
+  up: [2.7181, inf) = 0.5 "s"
+  tax: [0, 1.099) = 0.1 * v "s"
+  tax: [1.099, 2.9) = 0.2 "s"
+  tax: [2.9, inf) = 0.5 "s"
+  tm: [0 PLN, 200 PLN) = 0 "s"
+  tm: [200 PLN, 272 PLN) = 0.12 "s"
+  tm: [272 PLN, inf) = 0.32 "s"
+  rt: [0 PLN, 200 PLN) = 0.1 "s"
+  rt: [200 PLN, inf) = 0.2 "s"
+
+ask a_onlo: marginal(flat, one) law 2026-06-30
+
+ask b_zero: marginal(down, l3) law 2026-06-30
+
+ask c_lower: marginal(low, l3) law 2026-06-30
+
+ask d_reaches: marginal(up, e) law 2026-06-30
+
+ask e_onhi: marginal(on, l3) law 2026-06-30
+
+ask f_wide: marginal(flat, c) law 2026-06-30
+
+ask g_vrow: marginal(tax, l3) law 2026-06-30
+
+ask h_money: marginal(tm, m) law 2026-06-30
+
+ask i_pin: mg as if {amt = max(amt * e, cap)} law 2026-06-30
+
+ask j_exact: marginal(flat, three), marginal(low, two), mg law 2026-06-30
+
+ask k_carried: marginal(down, l3) * two, round(marginal(down, l3), 0.01, half-up) law 2026-06-30
+,,1:0,68:c_lower: ≈ 0.5496 ± 0.0025
+  law date 2026-06-30, cut 2026-10-25
+,32:spec/fixes/g2/marginal/d_reaches,10:spec-bound,34:run marginal.tally --ask d_reaches,2061:14:marginal.tally,2037:model m6g2marginal
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input half: num
+
+input x1: num
+
+input three: num
+
+input two: num
+
+input mp: money PLN
+
+input amt: num PLN
+
+input cap: money PLN
+
+band flat(v: num): num
+
+band down(v: num): num
+
+band low(v: num): num
+
+band on(v: num): num
+
+band up(v: num): num
+
+band tax(v: num): num
+
+band tm(v: num PLN): num
+
+band rt(v: num PLN): num
+
+def one: num = sqrt(half) to 1 at reader
+
+def l3: num = ln(three) to 1e-2 at reader
+
+def e: num = exp(x1) to 1e-3 at reader
+
+def c: num = exp(x1) to 1 at reader
+
+def m: num PLN = mp * e at reader
+
+def mg: num PLN = marginal(rt, amt) at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  half = 0.5 "s"
+  x1 = 1 "s"
+  three = 3 "s"
+  two = 2 "s"
+  mp = 100 PLN "s"
+  amt = 100 PLN "s"
+  cap = 250 PLN "s"
+  flat: [0, 1) = 0.1 "s"
+  flat: [1, 2.9) = 0.2 "s"
+  flat: [2.9, inf) = 0.5 "s"
+  down: [0, 1.099) = 0.5 "s"
+  down: [1.099, inf) = 0 "s"
+  low: [0, 1.099) = 0.5 "s"
+  low: [1.099, inf) = 0.1 "s"
+  on: [0, 1.1) = 0.5 "s"
+  on: [1.1, inf) = 0.1 "s"
+  up: [0, 2.7181) = 0.1 "s"
+  up: [2.7181, inf) = 0.5 "s"
+  tax: [0, 1.099) = 0.1 * v "s"
+  tax: [1.099, 2.9) = 0.2 "s"
+  tax: [2.9, inf) = 0.5 "s"
+  tm: [0 PLN, 200 PLN) = 0 "s"
+  tm: [200 PLN, 272 PLN) = 0.12 "s"
+  tm: [272 PLN, inf) = 0.32 "s"
+  rt: [0 PLN, 200 PLN) = 0.1 "s"
+  rt: [200 PLN, inf) = 0.2 "s"
+
+ask a_onlo: marginal(flat, one) law 2026-06-30
+
+ask b_zero: marginal(down, l3) law 2026-06-30
+
+ask c_lower: marginal(low, l3) law 2026-06-30
+
+ask d_reaches: marginal(up, e) law 2026-06-30
+
+ask e_onhi: marginal(on, l3) law 2026-06-30
+
+ask f_wide: marginal(flat, c) law 2026-06-30
+
+ask g_vrow: marginal(tax, l3) law 2026-06-30
+
+ask h_money: marginal(tm, m) law 2026-06-30
+
+ask i_pin: mg as if {amt = max(amt * e, cap)} law 2026-06-30
+
+ask j_exact: marginal(flat, three), marginal(low, two), mg law 2026-06-30
+
+ask k_carried: marginal(down, l3) * two, round(marginal(down, l3), 0.01, half-up) law 2026-06-30
+,,1:0,71:d_reaches: ≈ 0.2718 ± 0.00005
+  law date 2026-06-30, cut 2026-10-25
+,29:spec/fixes/g2/marginal/e_onhi,10:spec-bound,31:run marginal.tally --ask e_onhi,2061:14:marginal.tally,2037:model m6g2marginal
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input half: num
+
+input x1: num
+
+input three: num
+
+input two: num
+
+input mp: money PLN
+
+input amt: num PLN
+
+input cap: money PLN
+
+band flat(v: num): num
+
+band down(v: num): num
+
+band low(v: num): num
+
+band on(v: num): num
+
+band up(v: num): num
+
+band tax(v: num): num
+
+band tm(v: num PLN): num
+
+band rt(v: num PLN): num
+
+def one: num = sqrt(half) to 1 at reader
+
+def l3: num = ln(three) to 1e-2 at reader
+
+def e: num = exp(x1) to 1e-3 at reader
+
+def c: num = exp(x1) to 1 at reader
+
+def m: num PLN = mp * e at reader
+
+def mg: num PLN = marginal(rt, amt) at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  half = 0.5 "s"
+  x1 = 1 "s"
+  three = 3 "s"
+  two = 2 "s"
+  mp = 100 PLN "s"
+  amt = 100 PLN "s"
+  cap = 250 PLN "s"
+  flat: [0, 1) = 0.1 "s"
+  flat: [1, 2.9) = 0.2 "s"
+  flat: [2.9, inf) = 0.5 "s"
+  down: [0, 1.099) = 0.5 "s"
+  down: [1.099, inf) = 0 "s"
+  low: [0, 1.099) = 0.5 "s"
+  low: [1.099, inf) = 0.1 "s"
+  on: [0, 1.1) = 0.5 "s"
+  on: [1.1, inf) = 0.1 "s"
+  up: [0, 2.7181) = 0.1 "s"
+  up: [2.7181, inf) = 0.5 "s"
+  tax: [0, 1.099) = 0.1 * v "s"
+  tax: [1.099, 2.9) = 0.2 "s"
+  tax: [2.9, inf) = 0.5 "s"
+  tm: [0 PLN, 200 PLN) = 0 "s"
+  tm: [200 PLN, 272 PLN) = 0.12 "s"
+  tm: [272 PLN, inf) = 0.32 "s"
+  rt: [0 PLN, 200 PLN) = 0.1 "s"
+  rt: [200 PLN, inf) = 0.2 "s"
+
+ask a_onlo: marginal(flat, one) law 2026-06-30
+
+ask b_zero: marginal(down, l3) law 2026-06-30
+
+ask c_lower: marginal(low, l3) law 2026-06-30
+
+ask d_reaches: marginal(up, e) law 2026-06-30
+
+ask e_onhi: marginal(on, l3) law 2026-06-30
+
+ask f_wide: marginal(flat, c) law 2026-06-30
+
+ask g_vrow: marginal(tax, l3) law 2026-06-30
+
+ask h_money: marginal(tm, m) law 2026-06-30
+
+ask i_pin: mg as if {amt = max(amt * e, cap)} law 2026-06-30
+
+ask j_exact: marginal(flat, three), marginal(low, two), mg law 2026-06-30
+
+ask k_carried: marginal(down, l3) * two, round(marginal(down, l3), 0.01, half-up) law 2026-06-30
+,,1:0,65:e_onhi: ≈ 0.55 ± 0.0025
+  law date 2026-06-30, cut 2026-10-25
+,29:spec/fixes/g2/marginal/f_wide,10:spec-bound,31:run marginal.tally --ask f_wide,2061:14:marginal.tally,2037:model m6g2marginal
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input half: num
+
+input x1: num
+
+input three: num
+
+input two: num
+
+input mp: money PLN
+
+input amt: num PLN
+
+input cap: money PLN
+
+band flat(v: num): num
+
+band down(v: num): num
+
+band low(v: num): num
+
+band on(v: num): num
+
+band up(v: num): num
+
+band tax(v: num): num
+
+band tm(v: num PLN): num
+
+band rt(v: num PLN): num
+
+def one: num = sqrt(half) to 1 at reader
+
+def l3: num = ln(three) to 1e-2 at reader
+
+def e: num = exp(x1) to 1e-3 at reader
+
+def c: num = exp(x1) to 1 at reader
+
+def m: num PLN = mp * e at reader
+
+def mg: num PLN = marginal(rt, amt) at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  half = 0.5 "s"
+  x1 = 1 "s"
+  three = 3 "s"
+  two = 2 "s"
+  mp = 100 PLN "s"
+  amt = 100 PLN "s"
+  cap = 250 PLN "s"
+  flat: [0, 1) = 0.1 "s"
+  flat: [1, 2.9) = 0.2 "s"
+  flat: [2.9, inf) = 0.5 "s"
+  down: [0, 1.099) = 0.5 "s"
+  down: [1.099, inf) = 0 "s"
+  low: [0, 1.099) = 0.5 "s"
+  low: [1.099, inf) = 0.1 "s"
+  on: [0, 1.1) = 0.5 "s"
+  on: [1.1, inf) = 0.1 "s"
+  up: [0, 2.7181) = 0.1 "s"
+  up: [2.7181, inf) = 0.5 "s"
+  tax: [0, 1.099) = 0.1 * v "s"
+  tax: [1.099, 2.9) = 0.2 "s"
+  tax: [2.9, inf) = 0.5 "s"
+  tm: [0 PLN, 200 PLN) = 0 "s"
+  tm: [200 PLN, 272 PLN) = 0.12 "s"
+  tm: [272 PLN, inf) = 0.32 "s"
+  rt: [0 PLN, 200 PLN) = 0.1 "s"
+  rt: [200 PLN, inf) = 0.2 "s"
+
+ask a_onlo: marginal(flat, one) law 2026-06-30
+
+ask b_zero: marginal(down, l3) law 2026-06-30
+
+ask c_lower: marginal(low, l3) law 2026-06-30
+
+ask d_reaches: marginal(up, e) law 2026-06-30
+
+ask e_onhi: marginal(on, l3) law 2026-06-30
+
+ask f_wide: marginal(flat, c) law 2026-06-30
+
+ask g_vrow: marginal(tax, l3) law 2026-06-30
+
+ask h_money: marginal(tm, m) law 2026-06-30
+
+ask i_pin: mg as if {amt = max(amt * e, cap)} law 2026-06-30
+
+ask j_exact: marginal(flat, three), marginal(low, two), mg law 2026-06-30
+
+ask k_carried: marginal(down, l3) * two, round(marginal(down, l3), 0.01, half-up) law 2026-06-30
+,,1:0,63:f_wide: ≈ 0.53 ± 0.33
+  law date 2026-06-30, cut 2026-10-25
+,29:spec/fixes/g2/marginal/g_vrow,10:spec-bound,31:run marginal.tally --ask g_vrow,2061:14:marginal.tally,2037:model m6g2marginal
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input half: num
+
+input x1: num
+
+input three: num
+
+input two: num
+
+input mp: money PLN
+
+input amt: num PLN
+
+input cap: money PLN
+
+band flat(v: num): num
+
+band down(v: num): num
+
+band low(v: num): num
+
+band on(v: num): num
+
+band up(v: num): num
+
+band tax(v: num): num
+
+band tm(v: num PLN): num
+
+band rt(v: num PLN): num
+
+def one: num = sqrt(half) to 1 at reader
+
+def l3: num = ln(three) to 1e-2 at reader
+
+def e: num = exp(x1) to 1e-3 at reader
+
+def c: num = exp(x1) to 1 at reader
+
+def m: num PLN = mp * e at reader
+
+def mg: num PLN = marginal(rt, amt) at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  half = 0.5 "s"
+  x1 = 1 "s"
+  three = 3 "s"
+  two = 2 "s"
+  mp = 100 PLN "s"
+  amt = 100 PLN "s"
+  cap = 250 PLN "s"
+  flat: [0, 1) = 0.1 "s"
+  flat: [1, 2.9) = 0.2 "s"
+  flat: [2.9, inf) = 0.5 "s"
+  down: [0, 1.099) = 0.5 "s"
+  down: [1.099, inf) = 0 "s"
+  low: [0, 1.099) = 0.5 "s"
+  low: [1.099, inf) = 0.1 "s"
+  on: [0, 1.1) = 0.5 "s"
+  on: [1.1, inf) = 0.1 "s"
+  up: [0, 2.7181) = 0.1 "s"
+  up: [2.7181, inf) = 0.5 "s"
+  tax: [0, 1.099) = 0.1 * v "s"
+  tax: [1.099, 2.9) = 0.2 "s"
+  tax: [2.9, inf) = 0.5 "s"
+  tm: [0 PLN, 200 PLN) = 0 "s"
+  tm: [200 PLN, 272 PLN) = 0.12 "s"
+  tm: [272 PLN, inf) = 0.32 "s"
+  rt: [0 PLN, 200 PLN) = 0.1 "s"
+  rt: [200 PLN, inf) = 0.2 "s"
+
+ask a_onlo: marginal(flat, one) law 2026-06-30
+
+ask b_zero: marginal(down, l3) law 2026-06-30
+
+ask c_lower: marginal(low, l3) law 2026-06-30
+
+ask d_reaches: marginal(up, e) law 2026-06-30
+
+ask e_onhi: marginal(on, l3) law 2026-06-30
+
+ask f_wide: marginal(flat, c) law 2026-06-30
+
+ask g_vrow: marginal(tax, l3) law 2026-06-30
+
+ask h_money: marginal(tm, m) law 2026-06-30
+
+ask i_pin: mg as if {amt = max(amt * e, cap)} law 2026-06-30
+
+ask j_exact: marginal(flat, three), marginal(low, two), mg law 2026-06-30
+
+ask k_carried: marginal(down, l3) * two, round(marginal(down, l3), 0.01, half-up) law 2026-06-30
+,,1:0,67:g_vrow: ≈ 0.12109 ± 0.002
+  law date 2026-06-30, cut 2026-10-25
+,30:spec/fixes/g2/marginal/h_money,10:spec-bound,32:run marginal.tally --ask h_money,2061:14:marginal.tally,2037:model m6g2marginal
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input half: num
+
+input x1: num
+
+input three: num
+
+input two: num
+
+input mp: money PLN
+
+input amt: num PLN
+
+input cap: money PLN
+
+band flat(v: num): num
+
+band down(v: num): num
+
+band low(v: num): num
+
+band on(v: num): num
+
+band up(v: num): num
+
+band tax(v: num): num
+
+band tm(v: num PLN): num
+
+band rt(v: num PLN): num
+
+def one: num = sqrt(half) to 1 at reader
+
+def l3: num = ln(three) to 1e-2 at reader
+
+def e: num = exp(x1) to 1e-3 at reader
+
+def c: num = exp(x1) to 1 at reader
+
+def m: num PLN = mp * e at reader
+
+def mg: num PLN = marginal(rt, amt) at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  half = 0.5 "s"
+  x1 = 1 "s"
+  three = 3 "s"
+  two = 2 "s"
+  mp = 100 PLN "s"
+  amt = 100 PLN "s"
+  cap = 250 PLN "s"
+  flat: [0, 1) = 0.1 "s"
+  flat: [1, 2.9) = 0.2 "s"
+  flat: [2.9, inf) = 0.5 "s"
+  down: [0, 1.099) = 0.5 "s"
+  down: [1.099, inf) = 0 "s"
+  low: [0, 1.099) = 0.5 "s"
+  low: [1.099, inf) = 0.1 "s"
+  on: [0, 1.1) = 0.5 "s"
+  on: [1.1, inf) = 0.1 "s"
+  up: [0, 2.7181) = 0.1 "s"
+  up: [2.7181, inf) = 0.5 "s"
+  tax: [0, 1.099) = 0.1 * v "s"
+  tax: [1.099, 2.9) = 0.2 "s"
+  tax: [2.9, inf) = 0.5 "s"
+  tm: [0 PLN, 200 PLN) = 0 "s"
+  tm: [200 PLN, 272 PLN) = 0.12 "s"
+  tm: [272 PLN, inf) = 0.32 "s"
+  rt: [0 PLN, 200 PLN) = 0.1 "s"
+  rt: [200 PLN, inf) = 0.2 "s"
+
+ask a_onlo: marginal(flat, one) law 2026-06-30
+
+ask b_zero: marginal(down, l3) law 2026-06-30
+
+ask c_lower: marginal(low, l3) law 2026-06-30
+
+ask d_reaches: marginal(up, e) law 2026-06-30
+
+ask e_onhi: marginal(on, l3) law 2026-06-30
+
+ask f_wide: marginal(flat, c) law 2026-06-30
+
+ask g_vrow: marginal(tax, l3) law 2026-06-30
+
+ask h_money: marginal(tm, m) law 2026-06-30
+
+ask i_pin: mg as if {amt = max(amt * e, cap)} law 2026-06-30
+
+ask j_exact: marginal(flat, three), marginal(low, two), mg law 2026-06-30
+
+ask k_carried: marginal(down, l3) * two, round(marginal(down, l3), 0.01, half-up) law 2026-06-30
+,,1:0,74:h_money: ≈ 8.616 PLN ± 0.006 PLN
+  law date 2026-06-30, cut 2026-10-25
+,28:spec/fixes/g2/marginal/i_pin,10:spec-bound,30:run marginal.tally --ask i_pin,2061:14:marginal.tally,2037:model m6g2marginal
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input half: num
+
+input x1: num
+
+input three: num
+
+input two: num
+
+input mp: money PLN
+
+input amt: num PLN
+
+input cap: money PLN
+
+band flat(v: num): num
+
+band down(v: num): num
+
+band low(v: num): num
+
+band on(v: num): num
+
+band up(v: num): num
+
+band tax(v: num): num
+
+band tm(v: num PLN): num
+
+band rt(v: num PLN): num
+
+def one: num = sqrt(half) to 1 at reader
+
+def l3: num = ln(three) to 1e-2 at reader
+
+def e: num = exp(x1) to 1e-3 at reader
+
+def c: num = exp(x1) to 1 at reader
+
+def m: num PLN = mp * e at reader
+
+def mg: num PLN = marginal(rt, amt) at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  half = 0.5 "s"
+  x1 = 1 "s"
+  three = 3 "s"
+  two = 2 "s"
+  mp = 100 PLN "s"
+  amt = 100 PLN "s"
+  cap = 250 PLN "s"
+  flat: [0, 1) = 0.1 "s"
+  flat: [1, 2.9) = 0.2 "s"
+  flat: [2.9, inf) = 0.5 "s"
+  down: [0, 1.099) = 0.5 "s"
+  down: [1.099, inf) = 0 "s"
+  low: [0, 1.099) = 0.5 "s"
+  low: [1.099, inf) = 0.1 "s"
+  on: [0, 1.1) = 0.5 "s"
+  on: [1.1, inf) = 0.1 "s"
+  up: [0, 2.7181) = 0.1 "s"
+  up: [2.7181, inf) = 0.5 "s"
+  tax: [0, 1.099) = 0.1 * v "s"
+  tax: [1.099, 2.9) = 0.2 "s"
+  tax: [2.9, inf) = 0.5 "s"
+  tm: [0 PLN, 200 PLN) = 0 "s"
+  tm: [200 PLN, 272 PLN) = 0.12 "s"
+  tm: [272 PLN, inf) = 0.32 "s"
+  rt: [0 PLN, 200 PLN) = 0.1 "s"
+  rt: [200 PLN, inf) = 0.2 "s"
+
+ask a_onlo: marginal(flat, one) law 2026-06-30
+
+ask b_zero: marginal(down, l3) law 2026-06-30
+
+ask c_lower: marginal(low, l3) law 2026-06-30
+
+ask d_reaches: marginal(up, e) law 2026-06-30
+
+ask e_onhi: marginal(on, l3) law 2026-06-30
+
+ask f_wide: marginal(flat, c) law 2026-06-30
+
+ask g_vrow: marginal(tax, l3) law 2026-06-30
+
+ask h_money: marginal(tm, m) law 2026-06-30
+
+ask i_pin: mg as if {amt = max(amt * e, cap)} law 2026-06-30
+
+ask j_exact: marginal(flat, three), marginal(low, two), mg law 2026-06-30
+
+ask k_carried: marginal(down, l3) * two, round(marginal(down, l3), 0.01, half-up) law 2026-06-30
+,,1:0,113:i_pin: ≈ 34.36 PLN ± 0.01 PLN
+  pinned: amt = ≈ 271.8 PLN ± 0.05 PLN
+  law date 2026-06-30, cut 2026-10-25
+,32:spec/fixes/g2/marginal/k_carried,10:spec-bound,34:run marginal.tally --ask k_carried,2061:14:marginal.tally,2037:model m6g2marginal
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input half: num
+
+input x1: num
+
+input three: num
+
+input two: num
+
+input mp: money PLN
+
+input amt: num PLN
+
+input cap: money PLN
+
+band flat(v: num): num
+
+band down(v: num): num
+
+band low(v: num): num
+
+band on(v: num): num
+
+band up(v: num): num
+
+band tax(v: num): num
+
+band tm(v: num PLN): num
+
+band rt(v: num PLN): num
+
+def one: num = sqrt(half) to 1 at reader
+
+def l3: num = ln(three) to 1e-2 at reader
+
+def e: num = exp(x1) to 1e-3 at reader
+
+def c: num = exp(x1) to 1 at reader
+
+def m: num PLN = mp * e at reader
+
+def mg: num PLN = marginal(rt, amt) at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  half = 0.5 "s"
+  x1 = 1 "s"
+  three = 3 "s"
+  two = 2 "s"
+  mp = 100 PLN "s"
+  amt = 100 PLN "s"
+  cap = 250 PLN "s"
+  flat: [0, 1) = 0.1 "s"
+  flat: [1, 2.9) = 0.2 "s"
+  flat: [2.9, inf) = 0.5 "s"
+  down: [0, 1.099) = 0.5 "s"
+  down: [1.099, inf) = 0 "s"
+  low: [0, 1.099) = 0.5 "s"
+  low: [1.099, inf) = 0.1 "s"
+  on: [0, 1.1) = 0.5 "s"
+  on: [1.1, inf) = 0.1 "s"
+  up: [0, 2.7181) = 0.1 "s"
+  up: [2.7181, inf) = 0.5 "s"
+  tax: [0, 1.099) = 0.1 * v "s"
+  tax: [1.099, 2.9) = 0.2 "s"
+  tax: [2.9, inf) = 0.5 "s"
+  tm: [0 PLN, 200 PLN) = 0 "s"
+  tm: [200 PLN, 272 PLN) = 0.12 "s"
+  tm: [272 PLN, inf) = 0.32 "s"
+  rt: [0 PLN, 200 PLN) = 0.1 "s"
+  rt: [200 PLN, inf) = 0.2 "s"
+
+ask a_onlo: marginal(flat, one) law 2026-06-30
+
+ask b_zero: marginal(down, l3) law 2026-06-30
+
+ask c_lower: marginal(low, l3) law 2026-06-30
+
+ask d_reaches: marginal(up, e) law 2026-06-30
+
+ask e_onhi: marginal(on, l3) law 2026-06-30
+
+ask f_wide: marginal(flat, c) law 2026-06-30
+
+ask g_vrow: marginal(tax, l3) law 2026-06-30
+
+ask h_money: marginal(tm, m) law 2026-06-30
+
+ask i_pin: mg as if {amt = max(amt * e, cap)} law 2026-06-30
+
+ask j_exact: marginal(flat, three), marginal(low, two), mg law 2026-06-30
+
+ask k_carried: marginal(down, l3) * two, round(marginal(down, l3), 0.01, half-up) law 2026-06-30
+,,1:0,76:k_carried: (≈ 1.099 ± 0.004, 0.55)
+  law date 2026-06-30, cut 2026-10-25
+,25:spec/fixes/g2/typed/a_min,10:spec-bound,27:run typed.tally --ask a_min,1327:11:typed.tally,1306:model m6g2typed
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index ks = [k1, k2, k3]
+
+input x: num
+
+input y: num
+
+input two: int
+
+input mp: money PLN
+
+input mq: money PLN
+
+input w[k in ks]: num
+
+def e: num = exp(x) to 1e-3 at reader
+
+def es[k in ks]: num = exp(w[k]) to 1e-2 at reader
+
+def due: num PLN = mp * e at reader
+
+input ex: num PLN
+
+input lost: num
+
+band nb(v: num PLN): num PLN
+
+def md: num PLN = min(mq, due) at reader
+
+def nd: num PLN = if e > y then min(mq, due) else mq at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  x = 1 "s"
+  y = 2.7 "s"
+  two = 2 "s"
+  mp = 100 PLN "s"
+  mq = 271.80 PLN "s"
+  w[k1] = 1 "s"
+  w[k2] = 0 "s"
+  w[k3] = -1.5 "s"
+  ex = 300 PLN "s"
+  lost = ?"how much is lost?" "s"
+  nb: [0 PLN, 10 PLN) = v "s"
+  nb: [10 PLN, inf) = min(mq, v) "s"
+
+ask a_min: md law 2026-06-30
+
+ask b_if: nd, nd * two law 2026-06-30
+
+ask c_band: nb(due), nb(mq), nb(mp * (e - e)) law 2026-06-30
+
+ask d_pin: md as if {due = min(mq, due)}, md as if {due = mq} law 2026-06-30
+
+ask e_explain: explain md law 2026-06-30
+
+ask f_partial: sum(es[k] * lost for k in ks) law 2026-06-30 partial
+
+ask g_check: check ex == md law 2026-06-30
+
+ask h_order: min(mq, due), min(due, mq), max(mq, due) law 2026-06-30
+,,1:0,71:a_min: ≈ 271.8 PLN ± 0.05 PLN
+  law date 2026-06-30, cut 2026-10-25
+,24:spec/fixes/g2/typed/b_if,10:spec-bound,26:run typed.tally --ask b_if,1327:11:typed.tally,1306:model m6g2typed
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index ks = [k1, k2, k3]
+
+input x: num
+
+input y: num
+
+input two: int
+
+input mp: money PLN
+
+input mq: money PLN
+
+input w[k in ks]: num
+
+def e: num = exp(x) to 1e-3 at reader
+
+def es[k in ks]: num = exp(w[k]) to 1e-2 at reader
+
+def due: num PLN = mp * e at reader
+
+input ex: num PLN
+
+input lost: num
+
+band nb(v: num PLN): num PLN
+
+def md: num PLN = min(mq, due) at reader
+
+def nd: num PLN = if e > y then min(mq, due) else mq at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  x = 1 "s"
+  y = 2.7 "s"
+  two = 2 "s"
+  mp = 100 PLN "s"
+  mq = 271.80 PLN "s"
+  w[k1] = 1 "s"
+  w[k2] = 0 "s"
+  w[k3] = -1.5 "s"
+  ex = 300 PLN "s"
+  lost = ?"how much is lost?" "s"
+  nb: [0 PLN, 10 PLN) = v "s"
+  nb: [10 PLN, inf) = min(mq, v) "s"
+
+ask a_min: md law 2026-06-30
+
+ask b_if: nd, nd * two law 2026-06-30
+
+ask c_band: nb(due), nb(mq), nb(mp * (e - e)) law 2026-06-30
+
+ask d_pin: md as if {due = min(mq, due)}, md as if {due = mq} law 2026-06-30
+
+ask e_explain: explain md law 2026-06-30
+
+ask f_partial: sum(es[k] * lost for k in ks) law 2026-06-30 partial
+
+ask g_check: check ex == md law 2026-06-30
+
+ask h_order: min(mq, due), min(due, mq), max(mq, due) law 2026-06-30
+,,1:0,98:b_if: (≈ 271.8 PLN ± 0.05 PLN, ≈ 543.6 PLN ± 0.1 PLN)
+  law date 2026-06-30, cut 2026-10-25
+,26:spec/fixes/g2/typed/c_band,10:spec-bound,28:run typed.tally --ask c_band,1327:11:typed.tally,1306:model m6g2typed
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index ks = [k1, k2, k3]
+
+input x: num
+
+input y: num
+
+input two: int
+
+input mp: money PLN
+
+input mq: money PLN
+
+input w[k in ks]: num
+
+def e: num = exp(x) to 1e-3 at reader
+
+def es[k in ks]: num = exp(w[k]) to 1e-2 at reader
+
+def due: num PLN = mp * e at reader
+
+input ex: num PLN
+
+input lost: num
+
+band nb(v: num PLN): num PLN
+
+def md: num PLN = min(mq, due) at reader
+
+def nd: num PLN = if e > y then min(mq, due) else mq at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  x = 1 "s"
+  y = 2.7 "s"
+  two = 2 "s"
+  mp = 100 PLN "s"
+  mq = 271.80 PLN "s"
+  w[k1] = 1 "s"
+  w[k2] = 0 "s"
+  w[k3] = -1.5 "s"
+  ex = 300 PLN "s"
+  lost = ?"how much is lost?" "s"
+  nb: [0 PLN, 10 PLN) = v "s"
+  nb: [10 PLN, inf) = min(mq, v) "s"
+
+ask a_min: md law 2026-06-30
+
+ask b_if: nd, nd * two law 2026-06-30
+
+ask c_band: nb(due), nb(mq), nb(mp * (e - e)) law 2026-06-30
+
+ask d_pin: md as if {due = min(mq, due)}, md as if {due = mq} law 2026-06-30
+
+ask e_explain: explain md law 2026-06-30
+
+ask f_partial: sum(es[k] * lost for k in ks) law 2026-06-30 partial
+
+ask g_check: check ex == md law 2026-06-30
+
+ask h_order: min(mq, due), min(due, mq), max(mq, due) law 2026-06-30
+,,1:0,107:c_band: (≈ 271.8 PLN ± 0.05 PLN, 271.8 PLN, ≈ 0 PLN ± 0.1 PLN)
+  law date 2026-06-30, cut 2026-10-25
+,25:spec/fixes/g2/typed/d_pin,10:spec-bound,27:run typed.tally --ask d_pin,1327:11:typed.tally,1306:model m6g2typed
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index ks = [k1, k2, k3]
+
+input x: num
+
+input y: num
+
+input two: int
+
+input mp: money PLN
+
+input mq: money PLN
+
+input w[k in ks]: num
+
+def e: num = exp(x) to 1e-3 at reader
+
+def es[k in ks]: num = exp(w[k]) to 1e-2 at reader
+
+def due: num PLN = mp * e at reader
+
+input ex: num PLN
+
+input lost: num
+
+band nb(v: num PLN): num PLN
+
+def md: num PLN = min(mq, due) at reader
+
+def nd: num PLN = if e > y then min(mq, due) else mq at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  x = 1 "s"
+  y = 2.7 "s"
+  two = 2 "s"
+  mp = 100 PLN "s"
+  mq = 271.80 PLN "s"
+  w[k1] = 1 "s"
+  w[k2] = 0 "s"
+  w[k3] = -1.5 "s"
+  ex = 300 PLN "s"
+  lost = ?"how much is lost?" "s"
+  nb: [0 PLN, 10 PLN) = v "s"
+  nb: [10 PLN, inf) = min(mq, v) "s"
+
+ask a_min: md law 2026-06-30
+
+ask b_if: nd, nd * two law 2026-06-30
+
+ask c_band: nb(due), nb(mq), nb(mp * (e - e)) law 2026-06-30
+
+ask d_pin: md as if {due = min(mq, due)}, md as if {due = mq} law 2026-06-30
+
+ask e_explain: explain md law 2026-06-30
+
+ask f_partial: sum(es[k] * lost for k in ks) law 2026-06-30 partial
+
+ask g_check: check ex == md law 2026-06-30
+
+ask h_order: min(mq, due), min(due, mq), max(mq, due) law 2026-06-30
+,,1:0,152:d_pin: (≈ 271.8 PLN ± 0.05 PLN, 271.8 PLN)
+  pinned: due = 271.8 PLN
+  pinned: due = ≈ 271.8 PLN ± 0.05 PLN
+  law date 2026-06-30, cut 2026-10-25
+,29:spec/fixes/g2/typed/e_explain,10:spec-bound,31:run typed.tally --ask e_explain,1327:11:typed.tally,1306:model m6g2typed
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index ks = [k1, k2, k3]
+
+input x: num
+
+input y: num
+
+input two: int
+
+input mp: money PLN
+
+input mq: money PLN
+
+input w[k in ks]: num
+
+def e: num = exp(x) to 1e-3 at reader
+
+def es[k in ks]: num = exp(w[k]) to 1e-2 at reader
+
+def due: num PLN = mp * e at reader
+
+input ex: num PLN
+
+input lost: num
+
+band nb(v: num PLN): num PLN
+
+def md: num PLN = min(mq, due) at reader
+
+def nd: num PLN = if e > y then min(mq, due) else mq at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  x = 1 "s"
+  y = 2.7 "s"
+  two = 2 "s"
+  mp = 100 PLN "s"
+  mq = 271.80 PLN "s"
+  w[k1] = 1 "s"
+  w[k2] = 0 "s"
+  w[k3] = -1.5 "s"
+  ex = 300 PLN "s"
+  lost = ?"how much is lost?" "s"
+  nb: [0 PLN, 10 PLN) = v "s"
+  nb: [10 PLN, inf) = min(mq, v) "s"
+
+ask a_min: md law 2026-06-30
+
+ask b_if: nd, nd * two law 2026-06-30
+
+ask c_band: nb(due), nb(mq), nb(mp * (e - e)) law 2026-06-30
+
+ask d_pin: md as if {due = min(mq, due)}, md as if {due = mq} law 2026-06-30
+
+ask e_explain: explain md law 2026-06-30
+
+ask f_partial: sum(es[k] * lost for k in ks) law 2026-06-30 partial
+
+ask g_check: check ex == md law 2026-06-30
+
+ask h_order: min(mq, due), min(due, mq), max(mq, due) law 2026-06-30
+,,1:0,743:e_explain: ≈ 271.8 PLN ± 0.05 PLN
+  [1] md = ≈ 271.8 PLN ± 0.05 PLN, law date 2026-06-30
+      rule base: won
+        [2] row v:mq = 271.80 PLN
+            version v, source s, "invented", locator "s", governs always, known 2026-01-01
+        [3] due = ≈ 271.8 PLN ± 0.05 PLN, law date 2026-06-30
+            rule base: won
+              [4] row v:mp = 100.00 PLN
+                  version v, source s, "invented", locator "s", governs always, known 2026-01-01
+              [5] e = ≈ 2.718 ± 0.0005, law date 2026-06-30
+                  rule base: won
+                    [6] row v:x = 1
+                        version v, source s, "invented", locator "s", governs always, known 2026-01-01
+  law date 2026-06-30, cut 2026-10-25
+,29:spec/fixes/g2/typed/f_partial,10:spec-bound,31:run typed.tally --ask f_partial,1327:11:typed.tally,1306:model m6g2typed
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index ks = [k1, k2, k3]
+
+input x: num
+
+input y: num
+
+input two: int
+
+input mp: money PLN
+
+input mq: money PLN
+
+input w[k in ks]: num
+
+def e: num = exp(x) to 1e-3 at reader
+
+def es[k in ks]: num = exp(w[k]) to 1e-2 at reader
+
+def due: num PLN = mp * e at reader
+
+input ex: num PLN
+
+input lost: num
+
+band nb(v: num PLN): num PLN
+
+def md: num PLN = min(mq, due) at reader
+
+def nd: num PLN = if e > y then min(mq, due) else mq at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  x = 1 "s"
+  y = 2.7 "s"
+  two = 2 "s"
+  mp = 100 PLN "s"
+  mq = 271.80 PLN "s"
+  w[k1] = 1 "s"
+  w[k2] = 0 "s"
+  w[k3] = -1.5 "s"
+  ex = 300 PLN "s"
+  lost = ?"how much is lost?" "s"
+  nb: [0 PLN, 10 PLN) = v "s"
+  nb: [10 PLN, inf) = min(mq, v) "s"
+
+ask a_min: md law 2026-06-30
+
+ask b_if: nd, nd * two law 2026-06-30
+
+ask c_band: nb(due), nb(mq), nb(mp * (e - e)) law 2026-06-30
+
+ask d_pin: md as if {due = min(mq, due)}, md as if {due = mq} law 2026-06-30
+
+ask e_explain: explain md law 2026-06-30
+
+ask f_partial: sum(es[k] * lost for k in ks) law 2026-06-30 partial
+
+ask g_check: check ex == md law 2026-06-30
+
+ask h_order: min(mq, due), min(due, mq), max(mq, due) law 2026-06-30
+,,1:0,101:f_partial: 0 + ≈ 3.94 ± 0.01 × ?"how much is lost?" (lost)
+  law date 2026-06-30, cut 2026-10-25
+,27:spec/fixes/g2/typed/g_check,10:spec-bound,29:run typed.tally --ask g_check,1327:11:typed.tally,1306:model m6g2typed
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index ks = [k1, k2, k3]
+
+input x: num
+
+input y: num
+
+input two: int
+
+input mp: money PLN
+
+input mq: money PLN
+
+input w[k in ks]: num
+
+def e: num = exp(x) to 1e-3 at reader
+
+def es[k in ks]: num = exp(w[k]) to 1e-2 at reader
+
+def due: num PLN = mp * e at reader
+
+input ex: num PLN
+
+input lost: num
+
+band nb(v: num PLN): num PLN
+
+def md: num PLN = min(mq, due) at reader
+
+def nd: num PLN = if e > y then min(mq, due) else mq at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  x = 1 "s"
+  y = 2.7 "s"
+  two = 2 "s"
+  mp = 100 PLN "s"
+  mq = 271.80 PLN "s"
+  w[k1] = 1 "s"
+  w[k2] = 0 "s"
+  w[k3] = -1.5 "s"
+  ex = 300 PLN "s"
+  lost = ?"how much is lost?" "s"
+  nb: [0 PLN, 10 PLN) = v "s"
+  nb: [10 PLN, inf) = min(mq, v) "s"
+
+ask a_min: md law 2026-06-30
+
+ask b_if: nd, nd * two law 2026-06-30
+
+ask c_band: nb(due), nb(mq), nb(mp * (e - e)) law 2026-06-30
+
+ask d_pin: md as if {due = min(mq, due)}, md as if {due = mq} law 2026-06-30
+
+ask e_explain: explain md law 2026-06-30
+
+ask f_partial: sum(es[k] * lost for k in ks) law 2026-06-30 partial
+
+ask g_check: check ex == md law 2026-06-30
+
+ask h_order: min(mq, due), min(due, mq), max(mq, due) law 2026-06-30
+,,1:0,138:g_check: differs: ex = 300 PLN, md = ≈ 271.8 PLN ± 0.05 PLN, difference ≈ 28.2 PLN ± 0.05 PLN
+  law date 2026-06-30, cut 2026-10-25
+,28:spec/fixes/g2/digits/h_check,10:spec-bound,30:run digits.tally --ask h_check,1226:12:digits.tally,1204:model m6g2digits
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index ks = [k1, k2, k3]
+
+input x: num
+
+input two: int
+
+input mp: money PLN
+
+input mq: money PLN
+
+def e: num = exp(x) to 1e-3 at reader
+
+def due: num PLN = mp * e at reader
+
+input ex: num PLN
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  x = 1 "s"
+  two = 2 "s"
+  mp = 100 PLN "s"
+  mq = 271.80 PLN "s"
+  ex = 300 PLN "s"
+
+ask a_times: min(mq, ex) * two law 2026-06-30
+
+ask b_plus: min(mq, ex) + mp, mp - min(mq, ex) law 2026-06-30
+
+ask c_zero: min(mq, ex) + 0 law 2026-06-30
+
+ask d_sum: sum(min(mq, ex) for k in ks), mean(min(mq, ex) for k in ks) law 2026-06-30
+
+ask e_less: min(mq, ex) - mq, 0 - min(mq, ex) law 2026-06-30
+
+ask f_alone: min(mq, ex), max(ex, mq), -min(mq, ex), abs(min(mq, ex)) law 2026-06-30
+
+ask g_money: mq * two, mq + mp, min(mq, mp) * two, mq - ex law 2026-06-30
+
+ask h_check: check mq == ex law 2026-06-30
+
+ask i_rounded: check round(due, 1 PLN, down) == due law 2026-06-30
+
+ask j_both: check round(ex, 1 PLN, down) == min(mq, ex) + 0 law 2026-06-30
+
+ask k_approx: min(mq, due) * two, min(mq, due) + mp, min(mq, due) - mq law 2026-06-30
+,,1:0,108:h_check: differs: mq = 271.80 PLN, ex = 300 PLN, difference -28.2 PLN
+  law date 2026-06-30, cut 2026-10-25
+,30:spec/fixes/g2/digits/i_rounded,10:spec-bound,32:run digits.tally --ask i_rounded,1226:12:digits.tally,1204:model m6g2digits
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index ks = [k1, k2, k3]
+
+input x: num
+
+input two: int
+
+input mp: money PLN
+
+input mq: money PLN
+
+def e: num = exp(x) to 1e-3 at reader
+
+def due: num PLN = mp * e at reader
+
+input ex: num PLN
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  x = 1 "s"
+  two = 2 "s"
+  mp = 100 PLN "s"
+  mq = 271.80 PLN "s"
+  ex = 300 PLN "s"
+
+ask a_times: min(mq, ex) * two law 2026-06-30
+
+ask b_plus: min(mq, ex) + mp, mp - min(mq, ex) law 2026-06-30
+
+ask c_zero: min(mq, ex) + 0 law 2026-06-30
+
+ask d_sum: sum(min(mq, ex) for k in ks), mean(min(mq, ex) for k in ks) law 2026-06-30
+
+ask e_less: min(mq, ex) - mq, 0 - min(mq, ex) law 2026-06-30
+
+ask f_alone: min(mq, ex), max(ex, mq), -min(mq, ex), abs(min(mq, ex)) law 2026-06-30
+
+ask g_money: mq * two, mq + mp, min(mq, mp) * two, mq - ex law 2026-06-30
+
+ask h_check: check mq == ex law 2026-06-30
+
+ask i_rounded: check round(due, 1 PLN, down) == due law 2026-06-30
+
+ask j_both: check round(ex, 1 PLN, down) == min(mq, ex) + 0 law 2026-06-30
+
+ask k_approx: min(mq, due) * two, min(mq, due) + mp, min(mq, due) - mq law 2026-06-30
+,,1:0,165:i_rounded: differs: round(due, 1 PLN, down) = 271.00 PLN, due = ≈ 271.8 PLN ± 0.05 PLN, difference ≈ -0.8 PLN ± 0.05 PLN
+  law date 2026-06-30, cut 2026-10-25
+,27:spec/fixes/g2/digits/j_both,10:spec-bound,29:run digits.tally --ask j_both,1226:12:digits.tally,1204:model m6g2digits
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index ks = [k1, k2, k3]
+
+input x: num
+
+input two: int
+
+input mp: money PLN
+
+input mq: money PLN
+
+def e: num = exp(x) to 1e-3 at reader
+
+def due: num PLN = mp * e at reader
+
+input ex: num PLN
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  x = 1 "s"
+  two = 2 "s"
+  mp = 100 PLN "s"
+  mq = 271.80 PLN "s"
+  ex = 300 PLN "s"
+
+ask a_times: min(mq, ex) * two law 2026-06-30
+
+ask b_plus: min(mq, ex) + mp, mp - min(mq, ex) law 2026-06-30
+
+ask c_zero: min(mq, ex) + 0 law 2026-06-30
+
+ask d_sum: sum(min(mq, ex) for k in ks), mean(min(mq, ex) for k in ks) law 2026-06-30
+
+ask e_less: min(mq, ex) - mq, 0 - min(mq, ex) law 2026-06-30
+
+ask f_alone: min(mq, ex), max(ex, mq), -min(mq, ex), abs(min(mq, ex)) law 2026-06-30
+
+ask g_money: mq * two, mq + mp, min(mq, mp) * two, mq - ex law 2026-06-30
+
+ask h_check: check mq == ex law 2026-06-30
+
+ask i_rounded: check round(due, 1 PLN, down) == due law 2026-06-30
+
+ask j_both: check round(ex, 1 PLN, down) == min(mq, ex) + 0 law 2026-06-30
+
+ask k_approx: min(mq, due) * two, min(mq, due) + mp, min(mq, due) - mq law 2026-06-30
+,,1:0,141:j_both: differs: round(ex, 1 PLN, down) = 300.00 PLN, min(mq, ex) + 0 = 271.8 PLN, difference 28.2 PLN
+  law date 2026-06-30, cut 2026-10-25
+,25:spec/fixes/g2/stops/a_pow,7:spec-to,27:run stops.tally --ask a_pow,1132:11:stops.tally,1111:model m6g2stops
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+input four: num
+
+input half: num
+
+input two: num
+
+input near: num
+
+input big: num
+
+index ks = [k1, k2, k3]
+
+input rd: rate
+
+input r: rate
+
+input w[k in ks]: num
+
+def d: num = (exp(half) to 0.1) - near at reader
+
+def inv: num = 1 / (sqrt(half) to 1) - big at reader
+
+def es[k in ks]: num = exp(w[k]) to 1e-2 at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  four = 4 "s"
+  half = 0.5 "s"
+  two = 2 "s"
+  near = 1.62 "s"
+  big = 1.875 "s"
+  rd = 98 %/year "s"
+  r = 5 %/year "s"
+  w[k1] = 1 "s"
+  w[k2] = 0 "s"
+  w[k3] = -1.5 "s"
+
+ask a_pow: pow(four, half) law 2026-06-30
+
+ask b_step: ln(two) to 1e-20000 law 2026-06-30
+
+ask c_zero: inv, pow(inv, two) to 1e-3, pow(inv, two) law 2026-06-30
+
+ask d_pole: periodic(rd * (1 + d - d), year, discount) law 2026-06-30
+
+ask e_rates: sum(r * w[k] for k in ks), mean(r * w[k] for k in ks) law 2026-06-30
+
+ask f_approx: sum(r * es[k] for k in ks), mean(r * es[k] for k in ks) law 2026-06-30
+
+ask g_round: round(es[k1], 0.1, half-up) * near law 2026-06-30
+,,1:0,80:a_pow: refused: RUN-DOMAIN pow needs to u
+  law date 2026-06-30, cut 2026-10-25
+,26:spec/fixes/g2/stops/b_step,7:spec-to,28:run stops.tally --ask b_step,1132:11:stops.tally,1111:model m6g2stops
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+input four: num
+
+input half: num
+
+input two: num
+
+input near: num
+
+input big: num
+
+index ks = [k1, k2, k3]
+
+input rd: rate
+
+input r: rate
+
+input w[k in ks]: num
+
+def d: num = (exp(half) to 0.1) - near at reader
+
+def inv: num = 1 / (sqrt(half) to 1) - big at reader
+
+def es[k in ks]: num = exp(w[k]) to 1e-2 at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  four = 4 "s"
+  half = 0.5 "s"
+  two = 2 "s"
+  near = 1.62 "s"
+  big = 1.875 "s"
+  rd = 98 %/year "s"
+  r = 5 %/year "s"
+  w[k1] = 1 "s"
+  w[k2] = 0 "s"
+  w[k3] = -1.5 "s"
+
+ask a_pow: pow(four, half) law 2026-06-30
+
+ask b_step: ln(two) to 1e-20000 law 2026-06-30
+
+ask c_zero: inv, pow(inv, two) to 1e-3, pow(inv, two) law 2026-06-30
+
+ask d_pole: periodic(rd * (1 + d - d), year, discount) law 2026-06-30
+
+ask e_rates: sum(r * w[k] for k in ks), mean(r * w[k] for k in ks) law 2026-06-30
+
+ask f_approx: sum(r * es[k] for k in ks), mean(r * es[k] for k in ks) law 2026-06-30
+
+ask g_round: round(es[k1], 0.1, half-up) * near law 2026-06-30
+,,1:0,121:b_step: refused: RUN-UNDECIDED ln to 1e-20000 not decided within the precision cap
+  law date 2026-06-30, cut 2026-10-25
+,26:spec/fixes/g2/stops/c_zero,10:spec-bound,28:run stops.tally --ask c_zero,1132:11:stops.tally,1111:model m6g2stops
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+input four: num
+
+input half: num
+
+input two: num
+
+input near: num
+
+input big: num
+
+index ks = [k1, k2, k3]
+
+input rd: rate
+
+input r: rate
+
+input w[k in ks]: num
+
+def d: num = (exp(half) to 0.1) - near at reader
+
+def inv: num = 1 / (sqrt(half) to 1) - big at reader
+
+def es[k in ks]: num = exp(w[k]) to 1e-2 at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  four = 4 "s"
+  half = 0.5 "s"
+  two = 2 "s"
+  near = 1.62 "s"
+  big = 1.875 "s"
+  rd = 98 %/year "s"
+  r = 5 %/year "s"
+  w[k1] = 1 "s"
+  w[k2] = 0 "s"
+  w[k3] = -1.5 "s"
+
+ask a_pow: pow(four, half) law 2026-06-30
+
+ask b_step: ln(two) to 1e-20000 law 2026-06-30
+
+ask c_zero: inv, pow(inv, two) to 1e-3, pow(inv, two) law 2026-06-30
+
+ask d_pole: periodic(rd * (1 + d - d), year, discount) law 2026-06-30
+
+ask e_rates: sum(r * w[k] for k in ks), mean(r * w[k] for k in ks) law 2026-06-30
+
+ask f_approx: sum(r * es[k] for k in ks), mean(r * es[k] for k in ks) law 2026-06-30
+
+ask g_round: round(es[k1], 0.1, half-up) * near law 2026-06-30
+,,1:0,105:c_zero: (≈ -0.875 ± 1, ≈ 0.766 ± 0.77, ≈ 0.765625 ± 0.77)
+  law date 2026-06-30, cut 2026-10-25
+,26:spec/fixes/g2/stops/d_pole,10:spec-bound,28:run stops.tally --ask d_pole,1132:11:stops.tally,1111:model m6g2stops
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+input four: num
+
+input half: num
+
+input two: num
+
+input near: num
+
+input big: num
+
+index ks = [k1, k2, k3]
+
+input rd: rate
+
+input r: rate
+
+input w[k in ks]: num
+
+def d: num = (exp(half) to 0.1) - near at reader
+
+def inv: num = 1 / (sqrt(half) to 1) - big at reader
+
+def es[k in ks]: num = exp(w[k]) to 1e-2 at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  four = 4 "s"
+  half = 0.5 "s"
+  two = 2 "s"
+  near = 1.62 "s"
+  big = 1.875 "s"
+  rd = 98 %/year "s"
+  r = 5 %/year "s"
+  w[k1] = 1 "s"
+  w[k2] = 0 "s"
+  w[k3] = -1.5 "s"
+
+ask a_pow: pow(four, half) law 2026-06-30
+
+ask b_step: ln(two) to 1e-20000 law 2026-06-30
+
+ask c_zero: inv, pow(inv, two) to 1e-3, pow(inv, two) law 2026-06-30
+
+ask d_pole: periodic(rd * (1 + d - d), year, discount) law 2026-06-30
+
+ask e_rates: sum(r * w[k] for k in ks), mean(r * w[k] for k in ks) law 2026-06-30
+
+ask f_approx: sum(r * es[k] for k in ks), mean(r * es[k] for k in ks) law 2026-06-30
+
+ask g_round: round(es[k1], 0.1, half-up) * near law 2026-06-30
+,,1:0,66:d_pole: ≈ 49 ± unbounded
+  law date 2026-06-30, cut 2026-10-25
+,27:spec/fixes/g2/stops/e_rates,10:spec-rates,29:run stops.tally --ask e_rates,1132:11:stops.tally,1111:model m6g2stops
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+input four: num
+
+input half: num
+
+input two: num
+
+input near: num
+
+input big: num
+
+index ks = [k1, k2, k3]
+
+input rd: rate
+
+input r: rate
+
+input w[k in ks]: num
+
+def d: num = (exp(half) to 0.1) - near at reader
+
+def inv: num = 1 / (sqrt(half) to 1) - big at reader
+
+def es[k in ks]: num = exp(w[k]) to 1e-2 at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  four = 4 "s"
+  half = 0.5 "s"
+  two = 2 "s"
+  near = 1.62 "s"
+  big = 1.875 "s"
+  rd = 98 %/year "s"
+  r = 5 %/year "s"
+  w[k1] = 1 "s"
+  w[k2] = 0 "s"
+  w[k3] = -1.5 "s"
+
+ask a_pow: pow(four, half) law 2026-06-30
+
+ask b_step: ln(two) to 1e-20000 law 2026-06-30
+
+ask c_zero: inv, pow(inv, two) to 1e-3, pow(inv, two) law 2026-06-30
+
+ask d_pole: periodic(rd * (1 + d - d), year, discount) law 2026-06-30
+
+ask e_rates: sum(r * w[k] for k in ks), mean(r * w[k] for k in ks) law 2026-06-30
+
+ask f_approx: sum(r * es[k] for k in ks), mean(r * es[k] for k in ks) law 2026-06-30
+
+ask g_round: round(es[k1], 0.1, half-up) * near law 2026-06-30
+,,1:0,99:e_rates: (-0.025 /year, -1/120 (-0.00833333333333333) /year)
+  law date 2026-06-30, cut 2026-10-25
+,28:spec/fixes/g2/stops/f_approx,10:spec-rates,30:run stops.tally --ask f_approx,1132:11:stops.tally,1111:model m6g2stops
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+input four: num
+
+input half: num
+
+input two: num
+
+input near: num
+
+input big: num
+
+index ks = [k1, k2, k3]
+
+input rd: rate
+
+input r: rate
+
+input w[k in ks]: num
+
+def d: num = (exp(half) to 0.1) - near at reader
+
+def inv: num = 1 / (sqrt(half) to 1) - big at reader
+
+def es[k in ks]: num = exp(w[k]) to 1e-2 at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  four = 4 "s"
+  half = 0.5 "s"
+  two = 2 "s"
+  near = 1.62 "s"
+  big = 1.875 "s"
+  rd = 98 %/year "s"
+  r = 5 %/year "s"
+  w[k1] = 1 "s"
+  w[k2] = 0 "s"
+  w[k3] = -1.5 "s"
+
+ask a_pow: pow(four, half) law 2026-06-30
+
+ask b_step: ln(two) to 1e-20000 law 2026-06-30
+
+ask c_zero: inv, pow(inv, two) to 1e-3, pow(inv, two) law 2026-06-30
+
+ask d_pole: periodic(rd * (1 + d - d), year, discount) law 2026-06-30
+
+ask e_rates: sum(r * w[k] for k in ks), mean(r * w[k] for k in ks) law 2026-06-30
+
+ask f_approx: sum(r * es[k] for k in ks), mean(r * es[k] for k in ks) law 2026-06-30
+
+ask g_round: round(es[k1], 0.1, half-up) * near law 2026-06-30
+,,1:0,140:f_approx: (≈ 0.197 /year ± 0.0005 /year, ≈ 197/3000 (0.0656666666666667) /year ± 0.00017 /year)
+  law date 2026-06-30, cut 2026-10-25
+,26:spec/fixes/g2/ends/f_first,10:spec-bound,28:run ends.tally --ask f_first,1107:10:ends.tally,1087:model m6g2ends
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+input y: num
+
+input z: num
+
+input two: num
+
+input k: int
+
+input r1: rate
+
+def sy: num = sqrt(y) to 1e-100 at reader
+
+def o: num = sqrt(z) to 1e-100 at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  y = 4.0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001 "s"
+  z = 1.0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001 "s"
+  two = 2 "s"
+  k = 3500 "s"
+  r1 = 100 %/year "s"
+
+ask a_long: pow(sy, k) / pow(sy, k) law 2026-06-30
+
+ask b_one: pow(o, k) law 2026-06-30
+
+ask c_factor: factor(r1 * o, k, year, effective) / pow(two, k) law 2026-06-30
+
+ask d_kept: exp(ln(two + two) to 10000) to 1 law 2026-06-30
+
+ask e_last: exp(ln(two + two) to 90852) to 1 law 2026-06-30
+
+ask f_first: exp(ln(two + two) to 90853) to 1 law 2026-06-30
+
+ask g_far: exp(ln(two + two) to 100000) to 1 law 2026-06-30
+
+ask h_pow: pow(two, ln(two + two) to 140000) to 1 law 2026-06-30
+,,1:0,66:f_first: ≈ 1 ± unbounded
+  law date 2026-06-30, cut 2026-10-25
+,24:spec/fixes/g2/ends/g_far,10:spec-bound,26:run ends.tally --ask g_far,1107:10:ends.tally,1087:model m6g2ends
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+input y: num
+
+input z: num
+
+input two: num
+
+input k: int
+
+input r1: rate
+
+def sy: num = sqrt(y) to 1e-100 at reader
+
+def o: num = sqrt(z) to 1e-100 at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  y = 4.0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001 "s"
+  z = 1.0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001 "s"
+  two = 2 "s"
+  k = 3500 "s"
+  r1 = 100 %/year "s"
+
+ask a_long: pow(sy, k) / pow(sy, k) law 2026-06-30
+
+ask b_one: pow(o, k) law 2026-06-30
+
+ask c_factor: factor(r1 * o, k, year, effective) / pow(two, k) law 2026-06-30
+
+ask d_kept: exp(ln(two + two) to 10000) to 1 law 2026-06-30
+
+ask e_last: exp(ln(two + two) to 90852) to 1 law 2026-06-30
+
+ask f_first: exp(ln(two + two) to 90853) to 1 law 2026-06-30
+
+ask g_far: exp(ln(two + two) to 100000) to 1 law 2026-06-30
+
+ask h_pow: pow(two, ln(two + two) to 140000) to 1 law 2026-06-30
+,,1:0,64:g_far: ≈ 1 ± unbounded
+  law date 2026-06-30, cut 2026-10-25
+,24:spec/fixes/g2/ends/h_pow,10:spec-bound,26:run ends.tally --ask h_pow,1107:10:ends.tally,1087:model m6g2ends
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+input y: num
+
+input z: num
+
+input two: num
+
+input k: int
+
+input r1: rate
+
+def sy: num = sqrt(y) to 1e-100 at reader
+
+def o: num = sqrt(z) to 1e-100 at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  y = 4.0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001 "s"
+  z = 1.0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001 "s"
+  two = 2 "s"
+  k = 3500 "s"
+  r1 = 100 %/year "s"
+
+ask a_long: pow(sy, k) / pow(sy, k) law 2026-06-30
+
+ask b_one: pow(o, k) law 2026-06-30
+
+ask c_factor: factor(r1 * o, k, year, effective) / pow(two, k) law 2026-06-30
+
+ask d_kept: exp(ln(two + two) to 10000) to 1 law 2026-06-30
+
+ask e_last: exp(ln(two + two) to 90852) to 1 law 2026-06-30
+
+ask f_first: exp(ln(two + two) to 90853) to 1 law 2026-06-30
+
+ask g_far: exp(ln(two + two) to 100000) to 1 law 2026-06-30
+
+ask h_pow: pow(two, ln(two + two) to 140000) to 1 law 2026-06-30
+,,1:0,64:h_pow: ≈ 1 ± unbounded
+  law date 2026-06-30, cut 2026-10-25
+,24:spec/fixes/g2/name_lo/qa,10:spec-solve,26:run name_lo.tally --ask qa,300:13:name_lo.tally,278:model m6g2name_lo
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+input y: num
+
+input a: num
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  y = 4 "s"
+  a = 0 "s"
+
+ask qa: solve y * y == y + y for y in [a, 3] to 0.01 law 2026-06-30
+,,1:1,78:refused: LOAD-KEY ambiguous key a for the bracket of solve (name_lo.tally:20)
+,24:spec/fixes/g2/name_hi/qa,10:spec-solve,26:run name_hi.tally --ask qa,300:13:name_hi.tally,278:model m6g2name_hi
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+input y: num
+
+input a: num
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  y = 4 "s"
+  a = 3 "s"
+
+ask qa: solve y * y == y + y for y in [1, a] to 0.01 law 2026-06-30
+,,1:1,78:refused: LOAD-KEY ambiguous key a for the bracket of solve (name_hi.tally:20)
+,27:spec/fixes/g2/nostop/a_sqrt,7:spec-to,29:run nostop.tally --ask a_sqrt,416:12:nostop.tally,395:model m6g2nostop
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+input two: num
+
+input four: num
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  two = 2 "s"
+  four = 4 "s"
+
+ask a_sqrt: sqrt(four) to 1e-99999999999999 law 2026-06-30
+
+ask b_ln: ln(two) to 1e-99999999999999 law 2026-06-30
+
+ask c_bound: exp(ln(four) to 1000000000) to 1 law 2026-06-30
+,,1:0,48:a_sqrt: 2
+  law date 2026-06-30, cut 2026-10-25
+,25:spec/fixes/g2/nostop/b_ln,7:spec-to,27:run nostop.tally --ask b_ln,416:12:nostop.tally,395:model m6g2nostop
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+input two: num
+
+input four: num
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  two = 2 "s"
+  four = 4 "s"
+
+ask a_sqrt: sqrt(four) to 1e-99999999999999 law 2026-06-30
+
+ask b_ln: ln(two) to 1e-99999999999999 law 2026-06-30
+
+ask c_bound: exp(ln(four) to 1000000000) to 1 law 2026-06-30
+,,1:0,128:b_ln: refused: RUN-UNDECIDED ln to 1e-99999999999999 not decided within the precision cap
+  law date 2026-06-30, cut 2026-10-25
+,28:spec/fixes/g2/nostop/c_bound,10:spec-bound,30:run nostop.tally --ask c_bound,416:12:nostop.tally,395:model m6g2nostop
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+input two: num
+
+input four: num
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  two = 2 "s"
+  four = 4 "s"
+
+ask a_sqrt: sqrt(four) to 1e-99999999999999 law 2026-06-30
+
+ask b_ln: ln(two) to 1e-99999999999999 law 2026-06-30
+
+ask c_bound: exp(ln(four) to 1000000000) to 1 law 2026-06-30
+,,1:0,66:c_bound: ≈ 1 ± unbounded
+  law date 2026-06-30, cut 2026-10-25
 ,

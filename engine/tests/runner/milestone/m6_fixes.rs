@@ -17,9 +17,10 @@ mod tests {
     use tally_runner::m6::{SPEC, VECTORS};
 
     /// The groups this target tests, one `#[test]` each.
-    const GROUPS: [&str; 11] = [
+    const GROUPS: [&str; 12] = [
         "spec-checks",
         "fixes-g1",
+        "fixes-g2",
         "spec-to",
         "spec-digits",
         "spec-bound",
@@ -80,9 +81,21 @@ mod tests {
         group_holds(VECTORS, "fixes-g1");
     }
 
+    /// G2's review (`tmp/m6/review-g2.md`; picks P21 and P23): `marginal`'s bound (B1; held, the
+    /// text's answers in `spec-bound`), a rate with no `to` over a rounded rate at a fine step
+    /// (B2, `bare`), a bound with long ends is kept (B3, `ends`), a `solve` to a step past the
+    /// digit cap (B4, `fine`), money beside a num of its currency prints as a num (`digits`);
+    /// and the forms its probes crossed that no other text reads, each over a rounded value
+    /// (`reads`, `given`, `pins`, `walk`: L §7.3 through them).
+    #[test]
+    fn m6_fixes_g2() {
+        group_holds(VECTORS, "fixes-g2");
+    }
+
     /// `to u` where refcore and the text differ (#268): `RUN-DIGITS`, not `RUN-UNDECIDED`, for
-    /// a value past 4 096 digits, and an answer where refcore never ends (item 6); a perfect
-    /// root past 2^53 found exactly (item 24).
+    /// a value past 4 096 digits, and an answer where refcore never ends (items 6 and 27); a
+    /// perfect root past 2^53 found exactly (item 24); a root with no step refused, and a step
+    /// in a message printed as written (item 27).
     #[test]
     fn m6_fixes_spec_to() {
         group_holds(SPEC, "spec-to");
@@ -98,8 +111,10 @@ mod tests {
 
     /// The bound where refcore and the text differ (#268, L §7.3): `marginal` carries its
     /// slices' bound (item 2), a nested bound's two digits are decided past 96 bits (item 4),
-    /// a hull whose ends pass the digits cap is still a hull (item 5), a `≈` of a `num %`
-    /// prints value and bound in `%` (item 8).
+    /// a hull whose ends pass the digits cap is still a hull, and one whose end passes 2^65536
+    /// is `unbounded` (item 5, pick P23), a `≈` of a `num %` prints value and bound in `%`
+    /// (item 8), a value keeps its bound through a typed def, a band's row and a sum (item 27),
+    /// `check`'s difference of money and a num prints as a num (item 28).
     #[test]
     fn m6_fixes_spec_bound() {
         group_holds(SPEC, "spec-bound");
@@ -108,7 +123,7 @@ mod tests {
     /// Two `factor`s on which refcore never ends (#268 item 6, L §3.3, §7.3): a power 1e-60
     /// above 1/2, just above a cell's edge, and 10 to 5 000.5, past the digits cap; and an
     /// `accrue` whose whole power is known, 1e-20000 above an edge: refused, as any value that
-    /// near (item 26, pick P19).
+    /// near (item 26, pick P19); and a `sum` of rates over keys, which refcore refuses (item 27).
     #[test]
     fn m6_fixes_spec_rates() {
         group_holds(SPEC, "spec-rates");
@@ -149,7 +164,8 @@ mod tests {
 
     /// `solve` in a rule where the text and refcore differ (#268, L §5.11, §5.18): a `replace
     /// rule` that holds a `solve` loads, with its version named or not (item 11); a money step
-    /// finer than the minor unit is `LOAD-PRECISION`, in a rule and in an ask (item 12).
+    /// finer than the minor unit is `LOAD-PRECISION`, in a rule and in an ask (item 12); a name
+    /// where the bracket takes a literal is refused at load (item 29).
     #[test]
     fn m6_fixes_spec_solve() {
         group_holds(SPEC, "spec-solve");

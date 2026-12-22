@@ -1,0 +1,57 @@
+model m6g2digits
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index ks = [k1, k2, k3]
+
+input x: num
+
+input two: int
+
+input mp: money PLN
+
+input mq: money PLN
+
+def e: num = exp(x) to 1e-3 at reader
+
+def due: num PLN = mp * e at reader
+
+input ex: num PLN
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  x = 1 "s"
+  two = 2 "s"
+  mp = 100 PLN "s"
+  mq = 271.80 PLN "s"
+  ex = 300 PLN "s"
+
+ask a_times: min(mq, ex) * two law 2026-06-30
+
+ask b_plus: min(mq, ex) + mp, mp - min(mq, ex) law 2026-06-30
+
+ask c_zero: min(mq, ex) + 0 law 2026-06-30
+
+ask d_sum: sum(min(mq, ex) for k in ks), mean(min(mq, ex) for k in ks) law 2026-06-30
+
+ask e_less: min(mq, ex) - mq, 0 - min(mq, ex) law 2026-06-30
+
+ask f_alone: min(mq, ex), max(ex, mq), -min(mq, ex), abs(min(mq, ex)) law 2026-06-30
+
+ask g_money: mq * two, mq + mp, min(mq, mp) * two, mq - ex law 2026-06-30
+
+ask h_check: check mq == ex law 2026-06-30
+
+ask i_rounded: check round(due, 1 PLN, down) == due law 2026-06-30
+
+ask j_both: check round(ex, 1 PLN, down) == min(mq, ex) + 0 law 2026-06-30
+
+ask k_approx: min(mq, due) * two, min(mq, due) + mp, min(mq, due) - mq law 2026-06-30

@@ -10,12 +10,12 @@ M6 is built before M5a. A later rules step moves it in `engine/tools/milestones.
 
 | # | What | Ids, vectors | Run by | Gate | Today |
 |---|---|---|---|---|---|
-| 1 | BUILD-ORDER § M6's 36 checks | 34 in `m6/vectors.tsv`, groups `checks-…` and `light-…` (§ Row 1); `U:rand/RAND-02` gates in `s_kernel` since S; `I:M:LH-11~key` is a key script that runs no engine and stays run.py's | `m6_checks` (4 tests), `m6_light` (3 tests) | 1, 3 | 25 green; 8 red (`checks-to` 4, `checks-dists` 2, `light-to` 2); `I:M:LH-17` held for #268 |
+| 1 | BUILD-ORDER § M6's 36 checks | 34 in `m6/vectors.tsv`, groups `checks-…` and `light-…` (§ Row 1); `U:rand/RAND-02` gates in `s_kernel` since S; `I:M:LH-11~key` is a key script that runs no engine and stays run.py's | `m6_checks` (4 tests), `m6_light` (4 tests) | 1, 3 | 25 green; 8 red (`checks-to` 3, `checks-dists` 2, `light-to` 2, `light-asks` 1); `I:M:LH-17` held for #268 |
 | 2 | the corners of M6's constructs, and the paper check | in `m6/vectors.tsv`, groups `constructs-…`: T's own texts in `m6/constructs/`, the paper check's probes in `m6/paper/` (§ Row 2). Chunk C1: `to u` for `exp`, `ln`, `sqrt`, `pow`; C2: the bound and the rates; C3: distributions and quantiles; C4: scores, iteration, `solve` in a def; 806 in all | `m6_constructs` (12 tests) | 1, 5 | 166 green; 574 red; 66 held for #268 |
 | 3 | § M6's property: every transcendental's printed digits are correct, against a second method | 72 in `m6/vectors.tsv`, groups `digits-…` (§ Row 3, chunk C5), 2 740 printed figures; `m6/real.tsv`, the same inputs for the kernel alone | `m6_digits` (8 tests), `m6_real` (8 tests) | 1 | `m6_digits`: 57 red, all "not implemented"; 15 held for #268. `m6_real`: green on G1's fix (45a18187); on G1's kernel (47107566) the cap's test is red (row 6) |
-| 4 | where the text is clear and refcore differs: the text's answers | 92 in `m6/spec.tsv`, groups `spec-checks` 1 (row 5), `spec-to` 9, `spec-digits` 15, `spec-bound` 10, `spec-rates` 3, `spec-dists` 19, `spec-quantiles` 4, `spec-scores` 11, `spec-solve` 11, `spec-listings` 9 (§ Row 4) | `m6_fixes` (12 tests, row 6's one among them) | 1 | 92 red |
+| 4 | where the text is clear and refcore differs: the text's answers | 126 in `m6/spec.tsv`, groups `spec-checks` 1 (row 5), `spec-to` 13, `spec-digits` 15, `spec-bound` 36, `spec-rates` 5, `spec-dists` 19, `spec-quantiles` 4, `spec-scores` 11, `spec-solve` 13, `spec-listings` 9 (§ Row 4) | `m6_fixes` (13 tests, row 6's two among them) | 1 | 126 red |
 | 5 | LH-17's whole output with the text's bounds (Q1, pick P6) | `spec/I:M:LH-17` in `m6/spec.tsv`, built by `m6/lh17.py` (§ Row 5) | `m6_fixes_spec_checks` | 1, 3 | red |
-| 6 | the group reviews' findings; gate 8 | `m6/fixes/<group>/`, groups `fixes-…`: G1's 9 (§ Row 6) | `m6_fixes`; `m6_real` for what no text reaches | 1, 8 | 8 red; 1 held for #268 |
+| 6 | the group reviews' findings; gate 8 | `m6/fixes/<group>/`, groups `fixes-…`: G1's 9, G2's 111 (§ Row 6) | `m6_fixes`; `m6_real` for what no text reaches | 1, 8 | G1's: 8 red, 1 held for #268. G2's, on its build (939b50b5): 55 green, 25 red, 31 held |
 
 ## Row 1: the 36 checks (chunk C1)
 
@@ -24,12 +24,15 @@ M6 is built before M5a. A later rules step moves it in `engine/tools/milestones.
 | Group (`for`) | Checks | Today | What turns it green |
 |---|---|---|---|
 | `checks-green` (`-`) | `U:law/LAW-20~L1`, `I:M:CH-02`, `I:M:UL-07`, `I:M:UL-08` | green, whole output byte for byte | kept green |
-| `checks-to` (`to`) | `I:M:CH-06`, `I:M:LH-10`, `I:M:LH-11`, `I:M:LH-18` | stopped "not implemented" | `exp`, `ln`, `pow` `to u` (L §7.3): CH-06's `exp(-lam) to 1e-15`; LH-10's `pow(1 + rrso_x, -rrso_t) to 1e-12` in a sum under an ask's `solve` (2 of its 38 asks); LH-11's `ln(…) to 1e-12` (15 of 40); LH-18's `ln(mk_c) to 1e-18` inside `exp(…) to 1e-15` |
+| `checks-to` (`to`) | `I:M:CH-06`, `I:M:LH-11`, `I:M:LH-18` | stopped "not implemented" | `exp`, `ln` `to u` (L §7.3): CH-06's `exp(-lam) to 1e-15`; LH-11's `ln(…) to 1e-12` (15 of 40); LH-18's `ln(mk_c) to 1e-18` inside `exp(…) to 1e-15` |
 | `checks-dists` (`dists`, `scores`, `quantile`) | `I:M:CH-01`, `I:M:CH-03`, `I:M:LH-17` | CH-01 and CH-03 stopped "not implemented"; LH-17 held for #268 | CH-01: exact `pmf` and `cdf` of a binomial, `quantile(normal(0, 1), …) to 1e-9` (L §5.16). CH-03: `crps` of a normal, a sample and a weighted sample, `orient` (L §5.15), `pdf(normal) to 1e-30`, `pmf` and `quantile` of `negbin`. LH-17: row 5 |
 | `light-green` (`-`) | 21 of `I:light/LH-16-light`'s 22 asks | green | kept green |
 | `light-to` (`to`) | `I:light/LH-15-light`, `I:light/LH-16-light~t6a_sd@k13` | stopped "not implemented" | `pow(1 + post_rate, 1/12) to 1e-15`; `sqrt(…) to 1e-12` |
+| `light-asks` (`to`) | `I:M:LH-10` | stopped "not implemented" | `pow(1 + rrso_x, -rrso_t) to 1e-12` in a sum under an ask's `solve` (2 of its 38 asks) |
 
 - **`m6_light` is a target of its own because it is slow:** `m6_light_green` took 76 s on the quick binary with the Mac under heavy load (load average 40), and each of its asks is read whole.
+- **LH-10 runs ask by ask** (pick P22): `m6_light_lh10_by_ask` runs its 38 asks each alone, four at a time, joins their outputs in the text's order and holds the whole to refcore's, byte for byte. That can be exact because LH-10 prints no warning, the one thing a run writes once for all its asks. On G2's build the whole takes 85 s of CPU and the slowest ask, `t8_ckk`, 17 s of it, nearly all in long exact fractions; memory stays under 100 MB an ask.
+- **Nothing runs `m6_light` until M6 gates** (pick P24: `release_only` in `milestones.toml`). By hand: `cargo nextest run --release -p tally-runner --test m6_light`, from `engine/`.
 - **`t6a_sd` against #268** (the paper check listed it as open): its 48 lines are eight holes with their questions and footers, with no `≈`, no `±` and no `%`. None of #268's items reaches it, so it is an ordinary vector.
 - **`I:M:LH-17`** prints bounds #268 item 1 calls false: refcore drops the interval of `lam` through `cdf(gamma(…))` and `cdf(normal(…))`. Its bytes stay stored and held; row 5 gives it a test of its own.
 
@@ -110,9 +113,10 @@ Where the spec's text is clear and refcore differs, refcore's bytes stay in `m6/
 |---|---|---|
 | item 6, `RUN-UNDECIDED` where the text says `RUN-DIGITS` | `paper/to__digits2/qa`, `to__digits3/qb`, `/qc` | stored; also `to__digits5/qa`, on which refcore never ends |
 | item 6, a perfect-root test that never ends | none: refcore never answers `to__root/qa`, `near__root/qa`, `rates__digits2/qa` | stored |
-| item 2, `marginal` prints plain | `paper/bound__over2/qg`, `bound__over3/qa`, `/qb`, `/qf` | stored: interval arithmetic over L §5.9's sum, value × (min(x, hi) − lo) |
-| item 4, a bound no finer than 96 bits | `paper/bound__slack/qb`, `/qc` | stored |
+| item 2, `marginal` prints plain | `paper/bound__over2/qg`, `bound__over3/qa`, `/qb`, `/qf`; ten of `fixes/g2/marginal` | stored: interval arithmetic over L §5.9's sum, value × (min(x, hi) − lo) |
+| item 4, a bound no finer than 96 bits | `paper/bound__slack/qb`, `/qc` | stored: ± 8.1e-31 and ± 8.6e-41 |
 | item 5, no bound where a hull exists (pick P16) | `paper/to__digits3/qa`, `bound__slack/qf` | stored: ± 0.00051; the other `± unbounded` lines are ordinary vectors |
+| item 5, a bound with an end past 2^65536 (pick P23) | `fixes/g2/ends/f_first`, `/g_far`, `/h_pow` | stored: `± unbounded`; also `nostop/c_bound`, on which refcore never ends |
 | item 8, a `≈` of a `num %` without its `%` | `paper/bound__units/qb`, `/qf`, `to__percent/qa`, `/qc` | stored |
 | item 11, a `replace rule` that holds a `solve` is refused | the texts `paper/solve__versions`, `solve__versions_nov`, `constructs/solve/replace` | stored, 8 asks: each loads. Refcore gives the same answers for the same law written with `beats` |
 | item 12, a money `solve` with a step finer than the minor unit | `paper/solve__money/qa`, `constructs/solve/load_finestep/qa`, `load_askfine/qa` | stored: `LOAD-PRECISION` at the step's line, as refcore refuses a bracket's end. In an ask today's engine ends in `ENGINE-INVARIANT` |
@@ -122,6 +126,9 @@ Where the spec's text is clear and refcore differs, refcore's bytes stay in `m6/
 | item 18, `orient` left out | `paper/crps__views/qj`, `/qk` | stored: the line last, under a `diff` and under a law date that is a hole |
 | item 19, `check` names a side "to" | `paper/to__check/qb`, `bound__check/qc` | stored |
 | item 26, a known rational within 2^-65536 of an edge is answered (pick P19) | `fixes/g1/cap_exact/q_within` | stored: `RUN-UNDECIDED`, as any value there |
+| item 27, six differences G2 met | thirteen of `fixes/g2/typed` and `fixes/g2/stops` | stored: a value keeps its bound through a typed def, a band's row and a sum of one unit's terms; `pow(4, 0.5)` needs a step; a step prints as written; a hull that holds 0 or a pole; a `sum` of rates. Also `nostop/a_sqrt` and `/b_ln`, on which refcore never ends |
+| item 28 (new), `check`'s difference of money and a num | `fixes/g2/digits/h_check`, `/i_rounded`, `/j_both` | stored: the difference is e − f (L §5.18), and money beside a num of its currency is a num (L §3.2), so `-28.2 PLN`, as `mq - ex` prints on its own |
+| item 29 (new), a name in a `solve`'s bracket | `fixes/g2/name_lo/qa`, `/name_hi/qa` | stored: the bracket takes a signed literal (L §2.3), so an input's name is refused at load as any other name there is, `LOAD-KEY ambiguous key a for the bracket of solve` |
 | item 24, a perfect root past 2^53 is missed | `constructs/to/bigroot/b_square`, `c_tie`, `d_tieodd`, `e_cube` | stored: a perfect power is detected exactly (L §7.3), so it prints plain, and its tie goes to the even multiple |
 | item 1, `≈` lost through a distribution's arguments | `I:M:LH-17`; the 15 asks `b` of `m6/digits/` over a distribution, a quantile or `crps`; `paper/distfn__bound/qa` to `/qi`; six of `constructs/dists/approx/`, three of `constructs/scores/approx/` | row 5; `spec-digits`; `spec-dists`, `spec-quantiles` and `spec-scores`, stored |
 | item 20, a count of four digits read as a year | `paper/closed__year/qb` | stored: the text loads |
@@ -153,3 +160,17 @@ No widened bound lies within 0.0002 of a digit of the next one, so the last digi
 | non-blocking 7, faults no unit test would show | the power's denominator going away against b, a or the step: `m6_real_a_known_value_on_an_edge_is_found_at_any_cap`; two terms past the digit cap whose sum is within it: `m6_real_the_digit_cap_is_the_value_s_not_a_term_s`; `ln`'s tail: `real.tsv`'s `ln/tail1` to `/tail4` |
 
 Each fault of non-blocking 7 was planted in a scratch copy of the fixed kernel and turned its test red, but one: `exp` without its tail. A model of its algorithm tried 12 million arguments at 1 to 60 bits and no enclosure missed the value (the squarings' own rounding always covers the tail), so no test here can show it. `cap_accrue` stands for the review's text of that name: the same pair at 1 + r = 2^-10, 20 s an ask on refcore instead of 51 s. `fixes-g1` turns green with the group that builds the distributions; its rows for `accrue` are the rates group's.
+
+**G2 `to u`, the bound and the rates** (`tmp/m6/review-g2.md`; picks P21 and P23). 277 asks of its probes were run alone on both engines: 212 agree. Each kind of difference has a text in `m6/fixes/g2/`, and so has each form the probes crossed that no text here read.
+
+| Finding | Held by |
+|---|---|
+| B1, `marginal`'s bound | `marginal`: a lower rate above the edge, none above it, x's value on a row's lower and upper edge, x below the edge with its interval passing it, an interval over two edges, a row's value that reads x, money, a pinned x, the bound carried on. All ten held for #268 item 2 |
+| B2, a rate with no `to` over a rounded rate | `bare`: `periodic`, `factor` and `accrue` in each compounding, forwards and backwards, at steps of 1e-30 and 1e-40; the bound is exact, as the same power written by hand gives it (`j_byhand`) |
+| B3, `± unbounded` where a bound exists | `ends`: two powers whose ends have 700 000 digits (± 1.8e-97); e^45426 kept and e^45426.5 `unbounded`, on either side of 2^65536 |
+| B4, `solve … to 1e-4200` | `fine`: a root with few digits answers, on either end of the bracket too; 1/3 is `RUN-DIGITS`; no sign change; in a def's rule (`j_def`, which waits for `solve` in a rule) |
+| non-blocking, a name in a `solve`'s bracket | `name_lo`, `name_hi`, held for item 29 |
+| non-blocking, the digits of money | `digits`: `min(mq, ex)` of money and a num is a num, so every sum, product and difference of it prints in the shortest decimal (L §3.2). refcore is right in six asks, the engine in the three of `check` (item 28) |
+| the crosses | `typed` and `stops` (item 27); `reads` (18 asks: rounding codes, `and`/`or`/`not`, bands, `any` to `count`, nested aggregates, holes, `partial`, `prorata`, products of units, rates, powers, roots of money, dates), `given`, `pins`, `walk` (a chain of rounded steps, rounded amounts booked and read back) |
+
+Every bound of `marginal`, `bare`, `ends`, `typed` and `stops` that isn't half a step was worked again in exact fractions. `min(mq, ex)` alone prints `271.80 PLN` on both engines, the money it picked; by L §3.2's table its type is `num PLN`, whose form is `271.8 PLN`. Those bytes (`digits/f_alone`) are ordinary vectors, and the question is named in item 28.

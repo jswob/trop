@@ -7,7 +7,7 @@ Reads vectors.tsv, one vector per row, in m4/vectors.tsv's columns:
 The first seven columns are kernel/vectors.py's, read and run by its own functions (imported through m4/vectors.py,
 with M4's file table): a vector names a check of checks.tsv (`check`; the other columns empty) or is a fixture of its
 own. `group` is the runner test that holds it: `checks-…` in milestone/m6_checks.rs, `light-…` in
-milestone/m6_light.rs (the two light models, a target of their own because they are slow), `constructs-…` in
+milestone/m6_light.rs (the two light models, and LH-10 run ask by ask, a target of their own because they are slow), `constructs-…` in
 milestone/m6_constructs.rs (the corners of M6's constructs: the paper check's probes in paper/, unchanged, and T's
 own in constructs/), `digits-…` in milestone/m6_digits.rs (digits.py's corpus, each figure proven by second.py),
 `fixes-…` in milestone/m6_fixes.rs (the group reviews' findings, fixes/<group>/), one test per group. `for` is the construct that turns the vector green (`to`, `bound`, `rates`,

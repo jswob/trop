@@ -62,8 +62,8 @@ mod tests {
         group_holds("checks-green");
     }
 
-    /// CH-06, LH-10, LH-11 and LH-18: `exp`, `ln` and `pow` `to u` (L §7.3), `pow` under an
-    /// ask's `solve` in LH-10, `ln` inside `exp` in LH-18. Stopped "not implemented" today.
+    /// CH-06, LH-11 and LH-18: `exp` and `ln` `to u` (L §7.3), `ln` inside `exp` in LH-18.
+    /// Stopped "not implemented" today. LH-10, `pow` under an ask's `solve`, is `m6_light`'s.
     #[test]
     fn m6_checks_to() {
         group_holds("checks-to");
