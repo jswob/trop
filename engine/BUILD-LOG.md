@@ -10854,3 +10854,37 @@ Pick P43, the fix review's finding 1 (`tmp/m6/gate-review-fix.md`). The `CONFIG-
 **Exceptions:** delta 0; report-only 8. **Mutants:** none run. **STOP-REPORTs open:** none.
 
 **Usage:** about 0.33 % of the week. **Checks:** `check commit: green, 24 steps (190s)`; only this line was written after it.
+
+## 2026-12-22 M6 G5, a chain of `solve`s computes each link once (issues #267, #268)
+
+`rr[n] = solve x == rr[n - 1] for x in [0, 9] to 0.01` took 2.3 s at 5 links and over 25 s at 6 (the gate's review). One file: `eval/context.rs`.
+
+**The cause, by the counters and a profile of 6 links:**
+
+- **Each link computed again at every step above it.** Def misses 13, 157, 1 885 at 2, 3 and 4 links, 12 times a link, and no hit. `trimmed` kept the outer step's pin on `x` in the key of `rr[n - 1]`, since `rr` reaches `x` on the graph; but `rr` reads `x` only inside its own `solve`, under its own pin (L §4.6 step 2). refcore does the same work.
+- **The jump at the fifth link.** A freed layer left an empty slot, and `intern`, `unnamed` and `free_layers` walked every slot ever made at each step: about 1 900 at 4 links, 22 000 at 5, so 12 × 12 in place of 12. Nearly all of the profile's samples are in those walks.
+
+**The mend:**
+
+- The live layers are a map by number; a freed one is gone and its number isn't given again.
+- `trimmed` drops a `solve` step's pin on a whole item where the def can read the item only inside `solve`s of its own for it (`reads_past_solves`, `solved_only`). A keyed target, an `as if`'s or an ask's pin, an item the walk reaches, and a def with a form whose names `names_in` doesn't walk (a rounding, an aggregate) keep the pin, as before. So does a trace: `explain` lists every step's cells (E §10), as refcore does.
+
+**Times,** quick build, idle, seconds, before and after:
+
+| Chain | 4 links | 5 | 6 | 20 | 100 | refcore at 5, 6 |
+|---|---|---|---|---|---|---|
+| nothing depends on the outer `x` | 0.03, 0.00 | 2.3, 0.00 | over 25, 0.00 | 0.00 | 0.01 | 2.6, 9.7 |
+| through a second def; `x` and `z` in turn, in two defs or in one | 0.03, 0.00 | 0.6 to 0.7, 0.00 | | 0.00 | 0.01 | |
+| the def reads the outer `x` in another rule | 0.04, 0.03 | 2.6, 0.26 | not run, 4.2 | | | 4.1, 37 (beside a check) |
+
+The last row still costs 12 times a link, as in refcore: each link is computed under every step above it. A key by the pins a cell met, not by those its def may meet, would share those too; that is M4p's.
+
+**Compared:** 18 kinds of chain on both engines, at 4 links, the same bytes: those above, an end of the bracket for the answer, the outer `x` read in a def between, in a base, in a `when`, under an ask's `with`, a def for the target, a keyed target, an `as if` around the inner read, `explain`. The 71 stored texts that hold a `solve`: 70 the same bytes before and after, one past 15 s on both builds and not compared. The slow texts of 366490d8 (`dp200`, `dq150`, `dq200`): 0.01 to 0.02 s, refcore's bytes.
+
+**One text answers now that didn't:** a link that reads itself through a computed key (`rr[n - k]` with `k` 0) is `refused: RUN-CYCLE rr[3] reads itself through a computed key` (L §5.11). Both engines ran on until stopped, for each step gave the cell a new key. For T.
+
+**Tests:** two in `eval/context.rs`, on the steps made, not on time: a chain of 5, 20 and 100 links makes a link's steps a link; a chain that reads the outer `x` in its `when` still computes under it, and no layer outlives the read (a read past the counted depth leaves its last ones to the next scope's end, as before).
+
+**Exceptions:** delta 0; report-only 8. **Mutants:** none run.
+
+**Checks:** `check commit: green, 24 steps (207s)`; only this line was written after it.
