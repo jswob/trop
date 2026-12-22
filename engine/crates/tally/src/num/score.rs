@@ -68,7 +68,7 @@ fn over_root_pi(bits: u32, words: u32) -> Result<Enclosure, NumError> {
 /// # Errors
 ///
 /// `NumError::Div` for weights that sum to 0; `NumError::Digits` for a value past the cap;
-/// `NumError::NotBuilt` for the bound of more than [`MOST_SIGNED`] members of which a weight
+/// `NumError::NotBuilt` for the bound of more than 2 000 members of which a weight
 /// may be below 0.
 pub fn crps(members: &[(Approx, Approx)], y: &Approx) -> Result<Approx, NumError> {
     let exact: Vec<Weighed> = members

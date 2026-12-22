@@ -19,7 +19,7 @@ use super::years::year_literal;
 use crate::base::{Load, Run};
 use crate::hole::{Hole, spread};
 use crate::load::{dist_word, fn_word};
-use crate::model::{Domain, IndexInfo, KeyVal, Reality, Unit, Value};
+use crate::model::{Domain, KeyVal, Reality, Unit, Value};
 use crate::num::{Approx, Family, Function, Law, NoQuantile, Num, Reading};
 use crate::syntax::{Dist, DistFn, DistFnKind, DistKind, Expr, Lit, Query, Step, Stop};
 use core::cmp::Ordering;
@@ -261,7 +261,7 @@ impl Engine {
         env: &Env,
         ctx: Ctx,
     ) -> Result<Result<RealCall, Hole>, Stop> {
-        let (domain, ix) = &index_of(m, dist)?;
+        let domain = &domain_of(m, dist)?;
         let weights = self.weights(m, (dist, domain), env, ctx)?;
         let name = fn_word(f.func);
         let y = self.ev(m, &f.at, env, ctx)?;
@@ -285,10 +285,10 @@ impl Engine {
             None => y,
         };
         let y = to_key(m, name, &y, domain)?;
-        let last = place(ix, &y)?;
+        let last = place(m, domain, &y)?;
         let (mut counted, mut others) = (Vec::new(), Vec::new());
         for (key, w) in weights {
-            let at = place(ix, &key)?;
+            let at = place(m, domain, &key)?;
             if at == last || (f.func == DistFnKind::Cdf && at < last) {
                 counted.push(w);
             } else {
@@ -316,7 +316,7 @@ impl Engine {
         env: &Env,
         ctx: Ctx,
     ) -> Result<Value, Stop> {
-        let (domain, ix) = &index_of(m, dist)?;
+        let domain = &domain_of(m, dist)?;
         let weights = self.weights(m, (dist, domain), env, ctx)?;
         let level = self.number(m, level, LEVEL, env, ctx)?;
         let (weights, (q, _)) = match (weights, level) {
@@ -330,7 +330,7 @@ impl Engine {
         let mut placed = Vec::with_capacity(weights.len());
         for (key, w) in weights {
             all = all.checked_add(&w.q).map_err(num_stop)?;
-            placed.push((place(ix, &key)?, key, w.q));
+            placed.push((place(m, domain, &key)?, key, w.q));
         }
         placed.sort_by_key(|(at, _, _)| *at);
         let need = q.q.checked_mul(&all).map_err(num_stop)?;
@@ -474,18 +474,10 @@ pub(super) fn quantile_word(query: &Query) -> String {
     "quantile".to_owned()
 }
 
-/// The index a `discrete` is over, as a domain and as it stands. L §5.16.
-fn index_of<'m>(m: &'m Reality, dist: &Dist) -> Result<(Domain, &'m IndexInfo), Stop> {
+/// The index a `discrete` is over, as a domain. L §5.16.
+fn domain_of(m: &Reality, dist: &Dist) -> Result<Domain, Stop> {
     let domain = dist.bind.as_ref().and_then(|bind| bind_domain(m, bind));
-    let Some(domain) = domain else {
-        return Err(invariant("a discrete with no domain"));
-    };
-    let Domain::Index(index) = &domain else {
-        return Err(invariant("a discrete over what is no index"));
-    };
-    let ix = m.indexes.get(index);
-    let ix = ix.ok_or_else(|| invariant("a discrete over an index load didn't build"))?;
-    Ok((domain, ix))
+    domain.ok_or_else(|| invariant("a discrete with no domain"))
 }
 
 /// A written distribution and the step stated with it, their brackets taken off. L §5.16.
@@ -568,7 +560,12 @@ pub(super) fn in_unit(what: &str, v: Approx, own: &Unit, to: &Unit) -> Result<Ap
 }
 
 /// A key's place in its index. L §5.16 (`discrete`, in index order).
-fn place(ix: &IndexInfo, key: &KeyVal) -> Result<usize, Stop> {
+fn place(m: &Reality, domain: &Domain, key: &KeyVal) -> Result<usize, Stop> {
+    let Domain::Index(index) = domain else {
+        return Err(invariant("a discrete over what is no index"));
+    };
+    let ix = m.indexes.get(index);
+    let ix = ix.ok_or_else(|| invariant("a discrete over an index load didn't build"))?;
     ix.pos(key)
         .ok_or_else(|| refuse(Run::Key, format!("{} is outside {}", key.text(), ix.id)))
 }
