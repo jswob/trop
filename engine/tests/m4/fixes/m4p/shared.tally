@@ -1,0 +1,52 @@
+model shared
+  tally 2
+  on 2026-02-01
+  start 2026-01-01
+  end 2026-12-31
+  note "two reads of one projection, the second a month on; only a payment that doesn't come is dated after the first"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+place konto: accounts PLN lives 2026-01-01..
+
+place sav: accounts PLN lives 2026-01-01..
+
+place world: outside lives 1900-01-01..
+
+input amt: money PLN
+
+input gd: date
+
+input gb: bool
+
+input nd: date
+
+input go: bool
+
+move gift: transfers
+  on gd
+  when gb
+  leg cash from world to konto amount amt
+
+move off: transfers
+  on nd
+  when go
+  leg cash from world to sav amount amt
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  opening[konto] = 40.00 PLN at 2026-01-01 start
+  opening[sav] = 20.00 PLN at 2026-01-01 start
+  amt = 10.00 PLN
+  gd = 2026-04-20 assumed "the gift's day is a guess"
+  gb = ? "will there be a gift?"
+  nd = 2026-06-10
+  go = false
+
+ask second: bal(konto, 2026-04-05) from 2026-03-01 with uncertain
+
+ask both: bal(sav, 2026-03-10) from 2026-03-01 with uncertain, bal(konto, 2026-04-05) from 2026-03-01 with uncertain

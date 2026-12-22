@@ -19,8 +19,9 @@ use crate::time::{Day, Period, Step};
 /// Whether `e` is written in a year form: a four-digit figure, or an `if` with one among its
 /// arms, at any depth of `if`s and brackets (L §2.1).
 pub(crate) fn year_form(e: &Expr) -> bool {
-    let mut work = vec![e];
-    while let Some(node) = work.pop() {
+    let mut work = Vec::new();
+    let mut next = Some(e);
+    while let Some(node) = next.take().or_else(|| work.pop()) {
         if let Expr::Lit(Lit::Num(n)) = node
             && four_digit(n)
         {
@@ -41,10 +42,9 @@ pub(crate) fn year_form(e: &Expr) -> bool {
 /// The year that value `v` of expression `e` names where a period is read: `Some` when `e`
 /// is written in a year form and `v` is an int that is a calendar year (L §2.1).
 pub(super) fn as_year(e: Option<&Expr>, v: &Value) -> Option<Period> {
-    if !year_form(e?) {
-        return None;
-    }
-    int_year(v)
+    // the value first: most sides of a comparison are no int, and their form isn't walked
+    let year = int_year(v)?;
+    year_form(e?).then_some(year)
 }
 
 /// A written period `written` (a year, a month, a quarter) as the key it labels on the grid
@@ -91,8 +91,9 @@ fn months_between(from: Day, to: Day) -> Option<i64> {
 /// one at any depth of `if`s and brackets (L §2.1: a parenthesised literal is that literal;
 /// §2.5 Keys: the position reaches into both branches of an `if`; G3's review B4).
 pub(super) fn period_literal(e: &Expr) -> bool {
-    let mut work = vec![e];
-    while let Some(node) = work.pop() {
+    let mut work = Vec::new();
+    let mut next = Some(e);
+    while let Some(node) = next.take().or_else(|| work.pop()) {
         if let Expr::If(parts, _) = node {
             let [_, yes, no] = parts.as_ref();
             work.push(yes);

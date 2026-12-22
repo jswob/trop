@@ -1,0 +1,39 @@
+model xm
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "x"
+
+unit PLN: currency minor 0.01
+
+index month = month 2026-01..2026-12
+
+place konto: accounts PLN lives 2026-01-01..
+
+place world: outside lives 1900-01-01..
+
+input perm[m in month]: money PLN
+
+input dd: int
+
+def mk[e in transfers]: money PLN = e.cash.amount at e.day
+
+move pay[m in month]: transfers
+  on day_of(m, dd)
+  leg cash from world to konto amount perm[m]
+
+version ver
+  cite s
+  governs always
+  known 2025-01-01
+  perm = 50.00 PLN
+  dd = 10
+  opening[konto] = 0.00 PLN at 2026-01-01 start
+
+ask a1: explain mk[e] for e in transfers over 2026-02 with known e.day law 2026-03-01
+
+ask c1: explain mk[pay[2026-02]] with known 2026-02-10 law 2026-03-01
+
+ask c2: explain mk[e] for e in transfers over 2026-02 with known 2026-02-10 law 2026-03-01

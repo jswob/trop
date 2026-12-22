@@ -125,6 +125,7 @@ pub mod model {
         AxisId, BandId, DefId, FillId, IndexId, InputId, KindId, MoveId, Name, Names, PlaceId,
         SourceId, ThingId, VersionId,
     };
+    pub(crate) use index::lookup_order;
     pub use index::{GapRole, IndexForm, IndexInfo, Moved, OwnTime, VersionInfo};
     pub use key::{KeyVal, Pat, RangeValue, Span, pattern_text};
     pub use kind::{Entry, KindInfo, KindSpec, Labels, PRELUDE_KINDS, PlaceKeys, Thing, prelude};
@@ -165,6 +166,7 @@ pub mod eval {
     mod dists;
     mod expr;
     mod extremes;
+    mod ids;
     mod keys;
     mod memo;
     mod partial;
@@ -247,9 +249,9 @@ pub mod walk {
     mod state;
     mod tuples;
     mod value;
+    mod window;
 
-    pub(crate) use agenda::Planned;
-    pub use agenda::{Act, Mv, Reading, endings, reading_point};
+    pub use agenda::{Act, Mv, Reading, reading_point};
     pub use day::Ends;
     #[cfg(feature = "fault-injection")]
     pub use day::Fault;
@@ -277,6 +279,7 @@ pub mod walk {
         WalkObs,
     };
     pub use tuples::Law;
+    pub(crate) use window::CutPlans;
 }
 
 /// The book (E §5, §6.1, §6.3): observations the cut sees, the places versions cover and the
@@ -398,8 +401,8 @@ pub mod load {
 
 /// The read rule (L §4.6): which row a read of an input, a def's givens, a dated rule or a
 /// band takes, and what a read with none gives. The kernel's (gate 8); the module's code
-/// is its files under `read/`, a plain scan (the row index is fence F3, opened when a
-/// budget row asks).
+/// is its files under `read/`, a plain scan (an input's read met again is taken from the
+/// memo instead: fence F3, in F2's module, `eval/memo.rs`).
 pub mod read {
     mod bands;
     mod gap;

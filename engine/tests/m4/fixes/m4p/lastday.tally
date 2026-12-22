@@ -1,0 +1,38 @@
+model lastday
+  tally 2
+  on 2026-03-20
+  start 2026-01-01
+  end 2026-12-31
+  note "a movement that doesn't come, on the day a read stops before and on the day it ends with"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+place konto: accounts PLN lives 2026-01-01..
+
+place world: outside lives 1900-01-01..
+
+input amt: money PLN
+
+input nd: date
+
+input go: bool
+
+move maybe: transfers
+  on nd
+  when go
+  leg cash from world to konto amount amt
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  amt = 10.00 PLN
+  nd = 2026-06-20
+  go = false assumed "it may not come"
+  opening[konto] = 50.00 PLN at 2026-01-01 start
+
+ask at_start: bal(konto, 2026-06-20 start)
+
+ask at_end: bal(konto, 2026-06-20)

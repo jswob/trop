@@ -1,0 +1,113 @@
+model base
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "an ask's tuples bound in one engine and answered in another: each form that crosses"
+
+source s "invented"
+
+index slot = [a, b]
+
+index one = [o]
+
+index cl: open
+
+index mo = month 2026-01..2026-04
+
+kind pet
+
+kind cat: pet
+
+kind dog: pet
+
+input im[m in mo]: int
+
+input fc[c in cl]: int
+
+input pw[j in pet]: int
+
+input tab[i in slot, j in slot]: int
+
+input kd[m in mo]: date
+
+input x: int
+
+input x_day: date
+
+input y_day: date
+
+input born[j in pet]: date
+
+input td[i in slot]: date
+
+input xn: num
+
+input want: num
+
+def hm[m in mo]: int = im[m]
+
+def hc[c in cl]: int = fc[c] at reader
+
+def hp[j in pet]: int = pw[j]
+
+def hd[m in mo]: date = kd[m]
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  im[2026-01] = 1
+  im[2026-02] = 2
+  im[2026-03] = 3
+  im[2026-04] = 4
+  kd[2026-01] = 2026-02-01
+  kd[2026-02] = 2026-03-01
+  kd[2026-03] = 2026-04-01
+  kd[2026-04] = 2026-05-01
+  cat + [cc] lives 2020-01-01..
+  cat + [aa] lives 2020-01-01..
+  dog + [bb] lives 2020-01-01..
+  pw[aa] = 1
+  pw[bb] = 2
+  pw[cc] = 3
+  tab[a, a] = 1
+  tab[a, b] = 2
+  tab[b, a] = 30
+  tab[b, b] = 40
+  fc[ola] = 5
+  fc[jan] = 6
+  x = 1000
+  x_day = 2026-06-30
+  y_day = 2026-06-29
+  born[aa] = 2026-01-11
+  born[bb] = 2026-01-12
+  born[cc] = 2026-01-13
+  td[a] = 2026-03-01
+  td[b] = 2026-03-02
+  xn = 0
+  want = 20
+
+ask known_in: im[m] for z in one, m in mo as known (if sum(im[k] for k in mo) > 0 then kd[m] else kd[m])
+
+ask known_def: im[m] for z in one, m in mo as known (if sum(hm[k] for k in mo) > 0 then hd[m] else hd[m])
+
+ask kind_in: sum(pw[k] for k in pet on x_day), pw[j] for z in one, j in pet on x_day law born[j]
+
+ask kind_def: sum(hp[k] for k in pet on x_day), hp[j] for z in one, j in pet on x_day law born[j]
+
+ask two_keys: sum(tab[k, h] for k in slot, h in slot), tab[i, j] for z in one, i in slot, j in slot law td[i]
+
+ask per_check: check sum(im[k] for k in mo) == im[m] for z in one, m in mo law end_of(m)
+
+ask per_explain: explain hm[m] for z in one, m in mo law (if sum(im[k] for k in mo) > 0 then end_of(m) else end_of(m))
+
+ask per_inputs: inputs-of hm[m] for z in one, m in mo law (if sum(im[k] for k in mo) > 0 then end_of(m) else end_of(m))
+
+ask per_solve: solve sum(im[k] for k in mo) + im[m] + xn == want for xn in [0, 100] to 0.5 for z in one, m in mo law end_of(m)
+
+ask two_stacks: diff(x * sum(hc[k] for k in cl) + hc[c]) in ua against ub for z in one, c in cl law (if c == jan then x_day else y_day)
+
+ask two_stacks_in: diff(x * sum(fc[k] for k in cl) + fc[c]) in ua against ub for z in one, c in cl law (if c == jan then x_day else y_day)
+
+ask in_world: sum(im[k] for k in mo), im[m], sum(fc[k] for k in cl) for z in one, m in mo in ua law end_of(m)

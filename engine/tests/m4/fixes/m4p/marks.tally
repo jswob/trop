@@ -1,0 +1,95 @@
+model marks
+  tally 2
+  on 2026-02-20
+  start 2026-01-01
+  end 2026-12-31
+  note "one cut's plan under several windows: each line's own register"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index month = month 2026-01..2026-12
+
+index w = int 1..6
+
+place konto: accounts PLN lives 2026-01-01..
+
+place box: accounts PLN lives 2026-01-01..
+
+place gate: accounts PLN lives 2026-01-01..
+
+place world: outside lives 1900-01-01..
+
+input f[i in w]: date
+
+input z[i in w]: date
+
+input pay: money PLN
+
+input keep: money PLN
+
+input sweep_day: int
+
+input tip_day: int
+
+input bonus_day: date
+
+input bonus_amt: money PLN
+
+input gift_day: date
+
+input gift_on: bool
+
+move salary[m in month]: transfers
+  on start_of(m)
+  leg cash from world to konto amount pay
+
+move bonus: transfers
+  on bonus_day
+  leg cash from world to konto amount bonus_amt
+
+move gift: transfers
+  on gift_day
+  when gift_on
+  leg cash from world to gate amount pay
+
+move sweep[m in month]: transfers
+  on day_of(m, sweep_day)
+  reads konto
+  leg cash from konto to box amount max(0, bal(konto) - keep)
+
+move tip[m in month]: transfers
+  on day_of(m, tip_day)
+  reads box
+  leg cash from box to gate amount min(keep, bal(box))
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  f[1] = 2026-03-01
+  f[2] = 2026-03-01
+  f[3] = 2026-03-01
+  f[4] = 2026-07-01
+  f[5] = 2026-03-01
+  f[6] = 2026-09-01
+  z[1] = 2026-09-30
+  z[2] = 2026-07-31
+  z[3] = 2026-05-31
+  z[4] = 2026-07-31
+  z[5] = 2026-09-30
+  z[6] = 2026-09-30
+  pay = 100.00 PLN
+  keep = 10.00 PLN
+  sweep_day = 20
+  tip_day = 21
+  bonus_day = 2026-06-15 assumed "the bonus day is a guess"
+  bonus_amt = 1000.00 PLN
+  gift_day = 2026-08-10
+  gift_on = false assumed "no gift this year"
+  opening[konto] = 0.00 PLN at 2026-01-01 start
+  opening[box] = 0.00 PLN at 2026-01-01 start
+  opening[gate] = 0.00 PLN at 2026-01-01 start
+
+ask m_gate: bal(gate, z[i]) from f[i] for i in w

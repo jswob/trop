@@ -503,7 +503,6 @@ impl Engine {
             base,
             point,
             left_out: left_out.clone(),
-            counted: BTreeMap::new(),
             levels,
             root,
             world: from.world,
@@ -532,12 +531,7 @@ impl Engine {
     /// The `left out:` line of each move the projection leaves out with an instance dated in
     /// its window t through d (refcore's `proj_regs`). L §5.14.1, §8.2; E §4.3 step 3.
     fn proj_regs(&mut self, id: usize, t: Day, d: Day) -> Result<(), Stop> {
-        let p = self
-            .walk(id)?
-            .proj
-            .as_ref()
-            .ok_or_else(|| invariant("a projection read of a main walk"))?;
-        let lines = left_out_lines(&p.counted, (t, (d, d)))?;
+        let lines = left_out_lines(self.walk(id)?.plan.counted(), (t, (d, d)))?;
         for line in lines {
             self.note("left out", line, String::new())?;
         }

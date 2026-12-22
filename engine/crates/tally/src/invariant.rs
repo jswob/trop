@@ -500,7 +500,7 @@ fn moved(cut: Day) -> Stop {
 
 #[cfg(test)]
 mod tests {
-    use std::collections::{BTreeMap, BTreeSet};
+    use std::collections::BTreeSet;
 
     use crate::Days;
     use crate::api::Source;
@@ -602,7 +602,6 @@ ask bank_end: bal(bank, 2025-03-31)
             base: id,
             point: At::start(m.start),
             left_out: BTreeSet::new(),
-            counted: BTreeMap::new(),
             levels: Vec::new(),
             root: (m.on, m.start),
             world: crate::model::World::Whole,

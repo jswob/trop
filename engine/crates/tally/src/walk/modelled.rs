@@ -105,7 +105,7 @@ impl Walk {
         since: Option<At>,
     ) -> Result<Vec<(usize, usize, i64)>, Stop> {
         let mut out = Vec::new();
-        for (ii, inst) in self.modelled.iter().enumerate() {
+        for (ii, inst) in self.modelled_insts().into_iter().enumerate() {
             // its legs are on its day
             let Some(gd) = inst.day.as_ref().and_then(Dated::day) else {
                 continue;
@@ -131,7 +131,7 @@ impl Walk {
     /// Where a modelled-past instance's leg dated `gd` stands in the day walk's order, as the
     /// walk books a leg: a decision's on its own day at its run's point, any other at its
     /// day's plans, at the instance's place in the movement order (`walk/order.rs` `book_run`,
-    /// `walk/agenda.rs` `schedule_modelled`). E §4.2 steps 2 and 3.
+    /// `walk/window.rs` `put_open`). E §4.2 steps 2 and 3.
     ///
     /// # Errors
     ///
@@ -208,9 +208,9 @@ impl Engine {
                 met.push(coll.clone());
             }
         }
+        let modelled = walk.modelled_insts();
         for (ii, li, sign) in counted.legs {
-            let inst = walk
-                .modelled
+            let inst = modelled
                 .get(ii)
                 .ok_or_else(|| invariant("a modelled instance the walk lacks"))?;
             let lg = inst

@@ -27,18 +27,17 @@
 //! plain twin: projection.rs (`Forks::Off`, each read's walk planned through its own day);
 //! the equivalence test: tally-cli/tests/fork_oracle.rs, and this file's tests.
 //!
-//! The first different day of two plans of one projection, the walk through day d₁ and the
-//! read through d₂ after it, is the first day on which the acts the plans put differ: an
-//! instance the longer window keeps and the shorter leaves out has its first day and every leg
-//! after d₁ (`agenda.rs` `outside_window`), so the acts agree on every day the shorter walk
-//! walked, and the walk goes on from its last day. That is checked, act by act, never assumed:
-//! the walk keeps the plan's acts of each day it walks, and where one differs from the read's
-//! plan, or where anything else the plan hands the walk differs, the read walks anew.
+//! The first different day of two plan passes of one projection, the walk through day d₁ and
+//! the read through d₂ after it, is the first day on which the acts they put differ. Both take
+//! their acts from one cut's plan by one function (`window.rs`): an instance the longer window
+//! takes and the shorter leaves has its day and every leg after d₁, so the acts agree on every
+//! day the shorter walk walked, and the walk goes on from its last day. That the plan is one is
+//! checked, never assumed: the timeline gives both the plan it keeps, and where a move's list
+//! was made anew in between, or where anything else handed to the walk differs, the read walks
+//! anew.
 
 use std::collections::{BTreeMap, VecDeque};
 
-use super::agenda::{Act, Mv};
-use super::point::At;
 use super::state::{Progress, Walk};
 use crate::eval::Engine;
 use crate::model::Reality;
@@ -79,16 +78,6 @@ pub(crate) enum Held {
     Continue(Box<Walk>),
     /// Takes a new walk, walked from its first day.
     New,
-}
-
-impl Walk {
-    /// Keeps the plan's acts of day `day` as the walk takes them (`acts`, in walk order), for
-    /// a later read that continues it to compare its own plan with (P §2.5). E §4.2.
-    pub(crate) fn keep_walked(&mut self, day: Day, acts: &[(At, Act)]) {
-        if !acts.is_empty() {
-            self.walked.insert(day, acts.to_vec());
-        }
-    }
 }
 
 impl Engine {
@@ -196,10 +185,9 @@ impl Engine {
         Held::New
     }
 
-    /// Walk `id`'s plan pass done: the lengths of its plan's uncertain and modelled lists kept,
-    /// the plan's part of each; where a kept walk waits for it and agrees with its plan on
-    /// every day it walked, walk `id` becomes that walk, continued with this plan from the day
-    /// after its last walked day; otherwise it walks from its first day, as the twin's
+    /// Walk `id`'s plan pass done: where a kept walk waits for it and agrees with it on every
+    /// day it walked, walk `id` becomes that walk, continued with this plan pass's acts from
+    /// the day after its last walked day; otherwise it walks from its first day, as the twin's
     /// (P §2.5). Walk `id` has walked no day yet: its plan pass has just ended. E §4.1, §4.3.
     ///
     /// # Errors
@@ -207,8 +195,6 @@ impl Engine {
     /// `ENGINE-INVARIANT` for a walk the engine lacks, or one with no day walked or no
     /// projection.
     pub(crate) fn continue_planned(&mut self, id: usize) -> Result<(), Stop> {
-        let walk = self.walk_mut(id)?;
-        walk.plan_lists = (walk.uncertain.len(), walk.modelled.len());
         let Some(mut kept) = self.parked.waiting.remove(&id) else {
             return Ok(());
         };
@@ -250,13 +236,11 @@ fn paused(walk: &Walk) -> bool {
     walk.progress == Progress::Walking && walk.today.is_none() && walk.done.is_some()
 }
 
-/// Whether kept walk `kept` and the read's plan `fresh` agree on every day `kept` walked, and
-/// on everything else the plan hands the walk: its days, cut and world, the movement orders,
-/// each place's last day and first reading, the observed `same` ids, the uncertain and the
-/// modelled-past instances (the plan's part of each the whole of the read's plan's; the walk
-/// then adds to them), and what the projection continues
-/// and leaves out (P §2.5, the first different day from the plan pass's outputs). E §4.1,
-/// §4.3.
+/// Whether kept walk `kept` and the read's own walk `fresh` agree on every day `kept` walked,
+/// and on everything else their plan pass hands them: one plan of one cut puts the same acts
+/// on a day both plan through (`window.rs`), so they agree where their plan is one, and their
+/// days, cut and world, each place's first reading, and what the projection continues and
+/// leaves out are (P §2.5, the first different day from the plan pass's outputs). E §4.1, §4.3.
 fn agrees(kept: &Walk, fresh: &Walk) -> bool {
     let (Some(a), Some(b)) = (&kept.proj, &fresh.proj) else {
         return false;
@@ -264,7 +248,6 @@ fn agrees(kept: &Walk, fresh: &Walk) -> bool {
     let same_projection = a.base == b.base
         && a.point == b.point
         && a.left_out == b.left_out
-        && a.counted == b.counted
         && a.levels == b.levels
         && a.root == b.root
         && a.world == b.world
@@ -272,84 +255,14 @@ fn agrees(kept: &Walk, fresh: &Walk) -> bool {
     let same_plan = kept.cut == fresh.cut
         && kept.world == fresh.world
         && (kept.start, kept.end) == (fresh.start, fresh.end)
-        && kept.orders == fresh.orders
-        && kept.endings == fresh.endings
         && kept.first_reading == fresh.first_reading
-        && kept.plan_lists == fresh.plan_lists
-        && kept.uncertain.starts_with(&fresh.uncertain)
-        && kept.modelled.starts_with(&fresh.modelled);
-    same_projection && same_plan && same_days(kept, fresh)
+        && kept.plan == fresh.plan;
+    same_projection && same_plan
 }
 
-/// Whether `fresh`'s plan puts on each day `kept` walked the acts `kept` took there, and
-/// nothing on a day `kept` stepped over (P §2.5). E §4.2.
-fn same_days(kept: &Walk, fresh: &Walk) -> bool {
-    let Some(done) = kept.done else {
-        return false;
-    };
-    // a day the plan left no act on (a projection's first, before its point) holds none
-    let planned = fresh
-        .agenda
-        .range(..=done)
-        .filter(|(_, acts)| !acts.is_empty());
-    if planned.clone().count() != kept.walked.len() {
-        return false;
-    }
-    for ((day, acts), (walked_day, walked)) in planned.zip(&kept.walked) {
-        if day != walked_day || acts.len() != walked.len() {
-            return false;
-        }
-        let mut acts = acts.clone();
-        acts.sort_by_key(|a| a.0);
-        let all = acts
-            .iter()
-            .zip(walked)
-            .all(|(plan, took)| plan.0 == took.0 && same_act((fresh, &plan.1), (kept, &took.1)));
-        if !all {
-            return false;
-        }
-    }
-    true
-}
-
-/// Whether two acts are one: the same kind and terms, an instance by what it is (its body,
-/// as the plan pass made it) and not by its place in its walk's list, a day's decisions by
-/// the instances due; any other act by its terms, an observation's among them, which only a
-/// main walk books, never a projection's (E §4.1, §4.2 step 1).
-fn same_act((one, act): (&Walk, &Act), (other, like): (&Walk, &Act)) -> bool {
-    match (act, like) {
-        (Act::Leg(mv, leg), Act::Leg(mv2, leg2))
-        | (Act::LegHole(mv, leg, _), Act::LegHole(mv2, leg2, _))
-        | (Act::LegBad(mv, leg, _), Act::LegBad(mv2, leg2, _))
-        | (Act::Perm(mv, leg, _), Act::Perm(mv2, leg2, _)) => {
-            leg == leg2 && same_mv((one, *mv), (other, *mv2)) && same_terms(act, like)
-        }
-        (Act::Decide(id, day), Act::Decide(id2, day2)) => {
-            let key = (id.clone(), *day);
-            id == id2 && day == day2 && one.due.get(&key) == other.due.get(&key)
-        }
-        _ => act == like,
-    }
-}
-
-/// Whether two movements are one: plan instances by their bodies (E §4.1).
-fn same_mv((one, mv): (&Walk, Mv), (other, mv2): (&Walk, Mv)) -> bool {
-    one.inst(mv).is_some() && one.inst(mv) == other.inst(mv2)
-}
-
-/// Whether two leg acts of one movement carry the same hole or refusal. E §4.2.
-fn same_terms(act: &Act, like: &Act) -> bool {
-    match (act, like) {
-        (Act::LegHole(_, _, hole), Act::LegHole(_, _, hole2)) => hole == hole2,
-        (Act::LegBad(_, _, refusal), Act::LegBad(_, _, refusal2)) => refusal == refusal2,
-        (Act::Perm(_, _, hole), Act::Perm(_, _, hole2)) => hole == hole2,
-        _ => true,
-    }
-}
-
-/// Kept walk `walk` continued with the read's plan `fresh`: what it walked kept, the plan's
-/// acts of the days after its last walked day taken; the plan's instances, decisions due and
-/// last planned day taken, and the reads that hold it now. P §2.5; E §4.2, §4.3.
+/// Kept walk `walk` continued with the read's own `fresh`: what it walked kept, `fresh`'s acts
+/// of the days after its last walked day taken, with the decisions due, the last planned day,
+/// and the reads that hold it now. P §2.5; E §4.2, §4.3.
 ///
 /// # Errors
 ///
@@ -363,7 +276,6 @@ fn continue_with(walk: &mut Walk, fresh: Walk) -> Result<(), Stop> {
         Some(first) => agenda.split_off(&first),
         None => BTreeMap::new(),
     };
-    walk.insts = fresh.insts;
     walk.due = fresh.due;
     let (through, readers) = fresh
         .proj
@@ -400,7 +312,6 @@ mod tests {
             base: 0,
             point: At::start(day(1)),
             left_out: BTreeSet::new(),
-            counted: BTreeMap::new(),
             levels: Vec::new(),
             root: (day(1), day(1)),
             world: World::Whole,
@@ -430,48 +341,83 @@ mod tests {
 
     /// `kept` walked through day `done`, taking the acts its agenda holds there.
     fn walked_through(kept: &mut Walk, done: u8) {
-        let days: Vec<Day> = kept.agenda.range(..=day(done)).map(|(d, _)| *d).collect();
-        for d in days {
-            let mut acts = kept.agenda.remove(&d).expect("the day's acts");
-            acts.sort_by_key(|a| a.0);
-            kept.keep_walked(d, &acts);
-        }
+        kept.agenda.retain(|d, _| *d > day(done));
         kept.done = Some(day(done));
     }
 
+    /// One wage on 9 February, which a version known from the 5th moves to the 21st: a cut's
+    /// plan is another from that day.
+    const MOVED: &str = r#"model moved
+  tally 2
+  on 2026-02-06
+  start 2026-02-01
+  end 2026-02-28
+
+source card "a card"
+
+unit DUK: currency minor 0.01
+
+place konto: accounts DUK lives 2026-02-01..
+
+place far: outside lives 1900-01-01..
+
+input pay: money DUK
+
+input pay_day: date
+
+move wage: transfers
+  on pay_day
+  leg cash from far to konto amount pay
+
+version facts
+  cite card
+  governs always
+  known 2026-01-01
+  pay = 10.00
+  pay_day = 2026-02-09
+  opening[konto] = 0.00 at 2026-02-01 start
+
+version later
+  cite card
+  governs always
+  known 2026-02-05
+  replace pay_day = 2026-02-21
+
+ask q: bal(konto, 2026-02-03)
+"#;
+
     #[test]
-    fn a_walk_whose_plan_agrees_on_every_day_it_walked_is_continued() {
+    fn a_walk_whose_plan_is_the_reads_is_continued() {
+        let files = crate::syntax::parse_reality(&[crate::api::Source {
+            path: "moved.tally".to_owned(),
+            text: MOVED.to_owned(),
+        }]);
+        let m = crate::load::load(files.expect("parses")).expect("loads");
+        let mut engine = Engine::new(day(1));
+        let mut plan = |cut: u8| {
+            engine
+                .cut_plan(&m, (day(cut), World::Whole), BTreeSet::new())
+                .expect("a plan")
+        };
         let mut kept = projection(5);
-        for item in [mark(2, "konto"), mark(4, "konto"), mark(9, "konto")] {
-            put(&mut kept, item);
-        }
+        kept.plan = plan(1);
         walked_through(&mut kept, 5);
         let mut fresh = projection(10);
-        for item in [
-            mark(2, "konto"),
-            mark(4, "konto"),
-            mark(9, "konto"),
-            mark(7, "konto"),
-        ] {
-            put(&mut fresh, item);
-        }
-        assert!(agrees(&kept, &fresh), "the same acts on the 2nd and 4th");
-        // an act the longer plan puts on a day the walk walked: the read walks anew
-        let mut differs = fresh.clone();
-        put(&mut differs, mark(3, "konto"));
-        assert!(!agrees(&kept, &differs), "a new act on the 3rd");
-        let mut moved = fresh.clone();
-        moved.agenda.remove(&day(4));
-        put(&mut moved, mark(4, "savings"));
-        assert!(!agrees(&kept, &moved), "another act on the 4th");
-        // a day the plan left empty holds no act
-        let mut empty = fresh.clone();
-        empty.agenda.insert(day(3), Vec::new());
-        assert!(agrees(&kept, &empty), "an empty day is no act");
-        // a plan that differs in what it hands the walk: anew
-        let mut other = fresh;
-        other.first_reading.insert("konto".to_owned(), day(20));
-        assert!(!agrees(&kept, &other), "another first reading");
+        fresh.plan = plan(1);
+        assert!(agrees(&kept, &fresh), "one plan");
+        // what the plan pass hands the read's walk is another plan: the read walks anew
+        let mut other = fresh.clone();
+        other.plan = plan(6);
+        assert!(!agrees(&kept, &other), "the wage on another day");
+        // anything else it hands the walk
+        let mut read = fresh.clone();
+        read.first_reading.insert("konto".to_owned(), day(20));
+        assert!(!agrees(&kept, &read), "another first reading");
+        let mut left = fresh;
+        left.proj.as_mut().expect("a projection").left_out = [String::from("rent")].into();
+        assert!(!agrees(&kept, &left), "another move left out");
+        // a read the walk already plans for takes it as it is, never as a continued one
+        assert!(!agrees(&kept, &projection(5)), "no later day");
     }
 
     #[test]
@@ -481,11 +427,6 @@ mod tests {
             put(&mut kept, item);
         }
         walked_through(&mut kept, 5);
-        assert_eq!(
-            kept.walked.get(&day(2)).map(Vec::len),
-            Some(1),
-            "the mark walked"
-        );
         let mut fresh = projection(10);
         for item in [mark(2, "konto"), mark(9, "konto")] {
             put(&mut fresh, item);

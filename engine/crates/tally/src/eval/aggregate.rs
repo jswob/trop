@@ -18,12 +18,13 @@
 //! tuple alone.
 
 use super::arith::{Op, arith, stated};
-use super::bindings::{Values, bind_domain, none_here};
+use super::bindings::{Values, binding, none_here};
 use super::expr::hole_of;
 use super::extremes::{bare_key, min_max};
+use super::ids::KeyId;
 use super::partial;
 use super::register::Collected;
-use super::state::{Ctx, Engine, Env, invariant, not_typed, num_stop, refuse};
+use super::state::{Binding, Ctx, Engine, Env, Var, invariant, not_typed, num_stop, refuse};
 use super::trace::Snap;
 use super::windows::End;
 use crate::base::{Code, Refusal, Run};
@@ -33,6 +34,7 @@ use crate::model::{Class, Number, Reality, Ty, Value, Window, currency_id};
 use crate::num::{Money, Num};
 use crate::syntax::{Agg, AggFn, Bind, Expr, Stop};
 use crate::walk::lowest_shape;
+use std::rc::Rc;
 
 /// A binding tuple: its scope, the questions that make it an unknown member, and what its
 /// movements brought when it keeps them for its own line.
@@ -73,53 +75,66 @@ pub(crate) enum Kept {
     In(Option<Hole>),
 }
 
-/// The frame of a binding over movements: each member's value and hole, and what it
-/// brings, kept by position (refcore's `members`, `_colls`). L §5.19 Bindings.
-fn moves_frame(
-    level: usize,
-    (env, unknown, brought): (Env, Option<Hole>, Collected),
-    moves: Vec<crate::book::MvMember>,
-) -> Frame {
-    let mut values = Vec::with_capacity(moves.len());
-    let mut colls = Vec::with_capacity(moves.len());
-    let mut refused = Vec::with_capacity(moves.len());
-    for mv in moves {
-        values.push((mv.value, mv.unknown));
-        colls.push(mv.coll);
-        refused.push(mv.refused);
-    }
-    Frame {
-        level,
-        env,
-        unknown,
-        brought,
-        values,
-        next: 0,
-        colls,
-        refused,
-    }
-}
-
-/// A frame of the walk over the bindings: the binding's values and the next one to take.
-#[derive(Debug, Clone, PartialEq, Eq)]
-struct Frame {
-    /// The binding's position.
-    level: usize,
-    /// The scope before this binding.
-    env: Env,
-    /// The unknown-member hole so far.
-    unknown: Option<Hole>,
-    /// What the movements bound so far brought, for the tuple's own line.
-    brought: Collected,
+/// A binding's members as the walk takes them, apart from the scope (refcore's `members`, one
+/// binding): its values, each with its own hole, and what goes with each by its place. L §5.11.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+struct Bound {
     /// The values.
     values: Vec<(Value, Option<Hole>)>,
-    /// The next value's position.
-    next: usize,
-    /// What each value brings to a reader that keeps it: a movement's register.
+    /// Each value's key's number, where they are an index's keys or a kind's things
+    /// (`Var::key`).
+    keys: Vec<KeyId>,
+    /// What each value brings to a reader that keeps it: a movement's register (refcore's
+    /// `_colls`; L §5.19 Bindings).
     colls: Vec<Collected>,
     /// What each value's existence refused at run: a movement's, read as a refused member
     /// (`Reading::Each`).
     refused: Vec<Option<Refusal>>,
+}
+
+impl Bound {
+    /// The members of `values`, or the hole of a domain that is one. L §5.11, §5.19 Bindings.
+    fn of(values: Values) -> Result<Bound, Hole> {
+        let mut out = Bound::default();
+        match values {
+            Values::Unknown(h) => return Err(h),
+            Values::Known(values) => out.values = values,
+            Values::Keyed(values, keys) => (out.values, out.keys) = (values, keys),
+            Values::Moves(moves) => {
+                for mv in moves {
+                    out.values.push((mv.value, mv.unknown));
+                    out.colls.push(mv.coll);
+                    out.refused.push(mv.refused);
+                }
+            }
+        }
+        Ok(out)
+    }
+
+    /// The members with the one `way` takes first put last, so the walk takes them from the
+    /// end: `last` reads from the last binding (L §5.11).
+    fn taken(mut self, way: Way) -> Bound {
+        if way == Way::Forward {
+            self.values.reverse();
+            self.keys.reverse();
+            self.colls.reverse();
+            self.refused.reverse();
+        }
+        self
+    }
+}
+
+/// A frame of the walk over the bindings: one binding's members not taken yet.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct Frame {
+    /// The binding's position.
+    level: usize,
+    /// The unknown-member hole so far.
+    unknown: Option<Hole>,
+    /// What the movements bound so far brought, for the tuple's own line.
+    brought: Collected,
+    /// The members left, the next one last.
+    left: Bound,
 }
 
 /// The end a reader takes a binding's values from: the first, or the last, as `last` reads
@@ -132,29 +147,64 @@ pub(super) enum Way {
     Back,
 }
 
-impl Frame {
-    /// The frame with its values in the order `way` takes them: `last` reads from the last
-    /// binding (L §5.11).
-    fn taken(mut self, way: Way) -> Frame {
-        if way == Way::Back {
-            self.values.reverse();
-            self.colls.reverse();
-            self.refused.reverse();
-        }
-        self
-    }
-}
-
 /// A walk over binding tuples, one at a time, so a reader can stop at the tuple it wants
-/// (refcore's `members` as a generator). L §5.11.
+/// (refcore's `members` as a generator). It binds each value in a scope of its own, a copy of
+/// its reader's, so nothing it binds outlives it, however it is left. L §5.11.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) struct Walk {
+    /// The reader's scope with the values of the tuple in hand bound past it, one per binding.
+    scope: Env,
+    /// How many variables the reader's scope binds.
+    outer: usize,
+    /// What each binding binds, by its position.
+    bindings: Vec<Rc<Binding>>,
     /// The frames, the innermost last.
     frames: Vec<Frame>,
     /// The end each binding's values are taken from.
     way: Way,
     /// How its reader takes a tuple refused at run.
     reading: Reading,
+}
+
+impl Walk {
+    /// The walk over the tuples of `binds` in scope `env` from the first binding's members
+    /// `first`, its values taken from the end `way` says, a tuple refused at run taken as
+    /// `reading` says (refcore's `members`). L §5.11.
+    fn new(
+        m: &Reality,
+        (binds, env): (&[Bind], &Env),
+        first: Bound,
+        (way, reading): (Way, Reading),
+    ) -> Walk {
+        Walk {
+            scope: env.clone(),
+            outer: env.len(),
+            bindings: binds.iter().map(|bind| binding(m, bind)).collect(),
+            frames: vec![Frame {
+                level: 0,
+                unknown: None,
+                brought: Collected::default(),
+                left: first.taken(way),
+            }],
+            way,
+            reading,
+        }
+    }
+
+    /// Binds `value`, whose key's number is `key`, at the binding of position `level`, in
+    /// place of what that binding and those after it last bound. L §5.11.
+    fn bind(&mut self, level: usize, (value, key): (Value, Option<KeyId>)) -> Result<(), Stop> {
+        let position = || invariant("a binding's position");
+        let binding = self.bindings.get(level).ok_or_else(position)?;
+        self.scope
+            .unbind_past(self.outer.checked_add(level).ok_or_else(position)?);
+        self.scope.push(Var {
+            binding: Rc::clone(binding),
+            value,
+            key,
+        });
+        Ok(())
+    }
 }
 
 /// What a walk's next step meets.
@@ -220,7 +270,8 @@ impl Engine {
                 {
                     return Ok(v);
                 }
-                walk_of(frame_of(days, env), (Way::Forward, Reading::Stops))
+                let how = (Way::Forward, Reading::Stops);
+                Bound::of(days).map(|first| Walk::new(m, (&agg.binds, env), first, how))
             }
             _ if matches!(agg.func, AggFn::First | AggFn::Last) => {
                 return self.first_last(m, agg, env, ctx);
@@ -609,28 +660,13 @@ impl Engine {
         binds: &[Bind],
         env: &Env,
         ctx: Ctx,
-        (way, reading): (Way, Reading),
+        how: (Way, Reading),
     ) -> Result<Result<Walk, Hole>, Stop> {
         let Some(first) = binds.first() else {
             return Err(invariant("an aggregate with no binding"));
         };
-        let frame = frame_of(self.bind_values(m, first, env, (ctx, reading))?, env);
-        Ok(walk_of(frame, (way, reading)))
-    }
-
-    /// The frame of the first binding's values in scope `env`, or the hole of a domain that
-    /// is one (refcore's `members`, its first binding). L §5.11.
-    fn first_frame(
-        &mut self,
-        m: &Reality,
-        bind: &Bind,
-        env: &Env,
-        ctx: Ctx,
-    ) -> Result<Result<Frame, Hole>, Stop> {
-        Ok(frame_of(
-            self.bind_values(m, bind, env, (ctx, Reading::Stops))?,
-            env,
-        ))
+        let values = self.bind_values(m, first, env, (ctx, how.1))?;
+        Ok(Bound::of(values).map(|bound| Walk::new(m, (binds, env), bound, how)))
     }
 
     /// The walk's next tuple whose `where`s keep it, each `where` read when its binding is
@@ -646,33 +682,27 @@ impl Engine {
     ) -> Result<Step, Stop> {
         let reading = walk.reading;
         while let Some(frame) = walk.frames.last_mut() {
-            let Some((value, own)) = frame.values.get(frame.next).cloned() else {
+            let left = &mut frame.left;
+            let Some((value, own)) = left.values.pop() else {
                 walk.frames.pop();
                 continue;
             };
-            let brought = frame.colls.get(frame.next).cloned();
-            let exists = frame.refused.get(frame.next).cloned().flatten();
-            frame.next = frame
-                .next
-                .checked_add(1)
-                .ok_or_else(|| invariant("a binding's position"))?;
-            if let Some(r) = exists {
+            let (key, brought) = (left.keys.pop(), left.colls.pop());
+            if let Some(r) = left.refused.pop().flatten() {
                 // a movement whose existence is refused: its domain's read (statement A)
                 return Ok(Step::Refused(Stop::Refused(r), None));
             }
-            let (level, scope, so_far) = (frame.level, frame.env.clone(), frame.unknown.clone());
-            let mut path = frame.brought.clone();
+            let level = frame.level;
             let bind = binds
                 .get(level)
                 .ok_or_else(|| invariant("a binding past the list"))?;
             let next = level
                 .checked_add(1)
                 .ok_or_else(|| invariant("a binding's position"))?;
-            let written = self.bind_text(&bind.text);
-            let inner = scope.with_bind((&bind.var, &written), value, bind_domain(m, bind));
-            let kept = match self.where_keeps(m, bind, &inner, ctx) {
+            walk.bind(level, (value, key))?;
+            let kept = match self.where_keeps(m, bind, &walk.scope, ctx) {
                 Err(Stop::Refused(r)) if a_terms_refusal(&r) => {
-                    let last = binds.get(next).is_none().then_some(inner);
+                    let last = binds.get(next).is_none().then(|| walk.scope.clone());
                     return Ok(Step::Refused(Stop::Refused(r), last));
                 }
                 kept => kept?,
@@ -680,38 +710,37 @@ impl Engine {
             let Kept::In(hole) = kept else {
                 continue;
             };
-            let unknown = joined(joined(so_far, own), hole);
+            let so_far = walk
+                .frames
+                .last()
+                .ok_or_else(|| invariant("a walk's frame"))?;
+            let mut path = so_far.brought.clone();
+            let unknown = joined(joined(so_far.unknown.clone(), own), hole);
             if let Some(c) = &brought {
                 self.bring(brings, &mut path, c);
             }
             let Some(bind_next) = binds.get(next) else {
                 return Ok(Step::Member(Member {
-                    env: inner,
+                    env: walk.scope.clone(),
                     unknown,
                     brought: path,
                 }));
             };
-            let values = match self.bind_values(m, bind_next, &inner, (ctx, reading)) {
+            let values = match self.bind_values(m, bind_next, &walk.scope, (ctx, reading)) {
                 Err(Stop::Refused(r)) if reading == Reading::Each && a_terms_refusal(&r) => {
                     return Ok(Step::Refused(Stop::Refused(r), None));
                 }
                 values => values?,
             };
-            let deeper = match values {
-                Values::Unknown(h) => return Ok(Step::Hole(h)),
-                Values::Known(values) => Frame {
+            match Bound::of(values) {
+                Err(h) => return Ok(Step::Hole(h)),
+                Ok(bound) => walk.frames.push(Frame {
                     level: next,
-                    env: inner,
                     unknown,
                     brought: path,
-                    values,
-                    next: 0,
-                    colls: Vec::new(),
-                    refused: Vec::new(),
-                },
-                Values::Moves(moves) => moves_frame(next, (inner, unknown, path), moves),
-            };
-            walk.frames.push(deeper.taken(walk.way));
+                    left: bound.taken(walk.way),
+                }),
+            }
         }
         Ok(Step::Done)
     }
@@ -727,16 +756,22 @@ impl Engine {
         env: &Env,
         ctx: Ctx,
     ) -> Result<Result<Vec<Candidate>, Hole>, Stop> {
-        let frame = match self.first_frame(m, bind, env, ctx)? {
+        let values = self.bind_values(m, bind, env, (ctx, Reading::Stops))?;
+        let bound = match Bound::of(values) {
             Err(hole) => return Ok(Err(hole)),
-            Ok(frame) => frame,
+            Ok(bound) => bound,
         };
-        let mut colls = frame.colls.into_iter();
-        let mut out = Vec::with_capacity(frame.values.len());
-        let written = self.bind_text(&bind.text);
-        for (value, own) in frame.values {
+        let mut keys = bound.keys.into_iter();
+        let mut colls = bound.colls.into_iter();
+        let mut out = Vec::with_capacity(bound.values.len());
+        let binding = binding(m, bind);
+        for (value, own) in bound.values {
             out.push(Candidate {
-                env: env.with_bind((&bind.var, &written), value, bind_domain(m, bind)),
+                env: env.and(Var {
+                    binding: Rc::clone(&binding),
+                    value,
+                    key: keys.next(),
+                }),
                 own,
                 brings: colls.next(),
             });
@@ -788,24 +823,27 @@ impl Engine {
         self.push();
         let values = self.bind_values(m, bind, env, (ctx, Reading::Stops));
         let domain = self.pop_alone();
-        let (values, brings) = match values? {
-            Values::Unknown(h) => return Ok(Err((h, domain))),
-            Values::Known(values) => (values, Vec::new()),
-            Values::Moves(moves) => {
-                let frame = moves_frame(0, (env.clone(), None, Collected::default()), moves);
-                (frame.values, frame.colls)
-            }
+        let bound = match Bound::of(values?) {
+            Err(h) => return Ok(Err((h, domain))),
+            Ok(bound) => bound,
         };
-        let mut out = Vec::with_capacity(values.len());
-        let written = self.bind_text(&bind.text);
-        for (i, (value, own)) in values.into_iter().enumerate() {
+        let mut keys = bound.keys.into_iter();
+        let mut colls = bound.colls.into_iter();
+        let mut out = Vec::with_capacity(bound.values.len());
+        let binding = binding(m, bind);
+        for (value, own) in bound.values {
             let mut read = domain.clone();
-            if let Some(c) = brings.get(i) {
-                read.merge(c);
+            if let Some(c) = colls.next() {
+                read.merge(&c);
             }
-            // a move's key is its instance's, by its stated number, as a def's is (L §2.5)
-            let value = stated(m, value)?;
-            let inner = env.with_bind((&bind.var, &written), value, bind_domain(m, bind));
+            // a move's key is its instance's, by its stated number, as a def's is (L §2.5): the
+            // value bound is the stated one, and a key's number is of a value stating changes
+            // nothing in (an index's key, a thing)
+            let inner = env.and(Var {
+                binding: Rc::clone(&binding),
+                value: stated(m, value)?,
+                key: keys.next(),
+            });
             self.push();
             let kept = self.where_keeps(m, bind, &inner, ctx);
             read.merge(&self.pop_alone());
@@ -853,36 +891,6 @@ impl Engine {
         };
         Ok(if holds { Kept::In(None) } else { Kept::Out })
     }
-}
-
-/// The frame of the first binding's values `values` in scope `env`, or the hole of a domain
-/// that is one (refcore's `members`, its first binding). L §5.11.
-fn frame_of(values: Values, env: &Env) -> Result<Frame, Hole> {
-    Ok(match values {
-        Values::Unknown(h) => return Err(h),
-        Values::Known(values) => Frame {
-            level: 0,
-            env: env.clone(),
-            unknown: None,
-            brought: Collected::default(),
-            values,
-            next: 0,
-            colls: Vec::new(),
-            refused: Vec::new(),
-        },
-        Values::Moves(moves) => moves_frame(0, (env.clone(), None, Collected::default()), moves),
-    })
-}
-
-/// The walk over the binding tuples from the first binding's frame `first`, its values taken
-/// from the end `way` says, a tuple refused at run taken as `reading` says; or the hole of a
-/// first domain that is one (refcore's `members`). L §5.11.
-fn walk_of(first: Result<Frame, Hole>, (way, reading): (Way, Reading)) -> Result<Walk, Hole> {
-    first.map(|frame| Walk {
-        frames: vec![frame.taken(way)],
-        way,
-        reading,
-    })
 }
 
 /// Whether refusal `r` of a tuple's domain, `where` or term is one a member is read as: every

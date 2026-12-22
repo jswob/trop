@@ -25,11 +25,12 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
 
-use super::agenda::{Act, Planned};
+use super::agenda::Act;
 use super::instance::{Amount, Dated, HoleSrc, Inst, LegVal, Order};
 use super::order::{CycleItem, Run};
 use super::plan::invariant;
 use super::point::{At, Step};
+use super::window::{CutPlan, Reader};
 use crate::base::{Refusal, Warn};
 use crate::eval::{Collected, Entries, EntryId};
 use crate::hole::{Hole, spread};
@@ -301,9 +302,13 @@ pub struct Walk {
     pub(crate) progress: Progress,
     /// The day being walked.
     pub(crate) today: Option<Today>,
-    /// The plan instances it books, by their place in its list, each where its plan pass's
-    /// list holds it.
-    pub(crate) insts: Vec<Planned>,
+    /// Its cut's plan, shared with every walk of the cut that leaves the same moves out: the
+    /// instances its acts name, their ranks, what decided that a movement doesn't count, and
+    /// each place's last day (`window.rs`; E §4.1).
+    pub(crate) plan: Rc<CutPlan>,
+    /// A projection's walk: the last day its first plan pass planned through, which it keeps
+    /// where a later read continues it (`fork.rs`); none for a main walk.
+    pub(crate) noted_past: Option<Day>,
     /// The decision instances due each (move, day).
     pub(crate) due: BTreeMap<(String, Day), Vec<Inst>>,
     /// The decision instances it ran.
@@ -318,20 +323,8 @@ pub struct Walk {
     /// The moves of an unordered cycle whose instances due each day ran together, by (move,
     /// day): the cycle's other moves' acts that day run nothing more (L §5.14.2).
     pub(crate) cycles_run: BTreeSet<(String, Day)>,
-    /// The instances left out, per move: how many, and the first day, a hole until a dated
-    /// one comes (L §8.2 `left out:`, §2.4 Values).
-    pub(crate) left_out: BTreeMap<String, (u32, Dated)>,
-    /// The moves left out that touch each place.
-    pub(crate) left_out_at: BTreeMap<String, BTreeSet<String>>,
     /// The adjustments with a remainder, per place, from their day (L §8.2 `adjustment:`).
     pub(crate) adj_regs: BTreeMap<String, Vec<(Day, EntryId)>>,
-    /// The movements that don't count where a read of a place reaches, by each place their
-    /// legs name: the day a leg is on, none where no day of the walk holds it (left out, past
-    /// a projection's plans, a false `when`), and what decided it ([`Collected::deciding`]).
-    /// A read of the place over a span that leaves the day out lists them: a balance, `flows`
-    /// (L §8.2 One read set, "a day outside the span"; P35 on #241); one that doesn't exist
-    /// from its day, a read whose prefix reaches the day (S4, P43 on #241).
-    pub(crate) uncounted: BTreeMap<String, Vec<(Noted, Collected)>>,
     /// The legs the walk refused, by (movement, leg) (E §4.2 step 5).
     pub(crate) bad_legs: BTreeMap<(String, String), Refusal>,
     /// The warnings it met (L §8.5).
@@ -347,18 +340,12 @@ pub struct Walk {
     pub(crate) worth: BTreeMap<String, Option<Num>>,
     /// Whether each place counts in the household's worth, once judged (E §9 item 2).
     pub(crate) inside: BTreeMap<String, bool>,
-    /// The uncertain instances no observation fulfils (E §4.1 step 3).
+    /// Its decisions' uncertain runs; its plan holds the plans' instances (E §4.1 step 3).
     pub(crate) uncertain: Vec<Inst>,
     /// Each place's first reading day, for `HOLE-ANCHOR` (L §8.1).
     pub(crate) first_reading: BTreeMap<String, Day>,
-    /// The places whose lifespan ends on each day, by its last day (E §9 item 6).
-    pub(crate) endings: BTreeMap<Day, Vec<String>>,
     /// The running decision's legs, one group of the sign rule (L §5.10 point 2).
     pub(crate) group: Option<Group>,
-    /// The movement orders of the walk's plan and decision instances, each once, sorted in
-    /// the typed movement order: a movement's rank among the day's plans (refcore's
-    /// `plan_key`; tally 2.1.6).
-    pub(crate) orders: Vec<Order>,
     /// A projection's walk: what it continues and what it leaves out; none for a main walk.
     pub(crate) proj: Option<Box<Projected>>,
     /// The observations a main walk books, by their place in the list (E §4.2 step 1).
@@ -366,7 +353,8 @@ pub struct Walk {
     /// The observed legs' texts, `<id> <leg>`, sorted by code point: a leg's rank among the
     /// day's observations (refcore's walk key).
     pub(crate) obs_texts: Vec<String>,
-    /// The modelled-past instances, kept for the ledger (E §4.1 step 3, §6.2).
+    /// Its decisions' modelled-past runs, kept for the ledger; its plan holds the plans'
+    /// instances (E §4.1 step 3, §6.2).
     pub(crate) modelled: Vec<Inst>,
     /// While a modelled-past decision runs, the legs of its own observations booked on their
     /// days before its own, which its running reads take back out (E §4.2 step 3).
@@ -386,13 +374,6 @@ pub struct Walk {
     /// A walk up to a day: that day, past which its plan pass listed no plan's instance
     /// (refcore's prefix walk; E §3.2, §4.1); none for a main walk or a projection's.
     pub(crate) upto: Option<Day>,
-    /// With forks on, a projection's walk's plan acts of each day it walked, in walk order:
-    /// what a later read's plan is compared with before it continues the walk (P §2.5,
-    /// `fork.rs`); empty otherwise.
-    pub(crate) walked: BTreeMap<Day, Vec<(At, Act)>>,
-    /// The lengths of `uncertain` and `modelled` when its plan pass ended: the plan's part of
-    /// each, which the walk then adds to (P §2.5, `fork.rs`).
-    pub(crate) plan_lists: (usize, usize),
 }
 
 /// A stated reading's gap, as the walk met it: the reading less the booked balance at its
@@ -446,8 +427,6 @@ pub struct Projected {
     pub point: At,
     /// The moves it leaves out: those that depend on the projection's holder (L §5.14.1).
     pub left_out: BTreeSet<String>,
-    /// The days of the instances it leaves out, per move (L §8.2 `left out:`).
-    pub counted: BTreeMap<String, Vec<Day>>,
     /// Each walk of the chain it continues, the nearest first: the state at the point the
     /// next walk starts from of every (place, unit) that walk logged.
     pub levels: Vec<BTreeMap<(String, String), St>>,
@@ -547,17 +526,15 @@ impl Walk {
             done: None,
             progress: Progress::Planning,
             today: None,
-            insts: Vec::new(),
+            plan: Rc::new(CutPlan::default()),
+            noted_past: None,
             due: BTreeMap::new(),
             runs: Vec::new(),
             run_ids: BTreeMap::new(),
             live: None,
             reads: None,
             cycles_run: BTreeSet::new(),
-            left_out: BTreeMap::new(),
-            left_out_at: BTreeMap::new(),
             adj_regs: BTreeMap::new(),
-            uncounted: BTreeMap::new(),
             bad_legs: BTreeMap::new(),
             warnings: Vec::new(),
             negative: BTreeMap::new(),
@@ -566,9 +543,7 @@ impl Walk {
             inside: BTreeMap::new(),
             uncertain: Vec::new(),
             first_reading: BTreeMap::new(),
-            endings: BTreeMap::new(),
             group: None,
-            orders: Vec::new(),
             proj: None,
             obs: Vec::new(),
             obs_texts: Vec::new(),
@@ -579,8 +554,6 @@ impl Walk {
             same_waiting: BTreeMap::new(),
             pads: Vec::new(),
             upto: None,
-            walked: BTreeMap::new(),
-            plan_lists: (0, 0),
         }
     }
 
@@ -595,27 +568,64 @@ impl Walk {
         u32::try_from(at).map_err(|_| invariant("an observed leg's rank"))
     }
 
-    /// The rank of movement order `order` among the walk's, each term typed (refcore's walk
-    /// key compares `plan_key`): twice its place plus one for one of them, twice the place it
-    /// would take otherwise. Of several refusals at one place on one day, the first in this
-    /// order is the one its reads print (tally 2.1.6). E §4.1, §4.2.
+    /// The rank of movement order `order` among its plan's (refcore's walk key compares
+    /// `plan_key`; tally 2.1.6). E §4.1, §4.2.
     ///
     /// # Errors
     ///
     /// `ENGINE-INVARIANT` past two billion movements.
     pub fn plan_rank(&self, order: &Order) -> Result<u32, Stop> {
-        let at = self.orders.partition_point(|o| o < order);
-        let found = self.orders.get(at).is_some_and(|o| o == order);
-        let twice = u32::try_from(at)
-            .map_err(|_| invariant("a movement's rank"))?
-            .checked_mul(2)
-            .ok_or_else(|| invariant("a movement's rank"))?;
-        if !found {
-            return Ok(twice);
+        self.plan.rank(order)
+    }
+
+    /// The uncertain instances no observation fulfils: its plan's, then its decisions' runs.
+    /// E §4.1 step 3.
+    #[must_use]
+    pub(crate) fn uncertain_insts(&self) -> Vec<&Inst> {
+        let mut out = self.plan.uncertain();
+        out.extend(&self.uncertain);
+        out
+    }
+
+    /// The modelled-past instances: its plan's, then its decisions' runs. E §4.1 step 3, §6.2.
+    #[must_use]
+    pub(crate) fn modelled_insts(&self) -> Vec<&Inst> {
+        let mut out = self.plan.modelled();
+        out.extend(&self.modelled);
+        out
+    }
+
+    /// The plan instance named `id` that the walk books, holes or refuses. E §4.1 step 3.
+    #[must_use]
+    pub(crate) fn booked_plan(&self, id: &str) -> Option<&Inst> {
+        let through = self.proj.is_some().then(|| self.plans_through());
+        self.plan.booked(id, through)
+    }
+
+    /// What decided that a movement at `place` doesn't count over the days `first` to `last`:
+    /// each one on a day outside them or on none, and each that doesn't exist from a day on or
+    /// before `last` (P35, S4 on #241). L §8.2 One read set, E §4.2.
+    #[must_use]
+    pub(crate) fn uncounted_in(&self, place: &str, window: (Day, Day)) -> Collected {
+        self.plan.uncounted_in(place, window, self.reader())
+    }
+
+    /// The moves left out of the run that touch `place`, each with how many instances and the
+    /// first day. L §8.2 `left out:`, E §4.1 step 3.
+    ///
+    /// # Errors
+    ///
+    /// As [`CutPlan::left_out_at`].
+    pub(super) fn left_out_at(&self, place: &str) -> Result<Vec<(&str, u32, &Dated)>, Stop> {
+        self.plan.left_out_at(place, self.reader())
+    }
+
+    /// What its plan asks of the walk that reads it. E §4.1, §4.3.
+    fn reader(&self) -> Reader {
+        Reader {
+            start: self.start,
+            planned: self.noted_past,
         }
-        twice
-            .checked_add(1)
-            .ok_or_else(|| invariant("a movement's rank"))
     }
 
     /// A place's state before its first entry: in a main walk, zero from its lifespan's start
@@ -887,52 +897,6 @@ impl Walk {
                 if refused && let Some(c) = &e.coll {
                     out.merge(c);
                 }
-            }
-        }
-        out
-    }
-
-    /// Notes a movement that doesn't count at `places` on `day` (none: on no day of the walk),
-    /// with `read`'s deciding entries, none kept where it has none (P35 on #241). L §8.2.
-    pub(crate) fn note_uncounted(&mut self, places: &[&str], day: Option<Day>, read: &Collected) {
-        self.note(places, Noted::Out(day), read);
-    }
-
-    /// Notes a movement that doesn't exist (a false `when` or key `where`) at `places` from
-    /// `day`, with `read`'s deciding entries: a read of day t reads its prefix through t, so a
-    /// read whose last day is before `day` never met them (E §4.2; S4, P43 on #241). L §8.2.
-    pub(crate) fn note_decided(&mut self, places: &[&str], day: Day, read: &Collected) {
-        self.note(places, Noted::From(day), read);
-    }
-
-    /// Keeps `read`'s deciding entries at `places` as `noted` says they join a read, none kept
-    /// where it has none. L §8.2.
-    fn note(&mut self, places: &[&str], noted: Noted, read: &Collected) {
-        if !read.decides() {
-            return;
-        }
-        let deciding = read.deciding();
-        for p in places {
-            self.uncounted
-                .entry((*p).to_owned())
-                .or_insert_with(Vec::new)
-                .push((noted, deciding.clone()));
-        }
-    }
-
-    /// What decided that a movement at `place` doesn't count over the days `first` to `last`:
-    /// each one noted on a day outside them or on none, and each that doesn't exist from a day
-    /// on or before `last` (P35, S4 on #241). L §8.2 One read set, E §4.2.
-    #[must_use]
-    pub(crate) fn uncounted_in(&self, place: &str, (first, last): (Day, Day)) -> Collected {
-        let mut out = Collected::default();
-        for (noted, read) in self.uncounted.get(place).into_iter().flatten() {
-            let met = match noted {
-                Noted::Out(day) => day.is_none_or(|d| d < first || d > last),
-                Noted::From(d) => *d <= last,
-            };
-            if met {
-                out.merge(read);
             }
         }
         out
@@ -1249,21 +1213,11 @@ pub(super) fn ended(open: &mut Vec<Hole>, h: &Hole) -> bool {
     open.len() < before
 }
 
-/// How a movement that doesn't count joins a read of its place (L §8.2 One read set, E §4.2):
-/// by its day, which a pin can move out of the read's days, or from the day it doesn't exist.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Noted {
-    /// Its leg's day: a read whose days leave it out lists it; none: every read.
-    Out(Option<Day>),
-    /// It doesn't exist from this day: a read whose prefix reaches it lists it (S4 on #241).
-    From(Day),
-}
-
 #[cfg(test)]
 mod tests {
     use std::rc::Rc;
 
-    use super::{Change, Checkpoint, St, Walk, apply};
+    use super::{Change, Checkpoint, Order, St, Walk, apply};
     use crate::Days;
     use crate::api::Source;
     use crate::base::{Code, Refusal, Run};
@@ -1444,12 +1398,17 @@ ask bank_end: bal(bank, 2025-07-10)
     #[test]
     fn a_movement_ranks_twice_its_place_in_the_typed_order_plus_one() {
         // E §4.1 (tally 2.1.6): rent (20 January), the sweep decision (10 February) and the
-        // wage (5 May), each at twice its place among the walk's movement orders, plus one
+        // wage (5 May), each at twice its place among its plan's movement orders, plus one
         let m = reality();
         let walk = walked(&m, Days::Events);
-        let ranks: Vec<u32> = walk
-            .orders
-            .iter()
+        let due = walk.due.values().flatten();
+        let mut orders: Vec<&Order> = due.map(|i| &i.order).collect();
+        for id in ["rent", "wage"] {
+            orders.push(&walk.booked_plan(id).expect(id).order);
+        }
+        orders.sort();
+        let ranks: Vec<u32> = orders
+            .into_iter()
             .map(|order| walk.plan_rank(order).expect("a rank"))
             .collect();
         assert_eq!(ranks, [1, 3, 5], "the plans' and the decision's ranks");

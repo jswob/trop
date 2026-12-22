@@ -12,6 +12,7 @@
 //! see (L §6.4); a hole key makes the read that hole, built in the hole module.
 
 use super::arith::int_of;
+use super::ids::{KeyId, Keys, TupleId};
 use super::ranges::value_key;
 use super::state::{Ctx, Engine, Env, Figures, a_day, invariant, num_stop, refuse};
 use super::windows::{Takes, imprecise, listed, single};
@@ -19,7 +20,7 @@ use crate::base::Run;
 use crate::hole::Hole;
 use crate::load::index_key_of;
 use crate::model::{BindInfo, Domain, IndexInfo, KeyVal, Reality, Value};
-use crate::syntax::{Lit, Stop};
+use crate::syntax::{Expr, Key, Lit, Stop};
 use crate::time::{Day, Period, PeriodKind};
 
 /// A key a read is given: a value, or a key literal its position resolves (L §2.5).
@@ -57,6 +58,71 @@ impl Engine {
             }
         }
         Ok(())
+    }
+
+    /// The keys of a read of `item` ([`Engine::make_keys`]) with their list's number, noted
+    /// as seen by the cut and the world of `ctx`; or the hole a key is. L §2.5, §8.1, §4.5.
+    ///
+    /// # Errors
+    ///
+    /// As [`Engine::make_keys`].
+    pub(super) fn numbered_keys(
+        &mut self,
+        m: &Reality,
+        (item, binds): (&str, &[BindInfo]),
+        given: Vec<Given>,
+        ctx: Ctx,
+    ) -> Result<Result<Keys, Hole>, Stop> {
+        let made = match self.make_keys(m, item, binds, given, ctx)? {
+            Err(hole) => return Ok(Err(hole)),
+            Ok(made) => made,
+        };
+        let keys = self.ids.keys(m, binds, made)?;
+        self.ids.note_seen(&keys, (ctx.cut, ctx.world))?;
+        Ok(Ok(keys))
+    }
+
+    /// The keys of a read at the written `keys`, where each is a variable bound over its
+    /// position's own domain: the keys the variables' numbers name, with nothing to make, and
+    /// nothing to check where `ctx`'s cut and world are known to see them all. None for any
+    /// other read, and on a `partial` line, whose variables are read as its rules say (L
+    /// §5.18). L §2.5, §4.5, §6.4.
+    ///
+    /// # Errors
+    ///
+    /// `RUN-KEY` for a key the cut or the world doesn't see.
+    pub(super) fn bound_keys(
+        &mut self,
+        m: &Reality,
+        (binds, keys): (&[BindInfo], &[Key]),
+        env: &Env,
+        ctx: Ctx,
+    ) -> Result<Option<Keys>, Stop> {
+        if ctx.partial || keys.len() != binds.len() {
+            return Ok(None);
+        }
+        let seen = (ctx.cut, ctx.world);
+        let mut known = Some(TupleId::EMPTY);
+        for (key, bind) in keys.iter().zip(binds) {
+            let Some(id) = bound_key(key, bind, env) else {
+                return Ok(None);
+            };
+            known = known.and_then(|tuple| self.ids.with_key(tuple, id));
+        }
+        if let Some(made) = known.and_then(|tuple| self.ids.seen_keys(tuple, seen)) {
+            return Ok(Some(made));
+        }
+        let ids: Vec<KeyId> = keys
+            .iter()
+            .zip(binds)
+            .filter_map(|(key, bind)| bound_key(key, bind, env))
+            .collect();
+        let made = self.ids.held(m, &ids)?;
+        for (key, bind) in made.iter().zip(binds) {
+            check_seen(m, key, &bind.domain, seen)?;
+        }
+        self.ids.note_seen(&made, seen)?;
+        Ok(Some(made))
     }
 
     /// The keys of a read: each given key made a key of its position's domain, checked
@@ -362,24 +428,7 @@ fn period_key(m: &Reality, item: &str, ix: &IndexInfo, v: &Value) -> Result<KeyV
         });
     }
     if let Value::Period(p) = v {
-        for key in ix.keys() {
-            match key {
-                KeyVal::Day(d) if p.kind() == PeriodKind::Day && *d == p.start() => {
-                    return Ok(key.clone());
-                }
-                KeyVal::Period(k) if k == p || (k.start() <= p.start() && p.end() <= k.end()) => {
-                    return Ok(key.clone());
-                }
-                KeyVal::Day(_)
-                | KeyVal::Period(_)
-                | KeyVal::Key { .. }
-                | KeyVal::Thing(_)
-                | KeyVal::Int(_)
-                | KeyVal::Mv(_)
-                | KeyVal::Value(_) => {}
-            }
-        }
-        return Err(outside(p.label()));
+        return ix.holding_all(p).cloned().ok_or_else(|| outside(p.label()));
     }
     Err(outside(v.text(m).map_err(num_stop)?))
 }
@@ -451,6 +500,17 @@ pub(super) fn option_at(m: &Reality, axis: &str, name: &str) -> Option<usize> {
     options.iter().position(|(option, _)| option == name)
 }
 
+/// The number of the key the written `key` is, where it names a variable of `env` bound over
+/// `bind`'s own domain. L §2.5.
+fn bound_key(key: &Key, bind: &BindInfo, env: &Env) -> Option<KeyId> {
+    let Key::Expr(Expr::Name(name)) = key else {
+        return None;
+    };
+    let var = env.get(name)?;
+    var.key
+        .filter(|_| var.binding.domain.as_ref() == Some(&bind.domain))
+}
+
 /// Whether the cut and the world of `seen` see key `key` of `domain`: a key its index holds
 /// and no version known after the cut or unseen in the world added, a thing an entry they
 /// see brings (refcore's `check_key`, `IndexInfo.visible`). L §4.5, §6.4.
@@ -462,6 +522,25 @@ pub(super) fn check_key(
     m: &Reality,
     key: &KeyVal,
     domain: &Domain,
+    seen: (Day, crate::model::World),
+) -> Result<(), Stop> {
+    if let Domain::Index(id) = domain {
+        let ix = m
+            .indexes
+            .get(id)
+            .ok_or_else(|| invariant("a bind over an index load didn't build"))?;
+        if ix.pos(key).is_none() {
+            return Err(refuse(Run::Key, format!("{} is outside {id}", key.text())));
+        }
+    }
+    check_seen(m, key, domain, seen)
+}
+
+/// [`check_key`] of a key its index is known to hold.
+fn check_seen(
+    m: &Reality,
+    key: &KeyVal,
+    domain: &Domain,
     (cut, world): (Day, crate::model::World),
 ) -> Result<(), Stop> {
     match domain {
@@ -470,9 +549,6 @@ pub(super) fn check_key(
                 .indexes
                 .get(id)
                 .ok_or_else(|| invariant("a bind over an index load didn't build"))?;
-            if ix.pos(key).is_none() {
-                return Err(refuse(Run::Key, format!("{} is outside {id}", key.text())));
-            }
             if let Some(version) = ix.added_by(key) {
                 let known = m
                     .versions

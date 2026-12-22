@@ -797,7 +797,8 @@ impl Engine {
         self.layers
             .walk_pins
             .retain(|from, to| !freed.contains(from) && !freed.contains(&to.number()));
-        self.cells.free(&freed);
+        let contexts = self.ids.free(&freed);
+        self.cells.free(&contexts);
         self.free_timelines(&freed)
     }
 }

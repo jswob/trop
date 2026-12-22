@@ -567,6 +567,11 @@ mod tests {
                 "fixes-gate8",
                 "fixes-gatefix",
                 "fixes-gatelead",
+                "fixes-m4p",
+                "fixes-m4pk",
+                "fixes-m4pw",
+                "fixes-m4pz",
+                "fixes-m4px",
                 "fixes-narrow",
                 "fixes-p12",
                 "fixes-p21",
@@ -606,6 +611,8 @@ mod tests {
                 "spec-g3",
                 "spec-g3fix",
                 "spec-gate",
+                "spec-m4pw",
+                "spec-m4px",
                 "spec-p12",
                 "spec-p21",
                 "spec-p22",
@@ -2101,6 +2108,36 @@ mod tests {
         group_holds(M4, "fixes-gatefix", (0, 1), 36);
     }
 
+    /// `m4`'s group `fixes-m4p`, part 1 of 1 (its vectors at 0 modulo 1; #270).
+    #[test]
+    fn m4_narrow_m4_fixes_m4p_part_1() {
+        group_holds(M4, "fixes-m4p", (0, 1), 47);
+    }
+
+    /// `m4`'s group `fixes-m4pk`, part 1 of 1 (its vectors at 0 modulo 1; #270).
+    #[test]
+    fn m4_narrow_m4_fixes_m4pk_part_1() {
+        group_holds(M4, "fixes-m4pk", (0, 1), 18);
+    }
+
+    /// `m4`'s group `fixes-m4pw`, part 1 of 1 (its vectors at 0 modulo 1; #270).
+    #[test]
+    fn m4_narrow_m4_fixes_m4pw_part_1() {
+        group_holds(M4, "fixes-m4pw", (0, 1), 39);
+    }
+
+    /// `m4`'s group `fixes-m4pz`, part 1 of 1 (its vectors at 0 modulo 1; #270).
+    #[test]
+    fn m4_narrow_m4_fixes_m4pz_part_1() {
+        group_holds(M4, "fixes-m4pz", (0, 1), 45);
+    }
+
+    /// `m4`'s group `fixes-m4px`, part 1 of 1 (its vectors at 0 modulo 1; #270).
+    #[test]
+    fn m4_narrow_m4_fixes_m4px_part_1() {
+        group_holds(M4, "fixes-m4px", (0, 1), 11);
+    }
+
     /// `m4`'s group `fixes-gatelead`, part 1 of 1 (its vectors at 0 modulo 1).
     #[test]
     fn m4_narrow_m4_fixes_gatelead_part_1() {
@@ -2267,6 +2304,18 @@ mod tests {
     #[test]
     fn m4_narrow_m4_spec_spec_g3fix_part_1() {
         group_holds(M4_SPEC, "spec-g3fix", (0, 1), 10);
+    }
+
+    /// `m4_spec`'s group `spec-m4pw`, part 1 of 1 (its vectors at 0 modulo 1; #270).
+    #[test]
+    fn m4_narrow_m4_spec_spec_m4pw_part_1() {
+        group_holds(M4_SPEC, "spec-m4pw", (0, 1), 2);
+    }
+
+    /// `m4_spec`'s group `spec-m4px`, part 1 of 1 (its vectors at 0 modulo 1; #270).
+    #[test]
+    fn m4_narrow_m4_spec_spec_m4px_part_1() {
+        group_holds(M4_SPEC, "spec-m4px", (0, 1), 5);
     }
 
     /// `m4_spec`'s group `spec-p21`, part 1 of 1 (its vectors at 0 modulo 1).

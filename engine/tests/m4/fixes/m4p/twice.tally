@@ -1,0 +1,42 @@
+model twice
+  tally 2
+  on 2026-03-20
+  start 2026-01-01
+  end 2026-12-31
+  note "a key written twice makes two movements of one name; neither comes"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+place konto: accounts PLN lives 2026-01-01..
+
+place world: outside lives 1900-01-01..
+
+input amt: money PLN
+
+input gd: date
+
+input go: bool
+
+move gift[x in [1, 1]]: transfers
+  on gd
+  when go
+  leg cash from world to konto amount amt
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  amt = 10.00 PLN
+  gd = 2026-06-20
+  go = false assumed "it may not come"
+  opening[konto] = 50.00 PLN at 2026-01-01 start
+
+ask neither: bal(konto, 2026-06-30)
+
+ask ahead: bal(konto, 2026-06-30) from 2026-05-01
+
+ask line: explain bal(konto, 2026-06-30) from 2026-05-01
+
+ask flow: flows(konto, 2026-06)

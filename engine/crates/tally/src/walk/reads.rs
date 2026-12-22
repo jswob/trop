@@ -583,11 +583,7 @@ impl Engine {
             .walks
             .get(id)
             .ok_or_else(|| invariant("a walk the engine lacks"))?;
-        for mid in walk.left_out_at.get(place).into_iter().flatten() {
-            let (n, first) = walk
-                .left_out
-                .get(mid)
-                .ok_or_else(|| invariant("a move left out with no count"))?;
+        for (mid, n, first) in walk.left_out_at(place)? {
             met.note(self.entries.intern(Entry {
                 word: "left out",
                 text: format!("{mid}, {n} instances, first {}", first.text()),
@@ -663,7 +659,8 @@ impl Engine {
             legs: Vec::new(),
             met: Collected::default(),
         };
-        let added = acc.movements(&walk.uncertain, (place, window), &mut self.entries);
+        let kept = walk.uncertain_insts();
+        let added = acc.movements(&kept, (place, window), &mut self.entries);
         // refcore registers as it adds: a refusal keeps the `uncertain:` entries before it
         self.absorb(&acc.met);
         added?;
@@ -913,7 +910,7 @@ impl Uncertain {
     /// loop). L §5.14, §8.2.
     fn movements(
         &mut self,
-        movements: &[Inst],
+        movements: &[&Inst],
         (place, window): (&str, Window),
         entries: &mut Entries,
     ) -> Result<(), Stop> {

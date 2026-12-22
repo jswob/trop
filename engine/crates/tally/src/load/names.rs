@@ -22,7 +22,7 @@ impl Loader {
     pub(super) fn register_builtins(&mut self) -> Result<(), Stop> {
         let symbols = &mut self.m.symbols;
         for id in BUILTIN_INPUTS {
-            let mut input = InputInfo::new(id, None);
+            let mut input = InputInfo::new((id, symbols.intern(id)?), None);
             if id == "account_place" {
                 input.binds = vec![builtin_bind("a", Domain::Index("bank_account".to_owned()))];
                 input.ty = Some(Ty::Key("places".to_owned()));

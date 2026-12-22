@@ -9857,6 +9857,351 @@ T's fifth re-run, on the eighth pin, is in the build (de4030b0). This turn takes
 
 **STOP-REPORTs open:** this one.
 
+## STOP-REPORT 2026-12-22: a cell or walk kept while an ask's pins are evaluated outlives the ask's cut they move, so a `held:` line is missing
+
+- **Kind:** other: the code. The spec is clear, and refcore follows it. Every value agrees; one register line is missing.
+- **Where:** `engine/crates/tally/src/ask/answer.rs:824` (`engine.ask_cut = inside.cut`), after `with_pins` at 818 has already filled the memo and the timelines under the old ask's cut. Neither `CellKey` (`eval/memo.rs`) nor the timeline's key carries the ask's cut, though `held` reads it (`read/rows.rs:735`, `read/bands.rs:289`).
+- **Rule or gate:** L §8.2, the `held:` row: "K is the ask's cut, also for a read made at an earlier cut". DONE gate 10.
+- **What happens:** `tally run tmp/m4p/probes/askcut2.tally` (untracked; exit 0). With `input fee`, `fee = 100.00 PLN` governing from 2026-01-01 with no end, and `def f: money PLN = fee at reader`:
+  - `ask c3: (f as if {known 2026-03-01}) + x with x = (f as if {known 2026-03-01}), known 2026-04-01 law 2026-06-01` gives `200.00 PLN` on both. Refcore also prints `held: fee = 100.00 PLN (v), read for 2026-06-01`; the engine doesn't.
+  - The same ask with the pin's inner cut at 2026-02-01 (c2), with a literal in the pin (c1), or reading the input itself instead of the def (c4) prints the line on both.
+  - A balance does the same through a kept walk (`askcut4.tally`, c5 against c6): refcore prints `held: fee = 100.00 PLN (v), read for 2026-05-01, 2026-06-01, 2026-07-01`, the engine nothing.
+- **What I tried:** nothing in the code (a planning turn). `Memo::Exact`, F2's plain twin, has the same key, so by reading, it has the same fault and F2's equivalence tests can't see it.
+- **What I ask:** a ruling. #261 holds listing-only differences, and this is one. But M4p's build 2 keeps input reads, and with this left as it is c4, right today, would go wrong with it. I propose one small step before build 2: where the ask's cut moves, the line starts with an empty memo and no kept timelines, so nothing kept lives past one ask's cut. T adds c3, c4 and c5.
+- **State:** master at 09d57418, no code changed; this entry is uncommitted.
+
+**Ruled 2026-12-22 on issue #271 (P4): fix it, as M4p G1's first commit.** `Engine::move_ask_cut` (`eval/timelines.rs`) is now the one place an engine's `ask_cut` changes: where it does change, the memo is emptied and every timeline's walks are let go, checked first (E §9 item 4); the booked amounts stay, as they do between asks (item 5). No other place moves an ask's cut under a filled memo: `as known` is read on an engine of its own (`ask_lines`), each tuple formed on its own is an ask of its own (`tuple_asks`), another stack's side has its own engine (`ask/worlds.rs`), and load's engines keep one cut each. c1 to c6 print refcore's bytes. T adds the vectors.
+
+## 2026-12-22, M4p G1, step 1: nothing kept outlives one ask's cut (#271)
+
+- **What changed:** `ask/answer.rs`, `eval/timelines.rs`, `eval/state.rs`, as the ruling above says. It moves two printed forms, the only ones M4p moves: a `held:` line an ask with `with known` lacked; and `explain` in an ask whose `known` differs per line, which gains `(…: see [n])` lines (P13, corrected 2026-12-22: this entry named only the first). No value moves; with the day written out, the engine before, the engine now and refcore all print those lines.
+- **Checked:** `tmp/m4p/probes/` `askcut2` (c1 to c4), `askcut4` (c5, c6), `kept`, `window` and `worlds`: the engine's output is refcore's, byte for byte.
+- **STOP-REPORTs open:** none. **Exceptions:** 0.
+
+## 2026-12-22, M4p G1, step 2: the memo's cells are found by numbers
+
+- **What changed:** a def cell's key is three numbers: the def's symbol, its list of keys, its context (`eval/ids.rs`, new). The read sets hold numbers. A read whose keys are variables bound over their positions' own domains takes the variables' keys as they stand, once the cut and the world are known to see them. An index of days or periods finds a key by halving. The key with its text, its order and its copies are gone.
+- **Where the build differs from the plan (§2, build 1):**
+  - No separate cell number and no dense table of cells: the memo's sorted map is keyed by the three numbers, so freeing a layer leaves no hole to reuse. A read in a read set is 20 bytes, not 4 to 8.
+  - The key check is skipped on a note at the list of keys (the earliest cut and the world it was seen in), not on the cell's existence: a priced index and the public `read_def` keep cells at keys no check has seen.
+  - An index's keys are its first key's number and a place, so 1 000 000 keys cost one entry.
+- **Kept values checked against the code (plan §3, rows 1 to 4, 6, 7):** all hold. `kept`, `worlds`, `window`, `askcut2` and `askcut4` print refcore's bytes. A new probe, `bound` (one key bound, then read at an earlier cut and in another world, in both orders), does too: `RUN-KEY two was added after the cut` in either order.
+- **For T:** `bound` belongs beside `by_cut`; no probe of the plan reads a bound variable at two cuts.
+
+**The measurement** (instructions, release binary; every output's hash is the one before):
+
+| Run | Before | After |
+|---|---|---|
+| micro at 2033, per test: Q, no read | 15.8 k | 15.8 k |
+| H − Q, two kept reads (fails over 13 k) | 25.1 k | 7.8 k |
+| R − H, one input read | 38.5 k | 26.5 k |
+| `b1` 2030 | 61.3 G, 560 MB | 49.2 G, 324 MB |
+| `b1` 2034 | 155.7 G, 1 166 MB | 121.9 G, 585 MB |
+| `b1` 2038 (fails over 245 G or 1.3 GB) | 307.2 G, 1 905 MB | 238.5 G, 842 MB |
+| `b5` 2038 | 500.6 G, 3 554 MB | 400.6 G, 2 026 MB |
+
+- `b1` at 2038 passes its line, but it's over the plan's expected 205 to 230 G. The profile (`b2030`, micro R) shows what is left: names looked up as text (memcmp, 9 % of `b2030`), which is group 3's, and an input read that builds its row's text each time (17 % of R), which is group 2's.
+- **Size** (`git diff --shortstat 09d57418 -- engine/crates`, step 1 included): 23 files, +1 099 −588, inside the plan's 1.6 to 2.2 k changed lines. `eval/ids.rs` is 541 lines, 155 of them tests.
+- **Checked:** the 12 short runs and both 2038 runs, the fences' suites, the probes above.
+- **Exceptions:** delta 0. **STOP-REPORTs open:** none from this group. **Mutants:** none run (one run at the gate).
+- **Next:** the group's review, then G2 (reads).
+- `check commit: green, 24 steps (344s)`.
+
+## 2026-12-22, M4p G2: an input's read is a cell of the memo
+
+- **What changed:** a read of an input met again takes its value, its register entries, its rows and its law dates from the memo, as a def's read does: one store, one lifetime, one way to narrow the reader's class (`eval/{read,memo}.rs`). Its key is the input, its keys, the cut and the world, and the pins' layer only where a `wording` pin names the input. A pin is looked up first, so a kept read is an unpinned one. `Memo::Exact`, the plain twin, keeps none.
+- **Where the build differs from the plan (§2, build 2):**
+  - A calendar read has no flag of its own: it isn't kept, nor is a reading. Both hold for their law date alone.
+  - Also computed each time, past the plan's three (a scenario's expression row, a priced figure, a trace): a read that is refused; one that holds for one law date (a `held` row read by law date, a hole that names the day, `none` past a lifespan); one keyed by a movement, whose number tells its id alone.
+  - A read is kept from the second read of any input at its keys on. Keeping the first cost the `b1_list` text 0.7 G for nothing (100 000 values, each read once); it now costs what it did after group 1.
+  - `eval/register.rs`: a register that gains one entry puts it in its place, where it made a whole new list. Nearly every kept `fee` read past the cut brings one `held:` line, and R − H was 11.7 k with the lists made anew.
+  - `ask/answer.rs` and `eval/band.rs` needed nothing.
+- **Kept values checked against the code (plan §3, rows 5 and 6):** all hold but the input and its keys, where the review found F1 (the entry of its fix, below). New probes in `tmp/m4p/probes/`, refcore's bytes each: `reads` (law date class, an earlier cut, a value pin, a pin on another input, a `wording` pin, `held`, `assumed` on a row and on an index, a hole's question, `missing`, `inputs-of`) and `mixed` with `mixed_up` (two worlds with an expression row, `none` past a lifespan, `last`, `explain`). `reads` is also a test here (`memo_cases.rs`), under both memos. Its text's output goes wrong with the register left out on a hit, with the class left out, and with the `wording` pin left out of the key (three trials, taken back).
+- **For T:** `reads` and `mixed`; the plan has no probe of a `wording` pin, a lifespan's `none`, a scenario's expression row or `missing`.
+
+**The measurement** (instructions, release binary; every output's hash is the one before):
+
+| Run | Before | After G1 | After G2 |
+|---|---|---|---|
+| micro at 2033, per test: Q, no read | 15.8 k | 15.8 k | 15.8 k |
+| H − Q, two kept reads | 25.1 k | 7.8 k | 7.7 k |
+| R − H, one input read (fails over 7 k) | 38.5 k | 26.5 k | 6.4 k |
+| `b1` 2030 | 61.3 G, 560 MB | 49.3 G, 321 MB | 40.5 G, 322 MB |
+| `b1` 2034 | 155.7 G, 1 166 MB | 121.9 G, 586 MB | 91.8 G, 582 MB |
+| `b1` 2038 (fails over 185 G) | 307.2 G, 1 905 MB | 238.5 G, 842 MB | 170.7 G, 889 MB |
+| `b5` 2034 | 283.5 G, 2 326 MB | 231.1 G, 1 433 MB | 198.0 G, 1 434 MB |
+| `c4` 2030 | 122.6 G, 1 038 MB | 103.5 G, 681 MB | 92.8 G, 681 MB |
+| `b1_list`'s text, on the Mac | 3.16 G, 95 MB | 3.44 G, 121 MB | 3.44 G, 118 MB |
+
+- **CI is expected to stay red on `b1_list`** (2.97 G against its limit of 2.78 G on 46c365ed). This group adds nothing to it; what is left is group 1's numbering of 100 000 keys, whose fix comes next with that group's review.
+- **Size** (`git diff --shortstat 46c365ed -- engine/crates`): 7 files, +494 −86, 198 of the added lines in tests/memo_cases.rs; under the plan's 0.9 to 1.3 k.
+- **Checked:** the 12 short runs, `b1` at 2038, the probes above and group 1's.
+- **Exceptions:** delta 0. **STOP-REPORTs open:** none from this group. **Mutants:** none run (one run at the gate).
+- **Next:** group 1's fixes, this group's review, then G3 (slots).
+- `check commit: green, 24 steps (457s)`.
+
+## 2026-12-22, M4p G1, the review's fixes: a key's number is its place in the reality
+
+- **The fault (B1), group 1's own:** an ask whose law date, cut or pins are formed per tuple binds its tuples in one engine and answers each in a new one. The scope carried the first engine's key numbers, and the second engine had given the same numbers to other keys: `(10, 3)` for `(10, 1)`. Group 1's entry above says the kept values of the plan's §3 "all hold"; across engines, rows 1 and 7 did not.
+- **What changed (`eval/ids.rs`):** no crossing exists now. The number a bound variable carries (`KeyId`) is the key's place in the reality: which index and which key of it, or which thing. Every engine of a run reads the same reality, so it is one key to them all. The numbers an engine gives itself (an integer, a movement, a day outside an index, a list, a context) are of types a scope can't hold. A `KeyId` that no key has ends in `ENGINE-INVARIANT`. The header's invariants say so (N1).
+- **The crossings checked** (each place that makes an engine): the engine of `as known`, the ask's, the tuples' binder with one engine per tuple (`ask/answer.rs`), and load's own (`eval/state.rs` `engine()`, used in `load/keys.rs` and `load/across.rs`), each on one reality for its whole life. What passes on: the scope (its numbers are places now), the warnings, the booked amounts (by name and day), the register's entries (one table for the run), a diff's cells (texts). None holds a list, a context, a cell or an input's kept read.
+- **The first read at bound variables is cheaper for every read (`eval/keys.rs`):** the variables' numbers give the keys, so nothing is made, and only what the cut and the world see is checked; a first read searched the index three times. `bindings.rs` builds a binding's values and its keys' numbers as they are used.
+
+**The measurement** (instructions, release binary; every output's hash is the one before):
+
+| Run | Before the run | After G2 | Now |
+|---|---|---|---|
+| `b1_list`'s text, on the Mac | 3.14 G, 97 MB | 3.46 G, 118 MB | 2.75 G, 120 MB |
+| micro at 2033, per test (three runs' mean): Q, no read | 15.8 k | 15.6 k | 15.7 k |
+| H − Q, two kept reads | 25.1 k | 7.8 k | 7.7 k |
+| R − H, one input read | 38.5 k | 6.4 k | 6.5 k |
+| `b1` 2030 | 61.3 G, 560 MB | 40.5 G, 322 MB | 40.4 G, 324 MB |
+| `b1` 2034 | 155.7 G, 1 166 MB | 91.8 G, 582 MB | 92.0 G, 582 MB |
+| `b1` 2038 | 307.2 G, 1 905 MB | 170.7 G, 889 MB | 170.9 G, 863 MB |
+| `b5` 2034 | 283.5 G, 2 326 MB | 198.0 G, 1 434 MB | 198.0 G, 1 433 MB |
+| `b5` 2038 | 500.6 G, 3 554 MB | not run | 327.5 G, 2 060 MB |
+| `c4` 2030 | 122.6 G, 1 038 MB | 92.8 G, 681 MB | 93.0 G, 679 MB |
+
+- **What the bench was paying for:** numbering 100 000 keys that are each read once was 35 % of the run, much of it searching the index for keys already in hand. Memory stays about 23 MB over the binary before the run: a list of keys is still kept for a second read that never comes here.
+- **Probes run again:** T's 20 texts, group 2's two, the review's two B1 texts, its 122 stored outputs (101 188 lines), and 78 fresh random texts, 54 of them of per-tuple asks (a new mode of the review's generator; on group 2's binary its first text shows B1 in 3 of 35 asks). Against the binary before the run, only #271's asks differ. The random texts, the stored outputs and the two 2038 runs were on the build before a last rewording of `KeyId::key`; the short runs, the bench and the other probes were run again after it. A new case in `tests/memo_cases.rs` fails on group 2's binary.
+- **Two differences older than M4p, found on the way and left alone:**
+  - A projection in a per-tuple ask is refused. `ask h1: bal(konto, 2026-07-31) from 2026-07-01 for m in month where m <= 2026-02 law end_of(m)` prints `refused: ENGINE-INVARIANT a projection's holder the item graph lacks`; refcore prints 190.00 PLN. `tuple_asks` renames the ask per tuple (`h1 (m = 2026-01)`), and `holder_left_out` (`walk/projection.rs`) looks that name up in the item graph.
+  - A `with` pin's expression in a scenario's ask. `ask l6: lim in up with lim = low[2026-07] law 2026-06-20` is 187.00 PLN here and 190.00 PLN in refcore, which seems to read the expression in the base world. L §5.11 excludes only the pin itself from the context, so the engine looks right; for the next spec round.
+- **Size** (`git diff --shortstat bcaf6648 -- engine/crates`): 8 files, +359 −145.
+- **Exceptions:** delta 0. **STOP-REPORTs open:** none from this group. **Mutants:** none run (one run at the gate).
+- **Next:** group 2's review, then G3 (slots).
+- `check commit: green, 24 steps (473s)`.
+
+## 2026-12-22, M4p G2, the review's fix: a kept read answers only for its own keys
+
+- **The fault (F1), group 2's own:** `g[mon], g[mon], g[nup]` gave `(125, 125, 125)` for `(125, 125, 7)`, where `g` is keyed by a stepped range of money and `mon` and `nup` are 1.25 PLN as money and as a `num PLN`. The memo numbers such keys by the lookup's order, which joins the two; the read rule's `==` tells them apart. Group 2's entry above said the plan's rows 5 and 6 "all hold"; it is corrected.
+- **What holds now (pick P11):** what is found by a key's number alone holds for every key of that number. An input's read is kept only where its keys are the only ones of their number (`Keys::alone`, `eval/ids.rs`). By kind, the order (`lookup_order`) against `==`:
+
+| Key | The order compares | `==` compares | A read at it |
+|---|---|---|---|
+| any key numbered by its place in the reality (an index's, a period of an index included; a thing) | its place, which `pos` settles by `==` | the same | kept |
+| an index's key or an axis's option by value; a thing; a day; an integer | all of it | the same | kept |
+| a period outside an index (a key list's) | its first and last day | its kind and step too | computed |
+| a movement | its id | its day and what it is too | computed, as before |
+| a stepped range's value that is no plain integer | its text | its value, so its type too | computed |
+
+  Two keys of different kinds never compare equal, and the match has an arm per kind, so a new kind must be placed before it compiles.
+- **A def's own cells still join such keys,** as before the run: `dg[nup], dg[mon], dg[nup]` is `(14, 14, 14)`, refcore `(14, 250, 14)`. Held on #273; `ids.rs`'s header says so.
+- **Docs:** N1 (`kept_id`), N3 (`memo.rs`: "cell" where an input's read opens one too), `lib.rs` on fence F3. N2, noted: `eval/memo.rs` is past 1 000 lines (R-127, reported).
+- **Tests:** `memo_cases.rs` holds the review's text under both memos; `ids.rs` holds one pair of unequal keys with one number for each kind that has one.
+- **Probes run again:** the review's 249 texts (283 837 lines) against the binary before the run: 231 the same, `f1_min` and `f1_forms` among them; 18 differ in `held:` lines only, each the same as group 1's binary (#271). Group 1's and 2's own probes print refcore's bytes.
+- **Measured:** the 12 short runs, every hash the one before. R − H 6.6 k a test, H − Q 7.7 k; `b1` at 2030 40.4 G, 323 MB, at 2034 91.8 G, 585 MB; `b5` at 2034 197.7 G; `c4` at 2030 92.8 G; `b1_list`'s text 2.74 G. No gain is lost: each is within a few hundredths of the last build.
+- **Size** (`git diff --shortstat 1481fb94 -- engine/crates`): 5 files, +157 −25.
+- **Exceptions:** delta 0. **STOP-REPORTs open:** none from this group. **Mutants:** none run (one run at the gate).
+- **Next:** one fix review for both groups' fixes, then G3 (slots).
+- `check commit: green, 24 steps (235s)`.
+
+## STOP-REPORT 2026-12-22: a shared projection walk drops an `assumed:` line that the unshared one prints (older than M4p)
+
+- **Kind:** other: the code, and perhaps the spec. No value differs; one register line does. It stops nothing: M4p G4 keeps today's bytes.
+- **Where:** fence F6 plans a projection's walk through the month's end (`horizon`, `walk/fork.rs`). A refused movement, or one whose day or existence is a hole, is listed only where its day is after the last day the walk was planned through (`Noted::Stopped`, `walk/window.rs`; before this group, `outside_window` in `walk/agenda.rs`).
+- **Rule or gate:** L §8.2, One read set; P §2.5 (the unforked walk is F6's oracle); DONE gate 10. Beside #273, item 3.
+- **What happens:** `konto` holds 40.00 PLN. A gift is due on 2026-04-20, a day that is `assumed`, and whether it comes is a hole (`when gb`, `gb = ?`).
+  - `ask before: bal(konto, 2026-04-10) from 2026-03-01` prints `40.00 PLN` with no line for the gift's day.
+  - `ask month_before: bal(konto, 2026-03-31) from 2026-03-01` prints `40.00 PLN` and `assumed: the gift's day is a guess (gd)`.
+  - With `Forks::Off`, `before` prints the line too. Refcore prints it for neither ask. The binary after G2, before this group, prints what today's does.
+- **What I tried:** nothing in the code. A throwaway test compared `Forks::On` with `Forks::Off` on this text; `before` differs by that line. The text is `tmp/m4p/probes/quirk.tally` (untracked).
+- **What I ask:** a ruling with #273's item 3, on whether a read lists what decided a refused or a hole movement dated outside its days; then one rule for all of them. By §8.2's words "a movement dated outside the span adds nothing to it", refcore looks right here.
+- **State:** the group's code is complete; this entry goes in with its commit.
+
+## 2026-12-22, M4p G4: a projection walks its window
+
+- **What changed.** One plan per cut and set of moves left out, kept by the timeline (`walk/window.rs`, new). It holds each instance by its place in its move's list, sorted once. A projection's walk takes from it the instances of its own days, found by halving. It also takes the refused and hole instances dated before its days or on none, which act from its start, and one mark after its days, so it still pauses there and F6 can go on with it. The main walk takes its whole span from the same plan by the same function.
+- **What is removed.** The build, sort and visit of the whole horizon for each projection; each walk's own copy of the movement orders, of what was left out and of what didn't count; F6's comparison of two walks act by act. F6 now asks whether both walks hold one plan.
+- **Where it differs from the plan.** The notes are not two running unions. They are grouped by what decided them, each group with its days, and a read asks each group at its place. No fence was opened, so there is no `PERF:` line.
+
+**The measurement** (instructions, release binary; every output's hash is the one before the run, at 2046 the one after G2):
+
+| Run | Before the run | After G2 | Now |
+|---|---|---|---|
+| `b1` 2030 | 61.3 G, 560 MB | 40.5 G, 322 MB | 33.6 G, 317 MB |
+| `b1` 2034 | 155.7 G, 1 166 MB | 91.8 G, 582 MB | 74.3 G, 574 MB |
+| `b1` 2038 | 307.2 G, 1 905 MB | 171.2 G, 890 MB | 138.1 G, 874 MB |
+| `b1` 2046 | not run | 420.2 G, 1 528 MB | 347.9 G, 1 496 MB |
+| `b5` 2034 | 283.5 G, 2 326 MB | 197.8 G, 1 432 MB | 181.3 G, 1 447 MB |
+| `b5` 2038 | 500.6 G, 3 554 MB | 327.9 G, 2 087 MB | 296.7 G, 2 091 MB |
+| `c4` 2030 | 122.6 G, 1 038 MB | 92.8 G, 680 MB | 86.2 G, 682 MB |
+| one projection read, 2034 | 8.7 M (the study) | 8.5 M | 1.3 M |
+| one projection read, 2046 | 17.3 M (the study) | 17.3 M | 2.4 M (fail line 4 M) |
+
+- **How far to trust the last two rows:** they multiply a share of time by a count of instructions (the study's method), so a walk that waits on memory is overstated. The totals alone say a read got 5.4 M cheaper at 2034 and 9.5 M at 2046. What still grows with the horizon in a read is merging the main walk's register at the projection's start, not the plan.
+- **On which build:** every row on the last one, but `b5` at 2038 and the two rows of one read. Those are from the build before four small steps got names of their own; the instructions of every row taken on both agree within 0.3 %.
+- **`F6-X`:** 960 days stepped (limit 1 152).
+- **Kept values, rows 9 and 10.** Who can hold the same cut and moves left out and need another plan, and what keeps them apart:
+
+| Holder | What keeps it apart |
+|---|---|
+| A walk up to a day | the day is in the plan's name |
+| Pins, a world, an axis option | each is a timeline, and the plans go with it |
+| Another ask's cut (#271) | the timelines are emptied when it moves |
+| A list still being made, or answered since | the plan serves only while every move's list is the very one it was made from |
+| A projection read during the plan pass | a plan is kept only once its pass is done |
+
+- **Checked against the binaries before:** T's 20 texts and the groups' probes print the bytes of `09d57418`, but for #271's asks, which print refcore's. Random texts, whole outputs against the binary after G2: 1 200 texts without scenarios and 1 200 with them (67 172 asks), then 800 with defs that hold several projections and their `inputs-of` (21 149 asks), the last 400 on the last build: no difference. Left out: 2 texts too slow on both, and 1 251 `explain` asks that end in "not built".
+- **The generator** (`tmp/m4p/win/win.py`, untracked) makes moves whose days are known, guessed, holes, before or after the run, or replaced by a later version, with refused, absent, uncertain and modelled ones, decisions, observations and a scenario, and reads them in random windows. With a fault planted on purpose (holes and refusals before the window forgotten) it differed on 20 of 100 texts, and two of this group's unit tests failed.
+- **For T:** no other test in `check quick` failed on that planted fault, and `quick` leaves out T's gating vectors, so whether one of those sees it is not known.
+- **One mistake the tests caught on the way:** a left-out decision's instances were not counted for the `left out:` line. The tests already there failed on it.
+- **Older differences from refcore the random texts show,** in 28 of 40 texts, none in a value: `assumed:` lines of movements outside a read's days (#273 item 3's kind, on plain balances and `flows` too); in `explain`, a hole movement's label (`mv4[2026-09]:` here, `mv4[2026-09] (hole):` in refcore) and a changed movement's hole (`the walk` here, `adjustments[…] (adjustment)` there). The binary after G2 prints the same as today's.
+- **Doubts:** the plans kept have no cap. Memory rose by at most 15 MB in the runs above, since the lists the plans point into are kept anyway; a model read at very many cuts is the case to watch. A list answered while its cut's plan is in use is covered by a unit test and by reading, not by a text that shows it.
+- **Size** (`git diff --shortstat e8ffa9a1 -- engine/crates`): 14 files, +1 675 −892, three times the plan's 0.5 to 0.8 k changed lines. The new file is 1 082 lines, 253 of them comments, and 333 of tests; the library parts of `agenda.rs`, `state.rs` and `fork.rs` lose 661. Few lines moved word for word (about 130): what the plan pass did for each walk had to be written again for a plan that many walks read. `window.rs` is past 1 000 lines (R-127, reported).
+- **Exceptions:** delta 0. **STOP-REPORTs open:** the one above. **Mutants:** none run (one run at the gate).
+- **Next:** this group's review; G3 (slots) after M6 merges.
+- `check commit: green, 24 steps (312s)`.
+
+## 2026-12-22, M4p G3: a value bound in place, an item found once (slots, in part)
+
+- **What changed.**
+  - An aggregate's walk holds one scope of its own, a copy of its reader's, and puts each binding's value past it in place of the last. It copied the scope twice a tuple. The scope is copied now only for a member that is kept.
+  - What a binding binds (its name, its domain, its text) is one shared record: one per binding a walk, one per def an engine.
+  - A read looks its base name up once in the scope and once in the namespace, then takes the item by its id. It asked the scope up to five times and the namespace and the tables up to four, by text.
+  - The def as a projection's holder, and whether an index of its keys is `assumed`, are made once an engine. A year form is looked for only beside an int, and without a list on the heap.
+- **What is removed:** both scope copies, `Frame`'s own scopes, `bind_texts`, `with_bind`, `bind_written`, `is_read`, `read_item_in`.
+- **Not done: a name carries no symbol yet.** `Expr::Name` still holds its text, so the scope compares texts and the namespace is searched by text, once a name. A payload other than `String` changes three lines of kernel files, which this group may not touch: `walk/value.rs` 476 and 477 (`By::UnkeyedLast(id.clone())`, `By::Keyed(id.clone(), …)`) and `book/observe.rs` 38 (`Ok(name.clone())`). What it would still save, by the profile: at most 12 % of a micro R test (compares 5.9 %, the search beside them), and on `b1` at 2030 about 1.5 % in compares and at most 2.2 % in searches. My advice is to leave it.
+
+**The measurement** (instructions, release binary; all 12 short runs' hashes are the ones before the run). A test is micro at 2033 divided by 561 024:
+
+| Per test | Before the run | After G4 | Now |
+|---|---|---|---|
+| Q, no read | 15.8 k | 15.7 k | 4.9 k |
+| H − Q, two def reads | 25.1 k | 7.8 k | 5.4 k |
+| R − H, one input read | 38.5 k | 6.4 k | 6.4 k |
+| R | 79.5 k | 30.0 k | 16.7 k |
+
+| Run | After G4 | Now |
+|---|---|---|
+| `b1` 2030 | 33.6 G, 317 MB | 27.1 G, 308 MB |
+| `b1` 2034 | 74.4 G, 573 MB | 55.7 G, 559 MB |
+| `b1` 2038 | 138.1 G, 874 MB | 100.9 G, 861 MB |
+| `b5` 2034 | 181.4 G, 1 445 MB | 147.6 G, 1 405 MB |
+| `c4` 2030 | 86.4 G, 680 MB | 75.5 G, 664 MB |
+| `b1_list`'s text (this Mac) | 2.78 G, 116 MB | 2.62 G, 109 MB |
+
+- **Against the plan:** R was expected at 11 to 15 k and fails over 20 k. It misses the expected range by about 2 k and passes the fail line.
+- **What still costs most in an R test,** by samples: finding the keys' number in the memo's tables (`item_keys`, about a tenth), money beside a bare `0`, which builds both units to compare them (about 7 %), a kept cell's lookup and what it hands its reader, a built-in's argument list (about 5 %), then the name texts above. None of it is a name's but the last.
+- **The bindings checked, each against refcore or the binary after G4:**
+
+| What could leave a value bound | What holds |
+|---|---|
+| A hole, a refusal, an early stop (`any`, `all`, `first`, `last`) | the walk binds in its own scope; the reader's is only borrowed, so no path can leave a value in it |
+| The next value of an outer binding | the scope is cut back to the binding's place before each value |
+| A nested aggregate, a def called in the body, a def that reads itself at other keys, a projection in the body | each takes a scope of its own, a copy or a def's |
+| Kept values | none is new but a def's shared record, found by the def's symbol, in an engine that reads one reality; it holds nothing a binding decides |
+| Scenarios, `diff`, pins, per-tuple asks | the same engine per ask as before; nothing here passes between engines |
+| `LOAD-SHADOW` | one place checks every binding (`load/binds.rs`), but it lets a variable be spelled as a key of another index |
+
+- **That last row is where a leak shows.** With the cut-back taken out on purpose, only one kind of ask changed: an outer `where` that names key `y` of another index while the inner variable is `y`. It is `spelt` in the new `tests/bind_cases.rs`, whose lines are refcore's. Eight folders of random texts, run on that build, showed nothing.
+- **Checked against the binary after G4:** 78 folders of random texts (266 865 lines), T's 20 texts and the groups' probes: no byte differs. The random texts, `b1` at 2038 and `b1_list`'s text ran on the build before a last rewording of `Item`; the short runs were run again after it.
+- **For M6's merge:** by a dry merge of the two trees, no engine file conflicts and M6's code calls nothing that was removed; it was not compiled. Its one read of a name, `member.env.get(&bind.var)` in `eval/dists.rs`, stands as it is. New code that reads an item by a name takes `m.names.get(name).and_then(Item::of)` and `read_item`; new code that binds many values makes one `binding(m, bind)` and uses `Env::and`, or `push` and `unbind_past` on a scope of its own.
+- **Exceptions:** delta 0. **STOP-REPORTs open:** none from this group. **Mutants:** none run (one run at the gate).
+- **Size** (`git diff --shortstat 695193a9 -- engine/crates`): 9 files, +602 −353: the library +414 −353, the new test file 188. The plan said 0.7 to 1.1 k.
+- **Next:** this group's review, then M6's merge.
+- `check commit: green, 24 steps (263s)`.
+
+## 2026-12-22, M4p G4, the review's fixes: a smaller plan file
+
+- **The review** found 0 blocking and 4 non-blocking. This entry takes N1, N2 and what could go from `walk/window.rs` (pick P17). `Noted::Stopped` and N3 stay as they are until #273 is ruled (P15).
+- **N1, `strays` is gone: no instance can have an order day other than its known day.** `Order` is formed in one function, `inst_order`, from the instance's own day.
+  - It runs at the three places an instance enters a list or a narrow read (`plan.rs`, `narrow.rs` twice), each time after the last write to the instance's `day`; every write to a `day` in the crate is before that.
+  - After it, a list's instances take only a status, their observations and what judging them read. An instance a later version answered is a clone of the listed one with that version's existence, legs or refusal (`measure_inst`), so its day and its order come over together. The one measure that starts from an instance with no order yet, a hole day's, throws its answers away (`measure_hole_day`).
+  - The decisions' halving stands on the same proof. It is written once, at `inst_order`, and a unit test holds it for every instance of its text.
+- **N2, a missing `absent_at` entry is an `ENGINE-INVARIANT`. The review's "no text reaches it" was not so:** `move gift[x in [1, 1]]`, with a `when` that is false, loads and makes two instances with one id. The places were handed over by id and taken away by the first, so the second had none. No printed byte showed it, since both are one key and mark the same places; but the plain change would have turned an ask that answers into an `ENGINE-INVARIANT`. The places are now kept by id, as a decision's `hole_places` are, and both instances find them. A unit test holds the two.
+- **Taken from the table:** `CutPlans` is a plain map; `marks` holds places in the order, like `standing`; one helper (`CutPlan::point`) makes the point of a plan instance's acts; `books`, `put_hole_places` and `sorts_before` are folded into their one caller.
+- **Taken beside it, on a leg having no day of its own (`LegVal::day`):** `put_legs`, `put_open` and `note_legs` ask the instance's day once, not each leg's. One exception, missed here and put back in `note_legs` by the last fix (F1, below): an instance refused before it has a day has legs dated the end of time, and a row that fulfils it leaves them to be noted. The arm of `put_legs` for a leg with a hole day went: a booked instance has a known day.
+- **Left: `count_decisions`.** Inside its caller it only moves lines, and it goes past the nesting limit there.
+- **Size** (`git diff --shortstat d80880d2 -- engine/crates`): 2 files, +140 −155 `window.rs` without its tests is 1 027 lines, from 1 082; with them 1 396, from 1 415. It is still past R-127's 1 000, reported.
+- **The runs** (instructions; every hash the one before the run): `b1` 2030 27.02 → 26.96 G, 2034 55.63 → 55.52 G; `b5` 2034 147.2 → 147.0 G; `c4` 2030 75.41 → 75.29 G; memory within 3 MB. Q at 2033 reads 2.76 or 2.85 G from run to run on this build and 2.76 to 2.77 G on the one before; its lowest is the same, no projection is in it, and the binary after G4 jumps the same way (8.71 to 8.83 G). `F6-X` steps 960 days.
+- **Compared with the binary after G3,** whole output and exit code: 400 fresh random texts (10 573 asks); 101 folders of texts, the review's with four of the key written twice (166 384 lines). No difference. One folder of the review, `ip`, runs past 45 s on both and shows nothing.
+- **Exceptions:** delta 0. **STOP-REPORTs open:** G4's one, ruled to the next spec round (P15). **Mutants:** none run (one run at the gate).
+- **For T:** a row for the key written twice with a false `when`.
+- **Next:** the gate's mutation run.
+- `check commit: green, 24 steps (266s)`.
+
+## 2026-12-22, M4p G5: a few entries go into a long register in one copy (P19)
+
+- **What was slow.** On `b1` to 2046, `Collected::merge` was 44 % of the time: a kept read's register merged into its reader's.
+- **The counts** (a throwaway counter in `merge`, not committed; every hash held). "Moved" is ids written or read through, one by one:
+
+| `b1` | to 2038 | to 2046 |
+|---|---|---|
+| Entries in the run's table | 7 802 | 12 902 |
+| Merges into a cell's collector | 4.6 M | 11.2 M |
+| Kept inputs' merges that bring one id: number, reader's length, moved | 1.36 M, about 280, 0.39 G | 3.67 M, about 560, 2.06 G |
+| Kept defs' merges that bring a few new ids: number, reader's length, moved | 1.05 M, about 320, 0.34 G | 3.49 M, about 575, 2.02 G |
+| Merges of two lists of like length, moved | about 0.2 G | about 0.5 G |
+| Merges of two lists with ids whose pair had met before, by content | 98 % | 98 % |
+| Different pairs, every collector | 70 445 | 195 040 |
+
+- **Which collector grows:** the cell's own, the one an aggregate's tests and terms read into. It takes one to three ids a read, hundreds of times. Nine tenths of what was moved came from putting those few ids in their place one id at a time, or from writing the whole list again id by id. The merges of like lengths, which the plan's three designs are about, were a tenth.
+- **What changed** (`eval/register.rs` alone).
+  - Where few ids go into many, the many are copied in whole runs around them (`with`). Ids newer than all the list's go at its end in place, as before.
+  - `Ids::add` is the one way a few ids get in: a note and a small merge both use it. The loop that moved each id one place on is gone.
+  - `lacks`, which says which of two lists holds the other, reads slices in place of two peeked iterators.
+- **Nothing new is kept,** and no list another register shares is written. The deciding ids go through the same code and stay their own list.
+- **Why not the plan's three:** (a) a collector written unordered and ordered when it closes needs a second type, for collectors still open; what is left of the merges at 2046 is 13 % of the time, so it could save a tenth at most. (b) A test's reads already go straight into the aggregate's collector; the merges are the kept cells'. (c) A remembered merge would nearly always be found, by the last rows of the table. But it keeps each pair's list for as long as it may be found: 195 040 lists of about 2 KB, so some 400 MB at 2046 if none is shared (reckoned, not built), where memory may grow by 5 %. It would save at most the 7 % the copies now cost.
+- **`versions`, `scenario`, `listed`, left as they are.** A set of versions holds one or two texts at every horizon, so its merge's price doesn't grow; nine in ten change nothing. `is_subset` is 2.2 % at 2046. Ids in place of the texts would change `book/adjust.rs`, a kernel file. `rows` is kept for `inputs-of` alone.
+
+**The measurement** (instructions and memory, release binary; the 12 short runs' hashes as before the run, `b1` to 2038 and 2046 as given):
+
+| Run | After G3 | Now |
+|---|---|---|
+| `b1` 2030 | 27.0 G, 309 MB | 26.9 G, 304 MB |
+| `b1` 2034 | 55.6 G, 560 MB | 53.2 G, 550 MB |
+| `b1` 2038 | 100.9 G, 861 MB | 90.1 G, 827 MB |
+| `b1` 2046 | 255.0 G, 1 472 MB | 194.1 G, 1 375 MB |
+| `b5` 2034 | 147.2 G, 1 409 MB | 145.6 G, 1 393 MB |
+| `c4` 2030 | 75.4 G, 662 MB | 75.3 G, 662 MB |
+| Micro R at 2033, a test | 16.7 k | 16.7 k |
+
+- **Against the plan:** `b1` at 2046 was expected at 150 to 180 G and fails over 215 G. It misses the expected range by 14 G and passes the fail line. With no merge at all it would be about 168 G, so the range asked for nearly that. No longer run costs more. The micro runs read one of two levels from run to run, up to 3 % apart (G4's entry says so of Q); by the lowest of six readings Q at 2029 and Q, H and R at 2033 are within 0.2 % of the binary after G3.
+- **What costs most at 2046 now:** the `where` tests of aggregates, 45 % with all they read. `Collected::merge` is 13 % (7 % the copies, 2 % the version sets), `flows_move` 13 %, the inputs' reads 11 %, `item_keys` 9 %.
+- **Compared with the binary after G3,** whole output and exit code, no byte differs:
+  - 16 texts made for this step (`tmp/m4p/g5/regs.py`): 40 to 110 keys, most rows assumed or held past the cut, defs that read overlapping stretches, each expression plain, under pins, in a scenario, by `diff`, `explain` and `inputs-of`: 481 391 lines, 113 174 of them `held:` and 85 117 `assumed:`. Refcore prints the first text's 53 857 lines the same.
+  - 99 folders of the earlier random texts and G3's review: 281 214 lines, 68 877 `pinned:` and 27 508 `left out:`.
+  - `b1` to 2028 under `explain` of a balance and of a def, `inputs-of` two defs and a law date past the cut: 1 520 lines. Two of its lines are the STOP-REPORT below, on both binaries.
+- **Tests:** a unit test merges every pair of twelve sets of ids, both ways, against the plain union, and holds that both sides' lists stay as they were.
+- **Doubt:** the merge still grows with the list, though at the price of a memory copy, and lists of like length are still read through id by id. At horizons past 2046 that is by reading, not measured.
+- **Beside it:** G3's review's N1, a doc line on the wrong field of `Walk`.
+- **Exceptions:** delta 0. **STOP-REPORTs open:** one, below, for a fault older than the run; G4's one stands (P15). **Mutants:** none run (one run at the gate).
+- **Size** (`git diff --shortstat 56d762c1 -- engine/crates`): 2 files, +106 −47; the library +57 −47, the unit test the rest.
+- **Next:** this group's review.
+- `check commit: green, 24 steps (298s)`.
+
+## STOP-REPORT 2026-12-22: `explain` of a balance after an anchor prints `ENGINE-INVARIANT` where an open movement's day read a row (older than M4p)
+
+- **Kind:** other: the code. No value differs; the explanation is refused. It stops nothing: M4p G5 keeps today's bytes.
+- **Where:** `reading_text` in `ask/walked.rs`, the line that takes the first row by id of what the reset entry read (`rows.and_then(|r| r.iter().next())`), then `reading_instant`, which looks for it among the readings.
+- **Rule or gate:** E §10, L §5.18 (`explain`); DONE gate 10.
+- **What happens:** an account opens at 100 and is anchored at 90 on 2026-02-28. A payment planned for 2026-02-20, its day a row (`due`), stays open. `ask q1: explain bal(konto, 2026-03-31)` prints `90.00 PLN` and `refused: ENGINE-INVARIANT a reading's row load didn't build`. Refcore prints `from: anchor b_card:stated[konto] = 90.00 PLN, 2026-02-28 end (version b_card, source card, locator "the closing"), gap role anchor, gap -10.00 PLN`. The binaries before the run, after G3 and now print the same refusal. On the study's `b1`, both `explain` asks of `konto` I tried meet it.
+- **Why, by reading:** the anchor's entry carries the rows its open instances' days read too (`open_kept`, called by `apply_stated` in `book/reading.rs`), so the first by id may be another input's row. Where that other row is itself a reading's, the line would name the wrong reading and nothing would refuse; I have no text that shows it.
+- **What I tried:** nothing in the code. The text is `tmp/m4p/g5/inv/m.tally` (untracked, 40 lines).
+- **What I ask:** a step for the fix, with T's row for it: the entry's own reading has to be told from what it carries, in `ask/walked.rs` if the entry's place and instant are enough, else by a field on the entry, which is a kernel file.
+- **State:** the group's code is complete and green; this entry goes in with its commit.
+
+## 2026-12-22, M4p G4, the last fix: a refused day a row stands in for (F1 of the trim's review)
+
+- **What the trim lost.** A movement refused before it has a day has legs dated the end of time (`refused_places`). Where a row fulfils it, it is modelled, and every balance of the leg's place listed what decided the refused day, by the leg's day. The trim's `note_legs` asked the instance's day, found none and noted nothing: `assumed:` and `pinned:` lines went, no value moved. Refcore prints what the trim did.
+- **Put back** (P22; the case is #262's, and T holds its text there): `note_legs` reads each leg's own day, and its call for a refused or a hole movement has its guard again, only where the instance's day is known. A unit test reads what isn't counted at the place of a refused day, with a row and without, by a main walk and a projection; with the trim's line back it fails.
+- **The other places where the trim took the instance's day for the leg's stay, by status.** A listed instance's legs come from `eval_leg`, which copies the instance's day, or from `refused_places`, whose end of time is only for a refused instance with no day. `status` makes that one absent, modelled by an applied row, or refused, and left out only where a scenario's `from` does it, which asks no leg's day.
+  - `marks` (once `add_open_marks`) and `put_open`: only where no row names the instance. A modelled one without a row is on a covered day, so its day is known and it isn't refused.
+  - `put_legs`, its arm for a hole day included: only a booked instance, which has a known day and no refusal.
+  - `add_absent`, `put_absent` and `put_refused` asked the instance's day before the trim too.
+- **The register's merge test (N2 of the same review)** has the four shapes it left out: three new ids in one gap; three newer than all of a list's own; deciding entries, one in ten, the deciding list checked too; two ids against 31, 32 and 33. `eval/register.rs` changes in its test alone.
+- **Compared with 09d57418, the binary before the run,** whole output and exit code:
+  - 400 fresh random texts, now with 2 192 refused days, 1 916 of them with a row that fulfils the movement (10 781 asks; 5 971 of 8 842 answer lines hold a refusal). No difference. The binary after G5 differs on 205 of them, so the generator sees F1 now. Two texts were past the script's 5 s and were run again without it: the same.
+  - The review's 273 folders: 265 the same (318 933 lines), and its nine that lost lines are among them. The eight others are `tw_dechole` and seven random texts with a key written twice, all printing what the binary after G4 does: a decision's hole day, `ENGINE-INVARIANT` before (P23, it stays).
+- **The runs** (instructions; every hash the one before the run): `b1` 2030 26.96 G, 2034 53.22 G; `b5` 2034 145.22 G; `c4` 2030 75.28 G, each within 0.2 % of G5's; Q at 2033 2.85 G, the higher of its two values (the trim's entry).
+- **Size** (`git diff --shortstat 34ca4da2 -- engine/crates`): 2 files, +76 −12. `window.rs` without its tests is 1 031 lines, from 1 027.
+- **Exceptions:** delta 0. **STOP-REPORTs open:** G4's one (P15) and G5's one. **Mutants:** none run (one run at the gate).
+- **Next:** the gate.
+- `check commit: green, 24 steps (429s)`.
+
+- 2026-12-22T09:14:25Z CONFIG-CHANGE BLOCKED: source skills /Users/jswob/.claude-personal/skills/synced/eea50a48-ef05-45fd-a077-2f30fee77fdd_b08d67ee-f5da-4e8a-8360-24723a436a14/android-widget-builder/SKILL.md (R-81)
+
 - 2026-12-21T23:11:02Z CONFIG-CHANGE BLOCKED: source skills /Users/jswob/.claude-personal/skills/synced/eea50a48-ef05-45fd-a077-2f30fee77fdd_b08d67ee-f5da-4e8a-8360-24723a436a14/iphone-widget-builder/SKILL.md (R-81)
 
 ## 2026-12-22 M6 G1 `interval kernel`: exp, ln, sqrt, pow and the affine step (issue #267)
@@ -10913,3 +11258,32 @@ The reason of the eight rows on a normal's work is mended too: a step may be far
 **Mutants:** none run; each reason is by reading, the port and the engine. **Exceptions:** delta 0; report-only 8. **STOP-REPORTs open:** none.
 
 **Usage:** about 0.25 % of the week. **Checks:** `check commit: green, 24 steps (335s)`; only this line was written after it.
+
+## 2026-12-22 M4p, M6 merged into `build/m4p` (issue #270)
+
+`origin/master` 57c2b591 (M6, tag `engine-m6`) into 174ec660. The lead started the merge (R-79) and settled `ARCHITECTURE.md`; nine files stood in conflict, six of them in `eval/`. The fifteen files both runs changed were read, not only the six.
+
+**What met what:**
+
+- **A bound value and its number** (`aggregate.rs`, `state.rs`). M6 binds a move's own key by its stated number, `stated(m, value)`; this run binds a `Var` with its key's number. Merged, the `Var` holds the stated value. Its number needs no change: only an index's key or a kind's thing has one (`Values::Keyed`), and `stated` changes nothing but a number with an error bound, which only a stepped range gives and which has no number. Every place that makes a `Var` was looked at: `aggregate.rs` (the walk, `bind_candidates`, `binding_members`), `bindings.rs`, `rules.rs::key_env`, and those by `Var::unwritten` (`keys.rs`, `band.rs`, `ty.rs`, `walk/value.rs`), which have none. M6 makes no `Var` of its own. `Env::bound_texts` states a value where its binding is written, now read off `Binding`.
+- **Layers** (`context.rs`, merged by git). No change. A context's number holds its layer's, and M6 never gives a layer's number twice, so neither can come back; `free_layers` hands the freed layers to `Ids::free`, and the cells of their contexts go. The trace flag is in the key of M6's trimmed layers; a trace has a memo of its own and keeps no input's read, so nothing kept crosses it.
+- **Kept input reads** (`read.rs`, `srows.rs`). No change past the imports. A kept read is the whole value, its bound with it; a pin, a `solve` step's too, is looked for before it. A scenario's expression row, the one row M6's `int_given` can refuse, is never kept, nor is a figure in Y prices. A bounded number as a key is its stated number before it gets a number of this run's.
+- **A projection's window** (`walk/`). No change: M6 changed how an attribute is typed, how `ties by` compares and how `value` multiplies; the window holds places, days and ranks, and calls none of the three.
+- **Names.** `CellKey`, `with_bind`, `bind_text`, `is_read` and `read_item_in` are gone, as on this run's side. By the lists of function names, none is new on both sides, and none that one side removed is back.
+
+**What a merge without care would have got wrong:** with this run's side taken at the two hunks, a refusal names the key `unset[≈ 2 ± 0.25]` where master prints `unset[2]`. 141 texts with a stepped range, 21 of them stored, don't show it (three ran too long to say); M6's own test `a_ranges_member_keeps_the_bound_of_its_start_and_step` does.
+
+**Compared with `origin/master`'s release binary,** whole output and exit code:
+
+- M6's stored texts: 1 452 of 1 453 the same. `I:M:LH-10` runs past 40 s and wasn't compared.
+- M4's: 3 250, of which 8 differ, all texts of this run and of the three known kinds: #271's `held:` line (3), P13's `see [n]` (1), P23's hole (4, `dechole`).
+- The same texts with an `explain` or an `inputs-of` of each ask added where it loads, 2 526 asks: only `dechole` differs, as above. Three texts ran past 4 s and weren't compared.
+- 2 200 random texts, 34 494 asks, at the five meetings: defs and moves keyed by a bounded range beside an index, inputs read again under `solve` steps, pins, `wording`, `as if` and a scenario, one ask in six an `explain` or an `inputs-of`. None differs.
+
+**The 12 short runs** against before the merge: every hash the same, instructions up 0 to 1.8 % (`micro-R` 2033 the most, 9.32 to 9.49 G; `b5` 2034 144.98 to 145.90 G).
+
+**Seen on master, not touched:** a chain of `solve`s whose two sides reach `x` only through a def (`solve f1 == t1 for x`) still computes each link once per outer step: 0.9 G instructions at 3 links, 17.9 G at 4 (13.0 G here). With `x` named in a side (`f1 + x - x`) 100 links take 0.8 G. It looks as if the target's own edge counts as a read outside the `solve` (`context.rs::solved_only`). The values are the same; only the time differs.
+
+**Exceptions:** delta 0. **STOP-REPORTs open:** G4's one and G5's one, as before. **Mutants:** none run.
+
+**Checks:** `check quick: green, 11 steps (104s)`, `check commit: green, 24 steps (267s)`; only this line was written after it.

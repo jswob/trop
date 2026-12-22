@@ -1,0 +1,13 @@
+scenario ua over base
+  tally 2
+  from 2026-01-01
+
+version ua_v
+  cite s
+  governs 2026-01-01..
+  known 2026-01-02
+  fc[aga] = 100
+
+ask one_law: fc[c] for c in cl in ua law early
+
+ask law_each: fc[c] for c in cl in ua law (if c == jan then early else later)

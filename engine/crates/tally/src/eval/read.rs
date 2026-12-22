@@ -6,17 +6,19 @@
 //! Readings; §5.3); §4.4 (a window read is that read's value, its holes asked of its row).
 //! A read's keys made keys of their positions are `keys.rs`'s (§2.5); a row's value converted
 //! to its input's type is `convert.rs`'s; a scenario's expression row evaluated, `srows.rs`'s
-//! (§6.4).
+//! (§6.4). E §3.2, P §3.4 (a read kept as a cell of the memo, `memo.rs`).
 //! Twin: engine/tools/refcore/evaluate.py (`read_input`, `row_value`, `e_lastx`,
 //! `e_call_since`, `prices`, `index_assumed`).
-//! Invariants: a row's value has its input's declared type; a hole is built in the hole
-//! module.
+//! Invariants: a row's value has its input's declared type; a kept read gives its reader what a
+//! fresh one gives, and one that may not is computed each time (`kept_id`); a hole is built in
+//! the hole module.
 
 use super::arith::{Op, arith};
 use super::builtin::read_parts;
 use super::convert::{ConvertFor, Converted, convert_read};
+use super::ids::Keys;
 use super::keys::Given;
-use super::memo::{LawClass, Read, may_hold, rows_class};
+use super::memo::{CellId, LawClass, Read, may_hold, rows_class};
 use super::state::{Ctx, Engine, Env, invariant, num_stop, refuse, refuse_load};
 use super::windows::{as_read, held_by, named_window, one_day};
 use crate::base::{Load, Run};
@@ -61,7 +63,7 @@ struct Latest {
     /// The input x.
     input: String,
     /// Its keys, made.
-    keys: Vec<KeyVal>,
+    keys: Keys,
     /// The row's position among the input's rows.
     at: usize,
     /// The day d.
@@ -89,6 +91,14 @@ fn no_reading(figure: &str, day: Day) -> Hole {
 /// law date, cut and pins the read depends on decide (L §4.4; refcore's `('row', sid, …)`).
 pub(super) fn row_cell(row: &Row) -> String {
     format!("row {}", row.sid)
+}
+
+/// Whether the read rule took a scenario's expression row of `input` (L §6.4).
+fn takes_expr(input: &InputInfo, found: &Result<Found, Stop>) -> bool {
+    let Ok(Found::Row(at)) = found else {
+        return false;
+    };
+    matches!(input.rows.get(*at), Some(row) if matches!(row.value, Written::Expr(_)))
 }
 
 /// Whether `last(x, d)` reads its row past it, for day `day`: a reading past its instant's
@@ -139,9 +149,9 @@ impl Engine {
         Ok(())
     }
 
-    /// A read of input `input` at keys already made keys (refcore's `read_input`): the row
-    /// the read rule takes, as a value; `none` outside a lifespan; else the gap rule's hole.
-    /// L §4.6.
+    /// A read of input `input` at keys already made keys (refcore's `read_input`): a pin's
+    /// value, the read the memo keeps, or its rows read now, kept where they may be
+    /// (`kept_id`). L §4.6, §5.11; E §3.2, P §3.4 (a read memo).
     ///
     /// # Errors
     ///
@@ -150,27 +160,96 @@ impl Engine {
         &mut self,
         m: &Reality,
         input: &InputInfo,
-        keys: &[KeyVal],
+        keys: &Keys,
         ctx: Ctx,
         asked: Asked,
     ) -> Result<Value, Stop> {
-        self.index_assumed(m, &input.binds)?;
-        // a `with` or `as if` pin replaces every read of the input at its keys (L §5.11)
-        if let Some(pinned) = self.pin_of(&input.id, keys, ctx)? {
-            let value = pinned_at(pinned, &input.binds, keys)?;
-            return Ok(Self::pinned_window(value, &origin(&input.id, keys)));
+        // a `with` or `as if` pin replaces every read of the input at its keys (L §5.11), so a
+        // kept read is always an unpinned one
+        if !ctx.layer.is_base() {
+            self.index_assumed(m, &input.binds)?;
+            if let Some(pinned) = self.pin_of(&input.id, keys, ctx)? {
+                let value = pinned_at(pinned, &input.binds, keys)?;
+                return Ok(Self::pinned_window(value, &origin(&input.id, keys)));
+            }
         }
-        let clocks = self.clocks(ctx, &input.id)?;
         #[cfg(feature = "counters")]
         self.counts
             .read(format!("{}|{}", origin(&input.id, keys), ctx.key()));
-        self.read(Read::Input {
-            id: input.id.clone(),
-            keys: keys.to_vec(),
-        });
+        let clocks = self.clocks(ctx, &input.id)?;
+        let id = self.kept_id(input, keys, (ctx, clocks), asked)?;
+        if let Some(id) = id
+            && let Some(value) = self.kept_read(id, ctx.law)
+        {
+            return value;
+        }
+        let found = read_input(m, input, keys, clocks, asked);
+        // a scenario's expression row reads other items, so it is computed each time (L §6.4)
+        let Some(id) = id.filter(|_| !takes_expr(input, &found)) else {
+            return self.found_value(m, (input, keys, asked), ctx, found);
+        };
+        self.open_met(ctx.law);
+        let result = self.found_value(m, (input, keys, asked), ctx, found);
+        self.keep_read(id, ctx.law, result)
+    }
+
+    /// The memo's cell of the plain read of `input` at `keys`: its context is the cut and the
+    /// world, and the layer only where a `wording` pin names the input, since a read takes
+    /// nothing from the walk point or the line's clauses. None for a read computed each time:
+    /// under the memo's plain twin; under a trace, which prints each row it meets (E §10); a
+    /// calendar's days and a reading, which hold for their law date alone; a figure in Y
+    /// prices, which reads a def; a read at a key whose number another key may have, a stepped
+    /// range's value, a movement or a period outside an index (`Keys::alone`); and the first
+    /// read of any input at its keys, which may be the only one. E §3.2, P §3.3, §3.4, L §3.4,
+    /// §4.3, §4.6, §6.4.
+    ///
+    /// # Errors
+    ///
+    /// `ENGINE-INVARIANT` past 2^32 contexts.
+    fn kept_id(
+        &mut self,
+        input: &InputInfo,
+        keys: &Keys,
+        (ctx, clocks): (Ctx, Clocks),
+        asked: Asked,
+    ) -> Result<Option<CellId>, Stop> {
+        if !self.keeps_reads()
+            || asked == Asked::Calendar
+            || input.reading
+            || input.prices.is_some()
+            || !keys.alone()
+            || !self.ids.read_again(keys)?
+        {
+            return Ok(None);
+        }
+        let mut seen = Ctx::new(ctx.law, ctx.cut).in_world(ctx.world);
+        if clocks.wording.is_some() {
+            seen.layer = ctx.layer;
+        }
+        let key = self.cell_key(input.symbol, keys, seen)?;
+        Ok(Some(CellId::new(key, ctx.law)))
+    }
+
+    /// The value of what the read rule `found` for input `input` at `keys` (refcore's
+    /// `read_input`): the row's value; `none` outside a lifespan; else the gap rule's hole. It
+    /// notes all the read meets: its register entries, its rows and the law dates it holds
+    /// for. L §4.6, §5.6, §8.2; E §3.2.
+    ///
+    /// # Errors
+    ///
+    /// The refusal `found` is, and those of the row's value.
+    fn found_value(
+        &mut self,
+        m: &Reality,
+        (input, keys, asked): (&InputInfo, &Keys, Asked),
+        ctx: Ctx,
+        found: Result<Found, Stop>,
+    ) -> Result<Value, Stop> {
+        self.index_assumed(m, &input.binds)?;
+        self.read(Read::Input(input.symbol, keys.tuple()));
         // every row's span decides the read's class
         let by_law = self.read_class(m, input, ctx, asked)?;
-        let found = read_input(m, input, keys, clocks, asked)?;
+        let found = found?;
         if by_law && !matches!(found, Found::Row(_)) {
             // a thing's lifespan or the question's text: the day itself (L §4.6 step 5)
             self.narrow_to_day(ctx.law);
@@ -181,10 +260,7 @@ impl Engine {
                     .rows
                     .get(at)
                     .ok_or_else(|| invariant("the read rule took a row the input lacks"))?;
-                self.read(Read::Row {
-                    version: row.version.clone(),
-                    sid: row.sid.clone(),
-                });
+                self.read(Read::row(input.symbol, at)?);
                 let value = self.row_value(m, input, row, keys, ctx)?;
                 let value = self.priced(m, input, keys, ctx, value)?;
                 Ok(Self::row_window(value, (input, keys), row))
@@ -396,7 +472,7 @@ impl Engine {
             .get(name)
             .ok_or_else(|| invariant("an input of last load didn't build"))?;
         let given = self.given_keys(m, written, env, ctx)?;
-        let keys = match self.make_keys(m, name, &input.binds, given, ctx)? {
+        let keys = match self.numbered_keys(m, (name, &input.binds), given, ctx)? {
             Err(hole) => return Ok(Err(Value::Hole(hole))),
             Ok(keys) => keys,
         };
@@ -418,7 +494,7 @@ impl Engine {
     fn latest_at(
         &mut self,
         m: &Reality,
-        (input, keys): (&InputInfo, Vec<KeyVal>),
+        (input, keys): (&InputInfo, Keys),
         day: Day,
         past: Past,
         ctx: Ctx,
@@ -438,15 +514,12 @@ impl Engine {
     fn latest_read(
         &mut self,
         m: &Reality,
-        (input, keys): (&InputInfo, Vec<KeyVal>),
+        (input, keys): (&InputInfo, Keys),
         day: Day,
         past: Past,
         ctx: Ctx,
     ) -> Result<Result<Latest, Value>, Stop> {
-        self.read(Read::Input {
-            id: input.id.clone(),
-            keys: keys.clone(),
-        });
+        self.read(Read::Input(input.symbol, keys.tuple()));
         let clocks = self.clocks(ctx, &input.id)?;
         let found = match past {
             // `since` reads only the day the latest rows began, which they share (L §4.6
@@ -478,11 +551,7 @@ impl Engine {
                 return Ok(Err(Value::Hole(Hole::asked(&q.text, &q.origin))));
             }
         };
-        let row = latest_of(input, at)?;
-        self.read(Read::Row {
-            version: row.version.clone(),
-            sid: row.sid.clone(),
-        });
+        self.read(Read::row(input.symbol, at)?);
         Ok(Ok(Latest {
             input: input.id.clone(),
             keys,
@@ -562,10 +631,11 @@ impl Engine {
             ..ctx
         };
         if let Some(input) = m.inputs.get(id) {
+            let keys = self.ids.keys(m, &input.binds, keys.to_vec())?;
             if !last {
-                return self.read_input_at(m, input, keys, at, Asked::Plain);
+                return self.read_input_at(m, input, &keys, at, Asked::Plain);
             }
-            return match self.latest_at(m, (input, keys.to_vec()), day, Past::Price, at)? {
+            return match self.latest_at(m, (input, keys), day, Past::Price, at)? {
                 Err(value) => Ok(value),
                 Ok(latest) => self.last_value(m, &latest, at),
             };
@@ -574,7 +644,8 @@ impl Engine {
             .defs
             .get(id)
             .ok_or_else(|| invariant("a price that is neither an input nor a def"))?;
-        self.read_def_at(m, def, keys, at)
+        let keys = self.ids.keys(m, &def.binds, keys.to_vec())?;
+        self.read_def_at(m, def, &keys, at)
     }
 
     /// A chosen row's value with the register entries every read of it makes: `assumed`, its
@@ -716,8 +787,10 @@ impl Engine {
             .holding(day)
             .cloned()
             .ok_or_else(|| refuse(Run::Key, format!("{} is outside {}", day.text(), ix.id)))?;
-        let a = self.read_def_at(m, def, &[at_day], ctx)?;
-        let b = self.read_def_at(m, def, &[at_year], ctx)?;
+        let at_day = self.ids.keys(m, &def.binds, vec![at_day])?;
+        let at_year = self.ids.keys(m, &def.binds, vec![at_year])?;
+        let a = self.read_def_at(m, def, &at_day, ctx)?;
+        let b = self.read_def_at(m, def, &at_year, ctx)?;
         for v in [&a, &b] {
             if *v == Value::None {
                 return Err(refuse(

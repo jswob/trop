@@ -255,6 +255,12 @@ impl PartialOrd for Order {
 }
 
 impl Order {
+    /// The day; none for a hole day or no day, which sort last. E §4.1.
+    #[must_use]
+    pub(super) fn day(&self) -> Option<Day> {
+        self.day
+    }
+
     /// The order as one typed term, `(day, stratum, move, ((kind, place, id), …))`, a hole
     /// day after every day, 9999-12-31 included, so a binding's members and the residual ledger's last ties
     /// compare it term by term (refcore's `inst_order` under `order_key`; tally 2.1.2). E §4.1,
@@ -484,7 +490,11 @@ pub(super) fn join(ex: Exists, h: &Hole) -> Exists {
 }
 
 /// An instance's place in the movement order: its day, its move's stratum and id, its keys in
-/// their domains' order (refcore's `inst_order`, `key_sort`). E §4.1.
+/// their domains' order (refcore's `inst_order`, `key_sort`). It is formed once an instance's
+/// day is final: what comes after gives a listed instance a status and, answered by a later
+/// version, that version's existence and legs, never another day (E §5 step 1). So an
+/// instance's day in the order is always its known day, and a list in the order is in the
+/// order of its days, those with none last. E §4.1.
 pub(super) fn inst_order(m: &Reality, mv: &MoveInfo, inst: &Inst) -> Order {
     let mut keys = Vec::with_capacity(inst.keys.len());
     for (bind, key) in mv.binds.iter().zip(&inst.keys) {

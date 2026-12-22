@@ -1,0 +1,17 @@
+scenario up over base
+  tally 2
+  from 2026-04-01
+
+input share: int
+
+version up_fee
+  cite s
+  governs 2026-04-01..
+  known 2026-02-01
+  replace fee = base.fee * share
+
+version up_share
+  cite s
+  governs always
+  known 2026-02-01
+  share = 3

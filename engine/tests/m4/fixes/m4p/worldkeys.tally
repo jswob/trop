@@ -1,0 +1,25 @@
+model base
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "a line's world binds its tuples: a key only the scenario has"
+
+source s "invented"
+
+index cl: open
+
+input fc[c in cl]: int
+
+input early: date
+
+input later: date
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  fc[ola] = 5
+  fc[jan] = 6
+  early = 2026-05-01
+  later = 2026-05-02

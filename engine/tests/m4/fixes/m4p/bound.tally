@@ -1,0 +1,55 @@
+model bound
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+  note "a bound key read at two cuts and in two worlds"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index client: open
+
+index month = month 2026-01..2026-12
+
+index year = year 2026..2027
+
+input fee[c in client]: money PLN
+
+input perc[y in year]: int
+
+def f[c in client]: money PLN = fee[c] at reader
+
+def m1[m in month]: int = perc[m] at start_of(m)
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  fee[one] = 100.00 PLN
+  perc[2026] = 5
+
+version late
+  cite s
+  governs always
+  known 2026-05-01
+  fee[two] = 7.00 PLN
+
+ask plain: sum(f[c] for c in client) law 2026-08-01
+
+ask late_then_early: sum(f[c] + (f[c] as if {known 2026-04-15}) for c in client) law 2026-08-01
+
+ask early_first: sum((f[c] as if {known 2026-04-15}) + f[c] for c in client) law 2026-08-01
+
+ask input_early: sum(fee[c] + (fee[c] as if {known 2026-04-15}) for c in client) law 2026-08-01
+
+ask early_alone: sum(f[c] for c in client) as if {known 2026-04-15} law 2026-08-01
+
+ask both: sum(f[c] for c in client) as if {known 2026-11-15}, sum(f[c] for c in client) as if {known 2026-04-15}, sum(f[c] for c in client) law 2026-08-01
+
+ask in_up: sum(f[c] for c in client) in up law 2026-08-01
+
+ask worlds: diff(sum(f[c] for c in client)) in up against bound law 2026-08-01
+
+ask by_month: sum(m1[m] + perc[m] for m in month) law 2026-08-01

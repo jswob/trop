@@ -14,6 +14,7 @@
 use core::cmp::Ordering;
 
 use super::arith::{Op, Test, arith, compare, negate, picked, same_value};
+use super::ids::Keys;
 use super::keys::{Given, lacks_at_run, literal_key};
 use super::partial;
 use super::state::{
@@ -27,8 +28,8 @@ use crate::base::{Load, Run};
 use crate::book::inst_ref;
 use crate::hole::{Hole, spread};
 use crate::model::{
-    Class, Code, Domain, KeyVal, MvRef, MvSrc, NameKind, Number, Reality, Shown, Ty, Unit, Value,
-    currency_id, num_money,
+    BindInfo, Class, Code, DefId, Domain, InputId, KeyVal, MvRef, MvSrc, Name, NameKind, Number,
+    Reality, Shown, Ty, Unit, Value, currency_id, num_money,
 };
 use crate::read::{Asked, member_span};
 use crate::syntax::{
@@ -134,11 +135,14 @@ impl Engine {
         if let Some(var) = env.get(name) {
             return Ok(var.value.clone());
         }
-        match m.names.kind(name) {
-            Some(NameKind::Input | NameKind::Def) => self.read_item(m, name, &[], env, ctx),
-            Some(NameKind::Move) => self.move_ref(m, name, &[], env, ctx),
-            Some(NameKind::Cut) => Ok(Value::Day(ctx.cut)),
-            Some(NameKind::Axis) => self.axis_option(name, ctx),
+        let named = m.names.get(name);
+        if let Some(item) = named.and_then(Item::of) {
+            return self.read_item(m, item, &[], env, (ctx, ctx));
+        }
+        match named {
+            Some(Name::Move(_)) => self.move_ref(m, name, &[], env, ctx),
+            Some(Name::Cut) => Ok(Value::Day(ctx.cut)),
+            Some(Name::Axis(_)) => self.axis_option(name, ctx),
             Some(_) | None => {
                 if m.things.get(name).is_some() {
                     return Ok(Value::Key(KeyVal::Thing(name.to_owned())));
@@ -193,59 +197,81 @@ impl Engine {
         })))
     }
 
-    /// A read of input or def `id` at the keys written (refcore's `read`): each key made a key
-    /// of its position; a hole key makes the read that hole. L §4.6, §5.11, §8.1.
+    /// A read of `item` at the keys written (refcore's `read`): each key made a key of its
+    /// position in context `ctx`, a hole key making the read that hole, and the item read in
+    /// `read`: a scenario row's prefixed name is read in the base, its keys made where the row
+    /// is read (its `_world` arm); any other read has one context. L §4.6, §5.11, §6.4, §8.1.
     pub(super) fn read_item(
         &mut self,
         m: &Reality,
-        id: &str,
+        item: Item,
+        keys: &[Key],
+        env: &Env,
+        (ctx, read): (Ctx, Ctx),
+    ) -> Result<Value, Stop> {
+        let input = match item {
+            Item::Def(id) => {
+                let def = m.defs.at(id)?;
+                return match self.item_keys(m, (&def.id, &def.binds), keys, env, ctx)? {
+                    Err(hole) => Ok(Value::Hole(hole)),
+                    Ok(made) => self.read_def_at(m, def, &made, read),
+                };
+            }
+            Item::Input(id) => m.inputs.at(id)?,
+        };
+        if input.observed {
+            return self.observed_row(m, (&input.id, keys), read.cut);
+        }
+        match self.item_keys(m, (&input.id, &input.binds), keys, env, ctx)? {
+            Err(hole) => Ok(Value::Hole(hole)),
+            Ok(made) => self.read_input_at(m, input, &made, read, Asked::Plain),
+        }
+    }
+
+    /// The keys of a read of `item` written `keys`, or the hole a key is: as they stand where
+    /// each is a variable bound over its position's domain; else each made and checked, a
+    /// movement's kind too. L §2.5, §5.7, §8.1.
+    fn item_keys(
+        &mut self,
+        m: &Reality,
+        (item, binds): (&str, &[BindInfo]),
+        keys: &[Key],
+        env: &Env,
+        ctx: Ctx,
+    ) -> Result<Result<Keys, Hole>, Stop> {
+        if let Some(bound) = self.bound_keys(m, (binds, keys), env, ctx)? {
+            return Ok(Ok(bound));
+        }
+        let given = self.given_keys(m, keys, env, ctx)?;
+        let made = self.numbered_keys(m, (item, binds), given, ctx)?;
+        if let Ok(made) = &made {
+            self.movement_keys(m, binds, made, ctx)?;
+        }
+        Ok(made)
+    }
+
+    /// What name `name`, no variable's, is at the keys written: a read of its input or def, a
+    /// keyed place's thing, a move's instance; its text is looked up once, and the item found
+    /// by the id it has. L §2.5, §5.10.
+    fn named_at(
+        &mut self,
+        m: &Reality,
+        name: &str,
         keys: &[Key],
         env: &Env,
         ctx: Ctx,
     ) -> Result<Value, Stop> {
-        self.read_item_in(m, (id, keys), env, (ctx, ctx))
-    }
-
-    /// [`Engine::read_item`], its keys made in context `ctx` and the item read in `read`: a
-    /// scenario row's prefixed name is read in the base, its keys made where the row is read
-    /// (refcore's `read`, its `_world` arm). L §4.6, §6.4.
-    pub(super) fn read_item_in(
-        &mut self,
-        m: &Reality,
-        (id, keys): (&str, &[Key]),
-        env: &Env,
-        (ctx, read): (Ctx, Ctx),
-    ) -> Result<Value, Stop> {
-        if m.inputs.get(id).is_some_and(|i| i.observed) {
-            return self.observed_row(m, (id, keys), read.cut);
+        let named = m.names.get(name);
+        if let Some(item) = named.and_then(Item::of) {
+            return self.read_item(m, item, keys, env, (ctx, ctx));
         }
-        let mut given = Vec::with_capacity(keys.len());
-        for key in keys {
-            let Key::Expr(e) = key else {
-                return Err(Stop::NotBuilt("`*` in a read's keys"));
-            };
-            given.push(self.given_key(m, e, env, ctx)?);
+        if m.places.get(name).is_some() {
+            return self.place_at(m, name, keys, env, ctx);
         }
-        if let Some(input) = m.inputs.get(id) {
-            return match self.make_keys(m, id, &input.binds, given, ctx)? {
-                Err(hole) => Ok(Value::Hole(hole)),
-                Ok(made) => {
-                    self.movement_keys(m, &input.binds, &made, ctx)?;
-                    self.read_input_at(m, input, &made, read, Asked::Plain)
-                }
-            };
+        if let Some(Name::Move(_)) = named {
+            return self.move_ref(m, name, keys, env, ctx);
         }
-        let def = m
-            .defs
-            .get(id)
-            .ok_or_else(|| invariant("a read of an item that is neither an input nor a def"))?;
-        match self.make_keys(m, id, &def.binds, given, ctx)? {
-            Err(hole) => Ok(Value::Hole(hole)),
-            Ok(made) => {
-                self.movement_keys(m, &def.binds, &made, ctx)?;
-                self.read_def_at(m, def, &made, read)
-            }
-        }
+        Err(Stop::NotBuilt("keys of a place, a move or a member"))
     }
 
     /// A keyed place at the keys written: its thing; a hole key makes it that hole;
@@ -366,34 +392,24 @@ impl Engine {
         env: &Env,
         ctx: Ctx,
     ) -> Result<Value, Stop> {
-        let (mut value, rest) = match (base, posts) {
-            (Expr::Name(prefix), [Postfix::Field(name), rest @ ..])
-                if env.get(prefix).is_none() && self.reads_base(prefix) =>
-            {
+        // a name no variable has, with its first postfix
+        let free = match (base, posts) {
+            (Expr::Name(name), [first, rest @ ..]) if env.get(name).is_none() => {
+                Some((name, first, rest))
+            }
+            _ => None,
+        };
+        let (mut value, rest) = match free {
+            Some((prefix, Postfix::Field(name), rest)) if self.reads_base(prefix) => {
                 match (self.base_read(m, (name, rest), env, ctx)?, rest) {
                     ((value, true), [_, after @ ..]) => (value, after),
                     ((value, _), _) => (value, rest),
                 }
             }
-            (Expr::Name(name), [Postfix::Keys(keys), rest @ ..])
-                if env.get(name).is_none() && is_read(m, name) =>
-            {
-                (self.read_item(m, name, keys, env, ctx)?, rest)
+            Some((name, Postfix::Keys(keys), rest)) => {
+                (self.named_at(m, name, keys, env, ctx)?, rest)
             }
-            (Expr::Name(name), [Postfix::Keys(keys), rest @ ..])
-                if env.get(name).is_none() && m.places.get(name).is_some() =>
-            {
-                (self.place_at(m, name, keys, env, ctx)?, rest)
-            }
-            (Expr::Name(name), [Postfix::Keys(keys), rest @ ..])
-                if env.get(name).is_none() && m.names.kind(name) == Some(NameKind::Move) =>
-            {
-                (self.move_ref(m, name, keys, env, ctx)?, rest)
-            }
-            (Expr::Name(name), [Postfix::Keys(_), ..]) if env.get(name).is_none() => {
-                return Err(Stop::NotBuilt("keys of a place, a move or a member"));
-            }
-            _ => (self.ev(m, base, env, ctx)?, posts),
+            Some(_) | None => (self.ev(m, base, env, ctx)?, posts),
         };
         let taken = posts
             .len()
@@ -897,7 +913,7 @@ pub(super) fn key_index(m: &Reality, e: &Expr, env: &Env) -> Option<String> {
     let mut name = None;
     if let Expr::Name(n) = e {
         if let Some(var) = env.get(n) {
-            return if let Some(Domain::Index(ix)) = &var.domain {
+            return if let Some(Domain::Index(ix)) = &var.binding.domain {
                 Some(ix.clone())
             } else {
                 None
@@ -964,9 +980,26 @@ fn based_in(m: &Reality, thing: &crate::model::Thing, kind: &str) -> bool {
     false
 }
 
-/// Whether `name` names an input or a def.
-pub(super) fn is_read(m: &Reality, name: &str) -> bool {
-    matches!(m.names.kind(name), Some(NameKind::Input | NameKind::Def))
+/// What a read names: a def or an input, by its id. L §2.5.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Item {
+    /// A def.
+    Def(DefId),
+    /// An input.
+    Input(InputId),
+}
+
+impl Item {
+    /// The def or the input that `named` is; none for a name of any other sort. L §2.5.
+    pub(super) fn of(named: Name) -> Option<Item> {
+        if let Name::Def(id) = named {
+            return Some(Item::Def(id));
+        }
+        if let Name::Input(id) = named {
+            return Some(Item::Input(id));
+        }
+        None
+    }
 }
 
 /// The hole of the operands' questions (the hole module's one rule, L §8.1).

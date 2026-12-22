@@ -14,7 +14,7 @@
 //! walk reaches, so a pin no move reaches shares its reader's timeline; a scope that changes
 //! the key enters its timeline and leaving it brings the one before back; a decision's
 //! running read never changes timeline; a parked timeline freed with its layer is checked
-//! first (asks move no money).
+//! first (asks move no money); no walk outlives the ask's cut it was walked under.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
@@ -26,7 +26,7 @@ use crate::book::{Adjustment, Coverage, Linked, Measured, Obs};
 use crate::model::{Reality, World};
 use crate::syntax::Stop;
 use crate::time::Day;
-use crate::walk::{Bookings, Inst, Parked, ProjKey, Trees, Walk};
+use crate::walk::{Bookings, CutPlans, Inst, Parked, ProjKey, Trees, Walk};
 
 /// A timeline's key: the world its walks are walked in and the pins on items they reach
 /// (E §3.3). It has no order of its own (R-47): timelines are found by equality.
@@ -72,6 +72,8 @@ pub(crate) struct Timeline {
     trees: Trees,
     /// The projections' walks kept past their reads, for fence F6.
     parked: Parked,
+    /// The plans of the cuts walked.
+    cut_plans: CutPlans,
     /// The observations each cut sees.
     observed: BTreeMap<Day, Vec<Obs>>,
     /// The versions each cut sees that cover each place.
@@ -162,6 +164,15 @@ impl Timeline {
     /// A timeline no scope has entered yet: no walk walked, nothing planned or booked.
     fn fresh() -> Timeline {
         Timeline::default()
+    }
+
+    /// The timeline as no ask has walked it: only the booked amounts stay, as they do from one
+    /// ask to the next, whatever the ask's cut (E §9 item 5).
+    fn unwalked(self) -> Timeline {
+        Timeline {
+            booked: self.booked,
+            ..Timeline::fresh()
+        }
     }
 }
 
@@ -397,6 +408,30 @@ impl Engine {
         Ok(())
     }
 
+    /// Moves the ask's cut to `cut`, an ask's `with known`: the memo and every timeline's walks
+    /// are let go, since what they keep was read under the cut before, whose `held` entries
+    /// are that cut's (L §8.2 `held`: "K is the ask's cut, also for a read made at an earlier
+    /// cut"); the walks are checked first, as when the ask ends (E §9 item 4). So nothing kept
+    /// outlives one ask's cut.
+    ///
+    /// # Errors
+    ///
+    /// `ENGINE-INVARIANT asks move no money: …` for a walk whose entries changed.
+    pub(crate) fn move_ask_cut(&mut self, cut: Day) -> Result<(), Stop> {
+        if cut == self.ask_cut {
+            return Ok(());
+        }
+        self.asks_moved_no_money()?;
+        self.ask_cut = cut;
+        self.cells = self.cells.emptied();
+        let now = self.park();
+        self.unpark(now.unwalked());
+        for (_, timeline) in &mut self.timelines.parked {
+            *timeline = core::mem::take(timeline).unwalked();
+        }
+        Ok(())
+    }
+
     /// The booked plan amounts of the reality's own timeline, handed on to the run's next ask
     /// (E §9 item 5): the timelines of another world or of pins are its ask's alone.
     pub fn take_booked(&mut self) -> Bookings {
@@ -452,6 +487,7 @@ impl Engine {
             proj_walks: core::mem::take(&mut self.proj_walks),
             trees: core::mem::take(&mut self.trees),
             parked: core::mem::take(&mut self.parked),
+            cut_plans: core::mem::take(&mut self.cut_plans),
             observed: core::mem::take(&mut self.observed),
             covered: core::mem::take(&mut self.covered),
             links: core::mem::take(&mut self.links),
@@ -485,6 +521,7 @@ impl Engine {
         self.proj_walks = t.proj_walks;
         self.trees = t.trees;
         self.parked = t.parked;
+        self.cut_plans = t.cut_plans;
         self.observed = t.observed;
         self.covered = t.covered;
         self.links = t.links;

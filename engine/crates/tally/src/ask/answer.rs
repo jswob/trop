@@ -842,7 +842,8 @@ fn ask_body(
             Err(hole) => return Ok(vec![format!("{}: {}", ask.id, hole.text())]),
             Ok(inside) => inside,
         };
-        engine.ask_cut = inside.cut;
+        // a `known` pin moves the ask's cut, which nothing read so far was read under (L §8.2)
+        engine.move_ask_cut(inside.cut)?;
         engine.unpinned = Some(ctx);
         engine.pins_read.keeping = true;
         let mut asked = BTreeSet::new();

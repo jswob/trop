@@ -15,7 +15,7 @@
 
 use super::context::world_named;
 use super::convert::int_given;
-use super::expr::is_read;
+use super::expr::Item;
 use super::state::{Ctx, Engine, Env, invariant, refuse};
 use crate::base::Run;
 use crate::model::{Reality, Row, Ty, Value};
@@ -93,12 +93,12 @@ impl Engine {
             .clone()
             .ok_or_else(|| invariant("a base read outside an expression row"))?;
         let read = ctx.in_world(world);
-        match rest {
-            [Postfix::Keys(keys), ..] if is_read(m, name) => {
-                let value = self.read_item_in(m, (name, keys), env, (ctx, read))?;
-                Ok((value, true))
-            }
-            _ => Ok((self.name(m, name, env, read)?, false)),
+        if let [Postfix::Keys(keys), ..] = rest
+            && let Some(item) = m.names.get(name).and_then(Item::of)
+        {
+            let value = self.read_item(m, item, keys, env, (ctx, read))?;
+            return Ok((value, true));
         }
+        Ok((self.name(m, name, env, read)?, false))
     }
 }

@@ -1,0 +1,51 @@
+model leftout
+  tally 2
+  on 2026-03-20
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+place konto: accounts PLN lives 2026-01-01..
+
+place sav: accounts PLN lives 2026-01-01..
+
+place world: outside lives 1900-01-01..
+
+input amt: money PLN
+
+input a: date
+
+input z: date
+
+index month = month 2026-05..2026-07
+
+input dn: int
+
+def room: money PLN = bal(konto, z) from a
+
+move save[m in month]: transfers
+  on day_of(m, dn)
+  reads konto
+  leg cash from konto to sav amount min(amt, max(0 PLN, room))
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  amt = 10.00 PLN
+  dn = 10
+  a = 2026-05-10
+  z = 2026-06-10
+  opening[konto] = 50.00 PLN at 2026-01-01 start
+  opening[sav] = 0.00 PLN at 2026-01-01 start
+
+ask both_ends: room
+
+ask from_before: room with a = 2026-05-09
+
+ask ends_before: room with z = 2026-06-09
+
+ask counted: bal(konto, 2026-06-10) from 2026-05-10

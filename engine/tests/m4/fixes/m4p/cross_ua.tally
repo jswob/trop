@@ -1,0 +1,9 @@
+scenario ua over base
+  tally 2
+  from 2026-01-01
+
+version ua_v
+  cite s
+  governs 2026-01-01..
+  known 2026-01-02
+  fc[aga] = 100

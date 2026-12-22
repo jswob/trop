@@ -545,6 +545,23 @@ less = "P8-M4-plain"
 instructions = 3263720006
 blocks = "pr"
 
+# B2 (fence F3; M4p's rules step 1, issue #270, 2026-12-22): one `where` test met again and
+# again, the performance study's micro model R at 2029, 140 256 tests of one input read and two
+# def reads over 96 pairs of keys. No counter sees what a kept read costs (a hit is no miss),
+# so the row counts instructions, on Linux CI. No criterion twin: a wall time on the shared Mac
+# would say nothing. The same text on the Mac's release binary at bcaf6648 (G2): 4.23 x 10^9
+# instructions, 0.36 s; 10.73 x 10^9 on M4's (the study).
+[[row]]
+id = "B2"
+group = "M"
+what = "one where test met again, 140 256 times: an input's read and two defs' reads, kept"
+recipe = "bench:b2_where_test"
+# its instruction limit is gungraun's Linux figure with all of M4p's groups and M6 merged in
+# x 1.2: 2 097 697 224 Ir (CI run 51089604324, eef8724b) -> 2 517 236 669. Before group G3
+# (names as slots), which the limit waited for, it was 3.066 x 10^9, over the limit.
+instructions = 2517236669
+blocks = "pr"
+
 # B1 (pick P11; G4's review, follow-up G4-b; issue #108, 2026-11-09): #97's list lookup at
 # 100 000 keys, T's vector carried/big/b1_sum, a sum over the index read through its lookup
 # once per key. No counter sees a lookup's steps (def_misses and days_stepped don't move), so

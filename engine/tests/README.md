@@ -33,6 +33,8 @@ The suite lives here, travelling with the engine, and runs from any checkout: ev
 | `later/` | vectors for a milestone not built yet (tally 2.1.6: #49's sample order for M7; #36's `inputs-of` over a balance moved to `m1/later/` at M1): `later.tsv` lists them with milestone, issue and rule; `later.py` stores refcore's exit and output beside each text (`<id>.refcore`, `--check`); no gating target reads them, and the milestone's T session moves them into its runner target |
 | `reports/` | the measured tables of 4.5a, 4.5c and 4.5e, `adhoc.log` |
 
+The M4p run (#270) added to `m4/`: its staleness probes and its groups' reviews are `m4/fixes/m4p/`, and `m4/vectors.tsv`'s `for` has three words more, `askcut` (#271), `askids` (its G1's review B1) and `readkeys` (its G2's F1); `MILESTONE-M4.md` § M4p.
+
 ## How to run
 
 ```sh

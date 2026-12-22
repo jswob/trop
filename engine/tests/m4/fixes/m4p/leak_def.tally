@@ -1,0 +1,32 @@
+model leak_def
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+  note "the same inside a def with a key of its own"
+
+source s "invented"
+
+index slot = [a, b]
+
+index mark = [y, z]
+
+input p[x in slot, y in slot]: int
+
+input q[l in mark, x in slot]: int
+
+def f[v2 in slot]: int = q[y, v2] + sum(p[x, y] * p[v2, v2] for x in slot where q[y, x] >= p[v2, v2], y in slot where p[x, y] != p[v2, v2]) + q[y, v2] at reader
+
+version v
+  cite s
+  governs always
+  known 2025-01-01
+  p[a, a] = 1
+  p[a, b] = 2
+  p[b, a] = 4
+  p[b, b] = 5
+  q[y, a] = 10
+  q[y, b] = 0
+  q[z] = 7
+
+ask t1: f[a], f[b], sum(f[x] * p[x, y] for x in slot where f[x] > 0 and q[y, x] >= 0, y in slot) law 2026-11-15

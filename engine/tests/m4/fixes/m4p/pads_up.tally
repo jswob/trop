@@ -1,0 +1,8 @@
+scenario up over st
+  tally 2
+  from 2026-04-01
+input gd[m in month]: date
+move drain[m in month]: transfers
+  on gd[m]
+  reads p0
+  leg cash from p0 to p2 amount max(0 PLN, min(top, bal(p0)))

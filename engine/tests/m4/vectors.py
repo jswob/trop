@@ -13,7 +13,8 @@ answers beside them are spec.py's; and the performance groups' guard, `fixes-g6`
 test per group. `for` is the construct that turns it green
 (MILESTONE-M4.md rows 1 to 3 and 5: `pins`, `accrue`, `keydiff`, `ratepin`, `tuple`, `monthcheck`, `explain`,
 `runnone`, `agemonths`, `middot`, `pinwalk`, `keypin`, `oneref`; `narrow` for G6c's review B1, `backlog` for P23 and
-P24's, G4's), `M7` for the vector held to M7 by name
+P24's, G4's; `askcut` for #271's and `askids` for its review's B1, the M4p run's G1; `readkeys` for
+its G2's review's F1), `M7` for the vector held to M7 by name
 (held.tsv), or `-` for a vector the engine already answers; it is the builder's work list and is not stored. A joint
 model's members go into its file table as m3/vectors.py puts them (M0's `members`).
 
@@ -76,7 +77,8 @@ COLUMNS = KV.COLUMNS + ['for']
 # with S9, S16, S23: G1's build), `existence` (group 2, R6 and R2: G2's build), `g1fix` (G1's review's fixes), `g34` (groups 3 and 4: R3, R5, S21, S22 and the singletons)
 FOR = {'-', 'pins', 'accrue', 'keydiff', 'ratepin', 'tuple', 'monthcheck', 'explain', 'runnone', 'agemonths',
        'middot', 'pinwalk', 'keypin', 'oneref', 'narrow', 'backlog', 'M7', 'decides', 'existence', 'g1fix', 'g34',
-       'part1', 'g58'}
+       'part1', 'g58', 'askcut', 'askids',
+       'readkeys'}
 
 
 def rows():

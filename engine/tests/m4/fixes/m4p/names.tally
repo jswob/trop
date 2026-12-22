@@ -1,0 +1,30 @@
+model keys
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+  note "a variable's id after a callee bound the same name"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index slot = [a, b]
+
+input p[x in slot, y in slot]: int
+
+input big: int
+
+def swap[x in slot, y in slot]: int = big * p[y, x] + p[x, y] at reader
+
+version v
+  cite s
+  governs always
+  known 2025-12-31
+  p[a, a] = 1
+  p[a, b] = 2
+  p[b, a] = 30
+  p[b, b] = 40
+  big = 100
+
+ask callee: sum(big * big * swap[b, x] + p[x, a] for x in slot), sum(big * big * swap[x, y] + p[y, x] for x in slot, y in slot where y == a) law 2026-08-01

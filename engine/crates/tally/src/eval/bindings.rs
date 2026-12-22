@@ -13,20 +13,22 @@
 //! that hole, unless no thing of the kind could be a member; a key a version added after the
 //! cut is no value.
 
+use super::ids::KeyId;
 use super::keys::{lacks_at_run, literal_key};
-use super::state::{Ctx, Engine, Env, a_day, invariant, refuse, wrong_type};
+use super::state::{Binding, Ctx, Engine, Env, Var, a_day, invariant, refuse, wrong_type};
 use super::windows::{imprecise, one_day};
 use super::years::span_year;
 use crate::base::Run;
 use crate::book::Reading;
 use crate::hole::Hole;
-use crate::model::{Class, Domain, IndexInfo, KeyVal, Number, Reality, Span, Thing, Value, World};
+use crate::model::{Class, Domain, KeyVal, Number, Reality, Span, Thing, Value, World};
 use crate::syntax::{
     Bind, Domain as Over, Expr, Field, FieldValue, Key, Lit, OfQ, Pin, PinForm, Postfix, Prorata,
     RChoice, Span as SpanText, Step, Stop,
 };
 use crate::time::{Day, Period};
 use std::collections::BTreeSet;
+use std::rc::Rc;
 
 /// One binding's values, each with its own unknown-member hole, or the hole of a domain that
 /// is unknown.
@@ -34,6 +36,9 @@ use std::collections::BTreeSet;
 pub(super) enum Values {
     /// The values, in binding order.
     Known(Vec<(Value, Option<Hole>)>),
+    /// An index's keys or a kind's things, in binding order, and each one's key's number, by
+    /// which a read at it finds its cell (`Var::key`).
+    Keyed(Vec<(Value, Option<Hole>)>, Vec<KeyId>),
     /// The domain is a hole.
     Unknown(Hole),
     /// Movements, each with what it brings to a reader that keeps it.
@@ -56,11 +61,11 @@ impl Engine {
                 Err(Stop::NotBuilt("a binding over a member's index or kind"))
             }
             Over::Name { id, qual: None } => {
-                if let Some(ix) = m.indexes.get(id) {
+                if let Some(index) = m.indexes.place(id) {
                     if bind.on.is_some() || bind.over.is_some() {
                         return Err(Stop::NotBuilt("a binding over an index with a day or span"));
                     }
-                    return index_values(m, ix, (ctx.cut, ctx.world)).map(Values::Known);
+                    return index_values(m, index, (ctx.cut, ctx.world));
                 }
                 if m.kinds
                     .get(id)
@@ -142,12 +147,15 @@ impl Engine {
             }
         }
         alive.sort_by_key(|t| order_text(t));
-        Ok(Values::Known(
-            alive
-                .into_iter()
-                .map(|t| (Value::Key(KeyVal::Thing(t.name.clone())), None))
-                .collect(),
-        ))
+        let mut values = Vec::with_capacity(alive.len());
+        let mut keys = Vec::with_capacity(alive.len());
+        for thing in alive {
+            let id = KeyId::of_thing(m, &thing.name)?
+                .ok_or_else(|| invariant("a thing of a kind the reality doesn't hold"))?;
+            values.push((Value::Key(KeyVal::Thing(thing.name.clone())), None));
+            keys.push(id);
+        }
+        Ok(Values::Keyed(values, keys))
     }
 
     /// A span as written, `a..b`, `a..`, `..`, or one period or day (refcore's `span_value`).
@@ -202,6 +210,16 @@ enum When {
     Over(Span),
 }
 
+/// What binding `bind` binds: its variable, the domain it is a key of, its text (L §5.11,
+/// §8.2).
+pub(super) fn binding(m: &Reality, bind: &Bind) -> Rc<Binding> {
+    Rc::new(Binding {
+        name: bind.var.clone(),
+        domain: bind_domain(m, bind),
+        written: Some(bind.text.clone()),
+    })
+}
+
 /// The domain a bound variable is a key of.
 pub(super) fn bind_domain(m: &Reality, bind: &Bind) -> Option<Domain> {
     let Over::Name { id, qual: None } = &bind.domain else {
@@ -213,15 +231,17 @@ pub(super) fn bind_domain(m: &Reality, bind: &Bind) -> Option<Domain> {
     m.kinds.get(id).map(|_| Domain::Kind(id.clone()))
 }
 
-/// The keys of an index the cut and the world of `seen` see, in its order (refcore's
-/// `keys_at`, `IndexInfo.visible`). L §4.5, §2.5, §6.4.
-fn index_values(
-    m: &Reality,
-    ix: &IndexInfo,
-    (cut, world): (Day, World),
-) -> Result<Vec<(Value, Option<Hole>)>, Stop> {
-    let mut out = Vec::with_capacity(ix.keys().len());
-    for key in ix.keys() {
+/// The keys the cut and the world of `seen` see of the index at place `index` among the
+/// indexes, in its order, each with its number (refcore's `keys_at`, `IndexInfo.visible`).
+/// L §4.5, §2.5, §6.4.
+fn index_values(m: &Reality, index: usize, (cut, world): (Day, World)) -> Result<Values, Stop> {
+    let ix = m
+        .indexes
+        .nth(index)
+        .ok_or_else(|| invariant("a binding over an index load didn't build"))?;
+    let mut values = Vec::with_capacity(ix.keys().len());
+    let mut keys = Vec::with_capacity(ix.keys().len());
+    for (at, key) in ix.keys().iter().enumerate() {
         if let Some(version) = ix.added_by(key) {
             let known = m
                 .versions
@@ -232,9 +252,10 @@ fn index_values(
                 continue;
             }
         }
-        out.push((Value::of_key(key), None));
+        values.push((Value::of_key(key), None));
+        keys.push(KeyId::of_index(index, at)?);
     }
-    Ok(out)
+    Ok(Values::Keyed(values, keys))
 }
 
 /// A written key list's values: the keys of the index its key positions fixed, else
@@ -366,9 +387,13 @@ impl Engine {
         let Some(filter) = &bind.filter else {
             return Ok(!cands.is_empty());
         };
-        let written = self.bind_text(&bind.text);
+        let binding = binding(m, bind);
         for value in cands {
-            let inner = env.with_bind((&bind.var, &written), value, bind_domain(m, bind));
+            let inner = env.and(Var {
+                binding: Rc::clone(&binding),
+                value,
+                key: None,
+            });
             self.push();
             let tested = self.ev(m, filter, &inner, ctx);
             self.pop_alone();

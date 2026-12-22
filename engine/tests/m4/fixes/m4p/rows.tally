@@ -1,0 +1,25 @@
+model base
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+  note "a kept input read whose row is an expression"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index client: open
+
+input fee[c in client]: num PLN
+
+input half: num
+
+def f[c in client]: num PLN = fee[c] at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  fee[one] = 100.00 PLN
+  half = 0.5 assumed "half is a guess"

@@ -15,9 +15,9 @@
 //! it stopped at.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::rc::Rc;
 
 use super::agenda::{Act, Mv, Planned};
-use super::fork::Forks;
 use super::instance::{Amount, Dated, End, Inst, LegVal, Status};
 use super::plan::{invariant, qty_value};
 use super::point::At;
@@ -182,14 +182,13 @@ impl Engine {
     }
 
     /// The next day of the walk, opened and walked, the checkpoints of the months it enters
-    /// kept before it, and with forks on a projection's walk keeping the day's plan acts for a
-    /// later read to compare (`fork.rs`); the walk done when the day source has no day left
-    /// (refcore's `run_to`). E §4.2, P §2.2, §2.4, §2.5.
+    /// kept before it; the walk done when the day source has no day left (refcore's `run_to`).
+    /// E §4.2, P §2.2, §2.4.
     fn step_day(&mut self, m: &Reality, id: usize) -> Result<(), Stop> {
         if self.walk(id)?.today.is_none() {
-            let (days, forks) = (self.days, self.forks);
+            let days = self.days;
             let walk = self.walk_mut(id)?;
-            let next = walk.next_day(days, &walk.endings);
+            let next = walk.next_day(days);
             walk.keep_checkpoints(next)?;
             let Some(day) = next else {
                 walk.progress = Progress::Walked;
@@ -197,9 +196,6 @@ impl Engine {
             };
             let mut acts = walk.agenda.remove(&day).unwrap_or_else(Vec::new);
             acts.sort_by_key(|a| a.0);
-            if forks == Forks::On && walk.proj.is_some() {
-                walk.keep_walked(day, &acts);
-            }
             #[cfg(feature = "counters")]
             let unit = if acts.is_empty() {
                 crate::Unit::Day
@@ -374,8 +370,8 @@ impl Engine {
     /// from a copy. E §4.2.
     fn movement(&self, id: usize, mv: Mv) -> Result<Planned, Stop> {
         self.walk(id)?
-            .insts
-            .get(mv.0)
+            .plan
+            .planned(mv)
             .cloned()
             .ok_or_else(|| invariant("an act of a movement the walk lacks"))
     }
@@ -718,10 +714,10 @@ impl Engine {
                 walk.negative.insert(key, neg);
             }
         }
-        let ending = walk.endings.get(&day).cloned().unwrap_or_else(Vec::new);
-        for place in ending {
-            for unit in walk.units_of(&place) {
-                let st = walk.pstate(m, &place, &unit, at);
+        let plan = Rc::clone(&walk.plan);
+        for place in plan.endings().get(&day).into_iter().flatten() {
+            for unit in walk.units_of(place) {
+                let st = walk.pstate(m, place, &unit, at);
                 // on a balance that is a hole the check isn't made: the balance stays its hole
                 // (L §8, what an operation decides; tally 2.3.1 R1, #248's face (b)); a refused
                 // one keeps its refusal
@@ -735,7 +731,7 @@ impl Engine {
                     Code::Run(Run::Lifespan),
                     format!("{place} ends on {} holding {shown}", day.text()),
                 );
-                walk.add(m, &place, &unit, Ent::new(at, Change::Bad(err)))?;
+                walk.add(m, place, &unit, Ent::new(at, Change::Bad(err)))?;
             }
         }
         Ok(())

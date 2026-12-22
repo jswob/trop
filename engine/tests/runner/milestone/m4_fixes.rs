@@ -88,6 +88,18 @@ mod tests {
         );
     }
 
+    /// The M4p run's groups (#270), a list apart so that another run's groups join `GROUPS`
+    /// without touching these.
+    const M4P_GROUPS: [&str; 7] = [
+        "fixes-m4p",
+        "fixes-m4pk",
+        "fixes-m4pw",
+        "fixes-m4pz",
+        "fixes-m4px",
+        "spec-m4pw",
+        "spec-m4px",
+    ];
+
     #[test]
     fn m4_fixes_every_group_is_tested() {
         let named: BTreeSet<String> = vectors(VECTORS)
@@ -97,7 +109,11 @@ mod tests {
             .map(|v| v.group)
             .filter(|g| g.starts_with("fixes-") || g.starts_with("spec-"))
             .collect();
-        let tested: BTreeSet<String> = GROUPS.iter().map(|g| (*g).to_owned()).collect();
+        let tested: BTreeSet<String> = GROUPS
+            .iter()
+            .chain(&M4P_GROUPS)
+            .map(|g| (*g).to_owned())
+            .collect();
         assert_eq!(
             named, tested,
             "each fixes- and spec- group of M4's stores has its test here"
@@ -444,6 +460,76 @@ mod tests {
     #[test]
     fn m4_fixes_t231rv3() {
         group_holds(VECTORS, "fixes-t231rv3");
+    }
+
+    /// The M4p run's staleness probes (#270; `m4/fixes/m4p/`): one text per value the engine
+    /// keeps under ids, each printing another byte if the value were read past its key
+    /// (E §3.2; `MILESTONE-M4.md` § M4p lists what each catches). `askcut2` `c3`, `askcut4`
+    /// `c5` and `askcut5` `c7`: a `known` pin of the `with` clause moves the ask's cut after its
+    /// values were read, so a `held:` line went missing (#271; L §8.2, K is the ask's cut).
+    #[test]
+    fn m4_fixes_m4p() {
+        group_holds(VECTORS, "fixes-m4p");
+    }
+
+    /// The M4p run's G4, a projection's window of its cut's plan (#270; `m4/fixes/m4p/standing`,
+    /// `edgedays`, `absent`, `leftout`, `months`, `served`, its review's texts, and `walked`,
+    /// `spans`, T's): holes before the window and on no day, a plan and a decision on its first
+    /// and last day, a false `when`, what decided a movement outside a span (E §4.2, §4.3, L
+    /// §8.2); `perline`, `explain` under a pin's day as written.
+    #[test]
+    fn m4_fixes_m4pw() {
+        group_holds(VECTORS, "fixes-m4pw");
+    }
+
+    /// The M4p run's last rows (#270; `m4/fixes/m4p/leak_where`, `leak_def`, `twice`, `anchored`,
+    /// `lastday`, `samelegs`, `dechole`, `explproj`): a binding's value gone at the next one, two
+    /// movements of one id that don't come, a balance after an anchor, a false `when` on a read's last
+    /// day, one movement stated on two days, a decision's key written twice on a hole day; and the
+    /// texts held for an issue (`rowed`, `readorder`, `pads`, `booked`, `member`). Then gate 8's
+    /// survivors: a fulfilled payment's own day (`fulfilled`), a statement after a payment that
+    /// didn't come (`reopened`), a decision on its scenario's first day (`fromday`), the count of
+    /// a scenario's decisions left out (`countout`), a refused payment to an account nobody named
+    /// (`unsetplace`), one payment on two days, `modelled` (`samemodel`). L §5.11, §5.14, §5.18, §5.19, §6.1, §6.4, §8.2, §8.4.
+    #[test]
+    fn m4_fixes_m4pz() {
+        group_holds(VECTORS, "fixes-m4pz");
+    }
+
+    /// `perline`'s `a1`, `explain` under a `known` pin formed per tuple, which refcore stops at
+    /// (`REFCORE-NOT-YET`; #271, pick P13), L §5.11, §8.2; and `samemodel`'s `after`, a `modelled`
+    /// read whose holes are the plain read's, where refcore keeps one (#273), L §5.19.
+    #[test]
+    fn m4_fixes_spec_m4pw() {
+        group_holds(SPEC, "spec-m4pw");
+    }
+
+    /// The M4p run's G2 review, F1 (#270; `m4/fixes/m4p/f1_min`, `f1_forms`, `alike`): two keys
+    /// of a stepped range that print alike and that `==` tells apart, a money and a number of
+    /// its currency, share a number, so an input's kept read answered for the other. The value,
+    /// a hole, a row's `assumed`, a pin; and the pairs that are one key (L §2.5, §4.6, P §3.3).
+    #[test]
+    fn m4_fixes_m4pk() {
+        group_holds(VECTORS, "fixes-m4pk");
+    }
+
+    /// The M4p run's G1 review, B1 (#270; `m4/fixes/m4p/b1_min`, `cross`): an ask whose `law`
+    /// names its `for`'s variable binds its tuples in one engine and answers each in another,
+    /// so a key's number carried across named another key. Each form an ask can take, over an
+    /// index, a kind and two keys, for inputs and defs, in a scenario's world and between two
+    /// stacks of scenarios (L §2.5, §5.18, §6.4).
+    #[test]
+    fn m4_fixes_m4px() {
+        group_holds(VECTORS, "fixes-m4px");
+    }
+
+    /// B1's forms refcore stops at (`REFCORE-NOT-YET`): a `with` pin and an `as known` formed
+    /// per tuple (`b1_forms` `a1`, `a3`, `b4`), and an `as known` clause that reads by the
+    /// tuple's key itself, in an engine of its own (`cross` `known_in`, `known_def`). L §5.11,
+    /// §5.18.
+    #[test]
+    fn m4_fixes_spec_m4px() {
+        group_holds(SPEC, "spec-m4px");
     }
 
     /// tally 2.3.1's part 1 (rulings 22), the critic's probes (`tmp/spec-2.3.1/inputs/
