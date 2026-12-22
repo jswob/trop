@@ -115,6 +115,18 @@ impl<I: Into<Symbol>, T> Table<I, T> {
         self.items.get(at).map(|(_, item)| item)
     }
 
+    /// The place of the item named `name`, in the order added: no later one changes it.
+    #[must_use]
+    pub fn place(&self, name: &str) -> Option<usize> {
+        self.by_name.get(name).copied()
+    }
+
+    /// The item at place `at`, in the order added.
+    #[must_use]
+    pub fn nth(&self, at: usize) -> Option<&T> {
+        self.items.get(at).map(|(_, item)| item)
+    }
+
     /// The item named `name`, to change.
     pub fn get_mut(&mut self, name: &str) -> Option<&mut T> {
         let at = *self.by_name.get(name)?;
@@ -177,6 +189,18 @@ mod tests {
         }
         assert_eq!(table.get("a"), Some(&5), "changed");
         assert_eq!(table.get("c"), None, "absent");
+    }
+
+    #[test]
+    fn a_place_is_the_items_own_however_many_follow() {
+        let mut symbols = Interner::new();
+        let mut table: Table<Symbol, i32> = Table::new();
+        assert_eq!(table.push(&mut symbols, "b", 1), Ok(true), "b");
+        let b = table.place("b");
+        assert_eq!(table.push(&mut symbols, "a", 2), Ok(true), "a");
+        assert_eq!((b, table.place("b")), (Some(0), Some(0)), "b's stays");
+        assert_eq!(table.place("a").and_then(|at| table.nth(at)), Some(&2), "a");
+        assert_eq!((table.place("c"), table.nth(2)), (None, None), "absent");
     }
 
     #[test]

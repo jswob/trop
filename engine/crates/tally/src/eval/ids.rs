@@ -4,11 +4,17 @@
 //! §3.4 (keys by number); L §2.5 (keys by position), §4.5 and §6.4 (the keys a cut and a world
 //! see), §4.2 (keys as values).
 //! Twin: engine/tools/refcore/evaluate.py (`def_cell`'s key and `Ctx.key`, by value).
-//! Invariants: a number is given once and never again, so one kept past what it stands for
-//! names nothing else; two keys have one number exactly when they are one key of one index, or
-//! equal by the keys' lookup order anywhere else (a movement by its stable id); a list of keys
-//! seen at a cut in a world is seen at every later cut in it, since what a version adds stays;
-//! nothing orders output by a number, and the id types have no `Ord` (R-47).
+//! Invariants: a key the reality holds, an index's or a thing, is numbered by its place there,
+//! which every engine on it reads alike, and only such a number is bound with a variable and
+//! may pass from one engine to another; every other number (of a key by its value, a list, a
+//! context) means something only to the engine that gave it and has no way out of it: a scope
+//! can't hold one, and what one engine hands the next (the bookings, the register's entries)
+//! holds none. An engine gives a number once and never again, so one kept past what it stands
+//! for names nothing else; two keys have one number exactly when they are one key of one
+//! index, or equal by the keys' lookup order anywhere else (a movement by its stable id); a
+//! list of keys seen at a cut in a world is seen at every later cut in it, since what a
+//! version adds stays; nothing orders output by a number, and the id types have no `Ord`
+//! (R-47).
 
 use core::cmp::Ordering;
 use core::ops::Deref;
@@ -16,14 +22,99 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
 
 use super::state::{Ctx, invariant};
-use crate::model::{BindInfo, Domain, IndexInfo, KeyVal, Reality, World, lookup_order};
+use crate::model::{BindInfo, Domain, KeyVal, Reality, World, lookup_order};
 use crate::syntax::Stop;
 use crate::time::Day;
 use crate::walk::At;
 
-/// A key's number.
+/// A key's number: the table that holds the key, and its place there.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) struct KeyId(u32);
+struct KeyNo {
+    /// The table: `OWN`, `THINGS`, or an index's place among the indexes past `INDEXES`.
+    table: u32,
+    /// The key's place in it.
+    at: u32,
+}
+
+/// The table of the keys an engine numbers itself, by their values.
+const OWN: u32 = 0;
+
+/// The table of the reality's things.
+const THINGS: u32 = 1;
+
+/// The table of the reality's first index; each other index's follows in their order.
+const INDEXES: u32 = 2;
+
+/// The number of a key the reality holds, a key of an index or a thing: its place there, so
+/// it means that one key to every engine on the reality.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct KeyId(KeyNo);
+
+impl KeyId {
+    /// The number of the key at place `at` of the index at place `index` among the indexes.
+    ///
+    /// # Errors
+    ///
+    /// `ENGINE-INVARIANT` past 2^32 of either.
+    pub(super) fn of_index(index: usize, at: usize) -> Result<KeyId, Stop> {
+        let table = after(INDEXES, index)?;
+        let at = after(0, at)?;
+        Ok(KeyId(KeyNo { table, at }))
+    }
+
+    /// The number of thing `name`, none where the reality has no such thing.
+    ///
+    /// # Errors
+    ///
+    /// `ENGINE-INVARIANT` past 2^32 things.
+    pub(super) fn of_thing(m: &Reality, name: &str) -> Result<Option<KeyId>, Stop> {
+        let Some(place) = m.things.place(name) else {
+            return Ok(None);
+        };
+        let at = after(0, place)?;
+        Ok(Some(KeyId(KeyNo { table: THINGS, at })))
+    }
+
+    /// The number of key `key` at a position of `domain` where the reality holds it: an
+    /// index's key or a thing of a kind, which a value of that domain is wherever the domain
+    /// is read. None for a movement, whose kind the walk decides (L §5.7), for a stepped
+    /// range's or a key list's value, which each position checks (L §2.5), and for an axis's
+    /// option.
+    fn of(m: &Reality, domain: &Domain, key: &KeyVal) -> Result<Option<KeyId>, Stop> {
+        match (domain, key) {
+            (Domain::Index(id), _) => {
+                let Some(index) = m.indexes.place(id) else {
+                    return Ok(None);
+                };
+                match m.indexes.nth(index).and_then(|ix| ix.pos(key)) {
+                    Some(at) => KeyId::of_index(index, at).map(Some),
+                    None => Ok(None),
+                }
+            }
+            (Domain::Kind(_), KeyVal::Thing(name)) => KeyId::of_thing(m, name),
+            (Domain::Kind(_) | Domain::Axis(_) | Domain::List(_) | Domain::Range, _) => Ok(None),
+        }
+    }
+
+    /// The key it numbers.
+    ///
+    /// # Errors
+    ///
+    /// `ENGINE-INVARIANT` for a number no key of the reality has.
+    pub(super) fn key(self, m: &Reality) -> Result<KeyVal, Stop> {
+        let KeyNo { table, at } = self.0;
+        let lost = || invariant("a key's number that no key of the reality has");
+        let at = usize::try_from(at).map_err(|_| lost())?;
+        if table == THINGS {
+            let thing = m.things.nth(at).ok_or_else(lost)?;
+            return Ok(KeyVal::Thing(thing.name.clone()));
+        }
+        let index = table.checked_sub(INDEXES).ok_or_else(lost)?;
+        let index = usize::try_from(index).map_err(|_| lost())?;
+        let ix = m.indexes.nth(index).ok_or_else(lost)?;
+        ix.keys().get(at).cloned().ok_or_else(lost)
+    }
+}
 
 /// The number of a list of keys.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -57,7 +148,7 @@ struct KeyList {
     /// The keys.
     vals: Vec<KeyVal>,
     /// Each key's number, by position.
-    ids: Vec<KeyId>,
+    ids: Vec<KeyNo>,
 }
 
 /// The keys of a read, made keys of its item's positions, with the list's number: a copy
@@ -76,19 +167,12 @@ impl Keys {
         self.tuple
     }
 
-    /// The number of the key at position `at` as a variable bound over `domain` carries it:
-    /// where a value of that domain is its key anywhere, so a read at a position of the same
-    /// domain needs neither make nor check it: an index's key, an axis's option, a thing of a
-    /// kind. None for a movement, whose kind the walk decides (L §5.7), and for a stepped
-    /// range's or a key list's value, which each position checks (L §2.5).
-    pub(super) fn bound(&self, at: usize, domain: &Domain) -> Option<KeyId> {
-        let key = self.list.vals.get(at)?;
-        let alike = match domain {
-            Domain::Index(_) | Domain::Axis(_) => true,
-            Domain::Kind(_) => matches!(key, KeyVal::Thing(_)),
-            Domain::List(_) | Domain::Range => false,
-        };
-        self.list.ids.get(at).copied().filter(|_| alike)
+    /// The number of the key at position `at` as the variable bound at that position carries
+    /// it, where the reality holds the key (`KeyId::of`): a read at a position of the same
+    /// domain needs neither make nor check it. None for a key only this engine numbered.
+    pub(super) fn bound(&self, at: usize) -> Option<KeyId> {
+        let no = self.list.ids.get(at).copied()?;
+        (no.table != OWN).then_some(KeyId(no))
     }
 }
 
@@ -145,15 +229,12 @@ type ContextParts = (Day, Option<(usize, At)>, (bool, bool), u32, Option<usize>)
 /// a cell in progress has one name throughout.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) struct Ids {
-    /// The keys numbered so far, an index's all at once.
-    keys: u32,
-    /// The number of each index's first key; its others follow in its order, so an index of
-    /// 1 000 000 keys costs one entry (L §7.6 item 2).
-    indexes: BTreeMap<String, u32>,
-    /// Every other key's number, by its value.
-    values: BTreeMap<ByValue, KeyId>,
+    /// The keys numbered by their values so far.
+    own: u32,
+    /// The number of each key the reality holds in no index and as no thing, by its value.
+    values: BTreeMap<ByValue, KeyNo>,
     /// The number of a list with one key more, by the list's number and the key's.
-    longer: BTreeMap<(u32, u32), u32>,
+    longer: BTreeMap<(u32, u32, u32), u32>,
     /// Each list, by its number.
     tuples: Vec<TupleAt>,
     /// Each context's number.
@@ -168,8 +249,7 @@ impl Ids {
     /// No number given but the empty list's.
     pub(super) fn new() -> Ids {
         Ids {
-            keys: 0,
-            indexes: BTreeMap::new(),
+            own: 0,
             values: BTreeMap::new(),
             longer: BTreeMap::new(),
             tuples: vec![TupleAt {
@@ -232,46 +312,29 @@ impl Ids {
         freed
     }
 
-    /// The number of the first key of index `ix`.
+    /// The number of key `key` at a position of `domain`, or at none: its place in the reality,
+    /// else one of this engine's own.
     ///
     /// # Errors
     ///
     /// `ENGINE-INVARIANT` past 2^32 keys.
-    pub(super) fn index(&mut self, ix: &IndexInfo) -> Result<KeyId, Stop> {
-        if let Some(first) = self.indexes.get(&ix.id) {
-            return Ok(KeyId(*first));
-        }
-        let first = self.keys;
-        self.keys = after(first, ix.keys().len())?;
-        self.indexes.insert(ix.id.clone(), first);
-        Ok(KeyId(first))
-    }
-
-    /// The number of key `key` at a position of `domain`, or at none.
-    ///
-    /// # Errors
-    ///
-    /// `ENGINE-INVARIANT` past 2^32 keys.
-    pub(super) fn key(
-        &mut self,
-        m: &Reality,
-        domain: Option<&Domain>,
-        key: &KeyVal,
-    ) -> Result<KeyId, Stop> {
-        if let Some(Domain::Index(id)) = domain
-            && let Some(ix) = m.indexes.get(id)
-            && let Some(at) = ix.pos(key)
+    fn key(&mut self, m: &Reality, domain: Option<&Domain>, key: &KeyVal) -> Result<KeyNo, Stop> {
+        if let Some(domain) = domain
+            && let Some(id) = KeyId::of(m, domain, key)?
         {
-            return self.index(ix)?.plus(at);
+            return Ok(id.0);
         }
         let by_value = ByValue(key.clone());
         if let Some(id) = self.values.get(&by_value) {
             return Ok(*id);
         }
-        let id = KeyId(self.keys);
-        self.keys = after(self.keys, 1)?;
-        self.values.insert(by_value, id);
-        Ok(id)
+        let no = KeyNo {
+            table: OWN,
+            at: self.own,
+        };
+        self.own = after(self.own, 1)?;
+        self.values.insert(by_value, no);
+        Ok(no)
     }
 
     /// The keys `vals` of an item bound over `binds`, with their list's number. The list
@@ -287,14 +350,34 @@ impl Ids {
         binds: &[BindInfo],
         vals: Vec<KeyVal>,
     ) -> Result<Keys, Stop> {
-        let mut tuple = TupleId::EMPTY;
         let mut ids = Vec::with_capacity(vals.len());
         let mut positions = binds.iter();
         for val in &vals {
             let domain = positions.next().map(|bind| &bind.domain);
             let id = self.key(m, domain, val)?;
             ids.push(id);
-            tuple = self.longer(tuple, id)?;
+        }
+        self.listed(vals, ids)
+    }
+
+    /// The keys numbered `ids`, each one the reality holds, with their list's number.
+    ///
+    /// # Errors
+    ///
+    /// `ENGINE-INVARIANT` past 2^32 lists, or for a number no key of the reality has.
+    pub(super) fn held(&mut self, m: &Reality, ids: &[KeyId]) -> Result<Keys, Stop> {
+        let mut vals = Vec::with_capacity(ids.len());
+        for id in ids {
+            vals.push(id.key(m)?);
+        }
+        self.listed(vals, ids.iter().map(|id| id.0).collect())
+    }
+
+    /// The keys `vals`, numbered `ids`, with their list's number.
+    fn listed(&mut self, vals: Vec<KeyVal>, ids: Vec<KeyNo>) -> Result<Keys, Stop> {
+        let mut tuple = TupleId::EMPTY;
+        for no in &ids {
+            tuple = self.longer(tuple, *no)?;
         }
         let kept = self.tuple_mut(tuple)?;
         if let Some(list) = &kept.list
@@ -311,20 +394,26 @@ impl Ids {
     }
 
     /// The number of list `tuple` with `key` after it, a new one where no read had it.
-    fn longer(&mut self, tuple: TupleId, key: KeyId) -> Result<TupleId, Stop> {
-        if let Some(id) = self.with_key(tuple, key) {
+    fn longer(&mut self, tuple: TupleId, key: KeyNo) -> Result<TupleId, Stop> {
+        if let Some(id) = self.after_key(tuple, key) {
             return Ok(id);
         }
         let id = u32::try_from(self.tuples.len())
             .map_err(|_| invariant("more than 2^32 lists of keys"))?;
         self.tuples.push(TupleAt::default());
-        self.longer.insert((tuple.0, key.0), id);
+        self.longer.insert((tuple.0, key.at, key.table), id);
         Ok(TupleId(id))
     }
 
     /// The number of list `tuple` with `key` after it, where a read had it.
     pub(super) fn with_key(&self, tuple: TupleId, key: KeyId) -> Option<TupleId> {
-        self.longer.get(&(tuple.0, key.0)).copied().map(TupleId)
+        self.after_key(tuple, key.0)
+    }
+
+    /// [`Ids::with_key`] of any key.
+    fn after_key(&self, tuple: TupleId, key: KeyNo) -> Option<TupleId> {
+        let id = self.longer.get(&(tuple.0, key.at, key.table))?;
+        Some(TupleId(*id))
     }
 
     /// Notes that cut `cut` in world `world` sees every key of `keys` (`check_key`).
@@ -379,17 +468,6 @@ impl Ids {
     }
 }
 
-impl KeyId {
-    /// The number of the key `places` after this one in its index.
-    ///
-    /// # Errors
-    ///
-    /// `ENGINE-INVARIANT` past 2^32 keys.
-    pub(super) fn plus(self, places: usize) -> Result<KeyId, Stop> {
-        after(self.0, places).map(KeyId)
-    }
-}
-
 /// `count` more numbers after `from`.
 fn after(from: u32, count: usize) -> Result<u32, Stop> {
     u32::try_from(count)
@@ -400,9 +478,9 @@ fn after(from: u32, count: usize) -> Result<u32, Stop> {
 
 #[cfg(test)]
 mod tests {
-    use super::{Ids, Keys, TupleId};
+    use super::{Ids, KeyId, Keys, TupleId};
     use crate::eval::state::Ctx;
-    use crate::model::{Domain, KeyVal, Reality, World};
+    use crate::model::{KeyVal, Reality, World};
     use crate::time::Day;
 
     /// Two indexes with a key of one name, and a def keyed by both.
@@ -480,20 +558,32 @@ ask qa: cap[a, c] law 2026-03-01
     }
 
     #[test]
-    fn an_index_key_is_its_first_keys_number_and_its_place() {
+    fn a_bound_keys_number_is_its_place_in_the_reality_to_every_engine() {
         let m = reality();
+        // two engines that meet the indexes in another order
+        let (mut one, mut other) = (Ids::new(), Ids::new());
+        let b = cap(&mut one, &m, "a", "b").bound(1);
+        let _first = cap(&mut other, &m, "b", "c");
+        assert_eq!(cap(&mut other, &m, "a", "b").bound(1), b, "one number");
+        let b = b.expect("site's key");
+        assert_eq!(b.key(&m), Ok(key("site", "b")), "the key it names");
+        let held = other.held(&m, &[b]).expect("numbered");
+        assert_eq!(*held, [key("site", "b")], "in either engine");
+        let tenant = cap(&mut one, &m, "b", "b").bound(0);
+        assert_ne!(tenant, Some(b), "tenant's b is another key");
+    }
+
+    #[test]
+    fn a_number_of_no_key_and_a_key_of_no_table_never_name_another() {
+        let m = reality();
+        let index = m.indexes.place("site").expect("the index");
+        let past = KeyId::of_index(index, 2).expect("a number");
+        assert!(past.key(&m).is_err(), "site has two keys");
         let mut ids = Ids::new();
-        let site = m.indexes.get("site").expect("the index");
-        let first = ids.index(site).expect("numbered");
-        let domain = Domain::Index("site".to_owned());
-        let c = ids
-            .key(&m, Some(&domain), &key("site", "c"))
-            .expect("numbered");
-        assert_eq!(first.plus(1), Ok(c), "c is site's second key");
-        let tenant = m.indexes.get("tenant").expect("the index");
-        let other = ids.index(tenant).expect("numbered");
-        assert_eq!(first.plus(2), Ok(other), "past site's keys, none shared");
-        assert_eq!(ids.index(site), Ok(first), "numbered once");
+        assert!(ids.held(&m, &[past]).is_err(), "no list has it");
+        let by_value = ids.keys(&m, &[], vec![KeyVal::Int(3)]).expect("numbered");
+        assert_eq!(by_value.bound(0), None, "no variable carries it");
+        assert_eq!(KeyId::of_thing(&m, "a"), Ok(None), "a is no thing");
     }
 
     #[test]

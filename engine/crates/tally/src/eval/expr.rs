@@ -213,8 +213,8 @@ impl Engine {
     }
 
     /// The keys of a read of `item` written `keys`, or the hole a key is: as they stand where
-    /// each is a variable bound over its position's domain, seen there before; else each made
-    /// and checked, a movement's kind too. L §2.5, §5.7, §8.1.
+    /// each is a variable bound over its position's domain; else each made and checked, a
+    /// movement's kind too. L §2.5, §5.7, §8.1.
     fn item_keys(
         &mut self,
         m: &Reality,
@@ -223,7 +223,7 @@ impl Engine {
         env: &Env,
         ctx: Ctx,
     ) -> Result<Result<Keys, Hole>, Stop> {
-        if let Some(bound) = self.bound_keys(binds, keys, env, ctx) {
+        if let Some(bound) = self.bound_keys(m, (binds, keys), env, ctx)? {
             return Ok(Ok(bound));
         }
         let given = self.given_keys(m, keys, env, ctx)?;

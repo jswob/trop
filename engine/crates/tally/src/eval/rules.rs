@@ -992,7 +992,7 @@ fn key_env(def: &DefInfo, keys: &Keys) -> Env {
         let written = std::rc::Rc::from(bind.node.text.as_str());
         env.bind_written(
             (&bind.var, &written),
-            (Value::of_key(key), keys.bound(at, &bind.domain)),
+            (Value::of_key(key), keys.bound(at)),
             Some(bind.domain.clone()),
         );
     }

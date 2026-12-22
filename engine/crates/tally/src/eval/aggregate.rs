@@ -872,10 +872,7 @@ fn frame_at(
         Values::Unknown(h) => return Err(h),
         Values::Moves(moves) => return Ok(moves_frame(level, (env, unknown, brought), moves)),
         Values::Known(values) => (values, Vec::new()),
-        Values::Keyed(keyed) => keyed
-            .into_iter()
-            .map(|(value, key)| ((value, None), key))
-            .unzip(),
+        Values::Keyed(values, keys) => (values, keys),
     };
     Ok(Frame {
         level,

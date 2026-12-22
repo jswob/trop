@@ -450,6 +450,65 @@ ask rows: inputs-of owed[3]
         }
     }
 
+    /// Asks whose law date is formed per tuple: one engine binds the tuples, and each is then
+    /// answered by an engine of its own that meets the indexes in another order, `q1`'s `mo`
+    /// before `slot` and `q2`'s `slot` before `mo`. A bound key is the same key to them all.
+    const TUPLES: &str = r#"model tup
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+index slot = [a, b]
+
+index mo = month 2026-01..2026-02
+
+input g[k in slot]: int
+
+input im[m in mo]: int
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  g = 7
+  im[2026-01] = 1
+  im[2026-02] = 2
+
+ask q1: sum(im[k] for k in mo), im[m] for y in slot, m in mo law end_of(m)
+
+ask q2: sum(g[k] for k in slot), im[m] for m in mo law end_of(m)
+"#;
+
+    /// refcore's lines for [`TUPLES`].
+    const TUPLE_LINES: [&str; 12] = [
+        "q1 (y = a, m = 2026-01): (3, 1)",
+        "  law date 2026-02-01, cut 2026-06-30",
+        "q1 (y = a, m = 2026-02): (3, 2)",
+        "  law date 2026-03-01, cut 2026-06-30",
+        "q1 (y = b, m = 2026-01): (3, 1)",
+        "  law date 2026-02-01, cut 2026-06-30",
+        "q1 (y = b, m = 2026-02): (3, 2)",
+        "  law date 2026-03-01, cut 2026-06-30",
+        "q2 (m = 2026-01): (14, 1)",
+        "  law date 2026-02-01, cut 2026-06-30",
+        "q2 (m = 2026-02): (14, 2)",
+        "  law date 2026-03-01, cut 2026-06-30",
+    ];
+
+    #[test]
+    fn a_tuples_key_is_one_key_to_the_engine_that_answers_it() {
+        for memo in [Memo::Classes, Memo::Exact] {
+            assert_eq!(
+                text_answer(TUPLES, memo).lines(),
+                TUPLE_LINES,
+                "refcore's lines, {memo:?}"
+            );
+        }
+    }
+
     /// The `def_misses` count of a counted run's statistics line.
     #[cfg(feature = "counters")]
     fn misses(answer: &Answer) -> u64 {

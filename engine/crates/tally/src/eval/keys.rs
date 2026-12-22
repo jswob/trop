@@ -12,7 +12,7 @@
 //! see (L §6.4); a hole key makes the read that hole, built in the hole module.
 
 use super::arith::int_of;
-use super::ids::{Keys, TupleId};
+use super::ids::{KeyId, Keys, TupleId};
 use super::ranges::value_key;
 use super::state::{Ctx, Engine, Env, Figures, a_day, invariant, num_stop, refuse};
 use super::windows::{Takes, imprecise, listed, single};
@@ -83,32 +83,46 @@ impl Engine {
     }
 
     /// The keys of a read at the written `keys`, where each is a variable bound over its
-    /// position's own domain and `ctx`'s cut and world are known to see them all: they are
-    /// the read's keys as they stand, with nothing to make or check. None for any other read,
-    /// and on a `partial` line, whose variables are read as its rules say (L §5.18). L §2.5,
-    /// §4.5, §6.4.
+    /// position's own domain: the keys the variables' numbers name, with nothing to make, and
+    /// nothing to check where `ctx`'s cut and world are known to see them all. None for any
+    /// other read, and on a `partial` line, whose variables are read as its rules say (L
+    /// §5.18). L §2.5, §4.5, §6.4.
+    ///
+    /// # Errors
+    ///
+    /// `RUN-KEY` for a key the cut or the world doesn't see.
     pub(super) fn bound_keys(
-        &self,
-        binds: &[BindInfo],
-        keys: &[Key],
+        &mut self,
+        m: &Reality,
+        (binds, keys): (&[BindInfo], &[Key]),
         env: &Env,
         ctx: Ctx,
-    ) -> Option<Keys> {
+    ) -> Result<Option<Keys>, Stop> {
         if ctx.partial || keys.len() != binds.len() {
-            return None;
+            return Ok(None);
         }
-        let mut tuple = TupleId::EMPTY;
+        let seen = (ctx.cut, ctx.world);
+        let mut known = Some(TupleId::EMPTY);
         for (key, bind) in keys.iter().zip(binds) {
-            let Key::Expr(Expr::Name(name)) = key else {
-                return None;
+            let Some(id) = bound_key(key, bind, env) else {
+                return Ok(None);
             };
-            let var = env.get(name)?;
-            if var.domain.as_ref() != Some(&bind.domain) {
-                return None;
-            }
-            tuple = self.ids.with_key(tuple, var.key?)?;
+            known = known.and_then(|tuple| self.ids.with_key(tuple, id));
         }
-        self.ids.seen_keys(tuple, (ctx.cut, ctx.world))
+        if let Some(made) = known.and_then(|tuple| self.ids.seen_keys(tuple, seen)) {
+            return Ok(Some(made));
+        }
+        let ids: Vec<KeyId> = keys
+            .iter()
+            .zip(binds)
+            .filter_map(|(key, bind)| bound_key(key, bind, env))
+            .collect();
+        let made = self.ids.held(m, &ids)?;
+        for (key, bind) in made.iter().zip(binds) {
+            check_seen(m, key, &bind.domain, seen)?;
+        }
+        self.ids.note_seen(&made, seen)?;
+        Ok(Some(made))
     }
 
     /// The keys of a read: each given key made a key of its position's domain, checked
@@ -463,6 +477,17 @@ pub(super) fn option_at(m: &Reality, axis: &str, name: &str) -> Option<usize> {
     options.iter().position(|(option, _)| option == name)
 }
 
+/// The number of the key the written `key` is, where it names a variable of `env` bound over
+/// `bind`'s own domain. L §2.5.
+fn bound_key(key: &Key, bind: &BindInfo, env: &Env) -> Option<KeyId> {
+    let Key::Expr(Expr::Name(name)) = key else {
+        return None;
+    };
+    let var = env.get(name)?;
+    var.key
+        .filter(|_| var.domain.as_ref() == Some(&bind.domain))
+}
+
 /// Whether the cut and the world of `seen` see key `key` of `domain`: a key its index holds
 /// and no version known after the cut or unseen in the world added, a thing an entry they
 /// see brings (refcore's `check_key`, `IndexInfo.visible`). L §4.5, §6.4.
@@ -474,6 +499,25 @@ pub(super) fn check_key(
     m: &Reality,
     key: &KeyVal,
     domain: &Domain,
+    seen: (Day, crate::model::World),
+) -> Result<(), Stop> {
+    if let Domain::Index(id) = domain {
+        let ix = m
+            .indexes
+            .get(id)
+            .ok_or_else(|| invariant("a bind over an index load didn't build"))?;
+        if ix.pos(key).is_none() {
+            return Err(refuse(Run::Key, format!("{} is outside {id}", key.text())));
+        }
+    }
+    check_seen(m, key, domain, seen)
+}
+
+/// [`check_key`] of a key its index is known to hold.
+fn check_seen(
+    m: &Reality,
+    key: &KeyVal,
+    domain: &Domain,
     (cut, world): (Day, crate::model::World),
 ) -> Result<(), Stop> {
     match domain {
@@ -482,9 +526,6 @@ pub(super) fn check_key(
                 .indexes
                 .get(id)
                 .ok_or_else(|| invariant("a bind over an index load didn't build"))?;
-            if ix.pos(key).is_none() {
-                return Err(refuse(Run::Key, format!("{} is outside {id}", key.text())));
-            }
             if let Some(version) = ix.added_by(key) {
                 let known = m
                     .versions

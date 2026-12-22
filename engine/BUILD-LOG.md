@@ -9939,3 +9939,35 @@ T's fifth re-run, on the eighth pin, is in the build (de4030b0). This turn takes
 - **Exceptions:** delta 0. **STOP-REPORTs open:** none from this group. **Mutants:** none run (one run at the gate).
 - **Next:** group 1's fixes, this group's review, then G3 (slots).
 - `check commit: green, 24 steps (457s)`.
+
+## 2026-12-22, M4p G1, the review's fixes: a key's number is its place in the reality
+
+- **The fault (B1), group 1's own:** an ask whose law date, cut or pins are formed per tuple binds its tuples in one engine and answers each in a new one. The scope carried the first engine's key numbers, and the second engine had given the same numbers to other keys: `(10, 3)` for `(10, 1)`. Group 1's entry above says the kept values of the plan's §3 "all hold"; across engines, rows 1 and 7 did not.
+- **What changed (`eval/ids.rs`):** no crossing exists now. The number a bound variable carries (`KeyId`) is the key's place in the reality: which index and which key of it, or which thing. Every engine of a run reads the same reality, so it is one key to them all. The numbers an engine gives itself (an integer, a movement, a day outside an index, a list, a context) are of types a scope can't hold. A `KeyId` that no key has ends in `ENGINE-INVARIANT`. The header's invariants say so (N1).
+- **The crossings checked** (each place that makes an engine): the engine of `as known`, the ask's, the tuples' binder with one engine per tuple (`ask/answer.rs`), and load's own (`eval/state.rs` `engine()`, used in `load/keys.rs` and `load/across.rs`), each on one reality for its whole life. What passes on: the scope (its numbers are places now), the warnings, the booked amounts (by name and day), the register's entries (one table for the run), a diff's cells (texts). None holds a list, a context, a cell or an input's kept read.
+- **The first read at bound variables is cheaper for every read (`eval/keys.rs`):** the variables' numbers give the keys, so nothing is made, and only what the cut and the world see is checked; a first read searched the index three times. `bindings.rs` builds a binding's values and its keys' numbers as they are used.
+
+**The measurement** (instructions, release binary; every output's hash is the one before):
+
+| Run | Before the run | After G2 | Now |
+|---|---|---|---|
+| `b1_list`'s text, on the Mac | 3.14 G, 97 MB | 3.46 G, 118 MB | 2.75 G, 120 MB |
+| micro at 2033, per test (three runs' mean): Q, no read | 15.8 k | 15.6 k | 15.7 k |
+| H − Q, two kept reads | 25.1 k | 7.8 k | 7.7 k |
+| R − H, one input read | 38.5 k | 6.4 k | 6.5 k |
+| `b1` 2030 | 61.3 G, 560 MB | 40.5 G, 322 MB | 40.4 G, 324 MB |
+| `b1` 2034 | 155.7 G, 1 166 MB | 91.8 G, 582 MB | 92.0 G, 582 MB |
+| `b1` 2038 | 307.2 G, 1 905 MB | 170.7 G, 889 MB | 170.9 G, 863 MB |
+| `b5` 2034 | 283.5 G, 2 326 MB | 198.0 G, 1 434 MB | 198.0 G, 1 433 MB |
+| `b5` 2038 | 500.6 G, 3 554 MB | not run | 327.5 G, 2 060 MB |
+| `c4` 2030 | 122.6 G, 1 038 MB | 92.8 G, 681 MB | 93.0 G, 679 MB |
+
+- **What the bench was paying for:** numbering 100 000 keys that are each read once was 35 % of the run, much of it searching the index for keys already in hand. Memory stays about 23 MB over the binary before the run: a list of keys is still kept for a second read that never comes here.
+- **Probes run again:** T's 20 texts, group 2's two, the review's two B1 texts, its 122 stored outputs (101 188 lines), and 78 fresh random texts, 54 of them of per-tuple asks (a new mode of the review's generator; on group 2's binary its first text shows B1 in 3 of 35 asks). Against the binary before the run, only #271's asks differ. The random texts, the stored outputs and the two 2038 runs were on the build before a last rewording of `KeyId::key`; the short runs, the bench and the other probes were run again after it. A new case in `tests/memo_cases.rs` fails on group 2's binary.
+- **Two differences older than M4p, found on the way and left alone:**
+  - A projection in a per-tuple ask is refused. `ask h1: bal(konto, 2026-07-31) from 2026-07-01 for m in month where m <= 2026-02 law end_of(m)` prints `refused: ENGINE-INVARIANT a projection's holder the item graph lacks`; refcore prints 190.00 PLN. `tuple_asks` renames the ask per tuple (`h1 (m = 2026-01)`), and `holder_left_out` (`walk/projection.rs`) looks that name up in the item graph.
+  - A `with` pin's expression in a scenario's ask. `ask l6: lim in up with lim = low[2026-07] law 2026-06-20` is 187.00 PLN here and 190.00 PLN in refcore, which seems to read the expression in the base world. L §5.11 excludes only the pin itself from the context, so the engine looks right; for the next spec round.
+- **Size** (`git diff --shortstat bcaf6648 -- engine/crates`): 8 files, +359 −145.
+- **Exceptions:** delta 0. **STOP-REPORTs open:** none from this group. **Mutants:** none run (one run at the gate).
+- **Next:** group 2's review, then G3 (slots).
+- `check commit: green, 24 steps (473s)`.
