@@ -262,9 +262,12 @@ the row index (fence F3) is opened when a budget row asks.
 - *The context's layers* (E §3.2, §3.3; L §5.5, §5.11, §5.18, §6.4). `context.rs`: a layer,
   the pins, wording pins and axis options in force, interned as one small id, and trimmed
   for each def to what it can depend on, but for a def keyed by a movement, which keeps every
-  axis and pin of its context (`trimmed`, `keyed_by_movement`); since M6 the end of a scope
-  compares its own layer alone with the open ones (`free_layers`), so a recurrence under a
-  `solve`'s pin costs what its length does. `pins.rs`: `as if` and an
+  axis and pin of its context (`trimmed`, `keyed_by_movement`). Since M6 a step's pin of a
+  `solve` is trimmed away too where the def reads the solved item only inside a `solve` of its
+  own for it (`reads_past_solves`, `solved_only`), so a chain of `solve`s computes each link
+  once (below, "The ideas M6 added"); and the layers are a map by number, a freed one gone from
+  it, so the end of a scope compares its own layer alone with the open ones (`free_layers`) and
+  a recurrence under a `solve`'s pin costs what its length does. `pins.rs`: `as if` and an
   ask's `with` applied, each pin's keys, date and value, and the `pinned:` lines. Since M4 a
   pin is formed per binding tuple whatever its value names (several bindings, an aggregate's
   bound variable, a walk's read), its `for` list in refcore's walk order (`bindings.rs`
@@ -284,8 +287,13 @@ the row index (fence F3) is opened when a budget row asks.
   position's index, kind, axis, list or range, and checked against what the cut and the
   world see; since M6 also `held_key`: a def or a pin of type `key IDX` that works out a value
   outside its index is `RUN-KEY` where the value is given, not where it is used (#275).
-  `convert.rs`: a row's value converted to its target's type. `ranges.rs`: a binding's stepped
-  ranges of numbers, money or days, counted against the key limit before a value is built.
+  `convert.rs`: a row's value converted to its target's type; since M6 also `int_given`, the
+  one place where a value an expression works out is given to an `int`, by a rule, a pin, a
+  scenario's row, a band's argument or row, an attribute or a record's field: a whole number is
+  that int, any other is `RUN-NOT-INT` (P41, P42). `ranges.rs`: a binding's stepped ranges of
+  numbers, money or days, counted against the key limit before a value is built; since M6 a
+  member of a range whose start or step is approximate carries their bound as a value, while
+  which members there are, a member as a key and its label go by the stated number (P43).
   `bindings.rs`: what a binding ranges over (an index's keys the cut sees, a key list's, a
   kind's things alive on a day or over a span); since M4 also the order a pin's bindings print
   in (`walk_order`) and `none_here`, the `RUN-NONE` line that names the read that gave the
@@ -296,7 +304,9 @@ the row index (fence F3) is opened when a budget row asks.
   def's `at`, a print, a `with` pin); each reader's site asks the table (`listed`), and every
   other read is `HOLE-IMPRECISE` (`unlisted`). No number is a range. A window a read gives
   carries its unknown day, named by that read, for the register's `unknown day:`.
-- *Operations.* `arith.rs` (arithmetic and units at run), `time_arith.rs` (date, period and
+- *Operations.* `arith.rs` (arithmetic and units at run; since M6 `measured`, a number or money
+  with its bound and unit as the walk multiplies or orders it, and `stated`, a member without
+  its bound as a key or a label reads it), `time_arith.rs` (date, period and
   key arithmetic: a day moved by days or a duration, a period by its periods, a key by
   positions, and the difference of two; split from `arith.rs` at M2), `aggregate.rs` (`sum`,
   `count`, `any`, `all`, the unknown members a hole `where` makes; a `min` of a projection
@@ -313,8 +323,10 @@ the row index (fence F3) is opened when a budget row asks.
   rolls, a period's n-th last; a shift that may pass the calendar's edge reads it once per
   law-date class of its rows, not day by day, where no hole is on the way; a calendar read at a
   day the line doesn't know waits, so its hole stands: P13), `prorata.rs` (`prorata`'s reading;
-  each share from `num/split.rs`), `ty.rs` (a sample of a read's class, made without reading,
-  for a `partial` line's coefficient and `unit(x)`'s operand; an empty sum's 0 and a bare figure
+  each share from `num/split.rs`; money by its type, with a bound or without, and since M6 the
+  last share under `rest last` keeps the total's bound), `ty.rs` (a sample of a read's class,
+  made without reading, for a `partial` line's coefficient and `unit(x)`'s operand; an empty
+  sum's 0 and a bare figure
   in an `if`'s branch take the type load's checker gave them instead, since the gate's fix: pick
   P36), `partial.rs` (a `partial` ask line: when its value is a hole, the known part and each
   named hole's coefficient, carried through sums, differences, products and quotients by known
@@ -374,7 +386,8 @@ ideas M6 added"):
   legs, existence and status, its place in the movement order (day, stratum, move, keys),
   the amount a booked plan gives again. `body.rs` (split from `plan.rs` at M3): an
   instance's body (existence, legs, attributes, period, what it fulfils) read with its law
-  date in one frame (`law_and_day`). Since M4 a move's list is made once per cut and shared
+  date in one frame (`law_and_day`); an attribute typed `int` takes a whole number (M6,
+  `convert.rs` `int_given`). Since M4 a move's list is made once per cut and shared
   (`Rc`), never copied, by the walks that read it (G6a), and its loop body is one step,
   `tuple_instance`, which F7's narrow reads take too. `tuples.rs`: a move's binding tuples,
   bound depth first at its law date, and the tuple and places a link names;
@@ -402,7 +415,8 @@ ideas M6 added"):
   sign rule's groups: the places a batch of legs touches tested together, a refused leg
   taken back at both its ends (E §4.2, §6.1; L §5.10). `order.rs`: a day's decisions, each
   run at its point against the balances as they stand, in their order: strata, `before` and
-  `after`, `ties by`, a cycle no written order breaks refused.
+  `after`, `ties by` (since M6 exact money and money with a bound compare by value), a cycle no
+  written order breaks refused.
   `state.rs`: each place's log of entries and the state after each; the monthly checkpoints
   (P §2.4).
 - *The reads.* `reads.rs`: `bal` (plain, running, `with uncertain`) with its register, and
@@ -417,7 +431,8 @@ ideas M6 added"):
   model's own balance of the days a statement covers: x's last reading before d, plus every
   booked movement since, with the modelled-past instances in place of the observations
   (E §6.2); never booked. `value.rs`: `value(x, d) in CUR [by p]`, a place's positions at
-  the end of a day, each at its price, a price read from a record's field included.
+  the end of a day, each at its price, a price read from a record's field included; nothing in
+  it rounds, so since M6 the worth keeps the bound of a price, a rate or a `priced` value.
 - *The written projection* (E §4.3). `projection.rs`: `bal(x, d) from t`, a walk of its own
   from day t without its holder's dependents; and the `min` of it over a range of days
   (`min(bal(x, d) from t for d in a .. b step 1 day)`), its shape recognised by
@@ -501,7 +516,8 @@ their totals and their order.
   never by recursion (R-16). A joint model's own asks that read a member's items are M5c's.
 - `axes.rs`: an ask's fan-out over the axes it reaches: every combination of their options
   evaluated, the combinations that give one result printed as one line, each line a product
-  of options (`*` for an axis whose every option gives it).
+  of options (`*` for an axis whose every option gives it). Since M6 each combination's line
+  is read in its own scope, for a range's member may have a bound in one and none in another.
 - `check.rs`: `check e == f`: `ok`, or `differs` with both sides and the difference. Since
   M4 two sides that load typed as keys of one index (`Reality::keyed_checks`, filled by
   `load/check.rs` from the sides' static types, as refcore decides it; an open index left
@@ -838,10 +854,15 @@ refuses later, with another code or not at all (issues #72, #73, #75, and at M1 
   step is given at any step, however fine.
 - **The ≈ mark, and where it ends** (L §7.3; picks P4, P21). `≈ v ± b` says: the true value
   lies within b of v. Behind it the number carries its interval, and arithmetic, `min`, `sum`,
-  a band's `marginal`, a def, a pin, each function above hand it on, taken over the expression as
-  it is written. It ends where the model *decides* on a figure: at `round`, at `prorata`, and
-  where an amount is booked, since what a bank moves is the rounded amount. A comparison, an
-  `if`, a key and a band's row also go by the printed figure v, never by the interval. An
+  a band's `marginal`, a def, a pin, `value`, a stepped range's member, each function above hand
+  it on, taken over the expression as it is written. It ends in two ways only: where something
+  *rounds* (`round`, a new `to u`, a share of `prorata`, a `solve`'s answer at its step), and
+  where an amount is *booked*, since what a bank moves is the rounded amount. The last share
+  under `rest last` isn't rounded, it is what the others leave of the total, so it keeps the
+  mark (P41). A comparison, an `if`, a key and a band's row go by the printed figure v, never by
+  the interval; and money with a mark is money like any other, at a key, in `prorata` and in a
+  move's `ties by`. Where a mark was lost at the gate, the cause was the same each time: code
+  that matched the exact form of money, one of the two forms it has now. An
   approximate argument of a function gives the interval of all its answers over that argument
   (its *hull*), which `num/hull.rs` finds from where the function turns; refcore takes the
   argument as exact there, so its bounds are too small (#268 item 1). Where the function has no
@@ -872,6 +893,16 @@ refuses later, with another code or not at all (issues #72, #73, #75, and at M1 
   - No family is free of it: a normal or a lognormal with three approximate arguments at a step
     of 10^−19000 is refused too.
   - It is a limit of one call, not of an ask that makes many.
+- **A chain of `solve`s, each link once** (E §3.2; L §4.6 step 2, §5.18). A yearly plan may
+  `solve` each year's payment from the year before's. A `solve` tries values of x, each try a pin
+  of x, and the memo keeps an answer by the pins in force: so the year before was solved anew
+  for every try of the year after, a dozen tries a link in the reviews' text and so a dozen times
+  the work for each link more, though its answer never saw those pins, for its own `solve` sets
+  x itself. Now such a pin is left out of the key. Five links took 2.3 s; a hundred now take
+  0.01 s. A chain whose def also reads x outside its `solve`, in a `when` for one, does depend
+  on the outer try, so it still grows a dozen times a link, and is left to the performance
+  work. Under `explain` the pin stays, for each try's cells are listed. Where:
+  `eval/context.rs`.
 - **`LOAD-TO` by names** (pick P33; #268 item 17). `cdf(x, 100)` needs a `to u` if x is normal
   and none if x is binomial. Load can see the family in the def's rules, but a pin, an `as if`, a
   scenario's `given` or a `replace rule` may put another distribution there. The first form
