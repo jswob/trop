@@ -165,23 +165,46 @@ impl Ctx {
     }
 }
 
-/// A bound variable: its name, its value, and the domain it ranges over when it is a key
-/// (refcore's static `key ix` type of the variable).
+/// What a binding binds, the same for every value it takes: the scopes of an aggregate's
+/// members share one, up to 1 000 000 of them (L §7.6 item 2).
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Var {
-    /// The name.
+pub struct Binding {
+    /// The variable's name.
     pub name: String,
-    /// The value.
-    pub value: Value,
-    /// The index or kind it is a key of.
+    /// The index or kind it is a key of (refcore's static `key ix` type of the variable).
     pub domain: Option<Domain>,
-    /// Its key's number, where it is a key of `domain` wherever that domain is read: a read at
-    /// it needs neither make nor check the key (`Engine::bound_keys`). None for any other.
-    pub(crate) key: Option<KeyId>,
     /// The binding as written, an aggregate's, an ask's `for` or a def's key bind: what a pin
     /// formed per binding tuple prints beside itself (L §8.2); none for a band's argument.
-    /// One text per binding, shared by every member's scope (L §7.6 item 2).
-    pub written: Option<Rc<str>>,
+    pub written: Option<String>,
+}
+
+/// A bound variable: its binding, and the value it has.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Var {
+    /// What binds it.
+    pub binding: Rc<Binding>,
+    /// The value.
+    pub value: Value,
+    /// Its key's number, where it is a key of the binding's domain wherever that domain is
+    /// read: a read at it needs neither make nor check the key (`Engine::bound_keys`). None
+    /// for any other.
+    pub(crate) key: Option<KeyId>,
+}
+
+impl Var {
+    /// Variable `name` with value `value`, a key of `domain` where it is one, by a binding
+    /// that is written nowhere.
+    fn unwritten(name: &str, value: Value, domain: Option<Domain>) -> Var {
+        Var {
+            binding: Rc::new(Binding {
+                name: name.to_owned(),
+                domain,
+                written: None,
+            }),
+            value,
+            key: None,
+        }
+    }
 }
 
 /// What a bare literal is where it stands: in a def, a rule or an ask only `0`, `1` and `-1`
@@ -217,13 +240,7 @@ impl Env {
     #[must_use]
     pub fn band(arg: &str, x: Value) -> Env {
         Env {
-            vars: vec![Var {
-                name: arg.to_owned(),
-                value: x,
-                domain: None,
-                written: None,
-                key: None,
-            }],
+            vars: vec![Var::unwritten(arg, x, None)],
             figures: Figures::Band,
         }
     }
@@ -231,7 +248,7 @@ impl Env {
     /// The variable `name`, the innermost binding first.
     #[must_use]
     pub fn get(&self, name: &str) -> Option<&Var> {
-        self.vars.iter().rev().find(|v| v.name == name)
+        self.vars.iter().rev().find(|v| v.binding.name == name)
     }
 
     /// Each variable's name with its value's text, the innermost binding's where two share a
@@ -244,7 +261,8 @@ impl Env {
     pub(crate) fn bound_texts(&self, m: &Reality) -> Result<crate::load::Bound, Stop> {
         let mut out = crate::load::Bound::new();
         for var in &self.vars {
-            out.insert(var.name.clone(), var.value.text(m).map_err(num_stop)?);
+            let name = var.binding.name.clone();
+            out.insert(name, var.value.text(m).map_err(num_stop)?);
         }
         Ok(out)
     }
@@ -252,37 +270,14 @@ impl Env {
     /// This scope with `name` bound to `value` too.
     #[must_use]
     pub fn with(&self, name: &str, value: Value, domain: Option<Domain>) -> Env {
-        self.and(Var {
-            name: name.to_owned(),
-            value,
-            domain,
-            written: None,
-            key: None,
-        })
-    }
-
-    /// This scope with variable `var` bound to `value` too, its binding written `written`,
-    /// the text shared (L §8.2), and its key's number where it has one (`Var::key`).
-    #[must_use]
-    pub(super) fn with_bind(
-        &self,
-        (var, written): (&str, &Rc<str>),
-        (value, key): (Value, Option<KeyId>),
-        domain: Option<Domain>,
-    ) -> Env {
-        self.and(Var {
-            name: var.to_owned(),
-            value,
-            domain,
-            written: Some(Rc::clone(written)),
-            key,
-        })
+        self.and(Var::unwritten(name, value, domain))
     }
 
     /// This scope with `var` bound too, holding room for its bindings and no more: an
     /// aggregate keeps each member's scope while it runs, a list of up to 1 000 000 keys as
     /// many scopes (L §7.6 item 2).
-    fn and(&self, var: Var) -> Env {
+    #[must_use]
+    pub(super) fn and(&self, var: Var) -> Env {
         Env {
             vars: self
                 .vars
@@ -298,7 +293,7 @@ impl Env {
     /// test: a binding in scope whose variable the expression names).
     #[must_use]
     pub(crate) fn read_by(&self, e: &Expr) -> bool {
-        self.vars.iter().any(|v| reads_name(e, &v.name))
+        self.vars.iter().any(|v| reads_name(e, &v.binding.name))
     }
 
     /// The written bindings in scope that `parts`, a pin's value then its keys, name, each
@@ -308,7 +303,8 @@ impl Env {
     pub(crate) fn binds_named(&self, parts: &[&Expr]) -> Vec<String> {
         let mut out: Vec<String> = Vec::new();
         for name in parts.iter().flat_map(|part| names_walked(part)) {
-            let Some(text) = self.get(name).and_then(|v| v.written.as_deref()) else {
+            let var = self.get(name);
+            let Some(text) = var.and_then(|v| v.binding.written.as_deref()) else {
                 continue;
             };
             if !out.iter().any(|o| o == text) {
@@ -320,30 +316,22 @@ impl Env {
 
     /// Binds `name` to `value` in this scope.
     pub fn bind(&mut self, name: &str, value: Value, domain: Option<Domain>) {
-        self.vars.push(Var {
-            name: name.to_owned(),
-            value,
-            domain,
-            written: None,
-            key: None,
-        });
+        self.push(Var::unwritten(name, value, domain));
     }
 
-    /// Binds `name` to `value` in this scope, the binding written `text`, with its key's number
-    /// where it has one (`Var::key`).
-    pub(super) fn bind_written(
-        &mut self,
-        (name, text): (&str, &Rc<str>),
-        (value, key): (Value, Option<KeyId>),
-        domain: Option<Domain>,
-    ) {
-        self.vars.push(Var {
-            name: name.to_owned(),
-            value,
-            domain,
-            written: Some(Rc::clone(text)),
-            key,
-        });
+    /// Binds `var` in this scope.
+    pub(super) fn push(&mut self, var: Var) {
+        self.vars.push(var);
+    }
+
+    /// How many variables this scope binds.
+    pub(super) fn len(&self) -> usize {
+        self.vars.len()
+    }
+
+    /// Takes the variables bound after the first `kept` out again.
+    pub(super) fn unbind_past(&mut self, kept: usize) {
+        self.vars.truncate(kept);
     }
 }
 
@@ -581,9 +569,9 @@ pub struct Engine {
     /// The pins the ask's reads took, and those they met under an inner or narrower claim:
     /// an ask's `with` pin is listed where a read takes it (L §8.2 One read set).
     pub(crate) pins_read: PinsRead,
-    /// Each binding's written text, once: the member scopes of its aggregate share it, up to
-    /// 1 000 000 of them (L §7.6 item 2, §8.2).
-    pub(super) bind_texts: BTreeMap<String, Rc<str>>,
+    /// The bindings of each def's keys, by the def's symbol, made where its keys are first
+    /// bound: every scope of the def shares them (L §5.11).
+    pub(super) def_binds: BTreeMap<u32, Rc<[Rc<Binding>]>>,
     /// The run's register entries, each once: lent to this engine by the run and handed back
     /// after its ask (E §1; `eval/register.rs`).
     pub(crate) entries: Entries,
@@ -720,22 +708,11 @@ impl Engine {
             ask_env: Env::empty(),
             unset_axis: None,
             pins_read: PinsRead::default(),
-            bind_texts: BTreeMap::new(),
+            def_binds: BTreeMap::new(),
             entries: Entries::default(),
             #[cfg(feature = "counters")]
             counts: crate::Counters::default(),
         }
-    }
-
-    /// Binding text `text`, shared: the one copy every member scope of its binding holds
-    /// (L §7.6 item 2, §8.2).
-    pub(super) fn bind_text(&mut self, text: &str) -> Rc<str> {
-        if let Some(shared) = self.bind_texts.get(text) {
-            return Rc::clone(shared);
-        }
-        let shared: Rc<str> = Rc::from(text);
-        self.bind_texts.insert(text.to_owned(), Rc::clone(&shared));
-        shared
     }
 
     /// What this engine did, in P §1.1's units: the `counters` build only (BUILDER §13.2).

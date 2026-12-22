@@ -12,9 +12,11 @@
 //! entries reach every reader of the cell; recursion through cells is counted (R-16).
 
 use std::collections::BTreeMap;
+use std::rc::Rc;
 
 use super::state::{
-    Cell, Ctx, DEPTH_LIMIT, Engine, Env, Task, a_day, invariant, num_stop, refuse, refuse_load,
+    Binding, Cell, Ctx, DEPTH_LIMIT, Engine, Env, Task, Var, a_day, invariant, num_stop, refuse,
+    refuse_load,
 };
 use crate::base::{Load, Run};
 use crate::hole::{Hole, spread};
@@ -52,7 +54,7 @@ impl Engine {
         // a def whose cell's context reads nothing holds nothing here, and binds its keys only
         // where its rules run
         let read = if reads_first(def) {
-            let env = key_env(def, keys);
+            let env = self.key_env(def, keys);
             let outer = self.holding(Node::new(NodeKind::Def, &def.id));
             let read = self.read_def_held(m, def, (keys, Some(&env)), ctx);
             self.holder = outer;
@@ -270,6 +272,24 @@ impl Engine {
         Ok(imprecise)
     }
 
+    /// A def's scope at its keys: each key variable bound to its key, with its domain
+    /// (refcore's `read_def`, the env it builds). L §5.11.
+    fn key_env(&mut self, def: &DefInfo, keys: &Keys) -> Env {
+        let bindings = self
+            .def_binds
+            .entry(def.symbol.number())
+            .or_insert_with(|| def.binds.iter().map(key_binding).collect());
+        let mut env = Env::empty();
+        for (at, (binding, key)) in bindings.iter().zip(keys.iter()).enumerate() {
+            env.push(Var {
+                binding: Rc::clone(binding),
+                value: Value::of_key(key),
+                key: keys.bound(at),
+            });
+        }
+        env
+    }
+
     /// A def's cell: the memo's result, or the rules evaluated now and kept (refcore's
     /// `def_cell`); past the counted depth the cell waits on the work stack and the read
     /// unwinds (R-16). E §3.2.
@@ -288,7 +308,7 @@ impl Engine {
         };
         let outer = self.holding(Node::new(NodeKind::Def, &def.id));
         let node = self.trace_def(id, (&def.id, keys), ctx.law);
-        let env = key_env(def, keys);
+        let env = self.key_env(def, keys);
         let result = self
             .rules(m, def, (keys, &env, ctx), node)
             .and_then(|v| coerce_def(m, def, v));
@@ -984,19 +1004,13 @@ fn unbound() -> Stop {
     invariant("a def's `where` or `at` read with its keys unbound")
 }
 
-/// A def's scope at its keys: each key variable bound to its key, with its domain (refcore's
-/// `read_def`, the env it builds). L §5.11.
-fn key_env(def: &DefInfo, keys: &Keys) -> Env {
-    let mut env = Env::empty();
-    for (at, (bind, key)) in def.binds.iter().zip(keys.iter()).enumerate() {
-        let written = std::rc::Rc::from(bind.node.text.as_str());
-        env.bind_written(
-            (&bind.var, &written),
-            (Value::of_key(key), keys.bound(at)),
-            Some(bind.domain.clone()),
-        );
-    }
-    env
+/// What key bind `bind` of a def binds. L §5.11.
+fn key_binding(bind: &BindInfo) -> Rc<Binding> {
+    Rc::new(Binding {
+        name: bind.var.clone(),
+        domain: Some(bind.domain.clone()),
+        written: Some(bind.node.text.clone()),
+    })
 }
 
 /// The refusal of an `at` whose value is no day (refcore's `law_value`). L §4.3.

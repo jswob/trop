@@ -485,7 +485,7 @@ fn bound_key(key: &Key, bind: &BindInfo, env: &Env) -> Option<KeyId> {
     };
     let var = env.get(name)?;
     var.key
-        .filter(|_| var.domain.as_ref() == Some(&bind.domain))
+        .filter(|_| var.binding.domain.as_ref() == Some(&bind.domain))
 }
 
 /// Whether the cut and the world of `seen` see key `key` of `domain`: a key its index holds

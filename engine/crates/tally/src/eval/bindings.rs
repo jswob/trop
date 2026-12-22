@@ -15,7 +15,7 @@
 
 use super::ids::KeyId;
 use super::keys::{lacks_at_run, literal_key};
-use super::state::{Ctx, Engine, Env, a_day, invariant, refuse, wrong_type};
+use super::state::{Binding, Ctx, Engine, Env, Var, a_day, invariant, refuse, wrong_type};
 use super::windows::{imprecise, one_day};
 use super::years::span_year;
 use crate::base::Run;
@@ -28,6 +28,7 @@ use crate::syntax::{
 };
 use crate::time::{Day, Period};
 use std::collections::BTreeSet;
+use std::rc::Rc;
 
 /// One binding's values, each with its own unknown-member hole, or the hole of a domain that
 /// is unknown.
@@ -209,6 +210,16 @@ enum When {
     Over(Span),
 }
 
+/// What binding `bind` binds: its variable, the domain it is a key of, its text (L §5.11,
+/// §8.2).
+pub(super) fn binding(m: &Reality, bind: &Bind) -> Rc<Binding> {
+    Rc::new(Binding {
+        name: bind.var.clone(),
+        domain: bind_domain(m, bind),
+        written: Some(bind.text.clone()),
+    })
+}
+
 /// The domain a bound variable is a key of.
 pub(super) fn bind_domain(m: &Reality, bind: &Bind) -> Option<Domain> {
     let Over::Name { id, qual: None } = &bind.domain else {
@@ -375,9 +386,13 @@ impl Engine {
         let Some(filter) = &bind.filter else {
             return Ok(!cands.is_empty());
         };
-        let written = self.bind_text(&bind.text);
+        let binding = binding(m, bind);
         for value in cands {
-            let inner = env.with_bind((&bind.var, &written), (value, None), bind_domain(m, bind));
+            let inner = env.and(Var {
+                binding: Rc::clone(&binding),
+                value,
+                key: None,
+            });
             self.push();
             let tested = self.ev(m, filter, &inner, ctx);
             self.pop_alone();

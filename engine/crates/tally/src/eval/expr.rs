@@ -883,7 +883,7 @@ pub(super) fn key_index(m: &Reality, e: &Expr, env: &Env) -> Option<String> {
     let mut name = None;
     if let Expr::Name(n) = e {
         if let Some(var) = env.get(n) {
-            return if let Some(Domain::Index(ix)) = &var.domain {
+            return if let Some(Domain::Index(ix)) = &var.binding.domain {
                 Some(ix.clone())
             } else {
                 None
