@@ -24,8 +24,8 @@
 # words and the M4 brief): it joins in the rules step's last commit before its gate, 47 of its 49
 # tests green there; the two red (m4_fixes_p23, m4_fixes_traced) are G3's last turn's, green or
 # held before the gate. M6 likewise (issue #267, 2026-12-22, under those words and the M6
-# brief): it joins in the rules step's last commit before its gate, all its tests green; its 201
-# held vectors stay held (tests/held.tsv: 180 for #268, 18 for M7, 2 for M5c, 1 for #275).
+# brief): it joins in the rules step's last commit before its gate, all its tests green; its
+# held vectors stay held (tests/held.tsv lists them, each with its issue).
 
 # BUILD-ORDER's milestones, in the order they are built: M6 before M5a since 2026-12-22 (the M6
 # coordinator's pick P7, issue #267), as the M6 brief builds it first. No check of M6 needs a
