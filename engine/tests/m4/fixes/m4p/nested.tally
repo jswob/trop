@@ -1,0 +1,36 @@
+model base
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+  note "a kept def under another def's law class; a calendar read as a calendar and as a value; a key one world lacks"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index client: open
+
+input fee[c in client]: money PLN
+
+input cal: calendar
+
+input ocal: calendar
+
+input off: date
+
+def inner[c in client]: money PLN = fee[c] at reader
+
+def outer[c in client]: money PLN = inner[c] at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  fee[one] = 100.00 PLN governs 2026-01-01..2026-06-30
+  fee[one] = 200.00 PLN governs 2026-07-01..
+  off = 2026-08-03
+
+ask law_nested: inner[one] as if {law 2026-03-01}, outer[one] as if {law 2026-03-01}, outer[one] as if {law 2026-08-01} law 2026-03-01
+
+ask cal_first: is_business(off, ocal), is_business(off, cal) as if {cal = ocal} law 2026-08-03

@@ -18,7 +18,7 @@ mod tests {
 
     /// The groups this target tests, one `#[test]` each: refcore's (`fixes-…`) and the
     /// spec's (`spec-…`).
-    const GROUPS: [&str; 44] = [
+    const GROUPS: [&str; 45] = [
         "fixes-g1",
         "fixes-g2",
         "fixes-g2fix",
@@ -32,6 +32,7 @@ mod tests {
         "fixes-gate8",
         "fixes-gatefix",
         "fixes-gatelead",
+        "fixes-m4p",
         "fixes-narrow",
         "fixes-p12",
         "fixes-p21",
@@ -443,6 +444,16 @@ mod tests {
     #[test]
     fn m4_fixes_t231rv3() {
         group_holds(VECTORS, "fixes-t231rv3");
+    }
+
+    /// The M4p run's staleness probes (#270; `m4/fixes/m4p/`): one text per value the engine
+    /// keeps under ids, each printing another byte if the value were read past its key
+    /// (E §3.2; `MILESTONE-M4.md` § M4p lists what each catches). `askcut2` `c3`, `askcut4`
+    /// `c5` and `askcut5` `c7`: a `known` pin of the `with` clause moves the ask's cut after its
+    /// values were read, so a `held:` line went missing (#271; L §8.2, K is the ask's cut).
+    #[test]
+    fn m4_fixes_m4p() {
+        group_holds(VECTORS, "fixes-m4p");
     }
 
     /// tally 2.3.1's part 1 (rulings 22), the critic's probes (`tmp/spec-2.3.1/inputs/

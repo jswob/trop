@@ -3115,3 +3115,43 @@ fixes/t231g58/p07_same/b	fixes-t231g58		engine/tests/m4/fixes/t231g58	engine/tes
 fixes/t231g58/p07_same/c	fixes-t231g58		engine/tests/m4/fixes/t231g58	engine/tests/m4/fixes/t231g58/p07_same.tally	c		-
 fixes/t231g58/p07_same/c2	fixes-t231g58		engine/tests/m4/fixes/t231g58	engine/tests/m4/fixes/t231g58/p07_same.tally	c2		-
 fixes/t231g58/p07_same/k	fixes-t231g58		engine/tests/m4/fixes/t231g58	engine/tests/m4/fixes/t231g58/p07_same.tally	k		-
+fixes/m4p/kept/law_class	fixes-m4p		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/kept.tally	law_class		-
+fixes/m4p/kept/by_cut	fixes-m4p		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/kept.tally	by_cut		-
+fixes/m4p/kept/by_pin	fixes-m4p		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/kept.tally	by_pin		-
+fixes/m4p/kept/register	fixes-m4p		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/kept.tally	register		-
+fixes/m4p/kept/tuples	fixes-m4p		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/kept.tally	tuples		-
+fixes/m4p/kept/siblings	fixes-m4p		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/kept.tally	siblings		-
+fixes/m4p/kept/by_rows	fixes-m4p		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/kept.tally	by_rows		-
+fixes/m4p/kept/askcut	fixes-m4p		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/kept.tally	askcut		-
+fixes/m4p/window/starts	fixes-m4p		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/window.tally	starts		-
+fixes/m4p/window/ends	fixes-m4p		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/window.tally	ends		-
+fixes/m4p/window/pins	fixes-m4p		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/window.tally	pins		-
+fixes/m4p/window/cuts	fixes-m4p		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/window.tally	cuts		-
+fixes/m4p/worlds/two_worlds	fixes-m4p		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/worlds.tally engine/tests/m4/fixes/m4p/worlds_up.tally	two_worlds		-
+fixes/m4p/worlds/then_up	fixes-m4p		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/worlds.tally engine/tests/m4/fixes/m4p/worlds_up.tally	then_up		-
+fixes/m4p/askcut2/c1	fixes-m4p		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/askcut2.tally	c1		-
+fixes/m4p/askcut2/c2	fixes-m4p		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/askcut2.tally	c2		-
+fixes/m4p/askcut2/c3	fixes-m4p		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/askcut2.tally	c3		askcut
+fixes/m4p/askcut2/c4	fixes-m4p		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/askcut2.tally	c4		-
+fixes/m4p/askcut4/c5	fixes-m4p		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/askcut4.tally	c5		askcut
+fixes/m4p/askcut4/c6	fixes-m4p		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/askcut4.tally	c6		-
+fixes/m4p/reads/two_known	fixes-m4p		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/reads.tally	two_known		-
+fixes/m4p/reads/two_wordings	fixes-m4p		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/reads.tally	two_wordings		-
+fixes/m4p/reads/held_defs	fixes-m4p		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/reads.tally	held_defs		-
+fixes/m4p/reads/priced	fixes-m4p		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/reads.tally	priced		-
+fixes/m4p/rows/row_pins	fixes-m4p		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/rows.tally engine/tests/m4/fixes/m4p/rows_up.tally	row_pins		-
+fixes/m4p/nested/law_nested	fixes-m4p		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/nested.tally engine/tests/m4/fixes/m4p/nested_up.tally	law_nested		-
+fixes/m4p/nested/cal_first	fixes-m4p		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/nested.tally engine/tests/m4/fixes/m4p/nested_up.tally	cal_first		-
+fixes/m4p/nested/key_up	fixes-m4p		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/nested.tally engine/tests/m4/fixes/m4p/nested_up.tally	key_up		-
+fixes/m4p/names/callee	fixes-m4p		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/names.tally	callee		-
+fixes/m4p/marks/m_gate	fixes-m4p		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/marks.tally	m_gate		-
+fixes/m4p/early/e_lost	fixes-m4p		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/early.tally	e_lost		-
+fixes/m4p/early/e_far	fixes-m4p		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/early.tally	e_far		-
+fixes/m4p/early/e_guess	fixes-m4p		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/early.tally	e_guess		-
+fixes/m4p/sides/two_cuts	fixes-m4p		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/sides.tally engine/tests/m4/fixes/m4p/sides_up.tally	two_cuts		-
+fixes/m4p/sides/two_sets	fixes-m4p		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/sides.tally engine/tests/m4/fixes/m4p/sides_up.tally	two_sets		-
+fixes/m4p/sides/window_worlds	fixes-m4p		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/sides.tally engine/tests/m4/fixes/m4p/sides_up.tally	window_worlds		-
+fixes/m4p/askcut5/c7	fixes-m4p		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/askcut5.tally	c7		askcut
+fixes/m4p/lawcut/by_known	fixes-m4p		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/lawcut.tally	by_known		-
+fixes/m4p/flags/two_unc	fixes-m4p		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/flags.tally	two_unc		-
+fixes/m4p/flags/two_partial	fixes-m4p		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/flags.tally	two_partial		-

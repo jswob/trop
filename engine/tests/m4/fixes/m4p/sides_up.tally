@@ -1,0 +1,20 @@
+scenario up over base
+  tally 2
+  from 2026-03-01
+
+move gift: transfers
+  on gift_day
+  leg cash from world to konto amount gift_amt
+
+input gift_day: date
+
+input gift_amt: money PLN
+
+version up_gift
+  cite s
+  governs always
+  known 2026-02-01
+  gift_day = 2026-06-15
+  gift_amt = 500.00 PLN
+
+ask window_worlds: diff(bal(konto, z1) from f1) in up against base

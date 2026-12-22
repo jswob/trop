@@ -567,6 +567,7 @@ mod tests {
                 "fixes-gate8",
                 "fixes-gatefix",
                 "fixes-gatelead",
+                "fixes-m4p",
                 "fixes-narrow",
                 "fixes-p12",
                 "fixes-p21",
@@ -2098,6 +2099,12 @@ mod tests {
     #[test]
     fn m4_narrow_m4_fixes_gatefix_part_1() {
         group_holds(M4, "fixes-gatefix", (0, 1), 36);
+    }
+
+    /// `m4`'s group `fixes-m4p`, part 1 of 1 (its vectors at 0 modulo 1; #270).
+    #[test]
+    fn m4_narrow_m4_fixes_m4p_part_1() {
+        group_holds(M4, "fixes-m4p", (0, 1), 40);
     }
 
     /// `m4`'s group `fixes-gatelead`, part 1 of 1 (its vectors at 0 modulo 1).

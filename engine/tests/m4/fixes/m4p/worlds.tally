@@ -1,0 +1,24 @@
+model base
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+  note "one engine, two worlds and a calendar read"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input fee: money PLN
+
+def f: money PLN = fee at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  fee = 100.00 PLN
+
+ask two_worlds: diff(f + fee) in up against base law 2026-08-01
+
+ask then_up: fee in up law 2026-08-01

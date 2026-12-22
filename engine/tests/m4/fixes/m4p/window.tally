@@ -1,0 +1,68 @@
+model window
+  tally 2
+  on 2026-02-20
+  start 2026-01-01
+  end 2026-12-31
+  note "staleness probes for one plan shared by a cut's projections"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+place konto: accounts PLN lives 2026-01-01..
+
+place sav: accounts PLN lives 2026-01-01..
+
+place world: outside lives 1900-01-01..
+
+index month = month 2026-01..2026-12
+
+input pay[m in month]: money PLN
+
+input top: money PLN
+
+input dd: int
+
+input de: int
+
+input f1: date
+
+input f2: date
+
+input z1: date
+
+input z2: date
+
+move salary[m in month]: transfers
+  on start_of(m)
+  leg cash from world to konto amount pay[m]
+
+move save[m in month]: transfers
+  on day_of(m, dd)
+  reads konto
+  leg cash from konto to sav amount min(top, bal(konto, day_of(m, de)) from day_of(m, dd))
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  pay = 100.00 PLN
+  pay[2026-09] = ? "how much in September?"
+  pay[2026-08] = 100.00 PLN assumed "August is a guess"
+  top = 30.00 PLN
+  dd = 10
+  de = 25
+  f1 = 2026-03-05
+  f2 = 2026-05-05
+  z1 = 2026-07-31
+  z2 = 2026-09-30
+  opening[konto] = 50.00 PLN at 2026-01-01 start
+  opening[sav] = 0.00 PLN at 2026-01-01 start
+
+ask starts: bal(konto, z1) from f1, bal(konto, z1) from f2, bal(sav, z1) from f2
+
+ask ends: bal(konto, z1) from f1, bal(konto, z2) from f1, bal(konto, z1) from f1
+
+ask pins: bal(konto, z1) from f1, (bal(konto, z1) from f1) as if {top = 5.00 PLN}, (bal(konto, z1) from f1) as if {pay[2026-06] = 1.00 PLN}, bal(konto, z1) from f1
+
+ask cuts: bal(konto, z1) from f1, bal(konto, z1) from f1 as if {known 2026-01-15}

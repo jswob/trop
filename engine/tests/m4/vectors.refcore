@@ -393632,4 +393632,2749 @@ version sm
   same rent[2026-04] = fee[2026-04]
 ,,1:0,181:k: refused: ENGINE-INVARIANT a booked plan amount changed: top[2026-01] booked at 2026-01-20 differs between the cuts 2026-01-20 and 2026-05-20 (E §9 invariant 5)
   cut 2026-05-20
+,24:fixes/m4p/kept/law_class,9:fixes-m4p,30:run kept.tally --ask law_class,1654:10:kept.tally,1634:model kept
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+  note "staleness probes for ids and kept input reads"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index client: open
+
+index slot = [a, b]
+
+index tray = [b, a]
+
+input fee[c in client]: money PLN
+
+input p[x in slot, y in slot]: int
+
+input q[x in tray]: int
+
+def f[c in client]: money PLN = fee[c] at reader
+
+def g[c in client]: money PLN = fee[c] + fee[c] at reader
+
+def d[x in slot, y in slot]: int = p[x, y] at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  fee[one] = 100.00 PLN governs 2026-01-01..2026-06-30
+  fee[one] = 200.00 PLN governs 2026-07-01..
+  p[a, a] = 1
+  p[a, b] = 2
+  p[b, a] = 30
+  p[b, b] = 40
+  q[b] = 500
+  q[a] = 6000
+
+version late
+  cite s
+  governs 2026-01-01..
+  known 2026-05-01
+  fee[two] = 7.00 PLN assumed "a guess"
+
+ask law_class: f[one] as if {law 2026-03-01}, g[one] as if {law 2026-03-01}, g[one] as if {law 2026-08-01}, f[one] as if {law 2026-08-01} law 2026-03-01
+
+ask by_cut: f[two], fee[two], f[two] as if {known 2026-04-15} law 2026-08-01
+
+ask by_pin: fee[one], fee[one] as if {fee[one] = 5.00 PLN}, g[one] as if {fee[one] = 5.00 PLN}, fee[one] law 2026-03-01
+
+ask register: fee[two] + 0 * f[two] for n in [1, 2] law 2026-08-01
+
+ask tuples: d[a, b], d[b, a], p[a, b], p[b, a] law 2026-03-01
+
+ask siblings: sum(d[x, b] for x in slot), sum(q[x] for x in tray), first(x in slot), first(x in tray), d[a, a] law 2026-03-01
+
+ask by_rows: inputs-of g[one] law 2026-03-01
+
+ask askcut: fee[one] as if {known 2026-06-15} with fee[two] = fee[one] as if {known 2026-06-15}, known 2026-07-01 law 2026-08-01
+,,1:0,148:law_class: (100.00 PLN, 200.00 PLN, 400.00 PLN, 200.00 PLN)
+  pinned: law 2026-03-01
+  pinned: law 2026-08-01
+  law date 2026-03-01, cut 2026-12-01
+,21:fixes/m4p/kept/by_cut,9:fixes-m4p,27:run kept.tally --ask by_cut,1654:10:kept.tally,1634:model kept
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+  note "staleness probes for ids and kept input reads"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index client: open
+
+index slot = [a, b]
+
+index tray = [b, a]
+
+input fee[c in client]: money PLN
+
+input p[x in slot, y in slot]: int
+
+input q[x in tray]: int
+
+def f[c in client]: money PLN = fee[c] at reader
+
+def g[c in client]: money PLN = fee[c] + fee[c] at reader
+
+def d[x in slot, y in slot]: int = p[x, y] at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  fee[one] = 100.00 PLN governs 2026-01-01..2026-06-30
+  fee[one] = 200.00 PLN governs 2026-07-01..
+  p[a, a] = 1
+  p[a, b] = 2
+  p[b, a] = 30
+  p[b, b] = 40
+  q[b] = 500
+  q[a] = 6000
+
+version late
+  cite s
+  governs 2026-01-01..
+  known 2026-05-01
+  fee[two] = 7.00 PLN assumed "a guess"
+
+ask law_class: f[one] as if {law 2026-03-01}, g[one] as if {law 2026-03-01}, g[one] as if {law 2026-08-01}, f[one] as if {law 2026-08-01} law 2026-03-01
+
+ask by_cut: f[two], fee[two], f[two] as if {known 2026-04-15} law 2026-08-01
+
+ask by_pin: fee[one], fee[one] as if {fee[one] = 5.00 PLN}, g[one] as if {fee[one] = 5.00 PLN}, fee[one] law 2026-03-01
+
+ask register: fee[two] + 0 * f[two] for n in [1, 2] law 2026-08-01
+
+ask tuples: d[a, b], d[b, a], p[a, b], p[b, a] law 2026-03-01
+
+ask siblings: sum(d[x, b] for x in slot), sum(q[x] for x in tray), first(x in slot), first(x in tray), d[a, a] law 2026-03-01
+
+ask by_rows: inputs-of g[one] law 2026-03-01
+
+ask askcut: fee[one] as if {known 2026-06-15} with fee[two] = fee[one] as if {known 2026-06-15}, known 2026-07-01 law 2026-08-01
+,,1:0,170:by_cut: (7.00 PLN, 7.00 PLN, refused: RUN-KEY two was added after the cut)
+  assumed: a guess (fee[two])
+  pinned: known 2026-04-15
+  law date 2026-08-01, cut 2026-12-01
+,21:fixes/m4p/kept/by_pin,9:fixes-m4p,27:run kept.tally --ask by_pin,1654:10:kept.tally,1634:model kept
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+  note "staleness probes for ids and kept input reads"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index client: open
+
+index slot = [a, b]
+
+index tray = [b, a]
+
+input fee[c in client]: money PLN
+
+input p[x in slot, y in slot]: int
+
+input q[x in tray]: int
+
+def f[c in client]: money PLN = fee[c] at reader
+
+def g[c in client]: money PLN = fee[c] + fee[c] at reader
+
+def d[x in slot, y in slot]: int = p[x, y] at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  fee[one] = 100.00 PLN governs 2026-01-01..2026-06-30
+  fee[one] = 200.00 PLN governs 2026-07-01..
+  p[a, a] = 1
+  p[a, b] = 2
+  p[b, a] = 30
+  p[b, b] = 40
+  q[b] = 500
+  q[a] = 6000
+
+version late
+  cite s
+  governs 2026-01-01..
+  known 2026-05-01
+  fee[two] = 7.00 PLN assumed "a guess"
+
+ask law_class: f[one] as if {law 2026-03-01}, g[one] as if {law 2026-03-01}, g[one] as if {law 2026-08-01}, f[one] as if {law 2026-08-01} law 2026-03-01
+
+ask by_cut: f[two], fee[two], f[two] as if {known 2026-04-15} law 2026-08-01
+
+ask by_pin: fee[one], fee[one] as if {fee[one] = 5.00 PLN}, g[one] as if {fee[one] = 5.00 PLN}, fee[one] law 2026-03-01
+
+ask register: fee[two] + 0 * f[two] for n in [1, 2] law 2026-08-01
+
+ask tuples: d[a, b], d[b, a], p[a, b], p[b, a] law 2026-03-01
+
+ask siblings: sum(d[x, b] for x in slot), sum(q[x] for x in tray), first(x in slot), first(x in tray), d[a, a] law 2026-03-01
+
+ask by_rows: inputs-of g[one] law 2026-03-01
+
+ask askcut: fee[one] as if {known 2026-06-15} with fee[two] = fee[one] as if {known 2026-06-15}, known 2026-07-01 law 2026-08-01
+,,1:0,122:by_pin: (100.00 PLN, 5.00 PLN, 10.00 PLN, 100.00 PLN)
+  pinned: fee[one] = 5.00 PLN
+  law date 2026-03-01, cut 2026-12-01
+,23:fixes/m4p/kept/register,9:fixes-m4p,29:run kept.tally --ask register,1654:10:kept.tally,1634:model kept
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+  note "staleness probes for ids and kept input reads"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index client: open
+
+index slot = [a, b]
+
+index tray = [b, a]
+
+input fee[c in client]: money PLN
+
+input p[x in slot, y in slot]: int
+
+input q[x in tray]: int
+
+def f[c in client]: money PLN = fee[c] at reader
+
+def g[c in client]: money PLN = fee[c] + fee[c] at reader
+
+def d[x in slot, y in slot]: int = p[x, y] at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  fee[one] = 100.00 PLN governs 2026-01-01..2026-06-30
+  fee[one] = 200.00 PLN governs 2026-07-01..
+  p[a, a] = 1
+  p[a, b] = 2
+  p[b, a] = 30
+  p[b, b] = 40
+  q[b] = 500
+  q[a] = 6000
+
+version late
+  cite s
+  governs 2026-01-01..
+  known 2026-05-01
+  fee[two] = 7.00 PLN assumed "a guess"
+
+ask law_class: f[one] as if {law 2026-03-01}, g[one] as if {law 2026-03-01}, g[one] as if {law 2026-08-01}, f[one] as if {law 2026-08-01} law 2026-03-01
+
+ask by_cut: f[two], fee[two], f[two] as if {known 2026-04-15} law 2026-08-01
+
+ask by_pin: fee[one], fee[one] as if {fee[one] = 5.00 PLN}, g[one] as if {fee[one] = 5.00 PLN}, fee[one] law 2026-03-01
+
+ask register: fee[two] + 0 * f[two] for n in [1, 2] law 2026-08-01
+
+ask tuples: d[a, b], d[b, a], p[a, b], p[b, a] law 2026-03-01
+
+ask siblings: sum(d[x, b] for x in slot), sum(q[x] for x in tray), first(x in slot), first(x in tray), d[a, a] law 2026-03-01
+
+ask by_rows: inputs-of g[one] law 2026-03-01
+
+ask askcut: fee[one] as if {known 2026-06-15} with fee[two] = fee[one] as if {known 2026-06-15}, known 2026-07-01 law 2026-08-01
+,,1:0,190:register (n = 1): 7.00 PLN
+  assumed: a guess (fee[two])
+  law date 2026-08-01, cut 2026-12-01
+register (n = 2): 7.00 PLN
+  assumed: a guess (fee[two])
+  law date 2026-08-01, cut 2026-12-01
+,21:fixes/m4p/kept/tuples,9:fixes-m4p,27:run kept.tally --ask tuples,1654:10:kept.tally,1634:model kept
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+  note "staleness probes for ids and kept input reads"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index client: open
+
+index slot = [a, b]
+
+index tray = [b, a]
+
+input fee[c in client]: money PLN
+
+input p[x in slot, y in slot]: int
+
+input q[x in tray]: int
+
+def f[c in client]: money PLN = fee[c] at reader
+
+def g[c in client]: money PLN = fee[c] + fee[c] at reader
+
+def d[x in slot, y in slot]: int = p[x, y] at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  fee[one] = 100.00 PLN governs 2026-01-01..2026-06-30
+  fee[one] = 200.00 PLN governs 2026-07-01..
+  p[a, a] = 1
+  p[a, b] = 2
+  p[b, a] = 30
+  p[b, b] = 40
+  q[b] = 500
+  q[a] = 6000
+
+version late
+  cite s
+  governs 2026-01-01..
+  known 2026-05-01
+  fee[two] = 7.00 PLN assumed "a guess"
+
+ask law_class: f[one] as if {law 2026-03-01}, g[one] as if {law 2026-03-01}, g[one] as if {law 2026-08-01}, f[one] as if {law 2026-08-01} law 2026-03-01
+
+ask by_cut: f[two], fee[two], f[two] as if {known 2026-04-15} law 2026-08-01
+
+ask by_pin: fee[one], fee[one] as if {fee[one] = 5.00 PLN}, g[one] as if {fee[one] = 5.00 PLN}, fee[one] law 2026-03-01
+
+ask register: fee[two] + 0 * f[two] for n in [1, 2] law 2026-08-01
+
+ask tuples: d[a, b], d[b, a], p[a, b], p[b, a] law 2026-03-01
+
+ask siblings: sum(d[x, b] for x in slot), sum(q[x] for x in tray), first(x in slot), first(x in tray), d[a, a] law 2026-03-01
+
+ask by_rows: inputs-of g[one] law 2026-03-01
+
+ask askcut: fee[one] as if {known 2026-06-15} with fee[two] = fee[one] as if {known 2026-06-15}, known 2026-07-01 law 2026-08-01
+,,1:0,61:tuples: (2, 30, 2, 30)
+  law date 2026-03-01, cut 2026-12-01
+,23:fixes/m4p/kept/siblings,9:fixes-m4p,29:run kept.tally --ask siblings,1654:10:kept.tally,1634:model kept
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+  note "staleness probes for ids and kept input reads"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index client: open
+
+index slot = [a, b]
+
+index tray = [b, a]
+
+input fee[c in client]: money PLN
+
+input p[x in slot, y in slot]: int
+
+input q[x in tray]: int
+
+def f[c in client]: money PLN = fee[c] at reader
+
+def g[c in client]: money PLN = fee[c] + fee[c] at reader
+
+def d[x in slot, y in slot]: int = p[x, y] at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  fee[one] = 100.00 PLN governs 2026-01-01..2026-06-30
+  fee[one] = 200.00 PLN governs 2026-07-01..
+  p[a, a] = 1
+  p[a, b] = 2
+  p[b, a] = 30
+  p[b, b] = 40
+  q[b] = 500
+  q[a] = 6000
+
+version late
+  cite s
+  governs 2026-01-01..
+  known 2026-05-01
+  fee[two] = 7.00 PLN assumed "a guess"
+
+ask law_class: f[one] as if {law 2026-03-01}, g[one] as if {law 2026-03-01}, g[one] as if {law 2026-08-01}, f[one] as if {law 2026-08-01} law 2026-03-01
+
+ask by_cut: f[two], fee[two], f[two] as if {known 2026-04-15} law 2026-08-01
+
+ask by_pin: fee[one], fee[one] as if {fee[one] = 5.00 PLN}, g[one] as if {fee[one] = 5.00 PLN}, fee[one] law 2026-03-01
+
+ask register: fee[two] + 0 * f[two] for n in [1, 2] law 2026-08-01
+
+ask tuples: d[a, b], d[b, a], p[a, b], p[b, a] law 2026-03-01
+
+ask siblings: sum(d[x, b] for x in slot), sum(q[x] for x in tray), first(x in slot), first(x in tray), d[a, a] law 2026-03-01
+
+ask by_rows: inputs-of g[one] law 2026-03-01
+
+ask askcut: fee[one] as if {known 2026-06-15} with fee[two] = fee[one] as if {known 2026-06-15}, known 2026-07-01 law 2026-08-01
+,,1:0,69:siblings: (42, 6 500, a, b, 1)
+  law date 2026-03-01, cut 2026-12-01
+,22:fixes/m4p/kept/by_rows,9:fixes-m4p,28:run kept.tally --ask by_rows,1654:10:kept.tally,1634:model kept
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+  note "staleness probes for ids and kept input reads"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index client: open
+
+index slot = [a, b]
+
+index tray = [b, a]
+
+input fee[c in client]: money PLN
+
+input p[x in slot, y in slot]: int
+
+input q[x in tray]: int
+
+def f[c in client]: money PLN = fee[c] at reader
+
+def g[c in client]: money PLN = fee[c] + fee[c] at reader
+
+def d[x in slot, y in slot]: int = p[x, y] at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  fee[one] = 100.00 PLN governs 2026-01-01..2026-06-30
+  fee[one] = 200.00 PLN governs 2026-07-01..
+  p[a, a] = 1
+  p[a, b] = 2
+  p[b, a] = 30
+  p[b, b] = 40
+  q[b] = 500
+  q[a] = 6000
+
+version late
+  cite s
+  governs 2026-01-01..
+  known 2026-05-01
+  fee[two] = 7.00 PLN assumed "a guess"
+
+ask law_class: f[one] as if {law 2026-03-01}, g[one] as if {law 2026-03-01}, g[one] as if {law 2026-08-01}, f[one] as if {law 2026-08-01} law 2026-03-01
+
+ask by_cut: f[two], fee[two], f[two] as if {known 2026-04-15} law 2026-08-01
+
+ask by_pin: fee[one], fee[one] as if {fee[one] = 5.00 PLN}, g[one] as if {fee[one] = 5.00 PLN}, fee[one] law 2026-03-01
+
+ask register: fee[two] + 0 * f[two] for n in [1, 2] law 2026-08-01
+
+ask tuples: d[a, b], d[b, a], p[a, b], p[b, a] law 2026-03-01
+
+ask siblings: sum(d[x, b] for x in slot), sum(q[x] for x in tray), first(x in slot), first(x in tray), d[a, a] law 2026-03-01
+
+ask by_rows: inputs-of g[one] law 2026-03-01
+
+ask askcut: fee[one] as if {known 2026-06-15} with fee[two] = fee[one] as if {known 2026-06-15}, known 2026-07-01 law 2026-08-01
+,,1:0,105:by_rows:
+  v:fee[one] 2026-01-01..2026-06-30 (source s "invented")
+  law date 2026-03-01, cut 2026-12-01
+,21:fixes/m4p/kept/askcut,9:fixes-m4p,27:run kept.tally --ask askcut,1654:10:kept.tally,1634:model kept
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+  note "staleness probes for ids and kept input reads"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index client: open
+
+index slot = [a, b]
+
+index tray = [b, a]
+
+input fee[c in client]: money PLN
+
+input p[x in slot, y in slot]: int
+
+input q[x in tray]: int
+
+def f[c in client]: money PLN = fee[c] at reader
+
+def g[c in client]: money PLN = fee[c] + fee[c] at reader
+
+def d[x in slot, y in slot]: int = p[x, y] at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  fee[one] = 100.00 PLN governs 2026-01-01..2026-06-30
+  fee[one] = 200.00 PLN governs 2026-07-01..
+  p[a, a] = 1
+  p[a, b] = 2
+  p[b, a] = 30
+  p[b, b] = 40
+  q[b] = 500
+  q[a] = 6000
+
+version late
+  cite s
+  governs 2026-01-01..
+  known 2026-05-01
+  fee[two] = 7.00 PLN assumed "a guess"
+
+ask law_class: f[one] as if {law 2026-03-01}, g[one] as if {law 2026-03-01}, g[one] as if {law 2026-08-01}, f[one] as if {law 2026-08-01} law 2026-03-01
+
+ask by_cut: f[two], fee[two], f[two] as if {known 2026-04-15} law 2026-08-01
+
+ask by_pin: fee[one], fee[one] as if {fee[one] = 5.00 PLN}, g[one] as if {fee[one] = 5.00 PLN}, fee[one] law 2026-03-01
+
+ask register: fee[two] + 0 * f[two] for n in [1, 2] law 2026-08-01
+
+ask tuples: d[a, b], d[b, a], p[a, b], p[b, a] law 2026-03-01
+
+ask siblings: sum(d[x, b] for x in slot), sum(q[x] for x in tray), first(x in slot), first(x in tray), d[a, a] law 2026-03-01
+
+ask by_rows: inputs-of g[one] law 2026-03-01
+
+ask askcut: fee[one] as if {known 2026-06-15} with fee[two] = fee[one] as if {known 2026-06-15}, known 2026-07-01 law 2026-08-01
+,,1:0,166:askcut: 200.00 PLN
+  pinned: known 2026-06-15
+  pinned: known 2026-07-01
+  held: fee[one] = 200.00 PLN (v), read for 2026-08-01
+  law date 2026-08-01, cut 2026-07-01
+,23:fixes/m4p/window/starts,9:fixes-m4p,29:run window.tally --ask starts,1585:12:window.tally,1563:model window
+  tally 2
+  on 2026-02-20
+  start 2026-01-01
+  end 2026-12-31
+  note "staleness probes for one plan shared by a cut's projections"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+place konto: accounts PLN lives 2026-01-01..
+
+place sav: accounts PLN lives 2026-01-01..
+
+place world: outside lives 1900-01-01..
+
+index month = month 2026-01..2026-12
+
+input pay[m in month]: money PLN
+
+input top: money PLN
+
+input dd: int
+
+input de: int
+
+input f1: date
+
+input f2: date
+
+input z1: date
+
+input z2: date
+
+move salary[m in month]: transfers
+  on start_of(m)
+  leg cash from world to konto amount pay[m]
+
+move save[m in month]: transfers
+  on day_of(m, dd)
+  reads konto
+  leg cash from konto to sav amount min(top, bal(konto, day_of(m, de)) from day_of(m, dd))
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  pay = 100.00 PLN
+  pay[2026-09] = ? "how much in September?"
+  pay[2026-08] = 100.00 PLN assumed "August is a guess"
+  top = 30.00 PLN
+  dd = 10
+  de = 25
+  f1 = 2026-03-05
+  f2 = 2026-05-05
+  z1 = 2026-07-31
+  z2 = 2026-09-30
+  opening[konto] = 50.00 PLN at 2026-01-01 start
+  opening[sav] = 0.00 PLN at 2026-01-01 start
+
+ask starts: bal(konto, z1) from f1, bal(konto, z1) from f2, bal(sav, z1) from f2
+
+ask ends: bal(konto, z1) from f1, bal(konto, z2) from f1, bal(konto, z1) from f1
+
+ask pins: bal(konto, z1) from f1, (bal(konto, z1) from f1) as if {top = 5.00 PLN}, (bal(konto, z1) from f1) as if {pay[2026-06] = 1.00 PLN}, bal(konto, z1) from f1
+
+ask cuts: bal(konto, z1) from f1, bal(konto, z1) from f1 as if {known 2026-01-15}
+,,1:0,518:starts: (540.00 PLN, 540.00 PLN, 210.00 PLN)
+  unfulfilled: salary[2026-01]
+  unfulfilled: salary[2026-02]
+  unfulfilled: save[2026-01]
+  unfulfilled: save[2026-02]
+  left out: save, 1 instances, first 2026-01-10
+  left out: save, 1 instances, first 2026-02-10
+  left out: save, 1 instances, first 2026-03-10
+  left out: save, 1 instances, first 2026-04-10
+  left out: save, 1 instances, first 2026-05-10
+  left out: save, 1 instances, first 2026-06-10
+  left out: save, 1 instances, first 2026-07-10
+  cut 2026-02-20
+,21:fixes/m4p/window/ends,9:fixes-m4p,27:run window.tally --ask ends,1585:12:window.tally,1563:model window
+  tally 2
+  on 2026-02-20
+  start 2026-01-01
+  end 2026-12-31
+  note "staleness probes for one plan shared by a cut's projections"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+place konto: accounts PLN lives 2026-01-01..
+
+place sav: accounts PLN lives 2026-01-01..
+
+place world: outside lives 1900-01-01..
+
+index month = month 2026-01..2026-12
+
+input pay[m in month]: money PLN
+
+input top: money PLN
+
+input dd: int
+
+input de: int
+
+input f1: date
+
+input f2: date
+
+input z1: date
+
+input z2: date
+
+move salary[m in month]: transfers
+  on start_of(m)
+  leg cash from world to konto amount pay[m]
+
+move save[m in month]: transfers
+  on day_of(m, dd)
+  reads konto
+  leg cash from konto to sav amount min(top, bal(konto, day_of(m, de)) from day_of(m, dd))
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  pay = 100.00 PLN
+  pay[2026-09] = ? "how much in September?"
+  pay[2026-08] = 100.00 PLN assumed "August is a guess"
+  top = 30.00 PLN
+  dd = 10
+  de = 25
+  f1 = 2026-03-05
+  f2 = 2026-05-05
+  z1 = 2026-07-31
+  z2 = 2026-09-30
+  opening[konto] = 50.00 PLN at 2026-01-01 start
+  opening[sav] = 0.00 PLN at 2026-01-01 start
+
+ask starts: bal(konto, z1) from f1, bal(konto, z1) from f2, bal(sav, z1) from f2
+
+ask ends: bal(konto, z1) from f1, bal(konto, z2) from f1, bal(konto, z1) from f1
+
+ask pins: bal(konto, z1) from f1, (bal(konto, z1) from f1) as if {top = 5.00 PLN}, (bal(konto, z1) from f1) as if {pay[2026-06] = 1.00 PLN}, bal(konto, z1) from f1
+
+ask cuts: bal(konto, z1) from f1, bal(konto, z1) from f1 as if {known 2026-01-15}
+,,1:0,686:ends: (540.00 PLN, ?"how much in September?" (pay[2026-09]), 540.00 PLN)
+  assumed: August is a guess (pay[2026-08])
+  unfulfilled: salary[2026-01]
+  unfulfilled: salary[2026-02]
+  unfulfilled: save[2026-01]
+  unfulfilled: save[2026-02]
+  left out: save, 1 instances, first 2026-01-10
+  left out: save, 1 instances, first 2026-02-10
+  left out: save, 1 instances, first 2026-03-10
+  left out: save, 1 instances, first 2026-04-10
+  left out: save, 1 instances, first 2026-05-10
+  left out: save, 1 instances, first 2026-06-10
+  left out: save, 1 instances, first 2026-07-10
+  left out: save, 1 instances, first 2026-08-10
+  left out: save, 1 instances, first 2026-09-10
+  cut 2026-02-20
+,21:fixes/m4p/window/pins,9:fixes-m4p,27:run window.tally --ask pins,1585:12:window.tally,1563:model window
+  tally 2
+  on 2026-02-20
+  start 2026-01-01
+  end 2026-12-31
+  note "staleness probes for one plan shared by a cut's projections"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+place konto: accounts PLN lives 2026-01-01..
+
+place sav: accounts PLN lives 2026-01-01..
+
+place world: outside lives 1900-01-01..
+
+index month = month 2026-01..2026-12
+
+input pay[m in month]: money PLN
+
+input top: money PLN
+
+input dd: int
+
+input de: int
+
+input f1: date
+
+input f2: date
+
+input z1: date
+
+input z2: date
+
+move salary[m in month]: transfers
+  on start_of(m)
+  leg cash from world to konto amount pay[m]
+
+move save[m in month]: transfers
+  on day_of(m, dd)
+  reads konto
+  leg cash from konto to sav amount min(top, bal(konto, day_of(m, de)) from day_of(m, dd))
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  pay = 100.00 PLN
+  pay[2026-09] = ? "how much in September?"
+  pay[2026-08] = 100.00 PLN assumed "August is a guess"
+  top = 30.00 PLN
+  dd = 10
+  de = 25
+  f1 = 2026-03-05
+  f2 = 2026-05-05
+  z1 = 2026-07-31
+  z2 = 2026-09-30
+  opening[konto] = 50.00 PLN at 2026-01-01 start
+  opening[sav] = 0.00 PLN at 2026-01-01 start
+
+ask starts: bal(konto, z1) from f1, bal(konto, z1) from f2, bal(sav, z1) from f2
+
+ask ends: bal(konto, z1) from f1, bal(konto, z2) from f1, bal(konto, z1) from f1
+
+ask pins: bal(konto, z1) from f1, (bal(konto, z1) from f1) as if {top = 5.00 PLN}, (bal(konto, z1) from f1) as if {pay[2026-06] = 1.00 PLN}, bal(konto, z1) from f1
+
+ask cuts: bal(konto, z1) from f1, bal(konto, z1) from f1 as if {known 2026-01-15}
+,,1:0,587:pins: (540.00 PLN, 715.00 PLN, 441.00 PLN, 540.00 PLN)
+  pinned: pay[2026-06] = 1.00 PLN
+  pinned: top = 5.00 PLN
+  unfulfilled: salary[2026-01]
+  unfulfilled: salary[2026-02]
+  unfulfilled: save[2026-01]
+  unfulfilled: save[2026-02]
+  left out: save, 1 instances, first 2026-01-10
+  left out: save, 1 instances, first 2026-02-10
+  left out: save, 1 instances, first 2026-03-10
+  left out: save, 1 instances, first 2026-04-10
+  left out: save, 1 instances, first 2026-05-10
+  left out: save, 1 instances, first 2026-06-10
+  left out: save, 1 instances, first 2026-07-10
+  cut 2026-02-20
+,21:fixes/m4p/window/cuts,9:fixes-m4p,27:run window.tally --ask cuts,1585:12:window.tally,1563:model window
+  tally 2
+  on 2026-02-20
+  start 2026-01-01
+  end 2026-12-31
+  note "staleness probes for one plan shared by a cut's projections"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+place konto: accounts PLN lives 2026-01-01..
+
+place sav: accounts PLN lives 2026-01-01..
+
+place world: outside lives 1900-01-01..
+
+index month = month 2026-01..2026-12
+
+input pay[m in month]: money PLN
+
+input top: money PLN
+
+input dd: int
+
+input de: int
+
+input f1: date
+
+input f2: date
+
+input z1: date
+
+input z2: date
+
+move salary[m in month]: transfers
+  on start_of(m)
+  leg cash from world to konto amount pay[m]
+
+move save[m in month]: transfers
+  on day_of(m, dd)
+  reads konto
+  leg cash from konto to sav amount min(top, bal(konto, day_of(m, de)) from day_of(m, dd))
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  pay = 100.00 PLN
+  pay[2026-09] = ? "how much in September?"
+  pay[2026-08] = 100.00 PLN assumed "August is a guess"
+  top = 30.00 PLN
+  dd = 10
+  de = 25
+  f1 = 2026-03-05
+  f2 = 2026-05-05
+  z1 = 2026-07-31
+  z2 = 2026-09-30
+  opening[konto] = 50.00 PLN at 2026-01-01 start
+  opening[sav] = 0.00 PLN at 2026-01-01 start
+
+ask starts: bal(konto, z1) from f1, bal(konto, z1) from f2, bal(sav, z1) from f2
+
+ask ends: bal(konto, z1) from f1, bal(konto, z2) from f1, bal(konto, z1) from f1
+
+ask pins: bal(konto, z1) from f1, (bal(konto, z1) from f1) as if {top = 5.00 PLN}, (bal(konto, z1) from f1) as if {pay[2026-06] = 1.00 PLN}, bal(konto, z1) from f1
+
+ask cuts: bal(konto, z1) from f1, bal(konto, z1) from f1 as if {known 2026-01-15}
+,,1:0,531:cuts: (540.00 PLN, 540.00 PLN)
+  pinned: known 2026-01-15
+  unfulfilled: salary[2026-01]
+  unfulfilled: salary[2026-02]
+  unfulfilled: save[2026-01]
+  unfulfilled: save[2026-02]
+  left out: save, 1 instances, first 2026-01-10
+  left out: save, 1 instances, first 2026-02-10
+  left out: save, 1 instances, first 2026-03-10
+  left out: save, 1 instances, first 2026-04-10
+  left out: save, 1 instances, first 2026-05-10
+  left out: save, 1 instances, first 2026-06-10
+  left out: save, 1 instances, first 2026-07-10
+  cut 2026-02-20
+,27:fixes/m4p/worlds/two_worlds,9:fixes-m4p,49:run worlds.tally worlds_up.tally --ask two_worlds,601:12:worlds.tally,412:model base
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+  note "one engine, two worlds and a calendar read"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input fee: money PLN
+
+def f: money PLN = fee at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  fee = 100.00 PLN
+
+ask two_worlds: diff(f + fee) in up against base law 2026-08-01
+
+ask then_up: fee in up law 2026-08-01
+,15:worlds_up.tally,144:scenario up over base
+  tally 2
+  from 2026-07-01
+
+version up_fee
+  cite s
+  governs 2026-07-01..
+  known 2026-02-01
+  replace fee = 130.00 PLN
+,,1:0,193:two_worlds: diff in up against base: 1 changed, 0 added, 0 removed, 0 unchanged
+  changed f + fee: 260.00 PLN against 200.00 PLN
+  world: base
+  world: up
+  law date 2026-08-01, cut 2026-12-01
+,24:fixes/m4p/worlds/then_up,9:fixes-m4p,46:run worlds.tally worlds_up.tally --ask then_up,601:12:worlds.tally,412:model base
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+  note "one engine, two worlds and a calendar read"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input fee: money PLN
+
+def f: money PLN = fee at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  fee = 100.00 PLN
+
+ask two_worlds: diff(f + fee) in up against base law 2026-08-01
+
+ask then_up: fee in up law 2026-08-01
+,15:worlds_up.tally,144:scenario up over base
+  tally 2
+  from 2026-07-01
+
+version up_fee
+  cite s
+  governs 2026-07-01..
+  known 2026-02-01
+  replace fee = 130.00 PLN
+,,1:0,70:then_up: 130.00 PLN
+  world: up
+  law date 2026-08-01, cut 2026-12-01
+,20:fixes/m4p/askcut2/c1,9:fixes-m4p,26:run askcut2.tally --ask c1,823:13:askcut2.tally,801:model askcut
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+  note "a probe: the ask's cut moves inside one engine"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input fee: money PLN
+
+input x: money PLN
+
+version v
+  cite s
+  governs 2026-01-01..
+  known 2025-12-31
+  fee = 100.00 PLN "s"
+  x = 1.00 PLN "s"
+
+def f: money PLN = fee at reader
+
+ask c1: (f as if {known 2026-03-01}) + x with x = 100.00 PLN, known 2026-04-01 law 2026-06-01
+
+ask c2: (f as if {known 2026-03-01}) + x with x = (f as if {known 2026-02-01}), known 2026-04-01 law 2026-06-01
+
+ask c3: (f as if {known 2026-03-01}) + x with x = (f as if {known 2026-03-01}), known 2026-04-01 law 2026-06-01
+
+ask c4: (fee as if {known 2026-03-01}) + x with x = (fee as if {known 2026-03-01}), known 2026-04-01 law 2026-06-01
+,,1:0,182:c1: 200.00 PLN
+  pinned: known 2026-03-01
+  pinned: known 2026-04-01
+  pinned: x = 100.00 PLN
+  held: fee = 100.00 PLN (v), read for 2026-06-01
+  law date 2026-06-01, cut 2026-04-01
+,20:fixes/m4p/askcut2/c2,9:fixes-m4p,26:run askcut2.tally --ask c2,823:13:askcut2.tally,801:model askcut
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+  note "a probe: the ask's cut moves inside one engine"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input fee: money PLN
+
+input x: money PLN
+
+version v
+  cite s
+  governs 2026-01-01..
+  known 2025-12-31
+  fee = 100.00 PLN "s"
+  x = 1.00 PLN "s"
+
+def f: money PLN = fee at reader
+
+ask c1: (f as if {known 2026-03-01}) + x with x = 100.00 PLN, known 2026-04-01 law 2026-06-01
+
+ask c2: (f as if {known 2026-03-01}) + x with x = (f as if {known 2026-02-01}), known 2026-04-01 law 2026-06-01
+
+ask c3: (f as if {known 2026-03-01}) + x with x = (f as if {known 2026-03-01}), known 2026-04-01 law 2026-06-01
+
+ask c4: (fee as if {known 2026-03-01}) + x with x = (fee as if {known 2026-03-01}), known 2026-04-01 law 2026-06-01
+,,1:0,209:c2: 200.00 PLN
+  pinned: known 2026-02-01
+  pinned: known 2026-03-01
+  pinned: known 2026-04-01
+  pinned: x = 100.00 PLN
+  held: fee = 100.00 PLN (v), read for 2026-06-01
+  law date 2026-06-01, cut 2026-04-01
+,20:fixes/m4p/askcut2/c3,9:fixes-m4p,26:run askcut2.tally --ask c3,823:13:askcut2.tally,801:model askcut
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+  note "a probe: the ask's cut moves inside one engine"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input fee: money PLN
+
+input x: money PLN
+
+version v
+  cite s
+  governs 2026-01-01..
+  known 2025-12-31
+  fee = 100.00 PLN "s"
+  x = 1.00 PLN "s"
+
+def f: money PLN = fee at reader
+
+ask c1: (f as if {known 2026-03-01}) + x with x = 100.00 PLN, known 2026-04-01 law 2026-06-01
+
+ask c2: (f as if {known 2026-03-01}) + x with x = (f as if {known 2026-02-01}), known 2026-04-01 law 2026-06-01
+
+ask c3: (f as if {known 2026-03-01}) + x with x = (f as if {known 2026-03-01}), known 2026-04-01 law 2026-06-01
+
+ask c4: (fee as if {known 2026-03-01}) + x with x = (fee as if {known 2026-03-01}), known 2026-04-01 law 2026-06-01
+,,1:0,182:c3: 200.00 PLN
+  pinned: known 2026-03-01
+  pinned: known 2026-04-01
+  pinned: x = 100.00 PLN
+  held: fee = 100.00 PLN (v), read for 2026-06-01
+  law date 2026-06-01, cut 2026-04-01
+,20:fixes/m4p/askcut2/c4,9:fixes-m4p,26:run askcut2.tally --ask c4,823:13:askcut2.tally,801:model askcut
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+  note "a probe: the ask's cut moves inside one engine"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input fee: money PLN
+
+input x: money PLN
+
+version v
+  cite s
+  governs 2026-01-01..
+  known 2025-12-31
+  fee = 100.00 PLN "s"
+  x = 1.00 PLN "s"
+
+def f: money PLN = fee at reader
+
+ask c1: (f as if {known 2026-03-01}) + x with x = 100.00 PLN, known 2026-04-01 law 2026-06-01
+
+ask c2: (f as if {known 2026-03-01}) + x with x = (f as if {known 2026-02-01}), known 2026-04-01 law 2026-06-01
+
+ask c3: (f as if {known 2026-03-01}) + x with x = (f as if {known 2026-03-01}), known 2026-04-01 law 2026-06-01
+
+ask c4: (fee as if {known 2026-03-01}) + x with x = (fee as if {known 2026-03-01}), known 2026-04-01 law 2026-06-01
+,,1:0,182:c4: 200.00 PLN
+  pinned: known 2026-03-01
+  pinned: known 2026-04-01
+  pinned: x = 100.00 PLN
+  held: fee = 100.00 PLN (v), read for 2026-06-01
+  law date 2026-06-01, cut 2026-04-01
+,20:fixes/m4p/askcut4/c5,9:fixes-m4p,26:run askcut4.tally --ask c5,875:13:askcut4.tally,853:model askcut
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+  note "a probe: the ask's cut moves inside one engine, a kept walk"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+place konto: accounts PLN lives 2026-01-01..
+
+place shop: outside lives 2026-01-01..
+
+index month = month 2026-01..2026-12
+
+input fee: money PLN
+
+input x: money PLN
+
+version v
+  cite s
+  governs 2026-01-01..
+  known 2025-12-31
+  fee = 100.00 PLN "s"
+  x = 1.00 PLN "s"
+
+move pay[m in month]: transfers
+  on start_of(m)
+  at start_of(m)
+  for m
+  leg cash from shop to konto amount fee
+
+ask c5: (bal(konto, 2026-07-15) as if {known 2026-03-01}) + x with x = (bal(konto, 2026-07-15) as if {known 2026-03-01}), known 2026-04-01 law 2026-06-01
+
+ask c6: (bal(konto, 2026-07-15) as if {known 2026-03-01}) + x with x = 700.00 PLN, known 2026-04-01 law 2026-06-01
+,,1:0,264:c5: 1 400.00 PLN
+  pinned: known 2026-03-01
+  pinned: known 2026-04-01
+  pinned: x = 700.00 PLN
+  unfulfilled: pay[2026-01]
+  unfulfilled: pay[2026-02]
+  held: fee = 100.00 PLN (v), read for 2026-05-01, 2026-06-01, 2026-07-01
+  law date 2026-06-01, cut 2026-04-01
+,20:fixes/m4p/askcut4/c6,9:fixes-m4p,26:run askcut4.tally --ask c6,875:13:askcut4.tally,853:model askcut
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+  note "a probe: the ask's cut moves inside one engine, a kept walk"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+place konto: accounts PLN lives 2026-01-01..
+
+place shop: outside lives 2026-01-01..
+
+index month = month 2026-01..2026-12
+
+input fee: money PLN
+
+input x: money PLN
+
+version v
+  cite s
+  governs 2026-01-01..
+  known 2025-12-31
+  fee = 100.00 PLN "s"
+  x = 1.00 PLN "s"
+
+move pay[m in month]: transfers
+  on start_of(m)
+  at start_of(m)
+  for m
+  leg cash from shop to konto amount fee
+
+ask c5: (bal(konto, 2026-07-15) as if {known 2026-03-01}) + x with x = (bal(konto, 2026-07-15) as if {known 2026-03-01}), known 2026-04-01 law 2026-06-01
+
+ask c6: (bal(konto, 2026-07-15) as if {known 2026-03-01}) + x with x = 700.00 PLN, known 2026-04-01 law 2026-06-01
+,,1:0,264:c6: 1 400.00 PLN
+  pinned: known 2026-03-01
+  pinned: known 2026-04-01
+  pinned: x = 700.00 PLN
+  unfulfilled: pay[2026-01]
+  unfulfilled: pay[2026-02]
+  held: fee = 100.00 PLN (v), read for 2026-05-01, 2026-06-01, 2026-07-01
+  law date 2026-06-01, cut 2026-04-01
+,25:fixes/m4p/reads/two_known,9:fixes-m4p,31:run reads.tally --ask two_known,1667:11:reads.tally,1646:model reads
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+  note "a kept input read under another cut, wording, holding day and index"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index n = int 1..4
+
+index yr = year 2026..2027
+
+input fee: money PLN
+
+input rate: money PLN
+
+input law_day[i in n]: date
+
+input known_day[i in n]: date
+
+input word_day[i in n]: date
+
+input rent: money PLN prices 2026 by level
+
+input growth: num
+
+def level[y in yr]: num = if pos(y) == 1 then 1 else 1 + growth at start_of(y)
+
+def f: money PLN = fee at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  fee = 100.00 PLN governs 2026-01-01..
+  rate = 10.00 PLN governs 2026-01-01..
+  law_day[1] = 2026-11-01
+  law_day[2] = 2026-12-20
+  law_day[3] = 2026-12-25
+  law_day[4] = 2026-11-01
+  known_day[1] = 2026-12-01
+  known_day[2] = 2026-03-01
+  known_day[3] = 2026-12-01
+  known_day[4] = 2026-03-01
+  word_day[1] = 2026-07-01
+  word_day[2] = 2026-06-30
+  word_day[3] = 2026-07-01
+  word_day[4] = 2026-06-30
+  rent = 1000.00 PLN
+  growth = 0.1
+
+version corrected
+  cite s
+  governs 2026-01-01..
+  known 2026-05-01
+  replace fee = 150.00 PLN assumed "a corrected fee"
+
+version july
+  cite s
+  governs 2026-07-01..
+  known 2026-01-02
+  replace rate = 20.00 PLN
+
+ask two_known: fee as if {known known_day[i]} for i in n law 2026-08-01
+
+ask two_wordings: rate as if {wording word_day[i] for [rate]} for i in n law 2026-08-01
+
+ask held_defs: f as if {law law_day[i]} for i in n law 2026-08-01
+
+ask priced: rent as if {law 2027-03-01}, (rent as if {law 2027-03-01}) as if {growth = 0.5}, rent, rent as if {law 2027-03-01} law 2026-08-01
+,,1:0,506:two_known (i = 1): 150.00 PLN
+  assumed: a corrected fee (fee)
+  pinned: known known_day[i] = 2026-12-01
+  law date 2026-08-01, cut 2026-12-01
+two_known (i = 2): 100.00 PLN
+  pinned: known known_day[i] = 2026-03-01
+  law date 2026-08-01, cut 2026-12-01
+two_known (i = 3): 150.00 PLN
+  assumed: a corrected fee (fee)
+  pinned: known known_day[i] = 2026-12-01
+  law date 2026-08-01, cut 2026-12-01
+two_known (i = 4): 100.00 PLN
+  pinned: known known_day[i] = 2026-03-01
+  law date 2026-08-01, cut 2026-12-01
+,28:fixes/m4p/reads/two_wordings,9:fixes-m4p,34:run reads.tally --ask two_wordings,1667:11:reads.tally,1646:model reads
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+  note "a kept input read under another cut, wording, holding day and index"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index n = int 1..4
+
+index yr = year 2026..2027
+
+input fee: money PLN
+
+input rate: money PLN
+
+input law_day[i in n]: date
+
+input known_day[i in n]: date
+
+input word_day[i in n]: date
+
+input rent: money PLN prices 2026 by level
+
+input growth: num
+
+def level[y in yr]: num = if pos(y) == 1 then 1 else 1 + growth at start_of(y)
+
+def f: money PLN = fee at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  fee = 100.00 PLN governs 2026-01-01..
+  rate = 10.00 PLN governs 2026-01-01..
+  law_day[1] = 2026-11-01
+  law_day[2] = 2026-12-20
+  law_day[3] = 2026-12-25
+  law_day[4] = 2026-11-01
+  known_day[1] = 2026-12-01
+  known_day[2] = 2026-03-01
+  known_day[3] = 2026-12-01
+  known_day[4] = 2026-03-01
+  word_day[1] = 2026-07-01
+  word_day[2] = 2026-06-30
+  word_day[3] = 2026-07-01
+  word_day[4] = 2026-06-30
+  rent = 1000.00 PLN
+  growth = 0.1
+
+version corrected
+  cite s
+  governs 2026-01-01..
+  known 2026-05-01
+  replace fee = 150.00 PLN assumed "a corrected fee"
+
+version july
+  cite s
+  governs 2026-07-01..
+  known 2026-01-02
+  replace rate = 20.00 PLN
+
+ask two_known: fee as if {known known_day[i]} for i in n law 2026-08-01
+
+ask two_wordings: rate as if {wording word_day[i] for [rate]} for i in n law 2026-08-01
+
+ask held_defs: f as if {law law_day[i]} for i in n law 2026-08-01
+
+ask priced: rent as if {law 2027-03-01}, (rent as if {law 2027-03-01}) as if {growth = 0.5}, rent, rent as if {law 2027-03-01} law 2026-08-01
+,,1:0,496:two_wordings (i = 1): 20.00 PLN
+  pinned: wording word_day[i] for [rate] = 2026-07-01
+  law date 2026-08-01, cut 2026-12-01
+two_wordings (i = 2): 10.00 PLN
+  pinned: wording word_day[i] for [rate] = 2026-06-30
+  law date 2026-08-01, cut 2026-12-01
+two_wordings (i = 3): 20.00 PLN
+  pinned: wording word_day[i] for [rate] = 2026-07-01
+  law date 2026-08-01, cut 2026-12-01
+two_wordings (i = 4): 10.00 PLN
+  pinned: wording word_day[i] for [rate] = 2026-06-30
+  law date 2026-08-01, cut 2026-12-01
+,25:fixes/m4p/reads/held_defs,9:fixes-m4p,31:run reads.tally --ask held_defs,1667:11:reads.tally,1646:model reads
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+  note "a kept input read under another cut, wording, holding day and index"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index n = int 1..4
+
+index yr = year 2026..2027
+
+input fee: money PLN
+
+input rate: money PLN
+
+input law_day[i in n]: date
+
+input known_day[i in n]: date
+
+input word_day[i in n]: date
+
+input rent: money PLN prices 2026 by level
+
+input growth: num
+
+def level[y in yr]: num = if pos(y) == 1 then 1 else 1 + growth at start_of(y)
+
+def f: money PLN = fee at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  fee = 100.00 PLN governs 2026-01-01..
+  rate = 10.00 PLN governs 2026-01-01..
+  law_day[1] = 2026-11-01
+  law_day[2] = 2026-12-20
+  law_day[3] = 2026-12-25
+  law_day[4] = 2026-11-01
+  known_day[1] = 2026-12-01
+  known_day[2] = 2026-03-01
+  known_day[3] = 2026-12-01
+  known_day[4] = 2026-03-01
+  word_day[1] = 2026-07-01
+  word_day[2] = 2026-06-30
+  word_day[3] = 2026-07-01
+  word_day[4] = 2026-06-30
+  rent = 1000.00 PLN
+  growth = 0.1
+
+version corrected
+  cite s
+  governs 2026-01-01..
+  known 2026-05-01
+  replace fee = 150.00 PLN assumed "a corrected fee"
+
+version july
+  cite s
+  governs 2026-07-01..
+  known 2026-01-02
+  replace rate = 20.00 PLN
+
+ask two_known: fee as if {known known_day[i]} for i in n law 2026-08-01
+
+ask two_wordings: rate as if {wording word_day[i] for [rate]} for i in n law 2026-08-01
+
+ask held_defs: f as if {law law_day[i]} for i in n law 2026-08-01
+
+ask priced: rent as if {law 2027-03-01}, (rent as if {law 2027-03-01}) as if {growth = 0.5}, rent, rent as if {law 2027-03-01} law 2026-08-01
+,,1:0,672:held_defs (i = 1): 150.00 PLN
+  assumed: a corrected fee (fee)
+  pinned: law law_day[i] = 2026-11-01
+  law date 2026-08-01, cut 2026-12-01
+held_defs (i = 2): 150.00 PLN
+  assumed: a corrected fee (fee)
+  pinned: law law_day[i] = 2026-12-20
+  held: fee = 150.00 PLN (corrected), read for 2026-12-20
+  law date 2026-08-01, cut 2026-12-01
+held_defs (i = 3): 150.00 PLN
+  assumed: a corrected fee (fee)
+  pinned: law law_day[i] = 2026-12-25
+  held: fee = 150.00 PLN (corrected), read for 2026-12-25
+  law date 2026-08-01, cut 2026-12-01
+held_defs (i = 4): 150.00 PLN
+  assumed: a corrected fee (fee)
+  pinned: law law_day[i] = 2026-11-01
+  law date 2026-08-01, cut 2026-12-01
+,22:fixes/m4p/reads/priced,9:fixes-m4p,28:run reads.tally --ask priced,1667:11:reads.tally,1646:model reads
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+  note "a kept input read under another cut, wording, holding day and index"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index n = int 1..4
+
+index yr = year 2026..2027
+
+input fee: money PLN
+
+input rate: money PLN
+
+input law_day[i in n]: date
+
+input known_day[i in n]: date
+
+input word_day[i in n]: date
+
+input rent: money PLN prices 2026 by level
+
+input growth: num
+
+def level[y in yr]: num = if pos(y) == 1 then 1 else 1 + growth at start_of(y)
+
+def f: money PLN = fee at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  fee = 100.00 PLN governs 2026-01-01..
+  rate = 10.00 PLN governs 2026-01-01..
+  law_day[1] = 2026-11-01
+  law_day[2] = 2026-12-20
+  law_day[3] = 2026-12-25
+  law_day[4] = 2026-11-01
+  known_day[1] = 2026-12-01
+  known_day[2] = 2026-03-01
+  known_day[3] = 2026-12-01
+  known_day[4] = 2026-03-01
+  word_day[1] = 2026-07-01
+  word_day[2] = 2026-06-30
+  word_day[3] = 2026-07-01
+  word_day[4] = 2026-06-30
+  rent = 1000.00 PLN
+  growth = 0.1
+
+version corrected
+  cite s
+  governs 2026-01-01..
+  known 2026-05-01
+  replace fee = 150.00 PLN assumed "a corrected fee"
+
+version july
+  cite s
+  governs 2026-07-01..
+  known 2026-01-02
+  replace rate = 20.00 PLN
+
+ask two_known: fee as if {known known_day[i]} for i in n law 2026-08-01
+
+ask two_wordings: rate as if {wording word_day[i] for [rate]} for i in n law 2026-08-01
+
+ask held_defs: f as if {law law_day[i]} for i in n law 2026-08-01
+
+ask priced: rent as if {law 2027-03-01}, (rent as if {law 2027-03-01}) as if {growth = 0.5}, rent, rent as if {law 2027-03-01} law 2026-08-01
+,,1:0,139:priced: (1 100 PLN, 1 500 PLN, 1 000 PLN, 1 100 PLN)
+  pinned: growth = 0.5
+  pinned: law 2027-03-01
+  law date 2026-08-01, cut 2026-12-01
+,23:fixes/m4p/rows/row_pins,9:fixes-m4p,43:run rows.tally rows_up.tally --ask row_pins,754:10:rows.tally,416:model base
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+  note "a kept input read whose row is an expression"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index client: open
+
+input fee[c in client]: num PLN
+
+input half: num
+
+def f[c in client]: num PLN = fee[c] at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  fee[one] = 100.00 PLN
+  half = 0.5 assumed "half is a guess"
+,13:rows_up.tally,297:scenario up over base
+  tally 2
+  from 2026-07-01
+
+version up_fee
+  cite s
+  governs 2026-07-01..
+  known 2026-02-01
+  replace fee[one] = base.fee[one] * base.half
+  fee[two] = 7.00 PLN
+
+ask row_pins: fee[one], fee[one] as if {half = 0.1}, f[one] as if {half = 0.2}, fee[one] in up law 2026-08-01
+,,1:0,169:row_pins: (50 PLN, 10 PLN, 20 PLN, 50 PLN)
+  assumed: half is a guess (half)
+  pinned: half = 0.1
+  pinned: half = 0.2
+  world: up
+  law date 2026-08-01, cut 2026-12-01
+,27:fixes/m4p/nested/law_nested,9:fixes-m4p,49:run nested.tally nested_up.tally --ask law_nested,1122:12:nested.tally,876:model base
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+  note "a kept def under another def's law class; a calendar read as a calendar and as a value; a key one world lacks"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index client: open
+
+input fee[c in client]: money PLN
+
+input cal: calendar
+
+input ocal: calendar
+
+input off: date
+
+def inner[c in client]: money PLN = fee[c] at reader
+
+def outer[c in client]: money PLN = inner[c] at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  fee[one] = 100.00 PLN governs 2026-01-01..2026-06-30
+  fee[one] = 200.00 PLN governs 2026-07-01..
+  off = 2026-08-03
+
+ask law_nested: inner[one] as if {law 2026-03-01}, outer[one] as if {law 2026-03-01}, outer[one] as if {law 2026-08-01} law 2026-03-01
+
+ask cal_first: is_business(off, ocal), is_business(off, cal) as if {cal = ocal} law 2026-08-03
+,15:nested_up.tally,201:scenario up over base
+  tally 2
+  from 2026-07-01
+
+version up_fee
+  cite s
+  governs 2026-07-01..
+  known 2026-02-01
+  fee[two] = 7.00 PLN
+
+ask key_up: diff(fee[two]) in up against base law 2026-08-01
+,,1:0,137:law_nested: (100.00 PLN, 100.00 PLN, 200.00 PLN)
+  pinned: law 2026-03-01
+  pinned: law 2026-08-01
+  law date 2026-03-01, cut 2026-12-01
+,26:fixes/m4p/nested/cal_first,9:fixes-m4p,48:run nested.tally nested_up.tally --ask cal_first,1122:12:nested.tally,876:model base
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+  note "a kept def under another def's law class; a calendar read as a calendar and as a value; a key one world lacks"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index client: open
+
+input fee[c in client]: money PLN
+
+input cal: calendar
+
+input ocal: calendar
+
+input off: date
+
+def inner[c in client]: money PLN = fee[c] at reader
+
+def outer[c in client]: money PLN = inner[c] at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  fee[one] = 100.00 PLN governs 2026-01-01..2026-06-30
+  fee[one] = 200.00 PLN governs 2026-07-01..
+  off = 2026-08-03
+
+ask law_nested: inner[one] as if {law 2026-03-01}, outer[one] as if {law 2026-03-01}, outer[one] as if {law 2026-08-01} law 2026-03-01
+
+ask cal_first: is_business(off, ocal), is_business(off, cal) as if {cal = ocal} law 2026-08-03
+,15:nested_up.tally,201:scenario up over base
+  tally 2
+  from 2026-07-01
+
+version up_fee
+  cite s
+  governs 2026-07-01..
+  known 2026-02-01
+  fee[two] = 7.00 PLN
+
+ask key_up: diff(fee[two]) in up against base law 2026-08-01
+,,1:0,189:cal_first: (?"calendar ocal doesn't cover 2026" (ocal), ?"ocal: no value at 2026-08-03" (ocal))
+  pinned: cal = ?"ocal: no value at 2026-08-03" (ocal)
+  law date 2026-08-03, cut 2026-12-01
+,23:fixes/m4p/nested/key_up,9:fixes-m4p,45:run nested.tally nested_up.tally --ask key_up,1122:12:nested.tally,876:model base
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+  note "a kept def under another def's law class; a calendar read as a calendar and as a value; a key one world lacks"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index client: open
+
+input fee[c in client]: money PLN
+
+input cal: calendar
+
+input ocal: calendar
+
+input off: date
+
+def inner[c in client]: money PLN = fee[c] at reader
+
+def outer[c in client]: money PLN = inner[c] at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  fee[one] = 100.00 PLN governs 2026-01-01..2026-06-30
+  fee[one] = 200.00 PLN governs 2026-07-01..
+  off = 2026-08-03
+
+ask law_nested: inner[one] as if {law 2026-03-01}, outer[one] as if {law 2026-03-01}, outer[one] as if {law 2026-08-01} law 2026-03-01
+
+ask cal_first: is_business(off, ocal), is_business(off, cal) as if {cal = ocal} law 2026-08-03
+,15:nested_up.tally,201:scenario up over base
+  tally 2
+  from 2026-07-01
+
+version up_fee
+  cite s
+  governs 2026-07-01..
+  known 2026-02-01
+  fee[two] = 7.00 PLN
+
+ask key_up: diff(fee[two]) in up against base law 2026-08-01
+,,1:0,222:key_up: diff in up against base: 1 changed, 0 added, 0 removed, 0 unchanged
+  changed fee[two]: 7.00 PLN against refused: RUN-KEY two was added after the cut
+  world: base
+  world: up
+  law date 2026-08-01, cut 2026-12-01
+,22:fixes/m4p/names/callee,9:fixes-m4p,28:run names.tally --ask callee,634:11:names.tally,614:model keys
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+  note "a variable's id after a callee bound the same name"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index slot = [a, b]
+
+input p[x in slot, y in slot]: int
+
+input big: int
+
+def swap[x in slot, y in slot]: int = big * p[y, x] + p[x, y] at reader
+
+version v
+  cite s
+  governs always
+  known 2025-12-31
+  p[a, a] = 1
+  p[a, b] = 2
+  p[b, a] = 30
+  p[b, b] = 40
+  big = 100
+
+ask callee: sum(big * big * swap[b, x] + p[x, a] for x in slot), sum(big * big * swap[x, y] + p[y, x] for x in slot, y in slot where y == a) law 2026-08-01
+,,1:0,70:callee: (42 700 031, 3 310 003)
+  law date 2026-08-01, cut 2026-12-01
+,22:fixes/m4p/marks/m_gate,9:fixes-m4p,28:run marks.tally --ask m_gate,1927:11:marks.tally,1906:model marks
+  tally 2
+  on 2026-02-20
+  start 2026-01-01
+  end 2026-12-31
+  note "one cut's plan under several windows: each line's own register"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index month = month 2026-01..2026-12
+
+index w = int 1..6
+
+place konto: accounts PLN lives 2026-01-01..
+
+place box: accounts PLN lives 2026-01-01..
+
+place gate: accounts PLN lives 2026-01-01..
+
+place world: outside lives 1900-01-01..
+
+input f[i in w]: date
+
+input z[i in w]: date
+
+input pay: money PLN
+
+input keep: money PLN
+
+input sweep_day: int
+
+input tip_day: int
+
+input bonus_day: date
+
+input bonus_amt: money PLN
+
+input gift_day: date
+
+input gift_on: bool
+
+move salary[m in month]: transfers
+  on start_of(m)
+  leg cash from world to konto amount pay
+
+move bonus: transfers
+  on bonus_day
+  leg cash from world to konto amount bonus_amt
+
+move gift: transfers
+  on gift_day
+  when gift_on
+  leg cash from world to gate amount pay
+
+move sweep[m in month]: transfers
+  on day_of(m, sweep_day)
+  reads konto
+  leg cash from konto to box amount max(0, bal(konto) - keep)
+
+move tip[m in month]: transfers
+  on day_of(m, tip_day)
+  reads box
+  leg cash from box to gate amount min(keep, bal(box))
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  f[1] = 2026-03-01
+  f[2] = 2026-03-01
+  f[3] = 2026-03-01
+  f[4] = 2026-07-01
+  f[5] = 2026-03-01
+  f[6] = 2026-09-01
+  z[1] = 2026-09-30
+  z[2] = 2026-07-31
+  z[3] = 2026-05-31
+  z[4] = 2026-07-31
+  z[5] = 2026-09-30
+  z[6] = 2026-09-30
+  pay = 100.00 PLN
+  keep = 10.00 PLN
+  sweep_day = 20
+  tip_day = 21
+  bonus_day = 2026-06-15 assumed "the bonus day is a guess"
+  bonus_amt = 1000.00 PLN
+  gift_day = 2026-08-10
+  gift_on = false assumed "no gift this year"
+  opening[konto] = 0.00 PLN at 2026-01-01 start
+  opening[box] = 0.00 PLN at 2026-01-01 start
+  opening[gate] = 0.00 PLN at 2026-01-01 start
+
+ask m_gate: bal(gate, z[i]) from f[i] for i in w
+,,1:0,1383:m_gate (i = 1): 90.00 PLN
+  assumed: no gift this year (gift_on)
+  assumed: the bonus day is a guess (bonus_day)
+  unfulfilled: salary[2026-01]
+  unfulfilled: salary[2026-02]
+  unfulfilled: sweep[2026-01]
+  unfulfilled: tip[2026-01]
+  cut 2026-02-20
+m_gate (i = 2): 70.00 PLN
+  assumed: the bonus day is a guess (bonus_day)
+  unfulfilled: salary[2026-01]
+  unfulfilled: salary[2026-02]
+  unfulfilled: sweep[2026-01]
+  unfulfilled: tip[2026-01]
+  cut 2026-02-20
+m_gate (i = 3): 50.00 PLN
+  assumed: the bonus day is a guess (bonus_day)
+  unfulfilled: salary[2026-01]
+  unfulfilled: salary[2026-02]
+  unfulfilled: sweep[2026-01]
+  unfulfilled: tip[2026-01]
+  cut 2026-02-20
+m_gate (i = 4): 70.00 PLN
+  assumed: the bonus day is a guess (bonus_day)
+  unfulfilled: salary[2026-01]
+  unfulfilled: salary[2026-02]
+  unfulfilled: sweep[2026-01]
+  unfulfilled: tip[2026-01]
+  cut 2026-02-20
+m_gate (i = 5): 90.00 PLN
+  assumed: no gift this year (gift_on)
+  assumed: the bonus day is a guess (bonus_day)
+  unfulfilled: salary[2026-01]
+  unfulfilled: salary[2026-02]
+  unfulfilled: sweep[2026-01]
+  unfulfilled: tip[2026-01]
+  cut 2026-02-20
+m_gate (i = 6): 90.00 PLN
+  assumed: no gift this year (gift_on)
+  assumed: the bonus day is a guess (bonus_day)
+  unfulfilled: salary[2026-01]
+  unfulfilled: salary[2026-02]
+  unfulfilled: sweep[2026-01]
+  unfulfilled: tip[2026-01]
+  cut 2026-02-20
+,22:fixes/m4p/early/e_lost,9:fixes-m4p,28:run early.tally --ask e_lost,1740:11:early.tally,1719:model early
+  tally 2
+  on 2026-03-20
+  start 2026-01-01
+  end 2026-12-31
+  note "windows from a day before the ask's cut: movements before, after and on no day"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index w = int 1..3
+
+place konto: accounts PLN lives 2026-01-01..
+
+place lost: accounts PLN lives 2026-01-01..
+
+place guess: accounts PLN lives 2026-01-01..
+
+place far: accounts PLN lives 2026-01-01..
+
+place world: outside lives 1900-01-01..
+
+input f[i in w]: date
+
+input z: date
+
+input pay: money PLN
+
+input lost_day: date
+
+input guess_day: date
+
+input far_day: date
+
+input spend_day: date
+
+move stray: transfers
+  on lost_day
+  leg cash from world to lost amount pay
+
+move hunch: transfers
+  on guess_day
+  leg cash from world to guess amount pay
+
+move later: transfers
+  on far_day
+  leg cash from world to far amount pay
+
+move spend: transfers
+  on spend_day
+  reads konto
+  leg cash from konto to far amount max(0, bal(konto))
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  f[1] = 2026-03-20
+  f[2] = 2026-02-10
+  f[3] = 2026-03-20
+  z = 2026-04-30
+  pay = 100.00 PLN
+  lost_day = ? "when did it move?"
+  guess_day = 2026-02-01 assumed "the day is a hunch"
+  far_day = 2027-02-01 assumed "next year, perhaps"
+  spend_day = 2026-04-10
+  opening[konto] = 40.00 PLN at 2026-01-01 start
+  opening[lost] = 0.00 PLN at 2026-01-01 start
+  opening[guess] = 0.00 PLN at 2026-01-01 start
+  opening[far] = 0.00 PLN at 2026-01-01 start
+
+version told
+  cite s
+  governs always
+  known 2026-03-01
+  replace lost_day = 2026-02-05
+  replace guess_day = 2026-02-01
+
+ask e_lost: bal(lost, z) from f[i] for i in w
+
+ask e_guess: bal(guess, z) from f[i] for i in w
+
+ask e_far: bal(far, z) from f[i] for i in w
+,,1:0,216:e_lost (i = 1): 100.00 PLN
+  unfulfilled: stray
+  cut 2026-03-20
+e_lost (i = 2): ?"when did it move?" (lost_day)
+  unfulfilled: stray
+  cut 2026-03-20
+e_lost (i = 3): 100.00 PLN
+  unfulfilled: stray
+  cut 2026-03-20
+,21:fixes/m4p/early/e_far,9:fixes-m4p,27:run early.tally --ask e_far,1740:11:early.tally,1719:model early
+  tally 2
+  on 2026-03-20
+  start 2026-01-01
+  end 2026-12-31
+  note "windows from a day before the ask's cut: movements before, after and on no day"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index w = int 1..3
+
+place konto: accounts PLN lives 2026-01-01..
+
+place lost: accounts PLN lives 2026-01-01..
+
+place guess: accounts PLN lives 2026-01-01..
+
+place far: accounts PLN lives 2026-01-01..
+
+place world: outside lives 1900-01-01..
+
+input f[i in w]: date
+
+input z: date
+
+input pay: money PLN
+
+input lost_day: date
+
+input guess_day: date
+
+input far_day: date
+
+input spend_day: date
+
+move stray: transfers
+  on lost_day
+  leg cash from world to lost amount pay
+
+move hunch: transfers
+  on guess_day
+  leg cash from world to guess amount pay
+
+move later: transfers
+  on far_day
+  leg cash from world to far amount pay
+
+move spend: transfers
+  on spend_day
+  reads konto
+  leg cash from konto to far amount max(0, bal(konto))
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  f[1] = 2026-03-20
+  f[2] = 2026-02-10
+  f[3] = 2026-03-20
+  z = 2026-04-30
+  pay = 100.00 PLN
+  lost_day = ? "when did it move?"
+  guess_day = 2026-02-01 assumed "the day is a hunch"
+  far_day = 2027-02-01 assumed "next year, perhaps"
+  spend_day = 2026-04-10
+  opening[konto] = 40.00 PLN at 2026-01-01 start
+  opening[lost] = 0.00 PLN at 2026-01-01 start
+  opening[guess] = 0.00 PLN at 2026-01-01 start
+  opening[far] = 0.00 PLN at 2026-01-01 start
+
+version told
+  cite s
+  governs always
+  known 2026-03-01
+  replace lost_day = 2026-02-05
+  replace guess_day = 2026-02-01
+
+ask e_lost: bal(lost, z) from f[i] for i in w
+
+ask e_guess: bal(guess, z) from f[i] for i in w
+
+ask e_far: bal(far, z) from f[i] for i in w
+,,1:0,393:e_far (i = 1): 40.00 PLN
+  assumed: next year, perhaps (far_day)
+  left out: later, 1 instances, first 2027-02-01
+  cut 2026-03-20
+e_far (i = 2): 40.00 PLN
+  assumed: next year, perhaps (far_day)
+  left out: later, 1 instances, first 2027-02-01
+  cut 2026-03-20
+e_far (i = 3): 40.00 PLN
+  assumed: next year, perhaps (far_day)
+  left out: later, 1 instances, first 2027-02-01
+  cut 2026-03-20
+,23:fixes/m4p/early/e_guess,9:fixes-m4p,29:run early.tally --ask e_guess,1740:11:early.tally,1719:model early
+  tally 2
+  on 2026-03-20
+  start 2026-01-01
+  end 2026-12-31
+  note "windows from a day before the ask's cut: movements before, after and on no day"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index w = int 1..3
+
+place konto: accounts PLN lives 2026-01-01..
+
+place lost: accounts PLN lives 2026-01-01..
+
+place guess: accounts PLN lives 2026-01-01..
+
+place far: accounts PLN lives 2026-01-01..
+
+place world: outside lives 1900-01-01..
+
+input f[i in w]: date
+
+input z: date
+
+input pay: money PLN
+
+input lost_day: date
+
+input guess_day: date
+
+input far_day: date
+
+input spend_day: date
+
+move stray: transfers
+  on lost_day
+  leg cash from world to lost amount pay
+
+move hunch: transfers
+  on guess_day
+  leg cash from world to guess amount pay
+
+move later: transfers
+  on far_day
+  leg cash from world to far amount pay
+
+move spend: transfers
+  on spend_day
+  reads konto
+  leg cash from konto to far amount max(0, bal(konto))
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  f[1] = 2026-03-20
+  f[2] = 2026-02-10
+  f[3] = 2026-03-20
+  z = 2026-04-30
+  pay = 100.00 PLN
+  lost_day = ? "when did it move?"
+  guess_day = 2026-02-01 assumed "the day is a hunch"
+  far_day = 2027-02-01 assumed "next year, perhaps"
+  spend_day = 2026-04-10
+  opening[konto] = 40.00 PLN at 2026-01-01 start
+  opening[lost] = 0.00 PLN at 2026-01-01 start
+  opening[guess] = 0.00 PLN at 2026-01-01 start
+  opening[far] = 0.00 PLN at 2026-01-01 start
+
+version told
+  cite s
+  governs always
+  known 2026-03-01
+  replace lost_day = 2026-02-05
+  replace guess_day = 2026-02-01
+
+ask e_lost: bal(lost, z) from f[i] for i in w
+
+ask e_guess: bal(guess, z) from f[i] for i in w
+
+ask e_far: bal(far, z) from f[i] for i in w
+,,1:0,198:e_guess (i = 1): 100.00 PLN
+  unfulfilled: hunch
+  cut 2026-03-20
+e_guess (i = 2): 100.00 PLN
+  unfulfilled: hunch
+  cut 2026-03-20
+e_guess (i = 3): 100.00 PLN
+  unfulfilled: hunch
+  cut 2026-03-20
+,24:fixes/m4p/sides/two_cuts,9:fixes-m4p,45:run sides.tally sides_up.tally --ask two_cuts,1873:11:sides.tally,1469:model base
+  tally 2
+  on 2026-02-20
+  start 2026-01-01
+  end 2026-12-31
+  note "one window read twice in one ask: at two cuts, by two holders, in two worlds"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index month = month 2026-01..2026-12
+
+index n = int 1..3
+
+place konto: accounts PLN lives 2026-01-01..
+
+place sav: accounts PLN lives 2026-01-01..
+
+place world: outside lives 1900-01-01..
+
+input pay[m in month]: money PLN
+
+input top: money PLN
+
+input dd: int
+
+input f1: date
+
+input z1: date
+
+input z_end: date
+
+input known_day[i in n]: date
+
+def ahead[m in month]: money PLN = bal(konto, z_end) from day_of(m, dd)
+
+move salary[m in month]: transfers
+  on start_of(m)
+  leg cash from world to konto amount pay[m]
+
+move save[m in month]: transfers
+  on day_of(m, dd)
+  reads konto
+  leg cash from konto to sav amount min(top, max(0, ahead[m]))
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  pay = 100.00 PLN
+  top = 30.00 PLN
+  dd = 10
+  f1 = 2026-03-05
+  z1 = 2026-07-31
+  z_end = 2026-12-31
+  known_day[1] = 2026-02-20
+  known_day[2] = 2026-02-05
+  known_day[3] = 2026-02-20
+  opening[konto] = 50.00 PLN at 2026-01-01 start
+  opening[sav] = 0.00 PLN at 2026-01-01 start
+
+version june
+  cite s
+  governs always
+  known 2026-02-10
+  pay[2026-06] = 60.00 PLN assumed "a thin June"
+
+ask two_cuts: (bal(konto, z1) from f1) as if {known known_day[i]} for i in n
+
+ask two_sets: ahead[2026-03], bal(konto, z_end) from day_of(2026-03, dd), ahead[2026-03]
+,14:sides_up.tally,360:scenario up over base
+  tally 2
+  from 2026-03-01
+
+move gift: transfers
+  on gift_day
+  leg cash from world to konto amount gift_amt
+
+input gift_day: date
+
+input gift_amt: money PLN
+
+version up_gift
+  cite s
+  governs always
+  known 2026-02-01
+  gift_day = 2026-06-15
+  gift_amt = 500.00 PLN
+
+ask window_worlds: diff(bal(konto, z1) from f1) in up against base
+,,1:0,1688:two_cuts (i = 1): 500.00 PLN
+  assumed: a thin June (pay[2026-06])
+  pinned: known known_day[i] = 2026-02-20
+  unfulfilled: salary[2026-01]
+  unfulfilled: salary[2026-02]
+  unfulfilled: save[2026-01]
+  unfulfilled: save[2026-02]
+  left out: save, 10 instances, first 2026-03-10
+  left out: save, 11 instances, first 2026-02-10
+  left out: save, 12 instances, first 2026-01-10
+  left out: save, 6 instances, first 2026-07-10
+  left out: save, 7 instances, first 2026-06-10
+  left out: save, 8 instances, first 2026-05-10
+  left out: save, 9 instances, first 2026-04-10
+  cut 2026-02-20
+two_cuts (i = 2): 540.00 PLN
+  pinned: known known_day[i] = 2026-02-05
+  unfulfilled: salary[2026-01]
+  unfulfilled: salary[2026-02]
+  unfulfilled: save[2026-01]
+  left out: save, 10 instances, first 2026-03-10
+  left out: save, 11 instances, first 2026-02-10
+  left out: save, 12 instances, first 2026-01-10
+  left out: save, 6 instances, first 2026-07-10
+  left out: save, 7 instances, first 2026-06-10
+  left out: save, 8 instances, first 2026-05-10
+  left out: save, 9 instances, first 2026-04-10
+  cut 2026-02-20
+two_cuts (i = 3): 500.00 PLN
+  assumed: a thin June (pay[2026-06])
+  pinned: known known_day[i] = 2026-02-20
+  unfulfilled: salary[2026-01]
+  unfulfilled: salary[2026-02]
+  unfulfilled: save[2026-01]
+  unfulfilled: save[2026-02]
+  left out: save, 10 instances, first 2026-03-10
+  left out: save, 11 instances, first 2026-02-10
+  left out: save, 12 instances, first 2026-01-10
+  left out: save, 6 instances, first 2026-07-10
+  left out: save, 7 instances, first 2026-06-10
+  left out: save, 8 instances, first 2026-05-10
+  left out: save, 9 instances, first 2026-04-10
+  cut 2026-02-20
+,24:fixes/m4p/sides/two_sets,9:fixes-m4p,45:run sides.tally sides_up.tally --ask two_sets,1873:11:sides.tally,1469:model base
+  tally 2
+  on 2026-02-20
+  start 2026-01-01
+  end 2026-12-31
+  note "one window read twice in one ask: at two cuts, by two holders, in two worlds"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index month = month 2026-01..2026-12
+
+index n = int 1..3
+
+place konto: accounts PLN lives 2026-01-01..
+
+place sav: accounts PLN lives 2026-01-01..
+
+place world: outside lives 1900-01-01..
+
+input pay[m in month]: money PLN
+
+input top: money PLN
+
+input dd: int
+
+input f1: date
+
+input z1: date
+
+input z_end: date
+
+input known_day[i in n]: date
+
+def ahead[m in month]: money PLN = bal(konto, z_end) from day_of(m, dd)
+
+move salary[m in month]: transfers
+  on start_of(m)
+  leg cash from world to konto amount pay[m]
+
+move save[m in month]: transfers
+  on day_of(m, dd)
+  reads konto
+  leg cash from konto to sav amount min(top, max(0, ahead[m]))
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  pay = 100.00 PLN
+  top = 30.00 PLN
+  dd = 10
+  f1 = 2026-03-05
+  z1 = 2026-07-31
+  z_end = 2026-12-31
+  known_day[1] = 2026-02-20
+  known_day[2] = 2026-02-05
+  known_day[3] = 2026-02-20
+  opening[konto] = 50.00 PLN at 2026-01-01 start
+  opening[sav] = 0.00 PLN at 2026-01-01 start
+
+version june
+  cite s
+  governs always
+  known 2026-02-10
+  pay[2026-06] = 60.00 PLN assumed "a thin June"
+
+ask two_cuts: (bal(konto, z1) from f1) as if {known known_day[i]} for i in n
+
+ask two_sets: ahead[2026-03], bal(konto, z_end) from day_of(2026-03, dd), ahead[2026-03]
+,14:sides_up.tally,360:scenario up over base
+  tally 2
+  from 2026-03-01
+
+move gift: transfers
+  on gift_day
+  leg cash from world to konto amount gift_amt
+
+input gift_day: date
+
+input gift_amt: money PLN
+
+version up_gift
+  cite s
+  governs always
+  known 2026-02-01
+  gift_day = 2026-06-15
+  gift_amt = 500.00 PLN
+
+ask window_worlds: diff(bal(konto, z1) from f1) in up against base
+,,1:0,805:two_sets: (1 150.00 PLN, 850.00 PLN, 1 150.00 PLN)
+  assumed: a thin June (pay[2026-06])
+  unfulfilled: salary[2026-01]
+  unfulfilled: salary[2026-02]
+  unfulfilled: save[2026-01]
+  unfulfilled: save[2026-02]
+  left out: save, 1 instances, first 2026-12-10
+  left out: save, 10 instances, first 2026-03-10
+  left out: save, 11 instances, first 2026-02-10
+  left out: save, 12 instances, first 2026-01-10
+  left out: save, 2 instances, first 2026-11-10
+  left out: save, 3 instances, first 2026-10-10
+  left out: save, 4 instances, first 2026-09-10
+  left out: save, 5 instances, first 2026-08-10
+  left out: save, 6 instances, first 2026-07-10
+  left out: save, 7 instances, first 2026-06-10
+  left out: save, 8 instances, first 2026-05-10
+  left out: save, 9 instances, first 2026-04-10
+  cut 2026-02-20
+,29:fixes/m4p/sides/window_worlds,9:fixes-m4p,50:run sides.tally sides_up.tally --ask window_worlds,1873:11:sides.tally,1469:model base
+  tally 2
+  on 2026-02-20
+  start 2026-01-01
+  end 2026-12-31
+  note "one window read twice in one ask: at two cuts, by two holders, in two worlds"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index month = month 2026-01..2026-12
+
+index n = int 1..3
+
+place konto: accounts PLN lives 2026-01-01..
+
+place sav: accounts PLN lives 2026-01-01..
+
+place world: outside lives 1900-01-01..
+
+input pay[m in month]: money PLN
+
+input top: money PLN
+
+input dd: int
+
+input f1: date
+
+input z1: date
+
+input z_end: date
+
+input known_day[i in n]: date
+
+def ahead[m in month]: money PLN = bal(konto, z_end) from day_of(m, dd)
+
+move salary[m in month]: transfers
+  on start_of(m)
+  leg cash from world to konto amount pay[m]
+
+move save[m in month]: transfers
+  on day_of(m, dd)
+  reads konto
+  leg cash from konto to sav amount min(top, max(0, ahead[m]))
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  pay = 100.00 PLN
+  top = 30.00 PLN
+  dd = 10
+  f1 = 2026-03-05
+  z1 = 2026-07-31
+  z_end = 2026-12-31
+  known_day[1] = 2026-02-20
+  known_day[2] = 2026-02-05
+  known_day[3] = 2026-02-20
+  opening[konto] = 50.00 PLN at 2026-01-01 start
+  opening[sav] = 0.00 PLN at 2026-01-01 start
+
+version june
+  cite s
+  governs always
+  known 2026-02-10
+  pay[2026-06] = 60.00 PLN assumed "a thin June"
+
+ask two_cuts: (bal(konto, z1) from f1) as if {known known_day[i]} for i in n
+
+ask two_sets: ahead[2026-03], bal(konto, z_end) from day_of(2026-03, dd), ahead[2026-03]
+,14:sides_up.tally,360:scenario up over base
+  tally 2
+  from 2026-03-01
+
+move gift: transfers
+  on gift_day
+  leg cash from world to konto amount gift_amt
+
+input gift_day: date
+
+input gift_amt: money PLN
+
+version up_gift
+  cite s
+  governs always
+  known 2026-02-01
+  gift_day = 2026-06-15
+  gift_amt = 500.00 PLN
+
+ask window_worlds: diff(bal(konto, z1) from f1) in up against base
+,,1:0,748:window_worlds: diff in up against base: 1 changed, 0 added, 0 removed, 0 unchanged
+  changed bal(konto, z1) from f1: 1 000.00 PLN against 500.00 PLN
+  assumed: a thin June (pay[2026-06])
+  world: base
+  world: up
+  before from: save on 2026-02-10 reads gift_amt, gift_day
+  unfulfilled: salary[2026-01]
+  unfulfilled: salary[2026-02]
+  unfulfilled: save[2026-01]
+  unfulfilled: save[2026-02]
+  left out: save, 10 instances, first 2026-03-10
+  left out: save, 11 instances, first 2026-02-10
+  left out: save, 12 instances, first 2026-01-10
+  left out: save, 6 instances, first 2026-07-10
+  left out: save, 7 instances, first 2026-06-10
+  left out: save, 8 instances, first 2026-05-10
+  left out: save, 9 instances, first 2026-04-10
+  cut 2026-02-20
+,20:fixes/m4p/askcut5/c7,9:fixes-m4p,26:run askcut5.tally --ask c7,791:13:askcut5.tally,769:model askcut
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+  note "a with clause's window, kept before the ask's cut moves"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+place konto: accounts PLN lives 2026-01-01..
+
+place shop: outside lives 2026-01-01..
+
+index month = month 2026-01..2026-12
+
+input fee: money PLN
+
+input x: money PLN
+
+version v
+  cite s
+  governs 2026-01-01..
+  known 2025-12-31
+  fee = 100.00 PLN "s"
+  x = 1.00 PLN "s"
+
+move pay[m in month]: transfers
+  on start_of(m)
+  at start_of(m)
+  for m
+  leg cash from shop to konto amount fee
+
+ask c7: ((bal(konto, 2026-07-15) from 2026-05-01) as if {known 2026-03-01}) + x with x = ((bal(konto, 2026-07-15) from 2026-05-01) as if {known 2026-03-01}), known 2026-04-01 law 2026-06-01
+,,1:0,264:c7: 1 400.00 PLN
+  pinned: known 2026-03-01
+  pinned: known 2026-04-01
+  pinned: x = 700.00 PLN
+  unfulfilled: pay[2026-01]
+  unfulfilled: pay[2026-02]
+  held: fee = 100.00 PLN (v), read for 2026-05-01, 2026-06-01, 2026-07-01
+  law date 2026-06-01, cut 2026-04-01
+,25:fixes/m4p/lawcut/by_known,9:fixes-m4p,31:run lawcut.tally --ask by_known,757:12:lawcut.tally,736:model lawcut
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+  note "the as known clause's own read, kept before the ask's cut moves"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input fee: money PLN
+
+input low: money PLN
+
+input day_one: date
+
+input day_two: date
+
+input cut_one: date
+
+input cut_two: date
+
+def h: money PLN = fee at day_one
+
+version v
+  cite s
+  governs 2026-01-01..
+  known 2025-12-31
+  fee = 100.00 PLN
+
+version w
+  cite s
+  governs always
+  known 2025-12-31
+  low = 1.00 PLN
+  day_one = 2026-06-01
+  day_two = 2026-07-01
+  cut_one = 2026-04-01
+  cut_two = 2026-05-01
+
+ask by_known: h as if {known 2026-03-01} law day_one as known (if h as if {known 2026-03-01} > low then cut_one else cut_two)
+,,1:0,140:by_known: 100.00 PLN
+  pinned: known 2026-03-01
+  law date 2026-06-01, cut 2026-04-01
+warning: WARN-UNREAD input day_two is read by nothing
+,23:fixes/m4p/flags/two_unc,9:fixes-m4p,29:run flags.tally --ask two_unc,1397:11:flags.tally,1376:model flags
+  tally 2
+  on 2026-01-01
+  start 2026-01-01
+  end 2026-12-31
+  note "one def read by a movement's amount and by the ask: with uncertain, and partial"
+
+source own "invented"
+
+unit PLN: currency minor 0.01
+
+kind promises: event uncertain
+  leg cash: PLN
+
+index month = month 2026-01..2026-12
+
+place konto: accounts PLN lives 2026-01-01..
+
+place jar: accounts PLN lives 2026-01-01..
+
+place purse: accounts PLN lives 2026-01-01..
+
+place world: outside lives 1900-01-01..
+
+input owed: money PLN
+
+input fee: money PLN
+
+input extra: money PLN
+
+input d0: date
+
+input d1: date
+
+def lent: money PLN = sum(r.cash.amount for r in promises over d0 .. d1)
+
+def cost: money PLN = fee + extra
+
+move repay[m in month]: promises
+  on start_of(m)
+  leg cash from world to purse amount owed
+
+move stash[m in month]: transfers
+  on start_of(m)
+  leg cash from world to jar amount fee + lent
+
+move spend[m in month]: transfers
+  on start_of(m)
+  leg cash from world to konto amount cost
+
+version v
+  cite own
+  governs always
+  known 2026-01-01
+  owed = 500.00 PLN
+  fee = 10.00 PLN
+  extra = ? "how much more?"
+  d0 = 2026-01-05
+  d1 = 2026-02-15
+  opening[konto] = 0.00 PLN at 2026-01-01 start
+  opening[jar] = 0.00 PLN at 2026-01-01 start
+  opening[purse] = 0.00 PLN at 2026-01-01 start
+
+ask two_unc: bal(jar, d1), lent with uncertain
+
+ask two_partial: bal(konto, d1), cost partial
+,,1:0,78:two_unc: (20.00 PLN, 500.00 PLN)
+  uncertain: repay[2026-02]
+  cut 2026-01-01
+,27:fixes/m4p/flags/two_partial,9:fixes-m4p,33:run flags.tally --ask two_partial,1397:11:flags.tally,1376:model flags
+  tally 2
+  on 2026-01-01
+  start 2026-01-01
+  end 2026-12-31
+  note "one def read by a movement's amount and by the ask: with uncertain, and partial"
+
+source own "invented"
+
+unit PLN: currency minor 0.01
+
+kind promises: event uncertain
+  leg cash: PLN
+
+index month = month 2026-01..2026-12
+
+place konto: accounts PLN lives 2026-01-01..
+
+place jar: accounts PLN lives 2026-01-01..
+
+place purse: accounts PLN lives 2026-01-01..
+
+place world: outside lives 1900-01-01..
+
+input owed: money PLN
+
+input fee: money PLN
+
+input extra: money PLN
+
+input d0: date
+
+input d1: date
+
+def lent: money PLN = sum(r.cash.amount for r in promises over d0 .. d1)
+
+def cost: money PLN = fee + extra
+
+move repay[m in month]: promises
+  on start_of(m)
+  leg cash from world to purse amount owed
+
+move stash[m in month]: transfers
+  on start_of(m)
+  leg cash from world to jar amount fee + lent
+
+move spend[m in month]: transfers
+  on start_of(m)
+  leg cash from world to konto amount cost
+
+version v
+  cite own
+  governs always
+  known 2026-01-01
+  owed = 500.00 PLN
+  fee = 10.00 PLN
+  extra = ? "how much more?"
+  d0 = 2026-01-05
+  d1 = 2026-02-15
+  opening[konto] = 0.00 PLN at 2026-01-01 start
+  opening[jar] = 0.00 PLN at 2026-01-01 start
+  opening[purse] = 0.00 PLN at 2026-01-01 start
+
+ask two_unc: bal(jar, d1), lent with uncertain
+
+ask two_partial: bal(konto, d1), cost partial
+,,1:0,119:two_partial: (20.00 PLN + 2 × ?"how much more?" (extra), 10.00 PLN + 1 × ?"how much more?" (extra))
+  cut 2026-01-01
 ,
