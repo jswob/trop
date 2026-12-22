@@ -13,6 +13,7 @@
 //! which keys take a step is never broken here: the caller passes the keys its `ties by`
 //! chose, and nothing else (no index order, no id, no map's order) decides it (R-114).
 
+use super::bound::Approx;
 use super::rational::{Num, NumError};
 use super::round::Mode;
 use core::cmp::Ordering;
@@ -89,27 +90,29 @@ impl Weights {
 
     /// `rest last`: key `j`'s raw share rounded to `step` by `mode`, but the last key's share
     /// is what the others leave of the total (the instalment that absorbs the odd unit,
-    /// N-213). L §5.13 step 2.
+    /// N-213): nothing rounds it, so it keeps the total's error bound, which ends in the
+    /// others' rounding. L §5.13 step 2, §7.3.
     ///
     /// # Errors
     ///
     /// A number error; `RUN-DOMAIN` for a step that isn't positive.
     pub fn last_rest(
         &self,
-        total: &Num,
+        total: &Approx,
         j: usize,
         step: &Num,
         mode: Mode,
-    ) -> Result<Num, SplitError> {
+    ) -> Result<Approx, SplitError> {
         let last = self.each.len().checked_sub(1).ok_or(NumError::Invariant)?;
         if j != last {
-            return self.rounded(total, j, step, mode);
+            return Ok(Approx::exact(self.rounded(&total.q, j, step, mode)?));
         }
-        let mut rest = total.clone();
+        let mut rest = total.q.clone();
         for other in 0..last {
-            rest = rest.checked_sub(&self.rounded(total, other, step, mode)?)?;
+            rest = rest.checked_sub(&self.rounded(&total.q, other, step, mode)?)?;
         }
-        Ok(rest)
+        let others = Approx::exact(total.q.checked_sub(&rest)?);
+        Ok(total.checked_sub(&others)?)
     }
 
     /// `rest largest`: the split of `total` to `step` before a tie among the remainders is
@@ -324,7 +327,7 @@ impl Largest {
 
 #[cfg(test)]
 mod tests {
-    use super::{Largest, SplitError, Weights};
+    use super::{Approx, Largest, SplitError, Weights};
     use crate::num::{Mode, Num};
 
     fn nums(each: &[i64]) -> Vec<Num> {
@@ -433,12 +436,14 @@ mod tests {
             .map(|j| w.rounded(&total, j, &cents(1), Mode::HalfUp).expect("none"))
             .collect();
         assert_eq!(none, vec![cents(3333), cents(3333), cents(3333)], "none");
-        let last: Vec<Num> = (0..3)
+        let exact = Approx::exact(total);
+        let last: Vec<Approx> = (0..3)
             .map(|j| {
-                w.last_rest(&total, j, &cents(1), Mode::HalfUp)
+                w.last_rest(&exact, j, &cents(1), Mode::HalfUp)
                     .expect("last")
             })
             .collect();
-        assert_eq!(last, vec![cents(3333), cents(3333), cents(3334)], "last");
+        let want = [3333, 3333, 3334].map(|n| Approx::exact(cents(n)));
+        assert_eq!(last, want, "last");
     }
 }

@@ -1,0 +1,39 @@
+model m6gatewhole
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input five: num
+input nn: int
+input p: money PLN
+
+def cnt: int = nn at reader
+def mc: money PLN = p * cnt at reader
+def ruled: int = sqrt(five) to 0.1 at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  five = 5 "s"
+  nn = 3 "s"
+  p = 100.00 PLN "s"
+
+ask a_pin: mc with cnt = sqrt(five) to 1 law 2026-06-30
+
+ask b_pinpart: cnt with cnt = sqrt(five) to 0.1 law 2026-06-30
+
+ask c_asif: mc as if {cnt = sqrt(five) to 1} law 2026-06-30
+
+ask d_asifpart: mc as if {cnt = sqrt(five) to 0.1} law 2026-06-30
+
+ask e_scen: mc in sc law 2026-06-30
+
+ask f_scenpart: mc in sd law 2026-06-30
+
+ask g_ruled: ruled law 2026-06-30

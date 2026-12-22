@@ -1139,15 +1139,16 @@ pub(super) fn tuple_key(m: &Reality, binds: &[Bind], env: &Env) -> Result<String
     Ok(format!("({})", parts.join(", ")))
 }
 
-/// A bound value as a line's head prints it: an integer key of a key list as written, any
-/// other value as it prints (refcore's `fmt_bind`). L §2.5.
+/// A bound value as a line's head prints it: an integer key of a key list as written, a
+/// number of a stepped range as stated, with no error bound, any other value as it prints
+/// (refcore's `fmt_bind`). L §2.5, §5.6.
 fn bound_text(m: &Reality, bind: &Bind, v: &Value) -> Result<String, Stop> {
     if let (Domain::List(_), Value::Number(n)) = (&bind.domain, v)
         && let Some(whole) = n.q.to_i64()
     {
         return Ok(whole.to_string());
     }
-    shown(m, v)
+    shown(m, &crate::eval::stated(m, v.clone())?)
 }
 
 /// Whether ask `ask`'s `as known`, `law` or a `with` pin names a variable of its own `for`:

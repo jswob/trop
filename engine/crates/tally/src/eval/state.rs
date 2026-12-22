@@ -26,6 +26,7 @@ use crate::walk::{At, Inst, ProjKey, Walk, WalkAt};
 
 use super::register::{Collected, Entries, Entry, EntryId};
 
+use super::arith::stated;
 use super::bindings::{names_walked, reads_name};
 use super::context::{Layer, Layers};
 use super::memo::{CellId, Cells, Frame, Memo, Open, Reads};
@@ -230,8 +231,8 @@ impl Env {
     }
 
     /// Each variable's name with its value's text, the innermost binding's where two share a
-    /// name: what a message prints for a name node a binding gave (refcore's `env_txt`;
-    /// tally 2.2.1 235.6).
+    /// name: what a message prints for a name node a binding gave, a member by its stated
+    /// number (refcore's `env_txt`; tally 2.2.1 235.6, L §2.5).
     ///
     /// # Errors
     ///
@@ -239,7 +240,11 @@ impl Env {
     pub(crate) fn bound_texts(&self, m: &Reality) -> Result<crate::load::Bound, Stop> {
         let mut out = crate::load::Bound::new();
         for var in &self.vars {
-            out.insert(var.name.clone(), var.value.text(m).map_err(num_stop)?);
+            let value = match var.written {
+                Some(_) => stated(m, var.value.clone())?,
+                None => var.value.clone(),
+            };
+            out.insert(var.name.clone(), value.text(m).map_err(num_stop)?);
         }
         Ok(out)
     }

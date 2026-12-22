@@ -608,7 +608,7 @@ impl Engine {
         // the row's node under a trace, its value once known (E §10)
         let traced = self.trace_row(m, row);
         let value = if let Written::Expr(e) = &row.value {
-            self.row_expr(m, (row, e), &figure, at)
+            self.row_expr(m, (row, e, input.ty.as_ref()), &figure, at)
         } else {
             row_value(m, (input, row, keys), &figure)
         };

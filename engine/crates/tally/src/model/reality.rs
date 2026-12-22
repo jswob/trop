@@ -477,6 +477,18 @@ impl Reality {
         out
     }
 
+    /// The declared type of event kind `id`'s attribute `name`; none for one declared without
+    /// a type, the prelude's. L §5.7.
+    #[must_use]
+    pub fn attr_type(&self, id: &str, name: &str) -> Option<&Ty> {
+        for kind in self.chain(id) {
+            if let Some((_, ty)) = kind.attr_types.iter().find(|(attr, _)| attr == name) {
+                return ty.as_ref();
+            }
+        }
+        None
+    }
+
     /// Whether a thing is a place (refcore's `is_place_thing`).
     #[must_use]
     pub fn is_place(&self, thing: &Thing) -> bool {

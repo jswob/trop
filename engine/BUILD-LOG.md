@@ -10748,3 +10748,109 @@ No row that was right before the merge is wrong now: the 19 others that moved ar
 - **"Where the measure is too high":** a negbin whose mean is its size too, the same sum. `cdf(negbin(1, 1), 100000000) to 1e-9` is refused and would take 0.35 s.
 - **"Never refused in any text tried: normal and lognormal, 0.7 s at most":** with three ≈ arguments at 1e-19000 both are refused; with exact ones they take 0.6 to 2.6 s.
 - **`Law::at`'s doc,** "for a sum too long": it refuses a count past 64 bits, or a quantile of too much work.
+
+- 2026-12-22T09:14:34Z CONFIG-CHANGE BLOCKED: source skills /Users/jswob/.claude-personal/skills/synced/eea50a48-ef05-45fd-a077-2f30fee77fdd_b08d67ee-f5da-4e8a-8360-24723a436a14/android-widget-builder/SKILL.md (R-81)
+
+## 2026-12-22 M6, the gate's fixes: a bound is kept, and money is money by its type (issues #267, #268)
+
+Pick P41 rules the gate review's six findings in two sentences and one for `int`. Three commits, one each. The `CONFIG-CHANGE BLOCKED` line above this entry is a hook's own note about a skill synced to this machine, not mine.
+
+1. **A bound ends only where something rounds or books** (B1, B2). `Weights::last_rest` takes the total with its bound and the last share keeps it; the shares that are rounded are exact. `value` carries each price's, rate's and `priced` clause's bound into the worth, per unit and whole, and into a `partial` line's coefficient.
+2. **Money is money by its type** (B3, B4, B6). A key at a money range is the exact money's key; `prorata`'s total is read by `operand`; a decision's `ties by` orders money with a bound beside exact money.
+3. **An `int` takes a whole number, its bound kept, and refuses any other** (B5, L §3.2). One helper, `eval/convert.rs::int_given`. Built for all but a pinned fraction, which the STOP-REPORT below holds.
+
+**The sweep.** Every `Number::plain` (25) and `Value::Money(` (63) outside tests at 6e36d7a0:
+
+| Group | Sites | Can a bound reach it | Judged |
+|---|---|---|---|
+| The exact arm beside one that takes a number with its bound: `operand`, `picked`, `finish`'s callers, `coerce_def`, `band_typed`, `pin_typed`, `as_plain`, `band_x`, `abs`, `negate`, `partial`, `solve`'s reads of a gap and an end, texts, `quantity`, the kind tests in `walk/` | 38 | yes, by the other arm | right |
+| A result that rounds, books or is an answer at its step: `round`, `solve`, `finish`'s exact arm, `qty_value`, a pin of exact money, a bare figure beside money | 12 | yes, and it ends there | right |
+| A constant, a literal, a count, a sample: zeros, `minor(CUR)`, `share`, `dcf`, `add_months`, a range's members, load's readings and bands | 29 | no | right |
+| `eval/prorata.rs` `Amount::of`, `total_text` (2), `share_value` (2); `walk/value.rs` `hole_position`, `in_currency`; `eval/ranges.rs` `value_key`; `walk/order.rs` `value_cmp` | 9 | yes | wrong, all mended |
+
+- The 29 `bound: None` outside the constructors are the same: constants, literals, samples, answers at a step, a key's value.
+- `walk/value.rs` also dropped a bound with no such site, by `quantity(…).0`, in `priced_value` and `per_unit_price`: mended. `quantity`'s other callers read balances and booked amounts, where a bound has ended.
+- **`int`.** Ten places ask for one (`int_of`, `whole_of`, `step_count`, day and month arithmetic, `business`, `pos_key`, `index_key`, a year, `range_int`): each takes any whole number, all right. Eight are given one: a def was right; a pin, a band's row, a band's argument, a scenario's row of an input and of a def, an attribute and a record's field took 2.5, or kept 5 as a `num`, so `5 * p` was refused as money. The review names the pin only.
+
+**Lines in `walk/`,** none in `book/` or `read/`:
+
+- `walk/value.rs`: the imports; `valuation` (`total`'s start, `held` read by `bounded`, the zero test); `hole_position` (the 1 of CUR itself, the coefficient's class, 3 lines); the return type of `position_price`, `priced_position`, `named_price`, `priced_read`, `priced_value`, `per_unit_price`; the last line of the last two; `bounded`, new, 7 lines; `in_currency` (its parameter, its last 2 lines).
+- `walk/order.rs`: the import; `tie_order`'s 2 calls of `tie_cmp`; the reality as a parameter of `tie_cmp` and `value_cmp`; one arm of 6 lines in `value_cmp`, after the two exact arms.
+- `walk/body.rs` `move_body`: the loop over attributes, 1 line to 6.
+
+**Red, then green:** `f1` to `f6` of the review; `f5`'s and `f5b`'s asks of a pinned 2.5 stay as they were (the STOP-REPORT). A unit test for each sentence, in `eval/prorata.rs` (2), `walk/value.rs`, `eval/ranges.rs`, `walk/order.rs` and `eval/convert.rs`; each text ran on the baseline first.
+
+**Crosses:** 264 asks on both engines, before and after: money and numbers with a bound through a key, a pin, `prorata`'s three rests, `value`, a price, an exchange, `ties by`, a band, comparisons, `min`, `max`, a movement's amount, `diff`, `partial`, `explain`, and an `int`'s eight places. 152 are refcore's bytes; 69 differ by a bound refcore drops (#268 item 39; its `partial` line keeps it); 33 by a fraction it takes as an `int` (item 40), with the pinned ones in, as the full form prints them; 10 by neither:
+
+- 4: a pin of a record's field, not built.
+- 4: a scenario's row that gives a `num PLN` input money: `nm + p` prints `200.00 PLN` for refcore's `200 PLN`, `pc * 2` `0.4` for `40 %`. Exact values too, and older than M6, so left: the row's value isn't given its item's type but for an `int`.
+- 1: refcore prints a Python object; 1: refcore orders 3 beside 3 in a `ties by`, a tie by L §5.14.2.
+
+**Random:** 300 texts, 3 209 lines, `prorata`'s three rests, their sum and `value`, worked out in fractions apart from the engine: 0 wrong. The review's two mixers on two new seeds: 1 line marked bad, a sum this change doesn't reach, the baseline's bytes.
+
+**T's texts,** all but the hidden ones: 5 212 runs, 153 019 lines, baseline against the committed form: none differs; against the full form 3 texts do, the five rows of the STOP-REPORT; 4 runs pass 8 s and weren't compared. T's 383 M6 asks and the 114 of `fixes-g2`: none moved.
+
+**Judged, not changed:**
+
+- A stepped range's members and a key are exact, whatever their ends' bounds: a key is picked by its stated number, as a band's row and a comparison are.
+- `def q: key ns = cnt` prints its value with the bound, for refcore's `2`.
+- A movement whose `int` attribute is 2.5 is refused whole, its balances with it, as both engines refuse one whose attribute divides by zero.
+
+**Found beside it, not mine:** a record type nested 100 000 deep overflows the parser's stack (`syntax/expr.rs` `ty`, abort, at 6e36d7a0 too; 5 000 stands). R-16 wants it counted.
+
+**Exceptions:** delta 0; report-only 8. **Mutants:** none run.
+
+**Not tried:** a value of a joint file's members, prices of a place of unit `any`, a speed measure (an attribute's type is looked up once an instance), `patch` applied to the tree by a tool (the guard refuses it).
+
+**Usage:** about 0.62 % of the week. **Checks:** `check commit: green, 24 steps (234s)`; only this line and the one above were written after it.
+
+## STOP-REPORT 2026-12-22: five M4 rows store a pinned fraction of an int
+
+- **Kind:** a test seems wrong (its stored answer is refcore's, and refcore is wrong)
+- **Where:** `engine/tests/m4/vectors.tsv`: `fixes/t231g3fix/min/int_pin_half/q4`, `fixes/t231g3fix/misc/int_pin/q2`, `q3`, `q4`, `fixes/t231g3fix/n1/n1_p30/p30`
+- **Rule or gate:** L §3.2 ("any other num there is refused at that key"), §5.11 ("a pin is a row of its target, read and refused as that row would be"); pick P41, #268 item 40
+- **What happens:** `n with n = n + 0.5`, n an `int` of 3, prints `3.5` in the row. By the text it is `refused: RUN-NOT-INT 3.5 is not an integer`, as the rule `def half: int = n + ratio` is in the same file (`q1`). The rows gate, so the built refusal would turn `check commit` red.
+- **What I tried:** the full form, built and swept: these five rows are all that move among T's texts.
+- **What I ask:** T holds the five rows for #268 item 40. Then `tmp/g2/int-pin.patch` in this worktree goes in: one arm of `eval/pins.rs::pin_typed`, `(Some(ty @ (Ty::Int | Ty::Record(_))), v) => int_given(m, ty, v)`, and two asks of the unit test in `eval/convert.rs`.
+- **State:** the rest is committed and green. Until then a whole number pinned on an `int` is that int, its bound kept (`mc with cnt = five` is `500.00 PLN`), and a pinned fraction prints as before.
+- **Closed** 2026-12-22 by pick P42: T holds the five rows for #268 item 40 with the text's answers (bbede646), and the full rule goes in with this merge.
+
+**The merge of T's bbede646, with the pinned fraction refused** (P42; `pin_typed` in `eval/pins.rs`, one arm; the test in `eval/convert.rs`). T's rows on the quick build, one by one, none red and none I read differently: the gate's 74 in M6 are 56 as stored and 18 held, its 19 text answers all as stored; `fixes-t231g3fix` is 240 as stored and the five held, their five text answers as stored.
+All of M6's: 1 096 as stored, 214 held, `LH-10` and `LH-15-light` past 20 s and not compared here. M4's fixes: 2 628 as stored, 145 held. `check commit: green, 24 steps (294s)`, M6's report 53/53; only this step's lines were written after it.
+
+- 2026-12-22T10:18:13Z CONFIG-CHANGE BLOCKED: source skills /Users/jswob/.claude-personal/skills/synced/eea50a48-ef05-45fd-a077-2f30fee77fdd_b08d67ee-f5da-4e8a-8360-24723a436a14/iphone-widget-builder/SKILL.md (R-81)
+
+## 2026-12-22 M6, the gate's last fix: a range's members keep their bound (issues #267, #268)
+
+Pick P43, the fix review's finding 1 (`tmp/m6/gate-review-fix.md`). The `CONFIG-CHANGE BLOCKED` line above this entry is the hook's own.
+
+**A stepped range's member is a + i·s,** a sum and a product, so read as a number it has the start's bound and i times the step's (L §5.6, §7.3). `eval/ranges.rs`: `Stepped` holds its start and step with their bounds, `value` makes member i, member 0 the start itself. An exact range takes the way it took.
+
+**A member as a key is its stated number,** by one helper, `eval/arith.rs::stated`: which members there are, their order, the head of an ask's line and of a `diff`'s, the keys a `RUN-TIE` lists, the key a message names (`unset[200.00 PLN] is none here`), `prorata`'s keys, a def's own key, and a move's own key in its body, as a def's.
+
+**Found on the way:** over an axis, a tuple was read in the scope of the first option that binds it. Two options can now give one key two bounds, so each keeps its scope (`ask/axes.rs`, `Bound::combos`): `g` prints `200.00 PLN` where `how = low` and `≈ 200.00 PLN ± 50 PLN` where `how = high`.
+
+**Forms:** 101 asks on the build before, this one and refcore. Each range beside its members written out: `sum` over money, ints, numbers, kilograms, years stepped by months and rates, `mean`, `min`, `max` give the same line. So do, by hand: `first`, `last`, `argmin`, `argmax`, `quantile`, `crps`, `count` and `share`, `any` and `all`, `where`, nested and paired ranges, `prorata`'s weights, total and keys, a `for`, `solve`, `check`, `diff`, `explain`, `partial`, `as if`, a pin, a band, `marginal`, `exp`, a move. Refcore drops each bound (#268 item 39).
+
+**The 29 sites judged "no bound can reach it", once more,** each reason with what was tried:
+
+- **A range's members (1):** false, mended above.
+- **`minor(CUR)` (4; `round`, `prorata`, `solve`, `to u`):** a constant. `round(p + p, minor(PLN) * cnt, half-up)` has its bound on the product, and is right.
+- **A zero over nothing (2; an empty sum, `marginal`):** `sum(lim for k in ks where pos(k) > cnt)` is `0.00 PLN`: no term, and which terms there are is a decision. `marginal(kk, zi)`, zi ≈ 0 ± 0.5 over a row from 0, prints `0` for the same reason: L §5.9 sums the rows whose lower end is below x, and a row is picked by the stated number (#268 item 2). A narrow call: `marginal(kk, zi + 1)` is `≈ 0.1 ± 0.05`.
+- **A 0 for money (2; `coerce_def`, `band_typed`):** an int ≈ 0 ± 0.5 would lose its bound here, but load refuses it first, in five wordings (a def, an `if`, a `min`, a band's row, a pin): `LOAD-UNIT … is int, not money PLN`.
+- **A literal (9; a written figure, a bare step, load's band ends, readings and parameters):** `ck: [0, cnt)` and a scenario's `replace opening[konto] = rg.lim` are `LOAD-UNIT`.
+- **A count of days or of decisions (3; `dcf`, `add_months`, `share`):** `add_months(d0, cnt)` is a date, picked by the stated number, and `dcf` of it exact; `share(g > lim for g in …)` counts comparisons.
+- **A sample load types with (7):** never read at run.
+- **A refusal's text (1):** `prorata weights [-2, 1] are negative or sum to 0` for a weight ≈ −2 ± 0.5: the stated number, refcore's bytes.
+
+**Tests:** `eval/ranges.rs` `a_ranges_member_keeps_the_bound_of_its_start_and_step`; `fee[pn + pn]` is out of the test beside it (#280); `eval/convert.rs`'s test pins a record whose `int` field is given 5 and 2.5.
+
+**Random:** 3 400 texts, 50 951 lines, starts and steps each with a bound or without, eleven aggregates and every member and label against exact fractions: 0 wrong.
+
+**What stood still:** T's 5 233 runs against the build before, 0 moved; T's rows of M6 and M4's fixes, 0 red. `perf counts` on both trees, the same: `F7-c1r2` 180 970 def misses, 6 918 days, 4 290 walks; `P8-14` 22 744, 960, 582. A sum over a million members: exact 0.33 s on both; with a bound 2.1 s.
+
+**Not tried:** a range in a joint file; a range of rates past a sum, `min` and `max`; `perf counts` on the rows the engine can't answer yet.
+
+**Exceptions:** delta 0; report-only 8. **Mutants:** none run. **STOP-REPORTs open:** none.
+
+**Usage:** about 0.33 % of the week. **Checks:** `check commit: green, 24 steps (190s)`; only this line was written after it.

@@ -106,6 +106,37 @@ pub(super) fn operand(m: &Reality, v: &Value) -> Result<Option<Operand>, Stop> {
     Ok(None)
 }
 
+/// A number or money as the walk multiplies or orders it: its value with its error bound and
+/// its unit, money's its currency; none for any other value (L §3.2, §5.10, §7.3).
+///
+/// # Errors
+///
+/// `ENGINE-INVARIANT` for a currency load didn't declare.
+pub(crate) fn measured(m: &Reality, v: &Value) -> Result<Option<(Approx, Unit)>, Stop> {
+    match operand(m, v)? {
+        None => Ok(None),
+        Some(read) => {
+            let unit = read.unit(m)?;
+            Ok(Some((read.value, unit)))
+        }
+    }
+}
+
+/// `v`, a member a binding gives, as a key is read, tested and printed: by its stated number, in
+/// its type, a stepped range's error bound no part of it; any other value as it is. L §2.5,
+/// §5.6, §7.3.
+///
+/// # Errors
+///
+/// `ENGINE-INVARIANT` for a currency load didn't declare.
+pub(crate) fn stated(m: &Reality, v: Value) -> Result<Value, Stop> {
+    let bounded = matches!(&v, Value::Number(n) if n.approx().is_approx());
+    if bounded && let Some(read) = operand(m, &v)? {
+        return finish(m, Approx::exact(read.value.q), read.kind);
+    }
+    Ok(v)
+}
+
 /// An operand of class `kind` and value `value` as a value: money in its minor units, exactly
 /// (a money result is off them only where an operand is, as `solve`'s centre is: refcore's
 /// `arith` keeps the money it types; L §3.2, §5.18 step 3), or, where it has an error bound, a

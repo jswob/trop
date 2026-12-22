@@ -1,0 +1,12 @@
+scenario sc over m6gateint
+  tally 2
+  from 2026-01-01
+
+source guess "a guess"
+
+version trial
+  cite guess
+  governs 2026-01-01..
+  known 2026-01-01
+  given cnt = m6gateint.five
+  given odd = m6gateint.five / m6gateint.two

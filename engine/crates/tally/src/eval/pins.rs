@@ -14,6 +14,7 @@
 use std::collections::BTreeSet;
 
 use super::context::{Pinned, world_named};
+use super::convert::int_given;
 use super::keys::Given;
 use super::state::{Ctx, Engine, Env, invariant, num_stop};
 use super::trace::Kind as TraceKind;
@@ -769,9 +770,10 @@ fn at_pin_keys(v: Value, binds: &[BindInfo], keys: &[Option<KeyVal>]) -> Result<
 }
 
 /// A pin's value in its target's type: a literal `written` takes the target's declared type
-/// (`written_typed`); a number pinned on money is money where it is whole minor units, an
-/// int or money pinned on a `num` takes its unit (refcore's `coerce_to`). L §3.2 Inline
-/// figures, §5.11.
+/// (`written_typed`); a number pinned on an int is that int or `RUN-NOT-INT`, as a row's or a
+/// rule's value is; one pinned on money is money where it is whole minor units, an int or
+/// money pinned on a `num` takes its unit (refcore's `coerce_to`, which has no int arm, #268
+/// item 40). L §3.2 Inline figures, §5.11.
 fn pin_typed(
     m: &Reality,
     written: &Expr,
@@ -784,6 +786,7 @@ fn pin_typed(
         return Ok(typed);
     }
     match (ty, v) {
+        (Some(ty @ (Ty::Int | Ty::Record(_))), v) => int_given(m, ty, v),
         // a value with an error bound keeps it, which money doesn't hold (L §7.3)
         (Some(Ty::Money(cur)), Value::Number(n)) if n.bound.is_none() => {
             let minor = m
