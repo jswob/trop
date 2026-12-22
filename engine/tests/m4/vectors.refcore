@@ -396377,4 +396377,324 @@ ask two_unc: bal(jar, d1), lent with uncertain
 ask two_partial: bal(konto, d1), cost partial
 ,,1:0,119:two_partial: (20.00 PLN + 2 × ?"how much more?" (extra), 10.00 PLN + 1 × ?"how much more?" (extra))
   cut 2026-01-01
+,19:fixes/m4p/bound/run,9:fixes-m4p,30:run bound.tally bound_up.tally,1581:11:bound.tally,1396:model bound
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+  note "a bound key read at two cuts and in two worlds"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index client: open
+
+index month = month 2026-01..2026-12
+
+index year = year 2026..2027
+
+input fee[c in client]: money PLN
+
+input perc[y in year]: int
+
+def f[c in client]: money PLN = fee[c] at reader
+
+def m1[m in month]: int = perc[m] at start_of(m)
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  fee[one] = 100.00 PLN
+  perc[2026] = 5
+
+version late
+  cite s
+  governs always
+  known 2026-05-01
+  fee[two] = 7.00 PLN
+
+ask plain: sum(f[c] for c in client) law 2026-08-01
+
+ask late_then_early: sum(f[c] + (f[c] as if {known 2026-04-15}) for c in client) law 2026-08-01
+
+ask early_first: sum((f[c] as if {known 2026-04-15}) + f[c] for c in client) law 2026-08-01
+
+ask input_early: sum(fee[c] + (fee[c] as if {known 2026-04-15}) for c in client) law 2026-08-01
+
+ask early_alone: sum(f[c] for c in client) as if {known 2026-04-15} law 2026-08-01
+
+ask both: sum(f[c] for c in client) as if {known 2026-11-15}, sum(f[c] for c in client) as if {known 2026-04-15}, sum(f[c] for c in client) law 2026-08-01
+
+ask in_up: sum(f[c] for c in client) in up law 2026-08-01
+
+ask worlds: diff(sum(f[c] for c in client)) in up against bound law 2026-08-01
+
+ask by_month: sum(m1[m] + perc[m] for m in month) law 2026-08-01
+,14:bound_up.tally,141:scenario up over bound
+  tally 2
+  from 2026-07-01
+
+version up_fee
+  cite s
+  governs 2026-07-01..
+  known 2026-02-01
+  fee[new] = 30.00 PLN
+,,1:0,965:both: (107.00 PLN, 100.00 PLN, 107.00 PLN)
+  pinned: known 2026-04-15
+  pinned: known 2026-11-15
+  law date 2026-08-01, cut 2026-12-01
+by_month: 120
+  law date 2026-08-01, cut 2026-12-01
+early_alone: 100.00 PLN
+  pinned: known 2026-04-15
+  law date 2026-08-01, cut 2026-12-01
+early_first: refused: RUN-KEY two was added after the cut
+  pinned: known 2026-04-15
+  law date 2026-08-01, cut 2026-12-01
+in_up: 137.00 PLN
+  world: up
+  law date 2026-08-01, cut 2026-12-01
+input_early: refused: RUN-KEY two was added after the cut
+  pinned: known 2026-04-15
+  law date 2026-08-01, cut 2026-12-01
+late_then_early: refused: RUN-KEY two was added after the cut
+  pinned: known 2026-04-15
+  law date 2026-08-01, cut 2026-12-01
+plain: 107.00 PLN
+  law date 2026-08-01, cut 2026-12-01
+worlds: diff in up against bound: 1 changed, 0 added, 0 removed, 0 unchanged
+  changed sum(...): 137.00 PLN against 107.00 PLN
+  world: bound
+  world: up
+  law date 2026-08-01, cut 2026-12-01
+,31:fixes/m4p/bound/late_then_early,9:fixes-m4p,52:run bound.tally bound_up.tally --ask late_then_early,1581:11:bound.tally,1396:model bound
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+  note "a bound key read at two cuts and in two worlds"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index client: open
+
+index month = month 2026-01..2026-12
+
+index year = year 2026..2027
+
+input fee[c in client]: money PLN
+
+input perc[y in year]: int
+
+def f[c in client]: money PLN = fee[c] at reader
+
+def m1[m in month]: int = perc[m] at start_of(m)
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  fee[one] = 100.00 PLN
+  perc[2026] = 5
+
+version late
+  cite s
+  governs always
+  known 2026-05-01
+  fee[two] = 7.00 PLN
+
+ask plain: sum(f[c] for c in client) law 2026-08-01
+
+ask late_then_early: sum(f[c] + (f[c] as if {known 2026-04-15}) for c in client) law 2026-08-01
+
+ask early_first: sum((f[c] as if {known 2026-04-15}) + f[c] for c in client) law 2026-08-01
+
+ask input_early: sum(fee[c] + (fee[c] as if {known 2026-04-15}) for c in client) law 2026-08-01
+
+ask early_alone: sum(f[c] for c in client) as if {known 2026-04-15} law 2026-08-01
+
+ask both: sum(f[c] for c in client) as if {known 2026-11-15}, sum(f[c] for c in client) as if {known 2026-04-15}, sum(f[c] for c in client) law 2026-08-01
+
+ask in_up: sum(f[c] for c in client) in up law 2026-08-01
+
+ask worlds: diff(sum(f[c] for c in client)) in up against bound law 2026-08-01
+
+ask by_month: sum(m1[m] + perc[m] for m in month) law 2026-08-01
+,14:bound_up.tally,141:scenario up over bound
+  tally 2
+  from 2026-07-01
+
+version up_fee
+  cite s
+  governs 2026-07-01..
+  known 2026-02-01
+  fee[new] = 30.00 PLN
+,,1:0,127:late_then_early: refused: RUN-KEY two was added after the cut
+  pinned: known 2026-04-15
+  law date 2026-08-01, cut 2026-12-01
+,27:fixes/m4p/bound/input_early,9:fixes-m4p,48:run bound.tally bound_up.tally --ask input_early,1581:11:bound.tally,1396:model bound
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+  note "a bound key read at two cuts and in two worlds"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index client: open
+
+index month = month 2026-01..2026-12
+
+index year = year 2026..2027
+
+input fee[c in client]: money PLN
+
+input perc[y in year]: int
+
+def f[c in client]: money PLN = fee[c] at reader
+
+def m1[m in month]: int = perc[m] at start_of(m)
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  fee[one] = 100.00 PLN
+  perc[2026] = 5
+
+version late
+  cite s
+  governs always
+  known 2026-05-01
+  fee[two] = 7.00 PLN
+
+ask plain: sum(f[c] for c in client) law 2026-08-01
+
+ask late_then_early: sum(f[c] + (f[c] as if {known 2026-04-15}) for c in client) law 2026-08-01
+
+ask early_first: sum((f[c] as if {known 2026-04-15}) + f[c] for c in client) law 2026-08-01
+
+ask input_early: sum(fee[c] + (fee[c] as if {known 2026-04-15}) for c in client) law 2026-08-01
+
+ask early_alone: sum(f[c] for c in client) as if {known 2026-04-15} law 2026-08-01
+
+ask both: sum(f[c] for c in client) as if {known 2026-11-15}, sum(f[c] for c in client) as if {known 2026-04-15}, sum(f[c] for c in client) law 2026-08-01
+
+ask in_up: sum(f[c] for c in client) in up law 2026-08-01
+
+ask worlds: diff(sum(f[c] for c in client)) in up against bound law 2026-08-01
+
+ask by_month: sum(m1[m] + perc[m] for m in month) law 2026-08-01
+,14:bound_up.tally,141:scenario up over bound
+  tally 2
+  from 2026-07-01
+
+version up_fee
+  cite s
+  governs 2026-07-01..
+  known 2026-02-01
+  fee[new] = 30.00 PLN
+,,1:0,123:input_early: refused: RUN-KEY two was added after the cut
+  pinned: known 2026-04-15
+  law date 2026-08-01, cut 2026-12-01
+,27:fixes/m4p/worldkeys/one_law,9:fixes-m4p,52:run worldkeys.tally worldkeys_ua.tally --ask one_law,677:15:worldkeys.tally,368:model base
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "a line's world binds its tuples: a key only the scenario has"
+
+source s "invented"
+
+index cl: open
+
+input fc[c in cl]: int
+
+input early: date
+
+input later: date
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  fc[ola] = 5
+  fc[jan] = 6
+  early = 2026-05-01
+  later = 2026-05-02
+,18:worldkeys_ua.tally,258:scenario ua over base
+  tally 2
+  from 2026-01-01
+
+version ua_v
+  cite s
+  governs 2026-01-01..
+  known 2026-01-02
+  fc[aga] = 100
+
+ask one_law: fc[c] for c in cl in ua law early
+
+ask law_each: fc[c] for c in cl in ua law (if c == jan then early else later)
+,,1:0,215:one_law (c = aga): 100
+  world: ua
+  law date 2026-05-01, cut 2026-06-30
+one_law (c = jan): 6
+  world: ua
+  law date 2026-05-01, cut 2026-06-30
+one_law (c = ola): 5
+  world: ua
+  law date 2026-05-01, cut 2026-06-30
+,28:fixes/m4p/worldkeys/law_each,9:fixes-m4p,53:run worldkeys.tally worldkeys_ua.tally --ask law_each,677:15:worldkeys.tally,368:model base
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "a line's world binds its tuples: a key only the scenario has"
+
+source s "invented"
+
+index cl: open
+
+input fc[c in cl]: int
+
+input early: date
+
+input later: date
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  fc[ola] = 5
+  fc[jan] = 6
+  early = 2026-05-01
+  later = 2026-05-02
+,18:worldkeys_ua.tally,258:scenario ua over base
+  tally 2
+  from 2026-01-01
+
+version ua_v
+  cite s
+  governs 2026-01-01..
+  known 2026-01-02
+  fc[aga] = 100
+
+ask one_law: fc[c] for c in cl in ua law early
+
+ask law_each: fc[c] for c in cl in ua law (if c == jan then early else later)
+,,1:0,218:law_each (c = aga): 100
+  world: ua
+  law date 2026-05-02, cut 2026-06-30
+law_each (c = jan): 6
+  world: ua
+  law date 2026-05-01, cut 2026-06-30
+law_each (c = ola): 5
+  world: ua
+  law date 2026-05-02, cut 2026-06-30
 ,

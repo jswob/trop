@@ -1,0 +1,9 @@
+scenario up over bound
+  tally 2
+  from 2026-07-01
+
+version up_fee
+  cite s
+  governs 2026-07-01..
+  known 2026-02-01
+  fee[new] = 30.00 PLN

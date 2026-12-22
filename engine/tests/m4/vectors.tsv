@@ -3155,3 +3155,8 @@ fixes/m4p/askcut5/c7	fixes-m4p		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/
 fixes/m4p/lawcut/by_known	fixes-m4p		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/lawcut.tally	by_known		-
 fixes/m4p/flags/two_unc	fixes-m4p		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/flags.tally	two_unc		-
 fixes/m4p/flags/two_partial	fixes-m4p		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/flags.tally	two_partial		-
+fixes/m4p/bound/run	fixes-m4p		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/bound.tally engine/tests/m4/fixes/m4p/bound_up.tally			-
+fixes/m4p/bound/late_then_early	fixes-m4p		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/bound.tally engine/tests/m4/fixes/m4p/bound_up.tally	late_then_early		-
+fixes/m4p/bound/input_early	fixes-m4p		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/bound.tally engine/tests/m4/fixes/m4p/bound_up.tally	input_early		-
+fixes/m4p/worldkeys/one_law	fixes-m4p		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/worldkeys.tally engine/tests/m4/fixes/m4p/worldkeys_ua.tally	one_law		-
+fixes/m4p/worldkeys/law_each	fixes-m4p		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/worldkeys.tally engine/tests/m4/fixes/m4p/worldkeys_ua.tally	law_each		-

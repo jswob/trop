@@ -264,7 +264,7 @@ On master's engine (fb3d596f's) and on build/m4's (G6b's first commit, 24739fed,
 
 ## M4p: a text per kept value (#270)
 
-The M4p run keeps more values under ids and changes no printed byte. Group `fixes-m4p` (`m4/fixes/m4p/`, `m4_fixes_m4p`, 40 vectors) holds one ask per way a kept value could be read past its key, refcore's bytes, each read against the spec. The rows are the build plan's §3 table (`tmp/m4p/build-plan.md`). The first 20 are the plan's own probes; T's 20 were chosen by running all of them on a scratch copy of the engine with one wrong key switched on at a time: each of T's marked † changed its bytes under a key that none of the plan's caught.
+The M4p run keeps more values under ids and changes no printed byte. Group `fixes-m4p` (`m4/fixes/m4p/`, `m4_fixes_m4p`, 45 vectors) holds one ask per way a kept value could be read past its key, refcore's bytes, each read against the spec. The rows are the build plan's §3 table (`tmp/m4p/build-plan.md`). The first 20 are the plan's own probes; T's next 20 were chosen by running all of them on a scratch copy of the engine with one wrong key switched on at a time: each of T's marked † changed its bytes under a key that none of the plan's caught.
 
 | Row | The plan's probes | T's, and the wrong key each catches |
 |---|---|---|
@@ -280,3 +280,5 @@ The M4p run keeps more values under ids and changes no printed byte. Group `fixe
 - **#271:** `c3`, `c5` and `c7` were red on 09d57418 (a `held:` line missing) and are green on the builder's cf7e56e0.
 - **`with uncertain` and `partial`:** the plan names M2's `g3_b3_uncertain_partial` `t8` for these two parts of the context id. It doesn't catch either: each of its asks reads under one setting, and each ask has its own engine. `flags` does, with a def that a movement's amount reads plain and the ask reads under the flag.
 - **Held for #270** (`held.tsv`): `e_guess`, refcore lists the `assumed:` day of a movement after the window or on no day, not of one before its start, the engine all three, and L §8.2 doesn't settle which; `by_known`, refcore keeps the `as known` clause's read across the cut's move and drops its `held:` line, which L §8.2 asks for and the engine prints.
+- **`bound`** (G1's own probe: a bound variable's key read at two cuts and in two worlds, none of the 40 before it): `late_then_early`, `input_early`, and `run`, its nine asks in one run, so each asks after the ones before it.
+- **Held for #270, `worldkeys` `law_each`:** an ask `in ua` whose `law` names its `for` variable prints no line for a key only `ua` has; `one_law`, the same ask under one law date, prints it and gates.
