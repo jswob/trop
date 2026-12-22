@@ -505,4 +505,135 @@ constructs/rates/kinds/i_simple	constructs-rates		engine/tests/m6/constructs/rat
 constructs/rates/kinds/j_nought	constructs-rates		engine/tests/m6/constructs/rates	engine/tests/m6/constructs/rates/kinds.tally	j_nought		rates
 constructs/rates/kinds/k_noton	constructs-rates		engine/tests/m6/constructs/rates	engine/tests/m6/constructs/rates/kinds.tally	k_noton		rates
 constructs/rates/kinds/l_nominalbare	constructs-rates		engine/tests/m6/constructs/rates	engine/tests/m6/constructs/rates/kinds.tally	l_nominalbare		rates
-later/r5_accrue_yearly	constructs-rates		engine/tests/m6/later	engine/tests/m6/later/r5_accrue_yearly.tally			rates
+later/r5_accrue_yearly	constructs-rates		engine/tests/m6/later	engine/tests/m6/later/r5_accrue_yearly.tally			-
+paper/distfn__bound/qa	constructs-dists		engine/tests/m6/paper	engine/tests/m6/paper/distfn__bound.tally	qa		dists
+paper/distfn__bound/qb	constructs-dists		engine/tests/m6/paper	engine/tests/m6/paper/distfn__bound.tally	qb		dists
+paper/distfn__bound/qc	constructs-dists		engine/tests/m6/paper	engine/tests/m6/paper/distfn__bound.tally	qc		dists
+paper/distfn__bound/qd	constructs-quantiles		engine/tests/m6/paper	engine/tests/m6/paper/distfn__bound.tally	qd		quantile
+paper/distfn__bound/qf	constructs-dists		engine/tests/m6/paper	engine/tests/m6/paper/distfn__bound.tally	qf		dists
+paper/distfn__bound/qg	constructs-dists		engine/tests/m6/paper	engine/tests/m6/paper/distfn__bound.tally	qg		dists
+paper/distfn__bound/qh	constructs-quantiles		engine/tests/m6/paper	engine/tests/m6/paper/distfn__bound.tally	qh		quantile
+paper/distfn__bound/qi	constructs-quantiles		engine/tests/m6/paper	engine/tests/m6/paper/distfn__bound.tally	qi		scores
+paper/distfn__digits/qa	constructs-dists		engine/tests/m6/paper	engine/tests/m6/paper/distfn__digits.tally	qa		dists
+paper/distfn__digits/qb	constructs-dists		engine/tests/m6/paper	engine/tests/m6/paper/distfn__digits.tally	qb		dists
+paper/distfn__digits/qc	constructs-dists		engine/tests/m6/paper	engine/tests/m6/paper/distfn__digits.tally	qc		dists
+paper/distfn__digits/qf	constructs-dists		engine/tests/m6/paper	engine/tests/m6/paper/distfn__digits.tally	qf		dists
+paper/distfn__digits/qg	constructs-quantiles		engine/tests/m6/paper	engine/tests/m6/paper/distfn__digits.tally	qg		quantile
+paper/distfn__digits/qh	constructs-dists		engine/tests/m6/paper	engine/tests/m6/paper/distfn__digits.tally	qh		-
+paper/distfn__explain/qa	constructs-dists		engine/tests/m6/paper	engine/tests/m6/paper/distfn__explain.tally	qa		dists
+paper/distfn__explain/qf	constructs-dists		engine/tests/m6/paper	engine/tests/m6/paper/distfn__explain.tally	qf		dists
+paper/distfn__explain/qg	constructs-dists		engine/tests/m6/paper	engine/tests/m6/paper/distfn__explain.tally	qg		dists
+paper/distfn__explain/qh	constructs-dists		engine/tests/m6/paper	engine/tests/m6/paper/distfn__explain.tally	qh		dists
+paper/distfn__hole/qa	constructs-dists		engine/tests/m6/paper	engine/tests/m6/paper/distfn__hole.tally	qa		dists
+paper/distfn__hole/qb	constructs-dists		engine/tests/m6/paper	engine/tests/m6/paper/distfn__hole.tally	qb		dists
+paper/distfn__hole/qc	constructs-quantiles		engine/tests/m6/paper	engine/tests/m6/paper/distfn__hole.tally	qc		quantile
+paper/distfn__hole/qd	constructs-dists		engine/tests/m6/paper	engine/tests/m6/paper/distfn__hole.tally	qd		dists
+paper/distfn__hole/qf	constructs-quantiles		engine/tests/m6/paper	engine/tests/m6/paper/distfn__hole.tally	qf		quantile
+paper/distfn__hole/qg	constructs-dists		engine/tests/m6/paper	engine/tests/m6/paper/distfn__hole.tally	qg		dists
+paper/distfn__hole/qh	constructs-dists		engine/tests/m6/paper	engine/tests/m6/paper/distfn__hole.tally	qh		dists
+paper/distfn__hole/qj	constructs-dists		engine/tests/m6/paper	engine/tests/m6/paper/distfn__hole.tally	qj		dists
+paper/distfn__hole/qk	constructs-dists		engine/tests/m6/paper	engine/tests/m6/paper/distfn__hole.tally	qk		dists
+paper/distfn__hole_qi	constructs-loads		engine/tests/m6/paper	engine/tests/m6/paper/distfn__hole_qi.tally			-
+paper/distfn__law_ver/qa	constructs-dists		engine/tests/m6/paper	engine/tests/m6/paper/distfn__law_ver.tally	qa		dists
+paper/distfn__law_ver/qb	constructs-dists		engine/tests/m6/paper	engine/tests/m6/paper/distfn__law_ver.tally	qb		dists
+paper/distfn__law_ver/qd	constructs-dists		engine/tests/m6/paper	engine/tests/m6/paper/distfn__law_ver.tally	qd		-
+paper/distfn__law_ver_qc	constructs-loads		engine/tests/m6/paper	engine/tests/m6/paper/distfn__law_ver_qc.tally			-
+paper/distfn__over/qa	constructs-dists		engine/tests/m6/paper	engine/tests/m6/paper/distfn__over.tally	qa		dists
+paper/distfn__over/qb	constructs-dists		engine/tests/m6/paper	engine/tests/m6/paper/distfn__over.tally	qb		dists
+paper/distfn__over/qc	constructs-dists		engine/tests/m6/paper	engine/tests/m6/paper/distfn__over.tally	qc		dists
+paper/distfn__over/qd	constructs-dists		engine/tests/m6/paper	engine/tests/m6/paper/distfn__over.tally	qd		dists
+paper/distfn__over/qf	constructs-dists		engine/tests/m6/paper	engine/tests/m6/paper/distfn__over.tally	qf		dists
+paper/distfn__units/qa	constructs-dists		engine/tests/m6/paper	engine/tests/m6/paper/distfn__units.tally	qa		dists
+paper/distfn__units/qb	constructs-dists		engine/tests/m6/paper	engine/tests/m6/paper/distfn__units.tally	qb		dists
+paper/distfn__units/qc	constructs-quantiles		engine/tests/m6/paper	engine/tests/m6/paper/distfn__units.tally	qc		quantile
+paper/distfn__units/qd	constructs-quantiles		engine/tests/m6/paper	engine/tests/m6/paper/distfn__units.tally	qd		quantile
+paper/distfn__units/qf	constructs-quantiles		engine/tests/m6/paper	engine/tests/m6/paper/distfn__units.tally	qf		quantile
+paper/distfn__units/qg	constructs-quantiles		engine/tests/m6/paper	engine/tests/m6/paper/distfn__units.tally	qg		quantile
+paper/distfn__units/qh	constructs-quantiles		engine/tests/m6/paper	engine/tests/m6/paper/distfn__units.tally	qh		quantile
+paper/distfn__units/qk	constructs-quantiles		engine/tests/m6/paper	engine/tests/m6/paper/distfn__units.tally	qk		quantile
+paper/distfn__units/ql	constructs-quantiles		engine/tests/m6/paper	engine/tests/m6/paper/distfn__units.tally	ql		quantile
+paper/distfn__units/qo	constructs-quantiles		engine/tests/m6/paper	engine/tests/m6/paper/distfn__units.tally	qo		quantile
+paper/distfn__units/qs	constructs-quantiles		engine/tests/m6/paper	engine/tests/m6/paper/distfn__units.tally	qs		quantile
+paper/distfn__units/qt	constructs-dists		engine/tests/m6/paper	engine/tests/m6/paper/distfn__units.tally	qt		dists
+paper/distfn__units/qu	constructs-quantiles		engine/tests/m6/paper	engine/tests/m6/paper/distfn__units.tally	qu		quantile
+paper/distfn__units/qv	constructs-dists		engine/tests/m6/paper	engine/tests/m6/paper/distfn__units.tally	qv		dists
+paper/distfn__units/qx	constructs-dists		engine/tests/m6/paper	engine/tests/m6/paper/distfn__units.tally	qx		dists
+paper/distfn__units/qy	constructs-quantiles		engine/tests/m6/paper	engine/tests/m6/paper/distfn__units.tally	qy		quantile
+paper/distfn__units/qz	constructs-quantiles		engine/tests/m6/paper	engine/tests/m6/paper/distfn__units.tally	qz		quantile
+paper/distfn__units_qe	constructs-loads		engine/tests/m6/paper	engine/tests/m6/paper/distfn__units_qe.tally			-
+paper/distfn__units_qf	constructs-loads		engine/tests/m6/paper	engine/tests/m6/paper/distfn__units_qf.tally			-
+paper/distfn__units_qh	constructs-loads		engine/tests/m6/paper	engine/tests/m6/paper/distfn__units_qh.tally			-
+paper/distfn__units_qr	constructs-loads		engine/tests/m6/paper	engine/tests/m6/paper/distfn__units_qr.tally			-
+paper/distfn__units_qw	constructs-loads		engine/tests/m6/paper	engine/tests/m6/paper/distfn__units_qw.tally			-
+paper/to__percent/qa	constructs-dists		engine/tests/m6/paper	engine/tests/m6/paper/to__percent.tally	qa		dists
+paper/to__percent/qc	constructs-dists		engine/tests/m6/paper	engine/tests/m6/paper/to__percent.tally	qc		dists
+paper/edge__disc/qa	constructs-quantiles		engine/tests/m6/paper	engine/tests/m6/paper/edge__disc.tally	qa		quantile
+paper/edge__disc/qb	constructs-quantiles		engine/tests/m6/paper	engine/tests/m6/paper/edge__disc.tally	qb		quantile
+paper/edge__disc/qc	constructs-quantiles		engine/tests/m6/paper	engine/tests/m6/paper/edge__disc.tally	qc		quantile
+paper/edge__disc/qd	constructs-dists		engine/tests/m6/paper	engine/tests/m6/paper/edge__disc.tally	qd		dists
+paper/edge__disc/qe	constructs-quantiles		engine/tests/m6/paper	engine/tests/m6/paper/edge__disc.tally	qe		quantile
+paper/edge__disc/qf	constructs-quantiles		engine/tests/m6/paper	engine/tests/m6/paper/edge__disc.tally	qf		quantile
+paper/edge__disc/qg	constructs-quantiles		engine/tests/m6/paper	engine/tests/m6/paper/edge__disc.tally	qg		quantile
+paper/edge__normal/qa	constructs-dists		engine/tests/m6/paper	engine/tests/m6/paper/edge__normal.tally	qa		dists
+paper/edge__normal/qb	constructs-dists		engine/tests/m6/paper	engine/tests/m6/paper/edge__normal.tally	qb		dists
+paper/edge__normal/qc	constructs-dists		engine/tests/m6/paper	engine/tests/m6/paper/edge__normal.tally	qc		dists
+paper/edge__normal/qd	constructs-quantiles		engine/tests/m6/paper	engine/tests/m6/paper/edge__normal.tally	qd		quantile
+paper/edge__normal/qe	constructs-quantiles		engine/tests/m6/paper	engine/tests/m6/paper/edge__normal.tally	qe		quantile
+paper/edge__normal/qf	constructs-quantiles		engine/tests/m6/paper	engine/tests/m6/paper/edge__normal.tally	qf		quantile
+paper/edge__normal/qg	constructs-quantiles		engine/tests/m6/paper	engine/tests/m6/paper/edge__normal.tally	qg		quantile
+paper/edge__other/qa	constructs-dists		engine/tests/m6/paper	engine/tests/m6/paper/edge__other.tally	qa		dists
+paper/edge__other/qb	constructs-dists		engine/tests/m6/paper	engine/tests/m6/paper/edge__other.tally	qb		dists
+paper/edge__other/qc	constructs-dists		engine/tests/m6/paper	engine/tests/m6/paper/edge__other.tally	qc		dists
+paper/edge__other/qd	constructs-dists		engine/tests/m6/paper	engine/tests/m6/paper/edge__other.tally	qd		dists
+paper/edge__other/qe	constructs-dists		engine/tests/m6/paper	engine/tests/m6/paper/edge__other.tally	qe		dists
+paper/edge__other/qf	constructs-dists		engine/tests/m6/paper	engine/tests/m6/paper/edge__other.tally	qf		dists
+paper/edge__other/qg	constructs-dists		engine/tests/m6/paper	engine/tests/m6/paper/edge__other.tally	qg		dists
+paper/near__normal/qd	constructs-dists		engine/tests/m6/paper	engine/tests/m6/paper/near__normal.tally	qd		dists
+paper/near__normal/qe	constructs-quantiles		engine/tests/m6/paper	engine/tests/m6/paper/near__normal.tally	qe		quantile
+constructs/dists/approx/a_poisson	constructs-dists		engine/tests/m6/constructs/dists	engine/tests/m6/constructs/dists/approx.tally	a_poisson		dists
+constructs/dists/approx/b_binomialat	constructs-dists		engine/tests/m6/constructs/dists	engine/tests/m6/constructs/dists/approx.tally	b_binomialat		dists
+constructs/dists/approx/c_binomialp	constructs-dists		engine/tests/m6/constructs/dists	engine/tests/m6/constructs/dists/approx.tally	c_binomialp		dists
+constructs/dists/approx/d_uniform	constructs-dists		engine/tests/m6/constructs/dists	engine/tests/m6/constructs/dists/approx.tally	d_uniform		dists
+constructs/dists/approx/e_uniformq	constructs-quantiles		engine/tests/m6/constructs/dists	engine/tests/m6/constructs/dists/approx.tally	e_uniformq		quantile
+constructs/dists/approx/f_kept	constructs-dists		engine/tests/m6/constructs/dists	engine/tests/m6/constructs/dists/approx.tally	f_kept		dists
+constructs/dists/approx/g_negbin	constructs-dists		engine/tests/m6/constructs/dists	engine/tests/m6/constructs/dists/approx.tally	g_negbin		dists
+constructs/dists/far/a_forty	constructs-dists		engine/tests/m6/constructs/dists	engine/tests/m6/constructs/dists/far.tally	a_forty		dists
+constructs/dists/far/b_fortybelow	constructs-dists		engine/tests/m6/constructs/dists	engine/tests/m6/constructs/dists/far.tally	b_fortybelow		dists
+constructs/dists/far/c_far	constructs-dists		engine/tests/m6/constructs/dists	engine/tests/m6/constructs/dists/far.tally	c_far		dists
+constructs/dists/far/d_farbelow	constructs-dists		engine/tests/m6/constructs/dists	engine/tests/m6/constructs/dists/far.tally	d_farbelow		dists
+constructs/dists/far/e_exp	constructs-dists		engine/tests/m6/constructs/dists	engine/tests/m6/constructs/dists/far.tally	e_exp		dists
+constructs/dists/far/f_exppast	constructs-dists		engine/tests/m6/constructs/dists	engine/tests/m6/constructs/dists/far.tally	f_exppast		dists
+constructs/dists/far/g_offedge	constructs-dists		engine/tests/m6/constructs/dists	engine/tests/m6/constructs/dists/far.tally	g_offedge		dists
+constructs/dists/far/h_fine	constructs-dists		engine/tests/m6/constructs/dists	engine/tests/m6/constructs/dists/far.tally	h_fine		dists
+constructs/dists/load_money_mix	constructs-loads		engine/tests/m6/constructs/dists	engine/tests/m6/constructs/dists/load_money_mix.tally			-
+constructs/dists/load_money_step	constructs-loads		engine/tests/m6/constructs/dists	engine/tests/m6/constructs/dists/load_money_step.tally			-
+constructs/dists/load_noto_gamma	constructs-loads		engine/tests/m6/constructs/dists	engine/tests/m6/constructs/dists/load_noto_gamma.tally			-
+constructs/dists/load_pdf_discrete	constructs-loads		engine/tests/m6/constructs/dists	engine/tests/m6/constructs/dists/load_pdf_discrete.tally			-
+constructs/dists/load_pmf_uniform	constructs-loads		engine/tests/m6/constructs/dists	engine/tests/m6/constructs/dists/load_pmf_uniform.tally			-
+constructs/dists/params/a_normal	constructs-dists		engine/tests/m6/constructs/dists	engine/tests/m6/constructs/dists/params.tally	a_normal		dists
+constructs/dists/params/b_lognormal	constructs-dists		engine/tests/m6/constructs/dists	engine/tests/m6/constructs/dists/params.tally	b_lognormal		dists
+constructs/dists/params/c_exponential	constructs-quantiles		engine/tests/m6/constructs/dists	engine/tests/m6/constructs/dists/params.tally	c_exponential		quantile
+constructs/dists/params/d_gamma	constructs-dists		engine/tests/m6/constructs/dists	engine/tests/m6/constructs/dists/params.tally	d_gamma		dists
+constructs/dists/params/e_gammascale	constructs-dists		engine/tests/m6/constructs/dists	engine/tests/m6/constructs/dists/params.tally	e_gammascale		dists
+constructs/dists/params/f_poisson	constructs-dists		engine/tests/m6/constructs/dists	engine/tests/m6/constructs/dists/params.tally	f_poisson		dists
+constructs/dists/params/g_binomialn	constructs-dists		engine/tests/m6/constructs/dists	engine/tests/m6/constructs/dists/params.tally	g_binomialn		dists
+constructs/dists/params/h_binomialp	constructs-dists		engine/tests/m6/constructs/dists	engine/tests/m6/constructs/dists/params.tally	h_binomialp		dists
+constructs/dists/params/i_binomialedge	constructs-dists		engine/tests/m6/constructs/dists	engine/tests/m6/constructs/dists/params.tally	i_binomialedge		dists
+constructs/dists/params/j_negbinsize	constructs-dists		engine/tests/m6/constructs/dists	engine/tests/m6/constructs/dists/params.tally	j_negbinsize		dists
+constructs/dists/params/k_negbinmean	constructs-dists		engine/tests/m6/constructs/dists	engine/tests/m6/constructs/dists/params.tally	k_negbinmean		dists
+constructs/dists/params/l_uniform	constructs-dists		engine/tests/m6/constructs/dists	engine/tests/m6/constructs/dists/params.tally	l_uniform		dists
+constructs/dists/params/m_uniformback	constructs-dists		engine/tests/m6/constructs/dists	engine/tests/m6/constructs/dists/params.tally	m_uniformback		dists
+constructs/dists/params/n_level	constructs-quantiles		engine/tests/m6/constructs/dists	engine/tests/m6/constructs/dists/params.tally	n_level		quantile
+constructs/dists/params/o_levelbelow	constructs-quantiles		engine/tests/m6/constructs/dists	engine/tests/m6/constructs/dists/params.tally	o_levelbelow		quantile
+constructs/dists/params/p_below	constructs-dists		engine/tests/m6/constructs/dists	engine/tests/m6/constructs/dists/params.tally	p_below		dists
+constructs/dists/table/a_lognormal	constructs-dists		engine/tests/m6/constructs/dists	engine/tests/m6/constructs/dists/table.tally	a_lognormal		dists
+constructs/dists/table/b_gammafrac	constructs-dists		engine/tests/m6/constructs/dists	engine/tests/m6/constructs/dists/table.tally	b_gammafrac		dists
+constructs/dists/table/c_poissonfrac	constructs-dists		engine/tests/m6/constructs/dists	engine/tests/m6/constructs/dists/table.tally	c_poissonfrac		dists
+constructs/dists/table/d_discrete	constructs-dists		engine/tests/m6/constructs/dists	engine/tests/m6/constructs/dists/table.tally	d_discrete		dists
+constructs/dists/table/e_discreteq	constructs-quantiles		engine/tests/m6/constructs/dists	engine/tests/m6/constructs/dists/table.tally	e_discreteq		quantile
+constructs/dists/table/f_money	constructs-quantiles		engine/tests/m6/constructs/dists	engine/tests/m6/constructs/dists/table.tally	f_money		quantile
+constructs/dists/table/g_moneypdf	constructs-dists		engine/tests/m6/constructs/dists	engine/tests/m6/constructs/dists/table.tally	g_moneypdf		dists
+constructs/dists/table/h_quantiles	constructs-quantiles		engine/tests/m6/constructs/dists	engine/tests/m6/constructs/dists/table.tally	h_quantiles		quantile
+constructs/dists/table/i_poissonq	constructs-quantiles		engine/tests/m6/constructs/dists	engine/tests/m6/constructs/dists/table.tally	i_poissonq		quantile
+constructs/dists/table/j_uniform	constructs-quantiles		engine/tests/m6/constructs/dists	engine/tests/m6/constructs/dists/table.tally	j_uniform		quantile
+paper/closed__year/qb	constructs-dists		engine/tests/m6/paper	engine/tests/m6/paper/closed__year.tally	qb		dists

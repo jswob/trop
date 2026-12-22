@@ -1,0 +1,81 @@
+model distfndigits
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input m: num
+
+input sd: num
+
+input pt: num
+
+input qp: num
+
+input n: num
+
+input pr: num
+
+input c3: num
+
+input c2: num
+
+input c400: num
+
+input nb: int
+
+input sm: num
+
+input lam: num
+
+input thr: num
+
+input ten: num
+
+input c40: num
+
+input dg: money PLN
+
+input t120: money PLN
+
+def nd: dist = normal(m, sd) to 1e-3 at reader
+
+def e: num = exp(sd) to 1e-3 at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  m = 0 "s"
+  sd = 1 "s"
+  pt = 1.96 "s"
+  qp = 97.5 % "s"
+  n = 10 "s"
+  pr = 0.3 "s"
+  c3 = 3 "s"
+  c2 = 2 "s"
+  c400 = 400 "s"
+  nb = 3000 "s"
+  sm = 0.123456789 "s"
+  lam = 2 "s"
+  thr = 0.6 "s"
+  ten = 0.1 "s"
+  c40 = 40 "s"
+  dg = 100.00 PLN "s"
+  t120 = 120.00 PLN "s"
+
+ask qa: cdf(binomial(nb, sm), c400) law 2026-06-30
+
+ask qb: pmf(binomial(nb, sm), c400) to 1e-9 law 2026-06-30
+
+ask qc: cdf(binomial(nb, sm), c400) to 1e-9 law 2026-06-30
+
+ask qf: cdf(normal(m, sd), c40) to 1e-9, cdf(normal(m, sd), -c40) to 1e-9, cdf(normal(m, sd), c400) to 1e-9 law 2026-06-30
+
+ask qg: quantile(binomial(nb, sm), 50 %) law 2026-06-30
+
+ask qh: pow(sm, c400) * pow(sm, c400) law 2026-06-30

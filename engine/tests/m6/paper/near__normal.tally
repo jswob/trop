@@ -1,0 +1,42 @@
+model nearnormal
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input half: num
+
+input a1: num
+
+input a2: num
+
+input zero: num
+
+input one: num
+
+input yy: num
+
+input r21: rate
+
+input eps: num
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  half = 0.5 "s"
+  a1 = 2.25 "s"
+  a2 = 6.25 "s"
+  zero = 0 "s"
+  one = 1 "s"
+  yy = 2.5 "s"
+  r21 = 21 %/year "s"
+  eps = 0.000000000000000000000000000000000000000000000000000000000001 "s"
+
+ask qd: cdf(normal(zero, one), eps) to 1, cdf(normal(zero, one), -eps) to 1 law 2026-06-30
+
+ask qe: quantile(normal(yy, one), half + eps) to 1, quantile(normal(yy, one), half - eps) to 1 law 2026-06-30

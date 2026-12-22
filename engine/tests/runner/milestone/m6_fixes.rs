@@ -15,11 +15,13 @@ mod tests {
     use tally_runner::m6::SPEC;
 
     /// The groups this target tests, one `#[test]` each.
-    const GROUPS: [&str; 5] = [
+    const GROUPS: [&str; 7] = [
         "spec-to",
         "spec-digits",
         "spec-bound",
         "spec-rates",
+        "spec-dists",
+        "spec-quantiles",
         "spec-listings",
     ];
 
@@ -86,6 +88,21 @@ mod tests {
     #[test]
     fn m6_fixes_spec_rates() {
         group_holds("spec-rates");
+    }
+
+    /// `cdf`, `pdf` and `pmf` where refcore and the text differ (#268, L §5.16, §7.3): the hull
+    /// over a rounded argument (item 1; a binomial's steps inside the interval included), a
+    /// probability in `%` (item 8), a count of four digits as a parameter (item 20), a normal's
+    /// far tail, decided on either side (item 21).
+    #[test]
+    fn m6_fixes_spec_dists() {
+        group_holds("spec-dists");
+    }
+
+    /// `quantile` and `crps` of a rounded argument (#268 item 1): the hull, then half a step.
+    #[test]
+    fn m6_fixes_spec_quantiles() {
+        group_holds("spec-quantiles");
     }
 
     /// What `explain` and `check` print of a `to u` step (#268, L §5.18, §7.3): an inline step

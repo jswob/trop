@@ -17,13 +17,15 @@ mod tests {
     use tally_runner::m6::VECTORS;
 
     /// The groups this target tests, one `#[test]` each.
-    const GROUPS: [&str; 6] = [
+    const GROUPS: [&str; 8] = [
         "constructs-to",
         "constructs-edges",
         "constructs-digits",
         "constructs-loads",
         "constructs-bound",
         "constructs-rates",
+        "constructs-dists",
+        "constructs-quantiles",
     ];
 
     /// Runs every vector of `group` on the engine and holds it to refcore's run.
@@ -114,6 +116,26 @@ mod tests {
     #[test]
     fn m6_constructs_rates() {
         group_holds("constructs-rates");
+    }
+
+    /// `cdf`, `pdf` and `pmf` of L §5.16's families (paper cells D-36 to D-46, the edge table):
+    /// beside a hole, a law date, pins, `explain`, `check`, aggregates, units, `orient`; exact
+    /// where the table says so; T's far tails on both sides of the precision cap
+    /// (`RUN-UNDECIDED`), each family's invalid parameters (`RUN-PARAM`) and the valid ones
+    /// beside them, the support's ends, and a rounded argument under each exact function.
+    /// Held for #268: a rounded argument's bound (item 1), a `%` (8), a count of four digits
+    /// read as a year (20), a far tail refused though decided (21).
+    #[test]
+    fn m6_constructs_dists() {
+        group_holds("constructs-dists");
+    }
+
+    /// `quantile` of L §5.16's families, decided exactly where the family is discrete, and one
+    /// `crps` of a normal with a rounded mean: a level of 0, 1 or outside [0, 1], a median on
+    /// a cell's edge, a level 1e-60 beside it, a level that is a discrete `cdf`'s own value.
+    #[test]
+    fn m6_constructs_quantiles() {
+        group_holds("constructs-quantiles");
     }
 
     /// Texts load refuses whole (L §7.3, §8.3; D-9 to D-15): a step of another unit or

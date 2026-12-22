@@ -1,0 +1,67 @@
+model m6dparams
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input z: num
+
+input o: num
+
+input m: num
+
+input q: num
+
+input n: num
+
+input two: num
+
+input neg: num
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  z = 0 "s"
+  o = 1 "s"
+  m = 0.5 "s"
+  q = 0.25 "s"
+  n = 2.5 "s"
+  two = 2 "s"
+  neg = -1 "s"
+
+ask a_normal: cdf(normal(z, neg), o) to 1e-6 law 2026-06-30
+
+ask b_lognormal: cdf(lognormal(z, z), o) to 1e-6 law 2026-06-30
+
+ask c_exponential: cdf(exponential(z), o) to 1e-6, quantile(exponential(neg), q) to 1e-6 law 2026-06-30
+
+ask d_gamma: cdf(gamma(z, o), o) to 1e-6 law 2026-06-30
+
+ask e_gammascale: pdf(gamma(o, neg), o) to 1e-6 law 2026-06-30 orient lower
+
+ask f_poisson: pmf(poisson(z), z) to 1e-6 law 2026-06-30
+
+ask g_binomialn: cdf(binomial(n, m), o) law 2026-06-30
+
+ask h_binomialp: pmf(binomial(two, two), o) law 2026-06-30
+
+ask i_binomialedge: pmf(binomial(two, o), two), cdf(binomial(two, z), z), cdf(binomial(z, m), z) law 2026-06-30
+
+ask j_negbinsize: cdf(negbin(o, n), o) law 2026-06-30
+
+ask k_negbinmean: cdf(negbin(z, two), o) law 2026-06-30
+
+ask l_uniform: cdf(uniform(o, o), o) law 2026-06-30
+
+ask m_uniformback: pdf(uniform(two, o), o) law 2026-06-30 orient lower
+
+ask n_level: quantile(normal(z, o), two) to 1e-6 law 2026-06-30
+
+ask o_levelbelow: quantile(binomial(two, m), neg) law 2026-06-30
+
+ask p_below: pmf(poisson(o), neg) to 1e-6, pmf(binomial(two, m), n), cdf(negbin(o, two), neg) law 2026-06-30
