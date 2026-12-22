@@ -1,6 +1,7 @@
 //! The big tier of the exact numbers: an integer of any size, and a reduced fraction of two.
-//! Spec: L §7.1 (exact numbers, the 4 096-digit cap); P §6 (the two tiers).
-//! Twin: engine/tools/refcore/values.py (Python's int and Fraction).
+//! Spec: L §7.1 (exact numbers, the 4 096-digit cap), §7.3 (whole roots, an enclosure's ends);
+//! P §6 (the two tiers).
+//! Twin: engine/tools/refcore/values.py (Python's int and Fraction); reals.py (`exact_root`).
 //! Invariants: the one file that names the big-integer type (R-29, R-108); a `BigRat` is
 //! reduced, with a positive denominator; nothing here is capped, the caller checks the cap.
 //!
@@ -20,6 +21,16 @@ use num_traits::{CheckedEuclid, Signed, ToPrimitive, Zero};
 )]
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) struct Big(num_bigint::BigInt);
+
+/// The whole number a quotient that isn't whole goes to: an enclosure's low end the one
+/// below, its high end the one above, so it still holds the value. L §7.3.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Side {
+    /// The whole number below: toward −∞.
+    Below,
+    /// The whole number above: toward +∞.
+    Above,
+}
 
 // Written out, not derived: a derived `Eq` names the field's type in a generated assertion,
 // outside the struct's one expected exception (R-29).
@@ -134,11 +145,93 @@ impl Big {
             .ok_or(NumError::Div)
     }
 
-    /// `base` to the power `exp`, by squaring; uncapped, for the cap's own constant and for
-    /// printing (R-26: never the library's `pow`). L §7.1.
+    /// `self ÷ o` for a positive `o`, exact or the whole number on `side`; `RUN-DIV` on 0.
+    /// L §7.3.
+    pub(crate) fn div_to(&self, o: &Big, side: Side) -> Result<Big, NumError> {
+        match side {
+            Side::Below => self.div_floor(o),
+            Side::Above => self.neg()?.div_floor(o)?.neg(),
+        }
+    }
+
+    /// `self × 2^(32 × words)`, exact: that many zero words under its own 32-bit words, so no
+    /// shift operator is called (R-20). L §7.3 (an enclosure's scale).
+    pub(crate) fn raise(&self, words: u32) -> Result<Big, NumError> {
+        let (sign, digits) = self.0.to_u32_digits();
+        let zeros = usize::try_from(words).map_err(|_| NumError::Invariant)?;
+        let mut raised = vec![0_u32; zeros];
+        raised.extend(digits);
+        let mut out = Big::zero();
+        out.0.assign_from_slice(sign, &raised);
+        Ok(out)
+    }
+
+    /// `self ÷ 2^(32 × words)`, exact or the whole number on `side`: its lowest words dropped,
+    /// which goes toward 0, then one step out where they held anything and `side` is the far
+    /// one. L §7.3 (an enclosure's scale).
+    pub(crate) fn lower(&self, words: u32, side: Side) -> Result<Big, NumError> {
+        let (sign, digits) = self.0.to_u32_digits();
+        let count = usize::try_from(words).map_err(|_| NumError::Invariant)?;
+        let (gone, kept) = match digits.split_at_checked(count) {
+            Some(parts) => parts,
+            None => (digits.as_slice(), [].as_slice()),
+        };
+        let mut out = Big::zero();
+        out.0.assign_from_slice(sign, kept);
+        if gone.iter().all(|word| *word == 0) {
+            return Ok(out);
+        }
+        match (side, self.is_negative()) {
+            (Side::Below, true) => out.sub(&Big::from_u128(1)),
+            (Side::Above, false) => out.add(&Big::from_u128(1)),
+            (Side::Below, false) | (Side::Above, true) => Ok(out),
+        }
+    }
+
+    /// The whole part of the `b`-th root of a value of 0 or more: ⌊self^(1/b)⌋, `b ≥ 1`.
+    ///
+    /// Newton's steps on r^b from above. The start 2^⌈bits/b⌉ is above the root; each step
+    /// from an r above ⌊root⌋ gives a smaller whole number not under ⌊root⌋ (the mean of
+    /// b − 1 times r and self/r^(b−1) is at least their geometric mean, the root), so the
+    /// first step that doesn't go down starts at ⌊root⌋. At most bits + b steps are taken: past
+    /// that, `ENGINE-INVARIANT`. L §7.3 (perfect powers; the enclosure of a square root).
+    pub(crate) fn iroot(&self, b: u32) -> Result<Big, NumError> {
+        let less = b.checked_sub(1).ok_or(NumError::Invariant)?;
+        if self.is_negative() {
+            return Err(NumError::Invariant);
+        }
+        if self.is_zero() {
+            return Ok(Big::zero());
+        }
+        let bits = u32::try_from(self.bits()).map_err(|_| NumError::Invariant)?;
+        let start = bits
+            .checked_add(less)
+            .and_then(|sum| sum.checked_div(b))
+            .ok_or(NumError::Invariant)?;
+        let mut root = Big::pow(2, start)?;
+        let (by, others) = (Big::from_u128(b.into()), Big::from_u128(less.into()));
+        for _ in 0..bits.checked_add(b).ok_or(NumError::Invariant)? {
+            let rest = self.div_floor(&root.power(less)?)?;
+            let next = root.mul(&others)?.add(&rest)?.div_floor(&by)?;
+            if next.order(&root) != Ordering::Less {
+                return Ok(root);
+            }
+            root = next;
+        }
+        Err(NumError::Invariant)
+    }
+
+    /// `base` to the power `exp`; uncapped, for the cap's own constant and for printing.
+    /// L §7.1.
     pub(crate) fn pow(base: u64, exp: u32) -> Result<Big, NumError> {
+        Big::from_u128(u128::from(base)).power(exp)
+    }
+
+    /// `self` to the power `exp`, by squaring; uncapped (R-26: never the library's `pow`).
+    /// L §7.1.
+    pub(crate) fn power(&self, exp: u32) -> Result<Big, NumError> {
         let mut result = Big::from_u128(1);
-        let mut square = Big::from_u128(u128::from(base));
+        let mut square = self.clone();
         let mut rest = exp;
         while rest > 0 {
             if rest & 1 == 1 {
@@ -240,6 +333,15 @@ impl BigRat {
         })
     }
 
+    /// `self` to the power `exp`, uncapped: the powers of a reduced fraction's parts have no
+    /// common factor either. L §7.1, §7.3 (a perfect power's value).
+    pub(crate) fn power(&self, exp: u32) -> Result<BigRat, NumError> {
+        Ok(BigRat {
+            n: self.n.power(exp)?,
+            d: self.d.power(exp)?,
+        })
+    }
+
     /// `1 / self`; `RUN-DIV` at 0. L §7.1.
     pub(crate) fn recip(&self) -> Result<BigRat, NumError> {
         if self.n.is_zero() {
@@ -265,7 +367,7 @@ impl BigRat {
 
 #[cfg(test)]
 mod tests {
-    use super::{Big, BigRat};
+    use super::{Big, BigRat, Side};
     use core::cmp::Ordering;
 
     fn rat(n: i128, d: i128) -> BigRat {
@@ -310,6 +412,77 @@ mod tests {
     }
 
     #[test]
+    fn a_quotient_goes_to_the_side_asked_for() {
+        // L §7.3: an enclosure's low end below, its high end above, on both signs
+        let whole = |v: i128| Big::from_i128(v);
+        for (n, below, above) in [(7, 3, 4), (-7, -4, -3), (6, 3, 3), (-6, -3, -3), (0, 0, 0)] {
+            let two = whole(2);
+            let down = whole(n).div_to(&two, Side::Below);
+            assert_eq!(down, Ok(whole(below)), "{n} below");
+            let up = whole(n).div_to(&two, Side::Above);
+            assert_eq!(up, Ok(whole(above)), "{n} above");
+        }
+    }
+
+    #[test]
+    fn a_scale_is_whole_words() {
+        // L §7.3: × 2^(32w) is exact; ÷ 2^(32w) goes to the side asked for, on both signs
+        let whole = |v: i128| Big::from_i128(v);
+        let three_words = Big::pow(2, 96).expect("2^96");
+        for v in [0, 1, -1, 5, -5, 1 << 40, -(1 << 40)] {
+            let raised = whole(v).raise(3).expect("raise");
+            assert_eq!(
+                Ok(&raised),
+                whole(v).mul(&three_words).as_ref(),
+                "{v} × 2^96"
+            );
+            for side in [Side::Below, Side::Above] {
+                assert_eq!(raised.lower(3, side), Ok(whole(v)), "{v} back, {side:?}");
+            }
+            for (off, words, bits) in [(1, 3, 96), (-1, 3, 96), (1, 9, 288), (-1, 9, 288)] {
+                let beside = raised.add(&whole(off)).expect("beside");
+                let scale = Big::pow(2, bits).expect("the scale");
+                for side in [Side::Below, Side::Above] {
+                    assert_eq!(
+                        beside.lower(words, side),
+                        beside.div_to(&scale, side),
+                        "{v} × 2^96 + {off} over {words} words, {side:?}"
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn whole_roots_are_floors() {
+        // L §7.3 (perfect powers): ⌊n^(1/b)⌋ is the r with r^b ≤ n < (r + 1)^b
+        let one = Big::from_u128(1);
+        for n in 0..300_i128 {
+            for b in 1..12_u32 {
+                let value = Big::from_i128(n);
+                let root = value.iroot(b).expect("a root");
+                let above = root.add(&one).expect("r + 1");
+                let (low, high) = (root.power(b).expect("r^b"), above.power(b).expect("next"));
+                assert!(low.order(&value) != Ordering::Greater, "{n}, {b}: r^b ≤ n");
+                assert_eq!(
+                    high.order(&value),
+                    Ordering::Greater,
+                    "{n}, {b}: n < (r+1)^b"
+                );
+            }
+        }
+        let base = Big::pow(7, 90).expect("7^90");
+        for b in [2, 3, 12, 40] {
+            let power = base.power(b).expect("a perfect power");
+            let under = power.sub(&one).expect("one less");
+            assert_eq!(power.iroot(b), Ok(base.clone()), "the root of (7^90)^{b}");
+            assert_eq!(under.iroot(b), base.sub(&one), "one under it");
+        }
+        assert!(Big::from_i128(-1).iroot(2).is_err(), "below 0");
+        assert!(Big::from_i128(4).iroot(0).is_err(), "no 0th root");
+    }
+
+    #[test]
     fn decimal_digits_round_trip() {
         let digits = "123456789012345678901234567890123456789";
         let v = Big::from_decimal_digits(digits).expect("digits");
@@ -338,5 +511,7 @@ mod tests {
             BigRat::integer(Big::from_i128(-2)),
             "1/(-1/2)"
         );
+        assert_eq!(rat(-2, 3).power(3), Ok(rat(-8, 27)), "(-2/3)^3");
+        assert_eq!(rat(-2, 3).power(0), Ok(rat(1, 1)), "x^0");
     }
 }

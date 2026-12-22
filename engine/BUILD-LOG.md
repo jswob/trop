@@ -9856,3 +9856,80 @@ T's fifth re-run, on the eighth pin, is in the build (de4030b0). This turn takes
 - **What I did not do:** change the code. Listing the uncertain instance's full reads would contradict l.2251 and P16 for every count.
 
 **STOP-REPORTs open:** this one.
+
+- 2026-12-21T23:11:02Z CONFIG-CHANGE BLOCKED: source skills /Users/jswob/.claude-personal/skills/synced/eea50a48-ef05-45fd-a077-2f30fee77fdd_b08d67ee-f5da-4e8a-8360-24723a436a14/iphone-widget-builder/SKILL.md (R-81)
+
+## 2026-12-22 M6 G1 `interval kernel`: exp, ln, sqrt, pow and the affine step (issue #267)
+
+The plan's §1.2 to §1.6 (`tmp/m6/build-plan.md`), on 09d57418. Two commits: afcbc040 (the interface of §1.9, for T) and this entry's (`ln`'s square roots, the reports, two unit tests). No text reaches the kernel yet: `to u` is evaluated in G2 (`eval/expr.rs:86`), so no vector turns green here.
+
+**Built** (`crates/tally/src/num/`):
+
+- `enclose.rs`: `Enclosure`, two whole numbers at a scale of 32 × `words` bits that hold the value; every operation rounds outward.
+- `series.rs`: `exp`, `ln`, ln 2, each with its tail's bound in its doc comment.
+- `exact.rs`: the perfect powers, found by whole roots.
+- `real.rs`: `Real`, `Rounded`, `CAP_BITS`: the size check, the exact path, the ladder, the cell's test.
+- `big.rs`: `div_to`, `raise`, `lower`, `iroot`, `power`; `rational.rs`: `NumError::Undecided`; its arms in `eval/state.rs`, `load/steps.rs` (`RUN-UNDECIDED`), `load/pins.rs`, `load/types.rs`.
+
+**The interface is §1.9's.** Three things T may meet:
+
+- `enclose(bits)` gives ends at most 2^(3 − bits) apart (T asked for 2^(8 − bits)). Its ends are `Num`s, so past about 13 600 bits it gives `Digits`; `nearest` has no such limit.
+- `pow` takes any rational q; a whole q takes an x below 0. 0 to a power below 0 is `Div`, a negative x to a non-whole power `Domain`, x^0 is 1.
+- `nearest` refuses a step of 0 or less, `Domain`.
+
+**The methods, where they differ from §1.3.** None is one of T's.
+
+- `ln` takes r = √bits / 16 square roots first, ln m = 2^r × ln(m^(1/2^r)), and turns an m below 1 over. Without them the whole ladder to the cap took 13.7 s for `pow(10, 8191/2)`.
+- `exp` halves its argument about √bits times more than |t| ≤ ½ needs, so the terms and the squarings are about as many.
+- `pow` runs `exp`'s series on the exponent's enclosure, not once at each end.
+- One `iroot(b)` serves the square root and the whole roots. A scale is whole 32-bit words, so a shift is a move of words: no stored 2^V, no exception.
+- π isn't built: nothing calls it before G3.
+
+**For G3:**
+
+- `series::exp` refuses an enclosure that holds 0 strictly inside, and `Enclosure::mul` takes operands of 0 or more: both `ENGINE-INVARIANT`.
+- `Enclosure::square_root` is there for φ.
+
+**Tested against a second method** (`tmp/m6/g1/edges.py`, untracked: Python's `decimal`, its own `exp` and `ln`; fractions for exact values), on this commit's `ln`, four seeds:
+
+- 6 480 inputs: 5 778 answers proven right, 702 refused under a cap set low on purpose, no wrong digit.
+- About 4 600 of them are beside an edge, at arguments cut to 30, 120 and 600 digits on both sides, for each function and through the affine step (`pow(…) × a − a`). The rest are exact values on an edge, arguments of up to 4 000 digits, steps down to 1e-1500, and 1 − e^−y.
+- A control with one step added to every answer: all 175 answers flagged, its other 26 inputs refused.
+- 1 500 enclosures at 1 to 6 000 bits: the value inside each, the widest 2 × 2^−bits.
+- No wrong digit was found on the way. Two faults were, before the first commit: `ln`'s tail widened its low end below 0 beside x = 1, so `pow` ended `ENGINE-INVARIANT`; and `iroot(0)` did, so √ of a value under a unit did.
+
+**The cap's times** (CPU seconds, release, `tmp/m6/g1/cap.py`; the worst of the arguments tried, up to 4 095 digits in x, q, a and b):
+
+| Function | At 2^16 bits | All eleven precisions, 64 to 2^16 |
+|---|---|---|
+| `exp` | 0.31 | 0.45 |
+| `exp(−45500)` × −1 + 1 (P15's `cdf`) | 0.20 | 0.20 |
+| `ln` | 1.75 | 2.31 |
+| `ln`, a and b of 4 095 digits | 2.53 | 4.57 |
+| `sqrt` | 0.04 | 0.10 |
+| `pow` | 3.04 | 5.59 |
+
+Nothing is over 10 s.
+
+**P9, a step of `1e-4200`: left to G2.** The refusal belongs to the ask, and an ask's `to u` isn't evaluated yet. `Step::Number` holds a `Num`, which can't hold 1e-4200, so the step needs a form of its own. It is read at `syntax/expr.rs:554`, `load/fills.rs:450` and `:476`, `load/parts.rs:367`, `load/exact.rs:143` and `:677`, `eval/prorata.rs:437`, `eval/solve.rs:324`, and by the reprint.
+
+**Size:** `git diff --shortstat 09d57418 -- engine/crates`: 11 files, +1 815 −10, against the plan's 1 350. About 1 110 lines are code and comments, 705 unit tests.
+
+**Exceptions:** delta 0 (kernel 1 of 3); report-only 8, as before. The first commit had five more report-only lines (chains, nested closures), which `check full` refuses; this one rewrites them.
+
+**Mutants:** none run. Sites for T:
+
+- `real.rs`: `decided`'s two conditions; `under_the_cap`'s 36/25, 13 612 and b's bits; `cell`'s ½; the ladder's last rung.
+- `series.rs`: `at_most_a_unit`, `with_tail` and `with_tail_above`; `near_one`'s two bounds.
+- `exact.rs`: `longest`, where a root is tried.
+- The guards' constants and `ln`'s and `exp`'s counts of roots and halvings decide only width and time: their mutants are equivalent, or slower.
+
+**CI:** none has run on these commits. The workflow runs on a pull request, and this branch has none yet.
+
+**STOP-REPORTs open:** none from this group.
+
+**Usage:** about 0.4 % of the week (`engine/tools/usage`), before this entry's commit.
+
+**Checks:** `check commit: green, 24 steps (577s)`, beside T's own `check commit` on the same Mac. After it only this entry's last lines changed.
+
+**Next:** the group's review; then G2 (`to u` evaluated, the bound, P9).

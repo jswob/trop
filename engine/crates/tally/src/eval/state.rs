@@ -1042,6 +1042,10 @@ pub(crate) fn num_stop(error: NumError) -> Stop {
             "a value passes 4 096 digits; round where the law rounds".to_owned(),
         ),
         NumError::Domain => refuse(Run::Domain, "outside its operation's domain".to_owned()),
+        NumError::Undecided => refuse(
+            Run::Undecided,
+            "not decided within the precision cap".to_owned(),
+        ),
         NumError::Invariant => invariant("the number kernel's invariant"),
     }
 }
