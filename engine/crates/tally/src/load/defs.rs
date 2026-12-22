@@ -393,9 +393,8 @@ version act1
 REPLACE
 "#;
 
-    /// The run's first line for `CITED` with the def's type, its rule and a `replace` line; a
-    /// refusal without its line.
-    fn said(ty: &str, body: &str, replace: &str) -> String {
+    /// The run's lines for `CITED` with the def's type, its rule and a `replace` line.
+    fn printed(ty: &str, body: &str, replace: &str) -> Vec<String> {
         let text = CITED
             .replace("TY", ty)
             .replace("BODY", body)
@@ -404,9 +403,40 @@ REPLACE
             path: "cited.tally".to_owned(),
             bytes: Some(text.into_bytes()),
         }];
-        let answer = run(Files::new(given), &Request::new(Asks::Every)).expect("an answer");
-        let line = answer.lines().first().cloned().expect("a line");
+        run(Files::new(given), &Request::new(Asks::Every))
+            .expect("an answer")
+            .lines()
+            .to_vec()
+    }
+
+    /// The first of the run's lines for `CITED`; a refusal without its line.
+    fn said(ty: &str, body: &str, replace: &str) -> String {
+        let lines = printed(ty, body, replace);
+        let line = lines.first().expect("a line");
         line.split(" (").next().expect("a first part").to_owned()
+    }
+
+    #[test]
+    fn a_missing_record_names_the_version_that_holds_the_replace_rule() {
+        // L §5.11, §8.2: `missing record counted by <version>`, as the rule in the def with
+        // `v act1` lists it, and nothing where the test read false
+        let entry = "  missing record counted by act1";
+        for (test, listed) in [("gone", true), ("x", false)] {
+            let body = format!("two when missing({test})");
+            let answer = |rule: &str, line: &str| -> Vec<String> {
+                let lines = printed("num", rule, line);
+                lines
+                    .into_iter()
+                    .filter(|l| !l.starts_with("warning"))
+                    .collect()
+            };
+            let own = answer(&body, "");
+            assert_eq!(own.iter().any(|l| l == entry), listed, "{own:?}");
+            for label in ["sv.law beats base", "sv.law beats base v act1"] {
+                let line = format!("  replace rule {label} = {body}");
+                assert_eq!(answer("x", &line), own, "{label}, {test}");
+            }
+        }
     }
 
     #[test]

@@ -10177,3 +10177,22 @@ The answers are refcore's bytes. Two tests hold counts: one layer compared at a 
 **Usage:** about 0.31 % of the week for this turn, 0.85 % for the session. **Next:** the coordinator's merge into `build/m6`; `load/pins.rs`, `random.rs`, `types.rs` and `steps.rs` changed there too.
 
 **Checks:** `check commit: green, 24 steps (336s)`; only these two lines and one count above were written after it.
+
+## 2026-12-22: M6 G5, `missing record counted by` for a `replace rule` line (issues #267, #268 item 32)
+
+- **The fault:** a rule that wins by `missing()` in a `replace rule` line gave the right value and no `missing record counted by <version>` (L §5.11, §8.2). `eval/rules.rs` `rule_entries` took the version from the rule's `v` alone, and load keeps no `v` for such a line: the version that holds it is the one. `cited` now gives the version, for this entry and for `explain`'s `won (version …)`.
+- **The places that read a rule's `v`,** all looked at:
+  - `eval/rules.rs`: `assumed` reads both versions, as before; `won (version …, source …)` read the `v`, else the line's, as before; `missing record` is the one mended. `beaten by` names labels, no version.
+  - `read/rules.rs` (in force, known, world, `wording`), `eval/memo.rs` `rule_class`, `load/lawdates.rs` `own_dated`, `load/defs.rs` `cited`: all read both.
+  - `load/decls.rs`, `load/rows.rs`: check the name of the `v`; `syntax/canon.rs` prints it. The `v` of an index and of `takes` is no rule's.
+- **Two lines in `book/` see no rule at all, by `v` or by `replace rule`,** in refcore too. They are older than M6 and not touched here:
+  - `adjustment: … (version V)` names the versions of rows read. Where a row's version and a `replace rule`'s are known the same day and both changed the amount, only the row's is named; E §5 step 4 has each version that passed step 2 name it.
+  - `before from:` lists rows and lifespans. A movement before a scenario's `from`, with a law date after it, that reads the scenario's `replace rule` is refused: `ENGINE-INVARIANT scenario sc: … nothing it read is the scenario's (E §9 invariant 3)`. The same change as a row answers, with `before from: pay on 2026-03-10 reads amt`. A valid text is refused, so it needs an issue and a ruling on the item to name.
+
+**Crosses:** the same three rules written in the def with `v`, in `replace rule` lines with `v`, and without: 16 asks (a def read by a def, `explain`, `partial`, a sum, a leg's amount, a balance and its `explain`, a pin that fills the gap, `inputs-of`, `readers-of`, `check`, `as if`, a keyed def), once with the test true and once false. All three forms print the same bytes, refcore's for the def's. In a scenario's `replace rule`: `in`, `as if {scenario}`, a balance and two `diff`s list it, the base doesn't.
+
+**T's `fixes/g5`** (324759c5): 11 rows by the text are all as stored, the four red ones among them, and so are the 10 of refcore's bytes that aren't held. Nine held rows wait for a query over a random fact (T's note: M7, pick P3) and are "not implemented" here. The earlier sweep at 0bf9fb5f, 828 of refcore's runs and the 126 by the text: nothing turned red.
+
+**Exceptions:** delta 0. **Mutants:** none run. No line in `walk/`, `book/`, `read/`.
+
+**Usage:** about 0.1 % of the week. **Checks:** `check commit: green, 24 steps (234s)`; only this line and the paragraph on T's rows were written after it.

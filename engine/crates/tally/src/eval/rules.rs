@@ -616,8 +616,9 @@ impl Engine {
         }
     }
 
-    /// The register entries of the rule that wins: its versions' `assumed`, and `missing` for
-    /// a cited rule whose `when` read a `missing(…)` that held (L §8.2).
+    /// The register entries of the rule that wins: its versions' `assumed`, and `missing`, with
+    /// the version it is cited by, for a rule whose `when` read a `missing(…)` that held (L
+    /// §8.2, §5.11).
     fn rule_entries(
         &mut self,
         m: &Reality,
@@ -640,7 +641,7 @@ impl Engine {
             }
         }
         if missing_held.contains(&win)
-            && let Some(v) = &rule.v
+            && let Some(v) = cited(rule)
         {
             self.note("missing", v.clone(), String::new())?;
         }
@@ -782,10 +783,16 @@ fn beaten_state(def: &DefInfo, applicable: &[InForce], at: InForce) -> RuleState
     RuleState::Beaten(by.into_iter().map(str::to_owned).collect())
 }
 
-/// `won`, with the version that states the rule and its source where it cites one: its `v`,
-/// else the version holding it (refcore's `explain_node`, `rv.v or rv.version`). E §10.
+/// The version that cites a rule: its `v`, else, for a `replace rule` line, the version that
+/// holds it, to which a `v` on the line adds nothing (#268 item 32). L §5.11 step 2.
+fn cited(rule: &RuleVer) -> Option<&String> {
+    rule.v.as_ref().or(rule.version.as_ref())
+}
+
+/// `won`, with the version that cites the rule and its source, where one does (refcore's
+/// `explain_node`, `rv.v or rv.version`). E §10.
 fn won_state(m: &Reality, rule: &RuleVer) -> Result<RuleState, Stop> {
-    let Some(version) = rule.v.as_ref().or(rule.version.as_ref()) else {
+    let Some(version) = cited(rule) else {
         return Ok(RuleState::Won(None));
     };
     let cite = &m
