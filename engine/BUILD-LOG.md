@@ -10121,3 +10121,45 @@ The last entry's leftover is answered too: `1 / pow(1e-40, ≈ 2)` has a bound, 
 **Usage:** about 0.25 % of the week.
 
 **Checks:** `check commit: green, 24 steps (217s)`; only this entry was edited after it.
+
+## 2026-12-22 M6 G2, the last fix's speed: an end's leading bits grow with need (issue #267)
+
+Pick P29, which amends P25's rule 1. One commit on 43007d96.
+
+**The rungs (`Ends::around`, `num/bound.rs`).** An end that isn't held exactly is rounded outward at 128 leading bits, then 512, 2 048, 8 192 and 16 384, the last, until its rounding is fine enough. Its logarithm and its power are worked out to 64 bits more than the rung's own, and no further. Where a value stands (past the limit, held as it is, or of which size) is found once, before the rungs (`Real::place`, `num/real.rs`). A long exact end takes the same rungs, so one function rounds every end by its leading bits; the separate rounding in `outward` is gone, and rules 2 and 3 are `in_range`.
+
+**One departure from P29's words: fine enough is 2^−32 of w² / m, not of w** (w the interval's width, m the power of two over the values). By the width alone, 16 of 600 random asks printed another second digit: `pow(min(sqrt(x) to 1e-30, 1), 10^9)` is `± 5e-22`, and came out `± 5.1e-22`. (1 − ε)^k is 1 − kε but for about (kε)² / 2, so such a bound stands a hair under a number of two digits, and a rounding of 2^−32 of the width steps over it. The square is that hair's own size. For `accrue` and `periodic`, E − 1, m is E's size and not the small difference's (`Real::scale`). The price is a rung more on a narrow interval: 41 ms for 4 ms at a step of 1e-600; the times of the common forms don't move.
+
+**Times** (user, `quick` binary, least of 3; a run is stopped at 20 s)
+
+| Text | 340ffd3e | 43007d96 | now |
+|---|---|---|---|
+| `one` | 2.1 ms | 170 ms | 1.4 ms |
+| `ten` | 3.7 ms | 1 670 ms | 4.6 ms |
+| `half`, 10 asks | 5.2 ms | 4 570 ms | 10.6 ms |
+| `half`'s form, 400 asks | 0.15 s | over 20 s | 0.25 s |
+| `m1`, 400 asks | 0.10 s | over 20 s | 0.09 s |
+| 1e-40 to an ≈ power, its reciprocal, 400 asks | 0.21 s | over 20 s | 0.34 s |
+| an exponent to 1e-30, 400 asks | 0.15 s | over 20 s | 0.29 s |
+| an exponent to 1e-600, one ask | 2.6 ms | 162 ms | 41 ms |
+| an exponent to 1e-1400, one ask | 2.9 ms | 171 ms | 203 ms |
+
+- `I:M:LH-10`: the same bytes on all three, 1 167, 1 168 and 1 169 G instructions, about 90 s; its rates take none of this path. `I:light/LH-15-light`: the same bytes, 565 G and 394 MB before and after.
+- The P8 rows that run, 43007d96 and now, in instructions: P8-2 72.7 and 73.0 G, P8-10 3.86 and 3.84, P8-12 3.80 and 3.88, P8-13 3.81 and 3.86, P8-14 10.67 and 10.65, P8-15 0.049 both. P8-11 has 1.13 G on 43007d96 and 1.33 now, and 1.33 on 340ffd3e and 939b50b5 too: probably the `quick` profile's inlining, for its text rounds nothing to a step. P8-1, P8-10 to P8-13 and P8-15 print `WRONG` before and after, as G2's entry says.
+
+**The count that holds the cost:** `an_end_takes_only_the_bits_its_interval_needs` and its twin for a long exact end check the bits the ends have, each rung at its edge. `a_bound_next_to_two_digits_keeps_them` holds the two digits, for E and for E − 1.
+
+**Checks:** nothing changed.
+
+- T's 383 asks (354 as refcore, 20 as T's text answer, the same 9 differ) and 114 `fixes-g2` asks (73, 31, the same 10).
+- The coordinator's `rnd.py`, seeds 1 to 8: 640 asks, no bound false, the same bytes as 43007d96.
+- 600 asks of mine against decimals of 400 digits, 160 of them with an end close to 2^±65 536; 500 more of mine and 500 of the review's: none wrong.
+- 120 of the review's long-end asks: 118 right. The other two print the same on all three binaries; the script's 900 digits can't see 10^−1 670 or 10^−2 447 beside 7.
+
+**Not tried:** an interval that is narrow because `min` or `max` cut a wide one at a number within 2^−127 of its end: the end was rounded for the wide interval, so the bound is true but may be wide. A release build and distributions.
+
+**Exceptions:** delta 0; report-only 8, as before. **Mutants:** none run. **STOP-REPORTs open:** none.
+
+**Usage:** about 0.15 % of the week.
+
+**Checks:** `check commit: green, 24 steps (396s)`; only this entry was edited after it.

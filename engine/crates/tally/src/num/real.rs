@@ -46,6 +46,19 @@ pub struct Rounded {
     pub exact: bool,
 }
 
+/// Where a value stands, for an interval's end. L §7.3 (pick P25).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) enum Place {
+    /// Certain to pass 2^[`CAP_BITS`]; the caller judges one near it.
+    Past,
+    /// Between these two, and no more bits bring them closer: a rational held as it is, twice;
+    /// or, where [`CAP_BITS`] bits after the point don't tell its size, that precision's ends,
+    /// for the caller's floor.
+    Between(BigRat, BigRat),
+    /// On one side of 0, from 2^(size − 1) up to 2^size in size.
+    Sized(i64),
+}
+
 /// The function E, its trivially rational values taken out.
 #[derive(Debug, Clone, PartialEq, Eq)]
 enum Form {
@@ -225,22 +238,15 @@ impl Real {
         self.around(grid, CAP_BITS).map(Some)
     }
 
-    /// The value between two ends where no `to u` gives a grid: itself twice where it is a
-    /// rational that can stand on a multiple of 2^−`longest`, else the two numbers of `bits`
-    /// leading bits around it; none as [`Real::between`]. One that [`CAP_BITS`] bits after the
-    /// point don't tell from 0 is left between that precision's ends, for the caller's floor.
-    /// L §7.3 (pick P25).
+    /// Where the value stands, for an interval's end that no `to u` gives a grid; a rational of
+    /// more than `longest` bits isn't held as it is. L §7.3 (pick P25).
     ///
     /// # Errors
     ///
     /// A number error of the kernel's own.
-    pub(super) fn leading(
-        &self,
-        bits: u32,
-        longest: u32,
-    ) -> Result<Option<(BigRat, BigRat)>, NumError> {
+    pub(super) fn place(&self, longest: u32) -> Result<Place, NumError> {
         if self.passes()? {
-            return Ok(None);
+            return Ok(Place::Past);
         }
         let finest = two_to(
             i64::from(longest)
@@ -248,23 +254,57 @@ impl Real {
                 .ok_or(NumError::Invariant)?,
         )?;
         if let Some(value) = self.known_rational(&finest)? {
-            return Ok(Some((value.clone(), value)));
+            if is_longer(&value, longest) {
+                return rational_size(&value).map(Place::Sized);
+            }
+            return Ok(Place::Between(value.clone(), value));
         }
         let mut near = FIRST_BITS;
         loop {
             let e = self.enclosure(near)?;
             if let Some(size) = size(&e)? {
-                // the grid is 2^−(CAP_BITS + bits) at the finest, and is tried 64 bits past it
-                let last = CAP_BITS.checked_mul(2).ok_or(NumError::Invariant)?;
-                return self.around(&leading_grid(size, bits)?, last).map(Some);
+                return Ok(Place::Sized(size));
             }
             if near == CAP_BITS {
                 let one = e.one()?;
                 let low = BigRat::new(e.lo(), &one)?;
-                return Ok(Some((low, BigRat::new(e.hi(), &one)?)));
+                return Ok(Place::Between(low, BigRat::new(e.hi(), &one)?));
             }
             near = doubled(near, CAP_BITS)?;
         }
+    }
+
+    /// The size, as [`Place::Sized`] counts it, of the greater of a value of this `size` and its
+    /// term b: E − 1 is small beside the E it is worked out from. L §3.3, §7.3 (pick P29).
+    ///
+    /// # Errors
+    ///
+    /// A number error of the kernel's own.
+    pub(super) fn scale(&self, size: i64) -> Result<i64, NumError> {
+        if self.b.numer().is_zero() {
+            return Ok(size);
+        }
+        rational_size(&self.b).map(|of_b| of_b.max(size))
+    }
+
+    /// The two numbers of `bits` leading bits around a value [`Place::Sized`] at this `size`,
+    /// exactly for a rational, and for any other worked out to 64 bits more than theirs. L §7.3
+    /// (picks P25, P29).
+    ///
+    /// # Errors
+    ///
+    /// A number error of the kernel's own.
+    pub(super) fn leading(&self, size: i64, bits: u32) -> Result<(BigRat, BigRat), NumError> {
+        let grid = two_to(size.checked_sub(bits.into()).ok_or(NumError::Invariant)?)?;
+        if let Some(value) = self.known_rational(&grid)? {
+            // too long to be held, so it stands on no multiple of the grid
+            let below = floor_in(value.numer(), value.denom(), &grid)?;
+            let low = BigRat::integer(below).mul(&grid)?;
+            let high = low.add(&grid)?;
+            return Ok((low, high));
+        }
+        // the grid is 2^−(CAP_BITS + bits) at the finest
+        self.around(&grid, CAP_BITS.checked_mul(2).ok_or(NumError::Invariant)?)
     }
 
     /// The two multiples of `grid` around the value, found as [`Real::nearest`] finds a cell, so
@@ -584,10 +624,28 @@ fn size(e: &Enclosure) -> Result<Option<i64>, NumError> {
     bits.checked_sub(after).map(Some).ok_or(NumError::Invariant)
 }
 
-/// 2^(`size` − `bits`): the grid of the numbers of `bits` leading bits from 2^(`size` − 1) to
-/// 2^`size`. L §7.3 (pick P25).
-pub(super) fn leading_grid(size: i64, bits: u32) -> Result<BigRat, NumError> {
-    two_to(size.checked_sub(bits.into()).ok_or(NumError::Invariant)?)
+/// The e with 2^(e − 1) ≤ |v| < 2^e, v not 0. L §7.3 (pick P25).
+fn rational_size(v: &BigRat) -> Result<i64, NumError> {
+    // 2^(about − 1) < |v| < 2^(about + 1)
+    let about = level(v)?;
+    match size_order(v, about)? {
+        Ordering::Less => Ok(about),
+        Ordering::Equal | Ordering::Greater => about.checked_add(1).ok_or(NumError::Invariant),
+    }
+}
+
+/// How the size of `v` compares with 2^`power`. L §7.3.
+pub(super) fn size_order(v: &BigRat, power: i64) -> Result<Ordering, NumError> {
+    let limit = two_to(power)?;
+    if v.numer().is_negative() {
+        return v.neg()?.compare(&limit);
+    }
+    v.compare(&limit)
+}
+
+/// Whether either part of a fraction has more than `bits` bits. L §7.3 (pick P25).
+pub(super) fn is_longer(v: &BigRat, bits: u32) -> bool {
+    v.numer().bits().max(v.denom().bits()) > u64::from(bits)
 }
 
 /// 2^`power`, `power` of either sign. L §7.1.

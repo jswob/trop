@@ -7,25 +7,32 @@
 //! `extreme`), eval2.py (`m_corner_hull`, `m_round_real`), values.py (`bound_of`, `fmt_bound`).
 //! Invariants: a value's interval holds its true real value, or is unbounded, which every later
 //! operation keeps; the ends are rationals the digit cap doesn't reach, every one held by one
-//! function ([`outward`], pick P25); a value that rests on no rounded transcendental carries
+//! function ([`Ends::kept`], pick P25); a value that rests on no rounded transcendental carries
 //! none; an end is a function of the text alone, never of the precision a rounding was decided
 //! at (#268 items 4, 5, 22).
 
 use super::big::{Big, BigRat, Side};
 use super::enclose::level;
 use super::rational::{Num, NumError};
-use super::real::{CAP_BITS, Real, leading_grid, two_to};
+use super::real::{CAP_BITS, Place, Real, is_longer, size_order, two_to};
 use super::text::two_digits_up;
 use core::cmp::Ordering;
 
 /// The bits a hull's end is finer than the step of its `to` (pick P12, #268 item 22).
 const FINER_BITS: u32 = 64;
-/// The leading bits of an end that isn't held exactly (pick P25): more than the 13 607 that tell
-/// 10^−4 096 of a number, the finest step a value under the digit cap can be stated at, by over
-/// 2 700, so the two digits a bound prints never move for one that comes of such a step. Each
-/// end of a power costs a logarithm and an exponential to as many bits, about 0.1 s. L §7.1,
-/// §7.3.
+/// The leading bits first tried for an end that isn't held exactly (pick P29); four times as
+/// many are tried next, while its rounding isn't fine enough ([`Ends::around`]). An end costs a
+/// logarithm and an exponential to 64 bits more, some microseconds at these. L §7.3.
+const FEWEST_BITS: u32 = 128;
+/// The most leading bits such an end takes (pick P25): more than the 13 607 that tell 10^−4 096
+/// of a number, the finest step a value under the digit cap can be stated at, by over 2 700. An
+/// end costs about 0.1 s at these. L §7.1, §7.3.
 const LEADING_BITS: u32 = 16_384;
+/// How far under the square of the interval's width an end's rounding is, in bits, both as parts
+/// of the values' size (pick P29). The width alone isn't enough: (1 − ε)^k is 1 − kε but for
+/// about (kε)² / 2, so a bound can stand that near a number of two digits, 5e-22 say, and a
+/// rounding over it would print 5.1e-22. L §7.3.
+const SPARE_BITS: u32 = 32;
 /// The most decimal places a step is taken at. A finer 10^−N rounds every value as this one
 /// does: a decimal under the digit cap has at most 13 606 places, and what isn't one is past
 /// the cap, or undecided at [`CAP_BITS`] bits. L §7.1, §7.3.
@@ -311,15 +318,63 @@ impl Ends {
         Ends::hull(&points)
     }
 
-    /// It as a value carries it, each end as [`outward`] holds it; none where one isn't held.
-    /// L §7.3 (pick P25).
+    /// It as a value carries it, whatever made its ends; none where one isn't held. L §7.3 (pick
+    /// P25).
+    ///
+    /// 1. An end past 2^[`CAP_BITS`] in size isn't held: the bound is unbounded.
+    /// 2. One nearer to 0 than 2^−[`CAP_BITS`] is held as 0, or as ±2^−[`CAP_BITS`] where 0 is
+    ///    inward.
+    /// 3. Any other is held as it is while neither part of its fraction is past [`LONGEST_END`]
+    ///    bits, and a longer one by its leading bits ([`Ends::around`]), so it is never 0 nor of
+    ///    the other sign.
     fn kept(self) -> Result<Option<Ends>, NumError> {
-        match (
-            outward(self.lo, Side::Below)?,
-            outward(self.hi, Side::Above)?,
-        ) {
-            (Some(lo), Some(hi)) => Ok(Some(Ends { lo, hi })),
-            (None, _) | (_, None) => Ok(None),
+        let ends = (
+            in_range(self.lo, Side::Below)?,
+            in_range(self.hi, Side::Above)?,
+        );
+        let (Some(lo), Some(hi)) = ends else {
+            return Ok(None);
+        };
+        if is_longer(&lo, LONGEST_END) || is_longer(&hi, LONGEST_END) {
+            return Ends::around(&[Real::known(lo), Real::known(hi)]);
+        }
+        Ok(Some(Ends { lo, hi }))
+    }
+
+    /// The hull of these values; none where one is certain to pass 2^[`CAP_BITS`]. One that
+    /// isn't held exactly is rounded outward to the first of [`FEWEST_BITS`], four times as
+    /// many, … [`LEADING_BITS`] leading bits whose rounding is at most 2^−[`SPARE_BITS`] × w² / m,
+    /// w the hull's width and m the power of two over the value ([`Real::scale`]), or to the
+    /// last; each is worked out no further than that. L §7.3 (picks P25, P29).
+    fn around(values: &[Real]) -> Result<Option<Ends>, NumError> {
+        let mut held = Vec::with_capacity(values.len());
+        let mut sized = Vec::with_capacity(values.len());
+        for value in values {
+            match value.place(LONGEST_END)? {
+                Place::Past => return Ok(None),
+                Place::Between(lo, hi) => held.extend([lo, hi]),
+                Place::Sized(size) => sized.push((value, size, two_to(value.scale(size)?)?)),
+            }
+        }
+        let mut bits = FEWEST_BITS;
+        loop {
+            let mut points = held.clone();
+            let mut coarsest = zero();
+            for (value, size, scale) in &sized {
+                let (lo, hi) = value.leading(*size, bits)?;
+                coarsest = greater(coarsest, hi.add(&lo.neg()?)?.mul(scale)?)?;
+                points.extend([lo, hi]);
+            }
+            let Some(ends) = Ends::hull(&points)? else {
+                return Ok(None);
+            };
+            let width = ends.hi.add(&ends.lo.neg()?)?;
+            let spare = finer(&width.mul(&width)?, SPARE_BITS)?;
+            if bits == LEADING_BITS || coarsest.compare(&spare)? != Ordering::Greater {
+                return Ok(Some(ends));
+            }
+            let more = bits.checked_mul(4).ok_or(NumError::Invariant)?;
+            bits = more.min(LEADING_BITS);
         }
     }
 }
@@ -560,8 +615,8 @@ impl Function {
 
     /// The hull of the function's exact values over its arguments' intervals, each end that
     /// isn't a known rational rounded outward: to `grid`, a `to u`'s own (pick P12), or, for a
-    /// call with none, to [`LEADING_BITS`] bits (pick P25). None where the function has no value
-    /// somewhere in them. L §7.3.
+    /// call with none, to its leading bits ([`Ends::around`]). None where the function has no
+    /// value somewhere in them. L §7.3.
     ///
     /// Each function is monotone in each argument, so its extremes stand at the intervals'
     /// ends; a whole power's stands at a base of 0 too, where that lies inside.
@@ -589,13 +644,12 @@ impl Function {
             },
             _ => return Err(NumError::Invariant),
         };
+        let Some(grid) = grid else {
+            return Ends::around(&corners);
+        };
         let mut points = Vec::with_capacity(corners.len());
         for corner in &corners {
-            let ends = match grid {
-                Some(grid) => corner.between(grid)?,
-                None => corner.leading(LEADING_BITS, LONGEST_END)?,
-            };
-            let Some((lo, hi)) = ends else {
+            let Some((lo, hi)) = corner.between(grid)? else {
                 return Ok(None);
             };
             points.push(lo);
@@ -654,15 +708,9 @@ fn apart(low: &Num, high: &Num) -> Result<BigRat, NumError> {
     high.to_big().add(&low.to_big().neg()?)
 }
 
-/// An end as a bound holds it, whatever made it; `side` is outward for it. L §7.3 (pick P25).
-///
-/// 1. One past 2^[`CAP_BITS`] in size isn't held: the bound is unbounded.
-/// 2. One nearer to 0 than 2^−[`CAP_BITS`] is held as 0, or as ±2^−[`CAP_BITS`] where 0 is
-///    inward.
-/// 3. Any other is held as it is while neither part of its fraction is past [`LONGEST_END`]
-///    bits, and a longer one as the number of [`LEADING_BITS`] leading bits next outward, so it
-///    is never 0 nor of the other sign.
-fn outward(end: BigRat, side: Side) -> Result<Option<BigRat>, NumError> {
+/// An end held by its size, rules 1 and 2 of [`Ends::kept`]; `side` is outward for it. L §7.3
+/// (pick P25).
+fn in_range(end: BigRat, side: Side) -> Result<Option<BigRat>, NumError> {
     if end.numer().is_zero() {
         return Ok(Some(end));
     }
@@ -675,17 +723,7 @@ fn outward(end: BigRat, side: Side) -> Result<Option<BigRat>, NumError> {
     if about <= least && size_order(&end, least)? == Ordering::Less {
         return floored(&end, side, two_to(least)?).map(Some);
     }
-    if end.numer().bits().max(end.denom().bits()) <= u64::from(LONGEST_END) {
-        return Ok(Some(end));
-    }
-    let size = match size_order(&end, about)? {
-        Ordering::Less => about,
-        Ordering::Equal | Ordering::Greater => about.checked_add(1).ok_or(NumError::Invariant)?,
-    };
-    let grid = leading_grid(size, LEADING_BITS)?;
-    let steps = end.mul(&grid.recip()?)?;
-    let whole = steps.numer().div_to(steps.denom(), side)?;
-    BigRat::integer(whole).mul(&grid).map(Some)
+    Ok(Some(end))
 }
 
 /// 0, or `least` with the sign of `end`: whichever is on `side` of an end between them.
@@ -696,15 +734,6 @@ fn floored(end: &BigRat, side: Side, least: BigRat) -> Result<BigRat, NumError> 
         (Side::Above, false) => Ok(least),
         (Side::Below, false) | (Side::Above, true) => Ok(zero()),
     }
-}
-
-/// How the size of `end` compares with 2^`power`. L §7.3.
-fn size_order(end: &BigRat, power: i64) -> Result<Ordering, NumError> {
-    let limit = two_to(power)?;
-    if end.numer().is_negative() {
-        return end.neg()?.compare(&limit);
-    }
-    end.compare(&limit)
 }
 
 /// 0 as a fraction. L §7.1.
@@ -1066,6 +1095,89 @@ mod tests {
         let below = plus(&one, &less(&part(262_144)));
         let before = plus(&one, &less(&part(LEADING_BITS)));
         assert_eq!(held(&below), Some((before, one)), "under 1, a bit finer");
+    }
+
+    #[test]
+    fn an_end_takes_only_the_bits_its_interval_needs() {
+        // pick P29, the cost as a count: 1.07 to [2 − w, 2 + w] is 0.155 × w wide and under 2,
+        // so its ends have the first b of 128, 512, 2 048, 8 192, 16 384 leading bits with
+        // 2^(1 − b) × 2 ≤ 2^−32 × (0.155 × w)²
+        let square = |w: &str| {
+            let power = Function::Power {
+                base: x("1.07"),
+                power: near("2", w),
+            };
+            power.unrounded(n("1.1449")).expect("a power")
+        };
+        let rows = [
+            ("0.5", 128),
+            ("5e-14", 128),
+            ("4e-14", 512),
+            ("8e-72", 512),
+            ("7e-72", 2_048),
+            ("5e-303", 2_048),
+            ("4e-303", 8_192),
+            ("1e-600", 8_192),
+            ("1e-1400", 16_384),
+        ];
+        for (w, most) in rows {
+            let ends = square(w).held().expect("ends");
+            let bits = ends.lo.numer().bits().max(ends.hi.numer().bits());
+            assert!(bits <= most, "{w}: {bits} bits");
+            assert!(bits.checked_add(32) > Some(most), "{w}: {bits} bits");
+        }
+        // 1.1449 × ln 1.07 is 0.07746
+        let narrow = format!("1.1449 ± 0.{:0>603}", 78);
+        assert_eq!(shown(&square("1e-600")), narrow, "two digits all the same");
+    }
+
+    #[test]
+    fn a_bound_next_to_two_digits_keeps_them() {
+        // pick P29: (1 − ε)^k is k × ε under 1 but for about (kε)² / 2, so its bound is a hair
+        // under 5e-22, and 5e-92 for the growth E − 1, whose own size is as small
+        let count = x("1000000000");
+        let under = |by: &str| {
+            let low = n("1").checked_sub(&n(by)).expect("a low end").to_big();
+            let ends = Ends {
+                lo: low,
+                hi: n("1").to_big(),
+            };
+            Approx::bounded(n("1"), Some(ends)).expect("ends")
+        };
+        let power = Function::Power {
+            base: under("5e-31"),
+            power: count.clone(),
+        };
+        let got = power.unrounded(n("1")).expect("a power");
+        assert_eq!(shown(&got), format!("1 ± 0.{:0>22}", 5), "E");
+        let growth = Function::Growth {
+            of: x("1"),
+            base: under("5e-101"),
+            power: count,
+        };
+        let grown = growth.unrounded(n("0")).expect("a growth");
+        assert_eq!(shown(&grown), format!("0 ± 0.{:0>92}", 5), "E − 1");
+    }
+
+    #[test]
+    fn a_long_end_takes_only_the_bits_its_interval_needs() {
+        // picks P25 and P29: 1 + 2^−262 144 in an interval 1 wide, and in one 2^−100 wide
+        let part = |bits: u32| {
+            let two = BigRat::integer(Big::pow(2, bits).expect("a power of two"));
+            two.recip().expect("its reciprocal")
+        };
+        let one = n("1").to_big();
+        let past = |by: &BigRat| one.add(by).expect("a sum");
+        for (wide, bits) in [(one.clone(), 127), (part(100), 511)] {
+            let lo = one.add(&wide.neg().expect("its negative")).expect("a sum");
+            let hi = past(&part(262_144));
+            let ends = Approx::bounded(n("1"), Some(Ends { lo: lo.clone(), hi })).expect("ends");
+            let want = Ends {
+                lo,
+                hi: past(&part(bits)),
+            };
+            assert_eq!(ends.held(), Some(want), "{bits} bits after the point");
+        }
     }
 
     #[test]
