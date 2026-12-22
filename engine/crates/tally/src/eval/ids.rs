@@ -108,6 +108,9 @@ struct TupleAt {
     /// The earliest cut its keys were seen at, with the world they were last seen in: the
     /// checks of `check_key` need no second run there, nor at a later cut (L §4.5, §6.4).
     seen: Option<(Day, World)>,
+    /// Whether an input was read at them: the memo keeps an input's read from the second one
+    /// on, so a text that reads each value once pays for no cell (P §3.4).
+    read: bool,
 }
 
 /// A key found by its value, in the order an index looks its keys up (R-47: no output).
@@ -172,6 +175,7 @@ impl Ids {
             tuples: vec![TupleAt {
                 list: Some(Rc::new(KeyList::default())),
                 seen: None,
+                read: true,
             }],
             contexts: BTreeMap::new(),
             contexts_made: 0,
@@ -339,6 +343,17 @@ impl Ids {
             Some(_) | None => Some((cut, world)),
         };
         Ok(())
+    }
+
+    /// Notes a read of an input at `keys`; whether one was read there before (no key: always).
+    /// It decides what a read costs, never what it gives. P §3.4.
+    ///
+    /// # Errors
+    ///
+    /// `ENGINE-INVARIANT` for a list this engine didn't number.
+    pub(super) fn read_again(&mut self, keys: &Keys) -> Result<bool, Stop> {
+        let kept = self.tuple_mut(keys.tuple)?;
+        Ok(core::mem::replace(&mut kept.read, true))
     }
 
     /// The keys of list `tuple` where the cut and world of `at` are known to see them all;
@@ -530,6 +545,18 @@ ask qa: cap[a, c] law 2026-03-01
         assert_ne!(next, first, "a new number");
         assert!(ids.free(&[layer + 1].into()).is_empty(), "no such layer");
         assert_eq!(ids.context(ctx), Ok(next), "kept");
+    }
+
+    #[test]
+    fn a_read_is_met_again_from_the_second_at_its_keys_on() {
+        let m = reality();
+        let mut ids = Ids::new();
+        let ab = cap(&mut ids, &m, "a", "b");
+        let ac = cap(&mut ids, &m, "a", "c");
+        let mut again = |keys| ids.read_again(keys).expect("a numbered list");
+        assert!(!again(&ab), "the first");
+        assert!(again(&ab), "the second");
+        assert!(!again(&ac), "the first at other keys");
     }
 
     #[test]

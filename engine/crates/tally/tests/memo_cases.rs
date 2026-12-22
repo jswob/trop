@@ -338,11 +338,11 @@ ask pins: y, y as if {fee = 1.00 PLN}, fee as if {odd = 7}, y as if {odd = 7}, f
 
 ask wordings: y, y as if {wording 2026-05-01 for [fee]}, fee as if {wording 2026-05-01 for [fee]}, y law 2026-06-01
 
-ask keyed: owed[i] for i in [1, 2]
+ask keyed: owed[i] for i in [1, 2, 3]
 
 ask holes: cap, cap law 2026-06-01
 
-ask each: due[a, 2026-08], due[b, 2026-08], due[b, 2026-07] for i in [1, 2]
+ask each: due[a, 2026-08], due[b, 2026-08], due[b, 2026-07] for i in [1, 2, 3]
 
 ask narrowed: x, y, y as if {law 2026-06-30} law 2026-05-01
 
@@ -354,7 +354,7 @@ ask rows: inputs-of owed[3]
 "#;
 
     /// refcore's lines for [`READS`].
-    const READ_LINES: [&str; 69] = [
+    const READ_LINES: [&str; 82] = [
         "by_day: (20.00 PLN, 40.00 PLN, 40.00 PLN)",
         "  pinned: law 2026-06-30",
         "  pinned: law 2026-07-01",
@@ -382,6 +382,12 @@ ask rows: inputs-of owed[3]
         "  held: due[a, 2026-08] = 3.00 PLN (old), read for 2026-08",
         "  held: due[b, 2026-08] = 0.00 PLN (old), read for 2026-08",
         "  cut 2026-06-30",
+        "each (i = 3): (3.00 PLN, 0.00 PLN, ?\"due at b, 2026-07: no value for 2026-07\" (due[b, 2026-07]))",
+        "  assumed: a guess (due[b, 2026-08])",
+        "  assumed: who: two people",
+        "  held: due[a, 2026-08] = 3.00 PLN (old), read for 2026-08",
+        "  held: due[b, 2026-08] = 0.00 PLN (old), read for 2026-08",
+        "  cut 2026-06-30",
         "gone: (1, 1)",
         "  missing record counted by old",
         "  cut 2026-06-30",
@@ -395,6 +401,13 @@ ask rows: inputs-of owed[3]
         "  held: due[b, 2026-08] = 0.00 PLN (old), read for 2026-08",
         "  cut 2026-06-30",
         "keyed (i = 2): ?\"due at b, 2026-06: no value for 2026-06\" (due[b, 2026-06]) ?\"due at b, 2026-07: no value for 2026-07\" (due[b, 2026-07])",
+        "  assumed: a guess (due[b, 2026-08])",
+        "  assumed: who: two people",
+        "  held: due[a, 2026-07] = 3.00 PLN (old), read for 2026-07",
+        "  held: due[a, 2026-08] = 3.00 PLN (old), read for 2026-08",
+        "  held: due[b, 2026-08] = 0.00 PLN (old), read for 2026-08",
+        "  cut 2026-06-30",
+        "keyed (i = 3): ?\"due at b, 2026-06: no value for 2026-06\" (due[b, 2026-06]) ?\"due at b, 2026-07: no value for 2026-07\" (due[b, 2026-07])",
         "  assumed: a guess (due[b, 2026-08])",
         "  assumed: who: two people",
         "  held: due[a, 2026-07] = 3.00 PLN (old), read for 2026-07",

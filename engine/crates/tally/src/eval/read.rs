@@ -198,8 +198,9 @@ impl Engine {
     /// nothing from the walk point or the line's clauses. None for a read computed each time:
     /// under the memo's plain twin; under a trace, which prints each row it meets (E §10); a
     /// calendar's days and a reading, which hold for their law date alone; a figure in Y
-    /// prices, which reads a def; and a read keyed by a movement, whose number tells its id
-    /// alone. E §3.2, L §3.4, §4.3, §4.6, §6.4.
+    /// prices, which reads a def; a read keyed by a movement, whose number tells its id alone;
+    /// and the first read of any input at its keys, which may be the only one. E §3.2,
+    /// P §3.4, L §3.4, §4.3, §4.6, §6.4.
     ///
     /// # Errors
     ///
@@ -216,6 +217,7 @@ impl Engine {
             || input.reading
             || input.prices.is_some()
             || keys.iter().any(|key| matches!(key, KeyVal::Mv(_)))
+            || !self.ids.read_again(keys)?
         {
             return Ok(None);
         }

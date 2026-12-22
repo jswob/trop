@@ -22,11 +22,12 @@
 //! law date; under `Memo::Exact` every class is one day; a cell read under the
 //! ask line's `with uncertain` is a cell of its own. An input's read is a cell of the cut and
 //! the world alone, always an unpinned read that gave a value, a hole or `none` for more than
-//! one law date (`Engine::kept_id`, `keep_read`); a reader that meets it gets its register
-//! entries, its rows and its class, as from a fresh read. A kept cell's read set holds the
-//! inputs it read itself at their keys, the rows, bands and band rows it chose and the cells it
-//! read, never what those cells read, nor what a walk, a plan, adjustments or links read while
-//! it first needed them: those are shared by every reader.
+//! one law date, kept from the second read at its keys on (`Engine::kept_id`, `keep_read`); a
+//! reader that meets it gets its register entries, its rows and its class, as from a fresh
+//! read. A kept cell's read set holds the inputs it read itself at their keys, the rows, bands
+//! and band rows it chose and the cells it read, never what those cells read, nor what a walk,
+//! a plan, adjustments or links read while it first needed them: those are shared by every
+//! reader.
 //! PERF: P8-14 (def misses: the loan schedule's cells were each computed once per law date of
 //! the instance that read them, 480 law dates for one class); plain twin: refcore, whose memo
 //! keys each cell by its exact law date as `Memo::Exact` does here, which keeps no input's read
