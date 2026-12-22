@@ -76,12 +76,8 @@ fn lower(a: &BigRat, x: &BigRat, bits: u32) -> Result<Enclosure, NumError> {
     let depth = depth(a, x, bits)?;
     let left = bits.checked_sub(depth).ok_or(NumError::Invariant)?;
     if left == 0 {
-        let words = words_for(bits)?;
-        return if above {
-            less_than_one(words)
-        } else {
-            Ok(Enclosure::under_a_unit(words))
-        };
+        let part = Enclosure::under_bits(bits)?;
+        return if above { one_less(&part) } else { Ok(part) };
     }
     let words = words_for(total(&[bits, 2])?)?;
     let point = Argument::Rational(x.clone());
@@ -89,8 +85,7 @@ fn lower(a: &BigRat, x: &BigRat, bits: u32) -> Result<Enclosure, NumError> {
         let before = whole_part_bits(&sum)?;
         let mass = mass(a, x, total(&[bits, before, 3])?)?;
         let part = mass.times(&a.mul(&x.recip()?)?)?.product(&sum, words)?;
-        let one = Enclosure::quotient(&Big::from_u128(1), &Big::from_u128(1), words)?;
-        return one.sub(&part);
+        return one_less(&part);
     }
     let asked = if above { bits } else { left };
     let sum = rising(a, &point, total(&[asked, 3])?)?;
@@ -99,10 +94,10 @@ fn lower(a: &BigRat, x: &BigRat, bits: u32) -> Result<Enclosure, NumError> {
     mass.product(&sum, words)
 }
 
-/// A value below 1 by less than a unit. L §7.3.
-pub(super) fn less_than_one(words: u32) -> Result<Enclosure, NumError> {
-    let one = Enclosure::quotient(&Big::from_u128(1), &Big::from_u128(1), words)?;
-    one.sub(&Enclosure::under_a_unit(words))
+/// 1 − `part`, at its scale. L §7.3.
+pub(super) fn one_less(part: &Enclosure) -> Result<Enclosure, NumError> {
+    let one = Enclosure::quotient(&Big::from_u128(1), &Big::from_u128(1), part.words())?;
+    one.sub(part)
 }
 
 /// The bits an enclosure's high end takes before the point. L §7.3.
@@ -136,7 +131,7 @@ fn mass(a: &BigRat, x: &BigRat, bits: u32) -> Result<Enclosure, NumError> {
     let depth = depth(a, x, bits)?;
     let left = bits.checked_sub(depth).ok_or(NumError::Invariant)?;
     if left == 0 {
-        return Ok(Enclosure::under_a_unit(words));
+        return Enclosure::under_bits(bits);
     }
     let shape_bits = length(series::whole(&a.numer().div_to(a.denom(), Side::Above)?)?)?;
     let precise = total(&[left, shape_bits, GUARD_BITS])?;

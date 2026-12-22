@@ -7,7 +7,7 @@
 
 use super::big::{Big, BigRat, Side};
 use super::enclose::{Enclosure, length, total, whole_bits, words_for};
-use super::gamma::{less_than_one, whole_part_bits};
+use super::gamma::{one_less, whole_part_bits};
 use super::rational::NumError;
 use super::series::{self, Argument, bits_before_point, falling, rising};
 
@@ -111,12 +111,8 @@ fn below(z: &Score, bits: u32) -> Result<Enclosure, NumError> {
     let depth = depth(&floor, bits)?;
     let left = bits.checked_sub(depth).ok_or(NumError::Invariant)?;
     if left == 0 {
-        let words = words_for(bits)?;
-        return if negative {
-            Ok(Enclosure::under_a_unit(words))
-        } else {
-            less_than_one(words)
-        };
+        let part = Enclosure::under_bits(bits)?;
+        return if negative { Ok(part) } else { one_less(&part) };
     }
     let z_bits = length(series::whole(&ceil)?)?;
     let near = z.enclosure(total(&[bits, z_bits, 3])?)?;
@@ -135,8 +131,7 @@ fn below(z: &Score, bits: u32) -> Result<Enclosure, NumError> {
         let part = density
             .divided_by(&size, density.words())?
             .product(&sum, words)?;
-        let one = Enclosure::rational(&BigRat::from_reduced_i128(1, 1), words)?;
-        return if negative { Ok(part) } else { one.sub(&part) };
+        return if negative { Ok(part) } else { one_less(&part) };
     }
     let sum = rising(&half, &w, total(&[bits, 4])?)?;
     let before = total(&[whole_part_bits(&sum)?, z_bits, 4])?;
@@ -163,7 +158,7 @@ fn density(z: &Score, bits: u32) -> Result<Enclosure, NumError> {
     let rough = z.enclosure(ROUGH_BITS)?.size()?;
     let (floor, ceil) = rough.whole_numbers()?;
     if depth(&floor, bits)? == bits {
-        return Ok(Enclosure::under_a_unit(words_for(bits)?));
+        return Enclosure::under_bits(bits);
     }
     let z_bits = length(series::whole(&ceil)?)?;
     let size = z.enclosure(total(&[bits, z_bits, 3])?)?.size()?;

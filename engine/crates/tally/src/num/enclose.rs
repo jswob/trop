@@ -53,6 +53,20 @@ impl Enclosure {
         }
     }
 
+    /// A value above 0 and at most 2^−`bits`, at the fewest words that hold `bits`: its high end
+    /// is what is proven, which may be many units. L §7.3.
+    pub(super) fn under_bits(bits: u32) -> Result<Enclosure, NumError> {
+        let words = words_for(bits)?;
+        let over = bits_of(words)?
+            .checked_sub(bits)
+            .ok_or(NumError::Invariant)?;
+        Ok(Enclosure {
+            lo: Big::zero(),
+            hi: Big::from_u128(2).power(over)?,
+            words,
+        })
+    }
+
     /// The square root of the rational `x`, 0 or more. With a = ⌊x × 4^V⌋ and r = ⌊√a⌋:
     /// r ≤ √x × 2^V, and √x × 2^V < r + 1 since x × 4^V < a + 1 ≤ (r + 1)². L §7.3.
     pub(super) fn root(x: &BigRat, words: u32) -> Result<Enclosure, NumError> {
@@ -406,6 +420,8 @@ mod tests {
         assert_eq!(ends(&at(-1, 3)), (-THIRD - 1, -THIRD), "-1/3");
         assert_eq!(ends(&at(-5, 2)), (-10_737_418_240, -10_737_418_240), "-5/2");
         assert_eq!(ends(&Enclosure::under_a_unit(1)), (0, 1), "under a unit");
+        let proven = Enclosure::under_bits(30).expect("two ends");
+        assert_eq!(ends(&proven), (0, 4), "at most 2^−30, not 2^−32");
     }
 
     #[test]

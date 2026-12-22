@@ -238,16 +238,17 @@ impl Real {
 
     /// The value between two ends, for an interval: itself twice where it is a known rational,
     /// else the two multiples of `grid` around it, found as [`Real::nearest`] finds a cell, so
-    /// the ends are the value's and the grid's alone. A value the last precision leaves on two
-    /// sides of a multiple, as Φ far out, lies between the multiples next to that one. None for
-    /// a value of 2^[`CAP_BITS`] or more. An end is no value at a key, so the digit cap isn't
-    /// asked (L §7.1; pick P16). L §7.3.
+    /// the ends are the value's and the grid's alone; where the last precision still leaves it
+    /// on two sides of a multiple, those around its enclosure there. None for a value certain to
+    /// pass 2^[`CAP_BITS`]; the caller judges one near it (pick P23). An end is no value at a
+    /// key, so the digit cap isn't asked (L §7.1; pick P16). L §7.3.
     ///
     /// # Errors
     ///
     /// A number error of the kernel's own.
     pub(super) fn between(&self, grid: &BigRat) -> Result<Option<(BigRat, BigRat)>, NumError> {
-        if self.at_least(i64::from(CAP_BITS))? {
+        let past = CAP_BITS.checked_add(1).ok_or(NumError::Invariant)?;
+        if self.at_least(past.into())? {
             return Ok(None);
         }
         if let Some(value) = self.known_rational(grid)? {

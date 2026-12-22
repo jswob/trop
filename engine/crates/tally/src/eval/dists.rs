@@ -563,6 +563,26 @@ version v1
     }
 
     #[test]
+    fn a_far_tail_and_the_edge_of_a_coarse_step() {
+        // L §7.3: 1 less a tail, against half of a step just under 2. The tails: 7.6e-24 of
+        // Φ(10); e^−64 = 1.6e-28 of a gamma of shape 1; e^−1 / 24! × 1.04 = 6.2e-25 of 24
+        // arrivals or more at a mean of 1. The halves: 1 less 1e-25, 1e-23, 5e-29, 1e-26
+        let ten = "two * two * two + two";
+        let phi = |step: &str| format!("cdf(normal(nought, one), {ten}) to {step}");
+        let gamma = "cdf(gamma(one, one), two * two * two * two * two * two) to 1.9999999999999999999999999999";
+        let arrivals = "cdf(poisson(one), two * two * two * two + two * two + two + one) to 1.99999999999999999999999998";
+        all_print(&[
+            (&phi("1.9999999999999999999999998"), "≈ 0 ± 1"),
+            (
+                &phi("1.99999999999999999999998"),
+                "≈ 1.99999999999999999999998 (2) ± 1",
+            ),
+            (gamma, "≈ 0 ± 1"),
+            (arrivals, "≈ 0 ± 1"),
+        ]);
+    }
+
+    #[test]
     fn a_density_is_per_unit_of_its_values() {
         // L §5.16, §3.2: 1/2 over [0, 2 PLN], none past it, and a plain ≈ point's
         all_print(&[
