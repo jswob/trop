@@ -246,7 +246,7 @@ The M4p run keeps more values under ids and changes no printed byte. Group `fixe
 - **No text shows a refused movement before the window forgotten:** a projection counts none dated before its start (E §4.3 step 2), and where its asking cut knows the refusal, its start is refused already.
 - **Held for #273** (`held.tsv`): `served` `sides`, `quirk` `month_before`, `spans` `past_absent`, `perline` `c2`.
 
-**The last rows** (group `fixes-m4pz`, 28; green on 34ca4da2 but the held ones). Each fault was planted in a scratch copy:
+**The last rows** (group `fixes-m4pz`, 45; green on 34ca4da2 but the held ones). Each fault was planted in a scratch copy:
 
 | Fault planted | Gating rows that catch it |
 |---|---|
@@ -271,6 +271,19 @@ The M4p run keeps more values under ids and changes no printed byte. Group `fixe
 | `pads`, `booked`, `member` | `why_up`, `line`, `on_days` | #273, items 18 to 20 | `ENGINE-INVARIANT` where refcore answers or refuses with a code; whether the texts are valid isn't checked |
 
 - **Not stored, #276:** a `partial` balance `from` a day over a payment that reads its own balance. The engine overflows its stack, which ends the test process whether the row is held or not, and refcore stops (`REFCORE-NOT-YET`), so there are no bytes to store. An excerpt of the text is in the issue.
+
+**Gate 8's survivors** (run 51089847239; in `fixes-m4pz`, refcore's bytes, and `spec-m4pw`): one text per mutant a test can kill, each proven with `mutants-local`.
+
+| Mutant | Killed by | Why the line holds |
+|---|---|---|
+| `window.rs` `met`, a fulfilled payment's own day read as outside a span that starts on it (`<=`) or ends on it (`>=`) | `fulfilled` `flow_from`; `on_day`, `flow_to` | the day is inside the span, and the row that stands in decides nothing by its day (L §5.19, §8.2) |
+| `met`, a payment that didn't come, before a projection's start, listed (`==`, `>`) | `reopened` `absent_own` | a movement dated outside the span adds nothing (L §8.2); `plain`, the statement's own balance, is its control |
+| `add_decisions`, a decision on its scenario's `from` left out (`<=`) | `fromday` `on_from`, `to_sav` | only a day before `from` books nothing (L §6.4) |
+| `put_refused`, a refused movement with one place unknown reaching the known place alone (`\|\|`) | `unsetplace` `sav_after`; `sav_before` is its control. The refusal is in the key's `where`: a refused `when` leaves no leg to read, so it can't show this | a leg whose place can't be read refuses every place from its day (L §8.4) |
+| `modelled.rs` `closed`, the hole between two days that are one never closed | `spec/m4p/samemodel/after` | a modelled read's holes are the plain read's (L §5.19) |
+
+- **Held for #284:** `reopened` `later`, `later_own`: a doubt before a statement comes back in a balance read `from` a later day, on refcore and in the engine's own walk, not in its shared one. No answer is claimed.
+- **Held for #273:** `shared` `both` (item 11: what a read lists depends on the one before it), `edges` `past_anchor` (item 12, after an anchor), `samemodel` `after` (refcore's, its spec answer gating). The sort's `stopped` and `edges` `flow_after` are `quirk` `month_before` and `spans` `past_absent`, held already.
 
 ## Row 6: the performance groups' guard (chunk C5)
 

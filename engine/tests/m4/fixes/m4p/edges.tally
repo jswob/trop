@@ -1,0 +1,46 @@
+model edges
+  tally 2
+  on 2026-06-01
+  start 2026-01-01
+  end 2026-12-31
+  note "a payment that didn't come, before a statement that anchors the account"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+place konto: accounts PLN lives 2026-01-01..
+
+place world: outside lives 1900-01-01..
+
+input amt: money PLN
+
+input nd: date
+
+input go: bool
+
+input bank: observed
+
+move off: transfers
+  on nd
+  when go
+  leg cash from world to konto amount amt
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  opening[konto] = 40.00 PLN at 2026-01-01 start
+  amt = 10.00 PLN
+  nd = 2026-02-10
+  go = false assumed "it may not come"
+
+version b_card
+  cite s
+  governs 2026-03
+  known 2026-04-01
+  covers konto
+  anchor konto
+  stated[konto] = 90.00 PLN at 2026-03-31 end "the closing"
+
+ask past_anchor: bal(konto, 2026-04-30)

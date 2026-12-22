@@ -1,0 +1,20 @@
+scenario up over fromday
+  tally 2
+  from 2026-04-01
+
+input sd: date
+
+move save: transfers
+  on sd
+  reads konto
+  leg cash from konto to sav amount min(amt, bal(konto))
+
+version u
+  cite s
+  governs always
+  known 2026-03-01
+  sd = 2026-04-01 assumed "the day is a guess"
+
+ask on_from: bal(konto, 2026-04-30) in up
+
+ask to_sav: bal(sav, 2026-04-01) in up

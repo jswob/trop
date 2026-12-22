@@ -1,0 +1,39 @@
+model fulfilled
+  tally 2
+  on 2026-06-01
+  start 2026-01-01
+  end 2026-12-31
+  note "a bank row stands in for a payment whose own day is a guess"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+place konto: accounts PLN lives 2026-01-01..
+
+place world: outside lives 1900-01-01..
+
+input amt: money PLN
+
+input gd: date
+
+input bank: observed
+
+move pay: transfers
+  on gd
+  leg cash from konto to world amount amt
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  opening[konto] = 40.00 PLN at 2026-01-01 start
+  amt = 10.00 PLN
+  gd = 2026-03-10 assumed "the day is a guess"
+  bank[b1] = (on: 2026-03-05, kind: transfers, leg cash from konto to world amount 10.00 PLN, fulfils: pay)
+
+ask on_day: bal(konto, 2026-03-10)
+
+ask flow_from: flows(konto, 2026-03-10..2026-03-20)
+
+ask flow_to: flows(konto, 2026-03-01..2026-03-10)

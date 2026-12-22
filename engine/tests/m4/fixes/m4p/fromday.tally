@@ -1,0 +1,24 @@
+model fromday
+  tally 2
+  on 2026-03-20
+  start 2026-01-01
+  end 2026-12-31
+  note "the base of a plan that starts on the scenario's first day"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+place konto: accounts PLN lives 2026-01-01..
+
+place sav: accounts PLN lives 2026-01-01..
+
+input amt: money PLN
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  opening[konto] = 50.00 PLN at 2026-01-01 start
+  opening[sav] = 5.00 PLN at 2026-01-01 start
+  amt = 10.00 PLN
