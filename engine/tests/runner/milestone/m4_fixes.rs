@@ -18,7 +18,7 @@ mod tests {
 
     /// The groups this target tests, one `#[test]` each: refcore's (`fixes-…`) and the
     /// spec's (`spec-…`).
-    const GROUPS: [&str; 50] = [
+    const GROUPS: [&str; 51] = [
         "fixes-g1",
         "fixes-g2",
         "fixes-g2fix",
@@ -35,6 +35,7 @@ mod tests {
         "fixes-m4p",
         "fixes-m4pk",
         "fixes-m4pw",
+        "fixes-m4pz",
         "fixes-m4px",
         "fixes-narrow",
         "fixes-p12",
@@ -469,6 +470,15 @@ mod tests {
     #[test]
     fn m4_fixes_m4pw() {
         group_holds(VECTORS, "fixes-m4pw");
+    }
+
+    /// The M4p run's last rows (#270; `m4/fixes/m4p/leak_where`, `leak_def`, `twice`, `anchored`,
+    /// `lastday`, `samelegs`): a binding's value gone at the next one, two movements of one id that don't
+    /// come, a balance after an anchor, a false `when` on a read's last day, one
+    /// movement stated on two days. L §5.11, §5.18, §5.19, §6.1, §8.2.
+    #[test]
+    fn m4_fixes_m4pz() {
+        group_holds(VECTORS, "fixes-m4pz");
     }
 
     /// `perline`'s `a1`, `explain` under a `known` pin formed per tuple, which refcore stops at

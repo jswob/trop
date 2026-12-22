@@ -322,4 +322,18 @@ The M4p run keeps more values under ids and changes no printed byte. Group `fixe
 
 - **A plain `bal(x, d) from t` seldom walks a window:** where no decision runs in it, it is read from the main walk's tree, so `edgedays` and `absent` hold that path; `walked` has a decision each month.
 - **No text shows a refused movement before the window forgotten:** a projection counts none dated before its start (E §4.3 step 2), and where its asking cut knows the refusal, its start is refused already.
-- **Held** (`held.tsv`): `served` `sides`, `quirk` `before`, `month_before` for #273; `spans` `past_absent` and `perline` `c2` for #270.
+- **Held for #273** (`held.tsv`): `served` `sides`, `quirk` `month_before`, `spans` `past_absent`, `perline` `c2`.
+
+**The last rows** (group `fixes-m4pz`, 13; green on 34ca4da2 but the three held). Each fault was planted in a scratch copy:
+
+| Fault planted | Gating rows that catch it |
+|---|---|
+| a binding's last value stays in the scope at the next (`unbind_past` out of `Walk::bind`, `eval/aggregate.rs`); no row of `m4/` caught it | `leak_where` `t1`, `t2`; `leak_def` `t1`, alone where the leak is inside a def |
+| a second instance of one id that doesn't exist finds no places | `twice` `neither`, `ahead`, `line`, `flow` |
+| a false `when` lost on a read's last day | none; `lastday` `at_start`, held |
+| the first mark after a window lost | none |
+
+- **A false `when` on the last day** is listed twice over, by the mark on its day and by the plan's note, so the note alone shows only where a read stops before that day's movements, `bal(x, d start)`; there refcore lists nothing (#273, item 12's kind).
+- **The mark after a window** only keeps a projection's walk open, and closing one prints nothing: its warnings are the main walk's. No difference in 142 generated realities or in the texts here.
+- **Held for #273** (`held.tsv`): `anchored` `q1` (item 16), `lastday` `at_start`, `samelegs` `after_both`.
+- **`samelegs`** is the one difference with refcore that nothing named, from the comparison of 4 160 texts at the run's end: a pair stated `same` on two days, two legs at one account, stays a hole after both days (`CHANGES.md` 2.3.1-4 says known). `h2` and `rv2f-f6-leg-reads` of `m3/` show it too, in asks no row held.

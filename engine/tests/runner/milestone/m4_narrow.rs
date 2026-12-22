@@ -570,6 +570,7 @@ mod tests {
                 "fixes-m4p",
                 "fixes-m4pk",
                 "fixes-m4pw",
+                "fixes-m4pz",
                 "fixes-m4px",
                 "fixes-narrow",
                 "fixes-p12",
@@ -2122,6 +2123,12 @@ mod tests {
     #[test]
     fn m4_narrow_m4_fixes_m4pw_part_1() {
         group_holds(M4, "fixes-m4pw", (0, 1), 39);
+    }
+
+    /// `m4`'s group `fixes-m4pz`, part 1 of 1 (its vectors at 0 modulo 1; #270).
+    #[test]
+    fn m4_narrow_m4_fixes_m4pz_part_1() {
+        group_holds(M4, "fixes-m4pz", (0, 1), 13);
     }
 
     /// `m4`'s group `fixes-m4px`, part 1 of 1 (its vectors at 0 modulo 1; #270).

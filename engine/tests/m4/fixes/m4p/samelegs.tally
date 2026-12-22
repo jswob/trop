@@ -1,0 +1,51 @@
+model samelegs
+  tally 2
+  on 2026-06-10
+  start 2026-01-01
+  end 2026-12-31
+  note "one payment stated twice, on two days, with a fee: from the later day on, the account knows both legs"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+kind paid: event certain
+  leg cash: PLN
+  leg fee: PLN
+
+place wallet: accounts PLN lives 2026-01-01..
+
+place world: outside lives 1900-01-01..
+
+input d1: date
+
+input d2: date
+
+input amt: money PLN
+
+input cost: money PLN
+
+move in1: paid
+  on d1
+  leg cash from world to wallet amount amt
+  leg fee from wallet to world amount cost
+
+move in2: paid
+  on d2
+  leg cash from world to wallet amount amt
+  leg fee from wallet to world amount cost
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  opening[wallet] = 0.00 PLN at 2026-01-01 start
+  d1 = 2026-03-05
+  d2 = 2026-03-07
+  amt = 100.00 PLN
+  cost = 1.00 PLN
+  same in1 = in2
+
+ask after_both: bal(wallet, 2026-03-31)
+
+ask flow: flows(wallet, 2026-03)

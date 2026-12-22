@@ -403091,4 +403091,589 @@ ask c2: explain mk[e] for e in transfers over 2026-02 with known 2026-02-10 law 
         rule base: won
   pinned: known 2026-02-10
   law date 2026-03-01, cut 2026-02-10
+,23:fixes/m4p/leak_where/t1,10:fixes-m4pz,29:run leak_where.tally --ask t1,778:16:leak_where.tally,753:model leak_where
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+  note "a `where` whose key y of mark is spelled as the next binding's variable"
+
+source s "invented"
+
+index slot = [a, b]
+
+index mark = [y, z]
+
+input p[x in slot, y in slot]: int
+
+input q[l in mark, x in slot]: int
+
+version v
+  cite s
+  governs always
+  known 2025-01-01
+  p[a, a] = 1
+  p[a, b] = 2
+  p[b, a] = 4
+  p[b, b] = 5
+  q[y, a] = 10
+  q[y, b] = 0
+  q[z] = 7
+
+ask t1: sum(p[x, y] for x in slot where q[y, x] > 0, y in slot), sum(p[x, y] for x in [b, a] where q[y, x] == 0, y in slot) law 2026-11-15
+
+ask t2: first(x in slot where q[y, x] >= 0, y in slot where p[x, y] > p[b, a]), last(x in slot where q[y, x] >= 0, y in slot where p[x, y] < p[b, a]) law 2026-11-15
+,,1:0,49:t1: (3, 9)
+  law date 2026-11-15, cut 2026-12-01
+,23:fixes/m4p/leak_where/t2,10:fixes-m4pz,29:run leak_where.tally --ask t2,778:16:leak_where.tally,753:model leak_where
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+  note "a `where` whose key y of mark is spelled as the next binding's variable"
+
+source s "invented"
+
+index slot = [a, b]
+
+index mark = [y, z]
+
+input p[x in slot, y in slot]: int
+
+input q[l in mark, x in slot]: int
+
+version v
+  cite s
+  governs always
+  known 2025-01-01
+  p[a, a] = 1
+  p[a, b] = 2
+  p[b, a] = 4
+  p[b, b] = 5
+  q[y, a] = 10
+  q[y, b] = 0
+  q[z] = 7
+
+ask t1: sum(p[x, y] for x in slot where q[y, x] > 0, y in slot), sum(p[x, y] for x in [b, a] where q[y, x] == 0, y in slot) law 2026-11-15
+
+ask t2: first(x in slot where q[y, x] >= 0, y in slot where p[x, y] > p[b, a]), last(x in slot where q[y, x] >= 0, y in slot where p[x, y] < p[b, a]) law 2026-11-15
+,,1:0,59:t2: ([b, b], [a, b])
+  law date 2026-11-15, cut 2026-12-01
+,21:fixes/m4p/leak_def/t1,10:fixes-m4pz,27:run leak_def.tally --ask t1,715:14:leak_def.tally,692:model leak_def
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+  note "the same inside a def with a key of its own"
+
+source s "invented"
+
+index slot = [a, b]
+
+index mark = [y, z]
+
+input p[x in slot, y in slot]: int
+
+input q[l in mark, x in slot]: int
+
+def f[v2 in slot]: int = q[y, v2] + sum(p[x, y] * p[v2, v2] for x in slot where q[y, x] >= p[v2, v2], y in slot where p[x, y] != p[v2, v2]) + q[y, v2] at reader
+
+version v
+  cite s
+  governs always
+  known 2025-01-01
+  p[a, a] = 1
+  p[a, b] = 2
+  p[b, a] = 4
+  p[b, b] = 5
+  q[y, a] = 10
+  q[y, b] = 0
+  q[z] = 7
+
+ask t1: f[a], f[b], sum(f[x] * p[x, y] for x in slot where f[x] > 0 and q[y, x] >= 0, y in slot) law 2026-11-15
+,,1:0,56:t1: (22, 15, 201)
+  law date 2026-11-15, cut 2026-12-01
+,23:fixes/m4p/twice/neither,10:fixes-m4pz,29:run twice.tally --ask neither,817:11:twice.tally,797:model twice
+  tally 2
+  on 2026-03-20
+  start 2026-01-01
+  end 2026-12-31
+  note "a key written twice makes two movements of one name; neither comes"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+place konto: accounts PLN lives 2026-01-01..
+
+place world: outside lives 1900-01-01..
+
+input amt: money PLN
+
+input gd: date
+
+input go: bool
+
+move gift[x in [1, 1]]: transfers
+  on gd
+  when go
+  leg cash from world to konto amount amt
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  amt = 10.00 PLN
+  gd = 2026-06-20
+  go = false assumed "it may not come"
+  opening[konto] = 50.00 PLN at 2026-01-01 start
+
+ask neither: bal(konto, 2026-06-30)
+
+ask ahead: bal(konto, 2026-06-30) from 2026-05-01
+
+ask line: explain bal(konto, 2026-06-30) from 2026-05-01
+
+ask flow: flows(konto, 2026-06)
+,,1:0,68:neither: 50.00 PLN
+  assumed: it may not come (go)
+  cut 2026-03-20
+,21:fixes/m4p/twice/ahead,10:fixes-m4pz,27:run twice.tally --ask ahead,817:11:twice.tally,797:model twice
+  tally 2
+  on 2026-03-20
+  start 2026-01-01
+  end 2026-12-31
+  note "a key written twice makes two movements of one name; neither comes"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+place konto: accounts PLN lives 2026-01-01..
+
+place world: outside lives 1900-01-01..
+
+input amt: money PLN
+
+input gd: date
+
+input go: bool
+
+move gift[x in [1, 1]]: transfers
+  on gd
+  when go
+  leg cash from world to konto amount amt
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  amt = 10.00 PLN
+  gd = 2026-06-20
+  go = false assumed "it may not come"
+  opening[konto] = 50.00 PLN at 2026-01-01 start
+
+ask neither: bal(konto, 2026-06-30)
+
+ask ahead: bal(konto, 2026-06-30) from 2026-05-01
+
+ask line: explain bal(konto, 2026-06-30) from 2026-05-01
+
+ask flow: flows(konto, 2026-06)
+,,1:0,66:ahead: 50.00 PLN
+  assumed: it may not come (go)
+  cut 2026-03-20
+,20:fixes/m4p/twice/line,10:fixes-m4pz,26:run twice.tally --ask line,817:11:twice.tally,797:model twice
+  tally 2
+  on 2026-03-20
+  start 2026-01-01
+  end 2026-12-31
+  note "a key written twice makes two movements of one name; neither comes"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+place konto: accounts PLN lives 2026-01-01..
+
+place world: outside lives 1900-01-01..
+
+input amt: money PLN
+
+input gd: date
+
+input go: bool
+
+move gift[x in [1, 1]]: transfers
+  on gd
+  when go
+  leg cash from world to konto amount amt
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  amt = 10.00 PLN
+  gd = 2026-06-20
+  go = false assumed "it may not come"
+  opening[konto] = 50.00 PLN at 2026-01-01 start
+
+ask neither: bal(konto, 2026-06-30)
+
+ask ahead: bal(konto, 2026-06-30) from 2026-05-01
+
+ask line: explain bal(konto, 2026-06-30) from 2026-05-01
+
+ask flow: flows(konto, 2026-06)
+,,1:0,330:line: 50.00 PLN
+  projection of konto (PLN) from 2026-05-01 to the end of 2026-06-30
+  holder: ask line (an ask line leaves out nothing, L §5.14.1)
+  clauses: random none, without uncertain
+  start: 50.00 PLN at the start of 2026-05-01
+  counted:
+    no movement
+  left out: none
+  assumed: it may not come (go)
+  cut 2026-03-20
+,20:fixes/m4p/twice/flow,10:fixes-m4pz,26:run twice.tally --ask flow,817:11:twice.tally,797:model twice
+  tally 2
+  on 2026-03-20
+  start 2026-01-01
+  end 2026-12-31
+  note "a key written twice makes two movements of one name; neither comes"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+place konto: accounts PLN lives 2026-01-01..
+
+place world: outside lives 1900-01-01..
+
+input amt: money PLN
+
+input gd: date
+
+input go: bool
+
+move gift[x in [1, 1]]: transfers
+  on gd
+  when go
+  leg cash from world to konto amount amt
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  amt = 10.00 PLN
+  gd = 2026-06-20
+  go = false assumed "it may not come"
+  opening[konto] = 50.00 PLN at 2026-01-01 start
+
+ask neither: bal(konto, 2026-06-30)
+
+ask ahead: bal(konto, 2026-06-30) from 2026-05-01
+
+ask line: explain bal(konto, 2026-06-30) from 2026-05-01
+
+ask flow: flows(konto, 2026-06)
+,,1:0,64:flow: 0.00 PLN
+  assumed: it may not come (go)
+  cut 2026-03-20
+,21:fixes/m4p/anchored/q1,10:fixes-m4pz,27:run anchored.tally --ask q1,862:14:anchored.tally,839:model anchored
+  tally 2
+  on 2026-03-10
+  start 2026-01-01
+  end 2026-12-31
+  note "an anchored account with a planned payment still open"
+
+source card "a card"
+
+unit PLN: currency minor 0.01
+
+index m = month 2026-02..2026-02
+
+input due: date
+
+input fee: money PLN
+
+input bank: observed
+
+place konto: accounts PLN lives 2026-01-01..
+
+place shop: outside lives 2026-01-01..
+
+move pay[k in m]: transfers
+  on due
+  at start_of(k)
+  leg cash from konto to shop amount fee
+
+version a_rows
+  cite card
+  governs 2026-01-01..
+  known 2026-01-01
+  due = 2026-02-20
+  fee = 5.00 PLN
+  opening[konto] = 100 at 2026-01-01 start
+
+version b_card
+  cite card
+  governs 2026-02
+  known 2026-03-01
+  covers konto
+  anchor konto
+  stated[konto] = 90 at 2026-02-28 end "the closing"
+
+ask q1: explain bal(konto, 2026-03-31)
+
+ask q2: bal(konto, 2026-03-31)
+,,1:0,338:q1: 90.00 PLN
+  balance of konto (PLN) at the end of 2026-03-31
+  from: anchor b_card:stated[konto] = 90.00 PLN, 2026-02-28 end (version b_card, source card, locator "the closing"), gap role anchor, gap -10.00 PLN
+  no movement
+  anchor: konto 2026-02-28 end, stated 90.00 PLN, difference -10.00 PLN
+  open: pay[2026-02]
+  cut 2026-03-10
+,21:fixes/m4p/anchored/q2,10:fixes-m4pz,27:run anchored.tally --ask q2,862:14:anchored.tally,839:model anchored
+  tally 2
+  on 2026-03-10
+  start 2026-01-01
+  end 2026-12-31
+  note "an anchored account with a planned payment still open"
+
+source card "a card"
+
+unit PLN: currency minor 0.01
+
+index m = month 2026-02..2026-02
+
+input due: date
+
+input fee: money PLN
+
+input bank: observed
+
+place konto: accounts PLN lives 2026-01-01..
+
+place shop: outside lives 2026-01-01..
+
+move pay[k in m]: transfers
+  on due
+  at start_of(k)
+  leg cash from konto to shop amount fee
+
+version a_rows
+  cite card
+  governs 2026-01-01..
+  known 2026-01-01
+  due = 2026-02-20
+  fee = 5.00 PLN
+  opening[konto] = 100 at 2026-01-01 start
+
+version b_card
+  cite card
+  governs 2026-02
+  known 2026-03-01
+  covers konto
+  anchor konto
+  stated[konto] = 90 at 2026-02-28 end "the closing"
+
+ask q1: explain bal(konto, 2026-03-31)
+
+ask q2: bal(konto, 2026-03-31)
+,,1:0,124:q2: 90.00 PLN
+  anchor: konto 2026-02-28 end, stated 90.00 PLN, difference -10.00 PLN
+  open: pay[2026-02]
+  cut 2026-03-10
+,26:fixes/m4p/lastday/at_start,10:fixes-m4pz,32:run lastday.tally --ask at_start,732:13:lastday.tally,710:model lastday
+  tally 2
+  on 2026-03-20
+  start 2026-01-01
+  end 2026-12-31
+  note "a movement that doesn't come, on the day a read stops before and on the day it ends with"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+place konto: accounts PLN lives 2026-01-01..
+
+place world: outside lives 1900-01-01..
+
+input amt: money PLN
+
+input nd: date
+
+input go: bool
+
+move maybe: transfers
+  on nd
+  when go
+  leg cash from world to konto amount amt
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  amt = 10.00 PLN
+  nd = 2026-06-20
+  go = false assumed "it may not come"
+  opening[konto] = 50.00 PLN at 2026-01-01 start
+
+ask at_start: bal(konto, 2026-06-20 start)
+
+ask at_end: bal(konto, 2026-06-20)
+,,1:0,37:at_start: 50.00 PLN
+  cut 2026-03-20
+,24:fixes/m4p/lastday/at_end,10:fixes-m4pz,30:run lastday.tally --ask at_end,732:13:lastday.tally,710:model lastday
+  tally 2
+  on 2026-03-20
+  start 2026-01-01
+  end 2026-12-31
+  note "a movement that doesn't come, on the day a read stops before and on the day it ends with"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+place konto: accounts PLN lives 2026-01-01..
+
+place world: outside lives 1900-01-01..
+
+input amt: money PLN
+
+input nd: date
+
+input go: bool
+
+move maybe: transfers
+  on nd
+  when go
+  leg cash from world to konto amount amt
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  amt = 10.00 PLN
+  nd = 2026-06-20
+  go = false assumed "it may not come"
+  opening[konto] = 50.00 PLN at 2026-01-01 start
+
+ask at_start: bal(konto, 2026-06-20 start)
+
+ask at_end: bal(konto, 2026-06-20)
+,,1:0,67:at_end: 50.00 PLN
+  assumed: it may not come (go)
+  cut 2026-03-20
+,29:fixes/m4p/samelegs/after_both,10:fixes-m4pz,35:run samelegs.tally --ask after_both,975:14:samelegs.tally,952:model samelegs
+  tally 2
+  on 2026-06-10
+  start 2026-01-01
+  end 2026-12-31
+  note "one payment stated twice, on two days, with a fee: from the later day on, the account knows both legs"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+kind paid: event certain
+  leg cash: PLN
+  leg fee: PLN
+
+place wallet: accounts PLN lives 2026-01-01..
+
+place world: outside lives 1900-01-01..
+
+input d1: date
+
+input d2: date
+
+input amt: money PLN
+
+input cost: money PLN
+
+move in1: paid
+  on d1
+  leg cash from world to wallet amount amt
+  leg fee from wallet to world amount cost
+
+move in2: paid
+  on d2
+  leg cash from world to wallet amount amt
+  leg fee from wallet to world amount cost
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  opening[wallet] = 0.00 PLN at 2026-01-01 start
+  d1 = 2026-03-05
+  d2 = 2026-03-07
+  amt = 100.00 PLN
+  cost = 1.00 PLN
+  same in1 = in2
+
+ask after_both: bal(wallet, 2026-03-31)
+
+ask flow: flows(wallet, 2026-03)
+,,1:0,77:after_both: 99.00 PLN
+  unfulfilled: in1
+  unfulfilled: in2
+  cut 2026-06-10
+,23:fixes/m4p/samelegs/flow,10:fixes-m4pz,29:run samelegs.tally --ask flow,975:14:samelegs.tally,952:model samelegs
+  tally 2
+  on 2026-06-10
+  start 2026-01-01
+  end 2026-12-31
+  note "one payment stated twice, on two days, with a fee: from the later day on, the account knows both legs"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+kind paid: event certain
+  leg cash: PLN
+  leg fee: PLN
+
+place wallet: accounts PLN lives 2026-01-01..
+
+place world: outside lives 1900-01-01..
+
+input d1: date
+
+input d2: date
+
+input amt: money PLN
+
+input cost: money PLN
+
+move in1: paid
+  on d1
+  leg cash from world to wallet amount amt
+  leg fee from wallet to world amount cost
+
+move in2: paid
+  on d2
+  leg cash from world to wallet amount amt
+  leg fee from wallet to world amount cost
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  opening[wallet] = 0.00 PLN at 2026-01-01 start
+  d1 = 2026-03-05
+  d2 = 2026-03-07
+  amt = 100.00 PLN
+  cost = 1.00 PLN
+  same in1 = in2
+
+ask after_both: bal(wallet, 2026-03-31)
+
+ask flow: flows(wallet, 2026-03)
+,,1:0,71:flow: 99.00 PLN
+  unfulfilled: in1
+  unfulfilled: in2
+  cut 2026-06-10
 ,
