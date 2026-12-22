@@ -692,18 +692,17 @@ impl Checker {
             self.step_check(m, &bracketed, &s.unit, &vu, depth)?
                 .map(|value| (value, vu))
         };
+        if let ([Some((lq, _)), Some((hq, _))], Step::Fine { .. }) = (ends.as_slice(), &s.unit) {
+            // a bare step past the digit cap: every bracket a literal states is on its grid
+            rises(lq, hq)?;
+        }
         if let ([Some((lq, lu)), Some((hq, hu))], Some((step, su))) = (ends.as_slice(), &step) {
             if vt == Ty::Rate && (lu != hu || lu != su) {
                 return Err(uerr(
                     "solve: the bracket and the step are rates of different periods".to_owned(),
                 ));
             }
-            if hq.compare(lq).map_err(unit_stop)? == core::cmp::Ordering::Less {
-                return Err(refused(
-                    Load::Domain,
-                    "solve: the bracket [lo, hi] has hi below lo".to_owned(),
-                ));
-            }
+            rises(lq, hq)?;
             let steps = hq
                 .checked_sub(lq)
                 .and_then(|d| d.checked_div(step))
@@ -717,6 +716,17 @@ impl Checker {
         }
         Ok(vt)
     }
+}
+
+/// `LOAD-DOMAIN` for a `solve` bracket whose hi is below its lo. L §5.18.
+fn rises(lo: &Num, hi: &Num) -> Result<(), Stop> {
+    if hi.compare(lo).map_err(unit_stop)? == core::cmp::Ordering::Less {
+        return Err(refused(
+            Load::Domain,
+            "solve: the bracket [lo, hi] has hi below lo".to_owned(),
+        ));
+    }
+    Ok(())
 }
 
 /// `LOAD-PARSE`: `solve` names an input or a def, read at keys or not.

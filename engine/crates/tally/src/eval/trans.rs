@@ -139,12 +139,8 @@ impl Engine {
             return Err(inexact(&made.function, &call.name));
         }
         let q = int_power(m, (&x, &base.q), &power.q)?;
-        let value = if power.is_approx() {
-            made.function.unrounded(q)
-        } else {
-            base.raised_to(q, &power.q)
-        };
-        Ok(real_value(value.map_err(num_stop)?, made.unit))
+        let value = made.function.unrounded(q).map_err(num_stop)?;
+        Ok(real_value(value, made.unit))
     }
 
     /// A call of L §7.3's functions or the rates at its arguments, or the hole one of them
@@ -499,6 +495,47 @@ version v
                 "(≈ 0.5436 ± 0.0001, ≈ 1.2057048 ± 0.0005)",
             ),
             ("pow(two, two), pow(e, two)", "(4, ≈ 7.387524 ± 0.0028)"),
+        ]);
+    }
+
+    #[test]
+    fn a_slice_and_a_rate_take_the_interval_of_their_argument() {
+        // picks P21, P23. √0.5 to 1 is 1 in [0.5, 1.5], and the row [0, 1) is 0.1 v: over v,
+        // times min(v, 1), [0.05 × 0.5, 0.15 × 1]. The rate's bound is 0.05 × 0.5e-30
+        all_print(&[
+            ("marginal(scale, sqrt(half) to 1)", "≈ 0.1 ± 0.075"),
+            (
+                "periodic(r * (exp(x) to 1e-30), year, effective)",
+                "≈ 0.13591409142295226176801437356765 (0.135914091422952) ± \
+                 0.000000000000000000000000000000025",
+            ),
+        ]);
+    }
+
+    #[test]
+    fn a_solve_takes_a_step_past_the_cap() {
+        // L §5.18 step 2, picks P23 and P25's R1: the cap is a midpoint's, never the step's, so a
+        // short root is found where a midpoint lands on it: 1 on [0, 8], and not on [0, 3]
+        let digits = "RUN-DIGITS a value passes 4 096 digits; round where the law rounds";
+        all_print(&[
+            ("solve half == x for half in [0, 8] to 1e-4200", "1"),
+            (
+                "solve half == x for half in [0, 3] to 1e-4200",
+                &format!("refused: {digits}"),
+            ),
+            ("solve half == two for half in [0, 4] to 1e-4095", "2"),
+            (
+                "solve amt == two * (1 PLN) for amt in [0 PLN, 64 PLN] to 1e-4200",
+                "2.00 PLN",
+            ),
+            (
+                "solve half * (two + x) == x for half in [0, 1] to 1e-4200",
+                &format!("refused: {digits}"),
+            ),
+            (
+                "solve half == two for half in [0, 1] to 1e-4200",
+                "refused: RUN-SOLVE no sign change on [0, 1]",
+            ),
         ]);
     }
 

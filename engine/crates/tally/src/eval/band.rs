@@ -28,7 +28,7 @@ use crate::model::{
     BandEnd, BandInfo, BandRow, BandTable, Class, KeyVal, Node, NodeKind, Number, Reality, Shown,
     Ty, Unit, Value, currency_id, currency_unit, money_num,
 };
-use crate::num::{Approx, Money, Num};
+use crate::num::{Approx, Extreme, Money, Num};
 use crate::read::{BandAt, band_no_row, band_no_table, band_origin, band_rows, table_held};
 use crate::syntax::{Call, Expr, Key, Lit, Postfix, RuleValue, Stop};
 use crate::time::Day;
@@ -461,8 +461,9 @@ fn quantity(m: &Reality, v: &Value) -> Result<(Approx, Unit), Stop> {
     ))
 }
 
-/// The part of a row's interval below x, `min(x, hi) − lo`; none for a row whose lower end
-/// isn't below x (refcore's `c_marginal`). L §5.9.
+/// The part of a row's interval below x, `min(x, hi) − lo`, the `min` taken over x's interval,
+/// "over the expression as written" (L §7.3; pick P21); none for a row whose lower end isn't
+/// below x (refcore's `c_marginal`). L §5.9.
 fn width_below(row: &BandRow, x: &Approx) -> Result<Option<Approx>, Stop> {
     let Some(BandEnd::Num(lo)) = &row.lo else {
         return Ok(None);
@@ -470,16 +471,20 @@ fn width_below(row: &BandRow, x: &Approx) -> Result<Option<Approx>, Stop> {
     if lo.compare(&x.q).map_err(num_stop)? != Ordering::Less {
         return Ok(None);
     }
-    let hi = match &row.hi {
-        Some(BandEnd::Num(hi)) if x.q.compare(hi).map_err(num_stop)? != Ordering::Less => {
-            Approx::exact(hi.clone())
+    let least = match &row.hi {
+        None => x.clone(),
+        Some(BandEnd::Num(hi)) => {
+            let below = x.q.compare(hi).map_err(num_stop)? == Ordering::Less;
+            let q = if below { x.q.clone() } else { hi.clone() };
+            let terms = [x.clone(), Approx::exact(hi.clone())];
+            Approx::extreme(q, &terms, Extreme::Least).map_err(num_stop)?
         }
-        Some(BandEnd::Num(_)) | None => x.clone(),
         Some(BandEnd::Day(_) | BandEnd::Period(_) | BandEnd::Key(..)) => {
             return Err(Stop::NotBuilt("a band over days, periods or keys"));
         }
     };
-    hi.checked_sub(&Approx::exact(lo.clone()))
+    least
+        .checked_sub(&Approx::exact(lo.clone()))
         .map(Some)
         .map_err(num_stop)
 }

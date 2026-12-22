@@ -171,9 +171,11 @@ fn fixed(r: &BigRat, places: u32) -> Result<String, NumError> {
     let int_part = whole.div_floor(&scale)?;
     let mut text = group3(&int_part.abs_decimal());
     if places > 0 {
-        let frac = whole.rem_floor(&scale)?.abs_decimal();
-        let width = usize::try_from(places).map_err(|_| NumError::Invariant)?;
-        text = format!("{text}.{frac:0>width$}");
+        // 1 and then the decimals, their leading zeros written out: a format's width stops at
+        // 65 535, and a bound may have more
+        let after = scale.add(&whole.rem_floor(&scale)?)?.abs_decimal();
+        let decimals = after.strip_prefix('1').ok_or(NumError::Invariant)?;
+        text = format!("{text}.{decimals}");
     }
     if r.numer().is_negative() && !whole.is_zero() {
         return Ok(format!("-{text}"));

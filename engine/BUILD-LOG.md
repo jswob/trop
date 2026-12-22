@@ -10059,6 +10059,47 @@ The plan's §1.8 and §4 G2, on 7a372849. Six commits: 3332f436 (the field alone
 
 **Next:** the group's review, with G1's P20 fix merged; then G3. For the coordinator: LH-10's time against its 3 s target.
 
+## 2026-12-22 M6 G2, the review's fixes: the bound, the rates and `solve`'s step (issue #267)
+
+The review's four blocking findings, each as pick P23 rules it. One commit on 939b50b5.
+
+| | Was | Now | How |
+|---|---|---|---|
+| B1 | `marginal` at a row's edge printed 0.1, plain | ≈ 0.1 ± 0.05 | a slice is `min(x, hi) − lo` over the interval (`width_below`) |
+| B2 | a rate with no `to` over an ≈ argument: ± 8e-30 | ± 2.5e-32 | one exact whole power takes its ends exactly; the grid 2^−96 stays under an ≈ power |
+| B3 | a long end gave the bound up: `s^3500 / s^3500` was ± unbounded | ± 1.8e-97 | one rule, `Ends::kept`, in the one place an interval is made |
+| B4 | `solve … to 1e-4200` was `RUN-DIGITS` | 0.5; `half * 3 == 1` stays `RUN-DIGITS` | the step is a `Precision`, uncapped, as `to u`'s; one way of solving, as before |
+
+**`Ends::kept`** reads each end alone: past 2^65 536 in size, the bound is `unbounded`; a denominator past 2^18 bits is rounded outward to a multiple of 2^−65 536; anything else is held as it is. `LONGEST_END`'s comment says so.
+
+**Siblings, fixed with them:**
+
+- B1: the row below the one x is in, and a falling band: a bound that was too narrow (0.0005 for 0.0025), not only a missing one.
+- B2: the codes `nominal m` and `discount`.
+- B3: a whole power past 2^20 bits or past an `i64` (`pow(min(…, 1), 100000000)`: ± 1), by squarings, each outward; a hull the last precision leaves on two sides of a multiple (`ln(sqrt(y) to 1) to 1e-30000`: ± 0.7).
+- B4: money, `int`, a def as the target; `[lo, hi]` with hi below lo is `LOAD-DOMAIN` at such a step too, as at any other.
+
+**Looked at and left:**
+
+- `pow(tiny, ≈)`: under an ≈ power the grid 2^−96 is far wider than a value of 1e-40, so its reciprocal is unbounded. P23 keeps that grid, and refcore prints the same.
+- `prorata` at a step of 1e-4200 is `RUN-DIGITS` in both engines (P9).
+
+**For #268:** where a product's end passes 2^65 536 the engine now prints `± unbounded` and refcore the number, 46 000 characters long (item 5). refcore's `marginal` lacks B1's bound. refcore's refusal of a rate's step prints `0.0001 %%/year`.
+
+**The sweep** of T's 383 asks for `to`, the bound and the rates: 354 as refcore, 20 as T's text answer, 9 differ; it was 354, 18 and 11. The two that turned are B1's (`bound__over2` qg, `bound__over3` qa). No ask turned from same to different, and no other line changed. The 9 are the review's own: five of G5's prints, three that wait for G3's distributions, and T's slip in `bound__slack` qb.
+
+**Random texts:** 1 000 asks (`marginal`, rates with no step, whole powers from −9 to 3 000) against exact fractions: none wrong. The binary from before the fixes gets 26 of the first 250 wrong, so the batch sees the faults.
+
+**Cost of longer ends:** `I:light/LH-15-light` prints the same bytes, 565 G instructions before and after, 395 MB both (`quick` profile). LH-10 and the budget rows weren't measured again.
+
+**Size:** 6 files, +475 −156, about 200 of the added lines unit tests.
+
+**Exceptions:** delta 0; report-only 8, as before. **Mutants:** none run. **STOP-REPORTs open:** none.
+
+**Usage:** about 0.3 % of the week.
+
+**Checks:** `check commit: green, 24 steps (345s)`; only this line was written after it.
+
 ## 2026-12-22 M6 G3 `distributions`: cdf, pdf and pmf of the closed list, with their bound (issue #267)
 
 The plan's §1.3, §1.5, §1.8 and §4 G3, on 939b50b5. The commits: 8079f8bb (the functions and their bound), 4b19ef44 (a second series for far tails), 35d1cd5f and b4e9e553 (years, months and integers as a discrete's keys), 8890edc1 (a far tail held to what is proven of it), and this entry's.
@@ -10137,6 +10178,94 @@ Of T's 15 answers of the text's, 14 match; `closed__year/qb` is item 20, G5's. T
 **Checks:** `check commit: green, 24 steps (357s)`; only this line was written after it.
 
 **Next:** the coordinator's merge of G1's fix, then `finer`'s commit; the group's review; G4.
+
+## 2026-12-22 M6 G2, the fix review's fix: how an interval's end is held (issue #267)
+
+Pick P25 is built as one statement, and F1, F2 and F3 of the second review follow from it or stand beside it. One commit on 340ffd3e.
+
+**The statement, `outward` (`num/bound.rs`),** through which every end of every bound goes, whatever made it:
+
+1. Between 2^−65 536 and 2^65 536 in size an end is held exactly while neither part of its fraction passes 2^18 bits. A longer one is rounded outward to its own 16 384 leading bits (`LEADING_BITS`), so it never reaches 0 or changes sign.
+2. Nearer to 0 than 2^−65 536 it is held as 0 or ±2^−65 536, whichever is outward.
+3. Past 2^65 536 the bound is `unbounded`, as it is where an operation has no value at some point of the interval.
+
+A corner that is no known rational takes the grid u / 2^64 under a `to u` (P12, as before), and its own leading bits in a call with none (`Real::leading`, `num/real.rs`).
+
+**Why 16 384:** 13 607 bits tell 10^−4 096, the finest step a value under the cap can be stated at, of a number, so the two printed digits of a bound that comes of one don't move. Such an end costs about 0.1 s.
+
+**Taken out:** the grid 2^−96 of a call with no step, the grid 2^−65 536 of a long end, the squarings of a long whole power, and the split of a quotient into raised ends.
+
+| | Was | Now |
+|---|---|---|
+| F1 | a small end rounded to 0 on a fixed grid: `1 / pow(1e-30, sqrt(y) to 1)` and that power's `ln` were `± unbounded` | ± 3.2e37, and ± 18 for the `ln`; an end under 2^−65 536 is 0, and there `unbounded` is right, by 2 |
+| F2 | a bound of more than 65 535 decimals crashed the printer | it prints: `fixed` (`num/text.rs`) writes the zeros itself, with no format width |
+| F3 | a power whose interval is one point, inside an approximate call: ± 1.1e-29 | ± 2.8e-60, as where it is asked plainly |
+
+The last entry's leftover is answered too: `1 / pow(1e-40, ≈ 2)` has a bound, as has any reciprocal of a tiny base's ≈ power whose end is above the floor.
+
+**R1, a correction to the last entry's B4:** "a short root is found at any step" holds only where a midpoint lands on it: 1 on `[0, 8]` to 1e-4200, and `RUN-DIGITS` on `[0, 3]`. The code stands (#268 item 30); the comment and a row of `a_solve_takes_a_step_past_the_cap` say so.
+
+**One value that turned to `unbounded`, by 2:** `ln(pow(low, 131072)) to 1` with `low` on [0.5, 1] printed ± 91 000. Its low end, 2^−131 072, is under the floor.
+
+**For #268, where refcore differs from P25:** `± unbounded` for the reciprocal or `ln` of a tiny base's ≈ power, for the `ln` of a long power whose end is at the floor or above it, and for `sqrt` or a positive `pow` of a long power; a number where an end passes 2^65 536; a bound under the floor in its own digits, where the engine prints 5e-19729.
+
+**Checks**
+
+- T's 383 asks for `to`, the bound and the rates: no line changed (354 as refcore, 20 as T's text answer, the same 9 differ as in the last entry).
+- T's 114 `fixes-g2` asks (`origin/tests/m6` at 0bf9fb5f): no line changed; 73 as refcore, 31 as T's text answer, 10 differ, as they did before: seven in `digits` (how money beside a num prints, #268 item 28), `name_lo` and `name_hi` (item 29, G5's by P23), and `fine` `j_def`, a `solve` as a def's rule, which isn't built.
+- Random powers with ends from 2^−70 000 to 2^70 000 of both signs, alone and under a reciprocal, `ln`, `sqrt`, a product, a quotient or a difference, powers under an ≈ power and powers that are one point, against decimals of 400 digits: 660 asks, 280 of them with an end close to 2^±65 536; none wrong. The binary from before gets 9 of 90 wrong on the same texts.
+- The earlier batches again on fresh seeds: 500 asks of mine, 500 and 60 of the review's; none wrong.
+- `I:light/LH-15-light`: the same bytes, 564 G instructions, 394 MB (`quick` profile), as before.
+
+**Not tried:** the time of a model with many step-less ≈ rates or powers, each now 0.1 s an end or more (1 to 2 s for one near the floor, an estimate); LH-10 and the budget rows; distributions, which G3 brings; a bound narrower than about 10^−4 932 of its value beside an end longer than 2^18 bits, which comes out true but wide. `Real::leading` has no unit test of its own: `bound.rs`'s reach it.
+
+**Exceptions:** delta 0; report-only 8, as before. **Mutants:** none run. **STOP-REPORTs open:** none. By P25, the next blocking defect here that the statement doesn't decide freezes the feature.
+
+**Usage:** about 0.25 % of the week.
+
+**Checks:** `check commit: green, 24 steps (217s)`; only this entry was edited after it.
+
+## 2026-12-22 M6 G2, the last fix's speed: an end's leading bits grow with need (issue #267)
+
+Pick P29, which amends P25's rule 1. One commit on 43007d96.
+
+**The rungs (`Ends::around`, `num/bound.rs`).** An end that isn't held exactly is rounded outward at 128 leading bits, then 512, 2 048, 8 192 and 16 384, the last, until its rounding is fine enough. Its logarithm and its power are worked out to 64 bits more than the rung's own, and no further. Where a value stands (past the limit, held as it is, or of which size) is found once, before the rungs (`Real::place`, `num/real.rs`). A long exact end takes the same rungs, so one function rounds every end by its leading bits; the separate rounding in `outward` is gone, and rules 2 and 3 are `in_range`.
+
+**One departure from P29's words: fine enough is 2^−32 of w² / m, not of w** (w the interval's width, m the power of two over the values). By the width alone, 16 of 600 random asks printed another second digit: `pow(min(sqrt(x) to 1e-30, 1), 10^9)` is `± 5e-22`, and came out `± 5.1e-22`. (1 − ε)^k is 1 − kε but for about (kε)² / 2, so such a bound stands a hair under a number of two digits, and a rounding of 2^−32 of the width steps over it. The square is that hair's own size. For `accrue` and `periodic`, E − 1, m is E's size and not the small difference's (`Real::scale`). The price is a rung more on a narrow interval: 41 ms for 4 ms at a step of 1e-600; the times of the common forms don't move.
+
+**Times** (user, `quick` binary, least of 3; a run is stopped at 20 s)
+
+| Text | 340ffd3e | 43007d96 | now |
+|---|---|---|---|
+| `one` | 2.1 ms | 170 ms | 1.4 ms |
+| `ten` | 3.7 ms | 1 670 ms | 4.6 ms |
+| `half`, 10 asks | 5.2 ms | 4 570 ms | 10.6 ms |
+| `half`'s form, 400 asks | 0.15 s | over 20 s | 0.25 s |
+| `m1`, 400 asks | 0.10 s | over 20 s | 0.09 s |
+| 1e-40 to an ≈ power, its reciprocal, 400 asks | 0.21 s | over 20 s | 0.34 s |
+| an exponent to 1e-30, 400 asks | 0.15 s | over 20 s | 0.29 s |
+| an exponent to 1e-600, one ask | 2.6 ms | 162 ms | 41 ms |
+| an exponent to 1e-1400, one ask | 2.9 ms | 171 ms | 203 ms |
+
+- `I:M:LH-10`: the same bytes on all three, 1 167, 1 168 and 1 169 G instructions, about 90 s; its rates take none of this path. `I:light/LH-15-light`: the same bytes, 565 G and 394 MB before and after.
+- The P8 rows that run, 43007d96 and now, in instructions: P8-2 72.7 and 73.0 G, P8-10 3.86 and 3.84, P8-12 3.80 and 3.88, P8-13 3.81 and 3.86, P8-14 10.67 and 10.65, P8-15 0.049 both. P8-11 has 1.13 G on 43007d96 and 1.33 now, and 1.33 on 340ffd3e and 939b50b5 too: probably the `quick` profile's inlining, for its text rounds nothing to a step. P8-1, P8-10 to P8-13 and P8-15 print `WRONG` before and after, as G2's entry says.
+
+**The count that holds the cost:** `an_end_takes_only_the_bits_its_interval_needs` and its twin for a long exact end check the bits the ends have, each rung at its edge. `a_bound_next_to_two_digits_keeps_them` holds the two digits, for E and for E − 1.
+
+**Checks:** nothing changed.
+
+- T's 383 asks (354 as refcore, 20 as T's text answer, the same 9 differ) and 114 `fixes-g2` asks (73, 31, the same 10).
+- The coordinator's `rnd.py`, seeds 1 to 8: 640 asks, no bound false, the same bytes as 43007d96.
+- 600 asks of mine against decimals of 400 digits, 160 of them with an end close to 2^±65 536; 500 more of mine and 500 of the review's: none wrong.
+- 120 of the review's long-end asks: 118 right. The other two print the same on all three binaries; the script's 900 digits can't see 10^−1 670 or 10^−2 447 beside 7.
+
+**Not tried:** an interval that is narrow because `min` or `max` cut a wide one at a number within 2^−127 of its end: the end was rounded for the wide interval, so the bound is true but may be wide. A release build and distributions.
+
+**Exceptions:** delta 0; report-only 8, as before. **Mutants:** none run. **STOP-REPORTs open:** none.
+
+**Usage:** about 0.15 % of the week.
+
+**Checks:** `check commit: green, 24 steps (396s)`; only this entry was edited after it.
 
 ## 2026-12-22 M6 G3, G1's fix merged, and the rungs past the cap (issue #267)
 
