@@ -663,9 +663,13 @@ mod tests {
     #[test]
     fn a_merge_holds_both_and_leaves_the_other_as_it_was() {
         let mut table = Entries::default();
-        let ids: Vec<_> = (0..200)
-            .map(|n| table.intern(entry("held", &n.to_string())).expect("an id"))
+        // one in ten decides, and stands past all that don't
+        let word = |n: u32| if n % 10 == 7 { "assumed" } else { "held" };
+        let mut ids: Vec<_> = (0..200)
+            .map(|n| table.intern(entry(word(n), &n.to_string())))
+            .map(|id| id.expect("an id"))
             .collect();
+        ids.sort_by_key(|id| id.0);
         let every = |step: usize, from: usize, to: usize| {
             let picked = ids.iter().enumerate();
             let kept = picked.filter(|(n, _)| n % step == 0 && (from..to).contains(n));
@@ -685,6 +689,17 @@ mod tests {
             every(1, 100, 101),
             every(1, 101, 102),
             Vec::new(),
+            // a gap inside a long list, the three ids that fill it, and those with some around
+            [every(1, 0, 90), every(1, 93, 200)].concat(),
+            every(1, 90, 93),
+            every(1, 88, 95),
+            // three newer than all of a list's own, deciding ones
+            every(1, 197, 200),
+            // two against 31, 32 and 33: one below, at and past sixteen times as many
+            every(20, 10, 50),
+            every(1, 25, 56),
+            every(1, 25, 57),
+            every(1, 25, 58),
         ];
         let of = |picked: &[super::EntryId]| {
             let mut met = Collected::default();
@@ -699,6 +714,8 @@ mod tests {
                 let kept = ids.iter().copied();
                 let want: Vec<_> = kept.filter(|id| a.contains(id) || b.contains(id)).collect();
                 assert_eq!(both.ids(), want, "{a:?} and {b:?}");
+                let decide: Vec<_> = want.into_iter().filter(|id| id.decides()).collect();
+                assert_eq!(both.deciding().ids(), decide, "{a:?} and {b:?}, deciding");
                 assert_eq!(
                     (mine.ids(), theirs.ids()),
                     (&**a, &**b),

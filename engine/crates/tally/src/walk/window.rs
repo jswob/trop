@@ -431,26 +431,30 @@ impl CutPlan {
             }
             Status::Uncertain => self.uncertain.push(ix),
             Status::Refused | Status::Hole => {
-                self.note_legs(inst, Noted::Stopped);
+                if known_day(inst).is_some() {
+                    self.note_legs(inst, Noted::Stopped);
+                }
                 self.standing.push(ix);
             }
-            // a read whose span leaves its day out doesn't count it (221.1)
+            // a read whose span leaves a leg's day out doesn't count it (221.1)
             Status::Past | Status::Plan => self.note_legs(inst, Noted::Out),
             Status::Decision | Status::Open => {}
         }
         Ok(())
     }
 
-    /// What decided instance `inst`'s legs don't count where a read leaves its day out, kept
-    /// at each place they name as `noted` keeps that day (a hole day holes the read itself),
-    /// with what the day read (refcore's `sched_leg`, `later_by_place`). L §8.2 One read set
-    /// (221.1, N1, B3 and P35 on #241).
+    /// What decided instance `inst`'s legs don't count where a read leaves their day out, kept
+    /// at each place they name, each leg on its day as `noted` keeps it (a hole day holes the
+    /// read itself), with what its day read (refcore's `sched_leg`, `later_by_place`). The
+    /// leg's own day, never the instance's: an instance refused before it has a day has its
+    /// legs at the end of time, and where a row stands in for it, every read of their places
+    /// lists what decided it (held under #262). L §8.2 One read set (221.1, N1, B3 and P35 on
+    /// #241).
     fn note_legs(&mut self, inst: &Inst, noted: fn(Day) -> Noted) {
-        let Some(day) = known_day(inst) else {
-            return;
-        };
         for lg in &inst.legs {
-            self.note(&leg_places(lg), noted(day), &inst.day_coll);
+            if let Some(day) = lg.day.day() {
+                self.note(&leg_places(lg), noted(day), &inst.day_coll);
+            }
         }
     }
 
@@ -1302,6 +1306,49 @@ version facts";
         let at_konto = |act: &Act| matches!(act, Act::Mark(place, ..) if place == "konto");
         let marks = june.iter().filter(|(_, act)| at_konto(act)).count();
         assert_eq!(marks, 2, "neither instance exists, and both mark konto");
+    }
+
+    #[test]
+    fn a_refused_day_a_row_stands_in_for_lists_what_decided_it() {
+        const GIFT: &str = "place gifts: accounts DUK lives 2026-01-01..
+
+input bank: observed
+
+input td: date
+
+input tn: int
+
+input tz: int
+
+input ta: money DUK
+
+move gift: transfers
+  on if tn / tz == 1 then td else td
+  leg cash from far to gifts amount ta
+
+version facts";
+        const ROWS: &str = r#"  a = 10.00
+  td = 2026-03-10
+  tn = 3 assumed "a guess"
+  tz = 0
+  ta = 1.00
+  bank[b1] = (on: 2026-03-12, kind: transfers, leg cash from far to gifts amount 2.00 DUK, fulfils: gift)
+"#;
+        // a main walk's read of June, and a projection's
+        let listed = |rows: &str| {
+            let text = REALITY.replace("version facts", GIFT);
+            let m = loaded(text.replace("  a = 10.00\n", rows));
+            let plan = plan(&mut Engine::new(m.on), &m, &[]);
+            let june = (day(6, 1), day(6, 30));
+            [None, Some(june.1)].map(|planned| {
+                let start = june.0;
+                let read = plan.uncounted_in("gifts", june, Reader { start, planned });
+                read.decides()
+            })
+        };
+        assert_eq!(listed(ROWS), [true, true], "the row stands in for it");
+        let alone = ROWS.replace(", fulfils: gift", "");
+        assert_eq!(listed(&alone), [false, false], "it refuses its place");
     }
 
     #[test]
