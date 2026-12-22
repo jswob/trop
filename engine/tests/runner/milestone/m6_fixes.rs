@@ -4,20 +4,25 @@
 //! `section`), stored in `m6/spec.vectors`; refcore's bytes beside each are held "for #268" in
 //! `held.tsv`. Groups `fixes-…`: each review's findings as texts (`m6/fixes/<group>/`),
 //! refcore's whole output in `m6/vectors.refcore`. One test per group; every failure of a group
-//! is collected before it fails.
+//! is collected before it fails. Groups `…-kill-…`: the texts that kill gate 8's survivors
+//! (`m6/fixes/gate8/`), a few functions of `num/` each, since a mutant is judged by the tests
+//! that enter its function; and three calls the engine declines for their size.
 
 #![forbid(unsafe_code)]
 
 #[cfg(test)]
 mod tests {
     use std::collections::BTreeSet;
+    use std::thread;
+    use std::time::Duration;
+    use tally_runner::corpus::pack;
     use tally_runner::engine::run_args;
     use tally_runner::held::is_held;
     use tally_runner::kernel::{difference, vectors};
     use tally_runner::m6::{SPEC, VECTORS};
 
     /// The groups this target tests, one `#[test]` each.
-    const GROUPS: [&str; 20] = [
+    const GROUPS: [&str; 34] = [
         "spec-checks",
         "fixes-g1",
         "fixes-g2",
@@ -38,7 +43,27 @@ mod tests {
         "spec-solve",
         "spec-listings",
         "spec-gate",
+        "fixes-kill-hull",
+        "fixes-kill-ends",
+        "fixes-kill-far",
+        "fixes-kill-quantile",
+        "fixes-kill-weights",
+        "fixes-kill-members",
+        "spec-kill-hull",
+        "spec-kill-ends",
+        "spec-kill-far",
+        "spec-kill-quantile",
+        "spec-kill-longpoint",
+        "spec-kill-shortpoint",
+        "spec-kill-falls",
+        "spec-kill-rises",
     ];
+
+    /// The text of the three calls declined for their size.
+    const REFUSED: &str = include_str!("../../m6/fixes/gate8/refused.tally");
+
+    /// How long such a call may take before its test fails by itself, in tenths of a second.
+    const DECLINED_WITHIN: u32 = 200;
 
     /// Runs every vector of `group` in `store` on the engine and holds it to the stored run.
     fn group_holds(store: &[u8], group: &str) {
@@ -59,6 +84,33 @@ mod tests {
             failed.len(),
             mine.len(),
             failed.join("\n")
+        );
+    }
+
+    /// Holds `ask` of `REFUSED` to `not implemented`, exit 69: a call past about 10 s of work is
+    /// declined before it starts (pick P31). The limit is the engine's own, no sentence of the
+    /// spec: these stand at 1.5 to 2.3 times it, so a small change of the estimate moves none,
+    /// and a changed limit may, with nothing wrong. The call runs on a thread of its own, so that
+    /// one that starts to work ends here, red, and isn't waited for.
+    fn declined_before_it_starts(ask: &str) {
+        let args = ["run", "refused.tally", "--ask", ask].map(str::to_owned);
+        let files = pack(&[("refused.tally", REFUSED)]);
+        let call = thread::spawn(move || run_args(&args, &files));
+        for _ in 0..DECLINED_WITHIN {
+            if call.is_finished() {
+                break;
+            }
+            thread::sleep(Duration::from_millis(100));
+        }
+        assert!(
+            call.is_finished(),
+            "{ask}: at work after 20 s, so it was not declined before it started"
+        );
+        let run = call.join().expect("the run ends without a panic");
+        assert_eq!(
+            (run.out.as_str(), run.code),
+            ("tally run: not implemented\n", 69),
+            "{ask}: declined for its size"
         );
     }
 
@@ -274,5 +326,119 @@ mod tests {
     #[test]
     fn m6_fixes_spec_gate() {
         group_holds(SPEC, "spec-gate");
+    }
+
+    /// Where the extremes of a distribution's function stand over `≈` arguments, 49
+    /// asks (`num/hull.rs`). refcore drops the arguments' bounds, so every row is held for #268
+    /// item 1; what they are judged by is `m6_fixes_spec_kill_hull`.
+    #[test]
+    fn m6_fixes_kill_hull() {
+        group_holds(VECTORS, "fixes-kill-hull");
+    }
+
+    /// How an interval's end is held, a value beside a multiple of the step, a chance that needs
+    /// no sum (`num/bound.rs`, `real.rs`, `hull.rs`): refcore's bytes where the text agrees.
+    #[test]
+    fn m6_fixes_kill_ends() {
+        group_holds(VECTORS, "fixes-kill-ends");
+    }
+
+    /// Far tails of a normal and a lognormal, 10^5 and 10^12 spreads out (`num/normal.rs`).
+    #[test]
+    fn m6_fixes_kill_far() {
+        group_holds(VECTORS, "fixes-kill-far");
+    }
+
+    /// Quantiles of a gamma under the step and far up its tail, and of a count at a level that is
+    /// a sum exactly, just over it and just under it (`num/quantile.rs`).
+    #[test]
+    fn m6_fixes_kill_quantile() {
+        group_holds(VECTORS, "fixes-kill-quantile");
+    }
+
+    /// `crps` with `≈` weights, values and outcome, a weight under 0 among them (`num/score.rs`).
+    #[test]
+    fn m6_fixes_kill_weights() {
+        group_holds(VECTORS, "fixes-kill-weights");
+    }
+
+    /// `crps` of 2 000 members with one `≈` weight, the most the engine pairs one by one
+    /// (`num/score.rs`): over 3 s, so a test of its own.
+    #[test]
+    fn m6_fixes_kill_members() {
+        group_holds(VECTORS, "fixes-kill-members");
+    }
+
+    /// The hull over the whole box of the `≈` arguments, then half a step (#268 item 1, L §7.3):
+    /// each worked by looking at the function all over the box, `m6/spec.tsv` naming its two ends.
+    #[test]
+    fn m6_fixes_spec_kill_hull() {
+        group_holds(SPEC, "spec-kill-hull");
+    }
+
+    /// An interval's end where refcore's differs (#268 items 1, 4, 27, 36). `size_…` and `long_…`
+    /// store how many digits an end is held to (picks P25, P29), which the spec doesn't state: a
+    /// change of that precision may move them with nothing wrong.
+    #[test]
+    fn m6_fixes_spec_kill_ends() {
+        group_holds(SPEC, "spec-kill-ends");
+    }
+
+    /// The density and the chance over an `≈` spread (#268 item 1), and three shapes of 10^7 and
+    /// more that refcore doesn't end (item 6).
+    #[test]
+    fn m6_fixes_spec_kill_far() {
+        group_holds(SPEC, "spec-kill-far");
+    }
+
+    /// A gamma's quantile over an `≈` scale (#268 item 1), and two levels a unit of the 70th
+    /// decimal beside a sum of 31 chances, which refcore doesn't end (item 6).
+    #[test]
+    fn m6_fixes_spec_kill_quantile() {
+        group_holds(SPEC, "spec-kill-quantile");
+    }
+
+    /// P(500 000, x) to 4 000 decimals at an x of 4 000 digits, each proven from two sums of
+    /// fractions (#268 item 6). One of the four calls of `gate8/long.tally`, about 2 s each, which
+    /// tell a raised estimate of a call's work (`num/series.rs`): a test of its own each.
+    #[test]
+    fn m6_fixes_spec_kill_longpoint() {
+        group_holds(SPEC, "spec-kill-longpoint");
+    }
+
+    /// P(2 000 000, 2 020 000) to 4 000 decimals, as `m6_fixes_spec_kill_longpoint`.
+    #[test]
+    fn m6_fixes_spec_kill_shortpoint() {
+        group_holds(SPEC, "spec-kill-shortpoint");
+    }
+
+    /// P(10^8, x) to 2 700 decimals, x over the shape, as `m6_fixes_spec_kill_longpoint`.
+    #[test]
+    fn m6_fixes_spec_kill_falls() {
+        group_holds(SPEC, "spec-kill-falls");
+    }
+
+    /// P(5 × 10^6, x) to 2 700 decimals, x under the shape, as `m6_fixes_spec_kill_longpoint`.
+    #[test]
+    fn m6_fixes_spec_kill_rises() {
+        group_holds(SPEC, "spec-kill-rises");
+    }
+
+    /// The level of a Poisson count at a mean of 300 decimals, 1.65 times the limit.
+    #[test]
+    fn m6_fixes_refused_a_poisson() {
+        declined_before_it_starts("a_poisson");
+    }
+
+    /// P(2 × 10^7, x) to 3 300 decimals, 2.3 times the limit.
+    #[test]
+    fn m6_fixes_refused_b_falls() {
+        declined_before_it_starts("b_falls");
+    }
+
+    /// The density of a gamma of shape 10^8 to 4 000 decimals, 1.5 times the limit.
+    #[test]
+    fn m6_fixes_refused_c_mass() {
+        declined_before_it_starts("c_mass");
     }
 }

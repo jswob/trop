@@ -10,12 +10,12 @@ M6 is built before M5a. A later rules step moves it in `engine/tools/milestones.
 
 | # | What | Ids, vectors | Run by | Gate | Today |
 |---|---|---|---|---|---|
-| 1 | BUILD-ORDER § M6's 36 checks | 34 in `m6/vectors.tsv`, groups `checks-…` and `light-…` (§ Row 1); `U:rand/RAND-02` gates in `s_kernel` since S; `I:M:LH-11~key` is a key script that runs no engine and stays run.py's | `m6_checks` (4 tests), `m6_light` (4 tests) | 1, 3 | 25 green; 8 red (`checks-to` 3, `checks-dists` 2, `light-to` 2, `light-asks` 1); `I:M:LH-17` held for #268 |
-| 2 | the corners of M6's constructs, and the paper check | in `m6/vectors.tsv`, groups `constructs-…`: T's own texts in `m6/constructs/`, the paper check's probes in `m6/paper/` (§ Row 2). Chunk C1: `to u` for `exp`, `ln`, `sqrt`, `pow`; C2: the bound and the rates; C3: distributions and quantiles; C4: scores, iteration, `solve` in a def; 807 in all | `m6_constructs` (12 tests) | 1, 5 | 166 green; 573 red; 68 held for #268 |
-| 3 | § M6's property: every transcendental's printed digits are correct, against a second method | 72 in `m6/vectors.tsv`, groups `digits-…` (§ Row 3, chunk C5), 2 740 printed figures; `m6/real.tsv`, the same inputs for the kernel alone | `m6_digits` (8 tests), `m6_real` (8 tests) | 1 | `m6_digits`: 57 red, all "not implemented"; 15 held for #268. `m6_real`: green on G1's fix (45a18187); on G1's kernel (47107566) the cap's test is red (row 6) |
-| 4 | where the text is clear and refcore differs: the text's answers | 221 in `m6/spec.tsv`, groups `spec-checks` 1 (row 5), `spec-to` 15, `spec-digits` 15, `spec-bound` 51, `spec-rates` 5, `spec-dists` 56, `spec-quantiles` 13, `spec-scores` 14, `spec-solve` 23, `spec-listings` 9, `spec-gate` 19 (§ Row 4) | `m6_fixes` (21 tests, row 6's nine among them) | 1 | 216 red; 5 held to M7 |
-| 5 | LH-17's whole output with the text's bounds (Q1, pick P6) | `spec/I:M:LH-17` in `m6/spec.tsv`, built by `m6/lh17.py` (§ Row 5) | `m6_fixes_spec_checks` | 1, 3 | red |
-| 6 | the group reviews' findings; gate 8 | `m6/fixes/<group>/`, groups `fixes-…`: G1's 9, G2's 111, its fix's 32 (`fixes-g2b`), G3's 82, G4's 16, G5's 28, its fix's 15 (`fixes-g5b`), #275's 32 (`fixes-i275`), the gate review's 74 (`fixes-gate`); 399 in all (§ Row 6) | `m6_fixes`; `m6_real` for what no text reaches | 1, 8 | On `build-m6`'s build of 2026-12-22 09:38, before the gate's fix, read only: 249 green, 20 red (all `fixes-gate`), 130 held (115 for #268, 13 to M7, 2 to M5c) |
+| 1 | BUILD-ORDER § M6's 36 checks | 34 in `m6/vectors.tsv`, groups `checks-…` and `light-…` (§ Row 1); `U:rand/RAND-02` gates in `s_kernel` since S; `I:M:LH-11~key` is a key script that runs no engine and stays run.py's | `m6_checks` (4 tests), `m6_light` (4 tests) | 1, 3 | `m6_checks` green on build/m6 at 2d71c043, `I:M:LH-17` held for #268; `m6_light` runs in the release build alone |
+| 2 | the corners of M6's constructs, and the paper check | in `m6/vectors.tsv`, groups `constructs-…`: T's own texts in `m6/constructs/`, the paper check's probes in `m6/paper/` (§ Row 2). Chunk C1: `to u` for `exp`, `ln`, `sqrt`, `pow`; C2: the bound and the rates; C3: distributions and quantiles; C4: scores, iteration, `solve` in a def; 807 in all | `m6_constructs` (12 tests) | 1, 5 | 739 green on build/m6 at 2d71c043; 68 held for #268 |
+| 3 | § M6's property: every transcendental's printed digits are correct, against a second method | 72 in `m6/vectors.tsv`, groups `digits-…` (§ Row 3, chunk C5), 2 740 printed figures; `m6/real.tsv`, the same inputs for the kernel alone | `m6_digits` (8 tests), `m6_real` (8 tests) | 1 | `m6_digits`: 57 green on build/m6 at 2d71c043, 15 held for #268. `m6_real`: green since G1's fix (45a18187); on G1's kernel (47107566) the cap's test is red (row 6) |
+| 4 | where the text is clear and refcore differs: the text's answers | 296 in `m6/spec.tsv`, groups `spec-checks` 1 (row 5), `spec-to` 15, `spec-digits` 15, `spec-bound` 51, `spec-rates` 5, `spec-dists` 56, `spec-quantiles` 13, `spec-scores` 14, `spec-solve` 23, `spec-listings` 9, `spec-gate` 19 (§ Row 4), and gate 8's 75 in eight groups `spec-kill-…` (§ Row 6) | `m6_fixes` (38 tests, row 6's 18 among them) | 1, 8 | 291 green on build/m6 at 2d71c043; 5 held to M7 |
+| 5 | LH-17's whole output with the text's bounds (Q1, pick P6) | `spec/I:M:LH-17` in `m6/spec.tsv`, built by `m6/lh17.py` (§ Row 5) | `m6_fixes_spec_checks` | 1, 3 | green on build/m6 at 2d71c043 |
+| 6 | the group reviews' findings; gate 8 | `m6/fixes/<group>/`, groups `fixes-…`: G1's 9, G2's 111, its fix's 32 (`fixes-g2b`), G3's 82, G4's 16, G5's 28, its fix's 15 (`fixes-g5b`), #275's 32 (`fixes-i275`), the gate review's 74 (`fixes-gate`), gate 8's 104 in six groups `fixes-kill-…`; 503 in all, and three calls declined for their size (§ Row 6) | `m6_fixes`; `m6_real` for what no text reaches | 1, 8 | On build/m6 at 2d71c043: 307 green, 196 held (181 for #268, 13 to M7, 2 to M5c); the three declined calls green |
 
 ## Row 1: the 36 checks (chunk C1)
 
@@ -160,19 +160,19 @@ Where the spec's text is clear and refcore differs, refcore's bytes stay in `m6/
 
 **#268's items with nothing held:** 3 (pick P4), 7, 9, 13, 16, 25, 30 (`fixes/g2b/bracket`), 34's unit of a hole's answer and 35 (`fixes/g3/weights/g_unit`, `/h_unitknown`, `/f_negative`), where the engine prints refcore's bytes; 10 and the rest of 17, a query over a random fact, M7's (pick P3); 22, a rule for the engine's own bounds that no stored digit shows; 23, a bound the engine doesn't build (pick P13); 37, a distribution pinned to an `if` or an `as if`.
 
-**The 219 held rows by item** (`tests/held.tsv`, M6's; 214 hold refcore's bytes, 5 a text answer that waits for M7):
+**The 285 held rows by item** (`tests/held.tsv`, M6's; 280 hold refcore's bytes, 5 a text answer that waits for M7):
 
 | Held for | Rows |
 |---|---|
-| #268 item 1 | 44, and 3 with item 34 |
-| items 2, 4, 5, 6, 8 | 14, 2, 20, 3, 4 |
+| #268 item 1 | 100, and 3 with item 34 |
+| items 2, 4, 5, 6, 8 | 14, 8, 20, 3, 4 |
 | items 11, 12, 14, 15 | 3 and 1 with item 31, 4, 7, 6 |
 | items 17, 18, 19, 20, 21, 24, 26 | 6, 2, 2, 1, 2, 4, 1 |
-| items 27, 28, 29 | 14, 3, 2 |
-| items 31, 32, 33, 34, 36 | 4, 2, 15, 7, 5 |
+| items 27, 28, 29 | 15, 3, 2 |
+| items 31, 32, 33, 34, 36 | 4, 2, 15, 7, 8 |
 | items 38, 39, 40 | 1, 7, 8 |
 | no item yet: a `given` line that prints `?` | 2 |
-| **#268** | **199** |
+| **#268** | **265** |
 | #267, to M7: a query over a random fact (pick P3) | 18: 13 of refcore's bytes, 5 text answers |
 | #267, to M5c: a joint model's run | 2 |
 
@@ -290,3 +290,22 @@ Every figure of G2's fix's, G3's, G4's, G5's, its fix's and #275's folders and e
 | B6, `ties by` over exact money and money with a bound | `ties`: three keys, two equal in amount, a rank between them; `tied`: no rank, so `RUN-TIE` |
 
 The twins of B1 to B4 and B6 are green on the reviewed build. B5's is not: whole or not, a pin and an `as if` are wrong with no ≈ in the text, so that fault is older than M6. All 74 answers were worked again in fractions from L's sentences, none differs.
+
+**Gate 8's survivors** (the first whole run, on 6e36d7a0: 84.7 %, the floor 87.9 %; the builders' two sorts, `tmp/m6/gate8/sort-hull.md` and `sort-series.md`), `m6/fixes/gate8/`. Their texts, each ask a vector of its own; a few functions of `num/` to a test, since a mutant is judged by the tests that enter its function. A held row kills nothing, so each has the text's answer in `m6/spec.tsv`, green beside it. No mutant was run here.
+
+| Text | Asks | Refcore's bytes | The text's answers |
+|---|---|---|---|
+| `hull_points` (`num/hull.rs`) | 49 | `fixes-kill-hull`, all held for item 1 | `spec-kill-hull` 49: the function looked at all over the box of its `≈` arguments, on a grid and then ever closer round the best points, with no list of where an extreme may stand |
+| `held_ends` (`bound.rs`, `real.rs`, `hull.rs`) | 17 | `fixes-kill-ends`, 12 held (item 1: 2, 4: 6, 27: 1, 36: 3) | `spec-kill-ends` 12, in fractions |
+| `far` (`normal.rs`, `gamma.rs`, `series.rs`) | 14 | `fixes-kill-far` 11, 4 held for item 1 | `spec-kill-far` 7: those 4, and 3 shapes of 10^7 and more that refcore doesn't end (item 6) |
+| `quantile` (`quantile.rs`) | 20 | `fixes-kill-quantile` 18, 1 held for item 1 | `spec-kill-quantile` 3: that one, and 2 levels beside a sum, in whole numbers (item 6) |
+| `weights` (`score.rs`) | 8 | `fixes-kill-weights`, none held | none |
+| `members` (`score.rs`) | 1 | `fixes-kill-members`: 2 000 members, a test of its own | none |
+| `long` (`series.rs`) | 4 | none: refcore doesn't end them | `spec-kill-longpoint`, `-shortpoint`, `-falls`, `-rises`, a test each: P = A / (A + B), both incomplete gammas as sums of positive fractions, so no gamma function, logarithm or exponential; all 2 700 and 4 000 decimals |
+| `refused` (`series.rs`, `gamma.rs`, `quantile.rs`) | 3 | none | none: `m6_fixes_refused_…` hold `tally run: not implemented`, exit 69 |
+
+- **Figures the spec doesn't fix.** `size_…` and `long_…` of `held_ends` store how many digits an end is held to (picks P25 and P29), and `refused` the engine's own limit of work (pick P31): a change of either may turn them red with nothing wrong. The three calls stand at 1.65, 2.3 and 1.5 times the limit by the sort's port of the estimate, so a small change moves none. One that starts to work is ended by its test after 20 s, red.
+- **The half step where every value is a whole number of steps.** L §7.3 takes the hull, "then its own ± u/2", and names no exception for an `≈` argument. So a mass that is 0 all over the box prints `≈ 0 ± 0.0000000005`, and a count's quantile 41 away at the farthest prints ± 42. Nine rows of `hull_points` rest on that reading; their `section` says so.
+- **Changed from the sort:** `cell_last` is `cell_over`. Its greatest density is just under a multiple of the step, so by the text its bound is 1.5e-55, which the mutant prints and the engine doesn't (1.6e-55: true, and wider). In `cell_over` the end is about 2^-65563 over the multiple, so only the wider figure is true.
+- **Left out:** `far/o_shapemass` and `far/q_edgefine` (ruled); `members/b_past`, 2 001 members, a refusal one past the limit that no row needs.
+- **Time in gate 8's build** (unoptimised, this Mac, four at once): `fixes-kill-members` 13 s, `spec-kill-…`'s four long calls under 3 s each, every other under 2 s; optimised, 3 to 8 s and under 3 s.

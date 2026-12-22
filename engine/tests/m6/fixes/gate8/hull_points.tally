@@ -1,0 +1,108 @@
+model hull_points
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "gate 8 of M6, num/hull.rs: where the extremes of a distribution's function stand over approximate arguments; u is 0 ± 0.5, so c + u * w is c ± w / 2"
+
+source s "invented, worked out apart from both engines"
+
+input two: num
+input c0_1: num
+input c0_2: num
+input c0_25: num
+input c0_4: num
+input c0_5: num
+input c0_75: num
+input c0_8: num
+input c10: num
+input c15: num
+input c1_8: num
+input c2: num
+input c20: num
+input c3: num
+input c36: num
+input c4: num
+input c5: num
+input c6: num
+input c8: num
+input c9: num
+input cm2: num
+
+def u: num = (sqrt(two) to 1) - 1
+
+ask bino_pmf_1: pmf(binomial(c5 + u * c10, c0_5), 1) to 0.000000001
+ask bino_pmf_2: pmf(binomial(c10 + u * c10, c0_75), c5) to 0.000000001
+ask bino_pmf_3: pmf(binomial(c5 + u * c2, 0), 1) to 0.000000001
+ask bino_pmf_4: pmf(binomial(c5 + u * c2, 0), c2) to 0.000000001
+ask bino_pmf_5: pmf(binomial(c10, c0_75 + u * c0_4), c9) to 0.000000001
+ask bino_pmf_6: pmf(binomial(c5, c0_5 + u * c0_8), 1) to 0.000000001
+ask bino_pmf_7: pmf(binomial(0, c0_5 + u * c0_4), c5) to 0.000000001
+ask bino_pmf_8: pmf(binomial(0, c0_25 + u * c0_2), c9) to 0.000000001
+ask expo_pdf_1: pdf(exponential(c8 + u * c15), 1) to 0.000000001 orient lower
+ask expo_pdf_2: pdf(exponential(c8 + u * c15), c0_5) to 0.000000001 orient lower
+ask expo_pdf_3: pdf(exponential(c0_5 + u * c0_8), 0) to 0.000000001 orient lower
+ask expo_pdf_4: pdf(exponential(c2 + u * c0_5), 0) to 0.000000001 orient lower
+ask expo_quantile_1: quantile(exponential(c5 + u * c0_5), c0_5 + u * c0_4) to 0.000000001
+ask expo_quantile_2: quantile(exponential(c0_5 + u * c0_5), c0_25 + u * c0_1) to 0.000000001
+ask gamm_pdf_1: pdf(gamma(c8, c0_5), 1 + u * c9) to 0.000000001 orient lower
+ask gamm_pdf_2: pdf(gamma(c2, 1), u * c36) to 0.000000001 orient lower
+ask gamm_pdf_3: pdf(gamma(c2, c8 + u * c15), c3) to 0.000000001 orient lower
+ask gamm_pdf_4: pdf(gamma(c3, c3 + u * c5), c3) to 0.000000001 orient lower
+ask logn_pdf_10: pdf(lognormal(cm2 + u * c1_8, c2), 0) to 0.000000001 orient lower
+ask logn_pdf_11: pdf(lognormal(cm2 + u * c0_8, c20), 0) to 0.000000001 orient lower
+ask logn_pdf_12: pdf(lognormal(1, c8), -1 + u * c2) to 0.000000001 orient lower
+ask logn_pdf_13: pdf(lognormal(c3, 1), 1 + u * c1_8) to 0.000000001 orient lower
+ask logn_pdf_1: pdf(lognormal(c3, c8 + u * c15), c3) to 0.000000001 orient lower
+ask logn_pdf_2: pdf(lognormal(cm2, c20 + u * c36), c2) to 0.000000001 orient lower
+ask logn_pdf_3: pdf(lognormal(c3, c2), u * c8) to 0.000000001 orient lower
+ask logn_pdf_4: pdf(lognormal(1, c3), -1 + u * c9) to 0.000000001 orient lower
+ask logn_pdf_5: pdf(lognormal(cm2, c5 + u * c8), 1) to 0.000000001 orient lower
+ask logn_pdf_6: pdf(lognormal(1, c3 + u * c5), 1) to 0.000000001 orient lower
+ask logn_pdf_7: pdf(lognormal(cm2 + u * c9, c0_5), c0_5) to 0.000000001 orient lower
+ask logn_pdf_8: pdf(lognormal(u * c3, c0_5), c0_5) to 0.000000001 orient lower
+ask logn_pdf_9: pdf(lognormal(cm2, 1 + u * c1_8), c2) to 0.000000001 orient lower
+ask logn_quantile_1: quantile(lognormal(u * c0_8, c20 + u * c3), c0_25 + u * c0_2) to 0.000000001
+ask logn_quantile_2: quantile(lognormal(cm2 + u * c3, c3 + u * c2), c0_1 + u * c0_1) to 0.000000001
+ask negb_pmf_1: pmf(negbin(c5, c6), c9 + u * c15) to 0.000000001
+ask negb_pmf_2: pmf(negbin(1, c3), c2 + u * c36) to 0.000000001
+ask negb_pmf_3: pmf(negbin(c5, c6 + u * c10), c2) to 0.000000001
+ask negb_pmf_4: pmf(negbin(c2, c6 + u * c10), c5) to 0.000000001
+ask negb_quantile_1: quantile(negbin(c20 + u * c5, c3 + u * c4), c0_75 + u * c0_4) to 0.000000001
+ask negb_quantile_2: quantile(negbin(c3, c3 + u * c4), c0_75 + u * c0_2) to 0.000000001
+ask norm_pdf_1: pdf(normal(c2, 1 + u * c0_5), c4 + u * c0_5) to 0.000000001 orient lower
+ask norm_pdf_2: pdf(normal(cm2 + u * c5, 1 + u * c0_8), c3 + u * c2) to 0.000000001 orient lower
+ask pois_pmf_1: pmf(poisson(c5 + u * c9), 1) to 0.000000001
+ask pois_pmf_2: pmf(poisson(c5), c2 + u) to 0.000000001
+ask pois_pmf_3: pmf(poisson(c5), c9 + u * c2) to 0.000000001
+ask unif_cdf_1: cdf(uniform(u * c2, 1), c3) to 0.000000001
+ask unif_pdf_1: pdf(uniform(c0_5 + u * c9, c2), -1) to 0.000000001 orient lower
+ask unif_pdf_2: pdf(uniform(cm2, u * c3), 1) to 0.000000001 orient lower
+ask unif_pdf_3: pdf(uniform(c2, c3), u * c9) to 0.000000001 orient lower
+ask unif_pdf_4: pdf(uniform(1, c3), -1 + u * c36) to 0.000000001 orient lower
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  two = 2 "s"
+  c0_1 = 0.1 "s"
+  c0_2 = 0.2 "s"
+  c0_25 = 0.25 "s"
+  c0_4 = 0.4 "s"
+  c0_5 = 0.5 "s"
+  c0_75 = 0.75 "s"
+  c0_8 = 0.8 "s"
+  c10 = 10 "s"
+  c15 = 15 "s"
+  c1_8 = 1.8 "s"
+  c2 = 2 "s"
+  c20 = 20 "s"
+  c3 = 3 "s"
+  c36 = 36 "s"
+  c4 = 4 "s"
+  c5 = 5 "s"
+  c6 = 6 "s"
+  c8 = 8 "s"
+  c9 = 9 "s"
+  cm2 = -2 "s"
