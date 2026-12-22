@@ -160,7 +160,7 @@ mod tests {
     /// bound ends only where something rounds or books (B1, `last`; B2, `value`); money is
     /// money with a bound or without, as a key (B3, `key`), as a total to share and book (B4,
     /// `share`) and in `ties by` (B6, `ties`, `tied`); a value given to an `int` is read as a
-    /// row's (B5, `whole`).
+    /// row's (B5, `whole`), wherever an expression gives it one (pick P42, `int`).
     #[test]
     fn m6_fixes_gate() {
         group_holds(VECTORS, "fixes-gate");
@@ -266,9 +266,11 @@ mod tests {
 
     /// The gate review's findings where the text and refcore differ (#268, pick P41): the last
     /// share of `rest last` and a `value` keep their bound (item 39), and so does a value
-    /// through a def of type `int` (item 27); a pin or an `as if` that gives an `int` a number
-    /// that isn't whole is `RUN-NOT-INT` (item 40), and one that gives a key def a value
-    /// outside its index is `RUN-KEY` (item 38), each printed alone.
+    /// through a def of type `int` (item 27); an `int` given a number that isn't whole, by a
+    /// pin, an `as if`, a band's row or argument, an attribute or a record's field, is
+    /// `RUN-NOT-INT` (item 40); a pin that gives a key def a value outside its index is
+    /// `RUN-KEY` (item 38); a scenario's `given` row is listed with the value it gives,
+    /// and not at all where it is refused.
     #[test]
     fn m6_fixes_spec_gate() {
         group_holds(SPEC, "spec-gate");

@@ -393,3 +393,14 @@ fixes/gate/whole/d_asifpart	m6_fixes	#268	M6 the gate review, #268 item 40: refc
 fixes/gate/whole/e_scen	m6_fixes	#268	M6 the gate review, #268 item 27: refcore's bytes stand, the text's answer is spec/fixes/gate/whole/e_scen
 fixes/gate/whole_exact/b_pinpart	m6_fixes	#268	M6 the gate review, #268 item 40: refcore's bytes stand, the text's answer is spec/fixes/gate/whole_exact/b_pinpart
 fixes/gate/whole_exact/d_asifpart	m6_fixes	#268	M6 the gate review, #268 item 40: refcore's bytes stand, the text's answer is spec/fixes/gate/whole_exact/d_asifpart
+fixes/t231g3fix/min/int_pin_half/q4	m4_fixes	#268	#268 item 40 (M6's pick P42): a pin that gives an int 3.5; refcore's bytes stand, the text's answer is spec/t231g3fix/min/int_pin_half/q4
+fixes/t231g3fix/misc/int_pin/q2	m4_fixes	#268	#268 item 40 (M6's pick P42): a pin that gives an int 3.5; refcore's bytes stand, the text's answer is spec/t231g3fix/misc/int_pin/q2
+fixes/t231g3fix/misc/int_pin/q3	m4_fixes	#268	#268 item 40 (M6's pick P42): a pin that gives an int 3.5; refcore's bytes stand, the text's answer is spec/t231g3fix/misc/int_pin/q3
+fixes/t231g3fix/misc/int_pin/q4	m4_fixes	#268	#268 item 40 (M6's pick P42): a pin that gives an int 3.5; refcore's bytes stand, the text's answer is spec/t231g3fix/misc/int_pin/q4
+fixes/t231g3fix/n1/n1_p30/p30	m4_fixes	#268	#268 item 40 (M6's pick P42): a pin that gives an int 3.5; refcore's bytes stand, the text's answer is spec/t231g3fix/n1/n1_p30/p30
+fixes/gate/int/b_rowpart	m6_fixes	#268	M6 pick P42, #268 item 40: refcore's bytes stand, the text's answer is spec/fixes/gate/int/b_rowpart
+fixes/gate/int/d_argpart	m6_fixes	#268	M6 pick P42, #268 item 40: refcore's bytes stand, the text's answer is spec/fixes/gate/int/d_argpart
+fixes/gate/int/f_attrpart	m6_fixes	#268	M6 pick P42, #268 item 40: refcore's bytes stand, the text's answer is spec/fixes/gate/int/f_attrpart
+fixes/gate/int/h_fieldpart	m6_fixes	#268	M6 pick P42, #268 item 40: refcore's bytes stand, the text's answer is spec/fixes/gate/int/h_fieldpart
+fixes/gate/int/i_scendef	m6_fixes	#268	M6 pick P42, #268 (no item yet): refcore's bytes stand, the text's answer is spec/fixes/gate/int/i_scendef
+fixes/gate/int/j_scendefpart	m6_fixes	#268	M6 pick P42, #268 (no item yet): refcore's bytes stand, the text's answer is spec/fixes/gate/int/j_scendefpart

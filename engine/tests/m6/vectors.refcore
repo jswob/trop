@@ -129681,4 +129681,898 @@ version sdv
   replace nn = m6gatewholeexact.five / m6gatewholeexact.two
 ,,1:0,90:g_ruled: refused: RUN-NOT-INT 2.5 is not an integer
   law date 2026-06-30, cut 2026-06-30
+,20:fixes/gate/int/a_row,10:fixes-gate,40:run int.tally int_scen.tally --ask a_row,1814:9:int.tally,1550:model m6gateint
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+kind pays: event certain
+  leg cash: PLN
+  attr seq: int
+
+place konto: accounts PLN lives 2026-01-01..
+place jar: accounts PLN lives 2026-01-01..
+
+input two: num
+input five: num
+input nn: int
+input p: money PLN
+input pay_day: date
+
+band fee(v: int): money PLN
+band whole(v: num): int
+
+def cnt: int = nn at reader
+def odd: int = nn at reader
+def rec: (n int, share num) = (n: five, share: five / two) at reader
+def bad: (n int, share num) = (n: five / two, share: five) at reader
+
+move good: pays
+  on pay_day
+  leg cash from konto to jar amount p
+  attr seq = five
+
+move wrong: pays
+  on pay_day
+  leg cash from konto to jar amount p
+  attr seq = five / two
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  two = 2 "s"
+  five = 5 "s"
+  nn = 3 "s"
+  p = 100.00 PLN "s"
+  pay_day = 2026-02-01 "s"
+  fee: [0, inf) = v * p "s"
+  whole: [0, 5) = five "s"
+  whole: [5, inf) = five / two "s"
+  opening[konto] = 1000.00 PLN at 2026-01-01 start "s"
+  opening[jar] = 0.00 PLN at 2026-01-01 start "s"
+
+ask a_row: whole(two) * p law 2026-06-30
+
+ask b_rowpart: whole(five) law 2026-06-30
+
+ask c_arg: fee(five) law 2026-06-30
+
+ask d_argpart: fee(five / two) law 2026-06-30
+
+ask e_attr: good.seq * p law 2026-06-30
+
+ask f_attrpart: wrong.seq law 2026-06-30
+
+ask g_field: rec.n * p law 2026-06-30
+
+ask h_fieldpart: bad.n law 2026-06-30
+
+ask i_scendef: cnt * p in sc law 2026-06-30
+
+ask j_scendefpart: odd in sc law 2026-06-30
+,14:int_scen.tally,223:scenario sc over m6gateint
+  tally 2
+  from 2026-01-01
+
+source guess "a guess"
+
+version trial
+  cite guess
+  governs 2026-01-01..
+  known 2026-01-01
+  given cnt = m6gateint.five
+  given odd = m6gateint.five / m6gateint.two
+,,1:0,56:a_row: 500.00 PLN
+  law date 2026-06-30, cut 2026-06-30
+,24:fixes/gate/int/b_rowpart,10:fixes-gate,44:run int.tally int_scen.tally --ask b_rowpart,1814:9:int.tally,1550:model m6gateint
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+kind pays: event certain
+  leg cash: PLN
+  attr seq: int
+
+place konto: accounts PLN lives 2026-01-01..
+place jar: accounts PLN lives 2026-01-01..
+
+input two: num
+input five: num
+input nn: int
+input p: money PLN
+input pay_day: date
+
+band fee(v: int): money PLN
+band whole(v: num): int
+
+def cnt: int = nn at reader
+def odd: int = nn at reader
+def rec: (n int, share num) = (n: five, share: five / two) at reader
+def bad: (n int, share num) = (n: five / two, share: five) at reader
+
+move good: pays
+  on pay_day
+  leg cash from konto to jar amount p
+  attr seq = five
+
+move wrong: pays
+  on pay_day
+  leg cash from konto to jar amount p
+  attr seq = five / two
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  two = 2 "s"
+  five = 5 "s"
+  nn = 3 "s"
+  p = 100.00 PLN "s"
+  pay_day = 2026-02-01 "s"
+  fee: [0, inf) = v * p "s"
+  whole: [0, 5) = five "s"
+  whole: [5, inf) = five / two "s"
+  opening[konto] = 1000.00 PLN at 2026-01-01 start "s"
+  opening[jar] = 0.00 PLN at 2026-01-01 start "s"
+
+ask a_row: whole(two) * p law 2026-06-30
+
+ask b_rowpart: whole(five) law 2026-06-30
+
+ask c_arg: fee(five) law 2026-06-30
+
+ask d_argpart: fee(five / two) law 2026-06-30
+
+ask e_attr: good.seq * p law 2026-06-30
+
+ask f_attrpart: wrong.seq law 2026-06-30
+
+ask g_field: rec.n * p law 2026-06-30
+
+ask h_fieldpart: bad.n law 2026-06-30
+
+ask i_scendef: cnt * p in sc law 2026-06-30
+
+ask j_scendefpart: odd in sc law 2026-06-30
+,14:int_scen.tally,223:scenario sc over m6gateint
+  tally 2
+  from 2026-01-01
+
+source guess "a guess"
+
+version trial
+  cite guess
+  governs 2026-01-01..
+  known 2026-01-01
+  given cnt = m6gateint.five
+  given odd = m6gateint.five / m6gateint.two
+,,1:0,53:b_rowpart: 2.5
+  law date 2026-06-30, cut 2026-06-30
+,20:fixes/gate/int/c_arg,10:fixes-gate,40:run int.tally int_scen.tally --ask c_arg,1814:9:int.tally,1550:model m6gateint
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+kind pays: event certain
+  leg cash: PLN
+  attr seq: int
+
+place konto: accounts PLN lives 2026-01-01..
+place jar: accounts PLN lives 2026-01-01..
+
+input two: num
+input five: num
+input nn: int
+input p: money PLN
+input pay_day: date
+
+band fee(v: int): money PLN
+band whole(v: num): int
+
+def cnt: int = nn at reader
+def odd: int = nn at reader
+def rec: (n int, share num) = (n: five, share: five / two) at reader
+def bad: (n int, share num) = (n: five / two, share: five) at reader
+
+move good: pays
+  on pay_day
+  leg cash from konto to jar amount p
+  attr seq = five
+
+move wrong: pays
+  on pay_day
+  leg cash from konto to jar amount p
+  attr seq = five / two
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  two = 2 "s"
+  five = 5 "s"
+  nn = 3 "s"
+  p = 100.00 PLN "s"
+  pay_day = 2026-02-01 "s"
+  fee: [0, inf) = v * p "s"
+  whole: [0, 5) = five "s"
+  whole: [5, inf) = five / two "s"
+  opening[konto] = 1000.00 PLN at 2026-01-01 start "s"
+  opening[jar] = 0.00 PLN at 2026-01-01 start "s"
+
+ask a_row: whole(two) * p law 2026-06-30
+
+ask b_rowpart: whole(five) law 2026-06-30
+
+ask c_arg: fee(five) law 2026-06-30
+
+ask d_argpart: fee(five / two) law 2026-06-30
+
+ask e_attr: good.seq * p law 2026-06-30
+
+ask f_attrpart: wrong.seq law 2026-06-30
+
+ask g_field: rec.n * p law 2026-06-30
+
+ask h_fieldpart: bad.n law 2026-06-30
+
+ask i_scendef: cnt * p in sc law 2026-06-30
+
+ask j_scendefpart: odd in sc law 2026-06-30
+,14:int_scen.tally,223:scenario sc over m6gateint
+  tally 2
+  from 2026-01-01
+
+source guess "a guess"
+
+version trial
+  cite guess
+  governs 2026-01-01..
+  known 2026-01-01
+  given cnt = m6gateint.five
+  given odd = m6gateint.five / m6gateint.two
+,,1:0,56:c_arg: 500.00 PLN
+  law date 2026-06-30, cut 2026-06-30
+,24:fixes/gate/int/d_argpart,10:fixes-gate,44:run int.tally int_scen.tally --ask d_argpart,1814:9:int.tally,1550:model m6gateint
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+kind pays: event certain
+  leg cash: PLN
+  attr seq: int
+
+place konto: accounts PLN lives 2026-01-01..
+place jar: accounts PLN lives 2026-01-01..
+
+input two: num
+input five: num
+input nn: int
+input p: money PLN
+input pay_day: date
+
+band fee(v: int): money PLN
+band whole(v: num): int
+
+def cnt: int = nn at reader
+def odd: int = nn at reader
+def rec: (n int, share num) = (n: five, share: five / two) at reader
+def bad: (n int, share num) = (n: five / two, share: five) at reader
+
+move good: pays
+  on pay_day
+  leg cash from konto to jar amount p
+  attr seq = five
+
+move wrong: pays
+  on pay_day
+  leg cash from konto to jar amount p
+  attr seq = five / two
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  two = 2 "s"
+  five = 5 "s"
+  nn = 3 "s"
+  p = 100.00 PLN "s"
+  pay_day = 2026-02-01 "s"
+  fee: [0, inf) = v * p "s"
+  whole: [0, 5) = five "s"
+  whole: [5, inf) = five / two "s"
+  opening[konto] = 1000.00 PLN at 2026-01-01 start "s"
+  opening[jar] = 0.00 PLN at 2026-01-01 start "s"
+
+ask a_row: whole(two) * p law 2026-06-30
+
+ask b_rowpart: whole(five) law 2026-06-30
+
+ask c_arg: fee(five) law 2026-06-30
+
+ask d_argpart: fee(five / two) law 2026-06-30
+
+ask e_attr: good.seq * p law 2026-06-30
+
+ask f_attrpart: wrong.seq law 2026-06-30
+
+ask g_field: rec.n * p law 2026-06-30
+
+ask h_fieldpart: bad.n law 2026-06-30
+
+ask i_scendef: cnt * p in sc law 2026-06-30
+
+ask j_scendefpart: odd in sc law 2026-06-30
+,14:int_scen.tally,223:scenario sc over m6gateint
+  tally 2
+  from 2026-01-01
+
+source guess "a guess"
+
+version trial
+  cite guess
+  governs 2026-01-01..
+  known 2026-01-01
+  given cnt = m6gateint.five
+  given odd = m6gateint.five / m6gateint.two
+,,1:0,60:d_argpart: 250.00 PLN
+  law date 2026-06-30, cut 2026-06-30
+,21:fixes/gate/int/e_attr,10:fixes-gate,41:run int.tally int_scen.tally --ask e_attr,1814:9:int.tally,1550:model m6gateint
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+kind pays: event certain
+  leg cash: PLN
+  attr seq: int
+
+place konto: accounts PLN lives 2026-01-01..
+place jar: accounts PLN lives 2026-01-01..
+
+input two: num
+input five: num
+input nn: int
+input p: money PLN
+input pay_day: date
+
+band fee(v: int): money PLN
+band whole(v: num): int
+
+def cnt: int = nn at reader
+def odd: int = nn at reader
+def rec: (n int, share num) = (n: five, share: five / two) at reader
+def bad: (n int, share num) = (n: five / two, share: five) at reader
+
+move good: pays
+  on pay_day
+  leg cash from konto to jar amount p
+  attr seq = five
+
+move wrong: pays
+  on pay_day
+  leg cash from konto to jar amount p
+  attr seq = five / two
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  two = 2 "s"
+  five = 5 "s"
+  nn = 3 "s"
+  p = 100.00 PLN "s"
+  pay_day = 2026-02-01 "s"
+  fee: [0, inf) = v * p "s"
+  whole: [0, 5) = five "s"
+  whole: [5, inf) = five / two "s"
+  opening[konto] = 1000.00 PLN at 2026-01-01 start "s"
+  opening[jar] = 0.00 PLN at 2026-01-01 start "s"
+
+ask a_row: whole(two) * p law 2026-06-30
+
+ask b_rowpart: whole(five) law 2026-06-30
+
+ask c_arg: fee(five) law 2026-06-30
+
+ask d_argpart: fee(five / two) law 2026-06-30
+
+ask e_attr: good.seq * p law 2026-06-30
+
+ask f_attrpart: wrong.seq law 2026-06-30
+
+ask g_field: rec.n * p law 2026-06-30
+
+ask h_fieldpart: bad.n law 2026-06-30
+
+ask i_scendef: cnt * p in sc law 2026-06-30
+
+ask j_scendefpart: odd in sc law 2026-06-30
+,14:int_scen.tally,223:scenario sc over m6gateint
+  tally 2
+  from 2026-01-01
+
+source guess "a guess"
+
+version trial
+  cite guess
+  governs 2026-01-01..
+  known 2026-01-01
+  given cnt = m6gateint.five
+  given odd = m6gateint.five / m6gateint.two
+,,1:0,57:e_attr: 500.00 PLN
+  law date 2026-06-30, cut 2026-06-30
+,25:fixes/gate/int/f_attrpart,10:fixes-gate,45:run int.tally int_scen.tally --ask f_attrpart,1814:9:int.tally,1550:model m6gateint
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+kind pays: event certain
+  leg cash: PLN
+  attr seq: int
+
+place konto: accounts PLN lives 2026-01-01..
+place jar: accounts PLN lives 2026-01-01..
+
+input two: num
+input five: num
+input nn: int
+input p: money PLN
+input pay_day: date
+
+band fee(v: int): money PLN
+band whole(v: num): int
+
+def cnt: int = nn at reader
+def odd: int = nn at reader
+def rec: (n int, share num) = (n: five, share: five / two) at reader
+def bad: (n int, share num) = (n: five / two, share: five) at reader
+
+move good: pays
+  on pay_day
+  leg cash from konto to jar amount p
+  attr seq = five
+
+move wrong: pays
+  on pay_day
+  leg cash from konto to jar amount p
+  attr seq = five / two
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  two = 2 "s"
+  five = 5 "s"
+  nn = 3 "s"
+  p = 100.00 PLN "s"
+  pay_day = 2026-02-01 "s"
+  fee: [0, inf) = v * p "s"
+  whole: [0, 5) = five "s"
+  whole: [5, inf) = five / two "s"
+  opening[konto] = 1000.00 PLN at 2026-01-01 start "s"
+  opening[jar] = 0.00 PLN at 2026-01-01 start "s"
+
+ask a_row: whole(two) * p law 2026-06-30
+
+ask b_rowpart: whole(five) law 2026-06-30
+
+ask c_arg: fee(five) law 2026-06-30
+
+ask d_argpart: fee(five / two) law 2026-06-30
+
+ask e_attr: good.seq * p law 2026-06-30
+
+ask f_attrpart: wrong.seq law 2026-06-30
+
+ask g_field: rec.n * p law 2026-06-30
+
+ask h_fieldpart: bad.n law 2026-06-30
+
+ask i_scendef: cnt * p in sc law 2026-06-30
+
+ask j_scendefpart: odd in sc law 2026-06-30
+,14:int_scen.tally,223:scenario sc over m6gateint
+  tally 2
+  from 2026-01-01
+
+source guess "a guess"
+
+version trial
+  cite guess
+  governs 2026-01-01..
+  known 2026-01-01
+  given cnt = m6gateint.five
+  given odd = m6gateint.five / m6gateint.two
+,,1:0,54:f_attrpart: 2.5
+  law date 2026-06-30, cut 2026-06-30
+,22:fixes/gate/int/g_field,10:fixes-gate,42:run int.tally int_scen.tally --ask g_field,1814:9:int.tally,1550:model m6gateint
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+kind pays: event certain
+  leg cash: PLN
+  attr seq: int
+
+place konto: accounts PLN lives 2026-01-01..
+place jar: accounts PLN lives 2026-01-01..
+
+input two: num
+input five: num
+input nn: int
+input p: money PLN
+input pay_day: date
+
+band fee(v: int): money PLN
+band whole(v: num): int
+
+def cnt: int = nn at reader
+def odd: int = nn at reader
+def rec: (n int, share num) = (n: five, share: five / two) at reader
+def bad: (n int, share num) = (n: five / two, share: five) at reader
+
+move good: pays
+  on pay_day
+  leg cash from konto to jar amount p
+  attr seq = five
+
+move wrong: pays
+  on pay_day
+  leg cash from konto to jar amount p
+  attr seq = five / two
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  two = 2 "s"
+  five = 5 "s"
+  nn = 3 "s"
+  p = 100.00 PLN "s"
+  pay_day = 2026-02-01 "s"
+  fee: [0, inf) = v * p "s"
+  whole: [0, 5) = five "s"
+  whole: [5, inf) = five / two "s"
+  opening[konto] = 1000.00 PLN at 2026-01-01 start "s"
+  opening[jar] = 0.00 PLN at 2026-01-01 start "s"
+
+ask a_row: whole(two) * p law 2026-06-30
+
+ask b_rowpart: whole(five) law 2026-06-30
+
+ask c_arg: fee(five) law 2026-06-30
+
+ask d_argpart: fee(five / two) law 2026-06-30
+
+ask e_attr: good.seq * p law 2026-06-30
+
+ask f_attrpart: wrong.seq law 2026-06-30
+
+ask g_field: rec.n * p law 2026-06-30
+
+ask h_fieldpart: bad.n law 2026-06-30
+
+ask i_scendef: cnt * p in sc law 2026-06-30
+
+ask j_scendefpart: odd in sc law 2026-06-30
+,14:int_scen.tally,223:scenario sc over m6gateint
+  tally 2
+  from 2026-01-01
+
+source guess "a guess"
+
+version trial
+  cite guess
+  governs 2026-01-01..
+  known 2026-01-01
+  given cnt = m6gateint.five
+  given odd = m6gateint.five / m6gateint.two
+,,1:0,58:g_field: 500.00 PLN
+  law date 2026-06-30, cut 2026-06-30
+,26:fixes/gate/int/h_fieldpart,10:fixes-gate,46:run int.tally int_scen.tally --ask h_fieldpart,1814:9:int.tally,1550:model m6gateint
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+kind pays: event certain
+  leg cash: PLN
+  attr seq: int
+
+place konto: accounts PLN lives 2026-01-01..
+place jar: accounts PLN lives 2026-01-01..
+
+input two: num
+input five: num
+input nn: int
+input p: money PLN
+input pay_day: date
+
+band fee(v: int): money PLN
+band whole(v: num): int
+
+def cnt: int = nn at reader
+def odd: int = nn at reader
+def rec: (n int, share num) = (n: five, share: five / two) at reader
+def bad: (n int, share num) = (n: five / two, share: five) at reader
+
+move good: pays
+  on pay_day
+  leg cash from konto to jar amount p
+  attr seq = five
+
+move wrong: pays
+  on pay_day
+  leg cash from konto to jar amount p
+  attr seq = five / two
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  two = 2 "s"
+  five = 5 "s"
+  nn = 3 "s"
+  p = 100.00 PLN "s"
+  pay_day = 2026-02-01 "s"
+  fee: [0, inf) = v * p "s"
+  whole: [0, 5) = five "s"
+  whole: [5, inf) = five / two "s"
+  opening[konto] = 1000.00 PLN at 2026-01-01 start "s"
+  opening[jar] = 0.00 PLN at 2026-01-01 start "s"
+
+ask a_row: whole(two) * p law 2026-06-30
+
+ask b_rowpart: whole(five) law 2026-06-30
+
+ask c_arg: fee(five) law 2026-06-30
+
+ask d_argpart: fee(five / two) law 2026-06-30
+
+ask e_attr: good.seq * p law 2026-06-30
+
+ask f_attrpart: wrong.seq law 2026-06-30
+
+ask g_field: rec.n * p law 2026-06-30
+
+ask h_fieldpart: bad.n law 2026-06-30
+
+ask i_scendef: cnt * p in sc law 2026-06-30
+
+ask j_scendefpart: odd in sc law 2026-06-30
+,14:int_scen.tally,223:scenario sc over m6gateint
+  tally 2
+  from 2026-01-01
+
+source guess "a guess"
+
+version trial
+  cite guess
+  governs 2026-01-01..
+  known 2026-01-01
+  given cnt = m6gateint.five
+  given odd = m6gateint.five / m6gateint.two
+,,1:0,55:h_fieldpart: 2.5
+  law date 2026-06-30, cut 2026-06-30
+,24:fixes/gate/int/i_scendef,10:fixes-gate,44:run int.tally int_scen.tally --ask i_scendef,1814:9:int.tally,1550:model m6gateint
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+kind pays: event certain
+  leg cash: PLN
+  attr seq: int
+
+place konto: accounts PLN lives 2026-01-01..
+place jar: accounts PLN lives 2026-01-01..
+
+input two: num
+input five: num
+input nn: int
+input p: money PLN
+input pay_day: date
+
+band fee(v: int): money PLN
+band whole(v: num): int
+
+def cnt: int = nn at reader
+def odd: int = nn at reader
+def rec: (n int, share num) = (n: five, share: five / two) at reader
+def bad: (n int, share num) = (n: five / two, share: five) at reader
+
+move good: pays
+  on pay_day
+  leg cash from konto to jar amount p
+  attr seq = five
+
+move wrong: pays
+  on pay_day
+  leg cash from konto to jar amount p
+  attr seq = five / two
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  two = 2 "s"
+  five = 5 "s"
+  nn = 3 "s"
+  p = 100.00 PLN "s"
+  pay_day = 2026-02-01 "s"
+  fee: [0, inf) = v * p "s"
+  whole: [0, 5) = five "s"
+  whole: [5, inf) = five / two "s"
+  opening[konto] = 1000.00 PLN at 2026-01-01 start "s"
+  opening[jar] = 0.00 PLN at 2026-01-01 start "s"
+
+ask a_row: whole(two) * p law 2026-06-30
+
+ask b_rowpart: whole(five) law 2026-06-30
+
+ask c_arg: fee(five) law 2026-06-30
+
+ask d_argpart: fee(five / two) law 2026-06-30
+
+ask e_attr: good.seq * p law 2026-06-30
+
+ask f_attrpart: wrong.seq law 2026-06-30
+
+ask g_field: rec.n * p law 2026-06-30
+
+ask h_fieldpart: bad.n law 2026-06-30
+
+ask i_scendef: cnt * p in sc law 2026-06-30
+
+ask j_scendefpart: odd in sc law 2026-06-30
+,14:int_scen.tally,223:scenario sc over m6gateint
+  tally 2
+  from 2026-01-01
+
+source guess "a guess"
+
+version trial
+  cite guess
+  governs 2026-01-01..
+  known 2026-01-01
+  given cnt = m6gateint.five
+  given odd = m6gateint.five / m6gateint.two
+,,1:0,97:i_scendef: 500.00 PLN
+  given: cnt = ? (trial)
+  world: sc
+  law date 2026-06-30, cut 2026-06-30
+,28:fixes/gate/int/j_scendefpart,10:fixes-gate,48:run int.tally int_scen.tally --ask j_scendefpart,1814:9:int.tally,1550:model m6gateint
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+kind pays: event certain
+  leg cash: PLN
+  attr seq: int
+
+place konto: accounts PLN lives 2026-01-01..
+place jar: accounts PLN lives 2026-01-01..
+
+input two: num
+input five: num
+input nn: int
+input p: money PLN
+input pay_day: date
+
+band fee(v: int): money PLN
+band whole(v: num): int
+
+def cnt: int = nn at reader
+def odd: int = nn at reader
+def rec: (n int, share num) = (n: five, share: five / two) at reader
+def bad: (n int, share num) = (n: five / two, share: five) at reader
+
+move good: pays
+  on pay_day
+  leg cash from konto to jar amount p
+  attr seq = five
+
+move wrong: pays
+  on pay_day
+  leg cash from konto to jar amount p
+  attr seq = five / two
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  two = 2 "s"
+  five = 5 "s"
+  nn = 3 "s"
+  p = 100.00 PLN "s"
+  pay_day = 2026-02-01 "s"
+  fee: [0, inf) = v * p "s"
+  whole: [0, 5) = five "s"
+  whole: [5, inf) = five / two "s"
+  opening[konto] = 1000.00 PLN at 2026-01-01 start "s"
+  opening[jar] = 0.00 PLN at 2026-01-01 start "s"
+
+ask a_row: whole(two) * p law 2026-06-30
+
+ask b_rowpart: whole(five) law 2026-06-30
+
+ask c_arg: fee(five) law 2026-06-30
+
+ask d_argpart: fee(five / two) law 2026-06-30
+
+ask e_attr: good.seq * p law 2026-06-30
+
+ask f_attrpart: wrong.seq law 2026-06-30
+
+ask g_field: rec.n * p law 2026-06-30
+
+ask h_fieldpart: bad.n law 2026-06-30
+
+ask i_scendef: cnt * p in sc law 2026-06-30
+
+ask j_scendefpart: odd in sc law 2026-06-30
+,14:int_scen.tally,223:scenario sc over m6gateint
+  tally 2
+  from 2026-01-01
+
+source guess "a guess"
+
+version trial
+  cite guess
+  governs 2026-01-01..
+  known 2026-01-01
+  given cnt = m6gateint.five
+  given odd = m6gateint.five / m6gateint.two
+,,1:0,133:j_scendefpart: refused: RUN-NOT-INT 2.5 is not an integer
+  given: odd = ? (trial)
+  world: sc
+  law date 2026-06-30, cut 2026-06-30
 ,

@@ -20497,7 +20497,8 @@ version sv2
   governs 2026-03-01..
   known 2026-03-01
   given nd = binomial(4, 0.5) "s"
-,,1:0,61:qb: 0.3125
+,,1:0,98:qb: 0.3125
+  given: nd = binomial(4, 0.5) (sv2)
   world: sc
   law date 2026-06-30, cut 2026-10-25
 ,28:spec/fixes/g5b/given_asif/qb,10:spec-dists,51:run given_asif.tally given_asif_scen.tally --ask qb,573:16:given_asif.tally,340:model m6g5bgivenasif
@@ -20535,7 +20536,8 @@ version sv2
   governs 2026-03-01..
   known 2026-03-01
   given nd = binomial(4, 0.5) "s"
-,,1:0,61:qb: 0.3125
+,,1:0,98:qb: 0.3125
+  given: nd = binomial(4, 0.5) (sv2)
   world: sc
   law date 2026-06-30, cut 2026-10-25
 ,28:spec/fixes/g5b/given_diff/qb,10:spec-dists,51:run given_diff.tally given_diff_scen.tally --ask qb,588:16:given_diff.tally,355:model m6g5bgivendiff
@@ -20573,8 +20575,9 @@ version sv2
   governs 2026-03-01..
   known 2026-03-01
   given nd = binomial(4, 0.5) "s"
-,,1:0,224:qb: diff in sc against m6g5bgivendiff: 1 changed, 0 added, 0 removed, 0 unchanged
+,,1:0,261:qb: diff in sc against m6g5bgivendiff: 1 changed, 0 added, 0 removed, 0 unchanged
   changed distfn: 0.6875 against refused: RUN-DOMAIN cdf needs to u
+  given: nd = binomial(4, 0.5) (sv2)
   world: m6g5bgivendiff
   world: sc
   law date 2026-06-30, cut 2026-10-25
@@ -20629,7 +20632,8 @@ version sv3
   governs 2026-03-01..
   known 2026-03-01
   replace five = 6 "s"
-,,1:0,61:qb: 0.3125
+,,1:0,98:qb: 0.3125
+  given: nd = binomial(4, 0.5) (sv2)
   world: sd
   law date 2026-06-30, cut 2026-10-25
 ,29:spec/fixes/g4/nostop/a_median,14:spec-quantiles,31:run nostop.tally --ask a_median,300:12:nostop.tally,279:model m6g4nostop
@@ -21336,4 +21340,541 @@ ask qb: twice with tier = n + n law 2026-06-30
 
 ask qc: twice with tier = 2 law 2026-06-30
 ,,1:0,37:qb: refused: RUN-KEY 6 is outside ks
+,29:spec/fixes/gate/int/b_rowpart,9:spec-gate,44:run int.tally int_scen.tally --ask b_rowpart,1814:9:int.tally,1550:model m6gateint
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+kind pays: event certain
+  leg cash: PLN
+  attr seq: int
+
+place konto: accounts PLN lives 2026-01-01..
+place jar: accounts PLN lives 2026-01-01..
+
+input two: num
+input five: num
+input nn: int
+input p: money PLN
+input pay_day: date
+
+band fee(v: int): money PLN
+band whole(v: num): int
+
+def cnt: int = nn at reader
+def odd: int = nn at reader
+def rec: (n int, share num) = (n: five, share: five / two) at reader
+def bad: (n int, share num) = (n: five / two, share: five) at reader
+
+move good: pays
+  on pay_day
+  leg cash from konto to jar amount p
+  attr seq = five
+
+move wrong: pays
+  on pay_day
+  leg cash from konto to jar amount p
+  attr seq = five / two
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  two = 2 "s"
+  five = 5 "s"
+  nn = 3 "s"
+  p = 100.00 PLN "s"
+  pay_day = 2026-02-01 "s"
+  fee: [0, inf) = v * p "s"
+  whole: [0, 5) = five "s"
+  whole: [5, inf) = five / two "s"
+  opening[konto] = 1000.00 PLN at 2026-01-01 start "s"
+  opening[jar] = 0.00 PLN at 2026-01-01 start "s"
+
+ask a_row: whole(two) * p law 2026-06-30
+
+ask b_rowpart: whole(five) law 2026-06-30
+
+ask c_arg: fee(five) law 2026-06-30
+
+ask d_argpart: fee(five / two) law 2026-06-30
+
+ask e_attr: good.seq * p law 2026-06-30
+
+ask f_attrpart: wrong.seq law 2026-06-30
+
+ask g_field: rec.n * p law 2026-06-30
+
+ask h_fieldpart: bad.n law 2026-06-30
+
+ask i_scendef: cnt * p in sc law 2026-06-30
+
+ask j_scendefpart: odd in sc law 2026-06-30
+,14:int_scen.tally,223:scenario sc over m6gateint
+  tally 2
+  from 2026-01-01
+
+source guess "a guess"
+
+version trial
+  cite guess
+  governs 2026-01-01..
+  known 2026-01-01
+  given cnt = m6gateint.five
+  given odd = m6gateint.five / m6gateint.two
+,,1:0,92:b_rowpart: refused: RUN-NOT-INT 2.5 is not an integer
+  law date 2026-06-30, cut 2026-06-30
+,29:spec/fixes/gate/int/d_argpart,9:spec-gate,44:run int.tally int_scen.tally --ask d_argpart,1814:9:int.tally,1550:model m6gateint
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+kind pays: event certain
+  leg cash: PLN
+  attr seq: int
+
+place konto: accounts PLN lives 2026-01-01..
+place jar: accounts PLN lives 2026-01-01..
+
+input two: num
+input five: num
+input nn: int
+input p: money PLN
+input pay_day: date
+
+band fee(v: int): money PLN
+band whole(v: num): int
+
+def cnt: int = nn at reader
+def odd: int = nn at reader
+def rec: (n int, share num) = (n: five, share: five / two) at reader
+def bad: (n int, share num) = (n: five / two, share: five) at reader
+
+move good: pays
+  on pay_day
+  leg cash from konto to jar amount p
+  attr seq = five
+
+move wrong: pays
+  on pay_day
+  leg cash from konto to jar amount p
+  attr seq = five / two
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  two = 2 "s"
+  five = 5 "s"
+  nn = 3 "s"
+  p = 100.00 PLN "s"
+  pay_day = 2026-02-01 "s"
+  fee: [0, inf) = v * p "s"
+  whole: [0, 5) = five "s"
+  whole: [5, inf) = five / two "s"
+  opening[konto] = 1000.00 PLN at 2026-01-01 start "s"
+  opening[jar] = 0.00 PLN at 2026-01-01 start "s"
+
+ask a_row: whole(two) * p law 2026-06-30
+
+ask b_rowpart: whole(five) law 2026-06-30
+
+ask c_arg: fee(five) law 2026-06-30
+
+ask d_argpart: fee(five / two) law 2026-06-30
+
+ask e_attr: good.seq * p law 2026-06-30
+
+ask f_attrpart: wrong.seq law 2026-06-30
+
+ask g_field: rec.n * p law 2026-06-30
+
+ask h_fieldpart: bad.n law 2026-06-30
+
+ask i_scendef: cnt * p in sc law 2026-06-30
+
+ask j_scendefpart: odd in sc law 2026-06-30
+,14:int_scen.tally,223:scenario sc over m6gateint
+  tally 2
+  from 2026-01-01
+
+source guess "a guess"
+
+version trial
+  cite guess
+  governs 2026-01-01..
+  known 2026-01-01
+  given cnt = m6gateint.five
+  given odd = m6gateint.five / m6gateint.two
+,,1:0,92:d_argpart: refused: RUN-NOT-INT 2.5 is not an integer
+  law date 2026-06-30, cut 2026-06-30
+,30:spec/fixes/gate/int/f_attrpart,9:spec-gate,45:run int.tally int_scen.tally --ask f_attrpart,1814:9:int.tally,1550:model m6gateint
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+kind pays: event certain
+  leg cash: PLN
+  attr seq: int
+
+place konto: accounts PLN lives 2026-01-01..
+place jar: accounts PLN lives 2026-01-01..
+
+input two: num
+input five: num
+input nn: int
+input p: money PLN
+input pay_day: date
+
+band fee(v: int): money PLN
+band whole(v: num): int
+
+def cnt: int = nn at reader
+def odd: int = nn at reader
+def rec: (n int, share num) = (n: five, share: five / two) at reader
+def bad: (n int, share num) = (n: five / two, share: five) at reader
+
+move good: pays
+  on pay_day
+  leg cash from konto to jar amount p
+  attr seq = five
+
+move wrong: pays
+  on pay_day
+  leg cash from konto to jar amount p
+  attr seq = five / two
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  two = 2 "s"
+  five = 5 "s"
+  nn = 3 "s"
+  p = 100.00 PLN "s"
+  pay_day = 2026-02-01 "s"
+  fee: [0, inf) = v * p "s"
+  whole: [0, 5) = five "s"
+  whole: [5, inf) = five / two "s"
+  opening[konto] = 1000.00 PLN at 2026-01-01 start "s"
+  opening[jar] = 0.00 PLN at 2026-01-01 start "s"
+
+ask a_row: whole(two) * p law 2026-06-30
+
+ask b_rowpart: whole(five) law 2026-06-30
+
+ask c_arg: fee(five) law 2026-06-30
+
+ask d_argpart: fee(five / two) law 2026-06-30
+
+ask e_attr: good.seq * p law 2026-06-30
+
+ask f_attrpart: wrong.seq law 2026-06-30
+
+ask g_field: rec.n * p law 2026-06-30
+
+ask h_fieldpart: bad.n law 2026-06-30
+
+ask i_scendef: cnt * p in sc law 2026-06-30
+
+ask j_scendefpart: odd in sc law 2026-06-30
+,14:int_scen.tally,223:scenario sc over m6gateint
+  tally 2
+  from 2026-01-01
+
+source guess "a guess"
+
+version trial
+  cite guess
+  governs 2026-01-01..
+  known 2026-01-01
+  given cnt = m6gateint.five
+  given odd = m6gateint.five / m6gateint.two
+,,1:0,93:f_attrpart: refused: RUN-NOT-INT 2.5 is not an integer
+  law date 2026-06-30, cut 2026-06-30
+,31:spec/fixes/gate/int/h_fieldpart,9:spec-gate,46:run int.tally int_scen.tally --ask h_fieldpart,1814:9:int.tally,1550:model m6gateint
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+kind pays: event certain
+  leg cash: PLN
+  attr seq: int
+
+place konto: accounts PLN lives 2026-01-01..
+place jar: accounts PLN lives 2026-01-01..
+
+input two: num
+input five: num
+input nn: int
+input p: money PLN
+input pay_day: date
+
+band fee(v: int): money PLN
+band whole(v: num): int
+
+def cnt: int = nn at reader
+def odd: int = nn at reader
+def rec: (n int, share num) = (n: five, share: five / two) at reader
+def bad: (n int, share num) = (n: five / two, share: five) at reader
+
+move good: pays
+  on pay_day
+  leg cash from konto to jar amount p
+  attr seq = five
+
+move wrong: pays
+  on pay_day
+  leg cash from konto to jar amount p
+  attr seq = five / two
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  two = 2 "s"
+  five = 5 "s"
+  nn = 3 "s"
+  p = 100.00 PLN "s"
+  pay_day = 2026-02-01 "s"
+  fee: [0, inf) = v * p "s"
+  whole: [0, 5) = five "s"
+  whole: [5, inf) = five / two "s"
+  opening[konto] = 1000.00 PLN at 2026-01-01 start "s"
+  opening[jar] = 0.00 PLN at 2026-01-01 start "s"
+
+ask a_row: whole(two) * p law 2026-06-30
+
+ask b_rowpart: whole(five) law 2026-06-30
+
+ask c_arg: fee(five) law 2026-06-30
+
+ask d_argpart: fee(five / two) law 2026-06-30
+
+ask e_attr: good.seq * p law 2026-06-30
+
+ask f_attrpart: wrong.seq law 2026-06-30
+
+ask g_field: rec.n * p law 2026-06-30
+
+ask h_fieldpart: bad.n law 2026-06-30
+
+ask i_scendef: cnt * p in sc law 2026-06-30
+
+ask j_scendefpart: odd in sc law 2026-06-30
+,14:int_scen.tally,223:scenario sc over m6gateint
+  tally 2
+  from 2026-01-01
+
+source guess "a guess"
+
+version trial
+  cite guess
+  governs 2026-01-01..
+  known 2026-01-01
+  given cnt = m6gateint.five
+  given odd = m6gateint.five / m6gateint.two
+,,1:0,94:h_fieldpart: refused: RUN-NOT-INT 2.5 is not an integer
+  law date 2026-06-30, cut 2026-06-30
+,29:spec/fixes/gate/int/i_scendef,9:spec-gate,44:run int.tally int_scen.tally --ask i_scendef,1814:9:int.tally,1550:model m6gateint
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+kind pays: event certain
+  leg cash: PLN
+  attr seq: int
+
+place konto: accounts PLN lives 2026-01-01..
+place jar: accounts PLN lives 2026-01-01..
+
+input two: num
+input five: num
+input nn: int
+input p: money PLN
+input pay_day: date
+
+band fee(v: int): money PLN
+band whole(v: num): int
+
+def cnt: int = nn at reader
+def odd: int = nn at reader
+def rec: (n int, share num) = (n: five, share: five / two) at reader
+def bad: (n int, share num) = (n: five / two, share: five) at reader
+
+move good: pays
+  on pay_day
+  leg cash from konto to jar amount p
+  attr seq = five
+
+move wrong: pays
+  on pay_day
+  leg cash from konto to jar amount p
+  attr seq = five / two
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  two = 2 "s"
+  five = 5 "s"
+  nn = 3 "s"
+  p = 100.00 PLN "s"
+  pay_day = 2026-02-01 "s"
+  fee: [0, inf) = v * p "s"
+  whole: [0, 5) = five "s"
+  whole: [5, inf) = five / two "s"
+  opening[konto] = 1000.00 PLN at 2026-01-01 start "s"
+  opening[jar] = 0.00 PLN at 2026-01-01 start "s"
+
+ask a_row: whole(two) * p law 2026-06-30
+
+ask b_rowpart: whole(five) law 2026-06-30
+
+ask c_arg: fee(five) law 2026-06-30
+
+ask d_argpart: fee(five / two) law 2026-06-30
+
+ask e_attr: good.seq * p law 2026-06-30
+
+ask f_attrpart: wrong.seq law 2026-06-30
+
+ask g_field: rec.n * p law 2026-06-30
+
+ask h_fieldpart: bad.n law 2026-06-30
+
+ask i_scendef: cnt * p in sc law 2026-06-30
+
+ask j_scendefpart: odd in sc law 2026-06-30
+,14:int_scen.tally,223:scenario sc over m6gateint
+  tally 2
+  from 2026-01-01
+
+source guess "a guess"
+
+version trial
+  cite guess
+  governs 2026-01-01..
+  known 2026-01-01
+  given cnt = m6gateint.five
+  given odd = m6gateint.five / m6gateint.two
+,,1:0,97:i_scendef: 500.00 PLN
+  given: cnt = 5 (trial)
+  world: sc
+  law date 2026-06-30, cut 2026-06-30
+,33:spec/fixes/gate/int/j_scendefpart,9:spec-gate,48:run int.tally int_scen.tally --ask j_scendefpart,1814:9:int.tally,1550:model m6gateint
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+kind pays: event certain
+  leg cash: PLN
+  attr seq: int
+
+place konto: accounts PLN lives 2026-01-01..
+place jar: accounts PLN lives 2026-01-01..
+
+input two: num
+input five: num
+input nn: int
+input p: money PLN
+input pay_day: date
+
+band fee(v: int): money PLN
+band whole(v: num): int
+
+def cnt: int = nn at reader
+def odd: int = nn at reader
+def rec: (n int, share num) = (n: five, share: five / two) at reader
+def bad: (n int, share num) = (n: five / two, share: five) at reader
+
+move good: pays
+  on pay_day
+  leg cash from konto to jar amount p
+  attr seq = five
+
+move wrong: pays
+  on pay_day
+  leg cash from konto to jar amount p
+  attr seq = five / two
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  two = 2 "s"
+  five = 5 "s"
+  nn = 3 "s"
+  p = 100.00 PLN "s"
+  pay_day = 2026-02-01 "s"
+  fee: [0, inf) = v * p "s"
+  whole: [0, 5) = five "s"
+  whole: [5, inf) = five / two "s"
+  opening[konto] = 1000.00 PLN at 2026-01-01 start "s"
+  opening[jar] = 0.00 PLN at 2026-01-01 start "s"
+
+ask a_row: whole(two) * p law 2026-06-30
+
+ask b_rowpart: whole(five) law 2026-06-30
+
+ask c_arg: fee(five) law 2026-06-30
+
+ask d_argpart: fee(five / two) law 2026-06-30
+
+ask e_attr: good.seq * p law 2026-06-30
+
+ask f_attrpart: wrong.seq law 2026-06-30
+
+ask g_field: rec.n * p law 2026-06-30
+
+ask h_fieldpart: bad.n law 2026-06-30
+
+ask i_scendef: cnt * p in sc law 2026-06-30
+
+ask j_scendefpart: odd in sc law 2026-06-30
+,14:int_scen.tally,223:scenario sc over m6gateint
+  tally 2
+  from 2026-01-01
+
+source guess "a guess"
+
+version trial
+  cite guess
+  governs 2026-01-01..
+  known 2026-01-01
+  given cnt = m6gateint.five
+  given odd = m6gateint.five / m6gateint.two
+,,1:0,108:j_scendefpart: refused: RUN-NOT-INT 2.5 is not an integer
+  world: sc
+  law date 2026-06-30, cut 2026-06-30
 ,

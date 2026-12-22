@@ -1301,3 +1301,13 @@ fixes/gate/whole_exact/d_asifpart	fixes-gate		engine/tests/m6/fixes/gate	engine/
 fixes/gate/whole_exact/e_scen	fixes-gate		engine/tests/m6/fixes/gate	engine/tests/m6/fixes/gate/whole_exact.tally engine/tests/m6/fixes/gate/whole_exact_scen.tally engine/tests/m6/fixes/gate/whole_exact_scen_over.tally	e_scen		-
 fixes/gate/whole_exact/f_scenpart	fixes-gate		engine/tests/m6/fixes/gate	engine/tests/m6/fixes/gate/whole_exact.tally engine/tests/m6/fixes/gate/whole_exact_scen.tally engine/tests/m6/fixes/gate/whole_exact_scen_over.tally	f_scenpart		-
 fixes/gate/whole_exact/g_ruled	fixes-gate		engine/tests/m6/fixes/gate	engine/tests/m6/fixes/gate/whole_exact.tally engine/tests/m6/fixes/gate/whole_exact_scen.tally engine/tests/m6/fixes/gate/whole_exact_scen_over.tally	g_ruled		-
+fixes/gate/int/a_row	fixes-gate		engine/tests/m6/fixes/gate	engine/tests/m6/fixes/gate/int.tally engine/tests/m6/fixes/gate/int_scen.tally	a_row		gate
+fixes/gate/int/b_rowpart	fixes-gate		engine/tests/m6/fixes/gate	engine/tests/m6/fixes/gate/int.tally engine/tests/m6/fixes/gate/int_scen.tally	b_rowpart		gate
+fixes/gate/int/c_arg	fixes-gate		engine/tests/m6/fixes/gate	engine/tests/m6/fixes/gate/int.tally engine/tests/m6/fixes/gate/int_scen.tally	c_arg		gate
+fixes/gate/int/d_argpart	fixes-gate		engine/tests/m6/fixes/gate	engine/tests/m6/fixes/gate/int.tally engine/tests/m6/fixes/gate/int_scen.tally	d_argpart		gate
+fixes/gate/int/e_attr	fixes-gate		engine/tests/m6/fixes/gate	engine/tests/m6/fixes/gate/int.tally engine/tests/m6/fixes/gate/int_scen.tally	e_attr		gate
+fixes/gate/int/f_attrpart	fixes-gate		engine/tests/m6/fixes/gate	engine/tests/m6/fixes/gate/int.tally engine/tests/m6/fixes/gate/int_scen.tally	f_attrpart		gate
+fixes/gate/int/g_field	fixes-gate		engine/tests/m6/fixes/gate	engine/tests/m6/fixes/gate/int.tally engine/tests/m6/fixes/gate/int_scen.tally	g_field		gate
+fixes/gate/int/h_fieldpart	fixes-gate		engine/tests/m6/fixes/gate	engine/tests/m6/fixes/gate/int.tally engine/tests/m6/fixes/gate/int_scen.tally	h_fieldpart		gate
+fixes/gate/int/i_scendef	fixes-gate		engine/tests/m6/fixes/gate	engine/tests/m6/fixes/gate/int.tally engine/tests/m6/fixes/gate/int_scen.tally	i_scendef		gate
+fixes/gate/int/j_scendefpart	fixes-gate		engine/tests/m6/fixes/gate	engine/tests/m6/fixes/gate/int.tally engine/tests/m6/fixes/gate/int_scen.tally	j_scendefpart		gate
