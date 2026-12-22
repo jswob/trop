@@ -10199,3 +10199,5 @@ T's fifth re-run, on the eighth pin, is in the build (de4030b0). This turn takes
 - **Exceptions:** delta 0. **STOP-REPORTs open:** G4's one (P15) and G5's one. **Mutants:** none run (one run at the gate).
 - **Next:** the gate.
 - `check commit: green, 24 steps (429s)`.
+
+- 2026-12-22T09:14:25Z CONFIG-CHANGE BLOCKED: source skills /Users/jswob/.claude-personal/skills/synced/eea50a48-ef05-45fd-a077-2f30fee77fdd_b08d67ee-f5da-4e8a-8360-24723a436a14/android-widget-builder/SKILL.md (R-81)
