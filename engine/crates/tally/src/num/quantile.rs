@@ -591,8 +591,8 @@ impl Counts {
         let mut bits = total(&[FIRST_BITS, depth(q)?])?;
         let mut work = Big::zero();
         loop {
-            let words = words_for(total(&[bits, GUARD_BITS])?)?;
-            let long = total(&[bits_of(words)?, 1])?;
+            // a scale whose length passes 32 bits is past any work too
+            let (words, long) = scale_of(bits).map_err(|_| TOO_LONG)?;
             work = work.add(&self.work(mode, long)?)?;
             is_built(&work, times)?;
             let peak = Chance {
@@ -905,6 +905,17 @@ fn with_no_sum(n: &BigRat, p: &BigRat, q: &BigRat) -> Result<Option<BigRat>, Num
         return Ok(Some(BigRat::integer(middle)));
     }
     Ok(None)
+}
+
+/// The words of a look with `bits` bits, its guard's among them, and the bits of the mode's
+/// chance at that scale. L §7.3 (which only sets the time).
+///
+/// # Errors
+///
+/// `NumError::Invariant` for a scale past 32 bits of length.
+fn scale_of(bits: u32) -> Result<(u32, u32), NumError> {
+    let words = words_for(total(&[bits, GUARD_BITS])?)?;
+    Ok((words, total(&[bits_of(words)?, 1])?))
 }
 
 /// Whether `times` quantiles of this `work` each are built. L §7.3 (which only sets the limit).
@@ -1261,6 +1272,12 @@ mod tests {
         assert_eq!(half(900), Ok(899), "as many failures as successes");
         assert_eq!(half(200_000), Err(TOO_LONG), "too many to prove it");
         assert_eq!(half(1 << 40), Err(TOO_LONG), "a proof past 32 bits");
+        let brim = half(1_073_741_799);
+        assert_eq!(
+            brim,
+            Err(TOO_LONG),
+            "a proof that fills 32 bits, its guard past them"
+        );
         let few = [rat(1_000, 1)];
         assert_eq!(counts(Poisson, &few, 1), Ok(986), "a small one");
         let share = counts(Poisson, &few, 1_000_000_000);
