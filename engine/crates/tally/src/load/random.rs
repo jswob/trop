@@ -12,6 +12,7 @@
 
 use super::check::{Checker, Files, ReadIn, Scope, Stands, VarDom, invariant};
 use super::exact::Under;
+use super::stepless::Stepless;
 use super::types::{Typed, converts, is_bool, num, numcls, refused, uerr, unit_of};
 use crate::base::Load;
 use crate::model::{IndexForm, KeyVal, NameKind, Node, NodeKind, ReadRole, Reality, Ty, Unit};
@@ -33,6 +34,8 @@ pub(super) struct QueryAt {
     pub(super) stands: Stands,
     /// The file and line it is written on.
     pub(super) at: (String, u32),
+    /// The `as if`s it is written in, by their numbers (`stepless.rs`).
+    pub(super) inside: Vec<usize>,
     /// Whether it stands under `to u`.
     pub(super) under: Under,
 }
@@ -455,6 +458,7 @@ impl Checker {
         read: SampleOf,
     ) -> Typed {
         if read == SampleOf::AffineX {
+            self.under_pins.read(target);
             self.graph.rand_edge(&scope.item, target, ReadRole::Dist);
             return sample_type(m, &self.files, target, ty);
         }
@@ -463,6 +467,7 @@ impl Checker {
             ReadIn::Dist => ReadRole::Dist,
             ReadIn::Plain => ReadRole::Sample,
         };
+        self.under_pins.read(target);
         self.graph.rand_edge(&scope.item, target, role);
         if role == ReadRole::Dist {
             return Ok(ty.clone());
@@ -478,6 +483,7 @@ impl Checker {
         } else {
             ReadRole::Value
         };
+        self.under_pins.read(target);
         self.graph.rand_edge(&scope.item, target, role);
     }
 
@@ -737,7 +743,13 @@ impl Checker {
             && target.kind == NodeKind::Def
             && rules_need_to(m, &target.id, f.func)
         {
-            return Err(refused(Load::To, format!("{name} needs to u")));
+            let written = self.under_pins.written(scope);
+            self.under_pins.reads.push(Stepless {
+                word: name,
+                def: target.id,
+                is_query: false,
+                written,
+            });
         }
         if f.func == DistFnKind::Pdf {
             self.orient_items.insert(scope.item.clone());
@@ -831,6 +843,7 @@ impl Checker {
             item: scope.item.clone(),
             stands: scope.stands,
             at: scope.file_line(),
+            inside: self.under_pins.written(scope).inside,
             under,
         });
         if matches!(tt, Ty::Unseen) {
@@ -967,6 +980,7 @@ impl Checker {
                 item: scope.item.clone(),
                 stands: scope.stands,
                 at: scope.file_line(),
+                inside: self.under_pins.written(scope).inside,
                 under: under_to,
             });
             num_unit(m, &et)?
@@ -1066,7 +1080,8 @@ fn needs_to(function: DistFnKind, family: DistKind) -> bool {
 }
 
 /// Whether each rule of def `id` that states a distribution names a family whose `function`
-/// stands under `to u`, and one does, so load sees what the run would (#268 item 17). A def
+/// stands under `to u`, and one does, so load sees what the run would (#268 item 17), where
+/// nothing replaces the distribution (`stepless.rs`). A def
 /// with `given` rows, or a rule that reads its distribution, is the run's to check. L §5.16,
 /// §8.4.
 pub(super) fn rules_need_to(m: &Reality, id: &str, function: DistFnKind) -> bool {

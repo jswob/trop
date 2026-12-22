@@ -23,6 +23,7 @@ use super::lawdates::{check_lawdates, check_move_lawdates, dated_wheres};
 use super::parts::{arrival_reads, parts_walk_bound};
 use super::pins::{ask_files, check_forks};
 use super::srows::check_srow_reads;
+use super::stepless::check_stepless;
 use super::steps::{Loader, refuse};
 use crate::base::{Code, Load, Refusal, Warn};
 use crate::model::{
@@ -102,13 +103,14 @@ impl Loader {
                 mv.dated_wheres = keys;
             }
         }
-        let random = finish_random(
+        let (random, shares) = finish_random(
             &self.m,
             &walked.queries,
             &walked.orient_items,
             &walked.draws,
             &files,
         )?;
+        check_stepless(&self.m, &walked.under_pins, &shares)?;
         check_proj_seen(&self.m, &walked.projs, &random, self.how)?;
         check_srow_reads(&self.m, &walked.srows, &walked.read_order)?;
         check_schedules(&self.m, &files, self.how)?;

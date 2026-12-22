@@ -10,7 +10,7 @@
 //! check names; a `beats` cycle is named from the first label in text order, its walk a
 //! worklist, never a recursion.
 
-use super::check::{Checker, Offsets, Points, Scope, Stands, law_date};
+use super::check::{Checker, Offsets, Scope, Stands, law_date};
 use super::random::dist_whole;
 use super::steps::refuse;
 use super::texts::{children, covered_spans};
@@ -74,13 +74,7 @@ impl Checker {
             for version in versions {
                 let rule = &version.rule;
                 let mut scope = self.def_scope(m, def, Stands::Rule, (file, rule.line))?;
-                scope.points = if version.v.is_some() {
-                    Points::ByV
-                } else if version.version.is_some() {
-                    Points::ByLine
-                } else {
-                    Points::Nowhere
-                };
+                scope.cited = version.v.is_some() || version.version.is_some();
                 scope.guards = guards.get(label).map_or_else(BTreeSet::new, Clone::clone);
                 covered_spans(rule.when.as_ref(), &mut scope.covered);
                 // a kind test of the `when` narrows throughout its value and its when (L §5.7)
@@ -130,12 +124,16 @@ impl Checker {
         match value {
             RuleValue::Hole(_) => Ok(()),
             RuleValue::Solve(solve) => {
-                if scope.points == Points::Nowhere {
+                if !scope.cited {
                     let message = "solve outside an ask (allowed in a rule with v)".to_owned();
                     return Err(scope.place(refused(Load::AskOnly, message)));
                 }
-                self.check_solve(m, scope, solve, 0)
-                    .map(|_| ())
+                // the item solved for is the rule's whole value (L §5.18), so it is typed as the
+                // rule `= v` would be (#268 item 31)
+                let t = self
+                    .check_solve(m, scope, solve, 0)
+                    .map_err(|stop| scope.place(stop))?;
+                self.assign(m, scope, ty, &solve.target, &t, what)
                     .map_err(|stop| scope.place(stop))
             }
             RuleValue::Expr(e) => {
@@ -348,8 +346,138 @@ fn key_offsets(def: &DefInfo) -> Offsets {
 #[cfg(test)]
 mod tests {
     use super::beats_cycle;
+    use crate::api::{Asks, Files, Given, Request, run};
     use crate::syntax::Stop;
     use std::collections::{BTreeMap, BTreeSet};
+
+    /// A def of type `TY` whose cited rule is `= BODY`, and a version's `REPLACE` line.
+    const CITED: &str = r#"model cited
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+source act "an act"
+unit PLN: currency minor 0.01
+
+input x: num
+input two: num
+input xm: money PLN
+input tm: money PLN
+input xr: rate
+input tr: rate
+input gone: num
+
+def sv: TY at reader
+  rule base = ?"none"
+  rule law beats base v act1 = BODY
+
+ask q: sv law 2026-06-30
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  x = 1 "s"
+  two = 2 "s"
+  xm = 5.00 PLN "s"
+  tm = 8.00 PLN "s"
+  xr = 5 %/year "s"
+  tr = 7 %/year "s"
+
+version act1
+  cite act
+  governs 2026..
+  known 2026-01-01
+REPLACE
+"#;
+
+    /// The run's first line for `CITED` with the def's type, its rule and a `replace` line; a
+    /// refusal without its line.
+    fn said(ty: &str, body: &str, replace: &str) -> String {
+        let text = CITED
+            .replace("TY", ty)
+            .replace("BODY", body)
+            .replace("REPLACE", replace);
+        let given = vec![Given {
+            path: "cited.tally".to_owned(),
+            bytes: Some(text.into_bytes()),
+        }];
+        let answer = run(Files::new(given), &Request::new(Asks::Every)).expect("an answer");
+        let line = answer.lines().first().cloned().expect("a line");
+        line.split(" (").next().expect("a first part").to_owned()
+    }
+
+    #[test]
+    fn a_rules_solve_takes_its_defs_type_as_its_variable_would() {
+        // L §5.18, §5.11 (LOAD-UNIT); #268 item 31
+        let num = "solve x + x == two for x in [0, 10] to 1";
+        let money = "solve xm + xm == tm for xm in [0 PLN, 10 PLN] to 0.01 PLN";
+        let rate = "solve xr == tr for xr in [0 %/year, 90 %/year] to 1 %/year";
+        for (ty, solve, name, want) in [
+            ("num", num, "x", "q: 1"),
+            ("int", num, "x", "q: 1"),
+            ("money PLN", money, "xm", "q: 4.00 PLN"),
+            ("rate", rate, "xr", "q: 0.07 /year"),
+            (
+                "date",
+                num,
+                "x",
+                "LOAD-UNIT rule law of sv is num, not date",
+            ),
+            (
+                "bool",
+                num,
+                "x",
+                "LOAD-UNIT rule law of sv is num, not bool",
+            ),
+            (
+                "num",
+                money,
+                "xm",
+                "LOAD-UNIT rule law of sv is money PLN, not num",
+            ),
+            (
+                "num",
+                rate,
+                "xr",
+                "LOAD-UNIT rule law of sv is rate, not num",
+            ),
+        ] {
+            let refused = want.starts_with("LOAD");
+            let want = if refused {
+                format!("refused: {want}")
+            } else {
+                want.to_owned()
+            };
+            assert_eq!(said(ty, solve, ""), want, "{ty}: {solve}");
+            let line = format!("  replace rule sv.law beats base = {solve}");
+            assert_eq!(
+                said(ty, "?\"later\"", &line),
+                want,
+                "{ty}, replaced: {solve}"
+            );
+            if refused {
+                assert_eq!(said(ty, name, ""), want, "{ty}: as = {name} is refused");
+            }
+        }
+    }
+
+    #[test]
+    fn missing_stands_in_a_replace_rule_line_with_v_and_without() {
+        // L §5.11: the version that holds the line cites the rule (#268 items 11, 32)
+        for label in ["sv.law beats base", "sv.law beats base v act1"] {
+            let absent = format!("  replace rule {label} = two when missing(gone)");
+            assert_eq!(said("num", "x", &absent), "q: 2", "{label}");
+            let known = format!("  replace rule {label} = two when missing(x)");
+            assert_eq!(
+                said("num", "x", &known),
+                "q: ?\"none\"",
+                "{label}: x is known, so base's hole"
+            );
+        }
+    }
 
     #[test]
     fn a_beats_cycle_is_named_from_the_first_label() {

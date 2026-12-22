@@ -21,6 +21,7 @@ use super::pins::unloaded_world;
 use super::prices::price_twice;
 use super::random::{DrawKey, QueryAt};
 use super::srows::{BaseWorld, SrowAt, ask_worlds, top_scenario};
+use super::stepless::UnderPins;
 use super::types::{is_date, key_value_kind, lit_rule, refused, uerr};
 use crate::base::{Code, Load, Place as At, Reach, Refusal};
 use crate::model::{
@@ -38,18 +39,6 @@ use std::collections::{BTreeMap, BTreeSet};
 /// How deep the walk goes into one expression. The parser's own limits (eight brackets or
 /// `if`s, 64 chained reads) keep every tree far below it.
 const MAX_DEPTH: u32 = 512;
-
-/// How a rule points at a version (L §5.11 step 2, §5.18).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) enum Points {
-    /// It doesn't, or it is no rule.
-    Nowhere,
-    /// By its own `v`: `missing()` and `solve` may stand in it.
-    ByV,
-    /// By the version's line that states it, a `replace rule` with or without `v`: `solve`
-    /// may stand in it (#268 item 11).
-    ByLine,
-}
 
 /// Where an expression stands, for the literal rule (refcore's `Scope.where`). L §7.1.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -175,8 +164,10 @@ pub(super) struct Scope {
     pub(super) stands: Stands,
     /// Whether a figure is allowed here (a key offset, a `pos` comparison, a step).
     pub(super) allow_lit: bool,
-    /// The version the rule it is in points at (`missing()`, `solve`).
-    pub(super) points: Points,
+    /// Whether the rule it is in points at a version, by its `v` or, a `replace rule` line, by
+    /// the version that holds it: `missing()` and `solve` may stand in it (L §5.11 step 2,
+    /// §5.18; #268 items 11, 32).
+    pub(super) cited: bool,
     /// Whether it is in a rule's `when`.
     pub(super) in_when: bool,
     /// The spans a `covered()` guard holds here (L §5.19).
@@ -227,7 +218,7 @@ impl Scope {
             at: (file.to_owned(), line),
             stands,
             allow_lit: false,
-            points: Points::Nowhere,
+            cited: false,
             in_when: false,
             covered: BTreeSet::new(),
             guards: BTreeSet::new(),
@@ -491,6 +482,8 @@ pub(super) struct Walked {
     /// The queries and path scores over random values, in the order typed (refcore's
     /// `queries`). L §5.16.
     pub(super) queries: Vec<QueryAt>,
+    /// The `as if`s, and the reads of a def's distribution with no `to u`. L §5.16, §8.4.
+    pub(super) under_pins: UnderPins,
     /// The items that hold `crps` or `pdf` (refcore's `orient_items`). L §5.15.
     pub(super) orient_items: BTreeSet<Node>,
     /// The slot keys a range up to a value gives, in the order typed (refcore's
@@ -606,6 +599,8 @@ pub(super) struct Checker {
     pub(super) affx_hit: bool,
     /// The queries and path scores over random values, in the order typed.
     pub(super) queries: Vec<QueryAt>,
+    /// The `as if`s, and the reads of a def's distribution with no `to u`.
+    pub(super) under_pins: UnderPins,
     /// The items that hold `crps` or `pdf`.
     pub(super) orient_items: BTreeSet<Node>,
     /// The slot keys a range up to a value gives.
@@ -732,6 +727,7 @@ pub(super) fn walk(m: &Reality, sections: &[(String, Section)]) -> Result<Walked
         range_keys: checker.range_keys,
         alone,
         queries: checker.queries,
+        under_pins: checker.under_pins,
         orient_items: checker.orient_items,
         draws: checker.draws,
         projs: checker.projs,
@@ -878,6 +874,7 @@ impl Checker {
         if let Some(tape) = &mut self.tape {
             tape.push((target.clone(), rel.clone()));
         }
+        self.under_pins.read(&target);
         if reader.kind == NodeKind::Ask {
             let reads = self
                 .ask_reads
@@ -916,6 +913,7 @@ impl Checker {
 
     /// `item` holds a running read, a projection or `bal(x)` with no day of `target`.
     pub(super) fn mark(&mut self, item: &Node, mark: Mark, target: Target) {
+        self.under_pins.walk();
         self.graph.mark(item, mark, target);
     }
 

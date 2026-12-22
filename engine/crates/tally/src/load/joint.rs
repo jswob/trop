@@ -18,7 +18,7 @@
 use super::check::invariant;
 use super::merge::{Member, merge};
 use super::steps::load_among;
-use super::worlds::{Loaded, Split, declared_asks, load_split};
+use super::worlds::{Among, Loaded, Split, declared_asks, load_split};
 use crate::api::{Pin, Source};
 use crate::base::{Code, Load, Refusal};
 use crate::eval::How;
@@ -551,8 +551,9 @@ fn alone(files: &[&MemberFile], worlds: &BTreeSet<String>, how: How) -> Result<R
     load_lines(&lines, worlds, None, how)
 }
 
-/// Lines loaded as one reality among `worlds` (refcore's `load_lines`), what it evaluates
-/// computing as `how` says. E §3.1.
+/// A member's lines loaded as one reality among `worlds` (refcore's `load_lines`), what it
+/// evaluates computing as `how` says; every name in them may stand under a pin of the joint
+/// model that uses it, which this load doesn't see. E §3.1; L §6.1.
 fn load_lines(
     files: &[(String, Vec<Line>)],
     worlds: &BTreeSet<String>,
@@ -563,7 +564,14 @@ fn load_lines(
         .iter()
         .map(|(path, lines)| (path.as_str(), lines.as_slice()))
         .collect();
-    load_among(parse_split(&split)?, (worlds, &BTreeMap::new()), joint, how)
+    let lines = files.iter().flat_map(|(_, lines)| lines);
+    let toks = lines.flat_map(|line| &line.toks);
+    let among = Among {
+        worlds: worlds.clone(),
+        outside: toks.map(|tok| tok.text.clone()).collect(),
+        ..Among::default()
+    };
+    load_among(parse_split(&split)?, &among, joint, how)
 }
 
 /// The run's merged lines loaded (refcore's `joint`, after `joint_texts`): one reality, or

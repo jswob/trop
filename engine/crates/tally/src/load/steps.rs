@@ -10,6 +10,7 @@
 use super::check::invariant;
 use super::keys::{RangeKey, check_range_keys};
 use super::same::SameLine;
+use super::worlds::Among;
 use crate::base::{Code, Interner, Load, Place as At, Refusal, Run, Table, Warn};
 use crate::eval::How;
 use crate::model::{Graph, Joint, Names, PERIODS, Reality, Scenarios, UnitError};
@@ -73,18 +74,11 @@ pub(super) fn num_stop(error: NumError) -> Stop {
 ///
 /// A load refusal construction meets, or `NotBuilt` for a form S doesn't build.
 pub fn load(files: Vec<File>) -> Result<Reality, Stop> {
-    load_among(
-        files,
-        (&BTreeSet::new(), &BTreeMap::new()),
-        None,
-        How::FENCES,
-    )
+    load_among(files, &Among::default(), None, How::FENCES)
 }
 
-/// The reality the files state, loaded among the run's other worlds `worlds` (the scenarios
-/// of a run with scenarios, which an ask of the base may name) (refcore's `load_texts` with
-/// its `worlds`); `elsewhere`, for the base of a run with scenarios, the ids their files
-/// declare, each with its scenario; `joint`, for a joint model's merged files, its members (the
+/// The reality the files state, loaded among the run's other worlds, `among` (refcore's
+/// `load_texts` with its `worlds`); `joint`, for a joint model's merged files, its members (the
 /// asks a run may name `a.q`); what it evaluates computing as `how` says. E §3.1; L §6.1,
 /// §6.4.
 ///
@@ -93,13 +87,15 @@ pub fn load(files: Vec<File>) -> Result<Reality, Stop> {
 /// As [`load`].
 pub(super) fn load_among(
     files: Vec<File>,
-    (worlds, elsewhere): (&BTreeSet<String>, &BTreeMap<String, String>),
+    among: &Among,
     joint: Option<&Joint>,
     how: How,
 ) -> Result<Reality, Stop> {
     let mut loader = Loader::new(files, joint, how)?;
-    loader.m.all_worlds.clone_from(worlds);
-    loader.m.elsewhere.clone_from(elsewhere);
+    loader.m.all_worlds.clone_from(&among.worlds);
+    loader.m.elsewhere.clone_from(&among.elsewhere);
+    loader.m.replaced.clone_from(&among.replaced);
+    loader.m.outside.clone_from(&among.outside);
     loader
         .m
         .all_worlds
@@ -243,6 +239,8 @@ impl Loader {
                 fills: Table::new(),
                 all_worlds: BTreeSet::new(),
                 elsewhere: BTreeMap::new(),
+                replaced: BTreeMap::new(),
+                outside: BTreeSet::new(),
                 asks_alone: BTreeMap::new(),
                 asks_unresolved: BTreeMap::new(),
                 keyed_checks: BTreeSet::new(),

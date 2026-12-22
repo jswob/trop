@@ -368,6 +368,7 @@ pub mod load {
     mod scenarios;
     mod spans;
     mod srows;
+    mod stepless;
     mod steps;
     mod strata;
     mod targets;
