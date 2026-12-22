@@ -911,6 +911,7 @@ fn flex_branch(m: &Reality, v: Value, kept: &LoadType) -> Result<Value, Stop> {
     let Value::Number(Number {
         q,
         class: Class::Flex,
+        ..
     }) = &v
     else {
         return Ok(v);
@@ -1319,6 +1320,7 @@ fn number(m: &Reality, n: &crate::syntax::Number, figures: Figures) -> Result<Va
         return Ok(Value::Number(Number {
             q: n.value.clone(),
             class,
+            bound: None,
         }));
     };
     let terms: Vec<(String, crate::num::Num)> = unit
@@ -1333,6 +1335,7 @@ fn number(m: &Reality, n: &crate::syntax::Number, figures: Figures) -> Result<Va
         return Ok(Value::Number(Number {
             q,
             class: Class::Num(Unit::one(), Shown::Percent),
+            bound: None,
         }));
     }
     if u.is_currency()
@@ -1346,6 +1349,7 @@ fn number(m: &Reality, n: &crate::syntax::Number, figures: Figures) -> Result<Va
     Ok(Value::Number(Number {
         q,
         class: Class::Num(u, Shown::Plain),
+        bound: None,
     }))
 }
 
@@ -1369,17 +1373,20 @@ pub(super) fn typed(m: &Reality, q: &crate::num::Num, ty: &Ty) -> Result<Option<
         Ty::Int => Ok(Some(Value::Number(Number {
             q: q.clone(),
             class: Class::Int,
+            bound: None,
         }))),
         Ty::Num(_, Shown::Percent) => {
             let hundredth = crate::num::Num::ratio(1, 100).map_err(num_stop)?;
             Ok(Some(Value::Number(Number {
                 q: q.checked_mul(&hundredth).map_err(num_stop)?,
                 class: Class::Num(Unit::one(), Shown::Percent),
+                bound: None,
             })))
         }
         Ty::Num(unit, shown) => Ok(Some(Value::Number(Number {
             q: q.clone(),
             class: Class::Num(unit.clone(), *shown),
+            bound: None,
         }))),
         Ty::Bool
         | Ty::Text

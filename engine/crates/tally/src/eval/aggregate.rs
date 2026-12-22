@@ -974,6 +974,7 @@ fn zero_in(m: &Reality, ty: &Ty) -> Result<Value, Stop> {
         Ty::Num(unit, shown) => Ok(Value::Number(Number {
             q: Num::zero(),
             class: Class::Num(unit.clone(), *shown),
+            bound: None,
         })),
         Ty::Int | Ty::Flex(_) | Ty::Year4 | Ty::Key(_) | Ty::KeyLit(_) | Ty::Dyn => {
             Ok(Value::int(0))

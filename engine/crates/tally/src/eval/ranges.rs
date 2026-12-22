@@ -420,6 +420,7 @@ pub(crate) fn value_key(m: &Reality, v: &Value) -> Result<Option<KeyVal>, Stop> 
             Value::Number(Number {
                 q: n.q.clone(),
                 class: Class::Num(unit, Shown::Plain),
+                bound: None,
             })
         }
         Value::Bool(_)
@@ -481,6 +482,7 @@ fn written_value(m: &Reality, lit: &Lit) -> Result<Value, Stop> {
         return Ok(Value::Number(Number {
             q: n.value.clone(),
             class,
+            bound: None,
         }));
     };
     let terms: Vec<(String, Num)> = unit
@@ -502,6 +504,7 @@ fn written_value(m: &Reality, lit: &Lit) -> Result<Value, Stop> {
     Ok(Value::Number(Number {
         q,
         class: Class::Num(u, Shown::Plain),
+        bound: None,
     }))
 }
 
@@ -527,6 +530,7 @@ fn int_member(q: Num) -> (Value, Option<Hole>) {
         Value::Number(Number {
             q,
             class: Class::Int,
+            bound: None,
         }),
         None,
     )
@@ -710,6 +714,7 @@ fn nth_day(m: &Reality, start: Day, by: &Value, i: i64) -> Result<Day, Stop> {
         Value::Number(Number {
             q: n.q.checked_mul(&Num::int(i)).map_err(num_stop)?,
             class: n.class.clone(),
+            bound: None,
         })
     } else {
         by.clone()

@@ -880,6 +880,7 @@ fn whole_value(m: &Reality, ty: &Ty, v: Value) -> Result<Value, Stop> {
     let Value::Number(Number {
         q,
         class: Class::Flex,
+        ..
     }) = v
     else {
         return Ok(v);
@@ -898,7 +899,11 @@ fn whole_value(m: &Reality, ty: &Ty, v: Value) -> Result<Value, Stop> {
     } else {
         Class::Num(Unit::one(), Shown::Plain)
     };
-    Ok(Value::Number(Number { q, class }))
+    Ok(Value::Number(Number {
+        q,
+        class,
+        bound: None,
+    }))
 }
 
 /// A def's value in its declared type (refcore's `coerce_def`, and the static type its
@@ -920,14 +925,14 @@ fn coerce_def(m: &Reality, def: &DefInfo, v: Value) -> Result<Value, Stop> {
                 ));
             }
             Ok(Value::Number(Number {
-                q: n.q,
                 class: Class::Int,
+                ..n
             }))
         }
         (Ty::Num(_, shown), Value::Number(n)) if matches!(n.class, Class::Int) => {
             Ok(Value::Number(Number {
-                q: n.q,
                 class: Class::Num(Unit::one(), *shown),
+                ..n
             }))
         }
         // a declared item prints in its declared type: a `num` def built from a `num %`
@@ -938,8 +943,8 @@ fn coerce_def(m: &Reality, def: &DefInfo, v: Value) -> Result<Value, Stop> {
                 && matches!(&n.class, Class::Num(u, s) if u.is_one() && s != shown) =>
         {
             Ok(Value::Number(Number {
-                q: n.q,
                 class: Class::Num(Unit::one(), *shown),
+                ..n
             }))
         }
         (Ty::Num(..), Value::Money(money)) => {

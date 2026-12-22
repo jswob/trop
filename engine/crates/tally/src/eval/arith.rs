@@ -103,7 +103,11 @@ pub(super) fn operand(m: &Reality, v: &Value) -> Result<Option<Operand>, Stop> {
 pub(super) fn finish(m: &Reality, q: Num, kind: Kind) -> Result<Value, Stop> {
     match kind {
         Kind::Money(cur) => Ok(Value::Money(num_money_part(m, &q, cur).map_err(num_stop)?)),
-        Kind::Plain(class) => Ok(Value::Number(Number { q, class })),
+        Kind::Plain(class) => Ok(Value::Number(Number {
+            q,
+            class,
+            bound: None,
+        })),
     }
 }
 
@@ -439,6 +443,7 @@ pub fn negate(v: &Value) -> Result<Option<Value>, Stop> {
         return Ok(Some(Value::Number(Number {
             q: n.q.checked_neg().map_err(num_stop)?,
             class: n.class.clone(),
+            bound: None,
         })));
     }
     if let Value::Money(money) = v {

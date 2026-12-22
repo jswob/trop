@@ -210,6 +210,7 @@ fn mean(m: &Reality, terms: Vec<Value>) -> Result<Value, Stop> {
     if let Value::Number(Number {
         q,
         class: Class::Rate(unit),
+        ..
     }) = acc
     {
         // a rate divided by a count is no rate arithmetic L §3.3 names; the mean is the rate
@@ -217,6 +218,7 @@ fn mean(m: &Reality, terms: Vec<Value>) -> Result<Value, Stop> {
         return Ok(Value::Number(Number {
             q,
             class: Class::Rate(unit),
+            bound: None,
         }));
     }
     arith(m, Op::Div, &acc, &Value::int(count))

@@ -418,6 +418,7 @@ pub mod read {
 /// them.
 pub mod num {
     mod big;
+    mod bound;
     mod enclose;
     mod exact;
     mod gcd;
@@ -430,6 +431,7 @@ pub mod num {
     mod split;
     mod text;
 
+    pub use bound::Bound;
     pub use money::{Currency, Money};
     pub(crate) use rational::CAP_SURE_BITS;
     pub use rational::{Num, NumError};

@@ -71,14 +71,17 @@ impl Grid {
             Grid::Num(unit, shown) => Ok(Value::Number(Number {
                 q: q.clone(),
                 class: Class::Num(unit.clone(), *shown),
+                bound: None,
             })),
             Grid::Int => Ok(Value::Number(Number {
                 q: q.clone(),
                 class: Class::Int,
+                bound: None,
             })),
             Grid::Rate(per) => Ok(Value::Number(Number {
                 q: q.clone(),
                 class: Class::Rate(per.clone()),
+                bound: None,
             })),
         }
     }

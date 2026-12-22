@@ -1012,6 +1012,7 @@ fn amounts_over(m: &Reality, total: &Value, parts: &[&Value]) -> Result<Option<V
         Value::Number(Number {
             q: sum,
             class: t.class.clone(),
+            bound: None,
         })
     }))
 }

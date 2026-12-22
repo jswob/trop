@@ -831,8 +831,6 @@ pub(super) fn at_keys(n: Number, binds: &[BindInfo], keys: &[KeyVal]) -> Result<
         .map(|(bind, key)| (bind.var.clone(), key.text()))
         .collect();
     let unit = unit.subst(&env).map_err(super::state::unit_stop)?;
-    Ok(Number {
-        q: n.q,
-        class: Class::Num(unit, *shown),
-    })
+    let class = Class::Num(unit, *shown);
+    Ok(Number { class, ..n })
 }

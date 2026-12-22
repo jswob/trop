@@ -272,6 +272,7 @@ fn list_value(lit: &Lit) -> Value {
         Lit::Num(n) if n.whole && n.unit.is_none() => Value::Number(Number {
             q: n.value.clone(),
             class: Class::Int,
+            bound: None,
         }),
         Lit::Day(d) => Value::Day(*d),
         Lit::Month(y, mo) => Period::month(*y, *mo).map_or(word, Value::Period),

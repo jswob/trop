@@ -169,6 +169,7 @@ fn yearly(m: &Reality, rate: &Value) -> Result<Num, Stop> {
     let Value::Number(Number {
         q,
         class: Class::Rate(unit),
+        ..
     }) = rate
     else {
         let shown = rate.text(m).map_err(num_stop)?;
@@ -321,6 +322,7 @@ fn rate_share(m: &Reality, rate: &Value, period: &Value, what: &str) -> Result<(
     let Value::Number(Number {
         q: rq,
         class: Class::Rate(unit),
+        ..
     }) = rate
     else {
         return Err(refuse_load(

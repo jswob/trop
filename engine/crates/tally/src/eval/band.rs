@@ -420,6 +420,7 @@ fn end_value(m: &Reality, band: &BandInfo, end: &BandEnd) -> Result<Value, Stop>
         return Ok(Value::Number(Number {
             q: q.clone(),
             class: Class::Num(unit.clone(), *shown),
+            bound: None,
         }));
     }
     if let Ty::Money(_) | Ty::Int = &band.arg_type {
@@ -538,6 +539,7 @@ fn band_typed(m: &Reality, band: &BandInfo, expr: &Expr, v: Value) -> Result<Val
     if let Value::Number(Number {
         q,
         class: Class::Flex,
+        ..
     }) = &v
         && bare_figure(expr)
     {

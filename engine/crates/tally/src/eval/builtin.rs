@@ -543,6 +543,7 @@ fn bare_step(written: Option<&Expr>, u: Value) -> Value {
         return Value::Number(Number {
             q: step.q.clone(),
             class: Class::Flex,
+            bound: None,
         });
     }
     u
@@ -569,6 +570,7 @@ fn abs_value(v: &Value) -> Result<Value, Stop> {
         return Ok(Value::Number(Number {
             q: n.q.checked_neg().map_err(num_stop)?,
             class: n.class.clone(),
+            bound: None,
         }));
     }
     Ok(v.clone())
@@ -892,6 +894,7 @@ fn round_result(
         return Ok(Value::Number(Number {
             q,
             class: Class::Int,
+            bound: None,
         }));
     }
     let unit = if x.int_like() {
@@ -926,6 +929,7 @@ fn coerce_flex(m: &Reality, vals: Vec<Value>) -> Result<Vec<Value>, Stop> {
         let Value::Number(Number {
             q,
             class: Class::Flex,
+            ..
         }) = v
         else {
             out.push(v);
@@ -936,6 +940,7 @@ fn coerce_flex(m: &Reality, vals: Vec<Value>) -> Result<Vec<Value>, Stop> {
             Model::Class(class) => Value::Number(Number {
                 q,
                 class: class.clone(),
+                bound: None,
             }),
         });
     }

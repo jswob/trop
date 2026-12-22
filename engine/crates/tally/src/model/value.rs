@@ -14,7 +14,7 @@ use super::reality::Reality;
 use super::ty::Shown;
 use super::unit::Unit;
 use crate::hole::Hole;
-use crate::num::{Currency, Money, Num, NumError};
+use crate::num::{Bound, Currency, Money, Num, NumError};
 use crate::time::{Calendar, Day, Period};
 
 /// The class of a number that isn't money: what refcore's static type says it is (L §3.2).
@@ -31,13 +31,17 @@ pub enum Class {
     Flex,
 }
 
-/// A number that isn't money: its exact value and its class.
+/// A number that isn't money: its exact value, its class, and the bound of a value that rests
+/// on rounded transcendentals (L §7.3).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Number {
     /// The value.
     pub q: Num,
     /// Its class.
     pub class: Class,
+    /// The interval that holds its true real value; none for a value that is exact. Two values
+    /// alike but for it are two values (#268 item 9).
+    pub bound: Option<Box<Bound>>,
 }
 
 impl Number {
@@ -47,6 +51,7 @@ impl Number {
         Number {
             q: Num::int(n),
             class: Class::Int,
+            bound: None,
         }
     }
 
@@ -56,6 +61,7 @@ impl Number {
         Number {
             q,
             class: Class::Num(unit, Shown::Plain),
+            bound: None,
         }
     }
 
@@ -356,6 +362,7 @@ impl Value {
         if let Value::Number(Number {
             q,
             class: Class::Num(unit, Shown::Percent),
+            ..
         }) = self
             && unit.is_one()
         {
@@ -482,9 +489,19 @@ pub fn currency_unit(m: &Reality, cur: Currency) -> Result<Unit, NumError> {
 #[cfg(test)]
 mod tests {
     use super::{Class, Code, Number, Value};
+    use crate::hole::Hole;
     use crate::model::{KeyVal, Shown, Unit};
     use crate::num::Num;
     use crate::time::Period;
+
+    #[test]
+    fn a_number_and_a_value_keep_their_size() {
+        // P §8: the memo holds values in bulk; a number's bound is one pointer (48 bytes
+        // without it), and a value stays as large as its hole
+        assert_eq!(size_of::<Number>(), 56, "a number");
+        assert_eq!(size_of::<Value>(), 64, "a value");
+        assert_eq!(size_of::<Hole>(), 64, "a hole");
+    }
 
     #[test]
     fn keys_as_values() {
