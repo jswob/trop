@@ -1427,7 +1427,7 @@ An instance dated after K is planned, and it is evaluated with cut K. An instanc
 |---|---|
 | `crps(normal(m, s), y) to u` | s·[z(2Φ(z) − 1) + 2φ(z) − 1/√π] with z = (y − m)/s, correctly rounded to u |
 | `crps(x[i] for i in I, y)` | (1/n)·Σ\|x_i − y\| − (1/(2n²))·ΣΣ\|x_i − x_j\|, exact, with denominator 2n². Computed through order statistics in O(n log n) |
-| `crps(e, y)`, e random, in a paths ask | the row above over e's N path values (§5.16) |
+| `crps(e, y)`, e random | the row above over e's N path values; without `paths`, the row below over its courses and their chances (§5.16) |
 | `crps(x[i] weight w[i] for i in I, y)` | Σŵ_i·\|x_i − y\| − ½·Σ_iΣ_j ŵ_i·ŵ_j·\|x_i − x_j\|, with normalised weights ŵ = w/Σw in place of 1/n in both terms; w ≥ 0 and Σw > 0 (`RUN-WEIGHTS`) |
 
 - A list's `crps` passes an interval on operation by operation (§7.3).
@@ -1437,105 +1437,151 @@ An instance dated after K is planned, and it is evaluated with cut K. An instanc
 
 **Cost:** O(n log n) per sample score. **Cases:** `crps`: CH-03; `orient`: CH-03. CH-01, CH-02 and CH-06 evaluate with exact distributions and arithmetic (backtest zones, actual-to-expected ratios), not these scores.
 
-### 5.16 Distributions and paths
+### 5.16 Distributions, courses and paths
+
+A random quantity is a fact whose value is a distribution, and a planning figure is a question about it (P-13, D-11). The model says what is uncertain and what follows from it, once, as it would if everything were known. The ask says what is wanted: a chance, a mean, a quantile. The engine works out the chances. **A text never lists the ways things can turn out, and never multiplies chances.**
 
 ```
-input growth[y in years]: dist 1/year
-input theta: dist 1/year
-input vol: num 1/year
-input start_balance: money PLN
-input goal: money PLN
-input theta_mid: num 1/year
-def returns[y in years]: dist 1/year = normal(theta, vol) to 1e-9 at end_of(y)
-def balance_end[y in years]: money PLN at end_of(y)
-  rule first = start_balance
-  rule later beats first = round(balance_end[y - 1] * (1 + returns[y] * 1 year), minor(PLN), half-even) when pos(y) > 1
+index school_years = year 2033..2038
+index stages = [first, second, final, finished, gave_up]
+input go_to[a in stages, b in stages]: num
+  note "the chance to be in b the year after a"
+input fee: money EUR
+input told[y in school_years]: key stages
+  note "the stage of year y, once it is known"
 
-version assumptions
-  cite own_assumption
-  governs 2026..
-  known 2026-01-01
-  growth[*] = normal(3 %/year, 10 %/year) to 1e-9 "planning assumption"
-  theta = uniform(1 %/year, 5 %/year) to 1e-9 "own range"
-  vol = 10 %/year "own guess"
-  start_balance = 50 000.00 PLN "statement"
-  goal = 100 000.00 PLN "own goal"
-  theta_mid = 3 %/year "the range's middle, for the test mode"
+def stage[y in school_years]: dist at start_of(y)
+  rule start = discrete((if b == first then 1 else 0) for b in stages) when pos(y) == 1
+  rule next = discrete(go_to[stage[y - 1], b] for b in stages) when pos(y) > 1
+  rule known_now beats start, next = discrete((if b == told[y] then 1 else 0) for b in stages) when told[y] != none
 
-ask growth_q1: quantile(growth[2030], 25 %) law 2030-12-31
-ask median_2040: quantile(balance_end[2040], 50 %) law 2040-12-31 paths 10000 seed 7
-ask over_goal: share(balance_end[2040] > goal) law 2040-12-31 paths 10000 seed 7
-ask bad_years: mean(balance_end[2040] where returns[2030] < 0) law 2040-12-31 paths 10000 seed 7
-ask one_path: balance_end[2040] law 2040-12-31 paths 10000 seed 7 path 512
-ask test_mode: mean(balance_end[2040]) with sample theta = theta_mid law 2040-12-31 paths 10000 seed 7
+def studies[y in school_years]: bool = stage[y] == first or stage[y] == second or stage[y] == final
+def fees: money EUR = sum(if studies[y] then fee else 0 EUR for y in school_years)
+
+version figures
+  cite school
+  governs always
+  known 2033-01-01
+  go_to[*, *] = 0
+  go_to[first, first] = 0.15 "the year is repeated"
+  go_to[first, second] = 0.8
+  go_to[first, gave_up] = 0.05
+  go_to[second, second] = 0.2
+  go_to[second, final] = 0.75
+  go_to[second, gave_up] = 0.05
+  go_to[final, final] = 0.1
+  go_to[final, finished] = 0.9
+  go_to[finished, finished] = 1
+  go_to[gave_up, gave_up] = 1
+  fee = 2 400 EUR
+  told = none "not known yet"
+
+version report_2034
+  cite school
+  governs always
+  known 2034-01-01
+  told[2034] = second
+
+ask finishes: share(stage[2036] == finished) as known 2033-01-01
+ask enough: quantile(fees, 90 %) as known 2033-01-01
+ask if_repeated: mean(fees where stage[2034] == first) as known 2033-01-01
+ask dearest: share(fees == quantile(fees, 100 %)) as known 2033-01-01
+ask tutor_saves: share(fees > (fees as if {go_to[second, second] = 0.1, go_to[second, final] = 0.85})) as known 2033-01-01
+ask now: mean(fees) as known 2034-01-01
 ```
 
-A random quantity is a fact whose value is a distribution, and a planning figure is a question about it (P-13); there is no separate random section (D-11). A **random fact** is an input or def of type `dist U`: its value is a distribution, from the closed list below, over quantities of unit U. Its rows and rules give samples of one type, quantities of unit U or keys of one index (each a `discrete` over it); a mix is refused (`LOAD-UNIT`). A row or a rule gives the distribution; its parameters may be facts, holes, or other random facts (a parameter drawn once per path, as `theta` above).
+```
+finishes: 0.54 (exact; 14 courses; horizon 2036-01-01)
+enough: 12 000.00 EUR (exact; 41 courses; horizon 2038-01-01)
+if_repeated: 10 320.915 EUR (exact; 25 of 27 courses; horizon 2038-01-01)
+```
 
-**Samples.** A random fact's **address** is its stable id and keys (§2.5): `growth[2030]`, `costs.rise[ewa, 2031]`. On path p of an ask with `paths N seed S`, its sample is:
-1. the canonical text A = `address|S|p`, with the keys printed canonically and S and p in decimal;
-2. k, the first 8 bytes of SHA-256(A), read big-endian;
-3. the uniform u = (k + 1/2) / 2^64, which is never 0 or 1;
-4. the value `quantile(D, u)`, where D is the fact's distribution on that path (its random parameters at their samples), correctly rounded to the step stated with the distribution (`to u`) for a continuous D, and exact for a discrete one. A continuous distribution without `to`, in a row or a rule, is refused (`LOAD-TO`).
+**Random facts.** A **random fact** is an input or def of type `dist U`: its value is a distribution, from the closed list below, over quantities of unit U. Its rows and rules give samples of one type, quantities of unit U or keys of one index (each a `discrete` over it); a mix is refused (`LOAD-UNIT`). An `if` or an `as if` whose branches are distributions is one, in a row, a rule or a pin. Its parameters may be facts, holes, or other random facts.
+- **A draw for each key** is an input or def with that key: `input rain[f in fairs]: dist` with the row `rain[*] = binomial(1, 0.3)` is one draw a fair, each independent of the others.
+- **A draw that follows from an earlier one** is a def whose distribution reads its own earlier key, as `stage` does (§5.11).
+- **Values with chances** are a `discrete` over an index, and a keyed input that gives each key its value: `takings_of[crowd[f]]`, `crowd` a random fact over `[thin, full]`.
 
-So no key can be forgotten: the address is the fact's own, and anything that reads it is random by **lifting** (the stochastic lambda calculus, D-11, C-25): arithmetic, comparisons, `if`, aggregates and bands over a random value give a random value, computed path by path. A def of any type that reads a random fact is random; only `dist` facts are sampled. Samples are inversion samples, so a pinned sample or a pinned uniform gives a plain number and a path can be worked by hand (N-1407).
-- **The same address gives the same uniform** in every scenario, every `as if` and every reading of an axis, and so the same sample under the same distribution: what-ifs share their random numbers (N-1302). A pin that changes a distribution keeps its uniforms.
-- **A path is a pure function of its seed and number,** so any path is recomputed alone (`path p`).
-- **Order.** When an evaluator is handed fixed uniforms u1, u2, …, they are assigned to the addresses an ask reaches in canonical order: path; then the address's law date, ascending: the first law date at which the ask reads it (a fact read at no date first). An address has one uniform whatever law date reads it; a later law date may read it under another row's distribution, from the same uniform; then the fact's id (ASCII); then its keys in index order, things and an open index's keys in the text order of their stable ids (§2.5). `explain` prints samples in the same order.
+**Lifting.** Anything that reads a random fact is random: arithmetic, comparisons, `if`, aggregates and bands over a random value, balances and the movements that book it (C-25). A rule that reacts to a balance, a counter or a yearly limit is written as for a known value. Only `dist` facts are drawn.
 
-**Asking about a random value.** A random value is read by a **query**, a question about its distribution written where it is asked, or by its sample on one path; an ask line whose value is random does one or the other, or it is refused (`LOAD-RANDOM`).
-- **`paths N seed S`** runs N paths (N ≥ 1, an int literal; S an int literal). The line states N, and an expression on it that needs N writes the same literal (§7.1). `path p` (1 ≤ p ≤ N) replays path p of that run: the line prints its value on that path, as plain values with every sample it reached in the register, and holds no query over paths (`LOAD-RANDOM`).
-- **`mean(e)`** over the paths prints the mean with its standard error s/√N, s² the sample variance over N − 1, correctly rounded to 1e-6; with N = 1 the standard error is `none`. The sums under them aren't values at a key, so the 4 096-digit cap doesn't reach them (§7.1).
-- **`quantile(e, q)`** is type 1 on the N samples: the smallest value v with at least q·N samples ≤ v, for q above 0 and at most 1 (another q has no such v and is refused, §8.4). It prints the value with its standard error by the Maritz–Jarrett method: with the N samples sorted x(1) ≤ … ≤ x(N) and m = ⌈q·N⌉, the rank of the type-1 value, the weights are W_i = I(i/N) − I((i − 1)/N), where I is the distribution function of Beta(m, N − m + 1), equivalently the chance that a binomial of N trials with success chance x has at least m successes (exact for whole N); with C_k = Σ W_i·x(i)^k, the standard error is √(C₂ − C₁²), correctly rounded to 1e-6, as `mean`'s; with N = 1 it is `none`, as `mean`'s.
-- **`share(c)`**, c a random bool, prints "n of N" and the fraction, with its standard error √(s(1 − s)/N) correctly rounded to 1e-6.
-- **`where c`** inside a query's argument restricts it to the paths where c holds (`quantile(x where c, q)`, `mean(x where c)`, `share(d where c)`), and the line prints how many paths that leaves; none is refused (`RUN-EMPTY`) (SF-21).
-- Every query prints the **horizon**: the last law date at which its argument reads a random fact, each at the fact's own law date, a projection that takes a fact at its `random` clause's value included. There is no built-in verdict on whether "n in N futures" may be said: that is a rule the model or the reader writes over the printed figures (`LC-28`; `ENGINE.md` §8).
+**One draw.** A random fact's **address** is its stable id and keys (§2.5): `stage[2035]`. The same address is one draw wherever it is read: in two terms of one expression, at two law dates, in every scenario, every `as if` and every reading of an axis. So a what-if is compared with its base outcome by outcome: `share(fees > (fees as if {…}))` is the chance that, for one and the same luck, the base costs more. A pin, or a later row, that changes the distribution keeps the draw: both are read at one uniform u between 0 and 1, by their quantile functions.
 
-**Closed forms.** Without `paths`, a query is computed exactly, or correctly rounded where it is transcendental (a `mean` or a `quantile` to the facts' sample steps; a `share`, or a `cdf` of a form, which has no step of its own, states `to u`, `LOAD-TO`), when this table gives it, and is refused otherwise (`LOAD-RANDOM`: the ask states `paths N seed S`), so no hidden N or seed is ever used (C-10). X is one random fact, read directly; a and b are known, a ≠ 0.
+**Asking about a random value.** A random value is read by a **query**, written where it is asked. An ask line whose value is random and applies none is refused (`LOAD-RANDOM`).
+- **`share(c)`**, c a random bool: the chance that c holds. "At least once" is `any(… for …)` inside it.
+- **`mean(e)`:** the average of e, each outcome weighted by its chance. A long sum whose terms are few draws each is asked term by term, `sum(mean(takings[f]) for f in fairs)`.
+- **`quantile(e, q)`:** type 1, the smallest value v with e ≤ v in at least q of the chance, for q above 0 and at most 1 (another q is refused, §8.4). At 100 % it is the highest value possible.
+- **`where c`** inside a query's argument is read before it, keeps the outcomes where c holds and weighs them again. None left is refused (`RUN-EMPTY`).
+- A query that is a whole expression of the line prints its **horizon**: the last law date at which its argument reads a random fact, a projection that takes a fact at its `random` clause's value included.
 
-| Query | Closed form |
+**A query inside a query is a number of its own,** worked out over its own outcomes: it knows neither what the outer query has drawn nor its `where`. `share(fees == quantile(fees, 100 %))` is the chance of the highest fees. So a query about nothing but such numbers isn't about a random value (`LOAD-RANDOM`). To ask within an outcome, write the inner query's own `where`.
+
+**Exact, or refused.** A query that states no `paths` is exact, also inside a larger expression, `round(mean(fees), minor(EUR), half-up)`, where it gives its value alone.
+- **Courses.** A **course** is one way the draws the query reads can fall. The engine evaluates the argument, and each time it reads a random fact not yet drawn on this course, it goes on once for each value whose chance is above 0. Each course has its exact chance, and the chances sum to 1. A fact read again under another distribution splits the course where the two part. A refusal ends a course, unless the operation it reaches decides without it (`any` and `all`, §8). What isn't read isn't drawn (§8): `a or b` doesn't read b where a is true, and a year after `gave_up` has one value. A balance on day d reads the walk through d: every movement by then, at any place, and none after (a day that is itself drawn is drawn, to know). So the number of courses is the text's, in whatever order an engine works. The line prints it, and with `where` how many of them that left. A value that still carries an error bound (§7.3) prints it; the line then doesn't say `exact`, nor does one with a course that decided on such a value.
+- **Closed forms.** One random fact read directly, and sums, are answered from the distribution's own functions, continuous ones too, by the table below; a transcendental value is correctly rounded to the step the facts state, and a `share` or a `cdf` of a form, which has none, states `to u` (`LOAD-TO`). A query with `where`, or of a fact whose sample is pinned, is answered by its courses.
+- **More than 100 000 courses is refused** (`RUN-COURSES`), whatever the courses hold, and so is a query that reads a draw without a finite list of values (every continuous distribution, `poisson`, `negbin`) other than in a closed form: it names the first the courses read, in canonical order (below). Independent draws multiply: 16 yes-or-no draws make 65 536 courses, 17 make 131 072. What helps is asking less at once: a nearer day, a mean term by term, or a later cut, since what is known is no longer drawn. Rounding values into fewer groups, or dropping draws, to get under the limit changes the question, and the text says so.
+- **Within the limit** a query reads its courses as an aggregate its terms (§8): one refused on a course its `where` keeps is refused, by the first in canonical order (below); else a hole on one makes it a hole. The digit cap (§7.1) is on the answer, not on the chances.
+
+| Query | Closed form (X one random fact read directly; a and b known, a ≠ 0) |
 |---|---|
-| `mean(e)`, e a sum of known multiples of random facts plus a known constant | the same sum of their means (the table below), exact or correctly rounded to the facts' steps |
-| `quantile(a * X + b, q)` | a · quantile(D, q) + b for a > 0; a · v + b for a < 0, v = quantile(D, 1 − q) or, for a discrete D, the largest value with P(D ≥ v) ≥ q |
-| `share(a * X + b op y)`, op a comparison | from cdf(D, ·) at (y − b)/a, the side and the edge chosen by op and the sign of a; for a discrete D, the mass at the point counts exactly |
-| `cdf(a * X + b, y)`, `pdf(…)`, `pmf(…)` | the transformed function of D (`pdf` divided by \|a\|) |
+| `mean(e)`, e a written sum of known multiples of random facts plus a known constant | the same sum of their means |
+| `quantile(a * X + b, q)` | a · quantile(D, q) + b for a > 0; a · v + b for a < 0, v = quantile(D, 1 − q), for a discrete D the largest value with P(D ≥ v) ≥ q |
+| `share(a * X + b op y)`, op a comparison | from cdf(D, ·) at (y − b)/a; for a discrete D, the mass at the point counts exactly |
+| `cdf(a * X + b, y)`, `pdf(…)`, `pmf(…)`; of anything else they are refused (`LOAD-RANDOM`) | the transformed function of D (`pdf` divided by \|a\|) |
 
-`cdf`, `pdf` and `pmf` take a distribution value, a random fact read directly, or an affine form of one; anything else is refused (`LOAD-RANDOM`: the question is a `share` over paths). A query with `where` has no closed form, nor has one that reaches a fact whose sample is pinned (Pins, below): it states `paths N seed S`.
+**Suppose, or know.** `where` supposes: "if the first year is repeated", "asked in July, when the price has risen twice". It needs no record, so it is the form for a question about a day that hasn't come. `as known D` uses what the text records as known on D: it is the form once a thing has happened, and never a reason to invent a version.
 
-**Decisions and projections.** A decision never sees its own path's future (P-13, L-R-04). On a path it reads a random fact by its sample only at a law date on or before its own day, and through a projection only for an amount booked on or before that day (§5.14.1); a sample at a later date is refused (`RUN-FUTURE`). So a projection a decision reaches (§5.14.1) reads a random amount dated after the decision's day as a question about the distribution as known on that day, which reads no sample and is the same on every path and in a run without paths (D-11). The question is written in one of two ways:
-- a **`random` clause**, on the projection read or on the ask line: `random at mean` evaluates each random amount the projection reaches after day t at its distribution's mean, and `random at quantile(q)` at its q-quantile; amounts read on or before t take their samples;
-- a query around the read, `mean(…)` or `quantile(…, q)`, computed in closed form.
+**What is known is no longer drawn.** An outcome is a fact like any other, **known from the day it shows**. It is written in one of two ways:
+- a row for the fact's own key, in a version known that day: `rain[2033-05] = binomial(1, 1) "it rained"`, or `binomial(1, 0)`, beside the earlier `rain[*]`;
+- for a draw over keys, or one a def gives, an input for the outcome, `none` until it is known, and a rule that beats the others when it is there, as `told` and `known_now` above.
 
-With neither, the read would be the decision's future, which no run can give it (on a path the sample is that path's future, and a run without paths has no sample), so it is refused: at load where load sees the projection reach the random fact after the decision's day (`LOAD-RANDOM`, §8.3), otherwise at the read (`RUN-FUTURE`). A query that has no closed form is a statistic over paths: it stands only in an ask line that states `paths N seed S` (`LOAD-ASKONLY` elsewhere), never in a rule of the same run, so a decision that depends on one is two scenarios, one per outcome, compared there (§6.4, `diff` in §5.18). An ask line's own projection is no decision: it reads an amount after t by its `random` clause, by the line's query, or on a path by that path's sample.
+An ask `as known D` then draws only what D had not shown: `now` has the stage of 2034, and draws the rest. **Date the outcome to the day it shows, not to the day it is written down.** A movement is booked as known on its own day (§5.14.3), so an outcome with a later `known` leaves the movements of the days between random, though the ask's cut lies after it, and nothing warns. "It stayed dry" needs its row as much as "it rained".
+
+**Estimated: `paths N seed S`.** The line runs N sampled futures (N from 1 to 100 000, `REQ-PATHS`; both int literals, §7.1) and prints an estimate. It is the writer's choice, never the engine's, and **every result of a line whose evaluation read an estimate names its paths**: a query prints its standard error with them; any other result, a `check`'s `ok` and a line that an estimate let in included, ends with `(N paths; horizon D)`. A query inside a query is exact there too, or refused.
+
+```
+  growth[*] = normal(3 %/year, 10 %/year) to 1e-9
+ask growth_q1: quantile(growth[2030], 25 %) law 2030-12-31
+ask over_goal: share(balance_end[2040] > goal) law 2040-12-31 paths 10000 seed 7
+ask one_path: balance_end[2040] law 2040-12-31 paths 10000 seed 7 path 512
+```
+
+- On path p, the sample at an address is `quantile(D, u)`, D the fact's distribution on that path, exact for a discrete D and correctly rounded to the step stated with a continuous one (`to u`; a row or a rule without it is refused, `LOAD-TO`). u is (k + 1/2) / 2^64, k the first 8 bytes, big-endian, of SHA-256 of the text `address|S|p`, the keys printed canonically, S and p in decimal. So a path is a pure function of its seed and number.
+- `path p` (1 ≤ p ≤ N) replays path p: the line prints its value on that path with every sample it reached, and holds no query (`LOAD-RANDOM`).
+- `mean` prints its standard error s/√N, s² the sample variance over N − 1; `share` "n of N", the fraction and √(s(1 − s)/N); `quantile` the Maritz–Jarrett error √(C₂ − C₁²), where C_k = Σ W_i·x(i)^k over the sorted samples, W_i = I(i/N) − I((i − 1)/N), and I is the distribution function of Beta(m, N − m + 1), m = ⌈q·N⌉. Each is correctly rounded to 1e-6, and `none` for a mean or a quantile with N = 1. About 95 of 100 estimates lie within two standard errors of the exact answer; four times the paths halve the error. `where` prints how many paths it left, and N is then their number.
+- **Canonical order,** in which samples are assigned to addresses and `explain` prints them: path; the first law date that reads the address, ascending, none first; the fact's id; its keys in index order, others by stable id (§2.5). Courses go by their draws in this order, each draw's values in the order of its list.
+
+**Decisions and projections.** A decision never sees its own future (P-13, L-R-04). It reads a random fact by its outcome only at a law date on or before its own day, so give a random fact an `at` with the day it shows, `dist at day_of(f, fair_dom)`; a later one is refused (`RUN-FUTURE`). A decision that reacts to the running balance, `bal(x)`, needs nothing more: what has been booked by then has been drawn. A decision that looks ahead, through `bal(x, d) from t`, reads amounts on or before t as drawn and states how it counts those still open after t, as known on t:
+- a **`random` clause** on the projection read or on the ask line: `min(bal(till, d) from t random at mean for d in …)` counts each at its distribution's mean, `random at quantile(q)` at its q-quantile. A `discrete` over keys has no mean (`RUN-DOMAIN`), so an amount looked ahead at its mean is drawn as a number and made money, `round(stall_fee * rain[f], minor(EUR), half-up)`;
+- a query around the read, `mean(…)` or `quantile(…, q)`, in closed form.
+
+With neither it is refused (`LOAD-RANDOM` where load sees it, else `RUN-FUTURE`). A query that isn't in closed form stands only in an ask line (`LOAD-ASKONLY` elsewhere): a decision that depends on one is two scenarios, compared (§6.4). An ask line's own projection is no decision: it reads an amount after t by its clause, by the line's query, or on a path by its sample.
 
 **Pins.**
-- `with sample growth[2030] = 1 %/year` fixes the sample at that address on every path; `with sample growth[*] = e` fixes every address of the fact; `with sample growth[2030].u = 0.37` fixes its uniform (Gen's constraints, SF-28). The pinned expression is evaluated unpinned; a hole pins the hole (§5.11).
-- **The test mode** for statistics against closed forms (L-CHG-13) pins a parameter's sample, `with sample theta = theta_mid`. Every sample pin is listed in the register (`pinned sample:`), so a forecast with a pinned parameter can't be mistaken for one without.
-- `with growth[2030] = normal(…) to …` is an ordinary pin: it replaces the distribution and keeps the address's uniforms.
+- `with sample stage[2034] = first` fixes the outcome at that address on every course and path; `with sample growth[*] = e` at every address of the fact; `with sample growth[2030].u = 0.37` fixes its uniform. The pinned expression is evaluated unpinned; a hole pins the hole (§5.11). Every sample pin is listed in the register (`pinned sample:`). It fixes an outcome without weighing the others by it; to condition on it, use `where`.
+- `with growth[2030] = normal(…) to …` is an ordinary pin: it replaces the distribution and keeps the draw.
 
-**The closed list of distributions.** Each has `cdf`, `pdf` or `pmf`, `quantile` (type 1: the smallest x with cdf(x) ≥ q) and, but for `discrete`, a mean. Called on a distribution value, `cdf(d, x)`, `pdf(d, x)`, `pmf(d, k)` and `quantile(d, q)` are these functions, in a def as in an ask, exact or written with `to u` where transcendental (`quantile(normal(0, 1), 97.5 %) to 1e-9`); `mean(d)` of a distribution value is refused (`LOAD-RANDOM`, A-42), and the table's mean is the one a closed form and `random at mean` read. A distribution the list doesn't hold is written from one it does: one of n known values drawn with equal weight is `e[x]`, e keyed by IDX and x a random fact whose value is `discrete(1 for k in IDX)`.
+**The closed list of distributions.** Each has `cdf`, `pdf` or `pmf`, `quantile` (type 1) and, but for `discrete`, a mean. Called on a distribution value these are ordinary functions, in a def as in an ask, exact or written with `to u` where transcendental (`quantile(normal(0, 1), 97.5 %) to 1e-9`); `mean(d)` of a distribution value is refused (`LOAD-RANDOM`).
 
-| Distribution | Parameters | Sample | `cdf`, `pdf`, `pmf`, mean |
-|---|---|---|---|
-| `normal(m, s)` | s > 0 | needs `to` | `cdf` and `pdf` need `to`; mean m |
-| `lognormal(m, s)` | of the log; s > 0 | needs `to` | need `to`; mean exp(m + s²/2) needs `to` |
-| `exponential(rate)` | rate > 0 | needs `to` | need `to`; mean 1/rate |
-| `gamma(shape, scale)` | both > 0 | needs `to` | need `to`; mean shape · scale |
-| `uniform(a, b)` | a < b | needs `to` (its exact sample has a 2^64 denominator) | exact; mean (a + b)/2 |
-| `poisson(mean)` | mean > 0 | exact (quantile decided exactly) | `pmf` and `cdf` need `to`; mean exact |
-| `binomial(n, p)` | n an int ≥ 0, 0 ≤ p ≤ 1 | exact | exact (N-220, L-CHG-10); mean n·p |
-| `negbin(mean, size)` | mean > 0, size an integer > 0. The count of failures before the size-th success: pmf(k) = C(k + size − 1, k)·p^size·(1 − p)^k for k = 0, 1, …, with p = size/(size + mean); variance mean + mean²/size | exact | exact; mean exact |
-| `discrete(w for k in IDX)` | w ≥ 0 and known, Σw > 0; its values are the keys of IDX, in index order; over a key list or a stepped range it is refused (`LOAD-DOMAIN`) | exact (a draw by lot, N-1402) | `pmf` and `cdf` exact; no mean (keys aren't numbers) |
+| Distribution | Parameters | Finite list | Sample | `cdf`, `pdf`, `pmf`, mean |
+|---|---|---|---|---|
+| `discrete(w for k in IDX)` | w ≥ 0 and known, Σw > 0; its values are the keys of IDX, in index order; over a key list or a stepped range it is refused (`LOAD-DOMAIN`) | yes | exact | `pmf`, `cdf` exact; no mean |
+| `binomial(n, p)` | n an int ≥ 0 (`2000` is a count, no year), 0 ≤ p ≤ 1; `binomial(1, p)` is 1 with chance p, else 0 | yes | exact | exact; mean n·p |
+| `negbin(mean, size)` | mean > 0, size an integer > 0: failures before the size-th success, p = size/(size + mean) | no | exact | exact; mean exact |
+| `poisson(mean)` | mean > 0 | no | exact | `pmf`, `cdf` need `to`; mean exact |
+| `uniform(a, b)` | a < b | no | needs `to` | exact; mean (a + b)/2 |
+| `normal(m, s)` | s > 0 | no | needs `to` | need `to`; mean m |
+| `lognormal(m, s)` | of the log; s > 0 | no | needs `to` | need `to`; mean exp(m + s²/2) needs `to` |
+| `exponential(rate)` | rate > 0 | no | needs `to` | need `to`; mean 1/rate |
+| `gamma(shape, scale)` | both > 0 | no | needs `to` | need `to`; mean shape · scale |
 
-An invalid parameter is refused at that key (`RUN-PARAM`), never NaN (N-221). A `cdf` below its support's lower end (or at it, for a continuous distribution) is exactly 0, and at or above its upper end exactly 1; a `pdf` or `pmf` outside its support is 0; neither is refused. A support's finite end is in it; a density with no finite value there is refused (`RUN-DOMAIN`). A hole parameter makes the distribution, and every sample of it, a hole naming it.
+An invalid parameter is refused at that key (`RUN-PARAM`); one whose error interval (§7.3) passes its domain's edge has the bound `unbounded`. A `cdf` below its support is 0 and at or above its upper end 1; a `pdf` or `pmf` outside it is 0. A support's finite end is in it; a density with no finite value there is refused (`RUN-DOMAIN`). A hole parameter makes the distribution, and every outcome of it, a hole naming it, in the unit of the known ones.
 
-**A random number of items.** Sampling makes no keys: a kind's things are declared (P-2). A random number of items is a bounded index of slots, read by a range that ends at the draw (`sum(x[m, s] for s in 1 .. n[m] step 1)`, with `x` keyed by the slots; a draw of a `dist` with no unit is a `num`, so the range states its step, §5.11). A draw past the last slot reads a key outside the slots' index and is refused on that path (`RUN-KEY`, §4.2), and at load where load sees the draw's support exceed the index (`LOAD-RANDOM`).
+**A random number of items.** Drawing makes no keys: a kind's things are declared (P-2). A random number of items is a bounded index of slots, read by a range that ends at the draw (`sum(x[m, s] for s in 1 .. n[m] step 1)`). A draw past the last slot is refused on that course or path (`RUN-KEY`), and at load where load sees the draw's support exceed the index (`LOAD-RANDOM`).
 
-**A foreign program's random stream** is no row a text can give, since a path's samples are the engine's own (§7.4). A step that needs one is a hole whose question says why (§8.1, P-17).
+**A foreign program's random stream** is no row a text can give. A step that needs one is a hole whose question says why (§8.1, P-17).
 
-**Refusals:** `LOAD-RANDOM`, `LOAD-TO`, `LOAD-ASKONLY`, `LOAD-DOMAIN`, `RUN-FUTURE`, `RUN-PARAM`, `RUN-EMPTY`, `RUN-KEY`.
+**Refusals:** `LOAD-RANDOM`, `LOAD-TO`, `LOAD-ASKONLY`, `LOAD-DOMAIN`, `RUN-COURSES`, `RUN-FUTURE`, `RUN-PARAM`, `RUN-DOMAIN`, `RUN-EMPTY`, `RUN-KEY`, `REQ-PATHS`.
 
-**Cost:** one SHA-256 and one quantile per sample, about 0.3–1 µs; discrete quantiles cost O(k). A path ask costs N times the random cone, plus O(N log N) for its statistics. **Cases:** none of the 79 models samples: LH-17, LH-18 and CH-06 compute their probabilities exactly, CH-03 scores a stated sample and writes numpy's stream as a hole with its reason, and MP-14 and CMP-02 hold the decided lot as a row (`coverage.md` K13, K14). The distribution functions (`cdf`, `quantile`) are used by CH-01, CH-03 and LH-17; the two Monte Carlo models of `engine/spec/montecarlo/` use paths (the hard set's Q-D-10).
+**Cost:** a course costs what a path costs, the random part of the ask once; what no random fact reaches is computed once for all.
 
 ### 5.17 (removed in 2.0: `regime`)
 
@@ -1586,7 +1632,7 @@ An ask is a question. It can't book anything, since its grammar holds no move (N
 **Partial answers** (D-7, P-9). A line marked `partial` prints, when its value is a hole, its known part and the named holes it is linear in, each with its coefficient (`412 300.00 PLN + 1 × ?"value of the firm share"`). It is linear through every operation that adds its operands, scales them by a known number or passes one on unchanged (`+`, `-`, `sum`, a balance, a projection, `flows`, `mean` over a known count, `*` and `/` by a known number, a def, a taken branch, a member a known `where` picks). A hole met any other way (a day, a key, a `where`, a count, a rounding, an order, a band, a comparison, a product of two holes) makes the value a plain hole naming every hole; a `check` prints each side so. Every named hole is printed. Defs are unchanged: only the ask line computes the residual, and filling the holes later gives the same result as a rerun.
 
 **Ask-only functions** (`LOAD-ASKONLY` elsewhere, N-1409):
-- a query that has no closed form, a statistic over paths (§5.16);
+- a query that has no closed form (§5.16);
 - `solve`, except in a rule that points at a version whose source names the method (below).
 
 A deflator is written in the ask, `x * idx[base] / idx[d]`: a lens applied only when a question is asked (N-718, N-1604).
@@ -2122,7 +2168,7 @@ The same reality, the same ask and the same seed give the same output to the las
 
 ### 7.6 Capacity
 
-Tally's limits are these, each with its refusal, with the 4 096 digits of a value (§7.1), the depth of 8 (§2.3), four `as if` (`LOAD-ASIF`), 64 axis combinations (`LOAD-FORKS`) and the paths of a query (`REQ-PATHS`). What load sees (§8.3) is refused there, `LOAD-LIMIT`; the rest at its key, `RUN-LIMIT` (§8.4).
+Tally's limits are these, each with its refusal, with the 4 096 digits of a value (§7.1), the depth of 8 (§2.3), four `as if` (`LOAD-ASIF`), 64 axis combinations (`LOAD-FORKS`) and the paths and courses of a query (`REQ-PATHS`, `RUN-COURSES`). What load sees (§8.3) is refused there, `LOAD-LIMIT`; the rest at its key, `RUN-LIMIT` (§8.4).
 1. **Days.** A day is one of 0001-01-01 to 9999-12-31 (§2.1). A day computed outside them is refused: by date arithmetic, `add_months` and the other built-ins, `add_business`, a range's next key, or a period whose last day an anchor or a `by n` takes past 9999-12-31. So is the end of time where a day is read: a movement's day or law date, a balance's or a binding's day, a day argument (`weekday`, `year_of`, …), an answer (`end_of(9999)` is refused, `end_of(9999) - 1 day` is 9999-12-31). The message is `a day passes 9999-12-31` (or `comes before 0001-01-01`); load gives it for an index's keys, which it builds (§8.3 item 5), as `index <x>: …`, and for a move's day it sees (item 9), as `move <m>[k] on <e>: …`.
 2. **Keys.** A declared index holds at most 1 000 000 keys (`index <x> holds more than 1 000 000 keys`), and so does a range a binding or an aggregate steps through (`<a> .. <b> holds more than 1 000 000 keys`: at load where its ends and step are literals, which load sees, §2.5). The built-in `days`, `months` and `years` are bounded by the calendar and take no limit.
 3. **Integers that name keys.** A range index's ends and step, a `by n`, a key offset `k ± n` and a `pos(k) > n` bound have at most 18 digits (`<n> has more than 18 digits`). Values keep the 4 096-digit cap.
@@ -2267,7 +2313,7 @@ What load can see is checked here and refused before anything runs (R-load, §8.
 | `LOAD-SCENARIO` | `<item> of scenario <s> is read outside it`; `<item> of the base names <x> of scenario <s>` (a rule's `v` included, §6.4); `a row of <s> for <x>, an item of the base, governs a day before <from>`; `move <m> of <s> books on <d>, before <from>`; `an expression row outside a scenario`; `the expression row of <x> in <s> reads <what> [through <path>]: it reads inputs, bands and defs, never a place or a movement`, and in a def's rule `<s>.<x>: an expression row reads inputs, bands and defs, never a <what>`; `over cycle or deeper than 4`; `<s> changes who is alive in <K> on <d>, before <from>` (a new entry, or a replaced lifespan that differs from the one it replaces before `from`, §6.4); `ask <q> names <w>, neither the model nor a loaded scenario` (an ask's world loads with its scenario's file, §6.4) | moves the item, fixes the span, or loads the scenario's file |
 | `LOAD-WORLD` | `ask <q> in a scenario file names no world` | adds `in <s>` or `in <model>` |
 | `LOAD-SAME` | `same <p> = <q>: <what p is> and <what q is>` (places or things of kinds <K> and <K'>, a thing and a movement, a row of an input on either side, kinds declared differently, places of two units or two price inputs, a def, an index or another item, §6.1); `same <p> = <q> in a version names a kind or a thing`; `same <r> = <m[k]>: an observed row and a planned instance of one model; state fulfils on the row`; `the joint model states <x>[k], an item of member <a> that no same line joins`; `currency <C> is declared with different minor units by <a> and <b>`; `members <a> and <b> copy different versions of law part <L>` | fixes the identity, writes the row on an item of the joint model's own, or pins members that copy one version of the law part |
-| `LOAD-RANDOM` | `<line> is random; apply a query`; `<query> has no closed form; state paths N seed S`; `<projection> reaches random <x> after <t> with no random clause or query`; `cdf of a non-affine random value`; `<query> on a path p line`; `the draw <x> can exceed the last slot of <index>` (a random number of items, where load sees the draw's support pass the index) (§5.16) | adds the query, `paths` or the clause, or widens the index of slots |
+| `LOAD-RANDOM` | `<line> is random; apply a query`; `<projection> reaches random <x> after <t> with no random clause or query`; `cdf of a non-affine random value`; `<query> on a path p line`; `the draw <x> can exceed the last slot of <index>` (a random number of items, where load sees the draw's support pass the index) (§5.16) | adds the query, `paths` or the clause, or widens the index of slots |
 | `LOAD-ASIF` | `as if deeper than 4`; `pin on unknown id <x>` | flattens it |
 | `LOAD-DEPTH` | `expression nested deeper than 8` | splits it into defs |
 | `LOAD-LIMIT` | `index <x>: a day passes 9999-12-31` (or `comes before 0001-01-01`); `move <m>[k] on <e>: a day passes 9999-12-31`; `index <x> holds more than 1 000 000 keys`; `<a> .. <b> holds more than 1 000 000 keys`; `<n> has more than 18 digits`; `unit <u> has a power past 64` (§7.6) | keeps days, keys and powers inside Tally's capacity: ends the index or the range sooner, or splits it |
@@ -2294,7 +2340,8 @@ Printed as `refused: CODE message` at that key. So a movement that is refused (i
 | `RUN-NO-RULE` | `no rule applies to <x>[k] on <d>`; also an arrival at a place that keeps owners, or a pad there, that its arrival rule doesn't reach (§3.6, §5.19) | adds a base rule, or a `?` rule |
 | `RUN-LABEL` | `the shares of <movement>'s arrival at <place> sum to <s>, not 1`; `the share of <party> in <movement>'s arrival at <place> is below 0` (§3.6) | fixes the arrival rule, or writes an unknown share as a `?` rule |
 | `RUN-TIE` | `<aggregate, fill, move> has a tie at <keys> that changes the result, and no ties by`; `<outflows> tie for a part of <place> that can't cover both` (§5.14); `the split of <movement> at <place> ties at <labels>` (an arrival's or a `prorata` take's remainder, §3.6) | states `ties by`, or a term on the outflow |
-| `RUN-EMPTY` | `<min, max, first, last, argmin, argmax, mean, share, quantile> over no keys` (an empty set wholly before the cut, a closed index, or a `where` that leaves no path) | widens the binding, or tests `count` first |
+| `RUN-COURSES` | `<query>: more than 100 000 courses; state paths N seed S`; `<query>: <fact> has no finite list of values; state paths N seed S`, the first such fact the courses read, in canonical order (§5.16) | asks less at once, or states `paths` |
+| `RUN-EMPTY` | `<min, max, first, last, argmin, argmax, mean, share, quantile> over no keys` (an empty set wholly before the cut, a closed index, or a `where` that leaves no path or course) | widens the binding, or tests `count` first |
 | `RUN-DIGITS` | `<x> passes 4 096 digits; round where the law rounds` | adds the law's `round` |
 | `RUN-LIMIT` | `a day passes 9999-12-31`; `a day comes before 0001-01-01`; `<a> .. <b> holds more than 1 000 000 keys` (§7.6) | keeps its days inside 0001-01-01 to 9999-12-31, or narrows the range |
 | `RUN-DIV` | `division by zero` | guards it |

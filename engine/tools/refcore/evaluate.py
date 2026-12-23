@@ -494,6 +494,7 @@ class Engine:
             if hole is not None:
                 v = hole
             else:
+                self.decides_on(x)
                 xk = band_x(x, mm)
                 v = None
                 for r, t in rows:
@@ -643,6 +644,7 @@ class Engine:
             return merge(*hs)
         kk = Int(k) if isinstance(k, int) and not isinstance(k, bool) else k
         if isinstance(kk, Num) and kk.enc is not None:
+            self.decides_on(kk)
             kk = kk.but()       # which member it names is decided on its number (L §7.3)
         if not self.range_has(kk, a, z, s):
             code = 'LOAD-KEY' if getattr(kn, '_rangelit', False) and range_is_literal(d) else 'RUN-KEY'
@@ -2112,6 +2114,7 @@ class Engine:
         rows, hole = self.band_rows(info, key, ctx)
         if hole is not None:
             return hole
+        self.decides_on(x)
         xk = band_x(x, self.m)
         for r, t in rows:
             if r.holds(xk):
@@ -2174,6 +2177,7 @@ class Engine:
         rows, hole = self.band_rows(info, key, ctx)
         if hole is not None:
             return hole
+        self.decides_on(x)
         xk = band_x(x, self.m)
         for r, t in rows:
             if r.holds(xk):
@@ -2211,6 +2215,7 @@ class Engine:
             return hole
         if rows and rows[0][0].lo is None:
             raise refuse('LOAD-BAND', 'marginal(%s, x) over a first row from -inf' % info.id)
+        self.decides_on(x)
         xk = band_x(x, self.m)
         if hasattr(xk, 'orig'):
             # keys and periods are ordered, not measured: a row's width is no quantity (L §8.4)
@@ -2554,10 +2559,16 @@ class Engine:
         c = self.cmp3(a, b, n)
         return {'==': c == 0, '!=': c != 0, '<': c < 0, '<=': c <= 0, '>': c > 0, '>=': c >= 0}[op]
 
+    def decides_on(self, *vs):
+        """Marks what is decided on an ≈ value (L §7.3): a query with a course that did isn't `exact` (L §5.16)."""
+        if any(isinstance(v, Num) and v.enc is not None for v in vs) and self.stack:
+            self.reg(('approx',))
+
     def cmp3(self, a, b, n):
         """-1, 0 or 1: numbers by value (one unit), dates, periods, keys in index order, bools (false < true), text
         and codes by equality; things and an open index's keys only by equality (L §5.7, §5.6)."""
         if isinstance(a, Num) and isinstance(b, Num):
+            self.decides_on(a, b)
             if a.rate and b.rate and a.u != b.u:
                 raise refuse('LOAD-UNIT', 'rates of different periods compared')
             f = U.conv(b.u, a.u) if a.u != b.u else Fraction(1)
@@ -3207,6 +3218,7 @@ class Engine:
                 return LoadError('LOAD-LIMIT', msg, getattr(lit, 'loc', None))
             return Refusal('RUN-LIMIT', msg)
         self.range_one_value(a, z, s)
+        self.decides_on(a, z, s)
         out = []
         if isinstance(a, datetime.date):
             z = self.date_of(z, 'a range end')
@@ -4466,6 +4478,7 @@ class Engine:
                 raise refuse('RUN-DOMAIN', 'round: the step %s and %s have different units' % (fmt(u), fmt(x)))
             raise refuse('LOAD-UNIT', 'round: the step %s and %s have different units' % (fmt(u), fmt(x)))
         step = u.q * f
+        self.decides_on(x, u)
         k = round_mode(x.q / step, mode.word)
         q = k * step
         cur = getattr(n, '_money', None)
@@ -5467,6 +5480,8 @@ def env_txt(n, env):
 
 from . import eval2 as _eval2  # noqa: E402
 _eval2.install(Engine)
+from . import courses as _courses  # noqa: E402
+_courses.install(Engine)
 from . import moves as _moves  # noqa: E402
 from . import walk as _walk  # noqa: E402
 from . import mreads as _mreads  # noqa: E402

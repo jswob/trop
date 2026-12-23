@@ -596,6 +596,12 @@ def m_sample_read(self, info, keys, ctx):
             # outside a path, a plan or decision whose day reaches a sample refuses only the places it books
             # (moves.eval_inst, walk.dec_bad; E §7 step 1).
             raise RandomLine('the line is random (it reaches the sample of %s); apply a query' % org)
+        if ctx.path[0] == 'course':
+            order = tuple(self.key_ord(k, b.dom) for b, k in zip(info.binds, keys)) if keys else ()
+            from .moves import order_key
+            if d.encs is not None:
+                self.reg(('approx',))
+            return self.course.draw(org, d, (law is not None, law or datetime.date.min, info.id, order_key(order)))
         seed, p = ctx.path
         u = D.uniform_of(org, seed, p)
     v = self.sample_value(d, u)
@@ -792,11 +798,20 @@ def m_share_of(self, d, q, in_):
 def m_e_query_random(self, n, env, ctx, to=None):
     if getattr(n, '_dfn', False):
         return self.dist_value_quantile(n, env, ctx, to)
-    mode = getattr(n, '_qmode', 'closed')
-    if mode == 'paths':
+    if getattr(n, '_qmode', 'closed') == 'paths' and ctx.path is None:
         st = self.path_stat(n, env, ctx, to)
         return st['value']
-    return self.closed_query(n, env, ctx, to)[0]
+    return self.exact_query(n, env, ctx, to)[0]
+
+
+def m_exact_query(self, n, env, ctx, to=None):
+    """A query that states no `paths`, or one inside another, a number of its own (L §5.16): from its closed form, else
+    by its courses. Returns (value, how many courses `where` kept, how many there were), None, None for a form."""
+    ctx = ctx.but(path=None)
+    if getattr(n, '_closed', None) is None or any(p.kind in ('sample', 'sampleu') and p.item == x._r[2]
+                                                  for p in ctx.pins for x in n._closed[1]):
+        return self.course_stat(n, env, ctx, to)
+    return self.closed_query(n, env, ctx, to)[0], None, None
 
 
 def m_dist_value_quantile(self, n, env, ctx, to):
@@ -841,12 +856,6 @@ def m_fact_dist(self, x, env, ctx):
     if hole is not None:
         return hole, None
     self.reg(('hz', self.address_law(info, keys, ctx)))
-    for p in ctx.pins:
-        if p.kind in ('sample', 'sampleu') and p.item == info.id:
-            # L §5.16: a query "that reaches a fact whose sample is pinned ... states paths N seed S"; closed forms
-            # are "refused otherwise (LOAD-RANDOM: the ask states paths N seed S)"
-            raise refuse('LOAD-RANDOM', 'a query of %s, whose sample is pinned, has no closed form: the ask states '
-                                        'paths N seed S' % info.id)
     d = self.dist_value(info, keys, ctx)
     return d, info
 
@@ -1041,9 +1050,6 @@ def m_round_exactish(self, v, to, env, ctx, what):
 def m_path_terms(self, n, env, ctx):
     """The query's argument (and where) on every path: [(kept, value)]."""
     from .evaluate import Coll
-    if ctx.path is not None:
-        # L §5.16: a path p line "holds no query over paths (LOAD-RANDOM)"
-        raise refuse('LOAD-RANDOM', 'a query over paths on a path p line')
     N, S = self.ask_paths
     key = (id(n), tuple(sorted((k, repr(v)) for k, v in env.items())), ctx.key())
     if self.path_cache is None:
@@ -1099,6 +1105,7 @@ def m_path_stat(self, n, env, ctx, to=None):
     for v in kept:
         if v is NONE:
             raise refuse('RUN-NONE', 'a term of %s is none on a path' % n.fn)
+    self.reg(('paths', N))      # whatever reads the estimate names its paths (L §5.16 Estimated; ask.print_line)
     st = {'fn': n.fn, 'N': N, 'M': M, 'where': getattr(n, 'where', None) is not None}
     if n.fn == 'share':
         cnt = sum(1 for v in kept if v is True)
@@ -1277,27 +1284,35 @@ def m_query_line(self, e, env, ctx):
         x = strip(x.e)
     c = Coll()
     self.stack.append(c)
+    st = all_ = None
     try:
-        if x.k == 'crps':
+        if x.k == 'crps' and x._qmode == 'courses':
+            v, kept, all_ = self.course_stat(x, env, ctx, to)
+        elif x.k == 'crps':
             v = self.e_crps(x, env, ctx, to)
-            st = None
         elif getattr(x, '_qmode', None) == 'paths':
             st = self.path_stat(x, env, ctx, to)
             v = st['value']
             if to is not None and isinstance(v, Num) and not st.get('hole'):
                 v = self.round_exactish(v, to, env, ctx, x.fn)
         else:
-            v, _ = self.closed_query(x, env, ctx, to)
-            st = None
+            v, kept, all_ = self.exact_query(x, env, ctx, to)
     finally:
         self.stack.pop()
     hz = _horizon(c)
-    c.reg = set(r for r in c.reg if r[0] != 'hz')
+    sure = ('approx',) not in c.reg and getattr(v, 'enc', None) is None
+    est = [r[1] for r in c.reg if r[0] == 'paths']
+    c.reg = set(r for r in c.reg if r[0] not in ('hz', 'paths'))
     self.cur.merge(c)
     if isinstance(v, Hole):
         return v
     from .values import fmt_typed
     vt = fmt_typed(v, getattr(x, '_t', None)) if not isinstance(v, Key) else fmt(v)
+    if all_ is not None:
+        return QOut('%s (%s%s courses; horizon %s)' % (
+            vt, 'exact; ' if sure else '', all_ if kept == all_ else '%d of %d' % (kept, all_), hz))
+    if est and st is None:
+        return QOut('%s (%d paths; horizon %s)' % (vt, est[0], hz))     # crps over the paths (L §5.16 Estimated)
     if st is None or st.get('hole'):
         return QOut('%s (horizon %s)' % (vt, hz))
     kept = '%d paths' % st['N'] if not st['where'] else '%d of %d paths' % (st['M'], st['N'])
@@ -1338,6 +1353,8 @@ def m_e_crps(self, n, env, ctx, to=None):
         if d.encs is not None or y.enc is not None:
             over = lambda: H.score(*d.box(), iv(y, d.unit if y.u else None), lambda t, v: crps_normal_real(t / v, v))
         return self.round_real(r, to, env, ctx, d.unit, 'crps', over)
+    if form == 'paths' and (n._qmode == 'courses' or ctx.path is not None):
+        return self.course_stat(n, env, ctx, to)[0]
     if form == 'paths':
         terms = self.path_terms(n, env, ctx)
         vals = [v for k, v in terms]
@@ -1357,6 +1374,8 @@ def m_e_crps(self, n, env, ctx, to=None):
     y = outcome()
     if holes or isinstance(y, Hole):
         return self.step_first(_ev().merge(y, *holes), to, env, ctx)
+    if form == 'paths':
+        self.reg(('paths', len(terms)))
     u = None
     xs = []
     for v in vals:

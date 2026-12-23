@@ -23,7 +23,7 @@ from .node import names_keys_alone, names_var
 from .values import (CURRENCIES, fmt_typed, Num, Hole, Iv, Special, Thing, Key, Lst, Text, NONE, vkey, fmt, fmt_hole, fmt_q)
 from .check import _txt
 from . import ty as T
-from .eval2 import QOut
+from .eval2 import QOut, _horizon as horizon_of
 
 
 REG_ORDER = ['assumed', 'given', 'missing', 'pinned', 'pinned sample', 'sample', 'world', 'reading', 'anchor', 'pad',
@@ -719,8 +719,15 @@ class Asker:
             yield {}, (), dctx, dcoll, None
             return
         each = self.plan.any_each
-        for x in list(eng.members(a.binds, {}, dctx, regs=[], defer=[] if each else None)):
+        c = eng.push()
+        try:
+            found = list(eng.members(a.binds, {}, dctx, regs=[], defer=[] if each else None))
+        finally:
+            eng.pop()
+        let_in = estimate_read(c)
+        for x in found:
             env, st, rg = x[:3]
+            rg = list(rg) + let_in
             wheres = x[3] if each else ()
             if isinstance(st, tuple) and st[0] == 'domainhole':
                 if self.where_in(eng, wheres, env, None, dctx) is False:
@@ -738,7 +745,12 @@ class Asker:
                     raise
                 bad = e
             else:
-                st = self.where_in(eng, wheres, env, st, ctx)
+                c = eng.push()
+                try:
+                    st = self.where_in(eng, wheres, env, st, ctx)
+                finally:
+                    eng.pop()
+                rg += estimate_read(c)
                 if st is not False:
                     yield env, rg, ctx, coll, st if isinstance(st, Hole) else None
                 continue
@@ -1004,7 +1016,7 @@ class Asker:
                    cells.items()}
         if not axes:
             counted, body, dates = results[()]
-            return (['%s: %s' % (a.id, counted)] + list(body) +
+            return (['%s: %s%s' % (a.id, counted, paths_tail(cells[()][1]))] + list(body) +
                     ['  ' + r for r in self.register(cells[()][1], [], Ctx(*dates[:2]), dates=dates[2],
                                                         unknown=diff_days(cells[()][0]))])
         by, order = {}, []
@@ -1034,7 +1046,7 @@ class Asker:
                     if not whole:
                         reading.append('%s = %s' % (ax, ' | '.join(ol)))
                     sk.append(-1 if whole else allo.index(ol[0]))
-                out.append((sk, ['%s [%s]: %s' % (a.id, ', '.join(lab), k[0])] + list(k[1]) +
+                out.append((sk, ['%s [%s]: %s%s' % (a.id, ', '.join(lab), k[0], paths_tail(coll))] + list(k[1]) +
                             ['  ' + r for r in self.register(coll, reading, Ctx(*dates[:2]), dates=dates[2], unknown=days)]))
         # order: by the axes' options in declaration order, axes in id order; * first (as `group`)
         out.sort(key=lambda x: x[0])
@@ -1381,6 +1393,7 @@ class Asker:
         coll = Coll()
         coll.merge(pins_coll)
         coll.merge(ln.coll)
+        out[0] += paths_tail(coll)
         # L §8.2 One read set (tally 2.1.7 R7; T's SR-6, the review's finding 4): an ask's with pin that the ask's
         # reads of its cell met only under an inner or narrower claim (an as if's pin, a solve's variable; R4: the
         # innermost claim wins) is in no read of the line, so it isn't listed. The line's own read set says both:
@@ -1418,7 +1431,7 @@ class Asker:
         lj = {}
         for e in coll.reg:
             kind = e[0]
-            if kind == 'hz':
+            if kind in ('hz', 'approx', 'paths'):
                 continue
             if kind == 'sample':
                 smp.append(e)
@@ -2257,6 +2270,20 @@ def hole_days(vals):
 def diff_days(res):
     """hole_days of a diff cell's values in its two worlds ({world: [(key, value, read set)]})."""
     return hole_days([v for lines in res.values() for _k, v, _rs in lines])
+
+
+def estimate_read(c):
+    """[a Coll of the paths an ask's `where` read an estimate over, with their horizon], for the lines it lets in: each
+    names them (L §5.16 Estimated)."""
+    out = Coll()
+    out.reg = {e for e in c.reg if e[0] in ('paths', 'hz')}
+    return [out] if any(e[0] == 'paths' for e in out.reg) else []
+
+
+def paths_tail(coll):
+    """What ends a result that rests on an estimate no query of its own printed (L §5.16 Estimated)."""
+    n = [e[1] for e in coll.reg if e[0] == 'paths']
+    return ' (%d paths; horizon %s)' % (n[0], horizon_of(coll)) if n else ''
 
 
 def is_query_line(e):

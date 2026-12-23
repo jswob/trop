@@ -588,6 +588,7 @@ def m_t_query_random(self, n, sc, expect):
         if not self.is_bool(wt):
             raise uerr('where of %s is %s, not bool' % (n.fn, T.show(wt)), n.loc)
     self.queries.append((n, sc.item, sc.where))
+    n._inner = getattr(sc, 'in_query', False)       # a query inside a query, a number of its own (L §5.16)
     n._qitem = sc.item
     if n.fn == 'share':
         if not self.is_bool(tt):
@@ -676,6 +677,7 @@ def m_t_crps(self, n, sc, expect):
                 raise uerr('crps of %s' % T.show(et), n.loc)
             u = et.u if c in ('num', 'money') else ()
             n._form = 'paths'
+            n._inner = getattr(sc, 'in_query', False)
             self.queries.append((n, sc.item, sc.where))
     else:
         sc2 = sc.child()
@@ -1065,17 +1067,22 @@ def m_finish_random(self):
                     raise
                 raise LoadError('LOAD-ASKONLY', '%s has no closed form outside an ask' % _c()._txt(n), n.loc)
             continue
-        if a is not None and a.paths is not None:
+        if a is not None and a.paths is not None and not n._inner:
             n._qmode = 'paths'
             continue
         if item[0] != 'ask' and n.k == 'crps':
-            raise LoadError('LOAD-RANDOM', 'crps of a random value outside a paths ask', n.loc)
-        n._qmode = 'closed'
-        if n.k == 'query' and not self.is_random(n.arg) and (n.where is None or not self.is_random(n.where)) and \
-                not reads_balances(n.arg):
+            raise LoadError('LOAD-RANDOM', 'crps of a random value outside an ask', n.loc)
+        x, w = (n.arg, n.where) if n.k == 'query' else (n.e, None)
+        if not self.is_random(x) and (w is None or not self.is_random(w)) and not reads_balances([x, w]):
             raise LoadError('LOAD-RANDOM', '%s of a value that is not random: a query is asked of a random value '
-                            '(L §5.16)' % n.fn, n.loc)
-        self.closed_form(n)
+                            '(L §5.16)' % (n.fn if n.k == 'query' else 'crps'), n.loc)
+        try:
+            n._qmode = 'closed'
+            self.closed_form(n)
+        except LoadError as e:
+            if e.code != 'LOAD-RANDOM':
+                raise
+            n._qmode, n._closed = 'courses', None       # answered by its courses (L §5.16)
     for a in m.asks:
         exprs = []
         if a.form == 'exprs':
@@ -1119,7 +1126,9 @@ def reads_balances(e):
             continue
         if not isinstance(x, Node):
             continue
-        if x.k in ('bal', 'flows', 'value'):
+        r = getattr(x, '_r', None)
+        if x.k in ('bal', 'flows', 'value') or type(r) is tuple and r and r[0] == 'moveref' or \
+                (getattr(x, '_dom', None) or ('',))[0] in ('event', 'obs'):
             return True
         for a, b in x.__dict__.items():
             if a in ('loc',) or a.startswith('_'):

@@ -1,4 +1,5 @@
-# L §5.16 Closed forms: share(a × X + b op y) with y known; random on both sides has no closed form.
+# L §5.16: random on both sides of a comparison, no closed form; the courses first read u01, without a finite list of
+# values: RUN-COURSES names it (tally 2.3.2; until then LOAD-RANDOM).
 === m.tally
 model t
   tally 2
@@ -31,4 +32,5 @@ version v
 
 ask a: share(u01 > u4) law 2026-06-30
 === expect
-refused: LOAD-RANDOM ...
+a: refused: RUN-COURSES share(u01 > u4): u01 has no finite list of values; state paths N seed S
+  law date 2026-06-30, cut 2026-12-31

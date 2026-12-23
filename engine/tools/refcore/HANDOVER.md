@@ -7,6 +7,24 @@ or unclear it refuses `REFCORE-UNSPECIFIED <section>: <what>` (the list is `UNSP
 interpreter doesn't build refuses `REFCORE-NOT-YET <construct>`. Nothing may crash: an internal error becomes
 `REFCORE-NOT-YET an input this interpreter can't handle (...)` unless `REFCORE_DEBUG` is set.
 
+## tally 2.3.2, G4: chance by courses (R8; issue #287; 1 884 tests)
+
+- **`courses.py`** runs a query's argument once a course, on a context whose `path` is the course's tag; the sample
+  reader (`eval2`) asks `Course.draw`. A draw is a place on the line from 0 to 1, narrowed as it is read, so one draw
+  under two distributions splits where the two part. Load picks `closed`, `courses` or `paths`
+  (`check2.m_finish_random`); a query inside a query (`_inner`) never runs paths.
+- **A course's cells go with it** (`drop_course`): a key that holds its tag, or a walk of its own.
+- **A course's walk** (`course_walk`) runs through the day its reader reads. A later movement that may draw
+  (`random_moves`) stays a stub, status `later`: its day alone is read. A read past the first stub walks again.
+- **The limit:** after 256 courses, `past_cap` follows random courses; the product of how many ways each had is, on
+  average, the number of courses (Knuth). It says "too many" only with a chance under 1 in 10^24 of being wrong; not
+  sure, every course is run and it stops at the 100 001st. An engine may count another way: the answer is the same.
+- **Order of the refusals:** more than 100 000 courses, then a draw without a finite list, then a course's own
+  refusal, then its hole. A course ends at its first draw without a list.
+- **Two marks travel in the read set,** so no memo hides them: `('paths', N)`, put there by an estimate that was made,
+  and `('approx',)`, put there by what decides on an ≈ value (`Engine.decides_on`). The register prints neither;
+  `ask.paths_tail` ends a line with the first.
+
 ## tally 2.3.2, mends from G1's review (rulings 22, 24, 26; issue #287; 1 837 tests)
 
 - **A bare figure over a `num %`** is per cent in a `solve`'s step too (`check2.m_check_solve`), not only its bracket.

@@ -1,4 +1,5 @@
-# L §5.15: crps(e, y) of a random e is "in a paths ask": without paths it has no closed form (LOAD-RANDOM).
+# L §5.16, §5.15: crps(e, y), e random, reads e by its courses; u01 is continuous, without a finite list of values, so
+# RUN-COURSES names it (tally 2.3.2; until then LOAD-RANDOM).
 === m.tally
 model t
   tally 2
@@ -33,4 +34,6 @@ version v
 
 ask a: crps(u01, y0) law 2026-06-30 orient lower
 === expect
-refused: LOAD-RANDOM ...
+a: refused: RUN-COURSES crps: u01 has no finite list of values; state paths N seed S
+  law date 2026-06-30, cut 2026-12-31
+  orient lower
