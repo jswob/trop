@@ -896,12 +896,34 @@ fn plain_node(m: &Reality, ask: &Ask, x: &Expr) -> bool {
     )
 }
 
-/// The built-ins that read no fact: of keys and literals they give one value at every cut.
-const FACTLESS: [&str; 15] = [
+/// The built-ins whose value follows from their arguments alone, so that of keys and literals
+/// they give one value at every cut. Not among them: an aggregate, a balance, a reading and what
+/// reads a table, a place's life or a row's day (`band_lo`, `band_hi`, `marginal`, `lifespan`,
+/// `since`, `gap`, `observed`, `missing`). L §5.7, §7.2.
+const FACTLESS: [&str; 34] = [
     "pos",
     "round",
+    "min",
+    "max",
     "abs",
     "pow",
+    "exp",
+    "ln",
+    "sqrt",
+    "periodic",
+    "factor",
+    "accrue",
+    "dcf",
+    "minor",
+    "unit",
+    "overlap_days",
+    "age",
+    "age_months",
+    "window",
+    "is_business",
+    "add_business",
+    "last_business",
+    "schedule",
     "days_between",
     "add_days",
     "add_months",
@@ -915,16 +937,16 @@ const FACTLESS: [&str; 15] = [
     "weekday",
 ];
 
-/// Whether expression `e` of ask `ask` reads no fact, so says the same at every cut: literals
-/// and the line's keys, their arithmetic, a period's fields and the built-ins of [`FACTLESS`].
-/// L §5.18, §4.5.
+/// Whether expression `e` of ask `ask` reads no fact, so says the same at every cut: literals,
+/// `never` among them, the line's keys and the units' names, their arithmetic, a `to`, a
+/// period's fields and the built-ins of [`FACTLESS`]. L §5.18, §4.5.
 fn reads_no_fact(m: &Reality, ask: &Ask, e: &Expr) -> bool {
     let mut work = vec![e];
     while let Some(x) = work.pop() {
         let counted = matches!(
             x,
-            Expr::Sum(..) | Expr::Prod(..) | Expr::If(..) | Expr::None
-        );
+            Expr::Sum(..) | Expr::Prod(..) | Expr::If(..) | Expr::To(..) | Expr::None | Expr::Never
+        ) || matches!(x, Expr::Name(n) if m.names.kind(n) == Some(NameKind::Unit));
         let called = matches!(x, Expr::Call(call) if FACTLESS.contains(&call.name.as_str()) && !m.bands.contains(&call.name));
         let field = matches!(x, Expr::Post(base, posts) if posts.iter().all(|p| matches!(p, Postfix::Field(_)))
             && matches!(&**base, Expr::Name(n) if ask.binds.iter().any(|b| b.var == *n && by_index(m, b))));
@@ -1332,8 +1354,25 @@ mod tests {
     fn a_tuple_a_where_leaves_out_gives_nothing_of_its_later_domains_or_clauses() {
         // L §5.6, each `where` filters at its own bind: whatever key 1's rows would give a
         // later domain or a clause. A `where` that reads a fact reads it at the tuple's cut,
-        // so the cut's own hole is its line; one of keys alone, however written, doesn't
-        let keyed = ["pos(k) > 1", "k + 0 > 1", "k > 1"];
+        // so the cut's own hole is its line; one of keys alone, however written, doesn't: every
+        // built-in whose value follows from its arguments alone (ruling 81)
+        let keyed = [
+            "pos(k) > 1",
+            "k + 0 > 1",
+            "k > 1",
+            "max(k, 1) > 1",
+            "min(k, k + 1) > 1",
+            "abs(round(k, 1, down)) > 1",
+            "(sqrt(pow(k, 1)) to 0.01) > 1",
+            "(exp(k - 1) to 0.01) > 1 and (ln(k) to 0.01) > 0",
+            "k * minor(PLN) > minor(PLN)",
+            "k > 1 and unit(k * minor(PLN)) == PLN",
+            "age(2020-01-01, add_years(2020-01-01, k)) > 1",
+            "age_months(2020-01-01, add_months(2020-01-01, k)) > 1",
+            "dcf(2026-01-01, add_days(2026-01-01, k - 1), act365) > 0",
+            "overlap_days(2026-01-01, add_days(2026-01-01, k - 1), 2026-01) > 1",
+            "k > 1 and window(2026-01-01, 2026-01-02) < never",
+        ];
         let facts = ["ok[k]", "k > lo", "pos(k) > 1", "k + 0 > 1", "k > 1"];
         let pins: &[&str] = &["with c = n[k]", "with c = 1 / n[k]"];
         let cuts: &[&str] = &["as known d[k]", "with known d[k], c = 1 / n[k]"];
@@ -1350,6 +1389,17 @@ mod tests {
                 let lives = format!("w[k] for k in ks where {filter}, p in crew on d[k] {clause}");
                 assert_eq!(rows(&lives), ["q (k = 2, p = ola): 3"], "{lives}");
             }
+        }
+        // what reads a world is that hole: an aggregate, though of keys, and a built-in of a fact
+        for filter in [
+            "count(j in ks where j < k) > 0",
+            "max(j for j in ks where j <= k) > 1",
+            "max(k, lo) > 1",
+        ] {
+            let ask = format!("w[k] for k in ks where {filter} as known d[k]");
+            let found = rows(&ask);
+            let hole = found.first().is_some_and(|line| line.contains("?\""));
+            assert!(hole, "{ask}: {found:?}");
         }
         // a tuple that stays gives its domain's refusal and its clause's
         for (ask, line) in [

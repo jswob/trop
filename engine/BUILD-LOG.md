@@ -12273,3 +12273,17 @@ By class, 65 136 in all (the count takes the late texts too):
 **Checks:** `check commit: red at tests`, 15 of 2 016 tests (294s); the 14 steps it left out, each by `check step`: green; `check fences: green` (71s). Only this entry was written after them.
 
 **Unsettled:** a settlement that names an earlier cut itself, `a.change as if {known seen}`, still reads the walk's list and pays 6.00 PLN, written out and through a def alike. Ruling 72 gives the walk its list and doesn't speak of a cut the movement names.
+
+## 2026-12-23 tally 2.3.2 G3: what reads no world, one whole list (issue #287)
+
+**A false hole, mended** (the fix review's F2; ruling 81 (a); `ask/mentions.rs`, `FACTLESS` and `reads_no_fact`). At a cut that is a hole, `fee for k in ks where max(k, 1) > 1, p in crew on d[k] as known d[k]` gave `?"no day"` for the whole ask; it leaves key 1 out and prints key 2, as `k > 1` does (`wh2.tally` b2).
+
+- **The list** is every built-in whose value follows from its arguments alone: 15 before, 34 now. In: `min max exp ln sqrt periodic factor accrue dcf minor unit overlap_days age age_months window is_business add_business last_business schedule`. Out: none; none of the 15 reads a fact.
+- **Not in it:** the aggregates, and what reads a table, a life, a row's day or a reading: `band_lo band_hi marginal lifespan since gap observed missing`.
+- **Three forms around a call** had the same fault and went with it: `e to u` (without it `exp`, `ln` and `sqrt` stay holes), `never`, and a unit's name (`minor(PLN)`, `unit(x) == PLN`).
+- **Never fact-free in an ask today:** `periodic`, `factor`, `accrue` (a rate can't be written there) and the four calendar ones (nor a calendar). An input in their place is a fact, so they stay the hole. They are in the list by the ruling's words.
+- **Measured:** 48 `where`s, each with one bind and with two. 14 that read no fact gave the hole before; all leave the tuple out now. The aggregates and the reads of a fact are the hole before and after.
+
+**Stores:** 9 988 stored runs against the merge's binary, none turned. **Red:** T's 14 tests, 18 vectors and `m0_code_load_limit`, as on the merge. **Exceptions:** none, delta 0. **STOP-REPORTs:** none.
+
+**Checks:** `check commit: red at tests`, 14 of 2 014 tests (164s); the 14 steps the merge left out, each by `check step` on the merge with this change: green; `check fences: green` (82s). Only this entry was written after them.
