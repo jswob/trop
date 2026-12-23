@@ -7,6 +7,12 @@ or unclear it refuses `REFCORE-UNSPECIFIED <section>: <what>` (the list is `UNSP
 interpreter doesn't build refuses `REFCORE-NOT-YET <construct>`. Nothing may crash: an internal error becomes
 `REFCORE-NOT-YET an input this interpreter can't handle (...)` unless `REFCORE_DEBUG` is set.
 
+## tally 2.3.2, a number compared with a list's key (issue #287; 2 033 tests)
+
+- **`key_cmp`** (`check.py`) marks a four-digit number too, over a list of four-digit numbers (`_atlist`); the literal
+  rule at the end of load passes it where it was read as a number. **`cmp_values`** holds two keys of one list in
+  different currencies unequal.
+
 ## tally 2.3.2, a circle is the movement's that closes it (issue #287; 2 032 tests)
 
 - **`feeding(m, place)`** (`check3.py`) gives the decisions a place's balance rests on, from the declared `reads` and what

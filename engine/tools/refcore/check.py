@@ -212,7 +212,7 @@ class Checker:
             t = n._t
             if t is not None and t.k == 'period':
                 self.lit_rule(n._litsc, n, 'date')
-            elif t is not None and t.k in ('int', 'num'):
+            elif t is not None and t.k in ('int', 'num') and not getattr(n, '_atlist', False):
                 self.lit_rule(n._litsc, n, 'num', n.v)
         self.kl_finish()
         self.inline_fill_edges()
@@ -1348,6 +1348,10 @@ class Checker:
                 inner._atkey = True
                 return False
             if not all(not isinstance(k, str) and k.k == 'num' and not k.get('four') for k in v.keylist):
+                if x.get('four') and all(not isinstance(k, str) and k.k == 'num' and k.get('four') for k in v.keylist):
+                    # years or whole numbers (L §2.1): where they are read as numbers, x is one of the list's keys
+                    self.number_key(x, ('list', v.keylist), b.loc)
+                    x._atlist = True
                 return False
             self.number_key(x, ('list', v.keylist), b.loc)
             inner._atkey = True

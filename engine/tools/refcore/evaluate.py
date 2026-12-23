@@ -2654,6 +2654,8 @@ class Engine:
         v = getattr(n, '_keycmp', None)
         if v is not None:
             a, b = self.list_num(a, v), self.list_num(b, v)
+            if n.op in ('==', '!=') and isinstance(a, Num) and isinstance(b, Num) and key_clash(a, b) is not None:
+                return n.op == '!='     # two keys of one list, 1 PLN and 1 EUR (L §7.1; tally 2.3.2, ruling 58)
         if n.op in ('==', '!=') and (a is NONE) != (b is NONE):
             # `m[k] == none` of a refused movement is refused (L §3.1, §8.4; tally 2.3.1 R1, rulings 16 Q3)
             x = b if a is NONE else a
