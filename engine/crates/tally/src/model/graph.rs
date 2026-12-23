@@ -400,6 +400,12 @@ impl Graph {
         false
     }
 
+    /// The unordered cycle decision `mv` is in, if any. E §3.1 step 8.
+    #[must_use]
+    pub fn order_group(&self, mv: &str) -> Option<&BTreeSet<String>> {
+        self.order_groups.iter().find(|group| group.contains(mv))
+    }
+
     /// The moves a projection held by `holder` leaves out, if it holds one.
     #[must_use]
     pub fn left_out_of(&self, holder: &Node) -> Option<&BTreeSet<String>> {

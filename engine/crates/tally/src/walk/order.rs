@@ -90,14 +90,13 @@ impl Engine {
             .get(&(move_id.to_owned(), day))
             .cloned()
             .ok_or_else(|| invariant("a decision act with no instance due"))?;
-        for group in &m.graph.order_groups {
-            if group.contains(move_id)
-                && group
-                    .iter()
-                    .any(|q| q != move_id && self.is_due(id, q, day))
-            {
-                return self.run_cycle(m, id, group, day, at);
-            }
+        let ring = m.graph.order_group(move_id);
+        if let Some(group) = ring
+            && group
+                .iter()
+                .any(|q| q != move_id && self.is_due(id, q, day))
+        {
+            return self.run_cycle(m, id, group, day, at);
         }
         if insts.len() > 1 && mv.decl.ties.is_some() {
             insts = self.tie_order(m, id, mv, insts, day)?;
@@ -105,7 +104,12 @@ impl Engine {
         let start = self.today(id)?.next_inst;
         for (n, inst) in insts.iter().enumerate().skip(start) {
             let n32 = u32::try_from(n).map_err(|_| invariant("an instance's rank"))?;
-            let key = At { n: n32, ..at };
+            let key = at
+                .turn(n32)
+                .ok_or_else(|| invariant("an instance's rank"))?;
+            if ring.is_some() {
+                self.take_turn(id, key, inst)?;
+            }
             let ix = self.run_one(m, id, inst.clone(), key)?;
             let today = self.today_mut(id)?;
             today.runs.push(ix);
@@ -152,6 +156,7 @@ impl Engine {
             let key = at
                 .cycle_instance(n32)
                 .ok_or_else(|| invariant("an instance's rank"))?;
+            self.take_turn(id, key, &item.inst)?;
             match item.refused {
                 Some(err) => {
                     self.refused_run(
@@ -174,6 +179,14 @@ impl Engine {
         for q in group {
             walk.cycles_run.insert((q.clone(), day));
         }
+        Ok(())
+    }
+
+    /// The turn of instance `inst`, one of an unordered cycle's, comes at point `at` of walk
+    /// `id`: it runs there, or is judged there to be ordered. E §4.2 step 3, §4.3 step 1.
+    fn take_turn(&mut self, id: usize, at: At, inst: &Inst) -> Result<(), Stop> {
+        let turn = (inst.move_id.clone(), inst.id.clone());
+        self.walk_mut(id)?.turns.insert(at, turn);
         Ok(())
     }
 
@@ -208,7 +221,10 @@ impl Engine {
                 insts = self.tie_order(m, id, mq, insts, day)?;
             }
             for inst in insts {
-                members.push(self.cycle_member(m, id, mq, inst, (day, at))?);
+                let seq = u32::try_from(members.len()).map_err(|_| invariant("a cycle's rank"))?;
+                let own = at.judged(seq).ok_or_else(|| invariant("a cycle's rank"))?;
+                self.take_turn(id, own, &inst)?;
+                members.push(self.cycle_member(m, id, mq, inst, (day, own))?);
             }
         }
         let tied: BTreeSet<&str> = group
@@ -258,7 +274,8 @@ impl Engine {
 
     /// What orders one instance of a cycle: the places its legs give that day, the places
     /// and moves it declares it reads, read at min(t, K) and its law date, none where one
-    /// can't be read there; its `when` read at the act's point with running reads, and the
+    /// can't be read there; its `when` read at its point `at` of the act with running reads, as
+    /// if its turn were first, and the
     /// places it read (refcore's `inst_places`, `run_group`'s `when`). L §5.14.1, §5.14.2.
     fn cycle_member(
         &mut self,
@@ -1032,7 +1049,7 @@ pub enum Tested {
     /// No refusal of the order.
     Nothing,
     /// A cycle's refusal, `RUN-ORDER` or `RUN-TIE`: each member's `when` (its move's id, its
-    /// instance's), read at the act's point, before any of them runs.
+    /// instance's), in the order judged, read at the act's point, before any of them runs.
     Whens(At, Vec<(String, String)>),
     /// A tie of one move's runs, `RUN-TIE`: each tied run, by its instance, as it ran.
     Runs(Vec<String>),

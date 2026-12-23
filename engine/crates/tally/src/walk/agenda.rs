@@ -283,7 +283,7 @@ impl Engine {
         self.schedule_adjustments(m, id, adjustments)?;
         let planned = self.walk_mut(id)?;
         // the legs of day t the start state already holds go with the point's filter
-        after_the_point(planned);
+        after_the_point(planned)?;
         planned.progress = Progress::Walking;
         Ok(())
     }
@@ -346,18 +346,38 @@ pub(super) fn left_out_lines(
 
 /// A projection's walk read at a decision's point: on its first day only the decisions after
 /// that point are left, since what the day booked before it is in the start (refcore's
-/// `proj_walk`). L §5.14.1, E §4.3 step 1.
-fn after_the_point(walk: &mut Walk) {
+/// `proj_walk`). Inside an unordered cycle's run they are its instances whose turn hasn't
+/// come, whatever their moves' names, ordered among themselves at an act of their own right
+/// after the point. L §5.14.1, §5.14.2; E §4.3 step 1.
+fn after_the_point(walk: &mut Walk) -> Result<(), Stop> {
     let Some(p) = &walk.proj else {
-        return;
+        return Ok(());
     };
     let (point, first) = (p.point, walk.start);
     if point <= At::start(first) {
-        return;
+        return Ok(());
     }
+    let passed = &walk.passed;
+    for ((_, day), insts) in &mut walk.due {
+        if *day == first {
+            insts.retain(|inst| !passed.contains(&inst.id));
+        }
+    }
+    walk.due.retain(|_, insts| !insts.is_empty());
+    let (due, ring) = (&walk.due, &walk.ring);
     if let Some(acts) = walk.agenda.get_mut(&first) {
-        acts.retain(|(at, act)| matches!(act, Act::Decide(..)) && *at > point);
+        let still = |q: &String, day: Day| due.contains_key(&(q.clone(), day));
+        acts.retain(|(at, act)| {
+            *at > point && matches!(act, Act::Decide(q, day) if !ring.contains(q) && still(q, *day))
+        });
     }
+    let mut left = ring.iter().map(|q| (q.clone(), first));
+    if let Some((q, day)) = left.find(|key| due.contains_key(key)) {
+        let next = point.turn(1);
+        let next = next.ok_or_else(|| super::plan::invariant("an instance's rank"))?;
+        walk.at(next, Act::Decide(q, day));
+    }
+    Ok(())
 }
 
 /// Puts each reading on its day: an opening at the run's start, or before it and before the

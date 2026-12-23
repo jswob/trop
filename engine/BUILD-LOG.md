@@ -12287,3 +12287,32 @@ By class, 65 136 in all (the count takes the late texts too):
 **Stores:** 9 988 stored runs against the merge's binary, none turned. **Red:** T's 14 tests, 18 vectors and `m0_code_load_limit`, as on the merge. **Exceptions:** none, delta 0. **STOP-REPORTs:** none.
 
 **Checks:** `check commit: red at tests`, 14 of 2 014 tests (164s); the 14 steps the merge left out, each by `check step` on the merge with this change: green; `check fences: green` (82s). Only this entry was written after them.
+
+- 2026-12-23T21:13:25Z CONFIG-CHANGE BLOCKED: source skills /Users/jswob/.claude-personal/skills/synced/eea50a48-ef05-45fd-a077-2f30fee77fdd_b08d67ee-f5da-4e8a-8360-24723a436a14/android-widget-builder/SKILL.md (R-81)
+
+## 2026-12-23 tally 2.3.2 G6: a rule's name and an amount (ask-11, issue #287)
+
+**Built, not pushed: the master is asked whether it joins the round.** 139 lines of code in, 89 out, net 50, without tests and comments. **Stopped at the brief's own condition:** one text shows a case the statement doesn't decide (below), so the wide runs weren't made.
+
+**The forecast inside a day** (E §4.3 step 1; `walk/agenda.rs`, `order.rs`, `state.rs`, `projection.rs`, `point.rs`). A projection read at a decision's point kept the day's acts past that point by their rank, which is the move's name, and `run_cycle` then took every instance due that day. So it ran again what had run, or missed what hadn't. Now a walk keeps the turn of each instance of an unordered cycle, by its point. A projection's first day drops those whose turn has come, in every walk it continues that day, and runs the rest at one act of their own just after the point, in the group's order. An instance whose `when` is read to order the day is judged as if its turn were first, each at a sub-step of the act.
+
+**The component at load** (E §3.1 step 8; `load/strata.rs`): the strongly connected components, in place of cycles found and merged. `LOAD-ORDER` is decided apart, on the decisions whose days load knows, since the same search could miss such a cycle by the names.
+
+**What the statement doesn't decide.** `alfa` and `beta` act on one day. Neither reads a place the other moves, but each forecasts one that a later rule fills from what the other moved. All four are one component, and no read orders the two, so the name does: `q` ends at 0.00 or 50.00 PLN. The text is `touch` in this group's scratch, `touch2` with `alfa` renamed `zeta`. The engine before this change and refcore give the same two answers. The statement says that a name can't change an amount there, and not which amount is right. Nothing was built for it.
+
+**Measured,** every order of the names, at most 24 a text:
+
+- The lead's `house.py`, 196 texts: 5 turned before, none now.
+- 600 of my own (`names.py`: two to four rules, two or three on one day): 17 turned before, none now. None of them holds the case above.
+- `twice` 70.00 PLN and `component` 100.00 PLN under both names. The lead's 14 texts against refcore: 13 byte-equal; `component_renamed` differs, where refcore lacks the second mend.
+- Seed 686: its forecast gives the plan's 70.00 PLN. It was this fault: `alfa[p1]` was run again inside its own day.
+
+**Not run:** the 1 240, the 1 260 and the circle's 700 with their names turned; the 600 against refcore; R7, the households and the costs; the stored-text sweep.
+
+**A unit test** each: a forecast inside a day under four orders of the names; a component whichever way its decisions are named.
+
+**Red, 19 vectors in 14 tests,** all T's, unchanged. **Exceptions:** none, delta 0. **Mutants:** none run. **STOP-REPORTs:** none; the case above goes to the lead.
+
+**Checks:** `check commit: red at tests`, 14 of 2 015 tests, the 19 vectors (203s); the 14 steps it left out, each by `check step`: green; `check fences: green` (61s). Only this entry was written after them.
+
+**Look at:** `explain` of a def read while a day's cycle is ordered: it is read again without knowing for which rule, so a forecast inside a forecast there may show another figure than the one used. By reading; no text made.
