@@ -154,8 +154,9 @@ pub type Bookings = BTreeMap<(String, Day), Booked>;
 /// cut must give again (E §9 item 5).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Booked {
-    /// Whether it exists.
-    pub exists: Exists,
+    /// Whether it exists; none where its tuple's `where` or domain left a hole, which is read
+    /// at the ask's cut K as its day is, so another K may answer it.
+    pub exists: Option<Exists>,
     /// Its legs.
     pub legs: Vec<BookedLeg>,
     /// The cut that first booked it.

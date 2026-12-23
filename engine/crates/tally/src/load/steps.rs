@@ -242,6 +242,8 @@ impl Loader {
                 replaced: BTreeSet::new(),
                 asks_alone: BTreeMap::new(),
                 asks_unresolved: BTreeMap::new(),
+                asks_dated_cut: BTreeSet::new(),
+                asks_dated_where: BTreeSet::new(),
                 keyed_checks: BTreeSet::new(),
                 list_keys: BTreeMap::new(),
                 narrow_tests: BTreeSet::new(),

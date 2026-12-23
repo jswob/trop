@@ -78,42 +78,92 @@ pub fn register_lines(
     (met, entries): (&Collected, &Entries),
     ctx: Ctx,
 ) -> Result<Vec<String>, Stop> {
-    let mut out = entry_lines(met, entries)?;
-    out.push(match ctx.law {
-        Some(law) => format!("law date {}, cut {}", law.text(), ctx.cut.text()),
-        None => format!("cut {}", ctx.cut.text()),
-    });
-    Ok(out)
+    dated_lines((met, entries), [Dates::of(ctx); 2])
 }
 
-/// The register's lines under a `check` whose sides are read at different law dates: the
-/// entries, then each side's law date (refcore's `register`, its `laws`). L §5.18, §8.2.
+/// The law date and the cut a line, or a side of one, is read at (L §4.3, §4.5).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct Dates {
+    /// The law date.
+    pub(crate) law: Option<Day>,
+    /// The cut.
+    pub(crate) cut: Day,
+}
+
+impl Dates {
+    /// Those of context `ctx`.
+    pub(crate) fn of(ctx: Ctx) -> Dates {
+        Dates {
+            law: ctx.law,
+            cut: ctx.cut,
+        }
+    }
+}
+
+/// The register's lines under a result whose two sides are read at `sides`: the entries, then
+/// the law date and the cut, each side's where a `check`'s or a `diff`'s differ (refcore's
+/// `register`, its `laws` and `dates`). L §5.18, §8.2.
 ///
 /// # Errors
 ///
 /// `ENGINE-INVARIANT` for an entry of a word the register doesn't print, or one the run's
 /// table `entries` lacks.
-pub(crate) fn check_register_lines(
+pub(crate) fn dated_lines(
     (met, entries): (&Collected, &Entries),
-    ctx: Ctx,
-    (left, right): (Option<Day>, Option<Day>),
+    [left, right]: [Dates; 2],
 ) -> Result<Vec<String>, Stop> {
     let mut out = entry_lines(met, entries)?;
-    out.push(format!(
-        "law date {} (left), {} (right), cut {}",
-        side_law_text(left),
-        side_law_text(right),
-        ctx.cut.text()
-    ));
+    let cut = left.cut.text();
+    out.push(if left != right {
+        let law = |day: Option<Day>| day.map_or("none".to_owned(), Day::text);
+        let cuts = if left.cut == right.cut {
+            cut
+        } else {
+            format!("{cut} (left), {} (right)", right.cut.text())
+        };
+        format!(
+            "law date {} (left), {} (right), cut {cuts}",
+            law(left.law),
+            law(right.law)
+        )
+    } else if let Some(law) = left.law {
+        format!("law date {}, cut {cut}", law.text())
+    } else {
+        format!("cut {cut}")
+    });
     Ok(out)
 }
 
-/// A check's side's law date as its register line prints it: the day, or `none` (refcore's
-/// `laws[i] or 'none'`). L §5.18.
-fn side_law_text(day: Option<Day>) -> String {
-    match day {
-        Some(day) => day.text(),
-        None => "none".to_owned(),
+/// The ask's `with` pins and what they read, as a line with read set `line` lists them: an
+/// entry is listed exactly when a read in its set gives it, so an ask's pin of a cell (noted
+/// `pin cell`) that no read of the line took isn't listed; a pin of an axis or a clock stays
+/// listed (L §8.2 One read set; tally 2.1.7 R7, P45; tally 2.1.8 §4, #161; refcore's
+/// `print_line`, `pin_value`).
+///
+/// # Errors
+///
+/// `ENGINE-INVARIANT` for an entry the run's table `entries` lacks.
+pub(super) fn ask_pins_listed(
+    (pinned, line): (&Collected, &Collected),
+    entries: &Entries,
+) -> Result<Collected, Stop> {
+    let mut unread = Vec::new();
+    for id in pinned.ids() {
+        let e = entries.entry(*id)?;
+        let of_cell = entries.find(&pin_entry("pin cell", &e.text));
+        if e.word == "pinned" && of_cell.is_some_and(|c| pinned.holds(c)) && !line.holds(*id) {
+            unread.push(*id);
+        }
+    }
+    Ok(pinned.without(&unread))
+}
+
+/// The register entry `word` of pin `text`, as a read set notes it (L §8.2).
+fn pin_entry(word: &'static str, text: &str) -> Entry {
+    Entry {
+        word,
+        text: text.to_owned(),
+        figure: String::new(),
     }
 }
 

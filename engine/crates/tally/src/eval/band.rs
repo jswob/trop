@@ -18,6 +18,7 @@ use super::convert::given;
 use super::expr::{hole_of, typed};
 use super::keys::Given;
 use super::memo::{LawClass, Read, may_hold, tables_class};
+use super::register::RowSeen;
 use super::state::{
     Ctx, Engine, Env, Rows, invariant, num_stop, refuse, refuse_load, unit_stop, wrong_type,
 };
@@ -340,12 +341,27 @@ impl Engine {
         if let Some(reason) = &version.assumed {
             self.note("assumed", reason.clone(), figure.to_owned())?;
         }
-        if self.keep_rows == Rows::Kept || self.tracing() {
+        // a band row is a read, a fact of its table's version (E §3.2 The memo, `rows`): an
+        // adjustment names that version (E §5 step 4), and a movement booked before a
+        // scenario's `from` lists the band (L §8.2 `before from:`)
+        self.note_version(&table.version);
+        if m.scenarios.of(&table.version).is_some() {
+            self.note_listed(&table.version, &band.id);
+        }
+        let seen = |rows| RowSeen::of_band((figure, row), &table.version, rows);
+        if self.keep_rows == Rows::Said {
+            // no line prints this id, so the row is named by its line: a band over days has no
+            // printed interval yet
+            let sid = format!("{}:{figure} line {}", table.version, row.line);
+            self.note_row(&sid, seen(self.keep_rows));
+        } else if self.keep_rows == Rows::Kept || self.tracing() {
             // the band row as `inputs-of` lists it and `explain` prints it (refcore's
             // `BandRowRef`, `band_value`'s trace node). E §10.
             let interval = interval_text(row)?;
             let sid = format!("{}:{figure} {interval}", table.version);
-            self.note_row(&sid, &table.version, row.locator.as_ref());
+            if self.keep_rows == Rows::Kept {
+                self.note_row(&sid, seen(self.keep_rows));
+            }
             self.trace_band_row(figure, &interval, (&table.version, row.locator.as_ref()));
         }
         if table_held(m, table, self.clocks(ctx, &band.id)?)? {

@@ -54,7 +54,7 @@ pub(super) fn residual_result(
         whole: true,
         alone: true,
         met: Collected::default(),
-        laws: None,
+        sides: None,
         unknown: Vec::new(),
     })
 }
@@ -113,7 +113,7 @@ fn ledger_result(
         whole: true,
         alone: false,
         met,
-        laws: None,
+        sides: None,
         unknown,
     }))
 }

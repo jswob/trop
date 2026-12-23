@@ -13,16 +13,18 @@
 //! ask's reads are taken in the order it first made them; a move's reads, its keys' among
 //! them, are judged by one rule (`move_read_dated`) on the reads load typed, each with its
 //! relation, never on an expression walked again; every search is a loop over an explicit
-//! stack (R-16).
+//! stack (R-16); a line's law date is read with none, so load judges what it reads by the
+//! rule an ask's own reads are judged by (`law_undated`).
 
 use super::check::{Files, KeyReads, Walked, invariant};
 use super::cone::all_children;
 use super::steps::refuse;
+use crate::ask::{extra_parts, names_a_for, pin_parts};
 use crate::base::{Code, Load, Refusal};
 use crate::model::{
-    DefInfo, Graph, InputInfo, MoveInfo, Node, NodeKind, Reality, Rel, Row, Span, TimePos,
+    DefInfo, Graph, InputInfo, MoveInfo, NameKind, Node, NodeKind, Reality, Rel, Row, Span, TimePos,
 };
-use crate::syntax::{Expr, LawDate, PinForm, Stop};
+use crate::syntax::{Ask, Domain, Expr, LawDate, PinForm, Stop};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// Each def's reads inside its `at`, with their relations.
@@ -299,12 +301,8 @@ pub(super) fn check_lawdates(
         }
     }
     for ask in m.asks.iter().filter(|a| !m.asks_alone.contains_key(&a.id)) {
-        if let Some(law) = &ask.law {
-            law_reader(m, graph, law)?;
-            continue;
-        }
-        let law_pin = ask.pins.iter().any(|p| matches!(p.form, PinForm::Law(_)));
-        if law_pin {
+        if let Some(law) = law_clause(ask) {
+            law_undated(m, at, &dated, (ask, law), files)?;
             continue;
         }
         let Some(reads) = graph.reads(&Node::new(NodeKind::Ask, &ask.id)) else {
@@ -330,54 +328,147 @@ pub(super) fn check_lawdates(
     Ok(dated)
 }
 
-/// `LOAD-LAWDATE` for an ask's law expression `law` that reaches an `at reader` def through
-/// the defs it reads: the expression is read with no law date, which load sees, in the words
-/// run gave it (refcore's `check`, the asks' law dates; tally 2.1.8 #162, pick P29). L §4.3,
-/// §8.4 (R5).
+/// The expression that gives ask `ask` its law date: its `law`, else its `with law`. L §5.18.
+fn law_clause(ask: &Ask) -> Option<&Expr> {
+    let pinned = ask.pins.iter().find_map(|p| match &p.form {
+        PinForm::Law(e) => Some(e),
+        PinForm::Known(_) | PinForm::Wording(..) | PinForm::Scenario(_) | PinForm::Set { .. } => {
+            None
+        }
+    });
+    ask.law.as_ref().or(pinned)
+}
+
+/// The expression that gives ask `ask` its cut: its `as known`, else its `with known`.
+/// L §5.18.
+fn known_clause(ask: &Ask) -> Option<&Expr> {
+    let pinned = ask.pins.iter().find_map(|p| match &p.form {
+        PinForm::Known(e) => Some(e),
+        PinForm::Law(_) | PinForm::Wording(..) | PinForm::Scenario(_) | PinForm::Set { .. } => None,
+    });
+    ask.known.as_ref().or(pinned)
+}
+
+/// `LOAD-LAWDATE` for an ask whose law date `law`, itself read with none, reads something that
+/// needs one, or, where it names a key of the line and so is each tuple's, whose domains do
+/// (refcore's `check_lawdates`, its asks' `undated`; tally 2.1.8 #162, P29; tally 2.3.2 R6).
+/// L §5.18 The world of an ask, §4.3.
 ///
 /// # Errors
 ///
 /// That refusal.
-fn law_reader(m: &Reality, graph: &Graph, law: &Expr) -> Result<(), Stop> {
-    let mut todo: Vec<String> = Vec::new();
-    let mut exprs = vec![law];
-    while let Some(e) = exprs.pop() {
-        if let Expr::Name(name) = e
-            && m.defs.get(name).is_some()
-        {
-            todo.push(name.clone());
+fn law_undated(
+    m: &Reality,
+    at: &AtReads,
+    dated: &LawDated,
+    (ask, law): (&Ask, &Expr),
+    files: &Files,
+) -> Result<(), Stop> {
+    let mut undated = vec![law];
+    if names_a_for(ask, law) {
+        for bind in &ask.binds {
+            if let Domain::Range(ends) = &bind.domain {
+                undated.extend([&ends.0, &ends.1]);
+                undated.extend(ends.2.iter());
+            }
+            undated.extend(bind.on.iter());
+            undated.extend(bind.over.iter().flat_map(|s| s.from.iter().chain(&s.to)));
         }
-        exprs.extend(all_children(e));
     }
-    let mut seen: BTreeSet<String> = BTreeSet::new();
-    while let Some(q) = todo.pop() {
-        if !seen.insert(q.clone()) {
-            continue;
-        }
-        let Some(def) = m.defs.get(&q) else {
-            continue;
-        };
-        if def.at == Some(LawDate::Reader) {
+    for target in reads_outside_law(m, undated) {
+        let reader = target.kind == NodeKind::Def
+            && m.defs
+                .get(&target.id)
+                .is_some_and(|def| def.at == Some(LawDate::Reader));
+        if reader {
             return Err(Stop::Refused(Refusal::new(
                 Code::Load(Load::LawDate),
-                format!("ask reaches an at reader def ({q}) without law"),
+                format!("ask reaches an at reader def ({}) without law", target.id),
             )));
         }
-        if def.at.is_some() {
-            // a def with its own written `at` reads at that date: the chain stops there
-            // (L §4.3; pick P42, group 4's review B3)
-            continue;
+        if let Some(message) = ask_lawdate(m, at, dated, &ask.id, &target) {
+            return Err(refuse(
+                Load::LawDate,
+                message,
+                files.get("ask", &ask.id)?,
+                ask.line,
+            ));
         }
-        let reads = graph.reads(&Node::new(NodeKind::Def, &q));
-        todo.extend(
-            reads
-                .into_iter()
-                .flat_map(BTreeMap::keys)
-                .filter(|t| t.kind == NodeKind::Def)
-                .map(|t| t.id.clone()),
-        );
     }
     Ok(())
+}
+
+/// The asks whose cut needs a law date, so is read after their `law`, and those with a `where`
+/// that needs one: each reads a def that takes its reader's law date, or a law-dated input or
+/// band, outside an `as if {law D}` of its own and, a `where`, given by no pin of the ask (a
+/// cut is read before the pins); a cut read from an input no row states too, a
+/// hole at any law date, its question naming the line's (refcore's `_known_dated`). L §5.18
+/// The world of an ask, §4.3.
+pub(super) fn dated_clauses(
+    m: &Reality,
+    walked: &Walked,
+    dated: &LawDated,
+) -> (BTreeSet<String>, BTreeSet<String>) {
+    let needs = |target: &Node| ask_lawdate(m, &walked.at_reads, dated, "", target).is_some();
+    let (mut cuts, mut wheres) = (BTreeSet::new(), BTreeSet::new());
+    for ask in &m.asks {
+        let known = reads_outside_law(m, known_clause(ask).into_iter().collect());
+        let rowless = |target: &Node| {
+            target.kind == NodeKind::Input
+                && m.inputs.get(&target.id).is_some_and(|i| i.rows.is_empty())
+        };
+        if known.iter().any(|t| needs(t) || rowless(t)) {
+            cuts.insert(ask.id.clone());
+        }
+        let filters = ask.binds.iter().filter_map(|b| b.filter.as_ref()).collect();
+        // a read a pin of the ask gives takes its value at no law date
+        let pinned = |target: &Node| {
+            ask.pins.iter().any(|p| match &p.form {
+                PinForm::Set { target: t, .. } => t.id == target.id && t.keys.is_none(),
+                PinForm::Law(_)
+                | PinForm::Known(_)
+                | PinForm::Wording(..)
+                | PinForm::Scenario(_) => false,
+            })
+        };
+        let read = reads_outside_law(m, filters);
+        if read.iter().any(|t| needs(t) && !pinned(t)) {
+            wheres.insert(ask.id.clone());
+        }
+    }
+    (cuts, wheres)
+}
+
+/// The defs, inputs and bands expressions `exprs` read, less those inside an `as if {law D}` of
+/// their own, in the order met (refcore's `reads_outside_law`). L §4.3, §5.11.
+fn reads_outside_law(m: &Reality, exprs: Vec<&Expr>) -> Vec<Node> {
+    let mut out = Vec::new();
+    let mut work = exprs;
+    work.reverse();
+    while let Some(x) = work.pop() {
+        if let Expr::Name(name) = x {
+            let kind = match m.names.kind(name) {
+                Some(NameKind::Def) => Some(NodeKind::Def),
+                Some(NameKind::Input) => Some(NodeKind::Input),
+                _ => None,
+            };
+            out.extend(kind.map(|kind| Node::new(kind, name)));
+        } else if let Expr::Call(call) = x
+            && m.bands.contains(&call.name)
+        {
+            out.push(Node::new(NodeKind::Band, &call.name));
+        }
+        if let Expr::AsIf(_, pins) = x
+            && pins.iter().any(|p| matches!(p.form, PinForm::Law(_)))
+        {
+            work.extend(pins.iter().flat_map(pin_parts));
+            continue;
+        }
+        let mut parts = all_children(x);
+        parts.extend(extra_parts(x));
+        work.extend(parts.into_iter().rev());
+    }
+    out
 }
 
 /// The `LOAD-LAWDATE` message for an ask with no `law` that reads `target`, where it needs

@@ -18,7 +18,7 @@
 use std::collections::BTreeMap;
 
 use crate::base::{Code, Load, Refusal};
-use crate::eval::{Collected, Engine, Entries, Entry, Rows};
+use crate::eval::{Collected, Engine, Entries, Entry, RowSeen, Rows};
 use crate::hole::{Hole, spread};
 use crate::model::{BalanceRow, GapRole, PlaceReadings, Reality, World};
 use crate::num::Num;
@@ -106,11 +106,13 @@ pub(crate) fn readings(
         let row = &balance.row;
         let mut reading = reading_of(m, (input, place, &instant), (of_place, row), entries)?;
         // the row as `inputs-of` lists it, kept by an engine answering one (E §10)
-        if rows == Rows::Kept
+        if rows != Rows::Unkept
             && let Some(r) = &mut reading
         {
-            r.coll
-                .note_row(&row.sid, &row.version, row.locator.as_ref());
+            r.coll.note_row(
+                &row.sid,
+                RowSeen::of_row(m, (row, Some(&of_place.ty)), rows)?,
+            );
         }
         out.push(Seen {
             day: balance.day,

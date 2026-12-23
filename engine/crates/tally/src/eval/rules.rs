@@ -15,9 +15,10 @@
 use std::collections::BTreeMap;
 use std::rc::Rc;
 
+use super::register::RowSeen;
 use super::state::{
-    Binding, Cell, Ctx, DEPTH_LIMIT, DefShare, Engine, Env, Task, Var, a_day, invariant, num_stop,
-    refuse, refuse_load,
+    Binding, Cell, Ctx, DEPTH_LIMIT, DefShare, Engine, Env, Rows, Task, Var, a_day, invariant,
+    num_stop, refuse, refuse_load,
 };
 use crate::base::{Load, Run};
 use crate::hole::{Hole, spread};
@@ -517,6 +518,7 @@ impl Engine {
                 continue;
             };
             self.push();
+            self.read_rule(m, def, rule);
             let group = self.trace_group();
             let w = self.ev(m, when, env, ctx);
             self.trace_close(group);
@@ -580,6 +582,7 @@ impl Engine {
             ));
         };
         let rule = version_of(def, win)?;
+        self.read_rule(m, def, rule);
         self.trace_won(m, node, rule);
         self.rule_entries(m, def, rule, &missing_true, win)?;
         Ok(Ok(win))
@@ -651,6 +654,30 @@ impl Engine {
         }
     }
 
+    /// Records that rule `rule` of def `def` is read, its `when` or its value evaluated: by its
+    /// id, a fact of the version that holds it, as a row is (E §3.2 The memo, `rules`). An
+    /// adjustment names that version (E §5 step 4), and a movement booked before a scenario's
+    /// `from` lists the rule (L §8.2 `before from:`); a `diff`'s line keeps what it says (L
+    /// §5.18).
+    fn read_rule(&mut self, m: &Reality, def: &DefInfo, rule: &RuleVer) {
+        if self.keep_rows == Rows::Said {
+            let seen = RowSeen::of_rule(&def.id, rule);
+            let named = format!("rule {}.{}", def.id, rule.label);
+            let sid = match &seen.version {
+                Some(version) => format!("{named} {version}"),
+                None => named,
+            };
+            self.note_row(&sid, seen);
+        }
+        let Some(version) = rule.holder() else {
+            return;
+        };
+        self.note_version(version);
+        if m.scenarios.of(version).is_some() {
+            self.note_listed(version, &format!("{}.{}", def.id, rule.label));
+        }
+    }
+
     /// The register entries of the rule that wins: its versions' `assumed`, and `missing`, with
     /// the version it is cited by, for a rule whose `when` read a `missing(…)` that held (L
     /// §8.2, §5.11).
@@ -715,7 +742,7 @@ impl Engine {
             .ok_or_else(|| invariant("the read rule took a given the def lacks"))?;
         let figure = origin(&def.id, keys);
         self.note_version(&row.version);
-        self.note_row(&row.sid, &row.version, row.locator.as_ref());
+        self.note_stated(m, (row, Some(&def.ty)))?;
         if m.scenarios.of(&row.version).is_some() {
             self.note_listed(&row.version, &def.id);
         }

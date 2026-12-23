@@ -14,12 +14,14 @@
 //! walk reaches, so a pin no move reaches shares its reader's timeline; a scope that changes
 //! the key enters its timeline and leaving it brings the one before back; a decision's
 //! running read never changes timeline; a parked timeline freed with its layer is checked
-//! first (asks move no money); no walk outlives the ask's cut it was walked under.
+//! first (asks move no money); a walk is read only under the ask's cut it was walked under,
+//! and what one other cut of the ask read waits for it to come back.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
 
 use super::context::Layer;
+use super::memo::Cells;
 use super::state::{Ctx, Engine, Legs, invariant};
 use crate::base::{Refusal, Warn};
 use crate::book::{Adjustment, Coverage, Linked, Measured, Obs};
@@ -197,14 +199,42 @@ impl Timeline {
         Timeline::default()
     }
 
-    /// The timeline as no ask has walked it: only the booked amounts stay, as they do from one
-    /// ask to the next, whatever the ask's cut (E §9 item 5).
-    fn unwalked(self) -> Timeline {
+    /// The timeline as no ask has walked it: only the booked amounts go on to it, as they do
+    /// from one ask to the next, whatever the ask's cut (E §9 item 5).
+    fn unwalked(&mut self) -> Timeline {
         Timeline {
-            booked: self.booked,
+            booked: core::mem::take(&mut self.booked),
             ..Timeline::fresh()
         }
     }
+}
+
+/// Puts timeline `walked` of key `key` back among `timelines`, with the amounts booked since
+/// it was laid aside. E §3.3, §9 item 5.
+fn walked_before(
+    timelines: &mut Vec<(TimelineKey, Timeline)>,
+    key: TimelineKey,
+    mut walked: Timeline,
+) {
+    match timelines.iter_mut().find(|(k, _)| *k == key) {
+        Some((_, now)) => {
+            walked.booked = core::mem::take(&mut now.booked);
+            *now = walked;
+        }
+        None => timelines.push((key, walked)),
+    }
+}
+
+/// What an ask read under another of its cuts than the one in force: its memo and every
+/// timeline with its key (L §5.18, §8.2 `held`; E §3.3).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) struct Aside {
+    /// The cut.
+    cut: Day,
+    /// The memo.
+    cells: Cells,
+    /// The timelines, the one in force then among them.
+    timelines: Vec<(TimelineKey, Timeline)>,
 }
 
 /// The timeline in force, the keys of those the open scopes left, and the parked ones.
@@ -251,6 +281,7 @@ impl Engine {
                 walk,
                 timeline: self.timelines.now,
                 refused: None,
+                before: None,
             },
             ..self.timeline_ctx(law, cut)
         }
@@ -480,11 +511,14 @@ impl Engine {
         Ok(())
     }
 
-    /// Moves the ask's cut to `cut`, an ask's `with known`: the memo and every timeline's walks
-    /// are let go, since what they keep was read under the cut before, whose `held` entries
-    /// are that cut's (L §8.2 `held`: "K is the ask's cut, also for a read made at an earlier
-    /// cut"); the walks are checked first, as when the ask ends (E §9 item 4). So nothing kept
-    /// outlives one ask's cut.
+    /// Moves the ask's cut to `cut`, its `as known` or `with known`, or back to the cut the
+    /// clauses are read at: the memo and every timeline's walks are laid aside, since what they
+    /// keep was read under the cut before, whose `held` entries are that cut's (L §8.2 `held`:
+    /// "K is the ask's cut, also for a read made at an earlier cut"); the walks are checked
+    /// first, as when the ask ends (E §9 item 4). What one other cut read is kept, the model's
+    /// `on` before any: an ask whose cut names a key of the line reads its clauses there for
+    /// each tuple (L §5.18), and tuples of one cut come one after another. The booked amounts
+    /// go on, whatever the cut (E §9 item 5).
     ///
     /// # Errors
     ///
@@ -494,14 +528,50 @@ impl Engine {
             return Ok(());
         }
         self.asks_moved_no_money()?;
+        let fresh = self.cells.emptied();
+        let mut read = Aside {
+            cut: self.ask_cut,
+            cells: core::mem::replace(&mut self.cells, fresh),
+            timelines: core::mem::take(&mut self.timelines.parked),
+        };
+        let now = self.timelines.now;
+        let in_force = self.park();
+        read.timelines.push((now, in_force));
+        let mut next: Vec<(TimelineKey, Timeline)> = read
+            .timelines
+            .iter_mut()
+            .map(|(key, timeline)| (*key, timeline.unwalked()))
+            .collect();
+        self.aside = match self.aside.take() {
+            Some(kept) if kept.cut == cut => {
+                self.cells = kept.cells;
+                for (key, timeline) in kept.timelines {
+                    walked_before(&mut next, key, timeline);
+                }
+                Some(read)
+            }
+            Some(kept) if read.cut != self.on => Some(kept),
+            Some(_) | None => Some(read),
+        };
         self.ask_cut = cut;
-        self.cells = self.cells.emptied();
-        let now = self.park();
-        self.unpark(now.unwalked());
-        for (_, timeline) in &mut self.timelines.parked {
-            *timeline = core::mem::take(timeline).unwalked();
+        let (current, parked) = next.into_iter().partition(|(key, _)| *key == now);
+        self.timelines.parked = parked;
+        for (_, timeline) in current {
+            self.unpark(timeline);
         }
         Ok(())
+    }
+
+    /// Lets go of what the cut laid aside read in the layers numbered in `freed`, whose
+    /// contexts are numbered in `contexts` (P §3.5); its walks were checked as they were laid
+    /// aside.
+    pub(super) fn free_aside(&mut self, freed: &BTreeSet<u32>, contexts: &BTreeSet<u32>) {
+        if let Some(aside) = &mut self.aside {
+            aside.cells.free(contexts);
+            aside
+                .timelines
+                .retain(|(key, _)| !freed.contains(&key.pins.number()));
+        }
     }
 
     /// The booked plan amounts of the reality's own timeline, handed on to the run's next ask
@@ -612,5 +682,79 @@ impl Engine {
         self.signatures = t.signatures;
         self.walk_cells = t.walk_cells;
         self.narrow_reads = t.narrow_reads;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::state::Engine;
+    use crate::time::Day;
+
+    /// One payment of 5.00 PLN on 2026-03-01.
+    const ONE: &str = r#"model one
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input dd: date
+
+place world: outside lives 1900-01-01..
+
+place a: accounts PLN lives 2026-01-01..
+
+move pay: transfers
+  on dd
+  leg cash from world to a amount fee
+
+input fee: money PLN
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  dd = 2026-03-01
+  fee = 5.00 PLN
+  opening[a] = 0.00 PLN at 2026-01-01 start
+"#;
+
+    /// The cuts whose main walk engine `engine` holds, in force.
+    fn walked(engine: &Engine) -> Vec<Day> {
+        engine.main_walks.keys().copied().collect()
+    }
+
+    #[test]
+    fn a_cut_come_back_to_finds_what_it_read() {
+        // L §5.18: an ask whose cut names a key of the line reads its clauses at `on` for each
+        // tuple, and its line at the tuple's own cut; nothing read at one is seen at the other
+        let files = crate::syntax::parse_reality(&[crate::api::Source {
+            path: "one.tally".to_owned(),
+            text: ONE.to_owned(),
+        }])
+        .expect("parses");
+        let m = crate::load::load(files).expect("loads");
+        let cut = |month| Day::from_ymd(2026, month, 1).expect("a day");
+        let (june, july) = (cut(6), cut(7));
+        let mut engine = Engine::new(m.on);
+        engine.main_walk(&m, m.on).expect("a walk");
+        for (to, held) in [
+            (june, vec![]),
+            (m.on, vec![m.on]),
+            // the next tuple of the same cut
+            (june, vec![june]),
+            // another tuple's cut met while the clauses' waits: theirs goes on waiting
+            (july, vec![]),
+            (m.on, vec![m.on]),
+            (june, vec![]),
+        ] {
+            engine.move_ask_cut(to).expect("moves");
+            assert_eq!(walked(&engine), held, "at {to:?}");
+            engine.main_walk(&m, to).expect("a walk");
+            assert_eq!(walked(&engine), [to], "walked at {to:?}");
+        }
     }
 }

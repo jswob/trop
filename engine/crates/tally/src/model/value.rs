@@ -215,6 +215,36 @@ impl PartialEq for Window {
 impl Eq for Window {}
 
 impl Value {
+    /// Whether the value prints a hole: it is one, or a record or a list holds one. L §8.
+    #[must_use]
+    pub fn holds_a_hole(&self) -> bool {
+        let mut todo: Vec<&Value> = vec![self];
+        while let Some(v) = todo.pop() {
+            match v {
+                Value::Hole(_) => return true,
+                Value::Record(fields) => todo.extend(fields.iter().map(|(_, x)| x)),
+                Value::List(items) | Value::Tuple(items) => todo.extend(items),
+                Value::Window(_)
+                | Value::Number(_)
+                | Value::Money(_)
+                | Value::Bool(_)
+                | Value::Day(_)
+                | Value::Period(_)
+                | Value::MonthDay(..)
+                | Value::Key(_)
+                | Value::Text(_)
+                | Value::Code(_)
+                | Value::Calendar(_)
+                | Value::None
+                | Value::Never
+                | Value::Word(_)
+                | Value::OutKey { .. }
+                | Value::Mv(_) => {}
+            }
+        }
+        false
+    }
+
     /// The unknown days the holes the value prints carry, added to `into` in order, each
     /// once: a hole's, and those of the holes a record or a list holds. A window prints as its
     /// stretch and gives none (refcore's `hole_days`). L §4.4, §8.2 `unknown day:`.
@@ -291,6 +321,21 @@ pub struct MvRef {
     pub src: MvSrc,
 }
 
+/// The cut an adjustment's value was read at. Its record is found again there where the
+/// reader's own cut, a settlement's booking cut, is before the version that made it (L §5.14.3,
+/// a settlement dated on the instance's own day). It names nothing: two values of one
+/// adjustment are equal whatever cut gave each.
+#[derive(Debug, Clone, Copy)]
+pub struct ReadAt(pub Day);
+
+impl PartialEq for ReadAt {
+    fn eq(&self, _: &ReadAt) -> bool {
+        true
+    }
+}
+
+impl Eq for ReadAt {}
+
 /// What a movement value is, found again at the reader's cut (refcore's `Mv.src`). L §5.14.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum MvSrc {
@@ -310,6 +355,8 @@ pub enum MvSrc {
         leg: String,
         /// The step's versions.
         vids: Vec<String>,
+        /// The cut it was read at.
+        read: ReadAt,
     },
     /// A movement known by its id alone, found again at the reader's cut: a move's instance no
     /// binding tuple gives there, or a movement an observed row's attribute names (L §3.1).

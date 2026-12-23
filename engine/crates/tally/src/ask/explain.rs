@@ -85,7 +85,7 @@ pub(super) fn explain_line(
         whole: false,
         alone: false,
         met,
-        laws: None,
+        sides: None,
         unknown,
     })
 }
@@ -257,7 +257,7 @@ pub(super) fn inputs_line(
         whole: false,
         alone: false,
         met,
-        laws: None,
+        sides: None,
         // the rows rest on the value read: its holes' unknown days (refcore's `RowSet.read`)
         unknown: super::check::hole_days(&items.iter().collect::<Vec<_>>()),
     })
@@ -270,7 +270,7 @@ fn row_lines(m: &Reality, met: &Collected) -> Result<Vec<String>, Stop> {
     for (sid, seen) in met.rows().into_iter().flatten() {
         let cite = &m
             .versions
-            .get(&seen.version)
+            .get(seen.stated_by()?)
             .ok_or_else(|| invariant("a row of a version load didn't build"))?
             .cite;
         let title = m

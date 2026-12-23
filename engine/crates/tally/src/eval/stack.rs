@@ -10,7 +10,7 @@
 //! does, and ends with no cell in progress; a task is computed inside what was in progress when
 //! it was demanded, the walks included, so a chain gives one answer at any length.
 
-use super::aggregate::{Brings, Member};
+use super::aggregate::{Brings, Kept, Member};
 use super::keys::Given;
 use super::memo::CellId;
 use super::pins::Pinning;
@@ -117,9 +117,9 @@ impl Engine {
         }
     }
 
-    /// The context inside an ask's `with` pins, read from outside the evaluator: as
-    /// [`Engine::value`], for the pins' dates, keys and values; or the hole of a pin whose key
-    /// or date is one (L §5.11, §5.18).
+    /// The context inside an ask's `with` pins, read in scope `env` from outside the evaluator:
+    /// as [`Engine::value`], for the pins' dates, keys and values; or the hole of a pin whose
+    /// key or date is one (L §5.11, §5.18).
     ///
     /// # Errors
     ///
@@ -128,12 +128,12 @@ impl Engine {
         &mut self,
         m: &Reality,
         pins: &[Pin],
+        env: &Env,
         ctx: Ctx,
     ) -> Result<Result<Ctx, Hole>, Stop> {
         let mark = self.mark();
-        let env = self.ask_env.clone();
         loop {
-            match self.pinned(m, pins, &env, ctx, Pinning::Ask) {
+            match self.pinned(m, pins, env, ctx, Pinning::Ask) {
                 Err(Stop::Deep) if mark.outermost => self.replay(m, &mark)?,
                 result => {
                     self.read_ended(&mark);
@@ -161,6 +161,50 @@ impl Engine {
         let mark = self.mark();
         loop {
             match self.members(m, binds, env, ctx, Brings::ToTuple) {
+                Err(Stop::Deep) if mark.outermost => self.replay(m, &mark)?,
+                result => {
+                    self.read_ended(&mark);
+                    return result;
+                }
+            }
+        }
+    }
+
+    /// The binding tuples as [`Engine::tuples`] gives them, with what their domains and
+    /// `where`s read: a domain that is a hole is a `diff`'s line, compared by it. L §5.18.
+    ///
+    /// # Errors
+    ///
+    /// As [`Engine::tuples`].
+    pub(crate) fn tuples_read(
+        &mut self,
+        m: &Reality,
+        binds: &[Bind],
+        (env, ctx): (&Env, Ctx),
+    ) -> Result<(Result<Vec<Member>, Hole>, Collected), Stop> {
+        self.push();
+        let tuples = self.tuples(m, binds, (env, ctx));
+        let met = self.pop_alone();
+        Ok((tuples?, met))
+    }
+
+    /// Whether binding `bind`'s `where` keeps the tuple of scope `env`, read from outside the
+    /// evaluator: as [`Engine::value`], for an ask's `where` read in its tuple's own world.
+    /// L §5.18, §5.11.
+    ///
+    /// # Errors
+    ///
+    /// The refusals the `where` meets.
+    pub(crate) fn where_holds(
+        &mut self,
+        m: &Reality,
+        bind: &Bind,
+        env: &Env,
+        ctx: Ctx,
+    ) -> Result<Kept, Stop> {
+        let mark = self.mark();
+        loop {
+            match self.where_keeps(m, bind, env, ctx) {
                 Err(Stop::Deep) if mark.outermost => self.replay(m, &mark)?,
                 result => {
                     self.read_ended(&mark);

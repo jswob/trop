@@ -27,10 +27,10 @@ use std::rc::Rc;
 
 use super::instance::{Amount, Dated, End, Inst, LegVal, Order};
 use super::point::{At, Step};
-use super::state::{Progress, Walk, WalkObs};
+use super::state::{ALL, Change, Ent, Progress, Walk, WalkObs};
 use crate::Days;
 use crate::base::Refusal;
-use crate::book::Seen;
+use crate::book::{Adjustment, Seen};
 use crate::eval::{Collected, Engine, Entries, Entry, EntryId};
 use crate::hole::Hole;
 use crate::model::{Reality, World};
@@ -128,11 +128,12 @@ pub enum Act {
     LegBad(Mv, usize, Refusal),
     /// A leg whose day is a hole: a hole no reading answers, from the walk's start.
     Perm(Mv, usize, Hole),
-    /// An adjustment nothing settles: its leg's places are `HOLE-CHANGED` from its day.
-    Changed(String, String, Hole, Collected),
-    /// An adjustment whose change is refused: the place, in every unit, is refused from its
-    /// day, by the adjustment (E §5 step 5, tally 2.1.2).
-    ChangeRefused(String, Refusal, String),
+    /// What an adjustment makes of a place in a unit from its day: `HOLE-CHANGED` where nothing
+    /// settles it, or its change's refusal (E §5 step 5, tally 2.1.2).
+    Changed(String, String, Box<Ent>),
+    /// An adjustment whose change may read a leg the walk has refused by its day: what it makes
+    /// of its places, once that is known (L §8 What a result reads; tally 2.3.2).
+    Change(Box<Adjustment>),
     /// A hole at one place in every unit from the walk's start, by a decision instance whose
     /// day is a hole, with its id and what it met (refcore's `placehole`).
     PlaceHole(String, Hole, String, Collected),
@@ -162,7 +163,7 @@ impl Act {
             | Act::LegBad(..)
             | Act::Perm(..)
             | Act::Changed(..)
-            | Act::ChangeRefused(..)
+            | Act::Change(_)
             | Act::PlaceHole(..)
             | Act::GlobalHole(_)
             | Act::GlobalBad(_)
@@ -279,12 +280,11 @@ impl Engine {
         schedule_readings(walk, &readings)?;
         schedule_observations(walk, observed)?;
         walk.take_plan(m, &plan, entries)?;
-        for adj in adjustments {
-            schedule_adjustment(m, walk, &adj, entries)?;
-        }
+        self.schedule_adjustments(m, id, adjustments)?;
+        let planned = self.walk_mut(id)?;
         // the legs of day t the start state already holds go with the point's filter
-        after_the_point(walk);
-        walk.progress = Progress::Walking;
+        after_the_point(planned);
+        planned.progress = Progress::Walking;
         Ok(())
     }
 }
@@ -444,54 +444,62 @@ fn leg_text(id: &str, leg: &str) -> String {
     format!("{id} {leg}")
 }
 
-/// An adjustment on the walk: `HOLE-CHANGED` at its leg's places from its day when nothing
-/// settles it, and its remainder in the register of every read of them (refcore's
-/// `sched_adj`). E §5 step 5, L §8.2.
+/// An adjustment on the walk, from its day: what it makes of its leg's places and its register
+/// lines ([`marks_of`]) (refcore's `sched_adj`). E §5 step 5, L §8.2.
 fn schedule_adjustment(
     m: &Reality,
     walk: &mut Walk,
-    adj: &crate::book::Adjustment,
+    adj: &Adjustment,
     entries: &mut Entries,
 ) -> Result<(), Stop> {
-    let day = adj.day.max(walk.start);
+    let at = At::before(adj.day.max(walk.start));
+    let marks = marks_of(m, adj, at, entries)?;
+    for (place, unit, ent) in marks.made {
+        walk.at(at, Act::Changed(place, unit, Box::new(ent)));
+    }
+    walk.list_changes(marks.listed);
+    Ok(())
+}
+
+/// What an adjustment makes of its leg's places, and what their reads list of it. E §5 step 5.
+#[derive(Default)]
+struct Marks {
+    /// Each place and unit with its entry.
+    made: Vec<(String, String, Ent)>,
+    /// Each place with the adjustment's day and register line.
+    listed: Vec<(String, (Day, EntryId))>,
+}
+
+/// What adjustment `adj` makes of its leg's places at `at`, its day's start: `HOLE-CHANGED`
+/// when nothing settles it, or its change's refusal, settled or not (tally 2.1.2: L §5.14.3,
+/// §8.4); and its remainder, listed by every read of them (refcore's `sched_adj`, `adjread`).
+/// E §5 step 5, L §8.2.
+fn marks_of(m: &Reality, adj: &Adjustment, at: At, entries: &mut Entries) -> Result<Marks, Stop> {
+    let mut marks = Marks::default();
+    let ends = [&adj.leg.from, &adj.leg.to].into_iter();
     if let Amount::Refused(err) = &adj.delta {
-        // tally 2.1.2: a refused change refuses the adjusted leg's places from its day,
-        // where an unsettled one makes them HOLE-CHANGED (L §5.14.3, §8.4)
-        for place in [&adj.leg.from, &adj.leg.to]
-            .into_iter()
-            .filter_map(End::place)
-        {
-            let act = Act::ChangeRefused(place.to_owned(), err.clone(), adj.id.clone());
-            walk.at(At::before(day), act);
+        for place in ends.filter_map(End::place) {
+            let mut ent = Ent::new(at, Change::Bad(err.clone()));
+            ent.mv = Some(adj.id.clone());
+            marks.made.push((place.to_owned(), ALL.to_owned(), ent));
         }
-        return Ok(());
+        return Ok(marks);
     }
     let text = adj.remainder_text(m)?;
     let mut places: Vec<&str> = Vec::new();
-    let all = [&adj.leg.from, &adj.leg.to]
-        .into_iter()
-        .chain(adj.new_ends.iter());
-    for place in all.filter_map(End::place) {
+    for place in ends.chain(adj.new_ends.iter()).filter_map(End::place) {
         if !places.contains(&place) {
             places.push(place);
         }
     }
-    let unit = adj
-        .leg
-        .unit
-        .clone()
-        .unwrap_or_else(|| super::state::ALL.to_owned());
+    let unit = adj.leg.unit.clone().unwrap_or_else(|| ALL.to_owned());
     for place in places.iter().filter(|_| adj.settled.is_empty()) {
-        let act = Act::Changed(
-            (*place).to_owned(),
-            unit.clone(),
-            adj.question(),
-            adj.coll.clone(),
-        );
-        walk.at(At::before(day), act);
+        let mut ent = Ent::new(at, Change::Perm(adj.question()));
+        ent.coll = Some(adj.coll.clone());
+        marks.made.push(((*place).to_owned(), unit.clone(), ent));
     }
     let Some(text) = text else {
-        return Ok(());
+        return Ok(marks);
     };
     for place in places {
         let entry = entries.intern(Entry {
@@ -499,12 +507,72 @@ fn schedule_adjustment(
             text: text.clone(),
             figure: String::new(),
         })?;
-        walk.adj_regs
-            .entry(place.to_owned())
-            .or_insert_with(Vec::new)
-            .push((adj.day, entry));
+        marks.listed.push((place.to_owned(), (adj.day, entry)));
     }
-    Ok(())
+    Ok(marks)
+}
+
+impl Engine {
+    /// The adjustments of walk `id`'s cut `cut` put on it: one whose move reaches a leg, which
+    /// the walk may refuse, is judged when the walk comes to its day; one it doesn't walk to is
+    /// as measured. E §5 step 5; L §8 What a result reads.
+    fn schedule_adjustments(
+        &mut self,
+        m: &Reality,
+        id: usize,
+        adjustments: Vec<Adjustment>,
+    ) -> Result<(), Stop> {
+        for adj in adjustments {
+            let refused = matches!(adj.delta, Amount::Refused(_));
+            let walked =
+                !refused && adj.day <= m.end && !self.legs_behind(m, &adj.move_id).is_empty();
+            if walked {
+                // a settlement whose own amount is refused stops the walk before its first
+                // day, as it does for a change that reads no leg (E §5 step 5)
+                adj.remainder()?;
+            }
+            let entries = &mut self.entries;
+            let walk = self
+                .walks
+                .get_mut(id)
+                .ok_or_else(|| super::plan::invariant("a walk the engine lacks"))?;
+            if walked {
+                let at = At::before(adj.day.max(walk.start));
+                walk.at(at, Act::Change(Box::new(adj)));
+            } else {
+                schedule_adjustment(m, walk, &adj, entries)?;
+            }
+        }
+        Ok(())
+    }
+
+    /// Adjustment `adj` at its day's start in walk `id`: its change refused where the walk has
+    /// refused, by the booking it adjusts, a leg one of its states reads; what it then makes of
+    /// its leg's places, and their reads' lines of it (refcore's `adjread`). E §5 step 5; L §8
+    /// What a result reads.
+    ///
+    /// # Errors
+    ///
+    /// A load refusal met at run.
+    pub(super) fn book_change(
+        &mut self,
+        m: &Reality,
+        id: usize,
+        at: At,
+        adj: Adjustment,
+    ) -> Result<(), Stop> {
+        let ctx = self.walk_ctx(id, None, self.walk(id)?.cut);
+        self.push();
+        let read = self.change_as_read(m, adj, ctx);
+        self.pop_alone();
+        let marks = marks_of(m, &read?, at, &mut self.entries)?;
+        let walk = self.walk_mut(id)?;
+        for (place, unit, ent) in marks.made {
+            walk.add(m, &place, &unit, ent)?;
+        }
+        walk.list_changes(marks.listed);
+        Ok(())
+    }
 }
 
 /// One more instance of a move left out of the run, counted with its first day, for its

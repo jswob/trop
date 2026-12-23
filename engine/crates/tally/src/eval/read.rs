@@ -686,7 +686,7 @@ impl Engine {
     ) -> Result<Value, Stop> {
         let figure = figure.to_owned();
         self.note_version(&row.version);
-        self.note_row(&row.sid, &row.version, row.locator.as_ref());
+        self.note_stated(m, (row, input.ty.as_ref()))?;
         if m.scenarios.of(&row.version).is_some() {
             self.note_listed(&row.version, &input.id);
         }

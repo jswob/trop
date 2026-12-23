@@ -176,7 +176,7 @@ fn printed(text: String, body: Vec<String>) -> Printed {
         whole: false,
         alone: false,
         met: Collected::default(),
-        laws: None,
+        sides: None,
         unknown: Vec::new(),
     }
 }

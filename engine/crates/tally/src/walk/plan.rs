@@ -23,7 +23,7 @@ use super::instance::{
 };
 use super::tuples::Tuple;
 use crate::base::{Code, Load, Refusal, Run};
-use crate::eval::{Ctx, Engine, Env, Snap, TracePart, one_day, thing_seen};
+use crate::eval::{Collected, Ctx, Engine, Env, Snap, TracePart, one_day, thing_seen};
 use crate::model::{
     Domain, KeyVal, MoveInfo, Node, NodeKind, Number, Reality, Value, World, currency_id,
     money_num, num_money,
@@ -566,9 +566,10 @@ impl Engine {
 
     /// A booked plan amount never changes: an instance's A₀, its existence and legs as read at
     /// its booking cut `booking`, is the same under every cut that books it there, across the
-    /// asks of a run (refcore's `inv5`). Its day, its legs' too, is read at the cut K, so it
-    /// isn't part of A₀ (E §4.1 step 2). An instance with a refused amount has none to compare,
-    /// so its refusal prints, a circle as `RUN-CYCLE` (tally 2.3.2, ruling 47). E §9 item 5.
+    /// asks of a run (refcore's `inv5`). Its day, its legs' too, and its tuple's `where` are
+    /// read at the cut K, so neither is part of A₀ (E §4.1 steps 1–2): refcore compares the
+    /// hole such a `where` leaves. An instance with a refused amount has none to compare, so its
+    /// refusal prints, a circle as `RUN-CYCLE` (tally 2.3.2, ruling 47). E §9 item 5.
     fn check_booked(&mut self, inst: &Inst, (booking, cut): (Day, Day)) -> Result<(), Stop> {
         if inst
             .legs
@@ -579,17 +580,15 @@ impl Engine {
         }
         let key = (inst.id.clone(), booking);
         let legs = booked_legs(&inst.legs);
+        let exists = (*inst.exists0 == Exists::Yes).then(|| inst.exists.clone());
         let Some(old) = self.booked.get(&key) else {
-            let first = Booked {
-                exists: inst.exists.clone(),
-                legs,
-                cut,
-            };
+            let first = Booked { exists, legs, cut };
             self.booked_open.push(key.clone());
             self.booked.insert(key, first);
             return Ok(());
         };
-        if old.exists == inst.exists && old.legs == legs {
+        let both = old.exists.is_none() || exists.is_none() || old.exists == exists;
+        if both && old.legs == legs {
             return Ok(());
         }
         Err(invariant(&format!(
@@ -686,15 +685,35 @@ impl Engine {
         let read = self.pop_alone();
         self.reads_back(mark);
         self.holder = outer;
-        let refusal = match legs {
-            Ok(legs) => legs.into_iter().find_map(|lg| match lg.amount {
-                Amount::Refused(r) if lg.name == leg.name => Some(r),
-                Amount::Refused(_) | Amount::Hole(_) | Amount::Qty(_) => None,
-            }),
-            Err(Stop::Refused(r)) if super::order::run_time(&r) => Some(r),
-            Err(stop) => return Err(stop),
-        };
-        Ok(refusal.map(|refusal| Refused { refusal, read }))
+        Ok(refusal_read(legs, &leg.name)?.map(|refusal| Refused { refusal, read }))
+    }
+
+    /// The refusal leg `leg` of planned movement `inst` of `mv` meets read again in `ctx`, its
+    /// body at cut `at_cut` or, with none, at its booking's, with what the reading met; none
+    /// where it meets none. An adjustment's states are read so, as of the booking it adjusts
+    /// (refcore's `Walk.read_again`). L §8 What a result reads; E §5 step 3.
+    ///
+    /// # Errors
+    ///
+    /// A load refusal met at run.
+    pub(super) fn leg_read_again(
+        &mut self,
+        m: &Reality,
+        mv: &MoveInfo,
+        (inst, leg): (&Inst, &str),
+        (ctx, at_cut): (Ctx, Option<Day>),
+    ) -> Result<Option<(Refusal, Collected)>, Stop> {
+        let outer = self.holding(Node::new(NodeKind::Move, &mv.id));
+        // the change is no walk read of an explanation: it prints as the change it is (E §10)
+        let back = self.trace_walked();
+        let mark = self.reads_apart();
+        self.push();
+        let read = self.read_again(m, mv, inst, (ctx, at_cut));
+        let met = self.pop_alone();
+        self.reads_back(mark);
+        self.trace_walked_back(back);
+        self.holder = outer;
+        Ok(refusal_read(read, leg)?.map(|err| (err, met)))
     }
 
     /// The attributes of planned movement `inst` that a leg refused by then refuses, as walk
@@ -776,6 +795,24 @@ impl Engine {
         inst: &Inst,
     ) -> Result<Vec<LegVal>, Stop> {
         let tctx = self.walk_ctx(id, None, self.walk(id)?.cut);
+        let answered = inst.answered.as_ref().map(|(at, _)| *at);
+        self.read_again(m, mv, inst, (tctx, answered))
+    }
+
+    /// The legs of planned movement `inst` of move `mv` read again in `tctx`, its keys'
+    /// `where`s and its day as there, its body at cut `at_cut` or, with none, at its booking's.
+    /// L §8 What a result reads; E §4.1 steps 1–2, §5 step 3.
+    ///
+    /// # Errors
+    ///
+    /// The refusal its existence or its day meets.
+    fn read_again(
+        &mut self,
+        m: &Reality,
+        mv: &MoveInfo,
+        inst: &Inst,
+        (tctx, at_cut): (Ctx, Option<Day>),
+    ) -> Result<Vec<LegVal>, Stop> {
         for bind in &mv.binds {
             if let Some(filter) = &bind.node.filter {
                 self.ev(m, filter, &inst.env, tctx.at_law(inst.law.day()))?;
@@ -785,7 +822,7 @@ impl Engine {
             env: inst.env.clone(),
             keys: inst.keys.clone(),
             exists: (*inst.exists0).clone(),
-            at_cut: inst.answered.as_ref().map(|(at, _)| *at),
+            at_cut,
         };
         let Some(again) = self.eval_inst(m, mv, &seed, tctx)? else {
             return Ok(Vec::new());
@@ -1269,8 +1306,28 @@ pub(crate) fn invariant(what: &str) -> Stop {
     Stop::Refused(Refusal::new(Code::EngineInvariant, what.to_owned()))
 }
 
+/// The refusal of leg `leg` in `read`, a movement's legs read again, or the refusal the reading
+/// stopped at; none where it meets none. L §8 What a result reads.
+///
+/// # Errors
+///
+/// A load refusal met at run, and any other stop.
+fn refusal_read(read: Result<Vec<LegVal>, Stop>, leg: &str) -> Result<Option<Refusal>, Stop> {
+    let legs = match read {
+        Ok(legs) => legs,
+        Err(Stop::Refused(r)) if super::order::run_time(&r) => return Ok(Some(r)),
+        Err(stop) => return Err(stop),
+    };
+    Ok(legs.into_iter().find_map(|lg| match lg.amount {
+        Amount::Refused(r) if lg.name == leg => Some(r),
+        Amount::Refused(_) | Amount::Hole(_) | Amount::Qty(_) => None,
+    }))
+}
+
 #[cfg(test)]
 mod tests {
+    use std::collections::BTreeSet;
+
     use crate::api::{Asks, Files, Given, Request, run};
 
     /// A plan over two bindings whose first key's `where` is refused in February (a
@@ -2077,6 +2134,80 @@ version jan
             ],
             "March's sum doesn't rest on January's link"
         );
+    }
+
+    /// A fee whose `where` is a hole until March answers it, asked at a cut of each side.
+    const WHERE_HOLE: &str = r#"model wherehole
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index ks = [k1]
+
+input x[k in ks]: int
+
+input low: int
+
+input day: date
+
+input top: money PLN
+
+place konto: accounts PLN lives 2026-01-01..
+
+place shop: outside lives 1900-01-01..
+
+move fee[k in ks where x[k] > low]: transfers
+  on day
+  leg cash from konto to shop amount top
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  x[k1] = ? "is there a fee?"
+  low = 0
+  day = 2026-01-20
+  top = 5.00 PLN
+  opening[konto] = 100.00 PLN at 2026-01-01 start
+
+version w
+  cite s
+  governs always
+  known 2026-03-01
+  replace x[k1] = 1
+
+ask q1: bal(konto, 2026-06-30) as known 2026-02-15
+
+ask q2: bal(konto, 2026-06-30) as known 2026-03-15
+"#;
+
+    #[test]
+    fn a_later_cut_may_answer_the_where_of_a_booked_plan() {
+        // E §9 item 5: A₀ is what its booking cut reads; its tuple's `where` is read at the
+        // ask's cut (E §4.1 step 1), so the fee booked in January is a hole in February and
+        // known in March, in either order of the asks
+        let Some((model, asks)) = WHERE_HOLE.split_once("ask q1:") else {
+            panic!("the first ask");
+        };
+        let (first, second) = asks.split_once("ask q2:").expect("the second ask");
+        let turned = format!("{model}ask q2:{second}\nask q1:{first}");
+        for file in [WHERE_HOLE, turned.as_str()] {
+            let given = Given {
+                path: "where_hole.tally".to_owned(),
+                bytes: Some(file.as_bytes().to_vec()),
+            };
+            let answer = run(Files::new(vec![given]), &Request::new(Asks::Every));
+            let answer = answer.expect("an answer");
+            let lines = answer.lines().iter().map(String::as_str);
+            let heads: BTreeSet<&str> = lines.filter(|line| line.starts_with('q')).collect();
+            let want = ["q1: ?\"is there a fee?\" (x[k1])", "q2: 95.00 PLN"];
+            assert_eq!(heads, BTreeSet::from(want), "{file}");
+        }
     }
 
     /// A circle: `ma2` sums the legs of March, `ma6` is one of them, and its leg is `ma2`'s

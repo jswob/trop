@@ -22,7 +22,7 @@ use super::same::{Fact, Groups, and_list, inst_side, kept_once, obs_side, sides_
 use crate::base::{Code, Load, Refusal, Run};
 use crate::eval::{Collected, Ctx, Engine, Entry, Env};
 use crate::hole::{Hole, spread};
-use crate::model::{Fulfils, KeyVal, MoveInfo, MvRef, MvSrc, Reality, Span, Value};
+use crate::model::{Fulfils, KeyVal, MoveInfo, MvRef, MvSrc, ReadAt, Reality, Span, Value};
 use crate::num::Num;
 use crate::syntax::{Bind, Certainty, Stop};
 use crate::time::Day;
@@ -146,6 +146,7 @@ impl Moving {
                     keys: a.inst_keys.clone(),
                     leg: a.leg.name.clone(),
                     vids: a.vids.clone(),
+                    read: ReadAt(a.cut),
                 },
             },
             Moving::Pad(p, at) => MvRef {
@@ -734,24 +735,32 @@ impl Engine {
     /// The record behind a movement value at the reader's cut: an instance, an observation or
     /// an adjustment; none when the cut sees none (refcore's `mv_record`, `mv_by_id`).
     /// L §5.14, §3.1.
-    fn mv_record(&mut self, m: &Reality, v: &MvRef, ctx: Ctx) -> Result<Option<Moving>, Stop> {
+    pub(crate) fn mv_record(
+        &mut self,
+        m: &Reality,
+        v: &MvRef,
+        ctx: Ctx,
+    ) -> Result<Option<Moving>, Stop> {
         let cut = ctx.cut;
         match &v.src {
             MvSrc::Inst(move_id, _) => self.instance_by_id(m, move_id, &v.id, ctx),
             MvSrc::Obs => Ok(self.observation_by_id(m, &v.id, cut)?),
-            MvSrc::Adj { .. } => {
+            MvSrc::Adj { read, .. } => {
                 if let Some(r) = &self.adj_restrict
                     && let Some(a) = r.iter().find(|a| a.id == v.id)
                 {
                     return Ok(Some(Moving::Adj(a.clone())));
                 }
-                let all = self.unsettled_adjustments(m, cut)?;
-                if let Some(a) = all.into_iter().find(|a| a.id == v.id) {
+                if let Some(a) = self.adjustment_at(m, &v.id, cut)? {
                     return Ok(Some(Moving::Adj(a)));
                 }
-                // one of an instance whose day is a hole, a binding's member (tally 2.3 C-4)
-                let unsure = self.unsure_adjustments(m, cut)?;
-                Ok(unsure.into_iter().find(|a| a.id == v.id).map(Moving::Adj))
+                // a settlement dated before the version that made it reads it at its own
+                // booking cut, as it does while the settlements are linked (L §5.14.3, a
+                // settlement dated on the instance's own day; E §5 step 5)
+                if read.0 <= cut {
+                    return Ok(None);
+                }
+                Ok(self.adjustment_at(m, &v.id, read.0)?.map(Moving::Adj))
             }
             MvSrc::Kind(_) => Ok(None),
             MvSrc::Missing => {
@@ -769,6 +778,26 @@ impl Engine {
                     .map(|(p, at)| Moving::Pad(p, at)))
             }
         }
+    }
+
+    /// The adjustment `id` in cut `cut`'s list, or, of an instance whose day is a hole, among
+    /// those a binding also gives (tally 2.3 C-4); none where that cut makes none. E §5 step 4.
+    ///
+    /// # Errors
+    ///
+    /// As [`Engine::unsettled_adjustments`].
+    fn adjustment_at(
+        &mut self,
+        m: &Reality,
+        id: &str,
+        cut: Day,
+    ) -> Result<Option<Adjustment>, Stop> {
+        let all = self.unsettled_adjustments(m, cut)?;
+        if let Some(a) = all.into_iter().find(|a| a.id == id) {
+            return Ok(Some(a));
+        }
+        let unsure = self.unsure_adjustments(m, cut)?;
+        Ok(unsure.into_iter().find(|a| a.id == id))
     }
 
     /// The existence cell of movement `v`, a move's instance at the reader's cut, a plan's or a
@@ -878,7 +907,15 @@ impl Engine {
         name: &str,
         ctx: Ctx,
     ) -> Result<Value, Stop> {
-        let Some(src) = self.mv_record(m, v, ctx)? else {
+        let found = match self.mv_record(m, v, ctx)? {
+            // its change is refused where a leg one of its states reads is, by the booking it
+            // adjusts (L §8 What a result reads; tally 2.3.2)
+            Some(Moving::Adj(a)) if name == "change" => {
+                Some(Moving::Adj(self.change_as_read(m, a, ctx)?))
+            }
+            found => found,
+        };
+        let Some(src) = found else {
             let instance = match &v.src {
                 MvSrc::Inst(..) => true,
                 MvSrc::Missing => {

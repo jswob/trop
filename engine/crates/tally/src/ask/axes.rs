@@ -19,15 +19,15 @@
 
 use std::collections::BTreeSet;
 
-use super::answer::{env_text, form_line};
+use super::answer::{bad_text, env_text, hole_line};
 use super::check::Printed;
-use super::register::{check_register_lines, name_unknown_days, register_lines};
+use super::mentions::{Clauses, LineWorld, Tuple};
+use super::register::{Dates, dated_lines, name_unknown_days};
 use crate::base::{Code, Refusal};
-use crate::eval::{Collected, Ctx, Engine, Entries, Entry, Env, Member, combinations, stated};
+use crate::eval::{Collected, Engine, Entries, Entry, Env, Item, combinations, stated};
 use crate::hole::{Hole, spread};
 use crate::model::{Reality, Value};
 use crate::syntax::{Ask, Stop};
-use crate::time::Day;
 
 /// The axes an ask fans out over, in id order, each with its options' names in the order
 /// written (refcore's `a._axes` and `m.axes[ax].options`). L §5.5.
@@ -163,9 +163,12 @@ fn names(options: &[String], named: &BTreeSet<usize>) -> Result<String, Stop> {
     Ok(out.join(" | "))
 }
 
+/// A result with the law date and cut of each side it was read at.
+pub(super) type Dated = (Printed, [Dates; 2]);
+
 /// One binding tuple of an ask that fans out (refcore's `per[key]`): its key and scope, the
-/// combinations it is bound in, the holes of its `where` where it is one, and its line in each
-/// combination once evaluated.
+/// combinations it is bound in, the holes and refusals that are its line where its `where` or a
+/// clause of its own is one, and its line in each combination once evaluated.
 struct Bound {
     /// The values of its variables, in the order bound, a stepped range's by their stated
     /// numbers (refcore's `vkey`s).
@@ -176,10 +179,10 @@ struct Bound {
     /// movements it binds there and its scope there: a range's member may have an error bound
     /// in one combination and none in another (L §5.6, §7.3).
     combos: Vec<(usize, Collected, Env)>,
-    /// The holes of its `where`, in the combinations where it is one.
-    unknown: Vec<Hole>,
+    /// What is its whole line, in the combinations where its `where` or a clause is no value.
+    bad: Vec<Item>,
     /// Its line in each combination it is bound in, by the combination's place.
-    results: Vec<(usize, Printed)>,
+    results: Vec<(usize, Dated)>,
 }
 
 impl Bound {
@@ -189,15 +192,15 @@ impl Bound {
             key,
             env,
             combos: Vec::new(),
-            unknown: Vec::new(),
+            bad: Vec::new(),
             results: Vec::new(),
         }
     }
 }
 
-/// The lines of ask `ask`, which fans out over `axes`, in context `ctx` with the `with`
-/// pins' register `pinned` under each: every combination evaluated, each binding tuple's lines
-/// in turn (refcore's `_answer_in` with axes, `binds_over_axes`). L §5.5, §5.18.
+/// The lines of ask `ask`, which fans out over `axes`: every combination evaluated in the world
+/// the ask's clauses set at its options, each binding tuple's lines in turn (refcore's
+/// `answer_lines` with axes). L §5.5, §5.18.
 ///
 /// # Errors
 ///
@@ -206,7 +209,7 @@ pub(super) fn fanned_lines(
     m: &Reality,
     ask: &Ask,
     engine: &mut Engine,
-    (ctx, pinned): (Ctx, &Collected),
+    clauses: &Clauses<'_>,
     axes: &Axes,
 ) -> Result<Vec<String>, Stop> {
     let combos = axes.combinations()?;
@@ -214,62 +217,79 @@ pub(super) fn fanned_lines(
     for combo in &combos {
         options.push(axes.options_of(combo)?);
     }
-    let mut bound = if ask.binds.is_empty() {
-        let mut one = Bound::new(Vec::new(), engine.ask_env.clone());
-        for at in 0..combos.len() {
-            let scope = one.env.clone();
-            one.combos.push((at, Collected::default(), scope));
-        }
-        vec![one]
-    } else {
-        match bind_tuples(m, ask, engine, ctx, &options)? {
-            Err(hole) => return Ok(vec![format!("{}: {}", ask.id, hole.text())]),
-            Ok(bound) => bound,
-        }
+    let fan = (ask, clauses, options.as_slice());
+    // the first combination's world stays open over them all: what reads no axis is read once
+    let held = match combination(m, fan, engine, 0)? {
+        Err(hole) => return Ok(vec![hole_line(ask, &hole)]),
+        Ok(held) => held,
     };
-    for (at, set) in options.iter().enumerate() {
-        let inside = engine.with_options(ctx, set)?;
-        engine.open_layer(m, inside)?;
-        let evaluated = evaluate_tuples(m, ask, engine, (inside, at, pinned), &mut bound);
-        engine.end_layer(inside.layer, evaluated.as_ref().err())?;
-        evaluated?;
+    let mut bound = match bind_tuples(m, fan, engine)? {
+        Err(hole) => return Ok(vec![hole_line(ask, &hole)]),
+        Ok(bound) => bound,
+    };
+    for at in 0..options.len() {
+        let outer = match combination(m, fan, engine, at)? {
+            Err(hole) => return Ok(vec![hole_line(ask, &hole)]),
+            Ok(outer) => outer,
+        };
+        evaluate_tuples(m, (ask, clauses), engine, (&outer, at), &mut bound)?;
+        Clauses::leave(engine, &outer, None)?;
     }
+    Clauses::leave(engine, &held, None)?;
     let mut out = Vec::new();
     for tuple in &bound {
-        let printing = (ctx, pinned, &mut engine.entries);
-        out.extend(tuple_lines(m, (ask, axes, &combos), tuple, printing)?);
+        out.extend(tuple_lines(
+            m,
+            (ask, axes, &combos),
+            tuple,
+            &mut engine.entries,
+        )?);
     }
     Ok(out)
 }
 
+/// The world outside the tuples at combination `at` of `options`, entered, or the hole a clause
+/// is there. L §5.5, §5.18.
+fn combination(
+    m: &Reality,
+    (ask, clauses, options): (&Ask, &Clauses<'_>, &[Vec<(String, String)>]),
+    engine: &mut Engine,
+    at: usize,
+) -> Result<Result<LineWorld, Hole>, Stop> {
+    let set = options
+        .get(at)
+        .ok_or_else(|| invariant("a combination past the combinations"))?;
+    let base = clauses.base(m, (ask, engine), set)?;
+    clauses.outer(m, (ask, engine), base)
+}
+
 /// The binding tuples of the ask's `for` across the combinations of `options`: a tuple first
 /// bound in a later combination stands after the tuple bound before it there (refcore's
-/// `binds_over_axes`, its `order.insert(prev + 1, key)`); or the hole of the first domain that
-/// is one, the ask's one line. L §5.5, §5.18.
+/// `answer_lines`, its `order.insert(prev + 1, key)`); or the hole of the first clause or domain
+/// that is one, the ask's one line. L §5.5, §5.18.
 fn bind_tuples(
     m: &Reality,
-    ask: &Ask,
+    (ask, clauses, options): (&Ask, &Clauses<'_>, &[Vec<(String, String)>]),
     engine: &mut Engine,
-    ctx: Ctx,
-    options: &[Vec<(String, String)>],
 ) -> Result<Result<Vec<Bound>, Hole>, Stop> {
     let mut bound: Vec<Bound> = Vec::new();
-    for (at, set) in options.iter().enumerate() {
-        let inside = engine.with_options(ctx, set)?;
-        engine.open_layer(m, inside)?;
-        let members = engine.tuples(m, &ask.binds, (&Env::empty(), inside));
-        engine.end_layer(inside.layer, members.as_ref().err())?;
-        let members = match members? {
+    for at in 0..options.len() {
+        let outer = match combination(m, (ask, clauses, options), engine, at)? {
             Err(hole) => return Ok(Err(hole)),
-            Ok(members) => members,
+            Ok(outer) => outer,
         };
+        let tuples = match clauses.tuples(m, (ask, engine), &outer)? {
+            Err(hole) => return Ok(Err(hole)),
+            Ok(tuples) => tuples,
+        };
+        Clauses::leave(engine, &outer, None)?;
         let mut before: Option<usize> = None;
-        for member in members {
-            let place = tuple_place(m, (ask, &member.env), &mut bound, before)?;
+        for read in tuples {
+            let place = tuple_place(m, (ask, &read.env), &mut bound, before)?;
             let tuple = bound
                 .get_mut(place)
                 .ok_or_else(|| invariant("a tuple's place past the tuples"))?;
-            bound_in(tuple, at, member);
+            bound_in(tuple, at, read);
             before = Some(place);
         }
     }
@@ -315,58 +335,66 @@ fn tuple_place(
     Ok(place)
 }
 
-/// Notes that `tuple` is bound in combination `at` as `member` binds it: its `where`'s hole
-/// if one, and what its movements brought.
-fn bound_in(tuple: &mut Bound, at: usize, member: Member) {
-    if let Some(hole) = member.unknown {
-        tuple.unknown.push(hole);
-    }
-    tuple.combos.push((at, member.brought, member.env));
+/// Notes that `tuple` is bound in combination `at` as `read` binds it: what is its whole line
+/// there, if anything is, and what its movements brought.
+fn bound_in(tuple: &mut Bound, at: usize, read: Tuple) {
+    tuple.bad.extend(read.bad);
+    tuple.combos.push((at, read.brought, read.env));
 }
 
-/// Each tuple's line in the combination at `at`, of context `inside`, the ask's pins
-/// `pinned` given to a form whose register holds them; a tuple whose `where` is a hole in some
-/// combination is left unevaluated, its line that hole (refcore's `binds_over_axes`). L §5.18.
+/// Each tuple's line in the combination at `at`, whose world `outer` is in force; a tuple whose
+/// `where` or a clause is no value in some combination is left unevaluated, its line that
+/// (refcore's `answer_lines`). L §5.18.
 fn evaluate_tuples(
     m: &Reality,
-    ask: &Ask,
+    (ask, clauses): (&Ask, &Clauses<'_>),
     engine: &mut Engine,
-    (inside, at, pinned): (Ctx, usize, &Collected),
+    (outer, at): (&LineWorld, usize),
     bound: &mut [Bound],
 ) -> Result<(), Stop> {
-    for tuple in bound.iter_mut().filter(|t| t.unknown.is_empty()) {
+    for tuple in bound.iter_mut().filter(|t| t.bad.is_empty()) {
         let Some((_, brought, scope)) = tuple.combos.iter().find(|(combo, ..)| *combo == at) else {
             continue;
         };
-        let mut line = form_line(m, ask, engine, (scope, inside, pinned))?;
-        line.met.merge(brought);
-        tuple.results.push((at, line));
+        match clauses.line(m, (ask, engine), outer, (scope, brought))? {
+            Ok(line) => tuple.results.push((at, line)),
+            Err(bad) => tuple.bad.push(bad),
+        }
     }
     Ok(())
 }
 
-/// A tuple's lines: its `where`'s hole, every question once; or one line per product of
-/// options that give one result, the register under it with the `with` pins' `pinned` and
-/// the line's `reading:` entries (refcore's `binds_over_axes`, `print_line`). L §5.5, §5.18,
-/// §8.2.
+/// A tuple's lines: what is its whole line, a refusal before a hole, every question once; or
+/// one line per product of options that give one result, the register under it with the line's
+/// `reading:` entries (refcore's `answer_lines`, `print_line`). L §5.5, §5.18, §8.2.
 fn tuple_lines(
     m: &Reality,
     (ask, axes, combos): (&Ask, &Axes, &[Combo]),
     tuple: &Bound,
-    printing: (Ctx, &Collected, &mut Entries),
+    entries: &mut Entries,
 ) -> Result<Vec<String>, Stop> {
     let head = format!("{}{}", ask.id, env_text(m, &ask.binds, &tuple.env)?);
-    if !tuple.unknown.is_empty() {
-        let operands: Vec<Option<&Hole>> = tuple.unknown.iter().map(Some).collect();
-        let hole = spread(&operands).ok_or_else(|| invariant("a where's hole that is none"))?;
-        return Ok(vec![format!("{head}: {}", hole.text())]);
+    if tuple.bad.is_empty() {
+        return result_lines((axes, combos), &head, &tuple.results, entries);
     }
-    result_lines((axes, combos), &head, &tuple.results, printing)
+    let refused = tuple.bad.iter().find(|b| matches!(b, Item::Refused(_)));
+    if let Some(refused) = refused {
+        return Ok(vec![format!("{head}: {}", bad_text(refused))]);
+    }
+    let mut holes: Vec<Option<&Hole>> = Vec::with_capacity(tuple.bad.len());
+    for bad in &tuple.bad {
+        if let Item::Value(Value::Hole(hole)) = bad {
+            holes.push(Some(hole));
+        }
+    }
+    let hole = spread(&holes).ok_or_else(|| invariant("a where's hole that is none"))?;
+    Ok(vec![format!("{head}: {}", hole.text())])
 }
 
 /// The lines of one head's `results`, each by its combination's place in `combos`: one line
-/// per product of options that give one result, the register under it with the `with` pins'
-/// `pinned` and the line's `reading:` entries (refcore's `group`, `print_line`, `diff_print`).
+/// per product of options that give one result, the register under it with the line's `reading:`
+/// entries, at the dates that result was read at (refcore's `group`, `print_line`,
+/// `diff_print`).
 /// L §5.5, §8.2.
 ///
 /// # Errors
@@ -376,12 +404,12 @@ fn tuple_lines(
 pub(super) fn result_lines(
     (axes, combos): (&Axes, &[Combo]),
     head: &str,
-    results: &[(usize, Printed)],
-    (ctx, pinned, entries): (Ctx, &Collected, &mut Entries),
+    results: &[(usize, Dated)],
+    entries: &mut Entries,
 ) -> Result<Vec<String>, Stop> {
     let mut out = Vec::new();
     for line in grouped((axes, combos), results, entries)? {
-        let (_, first) = results
+        let (_, (first, dates)) = results
             .get(line.first)
             .ok_or_else(|| invariant("a line's result past the results"))?;
         out.extend(first.lines(&format!("{head} [{}]", axes.head(&line.product)?)));
@@ -390,7 +418,6 @@ pub(super) fn result_lines(
             continue;
         }
         let mut met = line.met;
-        met.merge(&super::answer::ask_pins_listed((pinned, &met), entries)?);
         for reading in axes.readings(&line.product)? {
             met.note(entries.intern(Entry {
                 word: "reading",
@@ -398,10 +425,7 @@ pub(super) fn result_lines(
                 figure: String::new(),
             })?);
         }
-        let register = match line.laws {
-            Some(laws) => check_register_lines((&met, entries), ctx, laws)?,
-            None => register_lines((&met, entries), ctx)?,
-        };
+        let register = dated_lines((&met, entries), *dates)?;
         out.extend(register.into_iter().map(|l| format!("  {l}")));
     }
     Ok(out)
@@ -416,8 +440,6 @@ struct Grouped {
     first: usize,
     /// What the line's combinations met, together, and the unknown days their holes carry.
     met: Collected,
-    /// A check's sides' law dates, as its first combination read them.
-    laws: Option<(Option<Day>, Option<Day>)>,
 }
 
 /// The lines of one tuple's `results`, each by its combination's place in `combos`: the
@@ -426,18 +448,21 @@ struct Grouped {
 /// first, the sort keeping the order made between equal keys (refcore's `group`). L §5.5.
 fn grouped(
     (axes, combos): (&Axes, &[Combo]),
-    results: &[(usize, Printed)],
+    results: &[(usize, Dated)],
     entries: &mut Entries,
 ) -> Result<Vec<Grouped>, Stop> {
-    let mut by_text: Vec<(&Printed, Vec<String>, Vec<usize>)> = Vec::new();
-    for (at, (_, printed)) in results.iter().enumerate() {
+    let mut by_text: Vec<(&Dated, Vec<String>, Vec<usize>)> = Vec::new();
+    for (at, (_, dated)) in results.iter().enumerate() {
+        let (printed, dates) = dated;
         let pins = pinned_texts(printed, entries)?;
         let found = by_text
             .iter_mut()
-            .find(|(seen, seen_pins, _)| seen.same(printed) && *seen_pins == pins);
+            .find(|((seen, seen_dates), seen_pins, _)| {
+                seen.same(printed) && seen_dates == dates && *seen_pins == pins
+            });
         match found {
             Some((_, _, members)) => members.push(at),
-            None => by_text.push((printed, pins, vec![at])),
+            None => by_text.push((dated, pins, vec![at])),
         }
     }
     let mut lines = Vec::new();
@@ -470,7 +495,7 @@ fn pinned_texts(printed: &Printed, entries: &Entries) -> Result<Vec<String>, Sto
 }
 
 /// The combination of the result at `at` of `results`.
-fn combo_of(combos: &[Combo], results: &[(usize, Printed)], at: usize) -> Result<Combo, Stop> {
+fn combo_of(combos: &[Combo], results: &[(usize, Dated)], at: usize) -> Result<Combo, Stop> {
     let (combo, _) = results
         .get(at)
         .ok_or_else(|| invariant("a result past the results"))?;
@@ -486,11 +511,11 @@ fn combo_of(combos: &[Combo], results: &[(usize, Printed)], at: usize) -> Result
 fn product_line(
     product: Product,
     members: &[usize],
-    (combos, results): (&[Combo], &[(usize, Printed)]),
+    (combos, results): (&[Combo], &[(usize, Dated)]),
     entries: &mut Entries,
 ) -> Result<Grouped, Stop> {
     let mut met = Collected::default();
-    let mut first: Option<(usize, &Printed)> = None;
+    let mut first: Option<usize> = None;
     for at in members {
         let combo = combo_of(combos, results, *at)?;
         if !product
@@ -500,24 +525,20 @@ fn product_line(
         {
             continue;
         }
-        let (_, printed) = results
+        let (_, (printed, _)) = results
             .get(*at)
             .ok_or_else(|| invariant("a result past the results"))?;
         met.merge(&printed.met);
         // each combination's holes name their unknown days (refcore's `diff_print`, its
         // `days`; L §8.2)
         name_unknown_days((&mut met, entries), &printed.unknown)?;
-        if first.is_none() {
-            first = Some((*at, printed));
-        }
+        first.get_or_insert(*at);
     }
-    let (at, first) =
-        first.ok_or_else(|| invariant("a product of options no combination gives"))?;
+    let first = first.ok_or_else(|| invariant("a product of options no combination gives"))?;
     Ok(Grouped {
         product,
-        first: at,
+        first,
         met,
-        laws: first.laws,
     })
 }
 

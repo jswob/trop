@@ -668,7 +668,7 @@ fn is_written(key: &Key) -> bool {
 
 /// The option an axis pin `ax = option` names, a key literal load checked (refcore's
 /// `p.option`). L §5.5.
-fn axis_pinned(value: &Expr) -> Result<String, Stop> {
+pub(crate) fn axis_pinned(value: &Expr) -> Result<String, Stop> {
     let (Expr::Name(option) | Expr::Lit(Lit::Key(option))) = value else {
         return Err(invariant(
             "an axis pin that names no option, which load refuses",

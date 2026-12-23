@@ -31,8 +31,9 @@ pub struct Clocks {
     pub cut: Day,
     /// The ask's cut, past which a row read for a later day is `held` (L §8.2).
     pub ask_cut: Day,
-    /// The day a `wording D for […]` pin names the item read with: only rows that entered
-    /// into force by D are its candidates (L §4.3); none outside such a pin.
+    /// The day the `wording D for […]` pins name the item read with, the earliest of several:
+    /// only rows that entered into force by each are its candidates (L §4.3, §4.6 step 1);
+    /// none outside such a pin.
     pub wording: Option<Day>,
     /// The world read in: a row, a key or an entry of a scenario above it isn't seen (L §6.4).
     pub world: World,
