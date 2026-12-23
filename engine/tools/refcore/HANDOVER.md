@@ -7,7 +7,7 @@ or unclear it refuses `REFCORE-UNSPECIFIED <section>: <what>` (the list is `UNSP
 interpreter doesn't build refuses `REFCORE-NOT-YET <construct>`. Nothing may crash: an internal error becomes
 `REFCORE-NOT-YET an input this interpreter can't handle (...)` unless `REFCORE_DEBUG` is set.
 
-## tally 2.3.2, the day's order in a forecast, and the last faults (issue #287; 2 085 tests)
+## tally 2.3.2, the day's order in a forecast, and the last faults (issue #287; 2 086 tests)
 
 - **What a day has passed** (row -102): `Walk.passed` holds the decisions of a projection's first day that ran before the
   point it starts from, in every walk it continues; `due_on` leaves them out, and `dec_point` numbers what still runs after
@@ -28,7 +28,8 @@ interpreter doesn't build refuses `REFCORE-NOT-YET <construct>`. Nothing may cra
 - **`outside.py`** prints a form only if each reader gets the query's own figure from it, put in the query's place as
   printed; else `NoForm` says what to write. `form` puts it in parentheses where its outer sign is `+ - * /`.
 - **`Checker.sample_pins`** lists each `as if` that gives a sample, with its item and the expression it stands round;
-  `pinned` asks whether one of them, or an ask's `with sample`, gives a share's own draw.
+  `pinned` asks whether one of them, or an ask's `with sample`, gives a share's own draw. With a scenario file in the run
+  it says yes: the base loads without seeing it (ruling 82).
 - **`_src`** on a parsed call, sum or balance is its tokens: `form_txt` prints it as the text writes it.
 - `to` stays on the query: it takes no sum, so only an amount on the step of `to` can leave a rounded query.
 

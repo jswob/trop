@@ -63,7 +63,10 @@ def known(ck, n):
 
 def pinned(ck, n, item):
     """Whether a sample pin gives n's own draw for some reader: round n, round a read of its def, or in an ask, whose
-    pins the walk sees. A pin gives a share the draw's value, and leaves a distribution's function as it is."""
+    pins the walk sees. A pin gives a share the draw's value, and leaves a distribution's function as it is. A scenario
+    file of the run may hold one, or another draw, which this load doesn't see: with any, it is so (ruling 82)."""
+    if len(ck.m.all_worlds) > 1:
+        return True
     facts = {(x._r[1], x._r[2]) for x in n._closed[1]}
     if any(getattr(p, 'sample', False) and (p.kindname, p.info.id) in facts for a in ck.m.asks for p in a.pins):
         return True
