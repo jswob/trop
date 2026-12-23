@@ -7,6 +7,11 @@ or unclear it refuses `REFCORE-UNSPECIFIED <section>: <what>` (the list is `UNSP
 interpreter doesn't build refuses `REFCORE-NOT-YET <construct>`. Nothing may crash: an internal error becomes
 `REFCORE-NOT-YET an input this interpreter can't handle (...)` unless `REFCORE_DEBUG` is set.
 
+## tally 2.3.2, a forecast closes a place as the plan does (issue #287; 2 022 tests)
+
+- **`close_day`** looks for an ending place's positions in the logs of the walks a projection continues too (`chain`), not
+  in its own alone, so a place the projection moves nothing on is checked on the last day of its lifespan.
+
 ## tally 2.3.2, a per-cent key's print, a hole in a record (issue #287; 2 019 tests)
 
 - **`_range_type`** sits on a stepped range's binding and on its range node, and every print of its key reads it:

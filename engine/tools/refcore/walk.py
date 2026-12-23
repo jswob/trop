@@ -2636,7 +2636,9 @@ class Walk:
             # a place stated same that one side ends today and the other doesn't (L §6.1): the refusal depends on the
             # place being alive tomorrow, a HOLE-SAME hole
             nxt = self.alive_day(th, next_day(d)) if getattr(th, 'same_others', None) else False
-            for (p, u) in list(self.logs):
+            # a projection's own logs, and those of the walks it continues: a place it moves nothing on ends as any does
+            # (tally 2.3.2, ruling 61)
+            for (p, u) in dict.fromkeys(k for w, _ in self.chain() for k in w.logs):
                 if p != place or u == '*':
                     continue
                 st = self.pstate(place, u, key, raw=True)
