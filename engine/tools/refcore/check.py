@@ -497,6 +497,8 @@ class Checker:
                 else:
                     t = self.tc(val, sc, expect=d.type)
                     self.assign(d.type, val, r.loc, 'rule %s of %s' % (lab, d.id))
+                    if T.is_pct(d.type):
+                        self.no_bare_one(val)
                 self.narrow_mark(r.when, nw)
         for g in d.givens:
             pass
@@ -1799,6 +1801,21 @@ class Checker:
         self.fx_check(lu, ru, loc, '/')
         u, f = U.div(lu, ru)
         return T.num(u)
+
+    def no_bare_one(self, node, sign=1):
+        """A bare 1 or -1 as the whole value of a rule of a `num %` def, through brackets, a minus and an if's branches,
+        is refused: it may mean 100 % or 1 % (L §7.1; the user, 2026-12-23). A row, a pin and an argument keep 1 %."""
+        while node.k in ('paren', 'neg'):
+            if node.k == 'neg':
+                sign = -sign
+            node = node.e
+        if node.k == 'if':
+            self.no_bare_one(node.a, sign)
+            self.no_bare_one(node.b, sign)
+        elif node.k == 'num' and not node.unit and node.v in (1, -1):
+            s = '-' if node.v * sign < 0 else ''
+            raise LoadError('LOAD-LITERAL', 'a bare %s1 in a num %% rule; write %s100 %% or %s1 %%' % (s, s, s),
+                            node.loc)
 
     def flex_to(self, node, target, whole=False):
         """Give a bare figure (through brackets, a minus and an if's branches) the type it takes (L §7.1; an if of
