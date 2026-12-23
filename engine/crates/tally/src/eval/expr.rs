@@ -1467,6 +1467,8 @@ fn held_key(m: &Reality, word: &str) -> Result<Value, Stop> {
 /// Two values that meet, a key literal on either side resolved in the key on the other's
 /// index or kind (refcore's static resolution of a key literal by what it meets). L §2.5.
 pub(super) fn resolve_pair(m: &Reality, lhs: Value, rhs: Value) -> Result<(Value, Value), Stop> {
+    let (lhs, rhs) = (as_spelled(lhs, &rhs), rhs);
+    let (rhs, lhs) = (as_spelled(rhs, &lhs), lhs);
     if let Value::Word(word) = &lhs {
         let resolved = resolve_word(m, word, &rhs)?;
         return Ok((resolved, rhs));
@@ -1476,6 +1478,16 @@ pub(super) fn resolve_pair(m: &Reality, lhs: Value, rhs: Value) -> Result<(Value
         return Ok((lhs, resolved));
     }
     Ok((lhs, rhs))
+}
+
+/// Value `v` as the name it was read from where it is a thing beside a key of an index or an
+/// axis, `other`: load compares no thing with one, so the name, spelled like a thing some
+/// version enters, is a key of the other side's index. L §2.5 Keys (tally 2.3.2, N273.14).
+fn as_spelled(v: Value, other: &Value) -> Value {
+    match (v, other) {
+        (Value::Key(KeyVal::Thing(name)), Value::Key(KeyVal::Key { .. })) => Value::Word(name),
+        (v, _) => v,
+    }
 }
 
 /// Key literal `word` as a key of the index or kind of value `other`, an option of its axis

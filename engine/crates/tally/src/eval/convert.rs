@@ -16,8 +16,8 @@ use super::read::keyed;
 use super::state::{invariant, num_stop, refuse, unit_stop};
 use crate::base::{Load, Refusal, Run};
 use crate::model::{
-    BindInfo, Class, Code, CodeKind, Domain, NameKind, Number, Pat, PeriodWord, Reality, Shown, Ty,
-    Unit, Value, Window, currency_id, currency_unit, money_num, num_money,
+    BindInfo, Class, Code, CodeKind, Domain, KeyVal, NameKind, Number, Pat, PeriodWord, Reality,
+    Shown, Ty, Unit, Value, Window, currency_id, currency_unit, money_num, num_money,
 };
 use crate::num::Num;
 use crate::syntax::{
@@ -352,6 +352,10 @@ pub(crate) fn given(m: &Reality, (ty, what): (&Ty, &str), v: Value) -> Result<Va
             Ok(Value::Record(out))
         }
         (Ty::Key(index), Value::Word(word)) => word_key(m, index, word),
+        // a name spelled like a thing some version enters: the index's key (L §2.5 Keys)
+        (Ty::Key(index), Value::Key(KeyVal::Thing(name))) if m.kinds.get(index).is_none() => {
+            word_key(m, index, name)
+        }
         (Ty::Key(index), Value::Number(n)) => super::keys::held_key(m, index, own_figure(n)),
         (Ty::Key(index), v) => super::keys::held_key(m, index, v),
         (Ty::Num(..), Value::Money(money)) => {

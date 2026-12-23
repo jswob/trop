@@ -757,7 +757,7 @@ fn mentions(e: &Expr, var: &str) -> bool {
 }
 
 /// The parts of read form `x` the walk's children leave out: an aggregate's bindings' ranges,
-/// `on` and `where` and its `ties by`; a balance's `from` and `of`; a value's `by` and `of`;
+/// `on`, `over` and `where` and its `ties by`; a balance's `from` and `of`; a value's `by` and `of`;
 /// a leg's `of`; a step read from an expression; a span's ends; an `as if`'s pins. L §8.2.
 pub(crate) fn extra_parts(x: &Expr) -> Vec<&Expr> {
     let mut out: Vec<&Expr> = Vec::new();
@@ -769,6 +769,8 @@ pub(crate) fn extra_parts(x: &Expr) -> Vec<&Expr> {
                     out.extend(ends.2.iter());
                 }
                 out.extend(bind.on.iter());
+                let span = bind.over.iter().flat_map(|over| [&over.from, &over.to]);
+                out.extend(span.flatten());
                 out.extend(bind.filter.iter());
             }
             out.extend(agg.ties.iter().flatten());
@@ -877,8 +879,13 @@ mod tests {
 
     /// The lines of `ask` on the model, but its warnings.
     fn lines(ask: &str) -> Vec<String> {
+        lines_of(MODEL, ask)
+    }
+
+    /// The lines of `ask` on model text `model`, but its warnings.
+    fn lines_of(model: &str, ask: &str) -> Vec<String> {
         let given = [
-            ("o.tally", format!("{MODEL}ask q: {ask}\n")),
+            ("o.tally", format!("{model}ask q: {ask}\n")),
             ("sc.tally", SCENARIO.to_owned()),
         ]
         .into_iter()
@@ -917,6 +924,30 @@ mod tests {
             "fee with known dd, law 2026-08-01",
         ] {
             assert_eq!(heads(ask), ["q: 1.00 PLN"], "{ask}");
+        }
+    }
+
+    #[test]
+    fn a_pin_that_sums_movements_over_a_day_of_the_key_is_set_for_each_tuple() {
+        // L §5.11, a pin's keys; §5.18: the span an aggregate's binding states is read in the
+        // tuple too, its `from` as its `to`
+        let moves = "place world: outside lives 1900-01-01..\n\nplace c: accounts PLN lives \
+            2026-01-01..\n\nkind pays: transfers\n\nmove pay: pays\n  on dp\n  leg cash from world \
+            to c amount m15\n\ninput dp: date\n\nversion vp\n  cite s\n  governs always\n  known \
+            2026-01-01\n  dp = 2026-05-05\n  opening[c] = 0.00 PLN at 2026-01-01 start\n\n";
+        for (span, first, second) in [
+            ("d[k] .. 2026-12-31", "1.50", "0.00"),
+            ("2026-01-01 .. d[k]", "0.00", "1.50"),
+        ] {
+            let sum = format!("sum(p.cash.amount for p in pays over {span})");
+            let ask = format!("m15 for k in ks where k <= 2 with m15 = ({sum})");
+            let mut got = lines_of(&format!("{MODEL}{moves}"), &ask);
+            got.retain(|l| !l.starts_with(' '));
+            let lines = [
+                format!("q (k = 1): {first} PLN"),
+                format!("q (k = 2): {second} PLN"),
+            ];
+            assert_eq!(got, lines, "{ask}");
         }
     }
 

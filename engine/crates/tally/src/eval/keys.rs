@@ -332,6 +332,9 @@ pub(crate) fn to_key(m: &Reality, item: &str, v: &Value, domain: &Domain) -> Res
     if let Value::OutKey { index, text } = v {
         return Err(refuse(Run::Key, format!("{text} is outside {index}")));
     }
+    if let Some(key) = spelled_key(m, v, domain)? {
+        return Ok(key);
+    }
     match domain {
         Domain::Index(id) => {
             let ix = m
@@ -389,6 +392,24 @@ pub(crate) fn to_key(m: &Reality, item: &str, v: &Value, domain: &Domain) -> Res
             )),
         },
     }
+}
+
+/// The key of an index, a key list or an axis that a name spells where a thing some version
+/// enters is spelled alike, so its value is `v`, that thing: load gave the name its position's
+/// type, which no thing has, so the name is the position's key (refcore's `resolve_key`,
+/// before the run). None for another value, and at a kind's position. L §2.5 Keys (tally
+/// 2.3.2, N273.14).
+///
+/// # Errors
+///
+/// As [`literal_key`].
+pub(super) fn spelled_key(m: &Reality, v: &Value, domain: &Domain) -> Result<Option<KeyVal>, Stop> {
+    let (Value::Key(KeyVal::Thing(name)), Domain::Index(_) | Domain::List(_) | Domain::Axis(_)) =
+        (v, domain)
+    else {
+        return Ok(None);
+    };
+    literal_key(m, &Lit::Name(name.clone()), domain)
 }
 
 /// Value `v` as a key of a written key list `lits`, `[1.5, 2]`: keyed as a stepped range's
@@ -669,4 +690,114 @@ pub(crate) fn thing_seen(
 /// key a version adds after the cut is `RUN-KEY` before it comes here (L §2.5, §5.6).
 pub(super) fn lacks_at_run() -> Stop {
     invariant("a literal key its index or kind lacks: load refuses it first (LOAD-KEY)")
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::api::{Asks, Files, Given, Request, run};
+
+    /// Index `mark` and axis `ax` each have a key `y`; version `v` enters a job `y` too.
+    const MODEL: &str = r#"model k
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+kind job
+
+index mark = [y, z, k]
+
+axis ax
+  y "the y way"
+  zz "the other"
+
+input q[i in mark]: num
+
+input w[i in job]: num
+
+input n: num
+
+input mk: key mark
+
+def first: key mark at reader
+  rule base = if n > 0 then y else z
+
+def second[i in mark]: num at reader
+  rule base = if y == i then n else n + n
+
+def way: num at reader
+  rule one = n when ax == y
+  rule two = n + n when ax == zz
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  job + [y, u] lives 2026-01-01..
+  q = 10
+  q[z] = 3
+  w = 7
+  w[u] = 8
+  n = 4
+  mk = y
+
+"#;
+
+    /// The first line of `ask` on the model, but its warnings.
+    fn first(ask: &str) -> String {
+        let given = Given {
+            path: "k.tally".to_owned(),
+            bytes: Some(format!("{MODEL}ask a: {ask} law 2026-06-30\n").into_bytes()),
+        };
+        run(Files::new(vec![given]), &Request::new(Asks::Every))
+            .expect("an answer")
+            .lines()
+            .iter()
+            .find(|l| !l.starts_with("warning: "))
+            .cloned()
+            .expect("a line")
+    }
+
+    #[test]
+    fn a_key_spelled_like_a_thing_is_the_key_its_position_takes() {
+        // L §2.5 Keys: a literal takes the type its position gives, through parentheses and
+        // both branches of an `if`, and beside `==` the other operand's
+        for (ask, value) in [
+            ("q[y]", "10"),
+            ("q[(y)]", "10"),
+            ("q[if n > 0 then y else z]", "10"),
+            ("q[if n < 0 then y else z]", "3"),
+            ("count(i in mark where i == y)", "1"),
+            ("count(i in mark where y == i)", "1"),
+            ("count(i in mark where i != y)", "2"),
+            ("count(i in mark where i in [y, z])", "2"),
+            ("mk == y", "true"),
+            ("first == y", "true"),
+            ("q[first]", "10"),
+            ("second[y]", "4"),
+            ("second[z]", "8"),
+            ("way with ax = y", "4"),
+            ("way with ax = zz", "8"),
+            ("q[y] with q[y] = 6", "6"),
+            ("q[mk] with mk = y", "10"),
+            ("q[mk] as if {mk = y}", "10"),
+        ] {
+            assert_eq!(first(ask), format!("a: {value}"), "{ask}");
+        }
+    }
+
+    #[test]
+    fn a_thing_spelled_like_a_key_is_the_thing_at_its_kinds_position() {
+        // L §2.5 Keys: the same literal at a kind's position, and beside a thing
+        for (ask, value) in [
+            ("w[y]", "7"),
+            ("w[u]", "8"),
+            ("count(i in job on 2026-02-01 where i == y)", "1"),
+            ("sum(w[i] for i in job on 2026-02-01 where i != y)", "8"),
+        ] {
+            assert_eq!(first(ask), format!("a: {value}"), "{ask}");
+        }
+    }
 }
