@@ -963,7 +963,8 @@ pub(super) fn key_index(m: &Reality, e: &Expr, env: &Env) -> Option<String> {
 
 /// An `if`'s branch in the type load's checker gave the `if`, `kept`: a bare figure takes it,
 /// still bare where that type takes no figure, and money beside a `num` of its currency is
-/// that `num` (refcore's `flex_to` of `t_if`). L §3.2.
+/// that `num`; beside a `num %` a bare 1 is 100 %, and 1 % where the `if` is the whole value of
+/// a `num %` item (refcore's `flex_to` of `t_if`). L §3.2, §7.1.
 ///
 /// # Errors
 ///
@@ -986,6 +987,16 @@ fn flex_branch(m: &Reality, v: Value, kept: &LoadType) -> Result<Value, Stop> {
     let ty = kept.get().ok_or(Stop::NotBuilt(
         "the type of an `if` load's checker didn't give",
     ))?;
+    if let Ty::Num(unit, Shown::Percent) = &ty
+        && unit.is_one()
+        && !kept.is_whole()
+    {
+        return Ok(Value::Number(Number {
+            q: q.clone(),
+            class: Class::Num(Unit::one(), Shown::Percent),
+            bound: None,
+        }));
+    }
     Ok(typed(m, q, &ty)?.unwrap_or(v))
 }
 
@@ -1437,8 +1448,8 @@ fn number(m: &Reality, n: &crate::syntax::Number, figures: Figures) -> Result<Va
     }))
 }
 
-/// A bare figure `q` in type `ty` (refcore's `typed`): money, an int, `1` as 1 % of a
-/// `num %`, a `num u`; `None` for a type a figure doesn't take. L §3.2.
+/// A bare figure `q` as a whole value of type `ty` (refcore's `typed`): money, an int, `1` as
+/// 1 % of a `num %`, a `num u`; `None` for a type a figure doesn't take. L §3.2.
 ///
 /// # Errors
 ///
@@ -1546,6 +1557,99 @@ version v
   gone = none
   yes_ = true
 "#;
+
+    /// A bare 1 beside a `num %` in every place one stands: an operand, the other branch of an
+    /// `if`, a whole value of a def and of a pin, a row, a `round`'s step.
+    const PER_CENT: &str = r#"model per_cent
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+unit PLN: currency minor 0.01
+unit hour "h"
+
+input rise: num %
+input share: num %
+input base: num PLN
+input rent: money PLN
+input wage: num PLN/hour
+input indexed: bool
+input yes_: bool
+input open_: bool
+
+def whole: num % = if yes_ then 1 else rise
+def whole_minus: num % = -(if yes_ then (if indexed then rise else 1) else rise)
+def whole_as_if: num % = (if indexed then rise else 1) as if {yes_ = false}
+def whole_sum: num % = if indexed then 1 + rise else 1
+def one: num % = 1
+def grown: num % = 1 + rise
+def operand: num PLN = base * (if yes_ then 1 else rise)
+def ruled: num %
+  rule usual = 1
+  rule high beats usual = 1 - share when share > rise
+
+ask beside: 1 + rise, base * (1 + rise), 1 - share, rise - 1, max(1, rise)
+ask compared: rise < 1, rise > 1, (if yes_ then 1 else rise) == 1
+ask branch: rent * (if indexed then 1 + rise else 1), operand, if yes_ then 1 else rise
+ask open_same: if open_ then 1 else 100 %
+ask whole_values: whole, whole_minus, whole_as_if, whole_sum, one
+ask reckoned: grown, ruled
+ask row_pin: rise with rise = 1
+ask if_pin: rise with rise = if yes_ then 1 else share
+ask open_pin: rise with rise = if open_ then 1 else 1 %
+ask units: rent + 1, wage + 1
+ask step: round(rise, 1, half-up)
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  rise = 4.1
+  share = 19 %
+  base = 100 PLN
+  rent = 1000 PLN
+  wage = 30 PLN/hour
+  indexed = false
+  yes_ = true
+  open_ = ? "open?"
+"#;
+
+    #[test]
+    fn a_bare_one_beside_a_per_cent_is_the_whole_of_it() {
+        // L §7.1: `%` is a scale and no unit, so 1 is 100 % beside a `num %`, an `if`'s other
+        // branch too; a row, a pin, a `round`'s step and a whole value of a `num %` def or pin
+        // are in the declared unit, so 1 is 1 % (tally 2.3.2, T1)
+        let given = vec![Given {
+            path: "percent.tally".to_owned(),
+            bytes: Some(PER_CENT.as_bytes().to_vec()),
+        }];
+        let answer = run(Files::new(given), &Request::new(Asks::Every)).expect("an answer");
+        let lines: Vec<&str> = answer
+            .lines()
+            .iter()
+            .filter(|line| !line.starts_with("  "))
+            .map(String::as_str)
+            .collect();
+        assert_eq!(
+            lines,
+            [
+                "beside: (104.1 %, 104.1 PLN, 81 %, -95.9 %, 100 %)",
+                "branch: (1 000 PLN, 100 PLN, 100 %)",
+                "compared: (true, false, true)",
+                "if_pin: 1 %",
+                "open_pin: 1 %",
+                "open_same: 100 %",
+                "reckoned: (104.1 %, 81 %)",
+                "row_pin: 1 %",
+                "step: 0.04",
+                "units: (1 001.00 PLN, 31 PLN/hour)",
+                "whole_values: (1 %, -1 %, 1 %, 1 %, 1 %)"
+            ],
+            "each 1 by the place it stands in"
+        );
+    }
 
     #[test]
     fn a_key_past_its_end_is_refused_beside_none() {

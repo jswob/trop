@@ -13,7 +13,7 @@
 //! it at its line); a type `Unseen` is assigned to anything and its range refuses nothing.
 
 use super::check::{Checker, KeyReads, Scope, Stands, VarDom, invariant};
-use super::ops::unify;
+use super::ops::{is_pct, unify};
 use super::steps::num_stop;
 use super::texts::{span_text, text};
 use super::types::{
@@ -491,6 +491,9 @@ impl Checker {
         t: &Ty,
         what: &str,
     ) -> Result<(), Stop> {
+        if is_pct(target) {
+            mark_whole(node);
+        }
         let not_a_year = matches!(target, Ty::Date)
             || matches!(target, Ty::Period(word) if *word != PeriodWord::Year);
         if matches!(t, Ty::Year4) && not_a_year {
@@ -518,6 +521,22 @@ impl Checker {
             );
         }
         assign_type(m, target, t, what)
+    }
+}
+
+/// Marks each `if` that stands as the whole value of a `num %` item, through brackets, a
+/// minus, an `as if` and an `if`'s branches, for the run: a bare 1 there is 1 %, as a row's is;
+/// anywhere else beside a `num %` it is 100 % (tally 2.3.2, T1). L §7.1.
+fn mark_whole(value: &Expr) {
+    let mut work = vec![value];
+    while let Some(node) = work.pop() {
+        if let Expr::Paren(inner) | Expr::Neg(inner) | Expr::AsIf(inner, _) = node {
+            work.push(inner);
+        } else if let Expr::If(parts, kept) = node {
+            let [_, yes, no] = parts.as_ref();
+            kept.mark_whole();
+            work.extend([yes, no]);
+        }
     }
 }
 

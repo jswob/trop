@@ -11,6 +11,7 @@
 //! read by the row reader, load's and the run's one (`eval::convert`).
 
 use super::check::{Checker, Figure, Files, Scope, Stands};
+use super::ops::is_pct;
 use super::random::{dist_whole, sample_type};
 use super::steps::refuse;
 use super::texts::text;
@@ -475,6 +476,9 @@ impl Checker {
                     return Err(sc.place(uerr(format!("if of {}", ct.show()))));
                 }
                 kept.set(ty);
+                if is_pct(ty) {
+                    kept.mark_whole();
+                }
                 work.extend([(no, negative), (yes, negative)]);
             } else if let Expr::Lit(lit) = node {
                 let row = if negative {

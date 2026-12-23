@@ -219,7 +219,7 @@ pub fn arith(m: &Reality, op: Op, lhs: &Value, rhs: &Value) -> Result<Value, Sto
         return Err(refuse_load(Load::Unit, shown(m, lhs, op, rhs)?));
     };
     let out = match op {
-        Op::Add | Op::Sub => add_sub(m, op, x, y, (lhs, rhs))?,
+        Op::Add | Op::Sub => add_sub(m, op, (&x, &y), (lhs, rhs))?,
         Op::Mul | Op::Div => mul_div(m, op, x, y, (lhs, rhs))?,
     };
     if let Value::Number(n) = &out
@@ -278,17 +278,16 @@ fn unit_keys(m: &Reality, v: &Value) -> Result<Vec<String>, Stop> {
     Ok(Vec::new())
 }
 
-/// `a ± b` (L §3.2): a bare figure takes the other operand's class (`%` beside a `num %`,
-/// L §7.1), money meets money of its currency or a `num CUR`, rates meet rates of their
-/// period; the values as written for a refusal's text.
+/// `a ± b` (L §3.2): a bare figure takes the other operand's class, its number as it stands
+/// beside a `num %`, `%` being a scale and no unit (`1 + rise` is 104.1 %; L §7.1), money
+/// meets money of its currency or a `num CUR`, rates meet rates of their period; the values as
+/// written for a refusal's text.
 fn add_sub(
     m: &Reality,
     op: Op,
-    lhs: Operand,
-    rhs: Operand,
+    (lhs, rhs): (&Operand, &Operand),
     values: (&Value, &Value),
 ) -> Result<Value, Stop> {
-    let (lhs, rhs) = pct_flex(lhs, rhs)?;
     let kind = match (&lhs.kind, &rhs.kind) {
         (Kind::Plain(Class::Flex), Kind::Plain(Class::Flex)) => {
             if lhs.int_flex() && rhs.int_flex() {
@@ -332,7 +331,7 @@ fn add_sub(
     };
     let factor = match (&lhs.kind, &rhs.kind) {
         (Kind::Plain(Class::Flex), _) | (_, Kind::Plain(Class::Flex)) => Num::int(1),
-        _ => convert(m, &rhs, &lhs, values)?,
+        _ => convert(m, rhs, lhs, values)?,
     };
     let scaled = rhs.value.scaled(&factor).map_err(num_stop)?;
     let value = match op {
@@ -381,23 +380,6 @@ fn convert(
         return Ok(Num::int(1));
     }
     Err(different_units(m, values)?)
-}
-
-/// A bare figure beside a `num %` takes its unit: `1` is 1 % (L §7.1, refcore's `pct_flex`).
-fn pct_flex(a: Operand, b: Operand) -> Result<(Operand, Operand), Stop> {
-    let pct = |o: &Operand| matches!(o.kind, Kind::Plain(Class::Num(_, Shown::Percent)));
-    let hundredth = Num::ratio(1, 100).map_err(num_stop)?;
-    if a.kind == Kind::Plain(Class::Flex) && pct(&b) {
-        let value = a.value.scaled(&hundredth).map_err(num_stop)?;
-        let kind = b.kind.clone();
-        return Ok((Operand { value, kind }, b));
-    }
-    if b.kind == Kind::Plain(Class::Flex) && pct(&a) {
-        let value = b.value.scaled(&hundredth).map_err(num_stop)?;
-        let kind = a.kind.clone();
-        return Ok((a, Operand { value, kind }));
-    }
-    Ok((a, b))
 }
 
 /// A bare figure in `*` or `/` is dimensionless: an int when it is one (L §3.2).

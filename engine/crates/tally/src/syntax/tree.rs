@@ -9,7 +9,7 @@
 use crate::model::Ty;
 use crate::num::Num;
 use crate::time::Day;
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 
 /// One term of a unit: a currency, a declared unit, a period word or `%`, with its power.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -215,7 +215,13 @@ impl Expr {
 /// does), read at run; never part of the node's identity, so two nodes alike are equal
 /// whatever their checks gave.
 #[derive(Debug, Clone, Default)]
-pub struct LoadType(RefCell<Option<Ty>>);
+pub struct LoadType {
+    /// The type.
+    ty: RefCell<Option<Ty>>,
+    /// Whether the node is the whole value of a `num %` item, where a bare 1 is 1 % as a
+    /// row's is; beside a `num %` it is 100 % (L §7.1).
+    whole: Cell<bool>,
+}
 
 impl PartialEq for LoadType {
     fn eq(&self, _: &LoadType) -> bool {
@@ -228,7 +234,7 @@ impl Eq for LoadType {}
 impl LoadType {
     /// Keeps `ty` as the node's type; a slot borrowed elsewhere keeps its type.
     pub fn set(&self, ty: &Ty) {
-        if let Ok(mut slot) = self.0.try_borrow_mut() {
+        if let Ok(mut slot) = self.ty.try_borrow_mut() {
             *slot = Some(ty.clone());
         }
     }
@@ -236,7 +242,19 @@ impl LoadType {
     /// The type load gave the node; none where load never checked it.
     #[must_use]
     pub fn get(&self) -> Option<Ty> {
-        self.0.try_borrow().ok().and_then(|slot| slot.clone())
+        self.ty.try_borrow().ok().and_then(|slot| slot.clone())
+    }
+
+    /// Marks the node as the whole value of a `num %` item, which its place in the text makes
+    /// it: no later check of the node takes the mark away. L §7.1.
+    pub fn mark_whole(&self) {
+        self.whole.set(true);
+    }
+
+    /// Whether the node is the whole value of a `num %` item. L §7.1.
+    #[must_use]
+    pub fn is_whole(&self) -> bool {
+        self.whole.get()
     }
 }
 

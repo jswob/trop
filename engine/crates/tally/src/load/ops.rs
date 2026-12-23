@@ -89,7 +89,7 @@ fn key_duration_whole(m: &Reality, ix: &str, op: Op, sides: &Sides) -> Result<()
 }
 
 /// Whether `t` is `num %`.
-fn is_pct(t: &Ty) -> bool {
+pub(super) fn is_pct(t: &Ty) -> bool {
     matches!(t, Ty::Num(unit, Shown::Percent) if unit.is_one())
 }
 
