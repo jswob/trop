@@ -613,7 +613,7 @@ version len_ahead
 | `schedule(p, e, roll, cal)` | the day of period p given by e (an int day of the month, p a month; a day in every year is `schedule(month_of(start_of(y)) + (pay_month - 1), pay_dom, roll, cal)`), moved by the roll when it isn't a business day (ISDA 2006 Definitions, section 4.12): `following` to the next business day, `preceding` to the one before, `modified_following` to the next unless that is in another month, then the one before, `unadjusted` not at all. e is an expression: a day stated by a source is a row (§7.1). A day that doesn't exist in p (31 February) gives `none`, no date that period, which a reader tests (`RUN-NONE` otherwise), and a move whose day is `none` has no instance at that key (§5.14). A schedule that gives no date in the run is refused at load where load sees it (`LOAD-SCHEDULE`, §8.3); where it doesn't, each period whose day doesn't exist gives `none`, as above |
 
 **Periods and keys.**
-- **Keys and periods are points, an int their step**. A key of a list or period index and a value of a period type (`month`, `quarter`, `year`, a key of an anchored index or of a range `by n`) is a point: `k + n` moves it n steps, `a - b` is the int of steps from b to a, and points compare in order; so `b + (a - b)` is a within one index, and where b is a period value. A key steps by its index: the next key of a list, n periods for a range `by n`, which stands for its n periods (§4.1, §4.3). Two points of different indexes, or a key and a period value, meet as period values (`m - month_of(d)`). A key of an integer index is an int, whatever its `by n`, and an int in its key position that key; a value of type `key K` is a key of K (`std_ded[filing_status[t]]`). A result outside the index is refused where it stands in a key position (`RUN-KEY`). Things and an open index's keys are no points: they compare equal or not (§5.6, §5.7). Two dates differ by `days_between`.
+- **Keys and periods are points, an int their step**. A key of a list or period index and a value of a period type (`month`, `quarter`, `year`, a key of an anchored index or of a range `by n`) is a point: `k + n` moves it n steps, `a - b` is the int of steps from b to a, and points compare in order; so `b + (a - b)` is a within one index, and where b is a period value. A key steps by its index: the next key of a list, n periods for a range `by n`, which stands for its n periods (§4.1, §4.3). Two points of different indexes, or a key and a period value, meet as period values (`m - month_of(d)`). A key of an integer index is an int, whatever its `by n`, and an int in its key position that key; a value of type `key K` is a key of K (`std_ded[filing_status[t]]`). A result outside the index is refused where it stands in a key position or beside `none` (`RUN-KEY`). Things and an open index's keys are no points: they compare equal or not (§5.6, §5.7). Two dates differ by `days_between`.
 - **Date arithmetic:** `date ± duration` moves by that duration; `date ± int` moves by days. A period moves by an int of its own periods (`month ± int` by months, `year ± int` by years, a key of an anchored year index by its years) or by a duration that is a whole number of them (`y + 5 years` is `y + 5`, `m + 1 year` is `m + 12`); a period plus any other duration (`m + 10 days`) is refused (§8.4).
 - **Lists.** `[]` is the empty list: a `dates` row with no days is `x = []`. A calendar with no added days leaves `added` out.
 
@@ -1181,11 +1181,11 @@ def outlier[d in days]: bool at d
 - `scenario s`: the world of scenario s inside (§6.4);
 - `sample x[keys] = v`: a random fact's sample (§5.16).
 
-**A pin's value is any expression** the ask or def could hold: `with parts[f] = base_parts[f]`, `with law forms_from`, `as if {known origin_day[o]}`. It is evaluated first, in the context without that `as if` (its own pins excluded), then pinned as a value. So a pin that reads its own target reads the unpinned value, and there is no cycle. A value or sample pin whose value is a hole pins that hole. A pin whose key is a hole, a `law`, `known` or `wording` pin whose date is a hole, and an ask's `law` or `as known` that is a hole make the value inside the `as if`, or the ask line, a hole carrying their questions, and nothing inside is evaluated, as for an `at` that is a hole (§4.3). The pins of one `as if` apply only inside it; nested pins don't leak to their siblings. A pin on a record field pins that field.
+**A pin's value is any expression** the ask or def could hold: `with parts[f] = base_parts[f]`, `with law forms_from`, `as if {known origin_day[o]}`. It is evaluated first, in the context without that `as if` (its own pins excluded), then pinned as a value. So a pin that reads its own target reads the unpinned value, and there is no cycle. A value or sample pin whose value is a hole or a refusal pins that. A pin whose key is a hole, a `law`, `known` or `wording` pin whose date is a hole, and an ask's `law` or `as known` that is a hole make the value inside the `as if`, or the ask line, a hole carrying their questions, and nothing inside is evaluated, as for an `at` that is a hole (§4.3). The pins of one `as if` apply only inside it; nested pins don't leak to their siblings. A pin on a record field pins that field.
 
 **A pin's keys** are any key expressions: an ask's `for` variables, a def's keys, an aggregate's bound variable (`adv[c, m] as if {mon_cut[c, m] = 0 PLN}`). The pins are formed per binding tuple, and the memo keys on them.
 
-**A pin is a row** of its target in its layer (§4.6 step 2), read and refused as that row would be: a bare literal takes the target's type and unit (`with g = 5` on `num %/year` is 5 %/year, a four-digit figure at a year key that year), and a pinned axis reaches the cell its option's fan-out reaches. A line's `law D` and `as known D`, as a clause or a `with` pin, are its pins of the law date and the cut: two of one on a line are `LOAD-OVERLAP`, D is read without the line's pins, and a literal cut after `on` is `REQ-CLOCK` in every form (`ENGINE.md` §11).
+**Whatever gives an item its value gives a value of its type**: a row, a pin, a `given`, a scenario's row, a rule, a `solve`. Any other is refused (a fraction for an `int`, a key outside its index, an amount finer than the minor unit; §8.4), and at run a value nothing reads refuses nothing. So **a pin is a row** of its target in its layer (§4.6 step 2): a lone literal takes the target's type and unit (`with g = 5` on `num %/year` is 5 %/year, a four-digit figure at a year key that year), and a pinned axis reaches the cell its option's fan-out reaches. A line's `law D` and `as known D`, as a clause or a `with` pin, are its pins of the law date and the cut: two of one on a line are `LOAD-OVERLAP`, D is read without the line's pins, and a literal cut after `on` is `REQ-CLOCK` in every form (`ENGINE.md` §11).
 
 Everything inside is recomputed on the changed facts, gates included. Movements inside are computed but never booked, and `flows` inside sees the recomputed movements. The result combines with the real one like any value, by min, max, a cap or a difference. A superseded law stays runnable inside `as if {law 2021-12-31}` (N-908).
 
@@ -1428,7 +1428,7 @@ An instance dated after K is planned, and it is evaluated with cut K. An instanc
 | `crps(normal(m, s), y) to u` | s·[z(2Φ(z) − 1) + 2φ(z) − 1/√π] with z = (y − m)/s, correctly rounded to u |
 | `crps(x[i] for i in I, y)` | (1/n)·Σ\|x_i − y\| − (1/(2n²))·ΣΣ\|x_i − x_j\|, exact, with denominator 2n². Computed through order statistics in O(n log n) |
 | `crps(e, y)`, e random, in a paths ask | the row above over e's N path values (§5.16) |
-| `crps(x[i] weight w[i] for i in I, y)` | Σŵ_i·\|x_i − y\| − ½·Σ_iΣ_j ŵ_i·ŵ_j·\|x_i − x_j\|, with normalised weights ŵ = w/Σw in place of 1/n in both terms |
+| `crps(x[i] weight w[i] for i in I, y)` | Σŵ_i·\|x_i − y\| − ½·Σ_iΣ_j ŵ_i·ŵ_j·\|x_i − x_j\|, with normalised weights ŵ = w/Σw in place of 1/n in both terms; w ≥ 0 and Σw > 0 (`RUN-WEIGHTS`) |
 
 - Interval scores, the weighted interval score and skill scores are plain expressions over `quantile`, `abs`, `sum` and `if` (N-1502).
 - **A sample has no density.** A log score is written only for a parametric forecast, as `ln(pdf(…) to v) to u`, each transcendental with its own step (§7.3). The log score of a sample or of paths is a step no row can give: the model writes it as a hole whose question says why (`?"a sample has no density"`, N-1504, CH-03 step 14; D-15).
@@ -1495,7 +1495,7 @@ So no key can be forgotten: the address is the fact's own, and anything that rea
 | Query | Closed form |
 |---|---|
 | `mean(e)`, e a sum of known multiples of random facts plus a known constant | the same sum of their means (the table below), exact or correctly rounded to the facts' steps |
-| `quantile(a * X + b, q)` | a · quantile(D, q) + b for a > 0; a · quantile(D, 1 − q) + b for a < 0 (the smallest value with cdf ≥ 1 − q, for a discrete D) |
+| `quantile(a * X + b, q)` | a · quantile(D, q) + b for a > 0; a · v + b for a < 0, v = quantile(D, 1 − q) or, for a discrete D, the largest value with P(D ≥ v) ≥ q |
 | `share(a * X + b op y)`, op a comparison | from cdf(D, ·) at (y − b)/a, the side and the edge chosen by op and the sign of a; for a discrete D, the mass at the point counts exactly |
 | `cdf(a * X + b, y)`, `pdf(…)`, `pmf(…)` | the transformed function of D (`pdf` divided by \|a\|) |
 
@@ -1526,7 +1526,7 @@ With neither, the read would be the decision's future, which no run can give it 
 | `negbin(mean, size)` | mean > 0, size an integer > 0. The count of failures before the size-th success: pmf(k) = C(k + size − 1, k)·p^size·(1 − p)^k for k = 0, 1, …, with p = size/(size + mean); variance mean + mean²/size | exact | exact; mean exact |
 | `discrete(w for k in IDX)` | w ≥ 0 and known, Σw > 0; its values are the keys of IDX, in index order; over a key list or a stepped range it is refused (`LOAD-DOMAIN`) | exact (a draw by lot, N-1402) | `pmf` and `cdf` exact; no mean (keys aren't numbers) |
 
-An invalid parameter is refused at that key (`RUN-PARAM`), never NaN (N-221). A `cdf` below its support's lower end (or at it, for a continuous distribution) is exactly 0, and at or above its upper end exactly 1; a `pdf` or `pmf` outside its support is 0. Neither is refused: each is a rational on a cell edge (§7.3). A hole parameter makes the distribution, and every sample of it, a hole naming it.
+An invalid parameter is refused at that key (`RUN-PARAM`), never NaN (N-221). A `cdf` below its support's lower end (or at it, for a continuous distribution) is exactly 0, and at or above its upper end exactly 1; a `pdf` or `pmf` outside its support is 0; neither is refused. A support's finite end is in it; a density with no finite value there is refused (`RUN-DOMAIN`). A hole parameter makes the distribution, and every sample of it, a hole naming it.
 
 **A random number of items.** Sampling makes no keys: a kind's things are declared (P-2). A random number of items is a bounded index of slots, read by a range that ends at the draw (`sum(x[m, s] for s in 1 .. n[m] step 1)`, with `x` keyed by the slots; a draw of a `dist` with no unit is a `num`, so the range states its step, §5.11). A draw past the last slot reads a key outside the slots' index and is refused on that path (`RUN-KEY`, §4.2), and at load where load sees the draw's support exceed the index (`LOAD-RANDOM`).
 
@@ -1594,7 +1594,7 @@ An ask is a question. It can't book anything, since its grammar holds no move (N
 
 A deflator is written in the ask, `x * idx[base] / idx[d]`: a lens applied only when a question is asked (N-718, N-1604).
 
-**`solve`.** v is an input or a def, pinned at each step; the pin replaces v's own row while the ask runs, a hole row included. F(v) = f − g. The grid is lo + i·u, and lo and hi must lie on it. The bracket's literals and u take v's type, so a rate is solved over rates. A hole in F at any point the solver evaluates makes the result a hole carrying F's questions; `RUN-SOLVE` is only for a known F. The pin of v isn't listed in the register, since v is the question (`pinned:` is for `with` pins), and the result prints plain: a grid point is exact.
+**`solve`.** v is an input or a def, pinned at each step; the pin replaces v's own row while the ask runs, a hole row included. F(v) = f − g. The grid is lo + i·u, and lo and hi must lie on it; a u past the digit cap (§7.1) is refused at load (`LOAD-LIMIT`). The bracket's literals and u take v's type, so a rate is solved over rates. A hole in F at any point the solver evaluates makes the result a hole carrying F's questions; `RUN-SOLVE` is only for a known F. The pin of v isn't listed in the register, since v is the question (`pinned:` is for `with` pins), and the result prints plain: a grid point is exact.
 1. If F(lo) = 0 the answer is lo; if F(hi) = 0 it is hi. Otherwise F(lo) and F(hi) must have opposite signs, or the ask is refused (`RUN-SOLVE`: "no sign change on [lo, hi]"). A root outside the range is therefore never reported as the range's edge.
 2. a = lo, b = hi. While b − a > u: m = a + u·⌊(b − a)/(2u)⌋. If F(m) = 0 the answer is m. Otherwise replace whichever of a and b has F of the same sign as F(m) by m.
 3. Now b = a + u. Evaluate F at c = a + u/2. If F(c) = 0, or F(c) has the sign of F(a), the answer is b; otherwise a.
@@ -1606,7 +1606,6 @@ The result is the grid point nearest the root, with a tie going up. A rounding t
 - Money prints with its minor-unit digits and its currency (`6 138.00 USD`).
 - A `num` prints as §2.4 says, followed by its unit (`6 536 PLN`). Beside an `a/b`, and beside a terminating decimal of more than 15 significant digits, comes a 15-significant-digit display, rounded half to even: a reading aid, never the value.
 - A rate prints as a decimal with its period (`0.076 /year`), by the same rule, never as `%`.
-- A value that rests on a correctly rounded transcendental, with no `round` after it, prints `≈` and its error bound (§7.3).
 - A hole prints as §8.1 says, a refusal as `refused: CODE message`.
 - Under each result comes its register (§8.2).
 
@@ -2052,8 +2051,7 @@ The refund and the waiver are ordinary movements a reader sees and a binding rea
 - `pow(x, n)` with an integer n is exact; where x has a unit, n is a literal, so the result's unit is known at load (`LOAD-UNIT` otherwise).
 - Division by zero is refused at that key (`RUN-DIV`).
 - A value whose numerator or denominator passes 4 096 decimal digits is refused at that key (`RUN-DIGITS`). The digits are counted on the reduced fraction. The cap is there for cost, not precision: unbounded growth would make one key cost more than the run (`PERFORMANCE.md` §6). A long product of market data, such as 720 monthly ratios, can reach it. A rounding no source states, forced by the cap, is the modeller's reading: it is written in the def's note, and `explain` shows the `round`.
-- **What the cap covers** (tally 2.1, L-R-13). The cap applies to a value at a key. A path statistic's own accumulation (the sum under a mean, a variance) is the engine's, unbounded or exact by any method, and must give the printed rounding exactly (§5.16). No value a rule can read changes.
-- There is no floating point anywhere in a result (N-219).
+- **What the cap covers** (L-R-13): a value at a key, a `to u`'s rounded result among them. It doesn't reach the step of a `to`, an error interval's end (§7.3) or what a statistic adds up (§5.16), which is exact by any method.
 
 **The literal rule** (P-16; LC-1's option (b), D-14). A figure of the world carries its source, so it is a row. In defs, rules, moves and fills, the only literals allowed, beside `true` and `false`, are:
 - **0, 1 and −1**, with or without a unit: `0 PLN`, `1 day`, `-1 day`, `1 year`, `1 %`, `100 %`. A bare `0`, `1` or `-1` takes the unit of the other operand in `+`, `-`, `min`, `max` and comparisons, and the unit of `round`'s operand where it is the step (`round(x, 1, down)` rounds to whole units of x's unit), is dimensionless in `*` and `/`, and takes the declared type of its target when it is a whole value (a rule's value, an `if` branch): `rule none_due = 0` in a `money PLN` def is 0 zł (SF-24). `%` is a dimensionless scale (§3.2), so beside a `num %`, the other branch of an `if` included, 1 is `100 %` (`1 + rise`, `rise == 1`, `rent * (if indexed then 1 + rise else 1)`); a lone figure as a row's value, a pin, a band row or a `solve`'s bracket is in the declared unit (`rise = 4.1` is 4.1 %), and a `round`'s step 1 is 1 %. As the whole value of a `num %` def, or of a `num %` pin given by an expression, through an `if`'s branches too, a bare 1 or −1 is 1 % or −1 % all the same, as a row's;
@@ -2103,35 +2101,27 @@ These need `to u`, with u a step:
 - `periodic(r, P, c)`, `factor(r, n, P, c)` and `accrue(p, r, a, b, dc, c)` when the power they take isn't an integer (§3.3).
 
 **The value is the exact result, correctly rounded to u, ties half-even.**
-- The engine decides it by interval arithmetic, refining until the interval lies within one rounding cell.
-- Where the exact value is a rational on a cell edge, the engine detects it exactly: perfect powers, `exp(0)`, `ln(1)`, Φ(0) = 1/2, the median of a symmetric distribution.
-- A rounding not decided within 2^16 bits of precision is refused at that key (`RUN-UNDECIDED`, `<function> to <u> not decided within the precision cap`; the writer states another `to`). It needs a true value within 2^−65536 of a cell edge, and it is the guarantee that two machines never disagree.
+- A multiple of u is itself, whatever the function and the step: perfect powers, `exp(0)`, `ln(1)`, Φ(0) = 1/2, the median of a symmetric distribution.
+- A value halfway between two multiples goes to the even one; any other is answered where it lies more than 2^−65536 from every halfway point, and refused at that key otherwise (`RUN-UNDECIDED`, `<function> to <u> not decided within the precision cap`; the writer states another `to`). So the answer depends on the value and u alone, and two machines never disagree.
 - `ln(x)` with x ≤ 0, `sqrt(x)` with x < 0, and `pow(x, q)` (or `factor`) with x < 0 and a non-integer q are refused (`RUN-DOMAIN`); `pow(0, q)` with q < 0 is a division by zero (`RUN-DIV`).
 
-**Composites are exact.** An expression over such values is exact arithmetic on the rounded results. So the model's number is defined to the last digit, and an evaluator gets it by hand from the rounded values.
-
-**The error bound.** A printed result that rests on rounded transcendentals, with no `round` after them, prints `≈` and a bound on its distance from the true real-number value. The bound comes from interval arithmetic with each rounded value r widened to [r − u/2, r + u/2] (a sample is one, §5.16 step 4; a value detected exactly on a cell edge isn't), run over the expression as written, each operation in its own order: a transcendental whose argument is itself an interval takes the hull of its exact values over that interval, then its own ± u/2. The bound prints to two significant digits, rounded up. A first-order estimate is not the bound. Examples are a ruin probability from a closed form, an annuity factor, and a CRPS. Money that has passed a `round` prints plain. It is the model's defined value, and `explain` shows the `to u` steps under it.
+**The error bound.** A value that rests on a rounded transcendental is the exact number its rounded values give, and it carries an interval: r ± u/2 for a value rounded to u (a sample is one, §5.16; one that `to u` leaves unchanged isn't). Every operation, as written and in its own order, passes the interval on. A function takes the hull of its exact values over its arguments' intervals, a distribution's parameters, a weight and an outcome among them (a count at the whole numbers in its interval), then its own ± u/2. What is decided (a comparison, an order, a `where`, a band's row, a key, which members a range has, a `round`) is decided on that number and carries nothing, so the interval holds the real value worked out along the same decisions. A `round` and a booking end the interval: a booked amount is exact as booked. A result that still carries one prints `≈` and the largest distance from its number to an end, in its unit, to two significant digits, rounded up. Where an operation has no value at some point of the interval, or an end passes 2^65536, the bound is `unbounded`, and so is every bound that rests on it. `explain` shows the `to u` steps.
 
 ### 7.4 Randomness and seeds
 
-The only randomness is the sample of a random fact, a pure function of its address, the ask's `seed` and the path number, with no stream and no state between samples (§5.16).
+The only randomness is the sample of a random fact, a pure function of its address, the ask's `seed` and the path number (§5.16).
 
 ### 7.5 Determinism
 
 The same reality, the same ask and the same seed give the same output to the last digit, on any machine (L-R-16, N-1401). These hold the guarantee:
-- Arithmetic is exact, and transcendentals are correctly rounded.
 - Samples are SHA-256 addressed.
 - **Every order is defined:**
   - index order for the keys of a list or a range index; things of a kind and an open index's keys have no order a rule can read, so whatever orders them for a rule states it (§5.7, §5.6), and an order no rule reads takes the text order of their stable ids (§2.5);
   - binding order for aggregates (§2.5), and `ties by` wherever an order changes a result (`RUN-TIE` otherwise);
-  - for `fill`, its stated `order` tuple, then its `ties by` term; index order never breaks a tie (§5.12);
-  - within a day, the stratification of the declared reads, with `before`/`after` for cycles and `ties by` between instances of one move (§5.14.2);
-  - the canonical order of samples (§5.16);
-  - the explanation order (§5.18);
+  - the orders of a `fill` (§5.12), of a day (§5.14.2), of samples (§5.16) and of `explain` (§5.18);
   - sorted questions in holes;
   - the canonical format for printing.
 - **The engine reads nothing outside the reality and the ask:** no clock, locale, environment or file order. "Today" is the ask's cut, or the model's `on`.
-- **Parallel work combines exactly.** Path statistics are exact sums of rationals, combined in path order, so the number of workers changes nothing.
 
 ### 7.6 Capacity
 
@@ -2270,7 +2260,7 @@ What load can see is checked here and refused before anything runs (R-load, §8.
 | `LOAD-SCHEDULE` | `schedule <s> gives no date in the run` | fixes the schedule, or the run |
 | `LOAD-CYCLE` | `<x> depends on itself at the same key: <path>` (over every rule, whatever its `when`); `<x> reads itself both earlier and later on <index>`; `a beats cycle in <x>: <path>`; `<decision> reads bal(<x>, <d>), <its own day or a later day>: its own result or its future (write the projection)` | breaks the cycle, reads one direction, or writes the projection |
 | `LOAD-GUARD` | `<x>[k ± n] is a recurrence read with no condition on k or pos(k) guarding it` (a check that a guard exists, §5.11; whether it suffices is `RUN-KEY`) | adds `when pos(k) > n`, a rule that beats it, or an `if` |
-| `LOAD-TO` | `<function> needs to u`; `continuous distribution <d> needs to u` | states the precision |
+| `LOAD-TO` | `<function> needs to u`; `continuous distribution <d> needs to u`, this one only where no text of the run (a pin, an `as if`, a `given`, a `replace rule`) replaces the distribution or a def between it and the read; else `RUN-DOMAIN` at the read | states the precision |
 | `LOAD-LEG` | `<movement> lacks leg <l>`; `leg <l> is not a leg of <kind>`; `attribute <a> is missing or unknown`; `leg <l> of observation <r> is in <u>, not its kind's unit`; `observation of uncertain kind <K>`; `the on of <r> is a window; a window belongs in an attribute`; `observation <r> fulfils <instance> and lacks its leg <l>` | completes or fixes the legs |
 | `LOAD-READS` | `<move> reaches a running read or projection of <x> without reads <x>`; `<move> declares reads <x> and never reads it`; `<move> reaches bal(<x>) modelled`; a running read outside a decision, an arrival rule (§5.14.1) and their defs | declares the read, or removes it |
 | `LOAD-ORDER` | `decisions <a> and <b> read each other on <d> with no before or after`, or `… read each other with no before or after` where load doesn't see the day; `<a> before <b> contradicts a read of <b>'s legs`; `<a> before <m>: <m> is a plan or an observation`; `<a> before <a>: a move isn't ordered against itself`; `<a> before … <a>: written orders form a cycle` (§5.14.2) | states `before` or `after`, against a decision only |
@@ -2283,7 +2273,7 @@ What load can see is checked here and refused before anything runs (R-load, §8.
 | `LOAD-RANDOM` | `<line> is random; apply a query`; `<query> has no closed form; state paths N seed S`; `<projection> reaches random <x> after <t> with no random clause or query`; `cdf of a non-affine random value`; `<query> on a path p line`; `the draw <x> can exceed the last slot of <index>` (a random number of items, where load sees the draw's support pass the index) (§5.16) | adds the query, `paths` or the clause, or widens the index of slots |
 | `LOAD-ASIF` | `as if deeper than 4`; `pin on unknown id <x>` | flattens it |
 | `LOAD-DEPTH` | `expression nested deeper than 8` | splits it into defs |
-| `LOAD-LIMIT` | `index <x>: a day passes 9999-12-31` (or `comes before 0001-01-01`); `move <m>[k] on <e>: a day passes 9999-12-31`; `index <x> holds more than 1 000 000 keys`; `<a> .. <b> holds more than 1 000 000 keys`; `<n> has more than 18 digits`; `unit <u> has a power past 64` (§7.6, tally 2.1.6) | keeps days, keys and powers inside Tally's capacity: ends the index or the range sooner, or splits it |
+| `LOAD-LIMIT` | `index <x>: a day passes 9999-12-31` (or `comes before 0001-01-01`); `move <m>[k] on <e>: a day passes 9999-12-31`; `index <x> holds more than 1 000 000 keys`; `<a> .. <b> holds more than 1 000 000 keys`; `<n> has more than 18 digits`; `unit <u> has a power past 64` (§7.6); `<u> passes 4 096 digits` (a `solve`'s step, §5.18) | keeps days, keys and powers inside Tally's capacity: ends the index or the range sooner, or splits it |
 | `LOAD-FORKS` | `ask <q> reaches <n> axis combinations; the cap is 64` | fixes axes with `with` |
 | `LOAD-ASKONLY` | `solve outside an ask` (`solve` is allowed in a rule with `v`, §5.18); `<query> has no closed form outside an ask` (§5.16) | moves it into an ask, or a `solve` into a rule that cites the law with `v` |
 | `LOAD-MISSING` | `missing() outside the when of a cited rule`; `missing(<r>): <r> is not a read of an input` | cites the law, or lets the hole stand |
@@ -2309,7 +2299,7 @@ Printed as `refused: CODE message` at that key. So a movement that is refused (i
 | `RUN-TIE` | `<aggregate, fill, move> has a tie at <keys> that changes the result, and no ties by`; `<outflows> tie for a part of <place> that can't cover both` (§5.14); `the split of <movement> at <place> ties at <labels>` (an arrival's or a `prorata` take's remainder, §3.6) | states `ties by`, or a term on the outflow |
 | `RUN-EMPTY` | `<min, max, first, last, argmin, argmax, mean, share, quantile> over no keys` (an empty set wholly before the cut, a closed index, or a `where` that leaves no path) | widens the binding, or tests `count` first |
 | `RUN-DIGITS` | `<x> passes 4 096 digits; round where the law rounds` | adds the law's `round` |
-| `RUN-LIMIT` | `a day passes 9999-12-31`; `a day comes before 0001-01-01`; `<a> .. <b> holds more than 1 000 000 keys` (§7.6, tally 2.1.6) | keeps its days inside 0001-01-01 to 9999-12-31, or narrows the range |
+| `RUN-LIMIT` | `a day passes 9999-12-31`; `a day comes before 0001-01-01`; `<a> .. <b> holds more than 1 000 000 keys` (§7.6) | keeps its days inside 0001-01-01 to 9999-12-31, or narrows the range |
 | `RUN-DIV` | `division by zero` | guards it |
 | `RUN-DOMAIN` | `ln, sqrt or pow outside its domain`; `<operation> with a step <s> that is not positive`; `a stepped range whose step <s> is not positive` (§2.5); `<operation> has no meaning for <values>` (above); `<a> and <b> are in different keys <u> and <u'> of <K>` (§3.2); `<code> is not a <family> code` (a code read from a row where a position takes another family, §3.1); `of <q> at <x>, which keeps no labels of its sort`, a balance, value or leg read (§5.10, §5.14); `calendar <c> has no business day` (§4.2, §7.6); `known <d> is after the model's on <on>` (a cut computed from a value, `ENGINE.md` §11); a unit or type check made at the value, in load's words (R-load) | guards it, reads the price at the quantity's key, or fixes the row |
 | `RUN-UNDECIDED` | `<function> to <u> not decided within the precision cap` | states another `to` |
@@ -2317,7 +2307,7 @@ Printed as `refused: CODE message` at that key. So a movement that is refused (i
 | `RUN-ZERO` | `add_business(<d>, 0, <cal>)` (§4.2) | uses `schedule` to roll a day |
 | `RUN-NEG` | `negative amount <v> for <leg or fill>` | swaps the ends with a `when`, or writes two moves |
 | `RUN-ORDER` | `fill <f>: the order of <arc> is a hole`; `decisions <a> and <b> read each other on <d>` (days known only at run) | answers the hole, or states `before` or `after` |
-| `RUN-WEIGHTS` | `prorata weights <w> are negative or sum to 0` | fixes the weights |
+| `RUN-WEIGHTS` | `<prorata or crps> weights <w> are negative or sum to 0` | fixes the weights |
 | `RUN-PRORATA` | `<total> isn't a whole number of <u>` (under `rest largest`); `<amount> arriving at or taken from <place> isn't a whole number of its step <u>` (§3.6) | rounds the total, or uses `rest last`; rounds the amount, or states a finer step |
 | `RUN-PLACE` | `<movement> takes <debt> above 0`, `<claim> below 0`, `<holding> below 0 units`; `<place> is <b> after the day's observations and plans of <d>`; `<place> is <b> after its reading at <instant>` (an anchor, tally 2.1.2) (§5.10) | fixes the amount, or declares the kind `signed` |
 | `RUN-LIFESPAN` | `<leg> moves into or out of <thing> outside its lifespan`; `<place> ends on <d> holding <positions>`; `<movement> labels a part of <place> to <party> outside its lifespan`; `<party> ends on <d> holding parts of <place>` (checked after the day's whole order, §5.7) | fixes the day, or empties the place first; relabels the party's parts on its last day |

@@ -145,7 +145,7 @@ The **walk point** (day, stratum, movement, keys) is in the context only of a wa
 - **The context is trimmed** to what the item can depend on, which the item graph tells statically:
   - an item that no random fact reaches has no path in its context, so all paths share it;
   - an item that reaches no axis has no axis options, and one that reaches no random fact or uncertain kind has no clauses;
-  - an item that no pin reaches shares the unpinned cell. A pin set is keyed by the pins' **values**: a pin given by an expression (LANGUAGE §5.11) is evaluated first, without that `as if`, and its value enters the key, so two expressions with one value share their cells. The register of a pin's expression goes on the ask's `pinned:` entry, not on the cells (LANGUAGE §8.2);
+  - an item that no pin reaches shares the unpinned cell. A pin set is keyed by the pins' **values**: a pin given by an expression (LANGUAGE §5.11) is evaluated first, without that `as if`, and its value enters the key, an ≈ value with its interval, so two expressions with one value share their cells. The register of a pin's expression goes on the ask's `pinned:` entry, not on the cells (LANGUAGE §8.2);
   - an item that reads no scenario's versions shares the base's cell;
   - an item's cut class is the interval between the `known` dates of the versions and rows in its cone, so a version that the item's cone doesn't read doesn't divide its cells (`PERFORMANCE.md` §3);
   - an item that reaches no leg has one cell for every reader, any other one per movement, as of its booking, and one for the asks.
@@ -158,6 +158,7 @@ The **walk point** (day, stratum, movement, keys) is in the context only of a wa
   - **bindings:** each binding or aggregate over a kind, an event kind or an index, by (kind or index, day or span), which an entry, a movement or a key added there changes.
 
   What the walk, the plan pass, adjustments or links read for a movement is that movement's, whichever cell first needed it: a walk read names the walk, and the walk's own reads are those of the movements it books.
+- **An interval's end** (LANGUAGE §7.3) is held exactly while short, else rounded outward by less than 2^−32 of the width squared over the value's size (16 384 leading bits at most); nearer to 0 than 2^−65536, as 0 or ±2^−65536.
 - **Evaluation is demand-driven.** A cell is computed the first time something needs it. A recurrence is computed iteratively in key order (from the last key for reads at later keys, LANGUAGE §5.11), never by recursion on a stack, so a 12 000-day index needs no deep stack.
 
 ### 3.3 The order of a run
@@ -356,7 +357,7 @@ An ask with `paths N seed S` runs N paths (N ≤ 100 000, `REQ-PATHS`).
    **Law per path** is just this: law defs in the random cone are cells of the path's layer (E-R-20).
 3. **Keep the terms, drop the path.** Each path's ask terms are kept (N values per term), with the `where` of each query; its timeline is dropped. A path is recomputed alone on demand, because it is a pure function of its seed and number (`path p`, N-1406).
 4. **Statistics.** `share`, `mean` and `quantile`, the standard errors of `share`, `mean` and `quantile`, the count of paths a `where` leaves, and the horizon, are computed over the kept terms as LANGUAGE §5.16 says. There is no verdict (D-11).
-5. **Workers.** Paths are split into contiguous blocks, one per worker, and merged in path order. The number of workers changes nothing (LANGUAGE §7.5).
+5. **Workers.** Paths are split into contiguous blocks, one per worker, and merged in path order. The number of workers changes nothing (LANGUAGE §7.1).
 
 **Closed forms.** An ask without `paths` whose queries LANGUAGE §5.16's table gives in closed form runs no path: the query reads the distribution's own functions, exact or correctly rounded.
 
