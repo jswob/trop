@@ -276,7 +276,6 @@ class Walk:
         # decisions (a later one is refused), so it orders nothing (E §4.2 step 3, L §5.14.2)
         self.live = None
         self.counted_leftout = {}
-        self.passed = frozenset()   # the decisions of its first day it starts after (due_on)
         self.leftout_insts = []     # (day, instance id) of the movements a projection leaves out (E §10)
         self.post_e = []            # the instances dated after E, which flows counts (E §2; tally 2.1.7 S1, #93)
         self.bad_legs = {}          # (movement id, leg) -> the refusal of a leg the walk refused (E §4.2 step 5)
@@ -2147,31 +2146,17 @@ class Walk:
         return ('%s has no balance before %s' % (place, min(days)), place)
 
     # -- decisions (E §4.2 step 3) -------------------------------------------------------------------------------
-    def due_on(self, q, d):
-        """A decision's instances due on d that this walk runs: a projection from a point of the day counts "only the
-        movements not yet booked there" (E §4.3 step 1), so none whose own point the walks it continues had reached."""
-        return [i for i in self.decday.get((q, d), ()) if d != self.start or not {i.id, q} & self.passed]
-
-    def dec_point(self, key, n, mid, group=None):
-        """The point of the n-th decision run at a day's entry, move mid, in its group or alone: after the point this walk
-        starts from, whatever the names."""
-        p, t = self.point, dec_text(mid, '%06d' % n) if group is None else dec_text(group, '%06d' % n, mid)
-        if p is not None and p[:3] == key[:3] and dec_head(t) <= dec_head(p[3]):
-            seq = p[3].split(DSEP)[1:2] or ['-1']       # none yet: read to order the day
-            t = dec_text(dec_head(p[3]), '%06d' % (int(seq[0]) + 1 + n), mid)
-        return key[:3] + (t, 0)
-
     def run_decisions(self, mi, d, key):
         eng = self.eng
         m = self.m
-        insts = self.due_on(mi.id, d)
+        insts = list(self.decday.get((mi.id, d), ()))
         if not insts:
             return
         # decisions of an unordered cycle due on one day: ordered by the places their legs give that day (E §4.2
         # step 3, L §5.14.2), RUN-ORDER only between instances that read what each other changes there
         for g in getattr(m, 'order_groups', []):
             if mi.id in g:
-                others = [q for q in g if q != mi.id and self.due_on(q, d)]
+                others = [q for q in g if q != mi.id and self.decday.get((q, d))]
                 if others:
                     self.run_group(sorted(g), d, key)
                     return
@@ -2179,7 +2164,7 @@ class Walk:
             insts = self.tie_order(mi, insts, d)
         group = []
         for n, i in enumerate(insts):
-            k = self.dec_point(key, n, mi.id)
+            k = key[:3] + (dec_text(mi.id, '%06d' % n), 0)
             run = self.run_one(i, k)
             group.append(run)
         if len(group) > 1 and not mi.decl.tie and mi.self_reads:
@@ -2283,7 +2268,7 @@ class Walk:
         insts = []
         for q in g:
             mq = m.moves[q]
-            qi = self.due_on(q, d)
+            qi = list(self.decday.get((q, d), ()))
             if len(qi) > 1 and mq.decl.tie:
                 qi = self.tie_order(mq, qi, d)
             insts.extend(qi)
@@ -2389,7 +2374,7 @@ class Walk:
         for x in sorted(bad, key=rank):
             # an instance the order refuses: a link to it is refused with it (moves' fulfils read; rulings 15, 16 Q1)
             self.__dict__.setdefault('order_bad', {})[info[x][0].id] = bad[x]
-            k = self.dec_point(key, seq, info[x][0].move.id, g[0])
+            k = key[:3] + (dec_text(key[3], '%06d' % seq, info[x][0].move.id), 0)
             seq += 1
             ch = info[x][1]
             # the refusal rests on what the decisions due that day read to be ordered (their days, keys, places and
@@ -2405,7 +2390,7 @@ class Walk:
                 self.add('*', '*', Ent(k, 'bad', err=bad[x], coll=rc))
             self.refused_run(info[x][0], k, bad[x])
         for x in order:
-            k = self.dec_point(key, seq, info[x][0].move.id, g[0])
+            k = key[:3] + (dec_text(key[3], '%06d' % seq, info[x][0].move.id), 0)
             seq += 1
             self.run_one(info[x][0], k)
 
@@ -2903,14 +2888,9 @@ def m_proj_walk(self, ctx, t, leftout, clauses, place=None):
             if point is not None and point[1] >= 1:
                 # read at a point of the walk: what that day has booked so far is in the start; only what follows
                 # it counts (L §5.14.1)
-                w.passed = set(r.id for x, cut in w.chain() if cut is not None for r in x.decs.values()
-                               if r.point is not None and kday(r.point) == t and r.point[:4] <= cut[:4])
-                for x, cut in w.chain():
-                    if x.point is not None and kday(x.point) == t and DSEP not in str(x.point[3]):
-                        w.passed |= x.leftout       # read to order the day, before any of it has run
                 acts = w.sched.get(t.toordinal(), [])
                 w.due.pop(t.toordinal(), None)
-                w.sched[t.toordinal()] = [a for a in acts if _act_after(a[0], point, self.m) and a[1] in ('decday',)]
+                w.sched[t.toordinal()] = [a for a in acts if _act_after(a[0], point) and a[1] in ('decday',)]
         except TallyError as e:
             w.failed = e
             raise
@@ -2920,16 +2900,13 @@ def m_proj_walk(self, ctx, t, leftout, clauses, place=None):
     return w
 
 
-def _act_after(k, point, m):
+def _act_after(k, point):
     """Whether a day's decision act, keyed (day, 3, stratum, move id, 0), runs after a walk point: by (day, step,
     stratum), then by move id (E §4.1), the point's own move id taken apart from its instance number (dec_head).
     tally 2.1.2 (issue #32): the two were compared as one text, so `sw_b`, whose `_` sorts before `|`, counted as
     booked at sw's point and a projection read there left its act out (L §5.14.1: "counts only the movements not yet
     booked")."""
     head = dec_head(point[3]) if isinstance(point[3], str) else point[3]
-    if k[:3] == tuple(point[:3]) and isinstance(point[3], str) and any(
-            k[3] in g and dec_move(point[3]) in g for g in getattr(m, 'order_groups', [])):
-        return True     # of one unordered cycle, whose order the day gives: what has run is `passed`
     return (k[:3], k[3]) > (tuple(point[:3]), head)
 
 
