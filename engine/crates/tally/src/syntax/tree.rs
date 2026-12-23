@@ -92,6 +92,24 @@ impl Lit {
             Lit::Nominal(_) => "nominal".to_owned(),
         }
     }
+
+    /// The literal as an expression: a word is a name. L §2.3 (`atom`).
+    #[must_use]
+    pub fn expr(&self) -> Expr {
+        match self {
+            Lit::Name(name) => Expr::Name(name.clone()),
+            Lit::Num(_)
+            | Lit::Day(_)
+            | Lit::Month(..)
+            | Lit::Quarter(..)
+            | Lit::MonthDay(..)
+            | Lit::Key(_)
+            | Lit::Cur(_)
+            | Lit::Bool(_)
+            | Lit::Inf { .. }
+            | Lit::Nominal(_) => Expr::Lit(self.clone()),
+        }
+    }
 }
 
 /// A key position in brackets: an expression, or `*` for every key there.
@@ -303,8 +321,8 @@ pub enum Expr {
     Paren(Box<Expr>),
     /// A record, `(a: 1, b: x)`.
     Record(Vec<Field>),
-    /// A key list, `[a, b]`.
-    List(Vec<Lit>),
+    /// A list, `[a, b]`: literals alone (L §2.3), a name among them read as any name is.
+    List(Vec<Expr>),
     /// An aggregate.
     Agg(Box<Agg>),
     /// `last(x, d)`, a reading's carry.
@@ -561,6 +579,22 @@ pub struct In {
     /// Where its `in` is written, so the run finds the kind tests whose narrowing load used
     /// (L §5.7).
     pub site: Site,
+}
+
+impl In {
+    /// The members of a list written as the set, `[a, b]` through any brackets; none for a kind
+    /// or a value. L §5.11 Logic.
+    #[must_use]
+    pub fn members(&self) -> Option<&[Expr]> {
+        let mut set = &self.set;
+        while let Expr::Paren(inner) = set {
+            set = inner;
+        }
+        if let Expr::List(items) = set {
+            return Some(items);
+        }
+        None
+    }
 }
 
 /// A call: a built-in's name or a band's id, with the prefixes that name a band.

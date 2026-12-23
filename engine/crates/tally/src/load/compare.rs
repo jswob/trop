@@ -14,8 +14,8 @@ use super::check::{Checker, Figure, Reading, Scope};
 use super::ops::key_digits;
 use super::texts::cmp_sign;
 use super::types::{
-    Operand, Typed, converts, is_date, key_pk, key_value_kind, lit_expr, lit_rule, no_order,
-    numcls, period_kind, refused, uerr, unit_of,
+    Operand, Typed, converts, is_date, key_pk, key_value_kind, lit_rule, no_order, numcls,
+    period_kind, refused, uerr, unit_of,
 };
 use crate::base::Load;
 use crate::model::{Domain, KindSpec, NameKind, PeriodWord, Reality, Ty, Unit};
@@ -57,7 +57,21 @@ impl Checker {
         r: &Expr,
         depth: u32,
     ) -> Result<(Ty, Ty), Stop> {
-        let mut left = self.operand(m, scope, l, None, depth)?;
+        let left = self.operand(m, scope, l, None, depth)?;
+        self.sides_from(m, scope, (l, left), op, r, depth)
+    }
+
+    /// A comparison whose left side is typed `left` already, its right side typed beside it
+    /// (refcore's `t_pair`). L §7.1, §5.11, §2.5.
+    fn sides_from(
+        &mut self,
+        m: &Reality,
+        scope: &Scope,
+        (l, mut left): (&Expr, Operand),
+        op: CmpOp,
+        r: &Expr,
+        depth: u32,
+    ) -> Result<(Ty, Ty), Stop> {
         let mut right_scope = scope.clone();
         if let Expr::Lit(Lit::Num(n)) = r
             && n.whole
@@ -304,12 +318,13 @@ impl Checker {
             lit_rule(scope, Figure::Date, "", None)?;
         }
         for lit in lits {
-            super::keyed::resolve_lit(m, scope, &lit_expr(lit), &Domain::Index(ix.clone()))?;
+            super::keyed::resolve_lit(m, scope, &lit.expr(), &Domain::Index(ix.clone()))?;
         }
         Ok(true)
     }
 
-    /// `x in K`, `x in [a, b]`, `d in dates` (refcore's `t_in`). L §5.7.
+    /// `x in K`, `x in [a, b]`, each member typed as `x == a` types it, `d in dates` (refcore's
+    /// `t_in`). L §5.7, §5.11 Logic.
     pub(super) fn membership(
         &mut self,
         m: &Reality,
@@ -317,7 +332,8 @@ impl Checker {
         test: &In,
         depth: u32,
     ) -> Typed {
-        let mut lt = self.expr(m, scope, &test.member, None, depth)?;
+        let member = self.operand(m, scope, &test.member, None, depth)?;
+        let mut lt = member.ty.clone();
         if let Some(on) = &test.on {
             let ot = self.expr(m, scope, on, None, depth)?;
             if !is_date(m, &ot) {
@@ -350,20 +366,12 @@ impl Checker {
                 Some(_) | None => {}
             }
         }
-        if let Expr::List(items) = &test.set {
-            if matches!(lt, Ty::Key(_) | Ty::Code(_)) {
-                for item in items {
-                    self.expr(m, scope, &lit_expr(item), Some(&lt), depth)?;
-                }
-                return Ok(Ty::Bool);
+        if let Some(items) = test.members() {
+            for item in items {
+                let left = member.clone();
+                self.sides_from(m, scope, (&test.member, left), CmpOp::Eq, item, depth)?;
             }
-            if let Ty::KeyLit(written) = &lt {
-                return Err(refused(
-                    Load::Key,
-                    format!("ambiguous key {written}: nothing names its index"),
-                )
-                .naming(written));
-            }
+            return Ok(Ty::Bool);
         }
         let rt = self.expr(m, scope, &test.set, None, depth)?;
         if matches!(rt, Ty::Dates) && is_date(m, &lt) {

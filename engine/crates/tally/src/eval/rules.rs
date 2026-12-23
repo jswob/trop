@@ -1212,7 +1212,6 @@ ASK
             ("month_", "2026-06 is outside ms"),
             ("new", "4 is outside ks"),
             ("new with new = n", "4 is outside ks"),
-            ("n with new = n", "4 is outside ks"),
         ] {
             let got = past(body);
             assert!(
@@ -1227,6 +1226,8 @@ ASK
             ("day with d = 2026-03-31", "q: 2026-03-31"),
             ("month_ with d = 2026-03-31", "q: 2026-03"),
             ("new with new = n - 1", "q: 3"),
+            // nothing reads the pin (L §5.11; tally 2.3.2, R4)
+            ("n with new = n", "q: 4"),
         ] {
             assert_eq!(past(body), want, "{body}");
         }

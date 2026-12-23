@@ -740,11 +740,15 @@ impl Checker {
     }
 
     /// A list of literals: `dates` when every item is a date (refcore's `t_list`).
-    fn list(&mut self, m: &Reality, scope: &Scope, items: &[Lit], depth: u32) -> Typed {
+    fn list(&mut self, m: &Reality, scope: &Scope, items: &[Expr], depth: u32) -> Typed {
         for item in items {
-            self.expr(m, scope, &lit_expr(item), None, depth)?;
+            self.expr(m, scope, item, None, depth)?;
         }
-        if !items.is_empty() && items.iter().all(|item| matches!(item, Lit::Day(_))) {
+        if !items.is_empty()
+            && items
+                .iter()
+                .all(|item| matches!(item, Expr::Lit(Lit::Day(_))))
+        {
             return Ok(Ty::Dates);
         }
         Ok(Ty::List(Box::new(Ty::Unseen)))
@@ -777,9 +781,7 @@ impl Checker {
                     let t = match value {
                         FieldValue::Hole(_) => wanted.cloned().unwrap_or(Ty::Hole),
                         FieldValue::None => Ty::None,
-                        FieldValue::Lit(lit) => {
-                            self.expr(m, scope, &lit_expr(lit), wanted, depth)?
-                        }
+                        FieldValue::Lit(lit) => self.expr(m, scope, &lit.expr(), wanted, depth)?,
                         FieldValue::Expr(e) => self.expr(m, scope, e, wanted, depth)?,
                     };
                     out.push((name.clone(), t));
@@ -1025,23 +1027,6 @@ fn number_with_unit(
         return Ok(Ty::Rate);
     }
     Ok(num(made))
-}
-
-/// A literal as an expression: a word is a name.
-pub(super) fn lit_expr(lit: &Lit) -> Expr {
-    match lit {
-        Lit::Name(name) => Expr::Name(name.clone()),
-        Lit::Num(_)
-        | Lit::Day(_)
-        | Lit::Month(..)
-        | Lit::Quarter(..)
-        | Lit::MonthDay(..)
-        | Lit::Key(_)
-        | Lit::Cur(_)
-        | Lit::Bool(_)
-        | Lit::Inf { .. }
-        | Lit::Nominal(_) => Expr::Lit(lit.clone()),
-    }
 }
 
 /// The type a variable gives where it is read: a key list of days is a date, of months a

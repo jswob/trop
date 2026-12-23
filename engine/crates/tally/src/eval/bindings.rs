@@ -457,13 +457,8 @@ pub(crate) fn reads_name(e: &Expr, name: &str) -> bool {
     while let Some(x) = work.pop() {
         match x {
             Expr::Name(n) if n == name => return true,
-            Expr::Lit(_)
-            | Expr::Str(_)
-            | Expr::Name(_)
-            | Expr::None
-            | Expr::Never
-            | Expr::Cut
-            | Expr::List(_) => {}
+            Expr::Lit(_) | Expr::Str(_) | Expr::Name(_) | Expr::None | Expr::Never | Expr::Cut => {}
+            Expr::List(items) => work.extend(items.iter()),
             Expr::If(parts, _) => work.extend(parts.iter()),
             Expr::Or(terms) | Expr::And(terms) => work.extend(terms.iter()),
             Expr::Not(y) | Expr::Neg(y) | Expr::Paren(y) => work.push(y),
@@ -544,7 +539,8 @@ pub(crate) fn names_in(e: &Expr) -> Option<Vec<&str>> {
     while let Some(x) = work.pop() {
         match x {
             Expr::Name(n) => out.push(n.as_str()),
-            Expr::Lit(_) | Expr::Str(_) | Expr::None | Expr::Never | Expr::Cut | Expr::List(_) => {}
+            Expr::Lit(_) | Expr::Str(_) | Expr::None | Expr::Never | Expr::Cut => {}
+            Expr::List(items) => work.extend(items.iter()),
             Expr::If(parts, _) => work.extend(parts.iter()),
             Expr::Or(terms) | Expr::And(terms) => work.extend(terms.iter()),
             Expr::Not(y) | Expr::Neg(y) | Expr::Paren(y) => work.push(y),
@@ -623,8 +619,8 @@ fn walk_order(e: &Expr) -> Vec<&Expr> {
         | Expr::None
         | Expr::Never
         | Expr::Cut
-        | Expr::List(_)
         | Expr::Calendar(_) => Vec::new(),
+        Expr::List(items) => items.iter().collect(),
         Expr::If(parts, _) => parts.iter().rev().collect(),
         Expr::Or(terms) | Expr::And(terms) => terms.iter().rev().collect(),
         Expr::Not(y) | Expr::Neg(y) | Expr::Paren(y) => vec![y],
@@ -841,8 +837,8 @@ fn expr_parts(e: &Expr) -> Vec<&Expr> {
         | Expr::None
         | Expr::Never
         | Expr::Cut
-        | Expr::List(_)
         | Expr::Calendar(_) => {}
+        Expr::List(items) => out.extend(items.iter()),
         Expr::If(parts, _) => out.extend(parts.iter()),
         Expr::Or(terms) | Expr::And(terms) => out.extend(terms.iter()),
         Expr::Not(y) | Expr::Neg(y) | Expr::Paren(y) => out.push(y),

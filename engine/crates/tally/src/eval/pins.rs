@@ -13,6 +13,7 @@
 
 use std::collections::BTreeSet;
 
+use super::aggregate::a_terms_refusal;
 use super::context::{Pinned, world_named};
 use super::convert::int_given;
 use super::keys::Given;
@@ -352,7 +353,8 @@ impl Engine {
     }
 
     /// A value pin `x[keys].f = v`: its keys and value evaluated in `ctx`, the value in its
-    /// target's type; an ask's noted `pinned:`; none, its hole kept in `holes`, for a key
+    /// target's type, or its run refusal, which refuses what reads the cell; an ask's noted
+    /// `pinned:`; none for a key that names no member, and, its hole kept in `holes`, for a key
     /// that is a hole (refcore's `apply_pins_`, its target arm, and `coerce_to`). A pin formed
     /// per binding tuple, its value or a key naming a binding in scope, prints once as written
     /// `pin`, with its bindings (`salary = gross[m] for m in months`, refcore's `_pertuple`).
@@ -360,7 +362,7 @@ impl Engine {
     ///
     /// # Errors
     ///
-    /// The refusals its keys and value meet.
+    /// The refusals its keys' expressions meet, and its value's load refusals.
     fn value_pin(
         &mut self,
         m: &Reality,
@@ -404,58 +406,14 @@ impl Engine {
             } else {
                 None
             };
-        let mut keys = Vec::with_capacity(binds.len());
-        let mut texts = Vec::with_capacity(binds.len());
-        let all_written = match target.keys.as_deref() {
-            Some(at) if at.len() == binds.len() && at.iter().all(is_written) => Some(at),
-            Some(_) | None => None,
+        let keys = match self.pinned_cells(m, target, binds, env, ctx)? {
+            PinCells::At(keys) => Some(keys),
+            PinCells::Nowhere => None,
+            PinCells::Open(hole) => {
+                holes.push(hole);
+                return Ok(None);
+            }
         };
-        if let Some(at) = all_written {
-            // every key written: made in one call, so a range's ends read the keys before it
-            // (L §2.5, §5.11)
-            let given = match self.written_keys(m, at, env, ctx)? {
-                Err(hole) => {
-                    holes.push(hole);
-                    return Ok(None);
-                }
-                Ok(given) => given,
-            };
-            match self.make_keys(m, id, binds, given, ctx)? {
-                Err(hole) => {
-                    holes.push(hole);
-                    return Ok(None);
-                }
-                Ok(made) => {
-                    texts.extend(made.iter().map(KeyVal::text));
-                    keys.extend(made.into_iter().map(Some));
-                }
-            }
-        }
-        // a `*` leaves its position open: each written key is made alone
-        for (key, bind) in target.keys.iter().flatten().zip(binds) {
-            if keys.len() == binds.len() {
-                break;
-            }
-            let Key::Expr(e) = key else {
-                keys.push(None);
-                texts.push("*".to_owned());
-                continue;
-            };
-            let given = self.given_key(m, e, env, ctx)?;
-            match self.make_keys(m, id, core::slice::from_ref(bind), vec![given], ctx)? {
-                Err(hole) => {
-                    holes.push(hole);
-                    return Ok(None);
-                }
-                Ok(made) => {
-                    let [one] = made.as_slice() else {
-                        return Err(invariant("a pin's key made more keys than one"));
-                    };
-                    texts.push(one.text());
-                    keys.push(Some(one.clone()));
-                }
-            }
-        }
         let mut ty = declared;
         for field in &target.fields {
             ty = ty.and_then(|t| t.field(field).cloned());
@@ -473,23 +431,39 @@ impl Engine {
                 .and_then(|v| pin_typed(m, written, v, (ty.as_ref(), &factor))),
         };
         let met = self.pop_alone();
-        let value = read?;
-        let value = at_pin_keys(value, binds, &keys)?;
+        // a refusal is pinned, as a hole is, and refuses what reads it (L §5.11)
+        let value = match read {
+            Ok(value) => Ok(value),
+            Err(Stop::Refused(refused)) if a_terms_refusal(&refused) => Err(refused),
+            Err(stop) => return Err(stop),
+        };
         if !plain_literal(m, written) {
             self.absorb(&met);
         }
+        let Some(keys) = keys else {
+            return Ok(None);
+        };
+        let value = match value {
+            Ok(value) => Ok(at_pin_keys(value, binds, &keys)?),
+            Err(refused) => Err(refused),
+        };
         let mut head = id.to_owned();
-        if !texts.is_empty() {
+        if !keys.is_empty() {
+            let texts: Vec<String> = keys
+                .iter()
+                .map(|key| key.as_ref().map_or_else(|| "*".to_owned(), KeyVal::text))
+                .collect();
             head = format!("{head}[{}]", texts.join(", "));
         }
         for field in &target.fields {
             head = format!("{head}.{field}");
         }
-        let text = match per_tuple {
-            Some(text) => text,
-            None => format!("{head} = {}", value.typed_text(m).map_err(num_stop)?),
+        let text = match (per_tuple, &value) {
+            (Some(text), _) => text,
+            (None, Ok(value)) => format!("{head} = {}", value.typed_text(m).map_err(num_stop)?),
+            (None, Err(refused)) => format!("{head} = {}", refused.code().as_str()),
         };
-        if how == Pinning::Ask {
+        if how == Pinning::Ask && value.is_ok() {
             // an ask's `with` pin of a cell is listed where a read of the line took it (L
             // §8.2 One read set; tally 2.1.8 §4, #161)
             self.note("pinned", text.clone(), String::new())?;
@@ -505,6 +479,51 @@ impl Engine {
             layer: 0,
             tied: None,
         }))
+    }
+
+    /// The cells pin target `target`, keyed by `binds`, names, its keys evaluated in `ctx`:
+    /// the members its keys equal, no cell where one equals none (§2.5), or the hole a key is.
+    /// L §5.11 A pin's keys.
+    ///
+    /// # Errors
+    ///
+    /// The refusals its keys' expressions meet.
+    fn pinned_cells(
+        &mut self,
+        m: &Reality,
+        target: &PRef,
+        binds: &[BindInfo],
+        env: &Env,
+        ctx: Ctx,
+    ) -> Result<PinCells, Stop> {
+        let id = target.id.as_str();
+        let mut keys = Vec::with_capacity(binds.len());
+        let Some(at) = target.keys.as_deref() else {
+            return Ok(PinCells::At(keys));
+        };
+        if at.len() == binds.len() && at.iter().all(is_written) {
+            // every key written: made in one call, so a range's ends read the keys before it
+            // (L §2.5, §5.11)
+            let given = match self.written_keys(m, at, env, ctx)? {
+                Err(hole) => return Ok(PinCells::Open(hole)),
+                Ok(given) => given,
+            };
+            return PinCells::made(self.make_keys(m, id, binds, given, ctx));
+        }
+        // a `*` leaves its position open: each written key is made alone
+        for (key, bind) in at.iter().zip(binds) {
+            let Key::Expr(e) = key else {
+                keys.push(None);
+                continue;
+            };
+            let given = self.given_key(m, e, env, ctx)?;
+            let one = self.make_keys(m, id, core::slice::from_ref(bind), vec![given], ctx);
+            match PinCells::made(one)? {
+                PinCells::At(one) => keys.extend(one),
+                open @ (PinCells::Nowhere | PinCells::Open(_)) => return Ok(open),
+            }
+        }
+        Ok(PinCells::At(keys))
     }
 
     /// A pin's value read as its target's row at run: through brackets and signs, the arm its
@@ -611,7 +630,34 @@ impl Engine {
     }
 }
 
-/// Whether a pin's key is written, not `*` (L §5.11).
+/// The cells a value pin names. L §5.11 A pin's keys, §2.5.
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum PinCells {
+    /// Those at these keys, none at a `*`; no keys for an item without any.
+    At(Vec<Option<KeyVal>>),
+    /// None: a key equals no member of its position. A read at that key refuses itself.
+    Nowhere,
+    /// Not known, for a key is this hole.
+    Open(Hole),
+}
+
+impl PinCells {
+    /// The cells at keys as [`Engine::make_keys`] made them: a run refusal is a key that names
+    /// no member. L §5.11 ("at run a value nothing reads refuses nothing"), §2.5.
+    ///
+    /// # Errors
+    ///
+    /// Any other stop.
+    fn made(keys: Result<Result<Vec<KeyVal>, Hole>, Stop>) -> Result<PinCells, Stop> {
+        match keys {
+            Ok(Ok(keys)) => Ok(PinCells::At(keys.into_iter().map(Some).collect())),
+            Ok(Err(hole)) => Ok(PinCells::Open(hole)),
+            Err(Stop::Refused(refused)) if a_terms_refusal(&refused) => Ok(PinCells::Nowhere),
+            Err(stop) => Err(stop),
+        }
+    }
+}
+
 /// A cut computed from a value, `known d`, after the model's `on`: refused at that value,
 /// `RUN-DOMAIN known <d> is after the model's on <on>` (L §8.4, E §11; R5, #112; refcore's
 /// `after_on`). An ask line's literal cut is the request's `REQ-CLOCK`, checked first.
@@ -625,6 +671,7 @@ pub(crate) fn after_on(m: &Reality, d: Day) -> Result<Day, Stop> {
     )))
 }
 
+/// Whether a pin's key is written, not `*` (L §5.11).
 fn is_written(key: &Key) -> bool {
     matches!(key, Key::Expr(_))
 }
@@ -831,6 +878,123 @@ fn pin_typed(
 #[cfg(test)]
 mod tests {
     use crate::api::{Asks, Files, Given, Request, run};
+
+    /// Pins whose value is refused at run and pins whose key names no member, read and unread.
+    const UNREAD: &str = r#"model unread
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+unit PLN: currency minor 0.01
+index ks = int 1..3
+index ms = month 2026-01..2026-06
+
+input n: int
+input z: num
+input w: num
+input open: int
+input cnt: int
+input amt: money PLN
+input late: date
+input fee[k in ks]: num
+input grid[a in ks, b in ks]: int
+input half[a in 0.5 .. 2 step 0.5]: num
+input mon[m in ms]: num
+input rec: (a int, b num)
+
+def twice: int = cnt + cnt
+
+ask v_unread: amt, cnt with cnt = z / 2
+ask v_def: amt, twice with twice = z / 2
+ask v_cell: fee[1], fee[2] with fee[2] = 1 / (z - z)
+ask v_all: fee[1] with fee[*] = 1 / (z - z)
+ask v_decided: true or (cnt == 1), (cnt == 1) or true with cnt = z / 2
+ask v_inner: (cnt as if {cnt = 5}), (cnt as if {cnt = open}) with cnt = z / 2
+ask v_outer: amt, cnt as if {cnt = z / 2}
+ask v_narrow: grid[2, 1], grid[2, 2] with grid[2, *] = z / 2, grid[2, 2] = 7
+ask v_field: rec.b with rec.a = z / 2
+ask k_past: fee[1], fee[n + 1] with fee[n + 1] = 5
+ask k_star: grid[1, 1] with grid[*, n + 1] = 5
+ask k_none: fee[1] with fee[w] = 5
+ask k_grid: half[1], half[w] with half[w] = 5
+ask k_month: mon[2026-01], mon[month_of(late)] with mon[month_of(late)] = 5
+ask k_refused: fee[1] with fee[1 / (z - z)] = 5
+ask k_hole: fee[1] with fee[open] = 5
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  n = 3
+  z = 3
+  w = 1.234
+  open = ? "open"
+  cnt = 2
+  amt = 5 PLN
+  late = 2026-11-05
+  fee[*] = 1
+  grid[*, *] = 1
+  half[*] = 3
+  mon[*] = 4
+  rec = (a: 1, b: 2)
+"#;
+
+    #[test]
+    fn a_pin_nobody_reads_refuses_nothing() {
+        // L §5.11: at run a value nothing reads refuses nothing: a pin whose value is refused
+        // pins that, and one at a key its position doesn't hold pins no cell; a key whose own
+        // expression is refused or a hole names no cell anyone can tell (tally 2.3.2, R4: S3, D5)
+        let given = vec![Given {
+            path: "unread.tally".to_owned(),
+            bytes: Some(UNREAD.as_bytes().to_vec()),
+        }];
+        let ran = run(Files::new(given), &Request::new(Asks::Every)).expect("an answer");
+        let lines = ran.lines().iter().filter(|line| !line.starts_with("  "));
+        let lines: Vec<&str> = lines.map(String::as_str).collect();
+        let half = "refused: RUN-NOT-INT 1.5 is not an integer";
+        let div = "refused: RUN-DIV division by zero";
+        assert_eq!(
+            lines,
+            [
+                "k_grid: (3, refused: RUN-KEY 1.234 is not a value of 0.5 .. 2 step 0.5)",
+                "k_hole: ?\"open\" (open)",
+                "k_month: (4, refused: RUN-KEY 2026-11 is outside ms)",
+                "k_none: 1",
+                "k_past: (1, refused: RUN-KEY 4 is outside ks)",
+                &format!("k_refused: {div}"),
+                "k_star: 1",
+                &format!("v_all: {div}"),
+                &format!("v_cell: (1, {div})"),
+                &format!("v_decided: (true, {half})"),
+                &format!("v_def: (5.00 PLN, {half})"),
+                &format!("v_field: {half}"),
+                "v_inner: (5, ?\"open\" (open))",
+                &format!("v_narrow: ({half}, 7)"),
+                &format!("v_outer: (5.00 PLN, {half})"),
+                &format!("v_unread: (5.00 PLN, {half})"),
+            ],
+            "only what reads the pin is refused"
+        );
+    }
+
+    #[test]
+    fn a_pin_refused_at_load_is_refused_read_or_not() {
+        // L §5.11: "at run"; a pin load can refuse stands (tally 2.3.2, R4)
+        let asks = |pin: &str| ran(&format!("ask q: cost with {pin}\n"));
+        for (pin, refusal) in [
+            ("ratio = 5 PLN", "LOAD-UNIT"),
+            ("rate = 0.001 PLN", "LOAD-PRECISION"),
+        ] {
+            let lines = asks(pin);
+            let first = lines.first().map(String::as_str);
+            assert!(
+                first.is_some_and(|line| line.starts_with(&format!("refused: {refusal} "))),
+                "{pin}: {lines:?}"
+            );
+        }
+    }
 
     /// A line's law date and cut, pinned (the writer's `lawpin`, tally 2.3.1 R3).
     const LAWPIN: &str = r#"model lawpin

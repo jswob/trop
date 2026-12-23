@@ -13,7 +13,10 @@
 
 use core::cmp::Ordering;
 
-use super::arith::{Op, Test, arith, compare, negate, picked, same_value};
+use super::aggregate::a_terms_refusal;
+use super::arith::{
+    Op, Test, arith, compare, compare_factor, finish, negate, operand, picked, same_value,
+};
 use super::ids::Keys;
 use super::keys::{Given, lacks_at_run, literal_key};
 use super::partial;
@@ -24,7 +27,7 @@ use super::time_arith::{duration, keys_differ};
 use super::trace::Kind as TraceKind;
 use super::windows::{as_window, unlisted, window_arith, window_compare};
 use super::years::{as_year, period_like, period_literal, year_literal};
-use crate::base::{Load, Run};
+use crate::base::{Load, Refusal, Run};
 use crate::book::inst_ref;
 use crate::hole::{Hole, spread};
 use crate::model::{
@@ -74,7 +77,7 @@ impl Engine {
             Expr::And(terms) => self.logic(m, terms, Logic::All, env, ctx),
             Expr::Not(x) => self.not(m, x, env, ctx),
             Expr::Cmp(c) => self.comparison(m, (e, c), env, ctx),
-            Expr::In(x) => self.membership(m, x, env, ctx),
+            Expr::In(x) => self.membership(m, (e, x), env, ctx),
             Expr::Sum(first, rest) => self.sum(m, first, rest, env, ctx),
             Expr::Prod(first, rest) => self.product(m, first, rest, env, ctx),
             Expr::Neg(x) => self.minus(m, x, env, ctx),
@@ -466,7 +469,8 @@ impl Engine {
     }
 
     /// `if c then a else b` with hole condition `cond_hole`: both branches evaluated, the
-    /// `if` a hole unless they are equal (refcore's `e_if`). L §5.11 Logic, §8.1.
+    /// `if` a hole unless they are equal, then that value with the interval that holds both of
+    /// theirs, for neither is decided (refcore's `e_if`). L §5.11 Logic, §7.3, §8.1.
     pub(super) fn choice_unknown(
         &mut self,
         m: &Reality,
@@ -483,7 +487,7 @@ impl Engine {
             && second.as_hole().is_none()
             && same_value(m, &first, &second)?
         {
-            return Ok(first);
+            return either(m, first, &second);
         }
         hole_of(&[Some(cond_hole), first.as_hole(), second.as_hole()])
     }
@@ -550,7 +554,7 @@ impl Engine {
             }
             if let Expr::In(test) = node
                 && m.narrow_tests.contains(&test.site.key())
-                && self.membership(m, test, env, ctx)? == Value::Bool(false)
+                && self.membership(m, (node, test), env, ctx)? == Value::Bool(false)
             {
                 return Ok(true);
             }
@@ -674,15 +678,70 @@ pub(crate) fn resolved_sides(
 }
 
 impl Engine {
-    /// `x in K [on d]`: a thing's membership of a kind; `x in [a, b]`: a list's (refcore's
-    /// `e_in`). A `d` that is a hole makes the test that hole; one that is `none`, `never` or
-    /// no day is refused as `date_of` refuses it, and a day period stands for its first day.
-    /// L §5.7, §8.4.
-    fn membership(&mut self, m: &Reality, x: &In, env: &Env, ctx: Ctx) -> Result<Value, Stop> {
-        let member = self.ev(m, &x.member, env, ctx)?;
-        if let Value::Hole(_) = member {
-            return Ok(member);
+    /// `x in [a, b]`: whether the value `left` of `lhs` equals (`==`) one of `items`, decided
+    /// as `any` is: true at the first that is equal, whatever the others are (refcore's
+    /// `e_in`, `in_list`). L §5.11 Logic.
+    fn in_list(
+        &mut self,
+        m: &Reality,
+        (lhs, left): (&Expr, &Value),
+        items: &[Expr],
+        env: &Env,
+        ctx: Ctx,
+    ) -> Result<Value, Stop> {
+        let mut unequal = Unequal::default();
+        for item in items {
+            let test = self
+                .ev(m, item, env, ctx)
+                .and_then(|v| equal_sides(m, (lhs, left), (item, &v), &LoadType::default()));
+            if unequal.met(test)? {
+                return Ok(Value::Bool(true));
+            }
         }
+        unequal.end()
+    }
+
+    /// `d in s`, `written`, of a `dates` value `set`: whether day `left` equals one of its days,
+    /// decided as a written list is (refcore's `e_in`, its `Lst` arm). L §5.11 Logic.
+    fn in_dates(
+        &mut self,
+        m: &Reality,
+        (written, set): (&Expr, &Expr),
+        left: Value,
+        env: &Env,
+        ctx: Ctx,
+    ) -> Result<Value, Stop> {
+        if let Value::Hole(_) = left {
+            return Ok(left);
+        }
+        let days = self.ev(m, set, env, ctx)?;
+        if let Value::Hole(_) = days {
+            return Ok(days);
+        }
+        let Value::List(days) = days else {
+            return Err(Stop::NotBuilt("membership in a value that is no list"));
+        };
+        let mut unequal = Unequal::default();
+        for day in &days {
+            if unequal.met(compare_values(m, CmpOp::Eq, (&left, day), (written, env)))? {
+                return Ok(Value::Bool(true));
+            }
+        }
+        unequal.end()
+    }
+
+    /// `x in K [on d]`: a thing's membership of a kind; `x in [a, b]`: a list's, `d in s` a
+    /// `dates` value's (refcore's `e_in`). A `d` that is a hole makes the test that hole; one
+    /// that is `none`, `never` or no day is refused as `date_of` refuses it, and a day period
+    /// stands for its first day. L §5.7, §5.11 Logic, §8.4.
+    fn membership(
+        &mut self,
+        m: &Reality,
+        (written, x): (&Expr, &In),
+        env: &Env,
+        ctx: Ctx,
+    ) -> Result<Value, Stop> {
+        let member = self.ev(m, &x.member, env, ctx)?;
         if member == Value::None {
             // named by its read (L §8.4 `RUN-NONE`'s row; tally 2.3.1 R4, Q2.37)
             return Err(super::bindings::none_here(
@@ -692,15 +751,18 @@ impl Engine {
                 "a membership test",
             ));
         }
-        if let Expr::List(items) = &x.set {
-            let text = member.text(m).map_err(num_stop)?;
-            return Ok(Value::Bool(items.iter().any(|l| l.text() == text)));
+        if let Some(items) = x.members() {
+            return self.in_list(m, (&x.member, &member), items, env, ctx);
         }
-        let Expr::Name(kind) = &x.set else {
-            return Err(Stop::NotBuilt("membership in a value"));
+        let kind = if let Expr::Name(name) = &x.set
+            && m.kinds.get(name).is_some()
+        {
+            name
+        } else {
+            return self.in_dates(m, (written, &x.set), member, env, ctx);
         };
-        if m.kinds.get(kind).is_none() {
-            return Err(Stop::NotBuilt("membership in a value"));
+        if let Value::Hole(_) = member {
+            return Ok(member);
         }
         if let Value::Mv(mv) = &member {
             return Ok(Value::Bool(self.mv_kind_in(m, mv, kind, ctx)?));
@@ -843,15 +905,10 @@ impl Engine {
     /// A list `[a, b]` (refcore's `e_list`): each item's value, a name evaluated as any name
     /// is (a read of an input, a bound variable, a thing, else its word), as load typed it.
     /// L §2.5, §4.4.
-    fn list(&mut self, m: &Reality, items: &[Lit], env: &Env, ctx: Ctx) -> Result<Value, Stop> {
+    fn list(&mut self, m: &Reality, items: &[Expr], env: &Env, ctx: Ctx) -> Result<Value, Stop> {
         let mut out = Vec::with_capacity(items.len());
-        for lit in items {
-            let v = if let Lit::Name(name) = lit {
-                self.name(m, name, env, ctx)?
-            } else {
-                literal(m, lit, Figures::Rule)?
-            };
-            out.push(v);
+        for item in items {
+            out.push(self.ev(m, item, env, ctx)?);
         }
         Ok(Value::List(out))
     }
@@ -959,6 +1016,62 @@ pub(super) fn key_index(m: &Reality, e: &Expr, env: &Env) -> Option<String> {
         return Some(ix.clone());
     }
     None
+}
+
+/// The members of `x in [a, b]` read so far, none of them equal: the first refusal and the
+/// holes met, which stand only where no later member is equal (refcore's `in_list`).
+/// L §5.11 Logic.
+#[derive(Debug, Default)]
+struct Unequal {
+    /// The first refusal.
+    refused: Option<Refusal>,
+    /// The holes, in order.
+    holes: Vec<Hole>,
+}
+
+impl Unequal {
+    /// Takes in one member's test, `test`: whether it is equal, which decides the whole.
+    fn met(&mut self, test: Result<Value, Stop>) -> Result<bool, Stop> {
+        let test = match test {
+            Err(Stop::Refused(r)) if a_terms_refusal(&r) => {
+                self.refused.get_or_insert(r);
+                return Ok(false);
+            }
+            test => test?,
+        };
+        if let Value::Hole(hole) = test {
+            self.holes.push(hole);
+            return Ok(false);
+        }
+        Ok(test == Value::Bool(true))
+    }
+
+    /// What the test is with every member read: the refusal, else the hole, else false.
+    fn end(self) -> Result<Value, Stop> {
+        if let Some(refused) = self.refused {
+            return Err(Stop::Refused(refused));
+        }
+        let holes: Vec<Option<&Hole>> = self.holes.iter().map(Some).collect();
+        Ok(spread(&holes).map_or(Value::Bool(false), Value::Hole))
+    }
+}
+
+/// Value `first` of an `if` left open by a hole, `second` its equal, the other branch's: a
+/// number's interval holds both of theirs; any other value as it is. L §5.11 Logic, §7.3.
+fn either(m: &Reality, first: Value, second: &Value) -> Result<Value, Stop> {
+    let (Some(one), Some(other)) = (operand(m, &first)?, operand(m, second)?) else {
+        return Ok(first);
+    };
+    if !one.value.is_approx() && !other.value.is_approx() {
+        return Ok(first);
+    }
+    let factor = compare_factor(m, &other, &one, (second, &first))?;
+    let other = other.value.scaled(&factor).map_err(num_stop)?;
+    let value = one.value.either(&other).map_err(num_stop)?;
+    if let Value::Number(n) = first {
+        return Ok(Value::Number(Number::of(value, n.class)));
+    }
+    finish(m, value, one.kind)
 }
 
 /// An `if`'s branch in the type load's checker gave the `if`, `kept`: a bare figure takes it,
@@ -1678,6 +1791,183 @@ version v
                 "others: (true, false, false, false)"
             ],
             "beside none, and beside others"
+        );
+    }
+
+    /// The lines of every ask of `text`, a model's, but the register's.
+    fn every_line(text: &str) -> Vec<String> {
+        let given = vec![Given {
+            path: "m.tally".to_owned(),
+            bytes: Some(text.as_bytes().to_vec()),
+        }];
+        let ran = run(Files::new(given), &Request::new(Asks::Every)).expect("an answer");
+        let lines = ran.lines().iter().filter(|line| !line.starts_with("  "));
+        lines.cloned().collect()
+    }
+
+    /// Members of each type beside a value they equal and one they don't.
+    const MEMBERS: &str = r#"model members
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+unit PLN: currency minor 0.01
+place konto: accounts PLN lives 2026-01-01..
+place work: accounts PLN lives 2026-01-01..
+index ks = int 1..5
+index ms = month 2026-01..2026-06
+index names = [red, blue]
+
+input n: int
+input y: int
+input open: int
+input nil: int
+input r: num
+input z: num
+input three: num
+input a: money PLN
+input b: money PLN
+input c: num PLN
+input d1: date
+input d2: date
+input early: date
+input off: dates
+input wide: dates
+input kk: key ks
+input who: key names
+input mm: key ms
+
+def e: num = exp(r) to 0.1
+def bad: num = 1 / (r - r)
+def ruled: int
+  rule one beats base = 1 when n in [0, n]
+  rule base = 0
+
+ask bound: (e in [three, z]), (e in [z])
+ask counted: count(k in ks where k in [1, n, y]), count(k in ks where n in [k])
+ask dates: (d1 in off), (d2 in off), (early in wide), (d1 in [2026-01-05, d2])
+ask holes: (n in [open, n]), (n in [open, y]), (open in [n, y]), not (n in [y, open])
+ask ints: (n in [n, y]), (n in [r, z]), (r in [z, n]), (n in ([y, y]))
+ask keys: (kk in [1, 2]), (kk in [3, 5]), (who in [blue, red]), (mm in [2026-01, 2026-02])
+ask money: (a in [b, c]), (c in [b, a]), (b in [c])
+ask nils: (n in [nil, y]), (n in [nil, n]), (nil in [n])
+ask refused: (n in [bad, n]), (n in [bad, y]), (n in [open, bad])
+ask rule: ruled law 2026-06-30
+ask things: (konto in [work, konto]), (konto in [work])
+ask window: (d2 in [early])
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  n = 1
+  y = 7
+  open = ? "open"
+  nil = none
+  r = 1
+  z = 7
+  three = 2.7
+  a = 1.00 PLN
+  b = 2.00 PLN
+  c = 1 PLN
+  d1 = 2026-01-05
+  d2 = 2026-02-05
+  early = window(2026-02-01, 2026-02-28)
+  off = [2026-01-05, 2026-05-03]
+  wide = [2026-02-05]
+  kk = 2
+  who = red
+  mm = 2026-02
+"#;
+
+    #[test]
+    fn a_member_of_a_list_is_one_it_equals() {
+        // L §5.11 Logic: `x in [a, b]`, or in a `dates`, is true where `x ==` a member, decided
+        // as `any` is: whatever the others are, then the first refusal, then the hole (tally
+        // 2.3.2, ruling 18)
+        let early = "date within window(2026-02-01, 2026-02-28) not precise enough for";
+        assert_eq!(
+            every_line(MEMBERS),
+            [
+                "bound: (true, false)",
+                "counted: (1, 1)",
+                &format!("dates: (true, false, ?\"{early} early in wide\" (early), true)"),
+                "holes: (true, ?\"open\" (open), ?\"open\" (open), ?\"open\" (open))",
+                "ints: (true, true, true, false)",
+                "keys: (true, false, true, true)",
+                "money: (true, true, false)",
+                "nils: (false, true, refused: RUN-NONE nil is none here: a membership test)",
+                "refused: (true, refused: RUN-DIV division by zero, refused: RUN-DIV division by zero)",
+                "rule: 1",
+                "things: (true, false)",
+                &format!("window: ?\"{early} d2 == early\" (early)"),
+            ],
+            "equal to one, to none for certain, and neither"
+        );
+    }
+
+    /// An `if` whose condition is a hole over branches of one number: 0.1 to 0.1, to 0.05 and
+    /// exact, and 100 PLN with an interval and without.
+    const UNDECIDED: &str = r#"model undecided
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+unit PLN: currency minor 0.01
+
+input c: num
+input flag: bool
+input yes_: bool
+input e3: num
+input amt: money PLN
+
+def e1: num = ln(c) to 0.1
+def e2: num = ln(c) to 0.05
+def m2: num PLN = amt * (exp(c - c + e1 - e1) to 0.5)
+
+ask finer: if flag then e1 else e2
+ask first: if flag then e2 else e1
+ask exact: if flag then e3 else e1
+ask plain: if flag then e3 else e3
+ask chain: if flag then e3 else if flag then e2 else e1
+ask money: if flag then amt else m2
+ask same: if flag then m2 else amt
+ask taken: if yes_ then e2 else e1
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  c = 1.105
+  flag = ? "which?"
+  yes_ = true
+  e3 = 0.1
+  amt = 100 PLN
+"#;
+
+    #[test]
+    fn an_if_left_open_holds_the_intervals_of_both_branches() {
+        // L §7.3, §5.11 Logic: neither branch is decided, so the interval holds both of theirs,
+        // an exact one's point too: ln(1.105) = 0.0998 lies in [0.05, 0.15] and in
+        // [0.075, 0.125], and the wider prints whichever is written first (tally 2.3.2, R1)
+        let lines = every_line(UNDECIDED);
+        assert_eq!(
+            lines,
+            [
+                "chain: ≈ 0.1 ± 0.05",
+                "exact: ≈ 0.1 ± 0.05",
+                "finer: ≈ 0.1 ± 0.05",
+                "first: ≈ 0.1 ± 0.05",
+                "money: ≈ 100.00 PLN ± 36 PLN",
+                "plain: 0.1",
+                "same: ≈ 100 PLN ± 36 PLN",
+                "taken: ≈ 0.1 ± 0.025",
+            ],
+            "both branches' intervals"
         );
     }
 }

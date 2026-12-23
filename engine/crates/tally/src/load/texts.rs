@@ -431,6 +431,7 @@ pub(crate) fn children(e: &Expr) -> Vec<&Expr> {
             out.extend(bal.args.iter());
         }
         Expr::Covered(pair) => out.push(&pair.0),
+        Expr::List(items) => out.extend(items.iter()),
         Expr::Value(value) => out.extend([&value.place, &value.day]),
         Expr::Lit(_)
         | Expr::Str(_)
@@ -438,7 +439,6 @@ pub(crate) fn children(e: &Expr) -> Vec<&Expr> {
         | Expr::None
         | Expr::Never
         | Expr::Cut
-        | Expr::List(_)
         | Expr::Calendar(_)
         | Expr::Query(_)
         | Expr::Crps(_)

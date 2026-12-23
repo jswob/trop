@@ -251,6 +251,12 @@ impl Ends {
         Ok(Some(ends))
     }
 
+    /// The hull of the two intervals. L §7.3.
+    fn both(&self, o: &Ends) -> Result<Option<Ends>, NumError> {
+        let points = [&self.lo, &self.hi, &o.lo, &o.hi].map(Clone::clone);
+        Ends::hull(&points)
+    }
+
     /// [lo − `by`, hi + `by`], `by` not below 0. L §7.3.
     fn widened(&self, by: &BigRat) -> Result<Ends, NumError> {
         Ok(Ends {
@@ -487,6 +493,16 @@ impl Approx {
     /// `NumError::Div`, `NumError::Digits`.
     pub fn checked_div(&self, o: &Approx) -> Result<Approx, NumError> {
         self.joined(o, self.q.checked_div(&o.q)?, Ends::over)
+    }
+
+    /// `self` where the value is `self` or its equal `o` and nothing decides which: the
+    /// interval holds both of theirs, an exact one's point too. L §5.11 Logic, §7.3.
+    ///
+    /// # Errors
+    ///
+    /// A number error of the kernel's own.
+    pub fn either(&self, o: &Approx) -> Result<Approx, NumError> {
+        self.joined(o, self.q.clone(), Ends::both)
     }
 
     /// `self` × the exact `factor`, a unit's or a rate's. L §3.2, §7.3.

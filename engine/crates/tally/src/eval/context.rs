@@ -25,7 +25,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use super::bindings::names_in;
 use super::state::{Ctx, Engine, invariant, refuse};
-use crate::base::Run;
+use crate::base::{Refusal, Run};
 use crate::model::{Domain, KeyVal, KindSpec, NameKind, Node, NodeKind, Reality, Value, World};
 use crate::syntax::{Domain as Ranges, Expr, LawDate, RuleValue, Step, Stop};
 use crate::time::Day;
@@ -65,8 +65,8 @@ pub(crate) struct Pinned {
     pub(super) keys: Vec<Option<KeyVal>>,
     /// The record fields pinned, outermost first.
     pub(super) fields: Vec<String>,
-    /// The value pinned.
-    pub(super) value: Value,
+    /// The value pinned, or the run refusal that refuses whatever reads it (L §5.11).
+    pub(super) value: Result<Value, Refusal>,
     /// The pin as the register prints it.
     pub(super) text: String,
     /// Its scope: a pin written inside others is deeper, and wins (L §4.6's cascade; tally
@@ -365,7 +365,8 @@ impl Engine {
     ///
     /// # Errors
     ///
-    /// `NotBuilt` for a pin on a record field; `ENGINE-INVARIANT` for a freed layer.
+    /// The refusal pinned there (L §5.11); `NotBuilt` for a pin on a record field;
+    /// `ENGINE-INVARIANT` for a freed layer.
     pub(super) fn pin_of(
         &mut self,
         item: &str,
@@ -381,7 +382,11 @@ impl Engine {
             .iter()
             .filter(|p| p.holds_at(item, keys))
             .collect();
-        if hits.iter().any(|p| !p.fields.is_empty()) {
+        let mut fields = hits.iter().filter(|p| !p.fields.is_empty()).peekable();
+        if let Some(refused) = fields.clone().find_map(|p| p.value.as_ref().err()) {
+            return Err(Stop::Refused(refused.clone()));
+        }
+        if fields.peek().is_some() {
             return Err(Stop::NotBuilt("a pin on a record field at run"));
         }
         // L §4.6's cascade: the innermost layer, then the narrower pin; two still tied hold
@@ -417,10 +422,11 @@ impl Engine {
             .filter(|q| q.text != pin.text && self.pins_read.records(&q.text))
             .map(|q| q.text.clone())
             .collect();
-        let (value, text, solve) = (pin.value.clone(), pin.text.clone(), pin.solve);
+        let (read, text, solve) = (pin.value.clone(), pin.text.clone(), pin.solve);
         for other in passed {
             self.note("pin met", other, String::new())?;
         }
+        let value = read.map_err(Stop::Refused)?;
         if !solve {
             self.note("pinned", text, String::new())?;
         }
@@ -682,7 +688,7 @@ impl Engine {
             item: item.to_owned(),
             keys: keys.iter().cloned().map(Some).collect(),
             fields: Vec::new(),
-            value,
+            value: Ok(value),
             text: String::new(),
             layer: depth,
             tied: None,
@@ -1104,7 +1110,7 @@ version v
                 item: "x".to_owned(),
                 keys: vec![Some(KeyVal::Int(i64::from(layer)))],
                 fields: Vec::new(),
-                value: Value::int(i64::from(layer)),
+                value: Ok(Value::int(i64::from(layer))),
                 text: String::new(),
                 layer,
                 tied: None,

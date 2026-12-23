@@ -13,8 +13,7 @@ use super::check::{Checker, Scope, invariant};
 use super::random::strip;
 use super::texts::text;
 use super::types::{
-    Typed, converts, key_value_kind, lit_expr, num, numcls, refused, uerr, unit_error, unit_of,
-    unit_stop,
+    Typed, converts, key_value_kind, num, numcls, refused, uerr, unit_error, unit_of, unit_stop,
 };
 use crate::base::Load;
 use crate::model::{CodeKind, NameKind, Node, NodeKind, Reality, Rel, Ty, Unit};
@@ -666,7 +665,7 @@ impl Checker {
         bracketed.allow_lit = true;
         let mut ends = Vec::new();
         for end in [&s.lo, &s.hi] {
-            let e = lit_expr(end);
+            let e = end.expr();
             if !super::pins::pin_literal(m, &bracketed, &e, &vt)? {
                 let t = self.expr(m, &bracketed, &e, Some(&vt), depth)?;
                 self.assign(m, &bracketed, &vt, &e, &t, "the bracket of solve")?;

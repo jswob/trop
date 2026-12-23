@@ -789,7 +789,7 @@ impl P<'_> {
                 let items = self.lits_until("]")?;
                 self.expect("]")?;
                 self.close()?;
-                Ok(Expr::List(items))
+                Ok(Expr::List(items.iter().map(Lit::expr).collect()))
             }
             "?" => Err(self.cannot("a hole stands only as a whole value")),
             _ => Err(self.err("an expression")),
