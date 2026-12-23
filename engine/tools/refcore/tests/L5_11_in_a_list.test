@@ -1,0 +1,91 @@
+# L §5.11 Logic (tally 2.3.2): `x in [a, b]` is true where x == a member, decided as `any` is. So an int equals the num of
+# its value and a money its num PLN (q1, q2: false before), a hole or a refusal beside an equal member decides nothing
+# (q4, q5), one beside unequal ones reaches the test, the refusal first (q6 to q8), a member that is none equals nothing
+# (q9), and x none is refused (q10). A dates list is read the same way (q11, q12).
+=== m.tally
+model m
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index ks = [ka, kb]
+
+input n: int
+input y: int
+input r: num
+input z: num
+input a: money PLN
+input b: money PLN
+input c: num PLN
+input h: int
+input nn: int
+input p: num %
+input k0: key ks
+input d: date
+input w: date
+input ds: dates
+
+def bad: num = n / z
+
+ask q1: (n in [n, y]), (r in [y, n]), (n in [y, r]), (n in [y, z])
+ask q2: (a in [b, c]), (c in [b, a]), (a in [b, 1 PLN]), (a in [b])
+ask q3: (p in [y, 1]), (k0 in [ka]), (k0 in [kb, k0]), (n in ([y, r]))
+ask q4: (n in [h, n]), (n in [n, h])
+ask q5: (n in [bad, n]), (n in [h, bad, n])
+ask q6: (n in [y, h])
+ask q7: (h in [y])
+ask q8: (n in [h, bad])
+ask q9: (n in [nn]), (n in [nn, n])
+ask q10: (nn in [n])
+ask q11: (d in ds), (d in [d, w])
+ask q12: (w in ds)
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  n = 1
+  y = 7
+  r = 1
+  z = 0
+  a = 1.00 PLN
+  b = 2.00 PLN
+  c = 1 PLN
+  h = ? "how many?"
+  nn = none
+  p = 100
+  k0 = ka
+  d = 2026-01-05
+  w = window(2026-01-01, 2026-01-03)
+  ds = [2026-01-02, 2026-01-05]
+=== expect
+q1: (true, true, true, false)
+  cut 2026-06-30
+q10: refused: RUN-NONE nn is none here: a membership test
+  cut 2026-06-30
+q11: (true, true)
+  cut 2026-06-30
+q12: ?"date within window(2026-01-01, 2026-01-03) not precise enough for w in ds" (w)
+  unknown day: w
+  cut 2026-06-30
+q2: (true, true, true, false)
+  cut 2026-06-30
+q3: (true, true, true, true)
+  cut 2026-06-30
+q4: (true, true)
+  cut 2026-06-30
+q5: (true, true)
+  cut 2026-06-30
+q6: ?"how many?" (h)
+  cut 2026-06-30
+q7: ?"how many?" (h)
+  cut 2026-06-30
+q8: refused: RUN-DIV division by zero
+  cut 2026-06-30
+q9: (false, true)
+  cut 2026-06-30

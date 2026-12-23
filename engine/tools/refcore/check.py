@@ -2093,6 +2093,10 @@ class Checker:
                                     'offset of the key arithmetic it protects)' % _txt(n.r), n.r.loc)
             sc2 = sc.child()
             sc2.allow_lit = True
+        return self.t_pair(n, lt, sc, sc2)
+
+    def t_pair(self, n, lt, sc, sc2):
+        """The two sides of a comparison, each typed by the other where it is a literal; its left side is typed lt."""
         if lt is None:
             # a side load can't type (a reading of a place whose unit load doesn't see) takes the other side's type
             rt = self.tc(n.r, sc2)
@@ -2310,14 +2314,18 @@ class Checker:
                 # L §5.7 defines x in K for kinds and key lists only; an index gives the test no meaning
                 # (L §8.4 What isn't defined is refused, at load where the types show it)
                 raise uerr('membership in index %s: x in K is defined for a kind or a list (§5.7)' % r.id, n.loc)
-        if r.k == 'list' and lt.k in ('key', 'code'):
-            # a bare key in the list takes the index of the other operand (L §2.5 Keys)
+        while r.k == 'paren':
+            r = r.e
+        if r.k == 'list':
+            # `x in [a, b]` is x == a or x == b (L §5.11 Logic): each member is typed, and refused, as `==` has it
+            n._eqs = []
             for it in r.items:
-                self.tc(it, sc, expect=lt)
-            r._t = Ty('list', elem=lt)
+                c = Node('cmp', n.loc, l=n.l, op='==', r=it)
+                self.t_pair(c, n.l._t, sc, sc)
+                n._eqs.append(c)
+            n.r._t = r._t = Ty('list', elem=lt)
             return T.BOOL
-        if r.k == 'list' and lt.k == 'keylit':
-            raise LoadError('LOAD-KEY', 'ambiguous key %s: nothing names its index' % lt.n, n.loc)
+        r = n.r
         rt = self.tc(r, sc)
         if rt.k == 'dates' and self.is_date(lt):
             return T.BOOL

@@ -20,7 +20,7 @@ from .loader import resolve_key_literal
 from .errors import TallyError, LoadError, Refusal, Unspecified, NotYet, load_now, at_run
 from .model import (in_world, set_world, Span, visible, InputInfo, DefInfo, BandInfo, key_text, _kv,
                     Undecided)
-from .values import MonthDay, range_num, nkey  # noqa: E402 (GD-2; B1)
+from .values import MonthDay, range_num  # noqa: E402 (GD-2; B1)
 from .values import (fmt_typed, Num, Int, Money, Text, Key, Thing, Code, Rec, Lst, Tup, Iv, Cal, Hole, NONE, NEVER,
                      Special, CURRENCIES, vkey, fmt, fmt_q, Mv, fmt_hole)
 
@@ -2453,8 +2453,10 @@ class Engine:
         return merge(c, a, b)
 
     def e_cmp(self, n, env, ctx):
-        a = self.ev(n.l, env, ctx)
-        b = self.ev(n.r, env, ctx)
+        return self.cmp_values(n, self.ev(n.l, env, ctx), self.ev(n.r, env, ctx), env, ctx)
+
+    def cmp_values(self, n, a, b, env, ctx):
+        """The comparison n of its two sides' values."""
         if n.op in ('==', '!=') and (a is NONE) != (b is NONE):
             # `m[k] == none` of a refused movement is refused (L §3.1, §8.4; tally 2.3.1 R1, rulings 16 Q3)
             x = b if a is NONE else a
@@ -2630,10 +2632,15 @@ class Engine:
 
     def e_in(self, n, env, ctx):
         x = self.ev(n.l, env, ctx)
+        r = n.r
+        eqs = getattr(n, '_eqs', None)
+        if eqs is not None:
+            if not isinstance(x, Hole):
+                self.no_none(x, 'a membership test', n.l, env)
+            return in_list(lambda c: self.cmp_values(c, x, self.ev(c.r, env, ctx), env, ctx), eqs)
         if isinstance(x, Hole):
             return Hole(x.qs)
         self.no_none(x, 'a membership test', n.l, env)
-        r = n.r
         if getattr(r, '_r', None) and r._r[0] == 'kind':
             kind = r._r[1]
             if isinstance(x, Mv):
@@ -2664,7 +2671,7 @@ class Engine:
         if isinstance(coll, Hole):
             return Hole(coll.qs)
         if isinstance(coll, Lst):
-            return any(nkey(x) == nkey(y) for y in coll.items)
+            return in_list(lambda y: self.compare('==', x, y, n, ctx), coll.items)
         raise refuse('LOAD-UNIT', 'membership in %s' % fmt(coll))
 
     def date_of(self, v, what):
@@ -5055,6 +5062,25 @@ def set_field(rec, fields, value):
         else:
             out.append((a, b))
     return Rec(out)
+
+
+def in_list(eq, members):
+    """`x in [e1, …]`, eq(e) telling whether x equals the member e: decided as `any` is (L §5.11 Logic), true where one
+    is equal, whatever the others are, else the first refusal, else the hole."""
+    holes, first = [], None
+    for e in members:
+        try:
+            t = eq(e)
+        except Refusal as r:
+            first = first or r
+            continue
+        if t is True:
+            return True
+        if isinstance(t, Hole):
+            holes.append(t)
+    if first is not None:
+        raise first
+    return merge(*holes) if holes else False
 
 
 def merge(*vals):

@@ -7,7 +7,7 @@ or unclear it refuses `REFCORE-UNSPECIFIED <section>: <what>` (the list is `UNSP
 interpreter doesn't build refuses `REFCORE-NOT-YET <construct>`. Nothing may crash: an internal error becomes
 `REFCORE-NOT-YET an input this interpreter can't handle (...)` unless `REFCORE_DEBUG` is set.
 
-## tally 2.3.2, G2: bounds and types (R1 to R4, N268.10, .16, .17; issue #287; 1 811 tests)
+## tally 2.3.2, G2: bounds and types (R1 to R4, N268.10, .16, .17; issue #287; 1 814 tests)
 
 - **R1, the interval** (`hulls.py`). `Num.enc` is (lo, hi), or `UNB`; every value that carries one goes through
   `hulls.kept`, which holds an end as E §3.2 says. Arithmetic is `evaluate.enc_arith`; a function's hull is taken at the
@@ -22,7 +22,9 @@ interpreter doesn't build refuses `REFCORE-NOT-YET <construct>`. Nothing may cra
 - **An `if` left open by a hole** whose branches are one number carries both branches' intervals (`e_if`).
 - **A list's `crps`** passes intervals on operation by operation (`crps_enclosure`), so its bound may exceed the hull.
 - **R2:** `reals` rounds a multiple of u to itself and a tie to the even one; a far tail is a fixed-point sum
-  (`dists._far_tail`). `L5_18`'s refusal of a `solve` step past the cap isn't built: 15 stored asks have one.
+  (`dists._far_tail`). The digit cap doesn't reach a `solve`'s step (L §7.1).
+- **`x in [a, b]`** is `==` with each member, typed by `check.t_pair` as a comparison is and decided by
+  `evaluate.in_list` as `any` is (L §5.11 Logic).
 - **R3:** arguments are read and checked left to right; `crps` checks its weights as `prorata` does.
 - **R4:** `evaluate.as_type(v, t, what)` is the one way in for a rule, a pin, a scenario's row, a band row and a record's
   field. A refused pin is kept in its `PinVal` and raised at the read. `check.need_to` says where load sees that a `to`
