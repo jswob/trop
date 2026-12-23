@@ -2543,6 +2543,8 @@ def m_main_walk(self, ctx):
     c = _coll()
     self.stack.append(c)
     w.running = True
+    # the main walk is no projection: what is open where it is first read isn't open for it (E §4.3 Nesting is finite)
+    deciding, self.deciding = self.deciding, set()
     try:
         w.prepare()
         w.run_to(m.E)
@@ -2551,6 +2553,7 @@ def m_main_walk(self, ctx):
         w.failed = e
         raise
     finally:
+        self.deciding = deciding
         w.running = False
         self.stack.pop()
     for x in w.warnings:

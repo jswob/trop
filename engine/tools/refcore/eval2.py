@@ -498,7 +498,7 @@ def m_address_law(self, info, keys, ctx):
         if at is None:
             return None
         if at.k == 'law_expr':
-            env = {b.var: self.keyval(k) for b, k in zip(info.binds, keys)}
+            env = {b.var: self.keyval(k, b.dom) for b, k in zip(info.binds, keys)}
             try:
                 v = self.law_value(at.e, env, ctx, info)
             except TallyError:

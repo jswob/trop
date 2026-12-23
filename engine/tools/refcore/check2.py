@@ -1402,6 +1402,8 @@ def m_check_solve(self, s, sc, deftype, loc):
     else:
         vu = vt.u if vt.k in ('num', 'money') else ()
         self.step_check(u, vu, sc2, s)
+        if T.is_pct(vt) and u.k == 'num' and not u.unit:
+            u._val = Fraction(u._val) / 100     # a bare step is in v's type, per cent, as the bracket's figures are
         sv = getattr(u, '_val', None)
         if sv is not None and vt.k == 'money' and (sv / CURRENCIES[vt.cur]).denominator != 1:
             # u takes v's type, as the bracket does (L §5.18)
@@ -1440,6 +1442,8 @@ def _lit_value(b, vt):
     u = getattr(x, '_u', ())
     if vt.k == 'rate' and not u:
         return None
+    if T.is_pct(vt) and not x.unit:
+        v = Fraction(v) / 100
     return (Fraction(v) * sign, u)
 
 

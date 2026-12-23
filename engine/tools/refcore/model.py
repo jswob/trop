@@ -5,6 +5,7 @@ and their rows (inputs' rows, givens, band tables, rule versions), the
 namespace (top-level ids; GD-1: no regimes).
 """
 import datetime
+import re
 from fractions import Fraction
 
 from . import units as U
@@ -466,7 +467,23 @@ class IndexInfo:
         return None
 
 
+_LISTED = re.compile(r'(-?\d+)\.(\d+)$|(\d{4})-(\d\d)-(\d\d)$')
+
+
+def _listed(text):
+    """A key of a key list by what it is, so a decimal or a day written there meets the same value computed (L §2.5)."""
+    hit = _LISTED.match(text)
+    if hit is None:
+        return ('key', '[list]', text)
+    if hit.group(3):
+        return ('d', datetime.date(int(hit.group(3)), int(hit.group(4)), int(hit.group(5))))
+    q = Fraction(text)
+    return ('v', q if q.denominator != 1 else int(q))
+
+
 def _kv(k):
+    if type(k).__name__ == 'ListKey' or isinstance(k, Key) and k.index == '[list]':
+        return _listed(k.name)
     if isinstance(k, (Key, Thing)):
         return k.key()
     if type(k).__name__ == 'Mv':

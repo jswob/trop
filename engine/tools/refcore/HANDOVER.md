@@ -7,6 +7,16 @@ or unclear it refuses `REFCORE-UNSPECIFIED <section>: <what>` (the list is `UNSP
 interpreter doesn't build refuses `REFCORE-NOT-YET <construct>`. Nothing may crash: an internal error becomes
 `REFCORE-NOT-YET an input this interpreter can't handle (...)` unless `REFCORE_DEBUG` is set.
 
+## tally 2.3.2, mends from G1's review (rulings 22, 24, 26; issue #287; 1 837 tests)
+
+- **A bare figure over a `num %`** is per cent in a `solve`'s step too (`check2.m_check_solve`), not only its bracket.
+- **Another world's leg** (`mreads.world_of`: pins, axes, wording, scenario; not the cut): `m_refusals_seen` gives no
+  walk where the reader's world differs from the walk's. `Engine.plan_world` is the world the plan pass plans, so
+  `keep_legs` notes only its legs for `Walk.reread`.
+- **`Engine.deciding` is emptied while the main walk runs** (`m_main_walk`): only projections nest.
+- **A key list of numbers, days or amounts:** `evaluate.list_key` finds the member a value equals; `keyval` turns a
+  member into its value on entering a def; `model._kv` keys movements by what a member is, not how it is written.
+
 ## tally 2.3.2, G3: rules read, an ask's clauses, `diff` (R5, R6, T2, N273.1, N273.14; issue #287; 1 830 tests)
 
 - **R5:** `Coll.rules` holds each rule whose `when` or value was evaluated, by its id and its version's

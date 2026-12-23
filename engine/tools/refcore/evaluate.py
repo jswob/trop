@@ -16,7 +16,7 @@ from . import ty as T
 from .dates import (Period, day_period, month_period, quarter_period, year_period, month_of, quarter_of, year_of,
                     add_days, add_months, age, age_months, overlap_days, last_day, WEEKDAYS, ONE_DAY, next_day,
                     end_months, END, past_days)
-from .loader import resolve_key_literal
+from .loader import resolve_key_literal, resolve_text, list_value
 from .errors import TallyError, LoadError, Refusal, Unspecified, NotYet, load_now, at_run
 from .model import (in_world, set_world, Span, visible, InputInfo, DefInfo, BandInfo, key_text, _kv,
                     Undecided)
@@ -364,10 +364,15 @@ class Engine:
             return r[1]
         raise LoadError('LOAD-KEY', 'ambiguous key %s' % r[1], n.loc)
 
-    def keyval(self, k):
-        """A key as a value (L §4.2 Keys as values)."""
+    def keyval(self, k, dom=None):
+        """A key as a value (L §4.2 Keys as values): a number or a day written in a key list is that number or day."""
         if isinstance(k, int) and not isinstance(k, bool):
             return Int(k)
+        if dom is not None and dom[0] == 'list' and isinstance(k, Key):
+            for kn in list_nodes(dom):
+                if resolve_text(kn) == k.name:
+                    x = list_value(self.m, kn)
+                    return k if x is None else x
         return k
 
     def e_record(self, n, env, ctx):
@@ -387,6 +392,9 @@ class Engine:
         k = r[0]
         if k == 'var':
             v = env[r[1]]
+            if type(v) is ListKey:
+                x = list_value(self.m, v.node)
+                return v if x is None else x
             return v
         if k == 'read':
             return self.read(n, r, [], env, ctx)
@@ -672,8 +680,10 @@ class Engine:
         if dom is not None and dom[0] == 'range':
             return v        # range_member finds the member it names
         if c == 'same':
+            if dom is not None and dom[0] == 'list' and isinstance(v, (Num, datetime.date, Period)):
+                return self.list_key(v, dom)
             if isinstance(v, Num):
-                return self.list_key(v, dom) if dom[0] == 'list' else self.int_of(v)
+                return self.int_of(v)
             if isinstance(v, OutKey):
                 raise refuse('RUN-KEY', '%s is outside %s' % (v.text, v.index))
             return v
@@ -724,6 +734,8 @@ class Engine:
             node = v.node if isinstance(v, ListKey) else None
             if node is None:
                 # a key-list variable bound to an integer key takes the index where it is used (L §2.5)
+                if conv[1][0] == 'list' and isinstance(v, (Num, datetime.date, Period)):
+                    return self.list_key(v, conv[1])
                 if isinstance(v, Num):
                     return self.int_of(v)
                 return v
@@ -733,10 +745,12 @@ class Engine:
         raise NotYet('key conversion %s' % c)
 
     def list_key(self, v, dom):
-        """The key of a key list that a number equals (L §2.5; tally 2.3.2, N273.10): a list may hold decimals."""
-        for kn in dom[1]:
-            if kn.k == 'num' and not kn.unit and not v.u and Fraction(kn.v) == v.q:
-                return resolve_key_literal(self.m, kn, dom, None)
+        """The key of a key list that a number, a day or a period equals (L §2.5; tally 2.3.2, N273.10): a list may hold
+        decimals."""
+        for kn in list_nodes(dom):
+            x = list_value(self.m, kn)
+            if x is not None and _kv(x) == _kv(v):
+                return resolve_key_literal(self.m, kn, ('list', list_nodes(dom)), None)
         raise refuse('RUN-KEY', '%s is not a key of its list' % fmt(v))
 
     def int_of(self, v):
@@ -1494,7 +1508,7 @@ class Engine:
         for b, k in zip(info.binds, keys):
             if b.node.where is not None or b.dom[0] == 'list':
                 pass
-        env = {b.var: self.keyval(k) for b, k in zip(info.binds, keys)}
+        env = {b.var: self.keyval(k, b.dom) for b, k in zip(info.binds, keys)}
         for b in info.binds:
             if b.node.where is not None:
                 w = self.ev(b.node.where, env, ctx.but(law=None))
@@ -3078,12 +3092,12 @@ class Engine:
             vals = [Thing(t.name) for t in sel]
             b._unknown = unknown
         elif dom[0] == 'list':
-            fixed = b._var.fixed
+            fixed = b._var.fixed if b._var.fixed is not None and b._var.fixed[0] != 'list' else None
             vals = []
             for txt, kn in zip(dom[1], dom[2]):
                 if fixed is not None:
                     vals.append(self.keyval(resolve_key_literal(m, kn, fixed, b.loc)))
-                elif kn.k == 'num' and kn.isint:
+                elif kn.k == 'num' and kn.isint and not kn.unit:
                     vals.append(Int(int(kn.v)))
                 elif kn.k == 'date':
                     vals.append(kn.v)
@@ -4992,6 +5006,11 @@ def same_value(a, b):
         f = U.conv(a.u, b.u)
         return f is not None and a.q * f == b.q and a.rate == b.rate
     return vkey(a) == vkey(b)
+
+
+def list_nodes(dom):
+    """The written keys of a key list's domain, a declaration's or a binding's."""
+    return dom[2] if len(dom) > 2 and isinstance(dom[2], (list, tuple)) else dom[1]
 
 
 class ListKey:

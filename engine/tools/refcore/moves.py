@@ -28,11 +28,13 @@ def as_planned(fn):
     """A method whose results are kept for the whole timeline: read as planned, whichever reader asks first."""
     @functools.wraps(fn)
     def run(self, *a, **kw):
-        prev, self.sees = self.sees, AS_PLANNED
+        from .mreads import world_of
+        prev = self.sees, self.plan_world
+        self.sees, self.plan_world = AS_PLANNED, world_of(next(x for x in a if hasattr(x, 'wording')))
         try:
             return fn(self, *a, **kw)
         finally:
-            self.sees = prev
+            self.sees, self.plan_world = prev
     return run
 
 
@@ -47,6 +49,7 @@ def install(E):
         self.walk_warnings = []
         self.deciding = set()       # the decisions being evaluated (Walk.run_one_body)
         self.sees = None            # whose refused legs this evaluation sees (mreads.m_refusals_seen)
+        self.plan_world = None      # as planned: the world whose movements are planned (mreads.m_keep_legs)
     E.__init__ = init
     for name, fn in list(globals().items()):
         if name.startswith('m_'):
@@ -960,11 +963,13 @@ def m_inv5(self, inst, tctx, upto=None):
 
 def m_eval_inst(self, mi, env, keys, tctx, exists0=True, at_cut=None, upto=None, sees=AS_PLANNED):
     """One instance: as planned, or, read again, with the refused legs that sees gives (Walk.reread)."""
-    prev, self.sees = self.sees, sees
+    from .mreads import world_of
+    prev = self.sees, self.plan_world
+    self.sees, self.plan_world = sees, world_of(tctx)
     try:
         return self.eval_inst_seen(mi, env, keys, tctx, exists0, at_cut, upto)
     finally:
-        self.sees = prev
+        self.sees, self.plan_world = prev
 
 
 def m_eval_inst_seen(self, mi, env, keys, tctx, exists0, at_cut, upto):

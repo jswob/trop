@@ -173,16 +173,30 @@ def m_mv_by_id(self, mid, ctx):
     return None
 
 
+def world_of(ctx):
+    """What makes a context another world than a walk's: its pins, axes, wording and scenario, not its cut."""
+    return ctx.pins, ctx.axes, ctx.wording, ctx.world
+
+
 def m_refusals_seen(self, ctx):
     """Whose refused legs this evaluation sees (L §8 What a result reads; E §3.2, §3.3): (walk, point), the walk's
     refusals before the point, or all it has made so far (None). A running read sees its walk's; a movement the walk
     it is booked in, as far as its own booking (Engine.sees, which the walk sets); the plan pass none, (None, None); an
-    ask the finished walk's."""
+    ask the finished walk's. A movement that reads through another world's `as if` sees none: nothing of that world has
+    been walked (tally 2.3.2, ruling 26)."""
     if ctx.walk is not None:
-        return ctx.walk, ctx.wp if ctx.wp is not None and ctx.wp[1] == 3 else None
-    if self.sees is not None:
-        return self.sees
-    return self.ask_walk(ctx), None
+        w, point = ctx.walk, ctx.wp if ctx.wp is not None and ctx.wp[1] == 3 else None
+    elif self.sees is not None:
+        w, point = self.sees
+    else:
+        return self.ask_walk(ctx), None
+    return (w, point) if w is None or world_of(w.tctx) == world_of(ctx) else (None, None)
+
+
+def m_keep_legs(self, legs, ctx):
+    """What the plan pass read as planned, for Walk.reread: the legs of the world it plans."""
+    if self.sees is AS_PLANNED and world_of(ctx) == self.plan_world:
+        self.cur.legs = (self.cur.legs or frozenset()).union(legs)
 
 
 def m_sees_key(self, ctx):
@@ -200,8 +214,7 @@ def m_leg_refused(self, iid, leg, ctx):
     itself" is refused (E §4.2 step 5), for the readers that see it (m_refusals_seen)."""
     w, point = self.refusals_seen(ctx)
     if w is None:
-        if self.sees is AS_PLANNED:
-            self.cur.legs = (self.cur.legs or frozenset()) | {(iid, leg)}
+        self.keep_legs({(iid, leg)}, ctx)
         return None
     err, c = w.refusal(iid, leg, point)
     if c is not None:
@@ -218,8 +231,7 @@ def m_adj_refusal(self, a, ctx):
     w, point = self.refusals_seen(ctx)
     if w is not None:
         return w.adj_refusal(a, point)
-    if self.sees is AS_PLANNED:
-        self.cur.legs = (self.cur.legs or frozenset()).union(*(legs for _c, legs in a.measured))
+    self.keep_legs(frozenset().union(*(legs for _c, legs in a.measured)), ctx)
     return None
 
 
@@ -431,8 +443,11 @@ def m_mv_field(self, n, env, ctx):
                 w, point = self.refusals_seen(ctx)
                 if w is not None:
                     return w.attr(src, name, point)
-                self.cur.legs = (self.cur.legs or frozenset()) | legs
+                self.keep_legs(legs, ctx)
             return src.attrs[name]
+        if src.exists is False or getattr(src, 'status', None) == 'none':
+            # as a leg's read (L §5.14 existence: a field read of an instance that doesn't exist)
+            raise refuse('RUN-NONE', '%s doesn\'t exist: a field read of it' % v.id)
         h = _body_hole(src)
         if h is not None:
             return h

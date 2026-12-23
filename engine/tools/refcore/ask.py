@@ -1246,11 +1246,12 @@ class Asker:
             from .evaluate import arith
             try:
                 d = arith('-', lv, rv, l._t, l._t, r._t)
-                # `%` kept by `-` where both sides have it (L §2.4 Values; tally 2.3.1 N256.7, P44)
-                pct = T.is_pct(getattr(l, '_t', None)) and T.is_pct(getattr(r, '_t', None))
+                # `%` kept by `-` where both sides have it, a bare figure aside (L §2.4 Values; tally 2.3.1 N256.7, P44)
+                pct = [x for x in (l, r) if T.is_pct(getattr(x, '_t', None))]
+                pct = pct and all(x in pct or bare_figure(x) for x in (l, r)) and pct[0]._t
                 if d.money and 'num' in (l._t.k, r._t.k):
                     d = Num(d.q, d.u, enc=d.enc)        # money and a num CUR differ by a num CUR (L §3.2)
-                diff = ', difference %s' % (fmt_typed(d, l._t) if pct else fmt(d))
+                diff = ', difference %s' % (fmt_typed(d, pct) if pct else fmt(d))
             except TallyError as err:
                 if is_load(err):
                     raise LoadAtRun(err)
@@ -2155,6 +2156,13 @@ class Asker:
         below = set()
         for k2, ch in tn.children:
             self.explain_node(ch, k2, depth + 1, out, below)
+
+
+def bare_figure(e):
+    """A figure written without a unit, through brackets and a minus (L §2.4 Values)."""
+    while e.k in ('paren', 'neg'):
+        e = e.e
+    return e.k == 'num' and not e.unit
 
 
 class ClausePlan:

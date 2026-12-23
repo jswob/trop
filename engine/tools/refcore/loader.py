@@ -2884,6 +2884,12 @@ def range_literal(m, kn, loc):
     raise LoadError('LOAD-KEY', '%s is not a value of a stepped range' % key_written(kn), loc)
 
 
+def list_value(m, kn):
+    """The value of a key written in a key list, a number, a day or a period (L §2.5 Keys), or None: a name's is the
+    key itself."""
+    return range_literal(m, kn, None) if not isinstance(kn, str) and kn.k in ('num', 'date', 'month', 'quarter') else None
+
+
 def pattern_text(pattern):
     if not pattern or all(p[0] == '*' for p in pattern):
         return ''
