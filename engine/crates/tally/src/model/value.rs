@@ -321,6 +321,17 @@ pub struct MvRef {
     pub src: MvSrc,
 }
 
+impl MvRef {
+    /// The cut whose list an adjustment is read from as the key of a movement the walk books;
+    /// none for any other movement, or as any other binding gives it. L §5.14.3.
+    pub(crate) fn listed_at(&self) -> Option<Day> {
+        match &self.src {
+            MvSrc::Adj { read, .. } => read.0,
+            MvSrc::Inst(..) | MvSrc::Obs | MvSrc::Missing | MvSrc::Kind(_) | MvSrc::Pad => None,
+        }
+    }
+}
+
 /// The cut whose list gave an adjustment as the key of a movement the walk books. Its record is
 /// found again there where the movement's booking cut is before the version that made it (L
 /// §5.14.3, a settlement dated on the instance's own day); none for an adjustment any other

@@ -12170,3 +12170,21 @@ By class, 65 136 in all (the count takes the late texts too):
 **Checks:** `check commit: red at tests`, 15 of 2 014 tests, those above (290s); the 14 steps it left out, each by `check step`: green; `check fences: green` (55s). Only this entry was written after them.
 
 **Weakest:** a def keyed by an adjustment has one cell for the walk's key and for an ask's. At a cut that doesn't know the adjustment the ask is refused before the cell; but a def that itself reads the change at an earlier cut (`a.change as if {known …}`) gives both readers the answer of whichever came first. No text of this was tried.
+
+## 2026-12-23 tally 2.3.2 G3: a def keyed by an adjustment, and N9 (issue #287)
+
+**A wrong number, mended** (`eval/ids.rs`, `ByValue`; `model/value.rs`, `MvRef::listed_at`). It is the doubt the entry above ends on, and wider than it says.
+
+- **The text:** `def early[a in adjustments]: money PLN = a.change as if {known seen}`, `seen` before the version that made the adjustment. The settlement pays `early[a]`; an ask and a decision sum `early[x]`.
+- **Before:** in one ask, the sum and then the balances gave `RUN-NONE` and two balances refused `RUN-KEY`; the balances first gave 6.00 for the sum and 11.00, 6.00 PLN. A decision summing `early[x]` paid 6.00 PLN, where the same sum written out was `RUN-NONE`.
+- **The cause:** the engine numbered a movement as a key by its id alone, and the first one numbered stood for all, with or without the walk's list (ruling 72). So even the def's keys were the first reader's, not its cells alone.
+- **Now:** an adjustment that is the key of a movement the walk books has a number of its own. The sum is `RUN-NONE` and the shop 11.00 PLN in both orders; the decision is `RUN-NONE`, as written out.
+- **Measured:** 24 texts (the settlement through three defs and written out, the decision through two, `seen` before, on and after), 12 asks each, alone, in the run and reversed, and the parts of one ask in both orders. 18 texts turned before, by the parts of one ask; none now.
+
+**N9 of G5's review was gone already:** `872ea156`, merged before `ce9db4bc`, refuses the change; 14.00 PLN is from a binary before it. `a2.tally`'s zn16 is `RUN-PLACE`. A test now holds the other forms: through a def, summed, the largest, compared, counted by it, in a `where`. `count(a in adjustments over yy)` reads no change and counts all.
+
+**Stores:** 9 988 stored runs against `827bc636`'s binary, none turned. **Red:** the same 15 tests and 21 as the entry above, all T's. **Exceptions:** none, delta 0. **STOP-REPORTs:** none.
+
+**Checks:** `check commit: red at tests`, 15 of 2 016 tests (294s); the 14 steps it left out, each by `check step`: green; `check fences: green` (71s). Only this entry was written after them.
+
+**Unsettled:** a settlement that names an earlier cut itself, `a.change as if {known seen}`, still reads the walk's list and pays 6.00 PLN, written out and through a def alike. Ruling 72 gives the walk its list and doesn't speak of a cut the movement names.

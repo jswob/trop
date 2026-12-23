@@ -2606,4 +2606,43 @@ ask legs: b.cash.amount for b in transfers over 2026-03 where b.fulfils != none
             assert_eq!(head(ask), Some(booked.to_owned()), "{ask}");
         }
     }
+
+    #[test]
+    fn a_def_of_an_adjustment_is_the_walks_or_its_readers_never_the_first_ones() {
+        // L §4.5, §5.14.3 (ruling 72): the settlement reads the change through a def at a cut
+        // before its version, from the list that gave its key; an ask and a decision, whose
+        // bindings gave theirs, find none there. Each part of an ask is the same whichever is
+        // read first
+        let chg = "def chg[a in adjustments]: money PLN = a.change as if {known early}\n\n\
+             move dec: transfers\n  on late\n  reads acct\n  leg cash from acct to jar amount \
+             min(bal(acct), sum(chg[x] for x in adjustments over ..))\n\nversion v\n";
+        let sum = "sum(chg[x] for x in adjustments over 2026)";
+        let shop = "bal(shop, 2026-12-01)";
+        let text = RAISED
+            .replace("amount a.change", "amount chg[a]")
+            .replace(
+                "place shop:",
+                "place jar: accounts PLN lives 2026-01-01..\n\nplace shop:",
+            )
+            .replace("version v\n", chg);
+        let asks = format!(
+            "\nask k_sum: {sum}\n\nask k_shop: {shop}\n\nask k_dec: dec.cash.amount\n\nask \
+             k_one: {sum}, {shop}\n\nask k_two: {shop}, {sum}\n"
+        );
+        let head = |ask: &str| {
+            lines_of(&format!("{text}{asks}"), "", ask)
+                .into_iter()
+                .next()
+        };
+        let gone = "refused: RUN-NONE adjustments[pay.cash, w] doesn't exist: a field read of it";
+        for (ask, answer) in [
+            ("k_sum", gone.to_owned()),
+            ("k_shop", "11.00 PLN".to_owned()),
+            ("k_dec", gone.to_owned()),
+            ("k_one", format!("({gone}, 11.00 PLN)")),
+            ("k_two", format!("(11.00 PLN, {gone})")),
+        ] {
+            assert_eq!(head(ask), Some(format!("{ask}: {answer}")), "{ask}");
+        }
+    }
 }

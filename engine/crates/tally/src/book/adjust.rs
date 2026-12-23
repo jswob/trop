@@ -1934,4 +1934,44 @@ move back[a in adjustments over yy where a.adjusts.day == d_before]: owe
             "its amount"
         );
     }
+
+    #[test]
+    fn a_refused_change_refuses_whatever_reads_it() {
+        // L §8 What a result reads (ruling 17; G5's review, N9): read through a def, summed,
+        // counted by it, compared or in a `where`, `after`'s change is refused, never left out;
+        // counting the adjustments reads none
+        let extra = "def owed[a in adjustments]: money PLN = a.change
+
+def whole: money PLN = sum(a.change for a in adjustments over yy)
+
+ask x_each: owed[a] for a in adjustments over yy
+
+ask x_sum: sum(owed[a] for a in adjustments over yy)
+
+ask x_whole: whole
+
+ask x_most: max(a.change for a in adjustments over yy)
+
+ask x_any: all(a.change > fee for a in adjustments over yy)
+
+ask x_count: count(a in adjustments over yy where a.change > fee)
+
+ask x_where: sum(fee for a in adjustments over yy where owed[a] > fee)
+
+ask x_how: count(a in adjustments over yy)";
+        let each = [
+            format!("x_each (a = adjustments[after.cash, later]): {NO_POT}"),
+            "x_each (a = adjustments[before.cash, later]): 40.00 PLN".to_owned(),
+        ];
+        assert_eq!(refused_lines(extra, "x_each"), each, "through a def");
+        for ask in ["x_sum", "x_whole", "x_most", "x_any", "x_count", "x_where"] {
+            let refused = [format!("{ask}: {NO_POT}")];
+            assert_eq!(refused_lines(extra, ask), refused, "{ask}");
+        }
+        assert_eq!(
+            refused_lines(extra, "x_how"),
+            ["x_how: 2"],
+            "no change read"
+        );
+    }
 }
