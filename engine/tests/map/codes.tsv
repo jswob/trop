@@ -265,6 +265,7 @@ LOAD-LIMIT	L §8.3	M0	index <x> holds more than 1 000 000 keys	2	S	kernel/g14/li
 LOAD-LIMIT	L §8.3	M0	<a> .. <b> holds more than 1 000 000 keys	10	M0	codes/m0/basic/limit-range-cents
 LOAD-LIMIT	L §8.3	M0	<n> has more than 18 digits	2	M0	codes/m0/basic/limit-digits
 LOAD-LIMIT	L §8.3	M0	unit <u> has a power past 64	7	M0	codes/m0/basic/s1-def-pct
+LOAD-LIMIT	L §8.3	M0	<u> passes 4 096 digits	0	-	-
 LOAD-FORKS	L §8.3	M0	*	5	M0	codes/m0/basic/forks
 LOAD-FORKS	L §8.3	M0	ask <q> reaches <n> axis combinations; the cap is 64	5	M0	codes/m0/basic/forks
 LOAD-ASKONLY	L §8.3	M0	*	3	M0	codes/m0/basic/askonly-solve
@@ -340,7 +341,7 @@ RUN-ORDER	L §8.4	M1	fill <f>: the order of <arc> is a hole	1	M5a	U:rule/RULE-03
 RUN-ORDER	L §8.4	M1	decisions <a> and <b> read each other on <d>	27	M1	codes/m1/decide/order
 RUN-ORDER	L §8.4	M1	?	3	M1	m1/fixes/g10/agent_projid_k
 RUN-WEIGHTS	L §8.4	M1	*	1	M1	codes/m1/rules/weights
-RUN-WEIGHTS	L §8.4	M1	prorata weights <w> are negative or sum to 0	1	M1	codes/m1/rules/weights
+RUN-WEIGHTS	L §8.4	M1	<prorata or crps> weights <w> are negative or sum to 0	1	M1	codes/m1/rules/weights
 RUN-PRORATA	L §8.4	M1	*	1	M1	codes/m1/rules/prorata
 RUN-PRORATA	L §8.4	M1	<total> isn't a whole number of <u>	1	M1	codes/m1/rules/prorata
 RUN-PRORATA	L §8.4	M1	<amount> arriving at or taken from <place> isn't a whole number of its step <u>	0	-	-
