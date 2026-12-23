@@ -13,7 +13,7 @@ from . import dists as D
 from . import hulls as H
 from .node import walk as _walk
 from .errors import TallyError, Refusal, LoadError, Unspecified, NotYet, load_now, RandomLine, at_run
-from .values import Num, Money, Hole, Key, Code, Special, NONE, NEVER, fmt, fmt_q, CURRENCIES, Mv, Thing
+from .values import Num, Money, Hole, Key, Code, Special, NONE, NEVER, fmt, fmt_q, fmt_typed, CURRENCIES, Mv, Thing
 from .dates import Period, last_day
 
 
@@ -1330,7 +1330,6 @@ def m_query_line(self, e, env, ctx):
     self.cur.merge(c)
     if isinstance(v, Hole):
         return v
-    from .values import fmt_typed
     vt = fmt_typed(v, getattr(x, '_t', None)) if not isinstance(v, Key) else fmt(v)
     if all_ is not None:
         return QOut('%s (%s%s courses; horizon %s)' % (
@@ -1538,7 +1537,6 @@ def m_sample_pin(self, p, env, ctx, pinsv):
     known (L §5.16)."""
     from .model import _kv, key_text
     from .evaluate import PinVal, Coll
-    from .values import fmt_typed
     info = p.info
     keys = []
     ktexts = []
@@ -1687,7 +1685,7 @@ def m_solve_value(self, s, env, ctx):
         if fhi == 0:
             return mk(hq)
         if flo == fhi:
-            raise refuse('RUN-SOLVE', 'no sign change on [%s, %s]' % (fmt(lo), fmt(hi)))
+            raise refuse('RUN-SOLVE', 'no sign change on [%s, %s]' % (fmt_typed(lo, vt), fmt_typed(hi, vt)))
         a, b = lq, hq
         fa = flo
         while b - a > step:

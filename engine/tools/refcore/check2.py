@@ -1159,16 +1159,17 @@ def m_reaches_any(self, start, targets):
 
 def m_check_dist_rows(self):
     m = self.m
-    for qid, inf in m.inputs.items():
+    for kind, qid, inf, rows in [('input', q, x, x.rows) for q, x in m.inputs.items()] + \
+            [('def', q, x, x.givens) for q, x in m.defs.items()]:
         if inf.type is None or inf.type.k != 'dist':
             continue
-        for r in inf.rows:
+        for r in rows:
             v = r.val
             if not (isinstance(v, tuple) and v and v[0] == 'node'):
                 continue
             node = v[1]
             check = _c()
-            sc = check.Scope(self, ('input', qid), inf.regime, 'row')
+            sc = check.Scope(self, (kind, qid), inf.regime, 'row')
             sc.allow_lit = True
             sc.dist_role = True
             t = self.tc(node, sc, expect=inf.type)

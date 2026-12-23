@@ -659,8 +659,7 @@ class Engine:
             kk = kk.but()       # which member it names is decided on its number (L §7.3)
         if not self.range_has(kk, a, z, s):
             code = 'LOAD-KEY' if getattr(kn, '_rangelit', False) and range_is_literal(d) else 'RUN-KEY'
-            raise refuse(code, '%s is not a value of %s .. %s%s' % (fmt(kk), fmt(a), fmt(z),
-                                                                     (' step %s' % fmt(s)) if s is not None else ''))
+            raise refuse(code, '%s is not a value of %s .. %s%s' % ((fmt(kk),) + range_txt(a, z, s)))
         if isinstance(kk, Num):
             return range_num(kk.q if kk.u == a.u else kk.q * U.conv(kk.u, a.u), a, s)
         return kk
@@ -3302,8 +3301,7 @@ class Engine:
         otherwise; refcore 2.1.5 stopped past a million as its own guard (REFCORE-NOT-YET), and a range with no step
         had none."""
         def too_many():
-            msg = '%s .. %s%s holds more than 1 000 000 keys' % (fmt(a), fmt(z),
-                                                                (' step %s' % fmt(s)) if s is not None else '')
+            msg = '%s .. %s%s holds more than 1 000 000 keys' % range_txt(a, z, s)
             if lit:
                 return LoadError('LOAD-LIMIT', msg, getattr(lit, 'loc', None))
             return Refusal('RUN-LIMIT', msg)
@@ -4890,6 +4888,14 @@ def _known_zero(v):
     if q is None:
         q = getattr(v, 'v', None)
     return not isinstance(v, (Hole, bool)) and q is not None and q == 0
+
+
+def range_txt(a, z, s):
+    """A stepped range as a message shows it: its ends and its step in the type its values print in (L §2.4 Values)."""
+    def one(x):
+        f = U.conv(x.u, a.u) if isinstance(x, Num) and isinstance(a, Num) and a.u else None
+        return fmt(x if f is None else range_num(x.q * f, a, s).but(enc=x.enc))
+    return one(a), one(z), '' if s is None else ' step %s' % one(s)
 
 
 def range_is_literal(d):

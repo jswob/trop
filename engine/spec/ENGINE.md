@@ -137,7 +137,7 @@ Every value is a **cell**: an item at keys, in a context.
 
 ```
 cell    = (item, keys, context)
-context = (law date class, cut class, axis options, pin set, world, clauses, path [, walk point] [, projection])
+context = (law date class, cut class, axis options, pin set, world, clauses, path [, reader] [, walk point] [, projection])
 ```
 
 The **walk point** (day, stratum, movement, keys) is in the context only of a walk-bound def, one that reaches a running read (LANGUAGE §5.14.1). Each decision that reads it gets a cell of its own at its point of the walk, so two decisions on one day never share a value computed before the first of them booked. The **projection** (holder, day t) is in the context of a cell evaluated inside a projection's walk (§4.3), which reads facts as known on t.
@@ -148,7 +148,7 @@ The **walk point** (day, stratum, movement, keys) is in the context only of a wa
   - an item that no pin reaches shares the unpinned cell. A pin set is keyed by the pins' **values**: a pin given by an expression (LANGUAGE §5.11) is evaluated first, without that `as if`, and its value enters the key, an ≈ value with its interval, so two expressions with one value share their cells. The register of a pin's expression goes on the ask's `pinned:` entry, not on the cells (LANGUAGE §8.2);
   - an item that reads no scenario's versions shares the base's cell;
   - an item's cut class is the interval between the `known` dates of the versions and rows in its cone, so a version that the item's cone doesn't read doesn't divide its cells (`PERFORMANCE.md` §3);
-  - an item that reaches no leg has one cell for every reader, any other one per movement, as of its booking, and one for the asks.
+  - an item that reaches no leg has no reader; any other's is the movement, as of its booking, or the asks.
 - **The law date is a class.** It is the interval between consecutive boundaries of the governs spans of the rows and rules the item reaches and of the lifespans of the things at the keys it reads (LANGUAGE §4.6 step 5), with the spans in force at the cell's cut (after `moves` and `replace`). Every law date inside one interval gives the same value. A stretch of law dates over which the rows and rules the item reaches don't change is one class even where no row covers it, so a window `at` inside such a stretch is read once, at its first day inside the window, and gives one hole, which names that day (LANGUAGE §4.6 step 5).
 - **The memo maps cells to results.** A result is a value, a hole or a refusal, with its register and its **read set**: every read its value depends on, each named by what can change it (tally 2.1.6). The read set is what makes adjustments (§5), invalidation (`PERFORMANCE.md` §4), `inputs-of` and `readers-of` exact, so it leaves out no read:
   - **rows:** each row it read (an input's row, a reading, an observed row, by version and row id), each band row, each entry of a thing that a `lifespan` read takes (LANGUAGE §5.7), and each input read at keys where no row was chosen (the gap rule's read, LANGUAGE §4.6);
@@ -221,7 +221,7 @@ The walk is a fold over days. It starts at S from the opening readings (LANGUAGE
 
 `bal(x, d) from t`, held by item P (a def, a decision's own expression, or an ask line), is computed as a walk of its own from day t to day d (LANGUAGE §5.14.1):
 1. **Start** from x's balance at the start of day t in the main walk at cut K; read at a point of the walk on day t (a decision's read), from x's balance at that point, and count in step 2 only the movements not yet booked there (LANGUAGE §5.14.1). The projection's walk continues the walk it starts from: a read in it of days before its start (`bal(x, d)`, `flows` of a place or a decision over a span that starts before t, a binding over a decision's movements, a projection from an earlier day) takes those days from that walk, up to the point it starts after, and the rest from its own (tally 2.1.2).
-2. **Count** every movement dated t through d whose instance doesn't depend on P, each evaluated as known on t: its keys, `when`, day and amounts at cut min(t, K). A random amount dated after t counts at the `random` clause's value, the read's or the ask line's, or under a closed-form query around the read; else a projection a decision reaches is refused, and an ask line's own projection on a path counts that path's sample (LANGUAGE §5.16). Uncertain movements count only under `with uncertain`. Observations and readings dated after t are unused. Decisions in the window run in the projection's own walk, stratum by stratum, reading its balances.
+2. **Count** every movement dated t through d whose instance doesn't depend on P, each evaluated as known on t: its keys, `when`, day and amounts at cut min(t, K). A random amount dated after t counts at the `random` clause's value, the read's or the ask line's, or under a closed-form query around the read; else a projection a decision reaches is refused, and an ask line's own projection counts its path's or course's draw (LANGUAGE §5.16). Uncertain movements count only under `with uncertain`. Observations and readings dated after t are unused. Decisions in the window run in the projection's own walk, stratum by stratum, reading its balances.
 3. **Leave out** the movements that depend on P (§3.1 step 7), and list those dated in the window in the register (`left out:`).
 
 **Nesting is finite.** A chain of nested projections that comes back to a movement still being evaluated at the same cut and pins is refused (`RUN-CYCLE`).
@@ -373,7 +373,7 @@ An ask with `paths N seed S` runs N paths (N ≤ 100 000, `REQ-PATHS`).
 
 The address is keyed by the person, so it is the same in every scenario. The person's lifespan stays a fact: a thing's existence is never sampled (LANGUAGE §10).
 
-**By hand.** Sample pins make a path exact (LANGUAGE §5.16, §7.4). A pinned path is a plain deterministic run.
+**By hand.** Sample pins make a path exact (LANGUAGE §5.16). A pinned path is a plain deterministic run.
 
 ---
 

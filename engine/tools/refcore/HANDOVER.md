@@ -7,6 +7,13 @@ or unclear it refuses `REFCORE-UNSPECIFIED <section>: <what>` (the list is `UNSP
 interpreter doesn't build refuses `REFCORE-NOT-YET <construct>`. Nothing may crash: an internal error becomes
 `REFCORE-NOT-YET an input this interpreter can't handle (...)` unless `REFCORE_DEBUG` is set.
 
+## tally 2.3.2, the reader's findings (issue #287; 1 916 tests)
+
+- **`m_check_dist_rows`** types a def's `given` of a distribution as it does an input's row.
+- **`range_txt`** prints a stepped range in a message in the type its values print in; a `solve`'s bracket goes through
+  `fmt_typed`.
+- Left: `REQ-PATHS` refuses its ask alone, though E §11 and O §2.1 say the whole request (the lead has it for M7).
+
 ## tally 2.3.2, lone figures in their declared unit (issue #287; 1 914 tests)
 
 - **`ty.bare`** is the one reading of a figure written without a unit that gives a value to something declared. The type
