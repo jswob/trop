@@ -4135,12 +4135,22 @@ fixes/t232g1/review/worlds_def/p4	fixes-t232review		engine/tests/m4/fixes/t232g1
 fixes/t232g1/review/worlds_def/p5	fixes-t232review		engine/tests/m4/fixes/t232g1/review	engine/tests/m4/fixes/t232g1/review/worlds_def.tally	p5		t232
 fixes/t232g1/review/worlds_def/rev	fixes-t232review		engine/tests/m4/fixes/t232g1/review	engine/tests/m4/fixes/t232g1/review/worlds_def.tally	p5 p4 p3 p2 p1		t232
 fixes/t232g1/review/worlds_def_back/all	fixes-t232review		engine/tests/m4/fixes/t232g1/review	engine/tests/m4/fixes/t232g1/review/worlds_def_back.tally			t232
+fixes/t232g2/figure/ag_c1/c1	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/ag_c1.tally	c1		t232
 fixes/t232g2/figure/ag_c2/c2	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/ag_c2.tally	c2		t232
+fixes/t232g2/figure/ag_c3/c3	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/ag_c3.tally	c3		t232
+fixes/t232g2/figure/ag_c4/c4	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/ag_c4.tally	c4		t232
 fixes/t232g2/figure/ag/a1	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/ag.tally	a1		t232
+fixes/t232g2/figure/ag/a2	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/ag.tally	a2		t232
+fixes/t232g2/figure/ag/a3	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/ag.tally	a3		t232
 fixes/t232g2/figure/ag/a4	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/ag.tally	a4		t232
+fixes/t232g2/figure/ag/b1	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/ag.tally	b1		t232
+fixes/t232g2/figure/ag/b2	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/ag.tally	b2		t232
 fixes/t232g2/figure/ag/b3	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/ag.tally	b3		t232
 fixes/t232g2/figure/ag/b4	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/ag.tally	b4		t232
 fixes/t232g2/figure/ag/b5	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/ag.tally	b5		t232
+fixes/t232g2/figure/ag/b6	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/ag.tally	b6		t232
+fixes/t232g2/figure/ag/b7	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/ag.tally	b7		t232
+fixes/t232g2/figure/ag/fwd	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/ag.tally			t232
 fixes/t232g2/figure/args/a1	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/args.tally	a1		t232
 fixes/t232g2/figure/args/a2	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/args.tally	a2		t232
 fixes/t232g2/figure/args/a3	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/args.tally	a3		t232
@@ -4151,12 +4161,24 @@ fixes/t232g2/figure/args/a7	fixes-t232figure		engine/tests/m4/fixes/t232g2/figur
 fixes/t232g2/figure/args/a8	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/args.tally	a8		t232
 fixes/t232g2/figure/args/a9	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/args.tally	a9		t232
 fixes/t232g2/figure/args/b1	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/args.tally	b1		t232
+fixes/t232g2/figure/args/b2	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/args.tally	b2		t232
 fixes/t232g2/figure/args/b3	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/args.tally	b3		t232
 fixes/t232g2/figure/args/b5	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/args.tally	b5		t232
+fixes/t232g2/figure/args/fwd	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/args.tally			t232
+fixes/t232g2/figure/asif_a2/a2	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/asif_a2.tally	a2		t232
+fixes/t232g2/figure/asif_a4/a4	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/asif_a4.tally	a4		t232
+fixes/t232g2/figure/asif_a5/a5	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/asif_a5.tally	a5		t232
+fixes/t232g2/figure/asif_a7/a7	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/asif_a7.tally	a7		t232
+fixes/t232g2/figure/asif_a8/a8	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/asif_a8.tally	a8		t232
+fixes/t232g2/figure/asif_a11/a11	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/asif_a11.tally	a11		t232
 fixes/t232g2/figure/asif/a1	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/asif.tally	a1		t232
 fixes/t232g2/figure/asif/a9	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/asif.tally	a9		t232
+fixes/t232g2/figure/asif/b1	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/asif.tally	b1		t232
 fixes/t232g2/figure/asif/b2	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/asif.tally	b2		t232
+fixes/t232g2/figure/asif/b3	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/asif.tally	b3		t232
+fixes/t232g2/figure/asif/b4	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/asif.tally	b4		t232
 fixes/t232g2/figure/asif/b5	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/asif.tally	b5		t232
+fixes/t232g2/figure/asif/fwd	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/asif.tally			t232
 fixes/t232g2/figure/below/e	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/below.tally	e		t232
 fixes/t232g2/figure/beside/a	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/beside.tally	a		t232
 fixes/t232g2/figure/beside/b	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/beside.tally	b		t232
@@ -4168,15 +4190,25 @@ fixes/t232g2/figure/beside/g	fixes-t232figure		engine/tests/m4/fixes/t232g2/figu
 fixes/t232g2/figure/beside/fwd	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/beside.tally			t232
 fixes/t232g2/figure/branch/q	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/branch.tally	q		t232
 fixes/t232g2/figure/deep/q	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/deep.tally	q		t232
+fixes/t232g2/figure/figures_if/b5	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/figures_if.tally	b5		t232
+fixes/t232g2/figure/figures_if/b6	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/figures_if.tally	b6		t232
+fixes/t232g2/figure/figures_if/fwd	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/figures_if.tally			t232
 fixes/t232g2/figure/finer/a8	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/finer.tally	a8		t232
+fixes/t232g2/figure/fl/a	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/fl.tally	a		t232
+fixes/t232g2/figure/fl/b	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/fl.tally	b		t232
 fixes/t232g2/figure/fl/c1	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/fl.tally	c1		t232
 fixes/t232g2/figure/fl/d	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/fl.tally	d		t232
+fixes/t232g2/figure/fl/d2	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/fl.tally	d2		t232
 fixes/t232g2/figure/fl/d3	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/fl.tally	d3		t232
 fixes/t232g2/figure/fl/d4	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/fl.tally	d4		t232
+fixes/t232g2/figure/fl/fwd	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/fl.tally			t232
 fixes/t232g2/figure/giv_a3/a3	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/giv_a3.tally	a3		t232
+fixes/t232g2/figure/giv_b8/b8	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/giv_b8.tally	b8		t232
 fixes/t232g2/figure/giv_d3/d3	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/giv_d3.tally	d3		t232
 fixes/t232g2/figure/giv/a1	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/giv.tally	a1		t232
 fixes/t232g2/figure/giv/a2	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/giv.tally	a2		t232
+fixes/t232g2/figure/giv/a5	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/giv.tally	a5		t232
+fixes/t232g2/figure/giv/a6	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/giv.tally	a6		t232
 fixes/t232g2/figure/giv/a7	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/giv.tally	a7		t232
 fixes/t232g2/figure/giv/a8	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/giv.tally	a8		t232
 fixes/t232g2/figure/giv/b1	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/giv.tally	b1		t232
@@ -4202,21 +4234,50 @@ fixes/t232g2/figure/giv/d5	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure
 fixes/t232g2/figure/giv/d6	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/giv.tally	d6		t232
 fixes/t232g2/figure/giv/d7	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/giv.tally	d7		t232
 fixes/t232g2/figure/giv/d8	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/giv.tally	d8		t232
+fixes/t232g2/figure/giv/fwd	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/giv.tally			t232
+fixes/t232g2/figure/if_pin/a1	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/if_pin.tally	a1		t232
+fixes/t232g2/figure/if_pin/a2	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/if_pin.tally	a2		t232
+fixes/t232g2/figure/if_pin/a3	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/if_pin.tally	a3		t232
+fixes/t232g2/figure/if_pin/a4	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/if_pin.tally	a4		t232
+fixes/t232g2/figure/if_pin/a5	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/if_pin.tally	a5		t232
+fixes/t232g2/figure/if_pin/a6	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/if_pin.tally	a6		t232
+fixes/t232g2/figure/if_pin/a7	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/if_pin.tally	a7		t232
+fixes/t232g2/figure/if_pin/b1	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/if_pin.tally	b1		t232
+fixes/t232g2/figure/if_pin/b2	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/if_pin.tally	b2		t232
+fixes/t232g2/figure/if_pin/b3	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/if_pin.tally	b3		t232
+fixes/t232g2/figure/if_pin/b4	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/if_pin.tally	b4		t232
+fixes/t232g2/figure/if_pin/b5	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/if_pin.tally	b5		t232
+fixes/t232g2/figure/if_pin/b7	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/if_pin.tally	b7		t232
+fixes/t232g2/figure/if_pin/c1	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/if_pin.tally	c1		t232
+fixes/t232g2/figure/if_pin/d2	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/if_pin.tally	d2		t232
+fixes/t232g2/figure/if_pin/fwd	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/if_pin.tally			t232
+fixes/t232g2/figure/ifrec/t	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/ifrec.tally	t		t232
 fixes/t232g2/figure/kept/in_agg	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/kept.tally	in_agg		t232
 fixes/t232g2/figure/kept/in_def	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/kept.tally	in_def		t232
 fixes/t232g2/figure/kept/in_if	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/kept.tally	in_if		t232
 fixes/t232g2/figure/kept/in_line	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/kept.tally	in_line		t232
 fixes/t232g2/figure/kept/fwd	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/kept.tally			t232
+fixes/t232g2/figure/ma/a	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/ma.tally	a		t232
+fixes/t232g2/figure/max_of/a1	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/max_of.tally	a1		t232
 fixes/t232g2/figure/max_of/a2	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/max_of.tally	a2		t232
+fixes/t232g2/figure/max_of/a3	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/max_of.tally	a3		t232
+fixes/t232g2/figure/max_of/a4	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/max_of.tally	a4		t232
+fixes/t232g2/figure/max_of/a5	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/max_of.tally	a5		t232
+fixes/t232g2/figure/max_of/a6	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/max_of.tally	a6		t232
+fixes/t232g2/figure/max_of/a7	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/max_of.tally	a7		t232
+fixes/t232g2/figure/max_of/fwd	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/max_of.tally			t232
 fixes/t232g2/figure/messages/q1	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/messages.tally	q1		t232
 fixes/t232g2/figure/messages/q2	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/messages.tally	q2		t232
+fixes/t232g2/figure/messages/q3	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/messages.tally	q3		t232
 fixes/t232g2/figure/messages/q4	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/messages.tally	q4		t232
+fixes/t232g2/figure/messages/fwd	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/messages.tally			t232
 fixes/t232g2/figure/mixed/e	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/mixed.tally	e		t232
 fixes/t232g2/figure/mixed/f	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/mixed.tally	f		t232
 fixes/t232g2/figure/mixed/fwd	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/mixed.tally			t232
 fixes/t232g2/figure/money_field/a1	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/money_field.tally	a1		t232
 fixes/t232g2/figure/money_field/a2	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/money_field.tally	a2		t232
 fixes/t232g2/figure/money_field/fwd	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/money_field.tally			t232
+fixes/t232g2/figure/operation/a1	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/operation.tally	a1		t232
 fixes/t232g2/figure/operation/a2	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/operation.tally	a2		t232
 fixes/t232g2/figure/operation/a3	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/operation.tally	a3		t232
 fixes/t232g2/figure/operation/a4	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/operation.tally	a4		t232
@@ -4224,12 +4285,33 @@ fixes/t232g2/figure/operation/a5	fixes-t232figure		engine/tests/m4/fixes/t232g2/
 fixes/t232g2/figure/operation/a6	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/operation.tally	a6		t232
 fixes/t232g2/figure/operation/a7	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/operation.tally	a7		t232
 fixes/t232g2/figure/operation/a8	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/operation.tally	a8		t232
+fixes/t232g2/figure/operation/a9	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/operation.tally	a9		t232
 fixes/t232g2/figure/operation/b1	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/operation.tally	b1		t232
+fixes/t232g2/figure/operation/b2	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/operation.tally	b2		t232
+fixes/t232g2/figure/operation/b3	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/operation.tally	b3		t232
+fixes/t232g2/figure/operation/b4	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/operation.tally	b4		t232
 fixes/t232g2/figure/operation/b5	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/operation.tally	b5		t232
+fixes/t232g2/figure/operation/c1	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/operation.tally	c1		t232
+fixes/t232g2/figure/operation/c2	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/operation.tally	c2		t232
+fixes/t232g2/figure/operation/c3	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/operation.tally	c3		t232
+fixes/t232g2/figure/operation/c4	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/operation.tally	c4		t232
+fixes/t232g2/figure/operation/d1	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/operation.tally	d1		t232
+fixes/t232g2/figure/operation/d2	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/operation.tally	d2		t232
+fixes/t232g2/figure/operation/d4	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/operation.tally	d4		t232
+fixes/t232g2/figure/operation/d5	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/operation.tally	d5		t232
+fixes/t232g2/figure/operation/d6	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/operation.tally	d6		t232
+fixes/t232g2/figure/operation/d7	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/operation.tally	d7		t232
+fixes/t232g2/figure/operation/fwd	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/operation.tally			t232
 fixes/t232g2/figure/operation_money/a1	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/operation_money.tally	a1		t232
+fixes/t232g2/figure/pin_key/b1	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/pin_key.tally	b1		t232
+fixes/t232g2/figure/pin_key/b2	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/pin_key.tally	b2		t232
+fixes/t232g2/figure/pin_key/b3	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/pin_key.tally	b3		t232
 fixes/t232g2/figure/pin_key/b4	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/pin_key.tally	b4		t232
 fixes/t232g2/figure/pin_key/b5	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/pin_key.tally	b5		t232
+fixes/t232g2/figure/pin_key/b6	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/pin_key.tally	b6		t232
+fixes/t232g2/figure/pin_key/b7	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/pin_key.tally	b7		t232
 fixes/t232g2/figure/pin_key/c8	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/pin_key.tally	c8		t232
+fixes/t232g2/figure/pin_key/fwd	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/pin_key.tally			t232
 fixes/t232g2/figure/places_deep/q_deep	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/places_deep.tally	q_deep		t232
 fixes/t232g2/figure/places_deep/q_deep_pin	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/places_deep.tally	q_deep_pin		t232
 fixes/t232g2/figure/places_deep/q_deep_pin2	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/places_deep.tally	q_deep_pin2		t232
@@ -4240,6 +4322,7 @@ fixes/t232g2/figure/places/q_attr	fixes-t232figure		engine/tests/m4/fixes/t232g2
 fixes/t232g2/figure/places/q_bd	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/places.tally	q_bd		t232
 fixes/t232g2/figure/places/q_be	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/places.tally	q_be		t232
 fixes/t232g2/figure/places/q_br	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/places.tally	q_br		t232
+fixes/t232g2/figure/places/q_bw	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/places.tally	q_bw		t232
 fixes/t232g2/figure/places/q_chk	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/places.tally	q_chk		t232
 fixes/t232g2/figure/places/q_cmp	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/places.tally	q_cmp		t232
 fixes/t232g2/figure/places/q_f_asif	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/places.tally	q_f_asif		t232
@@ -4257,18 +4340,27 @@ fixes/t232g2/figure/places/q_rec_pin	fixes-t232figure		engine/tests/m4/fixes/t23
 fixes/t232g2/figure/places/q_rec_pin1	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/places.tally	q_rec_pin1		t232
 fixes/t232g2/figure/places/q_ruled	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/places.tally	q_ruled		t232
 fixes/t232g2/figure/places/q_ruled_pin	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/places.tally	q_ruled_pin		t232
+fixes/t232g2/figure/places/q_ry	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/places.tally	q_ry		t232
+fixes/t232g2/figure/places/q_ry_pin	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/places.tally	q_ry_pin		t232
+fixes/t232g2/figure/places/q_ry_pin2	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/places.tally	q_ry_pin2		t232
 fixes/t232g2/figure/places/q_solv	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/places.tally	q_solv		t232
 fixes/t232g2/figure/places/q_solv1	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/places.tally	q_solv1		t232
+fixes/t232g2/figure/places/q_solvr	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/places.tally	q_solvr		t232
 fixes/t232g2/figure/places/q_year	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/places.tally	q_year		t232
 fixes/t232g2/figure/places/q_year_pin	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/places.tally	q_year_pin		t232
+fixes/t232g2/figure/places/q_zero	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/places.tally	q_zero		t232
+fixes/t232g2/figure/places/fwd	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/places.tally			t232
+fixes/t232g2/figure/printed/qa	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/printed.tally	qa		t232
 fixes/t232g2/figure/printed/qb	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/printed.tally	qb		t232
 fixes/t232g2/figure/printed/qc	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/printed.tally	qc		t232
+fixes/t232g2/figure/printed/qd	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/printed.tally	qd		t232
 fixes/t232g2/figure/printed/qe	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/printed.tally	qe		t232
 fixes/t232g2/figure/printed/qf0	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/printed.tally	qf0		t232
 fixes/t232g2/figure/printed/qf1	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/printed.tally	qf1		t232
 fixes/t232g2/figure/printed/qg	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/printed.tally	qg		t232
 fixes/t232g2/figure/printed/qi	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/printed.tally	qi		t232
 fixes/t232g2/figure/printed/qj	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/printed.tally	qj		t232
+fixes/t232g2/figure/printed/fwd	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/printed.tally			t232
 fixes/t232g2/figure/record/a1	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/record.tally	a1		t232
 fixes/t232g2/figure/record/a2	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/record.tally	a2		t232
 fixes/t232g2/figure/record/a3	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/record.tally	a3		t232
@@ -4305,24 +4397,32 @@ fixes/t232g2/figure/stays/h	fixes-t232figure		engine/tests/m4/fixes/t232g2/figur
 fixes/t232g2/figure/stays/i	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/stays.tally engine/tests/m4/fixes/t232g2/figure/stays_s.tally	i		t232
 fixes/t232g2/figure/stays/r	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/stays.tally engine/tests/m4/fixes/t232g2/figure/stays_s.tally	r		t232
 fixes/t232g2/figure/stays/s1	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/stays.tally engine/tests/m4/fixes/t232g2/figure/stays_s.tally	s1		t232
+fixes/t232g2/figure/stays/s2	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/stays.tally engine/tests/m4/fixes/t232g2/figure/stays_s.tally	s2		t232
+fixes/t232g2/figure/stays/fwd	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/stays.tally engine/tests/m4/fixes/t232g2/figure/stays_s.tally			t232
 fixes/t232g2/figure/through/d1	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/through.tally	d1		t232
 fixes/t232g2/figure/trial/base	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/trial.tally engine/tests/m4/fixes/t232g2/figure/trial_s.tally	base		t232
 fixes/t232g2/figure/trial/s1	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/trial.tally engine/tests/m4/fixes/t232g2/figure/trial_s.tally	s1		t232
+fixes/t232g2/figure/trial/s2	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/trial.tally engine/tests/m4/fixes/t232g2/figure/trial_s.tally	s2		t232
+fixes/t232g2/figure/trial/fwd	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/trial.tally engine/tests/m4/fixes/t232g2/figure/trial_s.tally			t232
 fixes/t232g2/figure/typ_a1/a1	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/typ_a1.tally	a1		t232
 fixes/t232g2/figure/typ_c6/c6	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/typ_c6.tally	c6		t232
 fixes/t232g2/figure/typ_e4/e4	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/typ_e4.tally	e4		t232
 fixes/t232g2/figure/typ_f1/f1	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/typ_f1.tally	f1		t232
+fixes/t232g2/figure/typ_d8/d8	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/typ_d8.tally	d8		t232
 fixes/t232g2/figure/typ/a2	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/typ.tally	a2		t232
 fixes/t232g2/figure/typ/a3	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/typ.tally	a3		t232
 fixes/t232g2/figure/typ/a4	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/typ.tally	a4		t232
 fixes/t232g2/figure/typ/a5	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/typ.tally	a5		t232
 fixes/t232g2/figure/typ/a6	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/typ.tally	a6		t232
 fixes/t232g2/figure/typ/b1	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/typ.tally	b1		t232
+fixes/t232g2/figure/typ/b2	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/typ.tally	b2		t232
 fixes/t232g2/figure/typ/b3	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/typ.tally	b3		t232
 fixes/t232g2/figure/typ/b4	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/typ.tally	b4		t232
 fixes/t232g2/figure/typ/b5	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/typ.tally	b5		t232
+fixes/t232g2/figure/typ/b6	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/typ.tally	b6		t232
 fixes/t232g2/figure/typ/b7	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/typ.tally	b7		t232
 fixes/t232g2/figure/typ/b8	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/typ.tally	b8		t232
+fixes/t232g2/figure/typ/b9	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/typ.tally	b9		t232
 fixes/t232g2/figure/typ/c2	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/typ.tally	c2		t232
 fixes/t232g2/figure/typ/c3	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/typ.tally	c3		t232
 fixes/t232g2/figure/typ/c4	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/typ.tally	c4		t232
@@ -4340,24 +4440,56 @@ fixes/t232g2/figure/typ/e2	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure
 fixes/t232g2/figure/typ/e3	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/typ.tally	e3		t232
 fixes/t232g2/figure/typ/f2	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/typ.tally	f2		t232
 fixes/t232g2/figure/typ/f3	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/typ.tally	f3		t232
+fixes/t232g2/figure/typ/fwd	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/typ.tally			t232
+fixes/t232g2/figure/unlike/a1	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/unlike.tally	a1		t232
+fixes/t232g2/figure/unlike/a2	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/unlike.tally	a2		t232
 fixes/t232g2/figure/unlike/a3	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/unlike.tally	a3		t232
+fixes/t232g2/figure/unlike/a4	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/unlike.tally	a4		t232
+fixes/t232g2/figure/unlike/a5	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/unlike.tally	a5		t232
 fixes/t232g2/figure/unlike/b1	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/unlike.tally	b1		t232
 fixes/t232g2/figure/unlike/b2	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/unlike.tally	b2		t232
+fixes/t232g2/figure/unlike/b3	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/unlike.tally	b3		t232
 fixes/t232g2/figure/unlike/b7	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/unlike.tally	b7		t232
 fixes/t232g2/figure/unlike/b8	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/unlike.tally	b8		t232
+fixes/t232g2/figure/unlike/fwd	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/unlike.tally			t232
 fixes/t232g2/figure/unlike_money/a1	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/unlike_money.tally	a1		t232
 fixes/t232g2/figure/unlike_money/a2	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/unlike_money.tally	a2		t232
 fixes/t232g2/figure/unlike_money/fwd	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/unlike_money.tally			t232
 fixes/t232g2/figure/version/q	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/version.tally	q		t232
+fixes/t232g2/figure/year_if/a1	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/year_if.tally	a1		t232
 fixes/t232g2/figure/year_if/a2	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/year_if.tally	a2		t232
+fixes/t232g2/figure/year_if/a4	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/year_if.tally	a4		t232
+fixes/t232g2/figure/year_if/a5	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/year_if.tally	a5		t232
 fixes/t232g2/figure/year_if/a6	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/year_if.tally	a6		t232
+fixes/t232g2/figure/year_if/a8	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/year_if.tally	a8		t232
+fixes/t232g2/figure/year_if/b1	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/year_if.tally	b1		t232
+fixes/t232g2/figure/year_if/b2	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/year_if.tally	b2		t232
+fixes/t232g2/figure/year_if/b3	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/year_if.tally	b3		t232
+fixes/t232g2/figure/year_if/b4	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/year_if.tally	b4		t232
 fixes/t232g2/figure/year_if/b5	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/year_if.tally	b5		t232
+fixes/t232g2/figure/year_if/fwd	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/year_if.tally			t232
+fixes/t232g2/figure/year_key_if/a1	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/year_key_if.tally	a1		t232
+fixes/t232g2/figure/year_key_if/a2	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/year_key_if.tally	a2		t232
 fixes/t232g2/figure/year_key_if/a3	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/year_key_if.tally	a3		t232
+fixes/t232g2/figure/year_key_if/a4	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/year_key_if.tally	a4		t232
+fixes/t232g2/figure/year_key_if/fwd	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/year_key_if.tally			t232
+fixes/t232g2/figure/yk_a1/a1	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/yk_a1.tally	a1		t232
 fixes/t232g2/figure/yk/a2	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/yk.tally	a2		t232
 fixes/t232g2/figure/yk/a3	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/yk.tally	a3		t232
+fixes/t232g2/figure/yk/a4	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/yk.tally	a4		t232
+fixes/t232g2/figure/yk/a6	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/yk.tally	a6		t232
 fixes/t232g2/figure/yk/a7	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/yk.tally	a7		t232
+fixes/t232g2/figure/yk/fwd	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/yk.tally			t232
+fixes/t232g2/figure/yr/a1	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/yr.tally	a1		t232
+fixes/t232g2/figure/yr/a2	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/yr.tally	a2		t232
+fixes/t232g2/figure/yr/a3	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/yr.tally	a3		t232
+fixes/t232g2/figure/yr/a4	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/yr.tally	a4		t232
+fixes/t232g2/figure/yr/a5	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/yr.tally	a5		t232
 fixes/t232g2/figure/yr/a6	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/yr.tally	a6		t232
 fixes/t232g2/figure/yr/a7	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/yr.tally	a7		t232
+fixes/t232g2/figure/yr/a8	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/yr.tally	a8		t232
+fixes/t232g2/figure/yr/a9	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/yr.tally	a9		t232
+fixes/t232g2/figure/yr/fwd	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/yr.tally			t232
 fixes/t232g2/given/cls/a_attr	fixes-t232given		engine/tests/m4/fixes/t232g2/given	engine/tests/m4/fixes/t232g2/given/cls.tally	a_attr		t232
 fixes/t232g2/given/cls/a_booked	fixes-t232given		engine/tests/m4/fixes/t232g2/given	engine/tests/m4/fixes/t232g2/given/cls.tally	a_booked		t232
 fixes/t232g2/given/cls/a_def	fixes-t232given		engine/tests/m4/fixes/t232g2/given	engine/tests/m4/fixes/t232g2/given/cls.tally	a_def		t232
@@ -4411,6 +4543,15 @@ fixes/t232g2/given/in_dates/n5	fixes-t232given		engine/tests/m4/fixes/t232g2/giv
 fixes/t232g2/given/in_dates/n6	fixes-t232given		engine/tests/m4/fixes/t232g2/given	engine/tests/m4/fixes/t232g2/given/in_dates.tally	n6		t232
 fixes/t232g2/given/in_dates/told	fixes-t232given		engine/tests/m4/fixes/t232g2/given	engine/tests/m4/fixes/t232g2/given/in_dates.tally	told		t232
 fixes/t232g2/given/in_dates/fwd	fixes-t232given		engine/tests/m4/fixes/t232g2/given	engine/tests/m4/fixes/t232g2/given/in_dates.tally			t232
+fixes/t232g2/given/in_message/p21	fixes-t232given		engine/tests/m4/fixes/t232g2/given	engine/tests/m4/fixes/t232g2/given/in_message.tally	p21		t232
+fixes/t232g2/given/list_units/a1	fixes-t232given		engine/tests/m4/fixes/t232g2/given	engine/tests/m4/fixes/t232g2/given/list_units.tally	a1		t232
+fixes/t232g2/given/list_units/a2	fixes-t232given		engine/tests/m4/fixes/t232g2/given	engine/tests/m4/fixes/t232g2/given/list_units.tally	a2		t232
+fixes/t232g2/given/list_units/a3	fixes-t232given		engine/tests/m4/fixes/t232g2/given	engine/tests/m4/fixes/t232g2/given/list_units.tally	a3		t232
+fixes/t232g2/given/list_units/a4	fixes-t232given		engine/tests/m4/fixes/t232g2/given	engine/tests/m4/fixes/t232g2/given/list_units.tally	a4		t232
+fixes/t232g2/given/list_units/a5	fixes-t232given		engine/tests/m4/fixes/t232g2/given	engine/tests/m4/fixes/t232g2/given/list_units.tally	a5		t232
+fixes/t232g2/given/list_units/a6	fixes-t232given		engine/tests/m4/fixes/t232g2/given	engine/tests/m4/fixes/t232g2/given/list_units.tally	a6		t232
+fixes/t232g2/given/list_units/b1	fixes-t232given		engine/tests/m4/fixes/t232g2/given	engine/tests/m4/fixes/t232g2/given/list_units.tally	b1		t232
+fixes/t232g2/given/list_units/fwd	fixes-t232given		engine/tests/m4/fixes/t232g2/given	engine/tests/m4/fixes/t232g2/given/list_units.tally			t232
 fixes/t232g2/given/member/a_if	fixes-t232given		engine/tests/m4/fixes/t232g2/given	engine/tests/m4/fixes/t232g2/given/member.tally	a_if		t232
 fixes/t232g2/given/member/a_ifz	fixes-t232given		engine/tests/m4/fixes/t232g2/given	engine/tests/m4/fixes/t232g2/given/member.tally	a_ifz		t232
 fixes/t232g2/given/member/a_mi	fixes-t232given		engine/tests/m4/fixes/t232g2/given	engine/tests/m4/fixes/t232g2/given/member.tally	a_mi		t232
@@ -4466,6 +4607,7 @@ fixes/t232g2/given/num_cur/a08_addif	fixes-t232given		engine/tests/m4/fixes/t232
 fixes/t232g2/given/num_cur/a09_aggmax	fixes-t232given		engine/tests/m4/fixes/t232g2/given	engine/tests/m4/fixes/t232g2/given/num_cur.tally	a09_aggmax		t232
 fixes/t232g2/given/num_cur/a10_aggmin	fixes-t232given		engine/tests/m4/fixes/t232g2/given	engine/tests/m4/fixes/t232g2/given/num_cur.tally	a10_aggmin		t232
 fixes/t232g2/given/num_cur/a11_sum	fixes-t232given		engine/tests/m4/fixes/t232g2/given	engine/tests/m4/fixes/t232g2/given/num_cur.tally	a11_sum		t232
+fixes/t232g2/given/num_cur/a12_sumone	fixes-t232given		engine/tests/m4/fixes/t232g2/given	engine/tests/m4/fixes/t232g2/given/num_cur.tally	a12_sumone		t232
 fixes/t232g2/given/num_cur/a13_mean	fixes-t232given		engine/tests/m4/fixes/t232g2/given	engine/tests/m4/fixes/t232g2/given/num_cur.tally	a13_mean		t232
 fixes/t232g2/given/num_cur/a14_quant	fixes-t232given		engine/tests/m4/fixes/t232g2/given	engine/tests/m4/fixes/t232g2/given/num_cur.tally	a14_quant		t232
 fixes/t232g2/given/num_cur/a15_neg	fixes-t232given		engine/tests/m4/fixes/t232g2/given	engine/tests/m4/fixes/t232g2/given/num_cur.tally	a15_neg		t232
@@ -4482,6 +4624,7 @@ fixes/t232g2/given/num_cur/a25_maxzero	fixes-t232given		engine/tests/m4/fixes/t2
 fixes/t232g2/given/num_cur/a26_maxzerom	fixes-t232given		engine/tests/m4/fixes/t232g2/given	engine/tests/m4/fixes/t232g2/given/num_cur.tally	a26_maxzerom		t232
 fixes/t232g2/given/num_cur/a27_summix	fixes-t232given		engine/tests/m4/fixes/t232g2/given	engine/tests/m4/fixes/t232g2/given/num_cur.tally	a27_summix		t232
 fixes/t232g2/given/num_cur/a28_argm	fixes-t232given		engine/tests/m4/fixes/t232g2/given	engine/tests/m4/fixes/t232g2/given/num_cur.tally	a28_argm		t232
+fixes/t232g2/given/num_cur/fwd	fixes-t232given		engine/tests/m4/fixes/t232g2/given	engine/tests/m4/fixes/t232g2/given/num_cur.tally			t232
 fixes/t232g2/given/open_range/q1	fixes-t232given		engine/tests/m4/fixes/t232g2/given	engine/tests/m4/fixes/t232g2/given/open_range.tally	q1		t232
 fixes/t232g2/given/open_range/q2	fixes-t232given		engine/tests/m4/fixes/t232g2/given	engine/tests/m4/fixes/t232g2/given/open_range.tally	q2		t232
 fixes/t232g2/given/open_range/q3	fixes-t232given		engine/tests/m4/fixes/t232g2/given	engine/tests/m4/fixes/t232g2/given/open_range.tally	q3		t232
@@ -4530,25 +4673,53 @@ fixes/t232g2/given/worked_out/s_cnt	fixes-t232given		engine/tests/m4/fixes/t232g
 fixes/t232g2/given/worked_out/s_fee	fixes-t232given		engine/tests/m4/fixes/t232g2/given	engine/tests/m4/fixes/t232g2/given/worked_out.tally engine/tests/m4/fixes/t232g2/given/worked_out_s.tally	s_fee		t232
 fixes/t232g2/given/worked_out/s_hh	fixes-t232given		engine/tests/m4/fixes/t232g2/given	engine/tests/m4/fixes/t232g2/given/worked_out.tally engine/tests/m4/fixes/t232g2/given/worked_out_s.tally	s_hh		t232
 fixes/t232g2/given/worked_out/s_lit	fixes-t232given		engine/tests/m4/fixes/t232g2/given	engine/tests/m4/fixes/t232g2/given/worked_out.tally engine/tests/m4/fixes/t232g2/given/worked_out_s.tally	s_lit		t232
+fixes/t232g2/given/worked_out/s_lp	fixes-t232given		engine/tests/m4/fixes/t232g2/given	engine/tests/m4/fixes/t232g2/given/worked_out.tally engine/tests/m4/fixes/t232g2/given/worked_out_s.tally	s_lp		t232
+fixes/t232g2/given/worked_out/s_pc	fixes-t232given		engine/tests/m4/fixes/t232g2/given	engine/tests/m4/fixes/t232g2/given/worked_out.tally engine/tests/m4/fixes/t232g2/given/worked_out_s.tally	s_pc		t232
+fixes/t232g2/given/worked_out/fwd	fixes-t232given		engine/tests/m4/fixes/t232g2/given	engine/tests/m4/fixes/t232g2/given/worked_out.tally engine/tests/m4/fixes/t232g2/given/worked_out_s.tally			t232
+fixes/t232g2/fields/b2/brackets	fixes-t232fields		engine/tests/m4/fixes/t232g2/fields	engine/tests/m4/fixes/t232g2/fields/b2.tally	brackets		t232
 fixes/t232g2/fields/b2/flat	fixes-t232fields		engine/tests/m4/fixes/t232g2/fields	engine/tests/m4/fixes/t232g2/fields/b2.tally	flat		t232
+fixes/t232g2/fields/b2/other	fixes-t232fields		engine/tests/m4/fixes/t232g2/fields	engine/tests/m4/fixes/t232g2/fields/b2.tally	other		t232
+fixes/t232g2/fields/b2/whole	fixes-t232fields		engine/tests/m4/fixes/t232g2/fields	engine/tests/m4/fixes/t232g2/fields/b2.tally	whole		t232
+fixes/t232g2/fields/b2/fwd	fixes-t232fields		engine/tests/m4/fixes/t232g2/fields	engine/tests/m4/fixes/t232g2/fields/b2.tally			t232
+fixes/t232g2/fields/b2/rev	fixes-t232fields		engine/tests/m4/fixes/t232g2/fields	engine/tests/m4/fixes/t232g2/fields/b2.tally	whole other flat brackets		t232
 fixes/t232g2/fields/fp/f1	fixes-t232fields		engine/tests/m4/fixes/t232g2/fields	engine/tests/m4/fixes/t232g2/fields/fp.tally	f1		t232
 fixes/t232g2/fields/fp/f2	fixes-t232fields		engine/tests/m4/fixes/t232g2/fields	engine/tests/m4/fixes/t232g2/fields/fp.tally	f2		t232
 fixes/t232g2/fields/fp/f3	fixes-t232fields		engine/tests/m4/fixes/t232g2/fields	engine/tests/m4/fixes/t232g2/fields/fp.tally	f3		t232
 fixes/t232g2/fields/fp/f4	fixes-t232fields		engine/tests/m4/fixes/t232g2/fields	engine/tests/m4/fixes/t232g2/fields/fp.tally	f4		t232
 fixes/t232g2/fields/fp/fwd	fixes-t232fields		engine/tests/m4/fixes/t232g2/fields	engine/tests/m4/fixes/t232g2/fields/fp.tally			t232
 fixes/t232g2/fields/fp/rev	fixes-t232fields		engine/tests/m4/fixes/t232g2/fields	engine/tests/m4/fixes/t232g2/fields/fp.tally	f4 f3 f2 f1		t232
+fixes/t232g2/fields/nested/n1	fixes-t232fields		engine/tests/m4/fixes/t232g2/fields	engine/tests/m4/fixes/t232g2/fields/nested.tally	n1		t232
 fixes/t232g2/fields/nested/n10	fixes-t232fields		engine/tests/m4/fixes/t232g2/fields	engine/tests/m4/fixes/t232g2/fields/nested.tally	n10		t232
+fixes/t232g2/fields/nested/n2	fixes-t232fields		engine/tests/m4/fixes/t232g2/fields	engine/tests/m4/fixes/t232g2/fields/nested.tally	n2		t232
+fixes/t232g2/fields/nested/n3	fixes-t232fields		engine/tests/m4/fixes/t232g2/fields	engine/tests/m4/fixes/t232g2/fields/nested.tally	n3		t232
+fixes/t232g2/fields/nested/n4	fixes-t232fields		engine/tests/m4/fixes/t232g2/fields	engine/tests/m4/fixes/t232g2/fields/nested.tally	n4		t232
+fixes/t232g2/fields/nested/n5	fixes-t232fields		engine/tests/m4/fixes/t232g2/fields	engine/tests/m4/fixes/t232g2/fields/nested.tally	n5		t232
+fixes/t232g2/fields/nested/n6	fixes-t232fields		engine/tests/m4/fixes/t232g2/fields	engine/tests/m4/fixes/t232g2/fields/nested.tally	n6		t232
 fixes/t232g2/fields/nested/n7	fixes-t232fields		engine/tests/m4/fixes/t232g2/fields	engine/tests/m4/fixes/t232g2/fields/nested.tally	n7		t232
 fixes/t232g2/fields/nested/n8	fixes-t232fields		engine/tests/m4/fixes/t232g2/fields	engine/tests/m4/fixes/t232g2/fields/nested.tally	n8		t232
 fixes/t232g2/fields/nested/n9	fixes-t232fields		engine/tests/m4/fixes/t232g2/fields	engine/tests/m4/fixes/t232g2/fields/nested.tally	n9		t232
+fixes/t232g2/fields/nested/fwd	fixes-t232fields		engine/tests/m4/fixes/t232g2/fields	engine/tests/m4/fixes/t232g2/fields/nested.tally			t232
+fixes/t232g2/fields/nested/rev	fixes-t232fields		engine/tests/m4/fixes/t232g2/fields	engine/tests/m4/fixes/t232g2/fields/nested.tally	n9 n8 n7 n6 n5 n4 n3 n2 n10 n1		t232
+fixes/t232g2/fields/nested_pin/a1	fixes-t232fields		engine/tests/m4/fixes/t232g2/fields	engine/tests/m4/fixes/t232g2/fields/nested_pin.tally	a1		t232
+fixes/t232g2/fields/nested_pin/a2	fixes-t232fields		engine/tests/m4/fixes/t232g2/fields	engine/tests/m4/fixes/t232g2/fields/nested_pin.tally	a2		t232
 fixes/t232g2/fields/nested_pin/a3	fixes-t232fields		engine/tests/m4/fixes/t232g2/fields	engine/tests/m4/fixes/t232g2/fields/nested_pin.tally	a3		t232
+fixes/t232g2/fields/nested_pin/a4	fixes-t232fields		engine/tests/m4/fixes/t232g2/fields	engine/tests/m4/fixes/t232g2/fields/nested_pin.tally	a4		t232
 fixes/t232g2/fields/nested_pin/a5	fixes-t232fields		engine/tests/m4/fixes/t232g2/fields	engine/tests/m4/fixes/t232g2/fields/nested_pin.tally	a5		t232
+fixes/t232g2/fields/nested_pin/a6	fixes-t232fields		engine/tests/m4/fixes/t232g2/fields	engine/tests/m4/fixes/t232g2/fields/nested_pin.tally	a6		t232
+fixes/t232g2/fields/nested_pin/a7	fixes-t232fields		engine/tests/m4/fixes/t232g2/fields	engine/tests/m4/fixes/t232g2/fields/nested_pin.tally	a7		t232
+fixes/t232g2/fields/nested_pin/b1	fixes-t232fields		engine/tests/m4/fixes/t232g2/fields	engine/tests/m4/fixes/t232g2/fields/nested_pin.tally	b1		t232
+fixes/t232g2/fields/nested_pin/b2	fixes-t232fields		engine/tests/m4/fixes/t232g2/fields	engine/tests/m4/fixes/t232g2/fields/nested_pin.tally	b2		t232
 fixes/t232g2/fields/nested_pin/b3	fixes-t232fields		engine/tests/m4/fixes/t232g2/fields	engine/tests/m4/fixes/t232g2/fields/nested_pin.tally	b3		t232
 fixes/t232g2/fields/nested_pin/b4	fixes-t232fields		engine/tests/m4/fixes/t232g2/fields	engine/tests/m4/fixes/t232g2/fields/nested_pin.tally	b4		t232
+fixes/t232g2/fields/nested_pin/b5	fixes-t232fields		engine/tests/m4/fixes/t232g2/fields	engine/tests/m4/fixes/t232g2/fields/nested_pin.tally	b5		t232
 fixes/t232g2/fields/nested_pin/b6	fixes-t232fields		engine/tests/m4/fixes/t232g2/fields	engine/tests/m4/fixes/t232g2/fields/nested_pin.tally	b6		t232
 fixes/t232g2/fields/nested_pin/b7	fixes-t232fields		engine/tests/m4/fixes/t232g2/fields	engine/tests/m4/fixes/t232g2/fields/nested_pin.tally	b7		t232
+fixes/t232g2/fields/nested_pin/b8	fixes-t232fields		engine/tests/m4/fixes/t232g2/fields	engine/tests/m4/fixes/t232g2/fields/nested_pin.tally	b8		t232
 fixes/t232g2/fields/nested_pin/b9	fixes-t232fields		engine/tests/m4/fixes/t232g2/fields	engine/tests/m4/fixes/t232g2/fields/nested_pin.tally	b9		t232
 fixes/t232g2/fields/nested_pin/c1	fixes-t232fields		engine/tests/m4/fixes/t232g2/fields	engine/tests/m4/fixes/t232g2/fields/nested_pin.tally	c1		t232
+fixes/t232g2/fields/nested_pin/c2	fixes-t232fields		engine/tests/m4/fixes/t232g2/fields	engine/tests/m4/fixes/t232g2/fields/nested_pin.tally	c2		t232
+fixes/t232g2/fields/nested_pin/fwd	fixes-t232fields		engine/tests/m4/fixes/t232g2/fields	engine/tests/m4/fixes/t232g2/fields/nested_pin.tally			t232
+fixes/t232g2/fields/nested_pin/rev	fixes-t232fields		engine/tests/m4/fixes/t232g2/fields	engine/tests/m4/fixes/t232g2/fields/nested_pin.tally	c2 c1 b9 b8 b7 b6 b5 b4 b3 b2 b1 a7 a6 a5 a4 a3 a2 a1		t232
 fixes/t232g2/fields/oif/d1	fixes-t232fields		engine/tests/m4/fixes/t232g2/fields	engine/tests/m4/fixes/t232g2/fields/oif.tally	d1		t232
 fixes/t232g2/fields/oif/d2	fixes-t232fields		engine/tests/m4/fixes/t232g2/fields	engine/tests/m4/fixes/t232g2/fields/oif.tally	d2		t232
 fixes/t232g2/fields/oif/d3	fixes-t232fields		engine/tests/m4/fixes/t232g2/fields	engine/tests/m4/fixes/t232g2/fields/oif.tally	d3		t232
@@ -4559,7 +4730,10 @@ fixes/t232g2/fields/oif/d7	fixes-t232fields		engine/tests/m4/fixes/t232g2/fields
 fixes/t232g2/fields/oif/fwd	fixes-t232fields		engine/tests/m4/fixes/t232g2/fields	engine/tests/m4/fixes/t232g2/fields/oif.tally			t232
 fixes/t232g2/fields/oif/rev	fixes-t232fields		engine/tests/m4/fixes/t232g2/fields	engine/tests/m4/fixes/t232g2/fields/oif.tally	d7 d6 d5 d4 d3 d2 d1		t232
 fixes/t232g2/fields/open_field/a1	fixes-t232fields		engine/tests/m4/fixes/t232g2/fields	engine/tests/m4/fixes/t232g2/fields/open_field.tally	a1		t232
+fixes/t232g2/fields/open_field/a2	fixes-t232fields		engine/tests/m4/fixes/t232g2/fields	engine/tests/m4/fixes/t232g2/fields/open_field.tally	a2		t232
+fixes/t232g2/fields/open_field/a3	fixes-t232fields		engine/tests/m4/fixes/t232g2/fields	engine/tests/m4/fixes/t232g2/fields/open_field.tally	a3		t232
 fixes/t232g2/fields/open_field/a4	fixes-t232fields		engine/tests/m4/fixes/t232g2/fields	engine/tests/m4/fixes/t232g2/fields/open_field.tally	a4		t232
+fixes/t232g2/fields/open_field/a5	fixes-t232fields		engine/tests/m4/fixes/t232g2/fields	engine/tests/m4/fixes/t232g2/fields/open_field.tally	a5		t232
 fixes/t232g2/fields/open_field/a6	fixes-t232fields		engine/tests/m4/fixes/t232g2/fields	engine/tests/m4/fixes/t232g2/fields/open_field.tally	a6		t232
 fixes/t232g2/fields/open_field/a7	fixes-t232fields		engine/tests/m4/fixes/t232g2/fields	engine/tests/m4/fixes/t232g2/fields/open_field.tally	a7		t232
 fixes/t232g2/fields/open_field/b1	fixes-t232fields		engine/tests/m4/fixes/t232g2/fields	engine/tests/m4/fixes/t232g2/fields/open_field.tally	b1		t232
@@ -4567,9 +4741,18 @@ fixes/t232g2/fields/open_field/b2	fixes-t232fields		engine/tests/m4/fixes/t232g2
 fixes/t232g2/fields/open_field/b3	fixes-t232fields		engine/tests/m4/fixes/t232g2/fields	engine/tests/m4/fixes/t232g2/fields/open_field.tally	b3		t232
 fixes/t232g2/fields/open_field/b4	fixes-t232fields		engine/tests/m4/fixes/t232g2/fields	engine/tests/m4/fixes/t232g2/fields/open_field.tally	b4		t232
 fixes/t232g2/fields/open_field/b5	fixes-t232fields		engine/tests/m4/fixes/t232g2/fields	engine/tests/m4/fixes/t232g2/fields/open_field.tally	b5		t232
+fixes/t232g2/fields/open_field/b6	fixes-t232fields		engine/tests/m4/fixes/t232g2/fields	engine/tests/m4/fixes/t232g2/fields/open_field.tally	b6		t232
 fixes/t232g2/fields/open_field/b7	fixes-t232fields		engine/tests/m4/fixes/t232g2/fields	engine/tests/m4/fixes/t232g2/fields/open_field.tally	b7		t232
 fixes/t232g2/fields/open_field/b8	fixes-t232fields		engine/tests/m4/fixes/t232g2/fields	engine/tests/m4/fixes/t232g2/fields/open_field.tally	b8		t232
+fixes/t232g2/fields/open_field/b9	fixes-t232fields		engine/tests/m4/fixes/t232g2/fields	engine/tests/m4/fixes/t232g2/fields/open_field.tally	b9		t232
+fixes/t232g2/fields/open_field/fwd	fixes-t232fields		engine/tests/m4/fixes/t232g2/fields	engine/tests/m4/fixes/t232g2/fields/open_field.tally			t232
+fixes/t232g2/fields/open_field/rev	fixes-t232fields		engine/tests/m4/fixes/t232g2/fields	engine/tests/m4/fixes/t232g2/fields/open_field.tally	b9 b8 b7 b6 b5 b4 b3 b2 b1 a7 a6 a5 a4 a3 a2 a1		t232
+fixes/t232g2/fields/open_if/inner	fixes-t232fields		engine/tests/m4/fixes/t232g2/fields	engine/tests/m4/fixes/t232g2/fields/open_if.tally	inner		t232
+fixes/t232g2/fields/open_if/own	fixes-t232fields		engine/tests/m4/fixes/t232g2/fields	engine/tests/m4/fixes/t232g2/fields/open_if.tally	own		t232
+fixes/t232g2/fields/open_if/pinned	fixes-t232fields		engine/tests/m4/fixes/t232g2/fields	engine/tests/m4/fixes/t232g2/fields/open_if.tally	pinned		t232
 fixes/t232g2/fields/open_if/plain	fixes-t232fields		engine/tests/m4/fixes/t232g2/fields	engine/tests/m4/fixes/t232g2/fields/open_if.tally	plain		t232
+fixes/t232g2/fields/open_if/fwd	fixes-t232fields		engine/tests/m4/fixes/t232g2/fields	engine/tests/m4/fixes/t232g2/fields/open_if.tally			t232
+fixes/t232g2/fields/open_if/rev	fixes-t232fields		engine/tests/m4/fixes/t232g2/fields	engine/tests/m4/fixes/t232g2/fields/open_if.tally	plain pinned own inner		t232
 fixes/t232g2/fields/pins/a1	fixes-t232fields		engine/tests/m4/fixes/t232g2/fields	engine/tests/m4/fixes/t232g2/fields/pins.tally	a1		t232
 fixes/t232g2/fields/pins/a2	fixes-t232fields		engine/tests/m4/fixes/t232g2/fields	engine/tests/m4/fixes/t232g2/fields/pins.tally	a2		t232
 fixes/t232g2/fields/pins/a3	fixes-t232fields		engine/tests/m4/fixes/t232g2/fields	engine/tests/m4/fixes/t232g2/fields/pins.tally	a3		t232
@@ -4604,14 +4787,30 @@ fixes/t232g2/fields/typed/e	fixes-t232fields		engine/tests/m4/fixes/t232g2/field
 fixes/t232g2/fields/typed/f	fixes-t232fields		engine/tests/m4/fixes/t232g2/fields	engine/tests/m4/fixes/t232g2/fields/typed.tally	f		t232
 fixes/t232g2/fields/typed/fwd	fixes-t232fields		engine/tests/m4/fixes/t232g2/fields	engine/tests/m4/fixes/t232g2/fields/typed.tally			t232
 fixes/t232g2/fields/typed/rev	fixes-t232fields		engine/tests/m4/fixes/t232g2/fields	engine/tests/m4/fixes/t232g2/fields/typed.tally	f e d c b a		t232
+fixes/t232g1/names/A/q	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/A.tally	q		t232
+fixes/t232g1/names/C40/fwd	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/C40.tally	fwd		t232
 fixes/t232g1/names/C40/g1	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/C40.tally	g1		t232
+fixes/t232g1/names/C40/g2	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/C40.tally	g2		t232
 fixes/t232g1/names/C40/g3	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/C40.tally	g3		t232
 fixes/t232g1/names/C40/g4	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/C40.tally	g4		t232
 fixes/t232g1/names/C40/g5	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/C40.tally	g5		t232
 fixes/t232g1/names/C40/g6	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/C40.tally	g6		t232
 fixes/t232g1/names/C40/one	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/C40.tally	one		t232
+fixes/t232g1/names/C40/rev	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/C40.tally	rev		t232
+fixes/t232g1/names/C40/two	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/C40.tally	two		t232
+fixes/t232g1/names/C40/every	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/C40.tally			t232
+fixes/t232g1/names/C40/turned	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/C40.tally	two rev one g6 g5 g4 g3 g2 g1 fwd		t232
+fixes/t232g1/names/D/p	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/D.tally	p		t232
+fixes/t232g1/names/D/q	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/D.tally	q		t232
+fixes/t232g1/names/D/fwd	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/D.tally			t232
+fixes/t232g1/names/D/rev	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/D.tally	q p		t232
+fixes/t232g1/names/adjusted/a1	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/adjusted.tally	a1		t232
 fixes/t232g1/names/adjusted/a2	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/adjusted.tally	a2		t232
+fixes/t232g1/names/adjusted/a3	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/adjusted.tally	a3		t232
+fixes/t232g1/names/adjusted/a4	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/adjusted.tally	a4		t232
 fixes/t232g1/names/adjusted/a5	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/adjusted.tally	a5		t232
+fixes/t232g1/names/adjusted/fwd	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/adjusted.tally			t232
+fixes/t232g1/names/adjusted/rev	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/adjusted.tally	a5 a4 a3 a2 a1		t232
 fixes/t232g1/names/by_def/a1	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/by_def.tally	a1		t232
 fixes/t232g1/names/by_def/a2	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/by_def.tally	a2		t232
 fixes/t232g1/names/by_def/a3	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/by_def.tally	a3		t232
@@ -4625,8 +4824,12 @@ fixes/t232g1/names/by_sum/a3	fixes-t232names		engine/tests/m4/fixes/t232g1/names
 fixes/t232g1/names/by_sum/a4	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/by_sum.tally	a4		t232
 fixes/t232g1/names/by_sum/fwd	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/by_sum.tally			t232
 fixes/t232g1/names/by_sum/rev	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/by_sum.tally	a4 a3 a2 a1		t232
+fixes/t232g1/names/chain/a1	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/chain.tally	a1		t232
 fixes/t232g1/names/chain/a2	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/chain.tally	a2		t232
 fixes/t232g1/names/chain/a3	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/chain.tally	a3		t232
+fixes/t232g1/names/chain/a4	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/chain.tally	a4		t232
+fixes/t232g1/names/chain/fwd	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/chain.tally			t232
+fixes/t232g1/names/chain/rev	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/chain.tally	a4 a3 a2 a1		t232
 fixes/t232g1/names/control/a1	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/control.tally	a1		t232
 fixes/t232g1/names/control/a2	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/control.tally	a2		t232
 fixes/t232g1/names/control/a3	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/control.tally	a3		t232
@@ -4635,16 +4838,38 @@ fixes/t232g1/names/control/a5	fixes-t232names		engine/tests/m4/fixes/t232g1/name
 fixes/t232g1/names/control/a6	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/control.tally	a6		t232
 fixes/t232g1/names/control/fwd	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/control.tally			t232
 fixes/t232g1/names/control/rev	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/control.tally	a6 a5 a4 a3 a2 a1		t232
+fixes/t232g1/names/decide/a1	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/decide.tally	a1		t232
 fixes/t232g1/names/decide/a2	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/decide.tally	a2		t232
 fixes/t232g1/names/decide/a3	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/decide.tally	a3		t232
+fixes/t232g1/names/decide/a4	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/decide.tally	a4		t232
+fixes/t232g1/names/decide/b1	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/decide.tally	b1		t232
+fixes/t232g1/names/decide/fwd	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/decide.tally			t232
+fixes/t232g1/names/decide/rev	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/decide.tally	b1 a4 a3 a2 a1		t232
+fixes/t232g1/names/existence/a1	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/existence.tally	a1		t232
 fixes/t232g1/names/existence/a2	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/existence.tally	a2		t232
 fixes/t232g1/names/existence/a4	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/existence.tally	a4		t232
+fixes/t232g1/names/existence/fwd	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/existence.tally			t232
+fixes/t232g1/names/existence/rev	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/existence.tally	a4 a2 a1		t232
+fixes/t232g1/names/leg/a1	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/leg.tally	a1		t232
 fixes/t232g1/names/leg/a2	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/leg.tally	a2		t232
 fixes/t232g1/names/leg/a3	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/leg.tally	a3		t232
+fixes/t232g1/names/leg/a4	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/leg.tally	a4		t232
 fixes/t232g1/names/leg/a5	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/leg.tally	a5		t232
+fixes/t232g1/names/leg/a6	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/leg.tally	a6		t232
+fixes/t232g1/names/leg/fwd	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/leg.tally			t232
+fixes/t232g1/names/leg/rev	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/leg.tally	a6 a5 a4 a3 a2 a1		t232
+fixes/t232g1/names/legs/a1	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/legs.tally	a1		t232
 fixes/t232g1/names/legs/a2	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/legs.tally	a2		t232
 fixes/t232g1/names/legs/a3	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/legs.tally	a3		t232
+fixes/t232g1/names/legs/a4	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/legs.tally	a4		t232
 fixes/t232g1/names/legs/a5	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/legs.tally	a5		t232
+fixes/t232g1/names/legs/a6	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/legs.tally	a6		t232
+fixes/t232g1/names/legs/fwd	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/legs.tally			t232
+fixes/t232g1/names/legs/rev	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/legs.tally	a6 a5 a4 a3 a2 a1		t232
+fixes/t232g1/names/long/p	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/long.tally	p		t232
+fixes/t232g1/names/long/q	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/long.tally	q		t232
+fixes/t232g1/names/long/fwd	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/long.tally			t232
+fixes/t232g1/names/long/rev	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/long.tally	q p		t232
 fixes/t232g1/names/observed/a1	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/observed.tally	a1		t232
 fixes/t232g1/names/observed/a2	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/observed.tally	a2		t232
 fixes/t232g1/names/observed/a3	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/observed.tally	a3		t232
@@ -4652,10 +4877,16 @@ fixes/t232g1/names/observed/a4	fixes-t232names		engine/tests/m4/fixes/t232g1/nam
 fixes/t232g1/names/observed/fwd	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/observed.tally			t232
 fixes/t232g1/names/observed/rev	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/observed.tally	a4 a3 a2 a1		t232
 fixes/t232g1/names/past/z	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/past.tally	z		t232
+fixes/t232g1/names/r3/c1	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/r3.tally	c1		t232
 fixes/t232g1/names/r3/c2	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/r3.tally	c2		t232
+fixes/t232g1/names/r3/c3	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/r3.tally	c3		t232
 fixes/t232g1/names/r3/c4	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/r3.tally	c4		t232
+fixes/t232g1/names/r3/c5	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/r3.tally	c5		t232
 fixes/t232g1/names/r3/c6	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/r3.tally	c6		t232
 fixes/t232g1/names/r3/c7	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/r3.tally	c7		t232
+fixes/t232g1/names/r3/c8	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/r3.tally	c8		t232
+fixes/t232g1/names/r3/fwd	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/r3.tally			t232
+fixes/t232g1/names/r3/rev	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/r3.tally	c8 c7 c6 c5 c4 c3 c2 c1		t232
 fixes/t232g1/names/sameday/a1	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/sameday.tally	a1		t232
 fixes/t232g1/names/sameday/a2	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/sameday.tally	a2		t232
 fixes/t232g1/names/sameday/a3	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/sameday.tally	a3		t232
@@ -4666,10 +4897,13 @@ fixes/t232g1/names/sameday/fwd	fixes-t232names		engine/tests/m4/fixes/t232g1/nam
 fixes/t232g1/names/sameday/rev	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/sameday.tally	a6 a5 a4 a3 a2 a1		t232
 fixes/t232g1/names/t04/a1	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/t04.tally	a1		t232
 fixes/t232g1/names/t04/a2	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/t04.tally	a2		t232
+fixes/t232g1/names/t04/a3	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/t04.tally	a3		t232
 fixes/t232g1/names/t04/a4	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/t04.tally	a4		t232
 fixes/t232g1/names/t04/a5	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/t04.tally	a5		t232
 fixes/t232g1/names/t04/a7	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/t04.tally	a7		t232
 fixes/t232g1/names/t04/a8	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/t04.tally	a8		t232
+fixes/t232g1/names/t04/fwd	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/t04.tally			t232
+fixes/t232g1/names/t04/rev	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/t04.tally	a8 a7 a5 a4 a3 a2 a1		t232
 fixes/t232g1/names/t10/a1	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/t10.tally	a1		t232
 fixes/t232g1/names/t10/a2	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/t10.tally	a2		t232
 fixes/t232g1/names/t10/a3	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/t10.tally	a3		t232
@@ -4681,13 +4915,36 @@ fixes/t232g1/names/t10/a8	fixes-t232names		engine/tests/m4/fixes/t232g1/names	en
 fixes/t232g1/names/t10/b1	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/t10.tally	b1		t232
 fixes/t232g1/names/t10/b2	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/t10.tally	b2		t232
 fixes/t232g1/names/t10/b3	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/t10.tally	b3		t232
+fixes/t232g1/names/t10/b4	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/t10.tally	b4		t232
+fixes/t232g1/names/t10/fwd	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/t10.tally			t232
+fixes/t232g1/names/t10/rev	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/t10.tally	b4 b3 b2 b1 a8 a7 a6 a5 a4 a3 a2 a1		t232
+fixes/t232g1/names/t11/a1	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/t11.tally	a1		t232
 fixes/t232g1/names/t11/a2	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/t11.tally	a2		t232
 fixes/t232g1/names/t11/a4	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/t11.tally	a4		t232
+fixes/t232g1/names/t11/fwd	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/t11.tally			t232
+fixes/t232g1/names/t11/rev	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/t11.tally	a4 a2 a1		t232
+fixes/t232g1/names/t12/a1	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/t12.tally	a1		t232
+fixes/t232g1/names/t12/a2	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/t12.tally	a2		t232
+fixes/t232g1/names/t12/fwd	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/t12.tally			t232
+fixes/t232g1/names/t12/rev	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/t12.tally	a2 a1		t232
+fixes/t232g1/names/t13/a1	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/t13.tally	a1		t232
 fixes/t232g1/names/t13/a2	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/t13.tally	a2		t232
+fixes/t232g1/names/t13/a3	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/t13.tally	a3		t232
 fixes/t232g1/names/t13/a4	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/t13.tally	a4		t232
 fixes/t232g1/names/t13/a5	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/t13.tally	a5		t232
+fixes/t232g1/names/t13/a7	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/t13.tally	a7		t232
+fixes/t232g1/names/t13/fwd	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/t13.tally			t232
+fixes/t232g1/names/t13/rev	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/t13.tally	a7 a5 a4 a3 a2 a1		t232
+fixes/t232g1/names/t14/c1	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/t14.tally	c1		t232
+fixes/t232g1/names/t14/c2	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/t14.tally	c2		t232
 fixes/t232g1/names/t14/c3	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/t14.tally	c3		t232
 fixes/t232g1/names/t14/c4	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/t14.tally	c4		t232
+fixes/t232g1/names/t14/fwd	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/t14.tally			t232
+fixes/t232g1/names/t14/rev	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/t14.tally	c4 c3 c2 c1		t232
+fixes/t232g1/names/u6/a1	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/u6.tally	a1		t232
+fixes/t232g1/names/u6/a2	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/u6.tally	a2		t232
+fixes/t232g1/names/u6/fwd	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/u6.tally			t232
+fixes/t232g1/names/u6/rev	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/u6.tally	a2 a1		t232
 fixes/t232g5/lists/orient_random/h1	fixes-t232lists		engine/tests/m4/fixes/t232g5/lists	engine/tests/m4/fixes/t232g5/lists/orient_random.tally	h1		t232
 fixes/t232g5/lists/orient_random/h2	fixes-t232lists		engine/tests/m4/fixes/t232g5/lists	engine/tests/m4/fixes/t232g5/lists/orient_random.tally	h2		t232
 fixes/t232g5/lists/orient_random/h3	fixes-t232lists		engine/tests/m4/fixes/t232g5/lists	engine/tests/m4/fixes/t232g5/lists/orient_random.tally	h3		t232
@@ -4706,6 +4963,11 @@ fixes/t232g5/lists/orient/i6	fixes-t232lists		engine/tests/m4/fixes/t232g5/lists
 fixes/t232g5/lists/orient/i7	fixes-t232lists		engine/tests/m4/fixes/t232g5/lists	engine/tests/m4/fixes/t232g5/lists/orient.tally	i7		t232
 fixes/t232g5/lists/orient/i8	fixes-t232lists		engine/tests/m4/fixes/t232g5/lists	engine/tests/m4/fixes/t232g5/lists/orient.tally	i8		t232
 fixes/t232g5/lists/refused/a1	fixes-t232lists		engine/tests/m4/fixes/t232g5/lists	engine/tests/m4/fixes/t232g5/lists/refused.tally	a1		t232
+fixes/t232g5/lists/refused/a2	fixes-t232lists		engine/tests/m4/fixes/t232g5/lists	engine/tests/m4/fixes/t232g5/lists/refused.tally	a2		t232
+fixes/t232g5/lists/refused/a3	fixes-t232lists		engine/tests/m4/fixes/t232g5/lists	engine/tests/m4/fixes/t232g5/lists/refused.tally	a3		t232
+fixes/t232g5/lists/refused/a4	fixes-t232lists		engine/tests/m4/fixes/t232g5/lists	engine/tests/m4/fixes/t232g5/lists/refused.tally	a4		t232
+fixes/t232g5/lists/refused/b1	fixes-t232lists		engine/tests/m4/fixes/t232g5/lists	engine/tests/m4/fixes/t232g5/lists/refused.tally	b1		t232
+fixes/t232g5/lists/refused/b2	fixes-t232lists		engine/tests/m4/fixes/t232g5/lists	engine/tests/m4/fixes/t232g5/lists/refused.tally	b2		t232
 fixes/t232g5/lists/side/c1	fixes-t232lists		engine/tests/m4/fixes/t232g5/lists	engine/tests/m4/fixes/t232g5/lists/side.tally	c1		t232
 fixes/t232g5/lists/side/c2	fixes-t232lists		engine/tests/m4/fixes/t232g5/lists	engine/tests/m4/fixes/t232g5/lists/side.tally	c2		t232
 fixes/t232g5/lists/side/c4	fixes-t232lists		engine/tests/m4/fixes/t232g5/lists	engine/tests/m4/fixes/t232g5/lists/side.tally	c4		t232
@@ -4717,6 +4979,7 @@ fixes/t232g5/lists/to_u/a_i	fixes-t232lists		engine/tests/m4/fixes/t232g5/lists	
 fixes/t232g5/lists/to_u/a_mo	fixes-t232lists		engine/tests/m4/fixes/t232g5/lists	engine/tests/m4/fixes/t232g5/lists/to_u.tally	a_mo		t232
 fixes/t232g5/lists/to_u/a_mx	fixes-t232lists		engine/tests/m4/fixes/t232g5/lists	engine/tests/m4/fixes/t232g5/lists/to_u.tally	a_mx		t232
 fixes/t232g5/lists/to_u/a_n	fixes-t232lists		engine/tests/m4/fixes/t232g5/lists	engine/tests/m4/fixes/t232g5/lists/to_u.tally	a_n		t232
+fixes/t232g5/lists/to_u/a_pc	fixes-t232lists		engine/tests/m4/fixes/t232g5/lists	engine/tests/m4/fixes/t232g5/lists/to_u.tally	a_pc		t232
 fixes/t232g5/lists/to_u/a_rf	fixes-t232lists		engine/tests/m4/fixes/t232g5/lists	engine/tests/m4/fixes/t232g5/lists/to_u.tally	a_rf		t232
 fixes/t232g5/lists/to_u/a_s	fixes-t232lists		engine/tests/m4/fixes/t232g5/lists	engine/tests/m4/fixes/t232g5/lists/to_u.tally	a_s		t232
 fixes/t232g5/lists/to_u/a_tw	fixes-t232lists		engine/tests/m4/fixes/t232g5/lists	engine/tests/m4/fixes/t232g5/lists/to_u.tally	a_tw		t232
@@ -4952,16 +5215,34 @@ fixes/t232g4/chance/story_D01/q6	fixes-t232chance		engine/tests/m4/fixes/t232g4/
 fixes/t232g4/chance/story_D01/q7_below	fixes-t232chance		engine/tests/m4/fixes/t232g4/chance	engine/tests/m4/fixes/t232g4/chance/story_D01.tally	q7_below		M7
 fixes/t232g4/chance/story_D01/q7_mean	fixes-t232chance		engine/tests/m4/fixes/t232g4/chance	engine/tests/m4/fixes/t232g4/chance/story_D01.tally	q7_mean		M7
 fixes/t232g4/chance/story_D01/q7_mean_supposed	fixes-t232chance		engine/tests/m4/fixes/t232g4/chance	engine/tests/m4/fixes/t232g4/chance/story_D01.tally	q7_mean_supposed		M7
+fixes/t232g2/figure/operation_named/all	fixes-t232figure		engine/tests/m4/fixes/t232g2/figure	engine/tests/m4/fixes/t232g2/figure/operation_named.tally			t232
+fixes/t232g1/names/A_named/all	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/A_named.tally			t232
+fixes/t232g1/names/adjusted_named/all	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/adjusted_named.tally			t232
 fixes/t232g1/names/by_def_named/all	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/by_def_named.tally			t232
 fixes/t232g1/names/by_sum_named/all	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/by_sum_named.tally			t232
+fixes/t232g1/names/chain_named/all	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/chain_named.tally			t232
 fixes/t232g1/names/control_named/all	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/control_named.tally			t232
+fixes/t232g1/names/decide_named/all	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/decide_named.tally			t232
+fixes/t232g1/names/existence_named/all	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/existence_named.tally			t232
+fixes/t232g1/names/leg_named/all	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/leg_named.tally			t232
+fixes/t232g1/names/legs_named/all	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/legs_named.tally			t232
 fixes/t232g1/names/observed_named/all	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/observed_named.tally			t232
 fixes/t232g1/names/past_named/all	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/past_named.tally			t232
+fixes/t232g1/names/r3_named/all	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/r3_named.tally			t232
 fixes/t232g1/names/sameday_named/all	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/sameday_named.tally			t232
+fixes/t232g1/names/t04_named/all	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/t04_named.tally			t232
+fixes/t232g1/names/t10_named/all	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/t10_named.tally			t232
+fixes/t232g1/names/t11_named/all	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/t11_named.tally			t232
+fixes/t232g1/names/t12_named/all	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/t12_named.tally			t232
+fixes/t232g1/names/t13_named/all	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/t13_named.tally			t232
+fixes/t232g1/names/t14_named/all	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/t14_named.tally			t232
+fixes/t232g1/names/u6_named/all	fixes-t232names		engine/tests/m4/fixes/t232g1/names	engine/tests/m4/fixes/t232g1/names/u6_named.tally			t232
+fixes/t232g5/lists/refused_named/all	fixes-t232lists		engine/tests/m4/fixes/t232g5/lists	engine/tests/m4/fixes/t232g5/lists/refused_named.tally			t232
 fixes/t232g1/walk/c3_named/all	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/c3_named.tally			t232
 fixes/t232g1/walk/c4_named/all	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/c4_named.tally			t232
 fixes/t232g1/walk/c5_named/all	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/c5_named.tally			t232
 fixes/t232g1/walk/f1_named/all	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/f1_named.tally			t232
+fixes/t232g1/walk/f2_named/all	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/f2_named.tally			t232
 fixes/t232g1/walk/f4_named/all	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/f4_named.tally			t232
 fixes/t232g1/walk/h1_named/all	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/h1_named.tally			t232
 fixes/t232g1/walk/h3_named/all	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/h3_named.tally			t232
@@ -4969,6 +5250,7 @@ fixes/t232g1/walk/early2_named/all	fixes-t232walk		engine/tests/m4/fixes/t232g1/
 fixes/t232g1/walk/attr_named/all	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/attr_named.tally			t232
 fixes/t232g1/walk/dayex_named/all	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/dayex_named.tally			t232
 fixes/t232g1/walk/readers_named/all	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/readers_named.tally			t232
+fixes/t232g1/walk/stated_named/all	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/stated_named.tally			t232
 fixes/t232g1/walk/clauses_named/all	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/clauses_named.tally			t232
 fixes/t232g1/walk/w1_named/all	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/w1_named.tally			t232
 fixes/t232g1/walk/worlds_named/all	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/worlds_named.tally engine/tests/m4/fixes/t232g1/walk/worlds_named_s.tally			t232
@@ -4977,4 +5259,15 @@ fixes/t232g1/circle/n3v_named/all	fixes-t232circle		engine/tests/m4/fixes/t232g1
 fixes/t232g1/circle/n3t_named/all	fixes-t232circle		engine/tests/m4/fixes/t232g1/circle	engine/tests/m4/fixes/t232g1/circle/n3t_named.tally			t232
 fixes/t232g1/circle/n3s_named/all	fixes-t232circle		engine/tests/m4/fixes/t232g1/circle	engine/tests/m4/fixes/t232g1/circle/n3s_named.tally			t232
 fixes/t232g1/circle/n276a_named/all	fixes-t232circle		engine/tests/m4/fixes/t232g1/circle	engine/tests/m4/fixes/t232g1/circle/n276a_named.tally			t232
+fixes/t232g1/keys/movekey_named/all	fixes-t232keys		engine/tests/m4/fixes/t232g1/keys	engine/tests/m4/fixes/t232g1/keys/movekey_named.tally			t232
+fixes/t232g1/keys/fulfil_named/all	fixes-t232keys		engine/tests/m4/fixes/t232g1/keys	engine/tests/m4/fixes/t232g1/keys/fulfil_named.tally			t232
+fixes/t232g3/rules/before_named/all	fixes-t232rules		engine/tests/m4/fixes/t232g3/rules	engine/tests/m4/fixes/t232g3/rules/before_named.tally engine/tests/m4/fixes/t232g3/rules/before_named_s.tally			t232
+fixes/t232g3/diff/partial_named/all	fixes-t232diff		engine/tests/m4/fixes/t232g3/diff	engine/tests/m4/fixes/t232g3/diff/partial_named.tally engine/tests/m4/fixes/t232g3/diff/partial_named_s.tally			t232
+fixes/t232g3/diff/read_set_named/all	fixes-t232diff		engine/tests/m4/fixes/t232g3/diff	engine/tests/m4/fixes/t232g3/diff/read_set_named.tally engine/tests/m4/fixes/t232g3/diff/read_set_named_s.tally			t232
+fixes/t232g3/diff/sides_named/all	fixes-t232diff		engine/tests/m4/fixes/t232g3/diff	engine/tests/m4/fixes/t232g3/diff/sides_named.tally engine/tests/m4/fixes/t232g3/diff/sides_named_s.tally			t232
+fixes/t232g3/adjust/refused_named/all	fixes-t232adjust		engine/tests/m4/fixes/t232g3/adjust	engine/tests/m4/fixes/t232g3/adjust/refused_named.tally			t232
+fixes/t232g3/adjust/settled_named/all	fixes-t232adjust		engine/tests/m4/fixes/t232g3/adjust	engine/tests/m4/fixes/t232g3/adjust/settled_named.tally			t232
+fixes/t232g1/review/as_if_named/all	fixes-t232review		engine/tests/m4/fixes/t232g1/review	engine/tests/m4/fixes/t232g1/review/as_if_named.tally			t232
 fixes/t232g1/review/attr_named/all	fixes-t232review		engine/tests/m4/fixes/t232g1/review	engine/tests/m4/fixes/t232g1/review/attr_named.tally			t232
+fixes/t232g1/review/worlds_named/all	fixes-t232review		engine/tests/m4/fixes/t232g1/review	engine/tests/m4/fixes/t232g1/review/worlds_named.tally			t232
+fixes/t232g1/review/worlds_def_named/all	fixes-t232review		engine/tests/m4/fixes/t232g1/review	engine/tests/m4/fixes/t232g1/review/worlds_def_named.tally			t232

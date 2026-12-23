@@ -102,7 +102,7 @@ mod tests {
     ];
 
     /// tally 2.3.2's groups (#287), a list apart for the same reason.
-    const T232_GROUPS: [&str; 23] = [
+    const T232_GROUPS: [&str; 24] = [
         "fixes-t232adjust",
         "fixes-t232bound",
         "fixes-t232chance",
@@ -125,6 +125,7 @@ mod tests {
         "spec-t232fields",
         "spec-t232figure",
         "spec-t232given",
+        "spec-t232names",
         "spec-t232one",
     ];
 
@@ -915,6 +916,14 @@ mod tests {
     }
 
     /// The text's answers where tally 2.3.2's third pin prints another (#287; its rows in
+    /// `fixes-t232names` are held): `t10`: a movement whose `when` is a hole and that reads a
+    /// refused leg is refused, and so is what reads it (ruling 42).
+    #[test]
+    fn m4_fixes_spec_t232names() {
+        group_holds(SPEC, "spec-t232names");
+    }
+
+    /// The text's answers where tally 2.3.2's third pin prints another (#287; its rows in
     /// `fixes-t232figure` are held): A year in a record's pin (`yk`, `year_if`, `year_key_if`),
     /// an `if` of records with money beside a `num PLN` (`unlike_money`), a pin no read takes
     /// (`giv`).
@@ -1037,7 +1046,7 @@ mod tests {
                 looked += 1;
             }
         }
-        assert!(looked > 26, "{looked} answers looked at");
+        assert!(looked > 56, "{looked} answers looked at");
         assert!(
             broken.is_empty(),
             "{} answers depend on the names:\n{}",

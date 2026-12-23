@@ -644,6 +644,7 @@ mod tests {
                 "spec-t232fields",
                 "spec-t232figure",
                 "spec-t232given",
+                "spec-t232names",
                 "spec-t232one"
             ]
             .iter()
@@ -2420,49 +2421,55 @@ mod tests {
     /// `m4`'s group `fixes-t232fields`, part 1 of 1 (its vectors at 0 modulo 1; #287).
     #[test]
     fn m4_narrow_m4_fixes_t232fields_part_1() {
-        group_holds(M4, "fixes-t232fields", (0, 1), 74);
+        group_holds(M4, "fixes-t232fields", (0, 1), 111);
     }
 
     /// `m4`'s group `fixes-t232figure`, part 1 of 1 (its vectors at 0 modulo 1; #287).
     #[test]
     fn m4_narrow_m4_fixes_t232figure_part_1() {
-        group_holds(M4, "fixes-t232figure", (0, 1), 219);
+        group_holds(M4, "fixes-t232figure", (0, 1), 352);
     }
 
     /// `m4`'s group `fixes-t232given`, part 1 of 1 (its vectors at 0 modulo 1; #287).
     #[test]
     fn m4_narrow_m4_fixes_t232given_part_1() {
-        group_holds(M4, "fixes-t232given", (0, 1), 142);
+        group_holds(M4, "fixes-t232given", (0, 1), 156);
     }
 
     /// `m4`'s group `fixes-t232lists`, part 1 of 1 (its vectors at 0 modulo 1; #287).
     #[test]
     fn m4_narrow_m4_fixes_t232lists_part_1() {
-        group_holds(M4, "fixes-t232lists", (0, 1), 34);
+        group_holds(M4, "fixes-t232lists", (0, 1), 41);
     }
 
     /// `m4`'s group `fixes-t232names`, part 1 of 1 (its vectors at 0 modulo 1; #287).
     #[test]
     fn m4_narrow_m4_fixes_t232names_part_1() {
-        group_holds(M4, "fixes-t232names", (0, 1), 90);
+        group_holds(M4, "fixes-t232names", (0, 1), 179);
     }
 
     /// `m4_spec`'s group `spec-t232fields`, part 1 of 1 (its vectors at 0 modulo 1; #287).
     #[test]
     fn m4_narrow_m4_spec_spec_t232fields_part_1() {
-        group_holds(M4_SPEC, "spec-t232fields", (0, 1), 14);
+        group_holds(M4_SPEC, "spec-t232fields", (0, 1), 18);
     }
 
     /// `m4_spec`'s group `spec-t232figure`, part 1 of 1 (its vectors at 0 modulo 1; #287).
     #[test]
     fn m4_narrow_m4_spec_spec_t232figure_part_1() {
-        group_holds(M4_SPEC, "spec-t232figure", (0, 1), 1);
+        group_holds(M4_SPEC, "spec-t232figure", (0, 1), 11);
     }
 
     /// `m4_spec`'s group `spec-t232given`, part 1 of 1 (its vectors at 0 modulo 1; #287).
     #[test]
     fn m4_narrow_m4_spec_spec_t232given_part_1() {
         group_holds(M4_SPEC, "spec-t232given", (0, 1), 2);
+    }
+
+    /// `m4_spec`'s group `spec-t232names`, part 1 of 1 (its vectors at 0 modulo 1; #287).
+    #[test]
+    fn m4_narrow_m4_spec_spec_t232names_part_1() {
+        group_holds(M4_SPEC, "spec-t232names", (0, 1), 5);
     }
 
     /// `m4_spec`'s group `spec-t232one`, part 1 of 1 (its vectors at 0 modulo 1; #287).
