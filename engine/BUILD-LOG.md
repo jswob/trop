@@ -12348,7 +12348,7 @@ By class, 65 136 in all (the count takes the late texts too):
 
 **Checks:** `check commit: red at tests`, 14 of 2 016 tests, the 19 vectors (229s); the 14 steps it left out, each by `check step`: green; `check fences: green` (49s). Only this entry was written after them.
 
-## 2026-12-24 tally 2.3.2 G6: a message keeps a percentage's sign (ruling 85, issue #287)
+## 2026-12-23 tally 2.3.2 G6: a message keeps a percentage's sign (ruling 85, issue #287)
 
 **`LOAD-UNIT -5  and money PLN` is `-5 % and money PLN` now** (L §2.4, §7.1; `load/texts.rs`, `eval/convert.rs`; net 10 lines). `%` is a scale, so the unit algebra's text leaves it out, and `convert.rs` printed the number beside that text. One function, `beside_unit`, now prints a number beside its unit for a literal, a step and this message, with the `%` wherever the text puts it in the unit (`5 kg*%` too). It also mends `5 1/year` for `5 %/year` and `5 kg` for `5 %*kg`.
 
