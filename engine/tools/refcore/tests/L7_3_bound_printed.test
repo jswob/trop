@@ -1,0 +1,49 @@
+# L §7.3, §2.4 (tally 2.3.2, R1): the distance is printed in the value's unit: a `num %` in per cent, money in money, a
+# rate a year; a partial answer's known part and its coefficients print theirs.
+=== m.tally
+model m
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input a: num
+input p: money PLN
+input rr: rate
+input sh: num %
+input es[k in ks]: num
+input lost: num
+
+index ks = int 1..2
+def e: num = ln(a) to 0.01
+def pc: num % = sh * e
+
+ask v1: pc, pc + 1
+ask v2: p * e, rr * e
+ask v3: sum(es[k] * e * lost for k in ks) partial
+ask v4: e - lost partial
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  a = 3
+  p = 10 PLN
+  rr = 5 %/year
+  sh = 40 %
+  es[1] = 1
+  es[2] = 2
+  lost = ?"how much is lost?"
+=== expect
+v1: (≈ 44 % ± 0.2 %, ≈ 144 % ± 0.2 %)
+  cut 2026-06-30
+v2: (≈ 11 PLN ± 0.05 PLN, ≈ 0.055 /year ± 0.00025 /year)
+  cut 2026-06-30
+v3: 0 + ≈ 3.3 ± 0.015 × ?"how much is lost?" (lost)
+  cut 2026-06-30
+v4: ≈ 1.1 ± 0.005 + -1 × ?"how much is lost?" (lost)
+  cut 2026-06-30

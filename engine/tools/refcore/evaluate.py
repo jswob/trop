@@ -629,7 +629,7 @@ class Engine:
             code = 'LOAD-KEY' if getattr(kn, '_rangelit', False) and range_is_literal(d) else 'RUN-KEY'
             raise refuse(code, '%s is not a value of %s .. %s%s' % (fmt(kk), fmt(a), fmt(z),
                                                                      (' step %s' % fmt(s)) if s is not None else ''))
-        if isinstance(kk, Num) and kk.enc is None:
+        if isinstance(kk, Num):
             return range_num(kk.q if kk.u == a.u else kk.q * U.conv(kk.u, a.u), a, s)
         return kk
 
@@ -2187,9 +2187,11 @@ class Engine:
             raise refuse('LOAD-UNIT', 'marginal(%s, x) over keys: a row\'s width is no quantity' % info.id)
         if not any(r.holds(xk) for r, t in rows):
             return self.band_no_row(info, key, x, ctx)
+        from . import hulls as H
         acc = None
         holes = []
         xu = x.u if isinstance(x, Num) else ()
+        enc = None
         for r, t in rows:
             if r.lo is None or not (r.lo < xk):
                 continue
@@ -2204,6 +2206,14 @@ class Engine:
                 raise refuse('LOAD-UNIT', 'marginal over rows that are not numbers')
             u, f = U.mul(xu, v.u)
             term = v.q * width * f
+            if v.enc is not None or isinstance(x, Num) and x.enc is not None:
+                # which rows x passes is decided on its number; min(x, hi) − lo carries its interval (L §7.3)
+                w = enc_of(x)
+                if w[0] is not None:
+                    w = tuple((e if r.hi is None else min(e, r.hi)) - r.lo for e in w)
+                enc = H.plus(enc or (acc or 0, acc or 0), H.times(H.times(enc_of(v), w), (f, f)))
+            elif enc is not None:
+                enc = H.plus(enc, (term, term))
             acc = term if acc is None else acc + term
             ures = u
         if holes:
@@ -2211,7 +2221,7 @@ class Engine:
         if acc is None:
             u, f = U.mul(xu, info.type.u if info.type.k in ('num', 'money') else ())
             return Num(0, u)
-        return Num(acc, ures)
+        return Num(acc, ures, enc=enc)
 
     # -- operators ------------------------------------------------------------------------
     def no_none(self, v, what, node=None, env=None):
@@ -2433,7 +2443,13 @@ class Engine:
         b = self.ev(n.b, env, ctx)
         if not isinstance(a, Hole) and not isinstance(b, Hole) and same_value(a, b):
             fa = getattr(n.a, '_t', None) is not None and n.a._t.k == 'flex'
-            return b if fa else a
+            v = b if fa else a
+            if isinstance(a, Num) and isinstance(b, Num) and (a.enc is not None or b.enc is not None):
+                # neither branch is decided, so the real value may be either's (L §7.3)
+                x, y = enc_of(a), enc_of(b)
+                enc = x if x[0] is None else y if y[0] is None else (min(x[0], y[0]), max(x[1], y[1]))
+                v = Num(v.q, v.u, money=v.money, isint=v.isint, rate=v.rate, enc=enc)
+            return v
         return merge(c, a, b)
 
     def e_cmp(self, n, env, ctx):
@@ -4355,7 +4371,7 @@ class Engine:
         return self.pow_of(n, x, k, ctx)
 
     def pow_of(self, n, x, k, ctx):
-        if getattr(n, '_realpow', False) and (k.q.denominator != 1 or k.enc is not None or x.enc is not None):
+        if k.enc is not None or getattr(n, '_realpow', False) and k.q.denominator != 1:
             return self.trans_call(n, [x, k], None, ctx)
         kk = self.int_of(k)
         big = max(abs(x.q.numerator).bit_length(), x.q.denominator.bit_length())
@@ -5222,15 +5238,8 @@ def enc_abs(e):
 
 
 def enc_pow(e, k):
-    if e is None or e[0] is None:
-        return e
-    lo, hi = e
-    if k < 0 and lo <= 0 <= hi:
-        return (None, None)
-    c = [lo ** k, hi ** k]
-    if k % 2 == 0 and lo <= 0 <= hi:
-        c.append(Fraction(0))
-    return (min(c), max(c))
+    from .hulls import whole_power
+    return e if e is None else whole_power(e, k)
 
 
 def enc_arith(op, a, b, f):
@@ -5304,18 +5313,20 @@ def lin_add(a, b, sign=1):
     ka, ta = a
     kb, tb = b
     if ka is None:
-        k = kb if sign == 1 or kb is None else Num(-kb.q, kb.u, money=kb.money, isint=kb.isint)
+        k = kb if sign == 1 or kb is None else Num(-kb.q, kb.u, money=kb.money, isint=kb.isint, enc=enc_neg(kb.enc))
     elif kb is None:
         k = ka
     else:
         k = arith('+' if sign == 1 else '-', ka, kb, None, None, None)
         if ka.money and kb.money:
-            k = Num(k.q, k.u, money=True)
+            k = Num(k.q, k.u, money=True, enc=k.enc)
     terms = dict(ta)
     for atom, c in tb:
-        c2 = c if sign == 1 else Num(-c.q, c.u, isint=c.isint)
+        c2 = c if sign == 1 else Num(-c.q, c.u, isint=c.isint, enc=enc_neg(c.enc))
         if atom in terms:
-            terms[atom] = Num(terms[atom].q + c2.q, terms[atom].u, isint=terms[atom].isint and c2.isint)
+            t = terms[atom]
+            terms[atom] = Num(t.q + c2.q, t.u, isint=t.isint and c2.isint,
+                              enc=enc_arith('+', t, c2, 1) if t.enc is not None or c2.enc is not None else None)
         else:
             terms[atom] = c2
     return (k, tuple(sorted(terms.items(), key=lambda x: x[0])))
@@ -5334,7 +5345,7 @@ def lin_scale(l, s, div=False):
         # gate's rest 3): a known part and a coefficient alike
         y2 = sc(x)
         if not div and ((x.money and s.isint) or (x.isint and s.money)):
-            return Num(y2.q, y2.u, money=True)
+            return Num(y2.q, y2.u, money=True, enc=y2.enc)
         return y2
     k2 = None if k is None else money(k, s)
     return (k2, tuple((atom, money(c, s)) for atom, c in ts))

@@ -25,23 +25,29 @@ def refuse(code, msg):
 
 
 class Dist:
-    __slots__ = ('fn', 'params', 'unit', 'step', 'items')
+    __slots__ = ('fn', 'params', 'unit', 'step', 'items', 'encs')
 
-    def __init__(self, fn, params, unit, step=None, items=None):
+    def __init__(self, fn, params, unit, step=None, items=None, encs=None):
         self.fn = fn
         self.params = tuple(Fraction(p) for p in params)
         self.unit = unit
         self.step = step
         self.items = items          # discrete: [(key, weight)]
+        # the interval of each parameter, or of each weight (L §7.3); None where all are exact
+        self.encs = encs
 
     def key(self):
         it = None
         if self.items is not None:
             it = tuple((repr(k), w) for k, w in self.items)
-        return ('dist', self.fn, self.params, self.unit, self.step, it)
+        return ('dist', self.fn, self.params, self.unit, self.step, it, self.encs)
 
     def with_step(self, step):
-        return Dist(self.fn, self.params, self.unit, step, self.items)
+        return Dist(self.fn, self.params, self.unit, step, self.items, self.encs)
+
+    def box(self):
+        """Its parameters' intervals, a point for an exact one."""
+        return list(self.encs or [(p, p) for p in self.params])
 
     def text(self):
         from .values import fmt_q

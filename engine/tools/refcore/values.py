@@ -47,7 +47,7 @@ class Num:
         self.money = money
         self.isint = isint
         self.rate = rate
-        self.enc = enc
+        self.enc = enc if enc is None else _kept(enc)
 
     def but(self, enc=None):
         """The same value with another interval, none by default."""
@@ -60,18 +60,31 @@ class Num:
         return 'Num(%s %s%s%s)' % (self.q, U.fmt(self.u), ' money' if self.money else '', ' int' if self.isint else '')
 
 
+def _kept(e):
+    from .hulls import kept
+    return kept(e)
+
+
 def Int(n):
     return Num(Fraction(n), (), isint=True)
 
 
 def range_num(q, a, s):
     """The value q of a stepped range from a by s, of the type of a + s (L §2.5): money where both are, a rate where a
-    is, and 2.0 prints 2."""
-    return Num(q, a.u, money=a.money and (s is None or s.money), rate=a.rate, isint=q.denominator == 1 and not a.u)
+    is, and 2.0 prints 2. a + i·s carries the intervals of a and s (L §7.3)."""
+    enc = None
+    if a.enc is not None or s is not None and s.enc is not None:
+        from . import hulls as H
+        from .evaluate import enc_of
+        f = U.conv(s.u, a.u) if s.u != a.u else 1
+        i = (q - a.q) / (s.q * f)
+        enc = H.plus(enc_of(a), H.times(enc_of(s, a.u), (i, i)))
+    return Num(q, a.u, money=a.money and (s is None or s.money), rate=a.rate, isint=q.denominator == 1 and not a.u,
+               enc=enc)
 
 
-def Money(q, cur):
-    return Num(Fraction(q), ((cur, 1),), money=True)
+def Money(q, cur, enc=None):
+    return Num(Fraction(q), ((cur, 1),), money=True, enc=enc)
 
 
 class Text:
@@ -539,9 +552,12 @@ def fmt_bound(b, v):
 def fmt_typed(v, t):
     """A value printed by its static type: a value of the unit % prints with it (L §2.4 Numbers, §3.2:
     `num %` differs from `num` only in how it prints, `19 %` against `0.19`)."""
-    if t is not None and t.k == 'num' and not t.u and t.n == 'pct' and isinstance(v, Num) and not v.money \
-            and not v.u and v.enc is None:
-        return '%s %%' % fmt_q(v.q * 100)
+    if t is not None and t.k == 'num' and not t.u and t.n == 'pct' and isinstance(v, Num) and not v.money and not v.u:
+        b = bound_of(v) if v.enc is not None else 0
+        if b == 0:
+            return '%s %%' % fmt_q(v.q * 100)
+        return '≈ %s %% ± %s' % (fmt_q(v.q * 100), 'unbounded' if b is None else '%s %%' % fmt_dec(
+            round_up_2sig(b * 100)))
     return fmt(v)
 
 

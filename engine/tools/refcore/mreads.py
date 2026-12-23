@@ -7,6 +7,7 @@ import datetime
 from fractions import Fraction
 
 from . import units as U
+from . import hulls as H
 from .dates import Period, ONE_DAY, next_day, END
 from .errors import TallyError, Refusal, LoadError, Unspecified, NotYet, load_now, at_run
 from .evaluate import member_owns, member_moves, move_owner, carry_hole, imprecise_hole, env_txt
@@ -2360,7 +2361,7 @@ def m_e_value(self, n, env, ctx):
                 # R15; T's STOP-REPORT 7, ASK-02)
                 return Hole(v.qs, lin_of(v))
             return v
-        amt = v.q
+        amt, enc = v.q, v.enc
         if priced._cur != cur:
             pr = self.by_price(n, place, priced._cur, cur, d, env, ctx)
             if pr is None:
@@ -2368,8 +2369,10 @@ def m_e_value(self, n, env, ctx):
                                                                                                  priced._cur))
             if isinstance(pr, Hole):
                 return pr
+            if enc is not None or pr.enc is not None:
+                enc = H.times(enc_of(v), enc_of(pr))
             amt = amt * pr.q
-        return Num(amt, ((cur, 1),))
+        return Num(amt, ((cur, 1),), enc=enc)
     pu = m.place_unit(th)
     if pu in (None, 'any'):
         w = self.main_walk(ctx) if ctx.walk is None else ctx.walk
@@ -2380,7 +2383,7 @@ def m_e_value(self, n, env, ctx):
         # L §5.10 Value, §4.6 step 4 (tally 2.1.7 R4, F11a): a priced place's price has one home, so a `by` for a
         # position it already prices is a second claim on that price, tied (load refuses it for a place it sees)
         raise refuse('LOAD-PRICE', value_by_twice(n, place, priced._per))
-    total = Fraction(0)
+    total, enc = Fraction(0), None
     holes = []
     ofq = None
     if getattr(n, 'of', None) is not None:
@@ -2429,6 +2432,10 @@ def m_e_value(self, n, env, ctx):
                 lins.append(lin_scale(lp, q) if lp is not None else None)
             continue
         total += q.q * pr.q
+        if pr.enc is not None or q.enc is not None:
+            # the price's interval, times the units held (L §7.3)
+            enc = H.plus(enc or (Fraction(0), Fraction(0)), H.plus(H.times(enc_of(q), enc_of(pr)),
+                                                                  (-q.q * pr.q, -q.q * pr.q)))
     if holes and ctx.partial and lins and all(lx is not None for lx in lins):
         acc = (Num(total, ((cur, 1),)), ())
         for lx in lins:
@@ -2436,7 +2443,12 @@ def m_e_value(self, n, env, ctx):
         return Hole(set().union(*[h.qs for h in holes]), acc)
     if holes:
         return merge(*holes)
-    return Num(total, ((cur, 1),))
+    return Num(total, ((cur, 1),), enc=None if enc is None else H.plus(enc, (total, total)))
+
+
+def enc_of(v):
+    from .evaluate import enc_of
+    return enc_of(v)
 
 
 def value_by_twice(n, place, u):

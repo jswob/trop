@@ -1430,6 +1430,7 @@ An instance dated after K is planned, and it is evaluated with cut K. An instanc
 | `crps(e, y)`, e random, in a paths ask | the row above over e's N path values (§5.16) |
 | `crps(x[i] weight w[i] for i in I, y)` | Σŵ_i·\|x_i − y\| − ½·Σ_iΣ_j ŵ_i·ŵ_j·\|x_i − x_j\|, with normalised weights ŵ = w/Σw in place of 1/n in both terms; w ≥ 0 and Σw > 0 (`RUN-WEIGHTS`) |
 
+- A list's `crps` passes an interval on operation by operation (§7.3).
 - Interval scores, the weighted interval score and skill scores are plain expressions over `quantile`, `abs`, `sum` and `if` (N-1502).
 - **A sample has no density.** A log score is written only for a parametric forecast, as `ln(pdf(…) to v) to u`, each transcendental with its own step (§7.3). The log score of a sample or of paths is a step no row can give: the model writes it as a hole whose question says why (`?"a sample has no density"`, N-1504, CH-03 step 14; D-15).
 - **`orient`.** An ask that reaches `crps` or `pdf` states `orient lower` or `orient higher` (`LOAD-ORIENT`), whatever it prints, a hole or a refusal included. Any other ask may state it, and it is printed. A score written as a plain expression (an interval score) states it by choice. A convention that varies with a reading is two asks.
