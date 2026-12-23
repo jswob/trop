@@ -12,6 +12,11 @@
 - **Each line of an ask has its own world.** `law`, `as known` and a pin may name the ask's own `for` variable, `fee for k in ks with fee = other law d[k]`, and a `where` reads that world. A law may change a `solve` by `replace rule`.
 - **Listings.** `explain` shows each rounding step (`to u`) as a line of its own, a `check` names each side by its text, a scenario's worked-out `given:` prints its value, and a whole record prints each field in its declared type, `(r: 10.4 %, n: 5)`.
 
+**How the round closed** (2026-12-23). Five groups: G1 one walk for every read, and per cents (R7, T1); G2 bounds, rounding, a value of its item's type (R1 to R4); G3 rules as reads and the clauses of an ask (R5, R6); G4 chance (R8); G5 listings; then the mends their reviews, the tests' writers and M7's paper check asked for, to 2.3.2-81. Two rulings are the user's, both of 2026-12-23: a question about chance is exact or refused, and a bare 1 in a percentage rule is refused. The others are the lead's.
+- **Out of the round:** payments and links (#262, #260, #284, #286), lots (#278) and the rest of chance (#290), where refcore still counts too many courses for a leg and refuses some questions it could answer. The engine's part of chance is M7's.
+- **A fault left standing, in refcore:** a forecast that moves nothing on a place doesn't refuse it when its lifespan ends with money in it, as the plan does (E §4.2 step 5): `bal(tin, 2026-02-27) from 2026-01-28` is 10.00 PLN where `bal(tin, 2026-02-27)` is `RUN-LIFESPAN`.
+- **What a text must change** is in `MIGRATION.md`, 2.3.1 → 2.3.2.
+
 **Reading the table.** R, T, S, D or CH with a number is the round's working name for a rule, and N268.14 is finding 14 of issue #268; "the plan" and "rulings" are the round's own papers. Nothing in the text rests on them. L is `LANGUAGE.md`, E `ENGINE.md`, O `OPERATIONS.md`. The words: L 64 225 → 64 795, E 11 165 → 11 210, O 3 591 → 3 590. Elsewhere sentences that another section already says pay for the new ones. refcore's tests: 1 765 → 2 019.
 
 | # | Issue | Where | The gap | The change | The ruling | Found by |

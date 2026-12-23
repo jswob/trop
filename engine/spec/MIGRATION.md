@@ -135,3 +135,41 @@ tally 2.3.1 is a patch of `tally 2.3` (`CHANGES.md`, 2.3 → 2.3.1): a text that
 | a bare literal pinned on a `%` or rate target, meant in the base unit (`with g = 0.05` on `num %/year` for 5 %/year) | the literal in the target's unit (`with g = 5`), or written with its unit (`with g = 5 %/year`); a pin is read as its target's row | manual | none of the models (their pins are money) | 2.3.1-21, R3 |
 | written orders that compose into a cycle (`a before b`, `b before a`) | one order dropped | manual | none known | 2.3.1-25, `LOAD-ORDER` |
 | a script that matches a refusal's code: `nominal 0`, an `as if {known D}` after `on` | `RUN-DOMAIN` for `nominal 0` (was the engine's `RUN-DIV`); `REQ-CLOCK` for the cut after `on` (was `RUN-DOMAIN`) | manual | scripts | 2.3.1-6, 2.3.1-21 |
+
+## 2.3.1 → 2.3.2
+
+tally 2.3.2 is a patch of `tally 2.3.1` (`CHANGES.md`, 2.3.1 → 2.3.2): a text that loaded under 2.3.1 loads and means the same under 2.3.2, except where a row below says otherwise. Every row is **manual**: only the writer knows which meaning a line had. Where 2.3.1 simply gave a wrong figure (a forecast that read a past day, a figure beside a refused leg, a bound too narrow), the text stays as it is and `CHANGES.md` has the row. Of the 79 models, 75 print the same bytes on both versions' refcore and LH-17 prints wider bounds; LH-10, LH-15 and LH-16 were too large to compare.
+
+**Refused now**
+
+| 2.3.1 text | 2.3.2 form | Class | Reaches | Record |
+|---|---|---|---|---|
+| a bare 1 or −1 as the whole value of a rule of a `num %` def, an `if`'s branch included: `rule base = 1`, `if c then 1 else rise` | `100 %` or `1 %`, whichever is meant; 2.3.1 read 1 % | manual | none of the stored texts | 2.3.2-38, 2.3.2-53, `LOAD-LITERAL` |
+| a lone year that a rule gives to a key, `(y: 2027, v: n)` with `y key yrs` | an input with a row, `y27 = 2027`, read by the rule; a row, a pin and an ask may write the year itself. As a rule's whole value, `rule base = 2027`, it was refused before too, under another code | manual | none known | 2.3.2-76, `LOAD-LITERAL` |
+| a question about chance without `paths` that has neither a closed form nor a finite list of values: `share(z * x + y <= y)`, x a `normal` | `paths N seed S` on the line, which makes it an estimate. 2.3.1 refused such a line too, and the whole text with it (`LOAD-RANDOM`); now the text loads and the line alone is refused. A line whose draws have finite lists needs no `paths`, and without it is exact | manual | texts that ask about chance | 2.3.2-24, 2.3.2-65, 2.3.2-75, `RUN-COURSES` |
+| in a decision, a query beside a random amount: `mean(bal(konto) + gain * wet)`, konto random | the amount outside the query, `bal(konto) + mean(gain * wet)` | manual | none known | 2.3.2-65, `LOAD-ASKONLY` |
+| a line without a query over `adjustments` that a random movement can change: `sum(a.change for a in adjustments …)`, 0 before | a query around it, `mean(sum(…))` | manual | none known | 2.3.2-61, `LOAD-RANDOM` |
+| two sample pins of one outcome on one line, a value and a uniform too: `with sample x[1] = 1, sample x[1] = 0`, where the last one held | one of them | manual | none known | 2.3.2-62, `LOAD-OVERLAP`, or `RUN-CONFLICT` where the run gives their keys |
+| a decision that acts on a pinned outcome before the day it shows | the decision dated on that day or later, or the outcome supposed in its own rule (`as if {sample …}`) | manual | none known | 2.3.2-63, 2.3.2-73, `RUN-FUTURE` |
+| a pin, a `given`, a scenario's row or a rule that gives a value its item can't hold: `with n = 4.5` on an `int`, a key outside its index | a value of the item's type | manual | none known | 2.3.2-10, `RUN-NOT-INT`, `RUN-KEY`; `LOAD-UNIT` where load sees it |
+| a `solve` whose bracket holds a name, or whose step is finer than the money's minor unit: `in [low, 9]`, `to 0.001 PLN` | literals in the bracket; a step of the minor unit or more | manual | none known | 2.3.2-10, `LOAD-KEY`, `LOAD-PRECISION` |
+| `x in [a, b]` with a member x can't be compared with (an `int` beside a money) | members of x's unit | manual | none known | 2.3.2-12, `LOAD-UNIT` |
+| a key past its index's end tested against `none`: `nx + 1 == none` | a test on the key itself, before it is used | manual | none known | 2.3.2-10, `RUN-KEY` |
+| a movement named by a key its stepped range lacks, `pay[0.50 PLN]` over `0 PLN .. 2 PLN step 1 PLN`, whose balance was 0.00 | a key the range has | manual | none known | 2.3.2-5, `RUN-KEY` |
+| a move keyed by a decision's movements whose own day or list needs what the decision books, which booked nothing and said nothing | a day that comes from the movement's day, `on l.day`; what depends on the amount goes in `when` or the leg's `where` | manual | none known | 2.3.2-67, `RUN-ORDER` |
+| `pow(x, h)` with h not whole and no `to`, where the root happened to be exact: `pow(four, half)` | `pow(four, half) to 1` | manual | none known | 2.3.2-7, `RUN-DOMAIN` |
+| `crps` with a negative weight, or weights that sum to 0 | weights that are chances | manual | none known | 2.3.2-9, `RUN-WEIGHTS` |
+
+**Read otherwise now, with no refusal to point at the line**
+
+| 2.3.1 text | 2.3.2 form | Class | Reaches | Record |
+|---|---|---|---|---|
+| a bare 1 or −1 beside a `num %`, meant as 1 %: `1 + rise`, `rise < 1`, `if c then 1 + rise else 1` | `1 %`; a bare 1 there is now 100 %, so `1 + rise` with `rise` 4.1 % is 104.1 %, not 5.1 % | manual | none of the models | 2.3.2-4 |
+| a fraction written for a percentage in a record's field, a pin of a field, a pin by an `if`, a scenario's row of a record, a band over or of a `num %`, a `num %/year` field or a parameter of a `dist %`: `(r: 0.104)`, `normal(0.04, 0.09)` | the figure in per cent, `(r: 10.4)`, `normal(4, 9)`, or with its unit, `10.4 %`; 0.104 is now 0.104 %, where 2.3.1 read 10.4 % | manual | none of the models | 2.3.2-46 |
+| `solve … to 1` over a `num %`, the step meant as 100 % | `to 100 %`; a bare step is now 1 % | manual | none known | 2.3.2-19 |
+| `min`, `max` or an `if` of a `num %` and a plain `num`, rounded: `round(min(p, n), 1, half-up)` | the step written with its unit, `1 %`; the result is a plain number, so a step 1 is the whole | manual | none known | 2.3.2-41 |
+| `n in [a, b]` where a member equals n under another type's name (an `int` 1 beside a `num` 1), `false` before | nothing where equality was meant, since it is `true` now; else a test that names the difference | manual | none known | 2.3.2-12 |
+| rows of a range keyed by money, read by a `num PLN` key, that relied on the `*` row | the row the key should take; the key now takes the row of the member it equals | manual | none known | 2.3.2-5 |
+| one `wording D` inside another, the inner meant to replace the outer | the inner one alone; now the row must be in force by both days | manual | none known | 2.3.2-16 |
+| on an ask in a scenario, a pin whose value the scenario changes: `with fee = other`, meant as the base's `other` | the base's value written as a literal; the pin is now read in the scenario | manual | none known | 2.3.2-14, 2.3.2-15 |
+| a script that reads printed lines | the new forms: `RUN-COURSES` for some of `LOAD-RANDOM`, `RUN-NONE` for `RUN-DOMAIN` on an attribute of a movement that doesn't exist; `(exact; 4 courses; horizon D)` and `(200 paths; horizon D)` after an answer about chance; `%` in a record's field and in a range's key, `fac[2 %]` | manual | scripts | 2.3.2-23, 2.3.2-24, 2.3.2-26, 2.3.2-47, 2.3.2-81 |
