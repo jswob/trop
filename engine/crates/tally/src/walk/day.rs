@@ -840,7 +840,7 @@ pub(super) fn ends(lg: &LegVal) -> Vec<&str> {
 /// under each result whose reads reach the leg, in that branch and every branch over it; none
 /// for any other leg (refcore's `before_from`). L §8.2 `before from:`, §6.4; E §9 item 3
 /// (tally 2.1.7 R7).
-fn before_from(
+pub(super) fn before_from(
     m: &Reality,
     world: World,
     (move_id, day): (&str, Day),
@@ -980,5 +980,115 @@ version v
             "out"
         );
         assert_eq!(signed(&Num::int(4), 1).expect("signed"), Num::int(4), "in");
+    }
+
+    /// A payment of March whose amount a scenario from April changes by a rule, by a band's
+    /// table or by a row, whichever is written in for `CHANGE`.
+    const BRANCH: &str = r#"model branch
+  tally 2
+  on 2026-06-01
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input amt: money PLN
+
+input extra: money PLN
+
+input dd: date
+
+input day: date
+
+place konto: accounts PLN lives 2026-01-01..
+
+place world: outside lives 1900-01-01..
+
+band fee(x: money PLN): money PLN
+
+def due: money PLN at reader
+  rule base = amt + fee(amt)
+
+move pay: transfers
+  on dd
+  at day
+  leg cash from konto to world amount due
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  dd = 2026-03-10
+  day = 2026-04-15
+  amt = 100.00 PLN
+  extra = 9.00 PLN
+  fee: (-inf, inf) = 1.00 PLN
+  opening[konto] = 500.00 PLN at 2026-01-01 start
+
+ask e: extra
+"#;
+
+    const BRANCHED: &str = r"scenario sc over branch
+  tally 2
+  from 2026-04-01
+
+version sv
+  cite s
+  governs 2026-04-01..
+  known 2026-02-01
+  replace CHANGE
+
+ask walk: bal(konto, 2026-06-01) in sc
+
+ask tree: bal(konto, 2026-06-01) from 2026-02-15 in sc
+
+ask twin: bal(konto, 2026-06-01) from 2026-02-15 with uncertain in sc
+
+ask after: bal(konto, 2026-06-01) from 2026-04-01 in sc
+
+ask short: bal(konto, 2026-03-01) from 2026-02-15 in sc
+";
+
+    /// Ask `ask` of [`BRANCHED`] over [`BRANCH`], `change` the scenario's row.
+    fn branched(change: &str, ask: &str) -> Vec<String> {
+        let sc = BRANCHED.replace("CHANGE", change);
+        let files = [("branch.tally", BRANCH), ("sc.tally", sc.as_str())];
+        let given = files.map(|(path, text)| Given {
+            path: path.to_owned(),
+            bytes: Some(text.as_bytes().to_vec()),
+        });
+        let request = Request::new(Asks::Named(vec![ask.to_owned()]));
+        let answer = run(Files::new(given.to_vec()), &request).expect("an answer");
+        answer.lines().to_vec()
+    }
+
+    #[test]
+    fn a_payment_before_a_scenarios_from_lists_the_rule_or_band_that_changed_it() {
+        // L §8.2 `before from:`, an item being a row by its target or a rule by its id: under
+        // the balance, under its projection from the tree and under the tree's plain twin
+        for (change, item, left) in [
+            ("rule due.base = amt + extra", "due.base", "391.00 PLN"),
+            ("fee: (-inf, inf) = 3.00 PLN", "fee", "397.00 PLN"),
+            ("amt = 200.00 PLN", "amt", "299.00 PLN"),
+        ] {
+            for ask in ["walk", "tree", "twin", "after"] {
+                let got = branched(change, ask);
+                assert_eq!(
+                    got.first(),
+                    Some(&format!("{ask}: {left}")),
+                    "{ask} of {item}"
+                );
+                let listed = format!("  before from: pay on 2026-03-10 reads {item}");
+                assert!(got.contains(&listed), "{ask} of {item}: {got:?}");
+            }
+            let got = branched(change, "short");
+            assert_eq!(
+                got,
+                ["short: 500.00 PLN", "  world: sc", "  cut 2026-06-01"],
+                "{item}: before the payment"
+            );
+        }
     }
 }

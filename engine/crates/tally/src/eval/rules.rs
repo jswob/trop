@@ -516,6 +516,7 @@ impl Engine {
                 continue;
             };
             self.push();
+            self.read_rule(m, def, rule);
             let group = self.trace_group();
             let w = self.ev(m, when, env, ctx);
             self.trace_close(group);
@@ -579,6 +580,7 @@ impl Engine {
             ));
         };
         let rule = version_of(def, win)?;
+        self.read_rule(m, def, rule);
         self.trace_won(m, node, rule);
         self.rule_entries(m, def, rule, &missing_true, win)?;
         Ok(Ok(win))
@@ -647,6 +649,20 @@ impl Engine {
         match won_state(m, rule) {
             Ok(state) => self.trace_state(node, &rule.label, state),
             Err(stop) => self.trace_kept(stop),
+        }
+    }
+
+    /// Records that rule `rule` of def `def` is read, its `when` or its value evaluated: by its
+    /// id, a fact of the version that holds it, as a row is (E §3.2 The memo, `rules`). An
+    /// adjustment names that version (E §5 step 4), and a movement booked before a scenario's
+    /// `from` lists the rule (L §8.2 `before from:`).
+    fn read_rule(&mut self, m: &Reality, def: &DefInfo, rule: &RuleVer) {
+        let Some(version) = rule.holder() else {
+            return;
+        };
+        self.note_version(version);
+        if m.scenarios.of(version).is_some() {
+            self.note_listed(version, &format!("{}.{}", def.id, rule.label));
         }
     }
 

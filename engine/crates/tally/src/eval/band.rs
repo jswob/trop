@@ -340,6 +340,13 @@ impl Engine {
         if let Some(reason) = &version.assumed {
             self.note("assumed", reason.clone(), figure.to_owned())?;
         }
+        // a band row is a read, a fact of its table's version (E §3.2 The memo, `rows`): an
+        // adjustment names that version (E §5 step 4), and a movement booked before a
+        // scenario's `from` lists the band (L §8.2 `before from:`)
+        self.note_version(&table.version);
+        if m.scenarios.of(&table.version).is_some() {
+            self.note_listed(&table.version, &band.id);
+        }
         if self.keep_rows == Rows::Kept || self.tracing() {
             // the band row as `inputs-of` lists it and `explain` prints it (refcore's
             // `BandRowRef`, `band_value`'s trace node). E §10.

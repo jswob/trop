@@ -212,6 +212,15 @@ pub struct RuleVer {
     pub replace: bool,
 }
 
+impl RuleVer {
+    /// The version that holds it: the one whose `replace rule` line states it, else its `v`.
+    /// E §3.2 (`rules`), L §5.11.
+    #[must_use]
+    pub fn holder(&self) -> Option<&String> {
+        self.version.as_ref().or(self.v.as_ref())
+    }
+}
+
 /// A def (refcore's `DefInfo`).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DefInfo {
