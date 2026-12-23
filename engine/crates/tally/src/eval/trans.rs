@@ -521,7 +521,7 @@ version v
             ),
             (
                 "min(due, amt), max(due, amt)",
-                "(100.00 PLN, ≈ 271.8 PLN ± 0.05 PLN)",
+                "(100 PLN, ≈ 271.8 PLN ± 0.05 PLN)",
             ),
             ("due > amt", "true"),
             (

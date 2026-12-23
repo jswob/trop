@@ -244,6 +244,9 @@ impl Engine {
         }
         let x = if let Value::Window(_) = x {
             single(&x).into_owned()
+        } else if let Ty::Key(_) = band.arg_type {
+            // an argument gives no item its value: no row holds a key past the index (L §5.9)
+            x
         } else {
             // an `int` argument takes a whole number, any other is refused (L §3.2)
             int_given(m, &band.arg_type, x)?

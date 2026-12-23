@@ -24,8 +24,9 @@ use crate::syntax::{Expr, Postfix, Stop};
 impl Engine {
     /// The value of scenario row `row`, whose value is expression `e`, read as `figure` in
     /// `at`, at the row's law date: no variable in scope, the base's items named by its id read
-    /// in the base (refcore's `row_value`, its `sexpr` arm); at an `int` a whole number or
-    /// `RUN-NOT-INT`, as any value given to one, `ty` its item's type. L §6.4, §4.6, §3.2.
+    /// in the base (refcore's `row_value`, its `sexpr` arm); of its item's type `ty`, as any
+    /// value given to one: at an `int` a whole number or `RUN-NOT-INT`, at a key one of its
+    /// index or `RUN-KEY`. L §6.4, §4.6, §5.11, §3.2.
     ///
     /// # Errors
     ///
@@ -100,5 +101,119 @@ impl Engine {
             return Ok((value, true));
         }
         Ok((self.name(m, name, env, read)?, false))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::api::{Asks, Files, Given, Request, run};
+
+    /// A key of `ks` worked out past its end, given by an attribute, a band's row, a record's
+    /// field, a pin and, in `SCENARIO`, a scenario's rows.
+    const KEYED: &str = r#"model keyed
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+unit PLN: currency minor 0.01
+place konto: accounts PLN lives 2026-01-01..
+place work: accounts PLN lives 2026-01-01..
+index ks = int 1..3
+index names = [a, b]
+kind pays: event certain
+  leg cash: PLN
+  attr seat: key ks
+
+input n: int
+input tier: key ks
+input who: key names
+input two: (k key ks, b num)
+input fee[k in ks]: num
+input p: money PLN
+input d0: date
+
+band to_key(v: num): key ks
+band by_key(k: key ks): num
+def rec: (k key ks, b num) = (k: n + 1, b: 1)
+def good: (k key ks, b num) = (k: n, b: 1)
+
+move wrong: pays
+  on d0
+  leg cash from konto to work amount p
+  attr seat = n + 1
+
+ask q_tier: tier, fee[tier] in sc law 2026-06-30
+ask q_who: who in sc law 2026-06-30
+ask q_two: two.k, two.b in sc law 2026-06-30
+ask q_attr: wrong.seat law 2026-06-30
+ask q_band: to_key(1), to_key(n + n) law 2026-06-30
+ask q_band_arg: by_key(n), by_key(n + 1) law 2026-06-30
+ask q_rec: rec.k, rec.b, good.k law 2026-06-30
+ask q_pin: fee[tier] with tier = n + 1
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  n = 3
+  tier = 1
+  who = a
+  two = (k: 1, b: 2)
+  fee[*] = 10
+  fee[3] = 30
+  p = 1 PLN
+  d0 = 2026-02-01
+  to_key: (0, 5) = n
+  to_key: [5, inf) = n + 1
+  by_key: [1, 3] = 5
+  opening[konto] = 1000 PLN at 2026-01-01 start "s"
+  opening[work] = 0 PLN at 2026-01-01 start "s"
+"#;
+
+    /// The scenario whose rows give a key, a key of names and a record.
+    const SCENARIO: &str = r#"scenario sc over keyed
+  tally 2
+  from 2026-01-01
+
+version sv
+  cite s
+  governs 2026-01-01..
+  known 2026-01-01
+  replace tier = keyed.n + 1 "s"
+  replace who = keyed.who "s"
+  replace two = keyed.rec "s"
+"#;
+
+    #[test]
+    fn a_key_past_its_index_is_refused_whatever_gives_it() {
+        // L §5.11 Whatever gives an item its value gives a value of its type: a key outside its
+        // index is `RUN-KEY` by a scenario's row as by a rule or a pin (tally 2.3.2, R4)
+        let given = [("keyed.tally", KEYED), ("sc.tally", SCENARIO)].map(|(path, text)| Given {
+            path: path.to_owned(),
+            bytes: Some(text.as_bytes().to_vec()),
+        });
+        let ran = run(Files::new(given.to_vec()), &Request::new(Asks::Every)).expect("an answer");
+        let lines: Vec<&str> = ran
+            .lines()
+            .iter()
+            .filter(|line| !line.starts_with("  "))
+            .map(String::as_str)
+            .collect();
+        assert_eq!(
+            lines,
+            [
+                "q_attr: refused: RUN-KEY 4 is outside ks",
+                "q_band: (3, refused: RUN-KEY 4 is outside ks)",
+                "q_band_arg: (5, ?\"by_key: no row holds 4 at 2026-06-30\" (by_key))",
+                "q_pin: refused: RUN-KEY 4 is outside ks",
+                "q_rec: (refused: RUN-KEY 4 is outside ks, refused: RUN-KEY 4 is outside ks, 3)",
+                "q_tier: (refused: RUN-KEY 4 is outside ks, refused: RUN-KEY 4 is outside ks)",
+                "q_two: (refused: RUN-KEY 4 is outside ks, refused: RUN-KEY 4 is outside ks)",
+                "q_who: a",
+            ],
+            "4 is no key of ks"
+        );
     }
 }

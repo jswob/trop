@@ -25,7 +25,7 @@ use std::collections::{BTreeMap, BTreeSet};
 mod parts;
 pub(crate) use parts::{Keep, Part};
 
-use super::arith::picked;
+use super::arith::as_num;
 use super::memo::{CellId, Cells, Open};
 use super::stack::Item;
 use super::state::{Ctx, Engine, Env, invariant};
@@ -1032,7 +1032,7 @@ impl Engine {
         // money beside a `num` of its currency gives the result as that `num` (L §3.2)
         let mut won = None;
         for (term, env, v) in terms.iter().filter(|(_, _, v)| !open(v)) {
-            if v == result || picked(m, v.clone())? == *result {
+            if v == result || as_num(m, v.clone())? == *result {
                 won = Some((*term, *env));
                 break;
             }

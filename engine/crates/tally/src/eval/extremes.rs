@@ -21,7 +21,7 @@
 //! bindings in binding order read no `where` past it (#117).
 
 use super::aggregate::{Brings, Candidate, Kept, Step, Way};
-use super::arith::{Test, compare, compare_factor, finish, is_num, operand, picked, stated};
+use super::arith::{Test, as_num, compare, compare_factor, finish, is_num, operand, stated};
 use super::bindings::{reads_name, span_reads};
 use super::expr::hole_of;
 use super::state::{Ctx, Engine, Env, a_day, invariant, num_stop, refuse};
@@ -138,7 +138,7 @@ fn extreme_order(m: &Reality, a: &Value, b: &Value) -> Result<Ordering, Stop> {
 fn extreme_of(m: &Reality, vals: Vec<Value>, pick: End) -> Result<Value, Stop> {
     let of_num = vals.iter().any(is_num);
     let best = bound_or_first(m, vals, pick)?;
-    if of_num { picked(m, best) } else { Ok(best) }
+    if of_num { as_num(m, best) } else { Ok(best) }
 }
 
 /// The least or greatest of values, with its error bound where a value has one. L §5.11, §7.3.
@@ -959,8 +959,8 @@ version v
 
     #[test]
     fn money_picked_beside_a_num_computes_as_that_num() {
-        // L §3.2: of money and a `num` of its currency, a `num` (#268 item 28); the value
-        // picked keeps its look, as refcore prints it
+        // L §3.2: of money and a `num` of its currency, a `num` (#268 item 28), printed so by
+        // `min` and `max` (tally 2.3.2, R4); the branch an `if` takes keeps its look
         let given = vec![Given {
             path: "picked.tally".to_owned(),
             bytes: Some(PICKED.as_bytes().to_vec()),
@@ -973,7 +973,7 @@ version v
         assert_eq!(
             shown,
             [
-                "q_bare: (271.80 PLN, 300 PLN, 271.80 PLN)",
+                "q_bare: (271.8 PLN, 300 PLN, 271.80 PLN)",
                 "q_if: 543.6 PLN",
                 "q_money: 543.6 PLN",
                 "q_num: (543.6 PLN, -543.6 PLN, 543.6 PLN)",

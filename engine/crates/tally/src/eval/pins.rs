@@ -786,7 +786,7 @@ fn pin_typed(
         return Ok(typed);
     }
     match (ty, v) {
-        (Some(ty @ (Ty::Int | Ty::Record(_))), v) => int_given(m, ty, v),
+        (Some(ty @ (Ty::Int | Ty::Key(_) | Ty::Record(_))), v) => int_given(m, ty, v),
         // a value with an error bound keeps it, which money doesn't hold (L §7.3)
         (Some(Ty::Money(cur)), Value::Number(n)) if n.bound.is_none() => {
             let minor = m
@@ -824,7 +824,6 @@ fn pin_typed(
             Ok(Value::Number(Number::plain(q, unit)))
         }
         (Some(Ty::Num(..)), Value::Number(n)) => Ok(Value::Number(n.unmoneyed())),
-        (Some(Ty::Key(ix)), v) => super::keys::held_key(m, ix, v),
         (_, v) => Ok(v),
     }
 }

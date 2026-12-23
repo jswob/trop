@@ -178,6 +178,16 @@ pub(super) fn picked(m: &Reality, v: Value) -> Result<Value, Stop> {
     }))
 }
 
+/// Value `v` that a `min` or a `max` of money and a `num` of its currency gives: a `num CUR`,
+/// money no longer shown as money; any other value is itself. L §3.2 (the table's first row).
+pub(super) fn as_num(m: &Reality, v: Value) -> Result<Value, Stop> {
+    let v = picked(m, v)?;
+    if let Value::Number(n) = v {
+        return Ok(Value::Number(n.unmoneyed()));
+    }
+    Ok(v)
+}
+
 /// Whether `v` is a `num` in its type, money picked beside one among them, not money. L §3.2.
 pub(super) fn is_num(v: &Value) -> bool {
     matches!(v, Value::Number(n) if matches!(

@@ -306,12 +306,14 @@ fn list_value(items: &[Lit], ty: &Ty, target: &str) -> Result<Value, Stop> {
 
 /// Value `v` given to a place of type `ty` by an expression, a rule's, a pin's, a scenario
 /// row's, a band's argument or row, an attribute's: at an `int` a whole number is that int,
-/// its error bound kept, and any other number is `RUN-NOT-INT`; a record's fields each so;
-/// any other value stands. A record nests as deep as its type is written. L §3.2, §5.11, §7.3.
+/// its error bound kept, and any other number is `RUN-NOT-INT`; at a key of an index the index
+/// holds it, or it is `RUN-KEY`; a record's fields each so; any other value stands. A record
+/// nests as deep as its type is written. L §5.11 (Whatever gives an item its value gives a
+/// value of its type), §3.2, §7.3.
 ///
 /// # Errors
 ///
-/// `RUN-NOT-INT`; a number error from the number's text.
+/// `RUN-NOT-INT`; `RUN-KEY`; a number error from the number's text.
 pub(crate) fn int_given(m: &Reality, ty: &Ty, v: Value) -> Result<Value, Stop> {
     match (ty, v) {
         (Ty::Int, Value::Number(n)) if n.q.is_integer() => Ok(Value::Number(Number {
@@ -333,6 +335,7 @@ pub(crate) fn int_given(m: &Reality, ty: &Ty, v: Value) -> Result<Value, Stop> {
             }
             Ok(Value::Record(out))
         }
+        (Ty::Key(index), v) => super::keys::held_key(m, index, v),
         (_, v) => Ok(v),
     }
 }
