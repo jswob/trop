@@ -634,8 +634,8 @@ impl Engine {
 /// of an instance, a binding over its kind) other than its body's of its own day, no balance
 /// or value read, no binding over observed rows or `observed`, no running read or projection
 /// (`marks`). A `flows` of another move is followed into that move's cone; its edge to the
-/// balances, the walk that refuses a guarded leg, is never walked inside a plan pass
-/// (`leg_refused` reads only a walk already kept there). E §3.1 steps 6–8, L §5.11.
+/// balances, the walk that refuses a leg, is never walked inside a plan pass: a plan reads
+/// every leg as planned, so `leg_refused` asks no walk there. E §3.1 steps 6–8, L §5.11.
 ///
 /// And from which cut on it is read whole: the first day a link to an instance of another
 /// move in that cone is known. The list of such a move at a cut where its observations name

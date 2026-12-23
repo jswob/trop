@@ -11287,3 +11287,80 @@ The reason of the eight rows on a normal's work is mended too: a step may be far
 **Exceptions:** delta 0. **STOP-REPORTs open:** G4's one and G5's one, as before. **Mutants:** none run.
 
 **Checks:** `check quick: green, 11 steps (104s)`, `check commit: green, 24 steps (267s)`; only this line was written after it.
+
+## 2026-12-23 tally 2.3.2 G1: one walk, keys by value, 1 beside a `num %` (issue #287)
+
+Built from the plan's text (§3, §4, §6's N280, N273.7, N273.10 and the key past its end) and the lead's rulings; the pin and T's vectors come later. Four steps and the group's last fix.
+
+**What it does:**
+
+- **R7** (L §8 What a result reads; E §3.2, §3.3 step 3, §4.2 step 5, §4.3 step 1). A leg the walk refuses is refused for every read of it, whatever is read first. Every leg counts, not load's set. A day's batch is checked on its amounts as if none were refused, then its own amounts read the refusal. A projection takes only the refusals before its start; a movement's day and existence stay as planned. **Out:** `prefix_walk`, `make_prefix`, `plan_list`, `list_upto`, `Prefixes`, `guarded`, `GUARDED`, `body_upto` and what only they needed.
+- **`RUN-CYCLE`** for a chain of nested projections that comes back to a decision still being computed (N276, `partial` included).
+- **N280, N273.7, N273.10:** a key names the member it equals: at a stepped range the number and the money, in a key list a figure, money or day by its value. A key past its index's end beside a written `none` is `RUN-KEY`, there alone.
+- **T1,** in the form without the refusal (`planner/turn3/swap/`): beside a `num %` a bare 1 is 100 %; the whole value of a `num %` def or pin stays 1 %.
+
+**One departure from the look.** The walk doesn't run "with nothing open": it runs where the first read needs it. A cell that reaches a leg carries in its name whose refusals it reads (the asks', a movement's as planned, a movement's as booked), so a walk started inside an ask's cell can't meet that cell. That takes no unwinding, and the household's `RUN-CYCLE` is gone in all three orders.
+
+**Sizes** against 2c5f88ec: code +1 026 −664, tests +799 −31. The plan said 800 to 1 000 changed lines for the engine.
+
+**The probes** print what the plan says, but for three: `critic/pct` c2 prints 1.04 where the plan writes 104 % (`round` gives a plain `num`; the planner's refcore copy prints 1.04 too); `critic/k7` q4 is 1 %, the form without the refusal; `w1` b5, an `explain`, is not built, as before.
+
+**What moved,** 2c5f88ec's binary against this one, each line by its class:
+
+- **Stored texts,** 5 175 files: R7 moves `m4p/readorder` `after`; N280 the 19 asks of `m4p/alike`, `f1_forms` and `f1_min`; T1 `gate/s01_solve` s3 and s7, which aren't stored. The four `explain` listings the plan let move don't. The four files that hit 6 s on both (`LH-15-light`, `LH-16-light`, `LH-10`, `gate8/long`) are the same with 120 s.
+- **Realities in folders,** 458: 444 the same at 6 s, five more at 120 s. The nine longer than that were run ask by ask, 101 asks, 87 the same. **R7's warnings are the other 14:** `pit28` and `health_settlement` gain `WARN-NEGATIVE` lines, and nothing else, in `amendments/household` and `real11` c1, c2, c3, c4, c6 and c7. They read an early leg, and the old engine walked only that far. L §8 says already that a walk's warnings are the whole walk's, whatever the reads; the planner's R7 copy adds the same line on `paper/w1` b7 to b9, but it is too slow for a household, so there the text is the evidence. The plan's list lacks these: the texts hit its time limit. No stored answer holds them (P8-L10's stages have no digest).
+- `cuts/D/p200_11`'s `d05_quarters`, not built before, is answered, byte for byte as the R7 copy.
+- **The run's probes,** 175 texts: only planned classes.
+- **Generated texts of M6 and M4p,** 12 040, 6 s a run: 11 746 the same, 198 differ, 96 hit the limit on one side or both (56 on both, not compared; 35 on the old one alone, circles that now end). The moved asks were set beside the planner's three refcore copies, one a rule. Those no copy prints were read one by one:
+  - R7: refcore's copy agrees but for register rows the two engines already told apart (5 texts), and `explain` lists other cells under the same value (`e_selfcycle`, `two_def`).
+  - R7 in another timeline's scope (3 asks): `mv[k].cash.amount as if {known d}` now reads the walk as known on d, as `with known d` always did. The copy reads the leg as planned there and prints two answers for one question.
+  - R7 over the held fault (9 texts): the STOP-REPORT below.
+  - N280 with M6's bound on a range's member; N273.7 (`LOAD-OVERLAP`, two rows for one member, where the copy says `LOAD-KEY`); T1's form; the written `none`.
+  - Old crashes and old `ENGINE-INVARIANT`s that now answer (N276, `partial` included).
+
+**A line outside the classes, found and mended.** Fence F5 sent a projection's read to its own walk whenever a leg it reads through could be refused, and counted a leg dated before the read's cut, which no walk from there books. The two ways differ in one register row on some texts, so `assumed:` gained a row (2 texts). Such a leg no longer counts. Its test is `lows.rs`'s `a_leg_dated_before_the_cut_leaves_the_read_to_the_tree`, red without the fix.
+
+**The cost,** release binaries, instructions:
+
+| Text, asks | Before | After |
+|---|---|---|
+| Household z1; z2; z3 | 190.8; 175.1; 216.6 G | 176.8; 176.2; 176.9 G, 1.5 GB each |
+| `y30` last; each; both | 2.41; 2.87; 1.80 G | 2.37; 2.37; 2.38 G |
+| `y30ok` last; each; both | 14.55; 2.95; 1.81 G | 3.52; 2.37; 3.50 G |
+| `cuts/D/cut11` d05_owed; d05_quarters | 3.88; 4.32 G | 16.67; 16.83 G |
+| `cut11`, all asks | 93.2 G | 119.0 G |
+
+- **Dearer than before:** an ask about an early day pays for the whole walk now (`cut11`'s two, `y30` both, `y30ok` both). That is the rule's price, and on `cut11` the trial's too.
+- **Dearer than the trial:** `y30ok` last and both, 4.26 G against 2.22 and 2.19 G in the `quick` profile. The asks' cells have names of their own, so an amount an ask reads is computed once for the ask and once for the walk. The other asks measured on both cost within 2 % of the trial.
+
+**What the review should look at** (labels: R7 `other`, the keys `keys`, T1 `rates`):
+
+1. The claim the departure rests on: no cell of an ask's name is ever met by a walk (`eval/state.rs`, `eval/timelines.rs`, `walk/move_flows.rs`).
+2. F5's `doubt_reads` and `may_refuse`: which reads the tree leaves to the walk.
+3. A leg that is a hole is read again as it is booked too, where the copy does so for whole legs only.
+4. A movement of another timeline read inside an `as if` is as planned there, where the copy takes the running walk's refusals.
+5. A `num` range keeps its own values' type (`v = 1 PLN`), where the N280 copy prints `1.00 PLN`: the pin will say which. Its keys print as money in pins, questions and movement ids.
+6. T1's mark on a whole value goes through an `as if` and the other declared targets.
+7. A circle over n monthly decisions costs about ten times more an instance (6 take 2.3 s, 8 more than 15 s), as nested projections always did. `gate/agent/g2/s1046` m answers in full after 122 s, where it overflowed the stack.
+
+**Seen, not mine:**
+
+- F5's twin, the projection's own walk, carries a register row for an assumed day with a leg of 0.00 that neither the tree nor refcore has (`tmp/spec-2.3.2/build/b2s.tally`, c6; on 2c5f88ec too).
+- A `solve` with a bare step on a `num %` (`[0, 100] to 1`) prints 0 %, where 19 % is right, on both engines: G2's rows on `solve`'s types.
+- A list's label drops the unit (`b7 (g = 1)` for `1 PLN`), on both engines.
+
+**Exceptions:** delta 0; report-only 8. **Mutants:** none run. **STOP-REPORTs open:** the one below.
+
+**Red, waiting for T's vectors:** `m4_fixes_m4pk`, 15 of the 18 vectors of `fixes-m4pk`, all N280's (`f1_min` q1, q2, q5; `f1_forms` a3, a4, a9; `alike` yen, num_range, second, by_other, hole, marked, pinned_in, ranges, safe). They store the old reading, the row for every key.
+
+**Usage:** about 1.7 % of the week, the look included. **Checks:** `check commit: red at tests`, 1 of 1 873, `m4_fixes_m4pk` alone, as above (114s); the 13 steps it left out, each by `check step`: green; `check fences: green` (40s); `check quick: green, 11 steps` before the commit; only this entry was written after them.
+
+## STOP-REPORT 2026-12-23: R7 brings a held engine fault to the asks of a leg
+
+- **Kind:** other: a held fault (#273 item 19, under M5a by ruling 6) now shows in more asks
+- **Where:** `engine/crates/tally/src/book/adjust.rs` and `book/settle.rs` (the list of adjustments is read while it is being made); smallest text `tmp/spec-2.3.2/build/a2.tally`
+- **Rule or gate:** E §9 invariant 5; L §8 What a result reads; the round's stop rule
+- **What happens:** a move over the adjustments (`back[adjustments[…]]`) whose amount reads `a.change` is refused while the list is made and is 52.00 PLN after. `tally run a2.tally --ask q1` prints `refused: ENGINE-INVARIANT a booked plan amount changed: back[adjustments[mv0[2026-02].cash, l1]]…`, on 2c5f88ec too; refcore prints 152.00 PLN. **New with R7:** in such a text an ask of a leg (`mv0[m].cash.amount`) prints that refusal too, since it reads the finished walk; it was answered before. 9 of the 12 040 generated texts, no stored one.
+- **What I tried:** nothing on the fault itself, which is on the round's border (`fulfils`, adjustments). The narrow form is to give the leg as planned where its walk ends in `ENGINE-INVARIANT`, as refcore's copy does. **I didn't take it,** because I read these lines as inside R7: L §8 says `ENGINE-INVARIANT` refuses every result, and R-66 that an error isn't dropped. If the lead counts them as outside, the narrow form is a few lines.
+- **What I ask:** take #273 item 19 out of M5a's list and mend it in this run, which I recommend; or rule for the narrow form.
+- **State:** the group's last commit; nothing uncommitted

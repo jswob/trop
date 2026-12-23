@@ -12,8 +12,9 @@
 //! x in the window but whole plan legs in x's unit, inside both ends' lifespans and sign
 //! rules, none reading a leg some walk has refused or may refuse, and run no decision; it then
 //! gives that walk's value and register, and every other read is the walk's; one tree per
-//! (place, unit, moves left out) in a timeline, built from the instances at the read's cut, held for reads at that cut, and gathered again at any other
-//! cut, updated in place where x's days are the same; a read is the walk's wherever that walk
+//! (place, unit, moves left out) in a timeline, built from the instances at the read's cut, held
+//! for reads at that cut, and gathered again at any other cut, updated in place where x's days
+//! are the same; a read is the walk's wherever that walk
 //! could take a number past the cap at any place (its start balances and every leg the cut
 //! books, bounded in bits; it books no reading), since that walk then refuses it
 //! (L §7.1, pick P54, #127): whether a walk is kept never decides it (F6); the sums are whole
@@ -795,7 +796,8 @@ impl Engine {
     }
 
     /// Whether the projection's own walk may refuse a leg of the moves `of`: a decision's, or a
-    /// planned one with an end the walk doesn't book as it stands, at any place. E §4.2 step 5.
+    /// planned one with an end the walk doesn't book as it stands, at any place; one dated
+    /// before the cut is no walk's from there, the walk it continues has it. E §4.2 step 5.
     fn may_refuse(
         &mut self,
         m: &Reality,
@@ -811,7 +813,7 @@ impl Engine {
             }
             for inst in self.move_instances(m, mv, cut)?.iter() {
                 let books = |lg: &LegVal| match lg.day {
-                    Dated::Day(d) => ends_book(m, lg, d, (cut, world)),
+                    Dated::Day(d) => d < cut || ends_book(m, lg, d, (cut, world)),
                     Dated::Hole(_) => true,
                 };
                 if !inst.legs.iter().all(books) {
@@ -1255,6 +1257,76 @@ version rise
                 "{id}: the twin walks it once"
             );
         }
+    }
+
+    /// A payment follows each purchase by its amount; one purchase is dated before the shop's
+    /// first day, which no walk of the run books.
+    const FOLLOWS: &str = r#"model follows
+  tally 2
+  on 2026-03-15
+  start 2026-01-01
+  end 2026-12-31
+
+source card "invented"
+
+unit DUK: currency minor 0.01
+
+kind buys: transfers
+
+place konto: accounts DUK lives 2026-01-01..
+
+place shop: accounts DUK lives 2026-01-01..
+
+place bank: accounts DUK lives 2026-01-01..
+
+input price: money DUK
+
+input wait: int
+
+input early: month
+
+input before: date
+
+input last: month
+
+move buy[m in months where m <= last]: buys
+  on if m == early then before else start_of(m)
+  leg cash from konto to shop amount price
+
+move pay[e in buys over ..]: transfers
+  on add_days(e.day, wait)
+  leg cash from konto to bank amount e.cash.amount
+
+ask followed: bal(bank, 2026-07-30) from 2026-04-10
+
+version v
+  cite card
+  governs always
+  known 2025-11-01
+  price = 10.00 DUK
+  wait = 3
+  early = 2026-02
+  before = 2025-12-20
+  last = 2026-06
+  opening[konto] = 500.00 DUK at 2026-01-01 start
+  opening[shop] = 0.00 DUK at 2026-01-01 start
+  opening[bank] = 0.00 DUK at 2026-01-01 start
+"#;
+
+    #[test]
+    fn a_leg_dated_before_the_cut_leaves_the_read_to_the_tree() {
+        // L §8 What a result reads: a projection takes only the refusals before its start, so a
+        // leg dated before it is refused by the walk it continues or by none
+        let files = parse_reality(&[Source {
+            path: "follows.tally".to_owned(),
+            text: FOLLOWS.to_owned(),
+        }])
+        .expect("parses");
+        let m = load(files).expect("loads");
+        let (tree, walks, trees) = read(&m, "followed", Lows::Tree);
+        let (walk, ..) = read(&m, "followed", Lows::Walk);
+        assert_eq!(tree, walk, "the same value");
+        assert_eq!((walks, trees), (0, 1), "the tree's");
     }
 
     /// Asks `ids` read in order by one engine reading a projection's common case as `lows`

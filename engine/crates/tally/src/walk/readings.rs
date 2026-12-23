@@ -86,9 +86,8 @@ impl Engine {
     /// The plans' legs of the day's first batch that read a leg refused by now, refused with it
     /// and what they booked taken back (refcore's `check_batch`). E §4.2 step 5.
     fn refuse_batch_reads(&mut self, m: &Reality, id: usize, day: Day) -> Result<(), Stop> {
-        let plans: Vec<(Mv, usize)> = self
-            .today(id)?
-            .acts
+        let acts = &self.today(id)?.acts;
+        let plans: Vec<(Mv, usize)> = acts
             .iter()
             .filter(|(at, _)| at.in_first_batch())
             .filter_map(|(_, act)| act.planned_leg())

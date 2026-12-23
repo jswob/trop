@@ -58,12 +58,11 @@ impl RefusedLegs {
     /// How many legs of what `of` names were refused before point `before`, or at all with
     /// none. L §8 What a result reads.
     pub(super) fn among(&self, of: &BTreeSet<String>, before: Option<At>) -> usize {
-        self.points
-            .iter()
-            .filter(|(by, _)| of.contains(*by))
-            .flat_map(|(_, points)| points)
-            .filter(|at| before.is_none_or(|b| **at < b))
-            .count()
+        let points = of.iter().filter_map(|by| self.points.get(by)).flatten();
+        match before {
+            Some(b) => points.filter(|at| **at < b).count(),
+            None => points.count(),
+        }
     }
 
     /// How many there are. E §4.2 step 5.

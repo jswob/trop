@@ -762,8 +762,8 @@ fn names_movements(m: &Reality, item: &Node) -> bool {
 /// Whether `item` binds movements of a kind the pads are of (L §5.14.1, §6.1).
 fn reads_pads(m: &Reality, item: &Node) -> bool {
     let pads = Target::Kind(PADS.to_owned());
-    let marks = m.graph.marks.get(item);
-    marks.is_some_and(|marks| marks.iter().any(|(_, target)| *target == pads))
+    let mut marks = m.graph.marks.get(item).into_iter().flatten();
+    marks.any(|(_, target)| *target == pads)
 }
 
 /// The observed inputs' ids (L §5.19).
@@ -1051,6 +1051,10 @@ ask in_may: bal(bank, 2027-05-31) from 2027-03-01
 
 ask in_july: bal(bank, 2027-07-30) from 2027-06-15
 
+ask scoped: op[2027-02].cash.amount as if {known 2026-06-01}, total as if {known 2026-06-01}
+
+ask pinned: op[2027-02].cash.amount, total with known 2026-06-01
+
 version v
   cite s
   governs always
@@ -1184,6 +1188,15 @@ version rd
             format!("in_july: {NO}"),
             "July's leg reads June's"
         );
+    }
+
+    #[test]
+    fn a_leg_read_in_another_timeline_meets_that_timelines_walk() {
+        // L §8 What a result reads, §5.12: `as if {known d}` and `with known d` read one walk,
+        // the one as known on d, which refuses February's leg as the ask's own does
+        let line = |name| first_line(REFUSED_LEG, name);
+        assert_eq!(line("pinned"), format!("pinned: ({NO}, {NO})"), "pinned");
+        assert_eq!(line("scoped"), format!("scoped: ({NO}, {NO})"), "in scope");
     }
 
     #[test]
