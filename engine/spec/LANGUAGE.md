@@ -20,8 +20,6 @@ Tally 2 is the redesign of tally 1.0.1 made in the design round of 2026-10-25. E
 
 ## 1. Overview and core concepts
 
-<!-- tally2: D-1, D-2, D-6, D-11, D-14; core.md -->
-
 A **model** describes a financial reality: money, law, time, people and uncertainty. The reality can be a household over thirty years, one worked example from an official leaflet, or a trust with forty beneficiaries. The engine (`ENGINE.md`) runs a model two ways:
 - it **replays the past** against real records;
 - it **forecasts the future**, one path or many.
@@ -93,8 +91,6 @@ A model is plain text in files with the extension `.tally`. It has one canonical
 ---
 
 ## 2. Syntax
-
-<!-- tally2: D-1, D-2, D-3, D-4, D-5, D-6, D-7, D-8, D-9, D-10, D-11, D-12, D-13, D-14, D-15 -->
 
 ### 2.1 Lexical rules
 
@@ -310,7 +306,7 @@ MODE      = a rounding code, a ref to an input of type rounding, or an axis whos
 LABEL     = a word of the id pattern; keywords allowed (§2.2)
 ```
 
-**Written literals** (tally 2.1.7). A row's keys, an index's and a key list's keys, a `governs`, a header's `on`, a version's `known` and an instant's day are written literals, read as written (§8.3): they take no expression, so `(2026)` there is `LOAD-PARSE`.
+**Written literals**. A row's keys, an index's and a key list's keys, a `governs`, a header's `on`, a version's `known` and an instant's day are written literals, read as written (§8.3): they take no expression, so `(2026)` there is `LOAD-PARSE`.
 
 **Seven parse rules.**
 1. **Comparisons don't chain.** `a < b < c` is refused (`LOAD-PARSE`). The `==` of `check` and `solve` counts: `check a == b == c` is refused.
@@ -325,21 +321,21 @@ LABEL     = a word of the id pattern; keywords allowed (§2.2)
 
 **Value first** (D-14). A construct that gives a value states the value first, then its bindings (`for`), filters (`where`), condition (`when`) and dates (`at`). The forms that give no value keep their order: a bare binding (`count(p in persons on d where c)`, `first(s in sales over y)`), `if c then a else b`, and headers, which are fields.
 
-Expressions nest at most **8** deep (`LOAD-DEPTH`). The depth at a point is the number of brackets `( )`, `[ ]` and `{ }` open there (calls, keys and `as if` included) plus the `if`s and the `from` and `ties by` terms it is inside, so a read chained by `from` or `ties by` (`bal(x, d) from bal(y, e) from t`) is bounded like a bracket (tally 2.1.2); a chain of operators at one level (`a + b + … + j`) adds none. `as if` nests at most **4** deep (`LOAD-ASIF`).
+Expressions nest at most **8** deep (`LOAD-DEPTH`). The depth at a point is the number of brackets `( )`, `[ ]` and `{ }` open there (calls, keys and `as if` included) plus the `if`s and the `from` and `ties by` terms it is inside, so a read chained by `from` or `ties by` (`bal(x, d) from bal(y, e) from t`) is bounded like a bracket; a chain of operators at one level (`a + b + … + j`) adds none. `as if` nests at most **4** deep (`LOAD-ASIF`).
 
 ### 2.4 Canonical format
 
-The loader accepts any spacing that the grammar allows: spaces between tokens are read as none, so `f (x)` and `a.b (x)` are calls, as `f(x)` and `a.b(x)` are (tally 2.1.6). It then reprints the model as follows, so equal models print identically (N-1902). A text with a duplicated id, or a key domain under a prefix no `use` line names, has no canonical form: `reprint` refuses it as load does, before it orders anything (`LOAD-DUP <x> is declared twice`, `LOAD-NAME unknown id <a>.<x>`; each joint model's member is a reality of its own, tally 2.1.6).
+The loader accepts any spacing that the grammar allows: spaces between tokens are read as none, so `f (x)` and `a.b (x)` are calls, as `f(x)` and `a.b(x)` are. It then reprints the model as follows, so equal models print identically (N-1902). A text with a duplicated id, or a key domain under a prefix no `use` line names, has no canonical form: `reprint` refuses it as load does, before it orders anything (`LOAD-DUP <x> is declared twice`, `LOAD-NAME unknown id <a>.<x>`; each joint model's member is a reality of its own, tally 2.1.6).
 
 - **Header first:** `model`, then `tally`, `on`, `start`, `end`, `use` lines (by name), `same` lines (by left side), notes.
 - **Sections in this kind order:** `source`, `unit`, `kind`, `axis`, `index`, `place`, `input`, `band`, `def`, `fill`, `move`, `ask`, `version`.
   - Within a kind, sections are sorted by id (ASCII), except that `kind` sections print in tree order: each kind is followed by its subkinds (and theirs, depth first), kinds with the same parent (or no parent) sorted by id (ASCII).
   - **Versions come last**, sorted by `known` date, then id. A file's versions therefore read like a log, newest at the bottom, and an amendment usually appends at the end.
 - One blank line between sections, always, one-line sections included.
-- **Inside a section:** its clause lines and notes first, in the grammar's order (§2.3), then rules (sorted by label, then by the `known` date of their `v`, a rule without `v` first, then by their own `governs` as a version's rows are, below) or version items. Version items are sorted: entries into kinds and indexes first, then by target id, a `same` item by its left side (as an item whose target and keys are its left side's), then keys in index order (things and an open index's keys in the text order of their stable ids, §2.5; a key its index doesn't hold is refused, `LOAD-KEY`, §5.6), with a keyless row first, then by the start of their own `governs` span or their instant (a row with no span of its own first, then a span with no start, a row governing `always` among them, then by start); a band's rows stay ascending (§5.9). At one key position the wider key comes first: `*` before every other key, and a range before the keys and the ranges it holds (otherwise a range sorts at its first key); a place keyed by things (`konto[ana]`) is one key, sorted as things are. Keys of different literal kinds at one position (a lone part, whose index isn't loaded) sort by kind first, in `lit`'s order (§2.3: a number, a date, a month-day, a key, a duration, `true` / `false`), then by value within their kind, a date by its first day (tally 2.1.7). Two rules, or two items, that every key above leaves tied (two rows with no start, two rows with one start, a `same` item and a row of its target and keys) sort by their own canonical line, compared as ASCII (GD-28).
-- **Clause order** is the order in the grammar. A clause the grammar repeats (`{…}`: a kind's lines, a move's `attr`, `leg`, `before` and `after` lines, a version's `moves`, `pad` and `anchor` lines, an axis's options, notes) keeps its lines in the file's order, but for those this section sorts (`use` and `same` lines, a `beats` list): the order is the writer's, and some of it is read (an axis's options print in it, a kind's legs in `explain`), so two texts that differ in it are two texts (tally 2.1.6). A `beats` list is sorted by label, with ", ".
+- **Inside a section:** its clause lines and notes first, in the grammar's order (§2.3), then rules (sorted by label, then by the `known` date of their `v`, a rule without `v` first, then by their own `governs` as a version's rows are, below) or version items. Version items are sorted: entries into kinds and indexes first, then by target id, a `same` item by its left side (as an item whose target and keys are its left side's), then keys in index order (things and an open index's keys in the text order of their stable ids, §2.5; a key its index doesn't hold is refused, `LOAD-KEY`, §5.6), with a keyless row first, then by the start of their own `governs` span or their instant (a row with no span of its own first, then a span with no start, a row governing `always` among them, then by start); a band's rows stay ascending (§5.9). At one key position the wider key comes first: `*` before every other key, and a range before the keys and the ranges it holds (otherwise a range sorts at its first key); a place keyed by things (`konto[ana]`) is one key, sorted as things are. Keys of different literal kinds at one position (a lone part, whose index isn't loaded) sort by kind first, in `lit`'s order (§2.3: a number, a date, a month-day, a key, a duration, `true` / `false`), then by value within their kind, a date by its first day. Two rules, or two items, that every key above leaves tied (two rows with no start, two rows with one start, a `same` item and a row of its target and keys) sort by their own canonical line, compared as ASCII (GD-28).
+- **Clause order** is the order in the grammar. A clause the grammar repeats (`{…}`: a kind's lines, a move's `attr`, `leg`, `before` and `after` lines, a version's `moves`, `pad` and `anchor` lines, an axis's options, notes) keeps its lines in the file's order, but for those this section sorts (`use` and `same` lines, a `beats` list): the order is the writer's, and some of it is read (an axis's options print in it, a kind's legs in `explain`), so two texts that differ in it are two texts. A `beats` list is sorted by label, with ", ".
 - **Short form:** a def with one rule labelled `base`, no `v`, no `when`, no own `governs`, no notes prints as `def x: T = expr at E`. A one-line def followed by `note` lines means the long form, the same def with its one rule labelled `base` and those notes, and prints as it: the short form with notes is accepted input, and the canonical form of every text is as before (L-R-11).
-- **Values** print in one form wherever they print, a rate in an answer excepted (§5.18; tally 2.1.7): a declared item in its declared type, an expression in its value's unit, `%` kept by `+`, `-`, `abs`, `min`, `max` and `if` where every operand has it. Numbers print as the shortest exact decimal (`0.05`, `1 190.05`: thousands grouped by a space), or as a reduced `a/b` when it doesn't terminate; a figure written in the text prints so too (`3.005`). A value of the unit `%` prints with it, 0 included, and a unit `CUR/u` read at a key with the key's unit for `u` (§3.2). Dates print in ISO, a month as `2026-03`, a quarter as `2026-Q1` (§2.1), a window as `window(a, b)` (of one day, the day), a calendar as its literal, a tuple as `[k1, 1]`. What the text writes prints as written (`2026-02 + 1`, `given h[*] = …`, §2.5), a key computed at run as its literal (`2027-03`). `none` and `never` print as themselves.
+- **Values** print in one form wherever they print, a rate in an answer excepted (§5.18; tally 2.1.7): a declared item in its declared type, an expression in its value's unit, `%` kept by `+`, `-`, `abs`, `min`, `max` and `if` where every operand has it (a bare figure aside). Numbers print as the shortest exact decimal (`0.05`, `1 190.05`: thousands grouped by a space), or as a reduced `a/b` when it doesn't terminate; a figure written in the text prints so too (`3.005`). A value of the unit `%` prints with it, 0 included, and a unit `CUR/u` read at a key with the key's unit for `u` (§3.2). Dates print in ISO, a month as `2026-03`, a quarter as `2026-Q1` (§2.1), a window as `window(a, b)` (of one day, the day), a calendar as its literal, a tuple as `[k1, 1]`. What the text writes prints as written (`2026-02 + 1`, `given h[*] = …`, §2.5), a key computed at run as its literal (`2027-03`). `none` and `never` print as themselves.
 - **Expressions:** one space around binary operators and after commas, none inside brackets, and none before a call's `(`, its prefixes and a band's key included (`f(x)`, `a.b(x)`, `b[k](x)`, §2.3 Calls); a keyword before `(` keeps its space (`diff (…)`, `not (…)`), and a `[` after an id or a field touches it (`x[k]`, `mi.or[k1]`, tally 2.1.6). Parentheses appear only where precedence needs them, except that a `… to u` call used as an operand and a converted `value` inside a comparison (parse rule 4) are always parenthesised.
 - **Names (a style rule, not a refusal):** an index and a kind of nouns take plural names, because each is a set of keys (`months`, `persons`, `sales`); a kind named by an adjective keeps it (`wrapped`, `ordinary`). The spec's examples follow it, and the prelude's kinds are named so (§5.7).
 
@@ -352,14 +348,12 @@ The loader accepts any spacing that the grammar allows: spaces between tokens ar
 - **Bound variables** (`k` in `k in persons`) are local to their item. A bound variable with the same name as a top-level id, or with the spelling of a key of the index or kind it ranges over, is refused (`LOAD-SHADOW`).
 - **Rule labels** are local to their def, and may repeat other names (§2.2).
 - **Record fields** are local to their record type and are read only after a `.`. A movement's fields are its legs, its declared attributes and the built-in fields `day` and `fulfils` (§5.14). Its kind is not a field: membership, subkinds included, is tested with `m in K` (§5.7). An observed row still states its kind, in its `kind:` field (§5.19).
-- **Keys.** A literal takes the type its position gives, and the position reaches through parentheses and into both branches of an `if`, which stand where the whole stands (tally 2.1.7). A key literal is resolved so: in `limit[u5]` it must be a key of `limit`'s first index or kind. A bare key used elsewhere (`k == u5`, `a == vpi`) takes the index, kind or axis of the other operand. A key literal in a value position (a rule's value, a band row that returns a key) takes the index of the declared type of the value it gives (`key IDX` of the def or band). A key literal that could belong to two indexes, kinds or axes in one position is refused (`LOAD-KEY`), and so is a key literal that is also a top-level id. At a position keyed by a stepped range (§5.6), a key is a value of the range's type, written or computed, and must be one of the range's values, a + i·s ≤ b for a whole number i ≥ 0. A key load sees is `LOAD-KEY`, any other `RUN-KEY` where it is read (R-load), and a `same` side at a key the range doesn't hold names an instance that doesn't exist, `RUN-RECORD`.
+- **Keys.** A literal takes the type its position gives, and the position reaches through parentheses and into both branches of an `if`, which stand where the whole stands. A key literal is resolved so: in `limit[u5]` it must be a key of `limit`'s first index or kind. A bare key used elsewhere (`k == u5`, `a == vpi`) takes the index, kind or axis of the other operand. A key literal in a value position (a rule's value, a band row that returns a key) takes the index of the declared type of the value it gives (`key IDX` of the def or band). A key literal that could belong to two indexes, kinds or axes in one position is refused (`LOAD-KEY`), and so is a key literal that is also a top-level id. At a position keyed by a stepped range (§5.6), a key names the member it equals, a + i·s ≤ b for a whole number i ≥ 0, a money and its `num CUR` alike (the range's type is that of a + s); the cell, row and pin are the member's. A key that equals none is `LOAD-KEY` where load sees it, else `RUN-KEY` where it is read (R-load), and a `same` side at a key the range doesn't hold names an instance that doesn't exist, `RUN-RECORD`.
 - **Bare names** resolve in this order: a bound variable in scope, then a top-level id, then a key. A bound variable over a key list (`k in [1, 12, 13]`) takes its index from the key positions it is used in; two different indexes there are `LOAD-KEY`.
 
 ---
 
 ## 3. Types and units
-
-<!-- tally2: D-1, D-7, D-11, D-12, D-13, D-14, D-15 -->
 
 ### 3.1 The types
 
@@ -551,8 +545,6 @@ Asks read provenance (`explain`, `inputs-of`, `readers-of`, §5.18); rules read 
 
 ## 4. Time, knowledge and the read rule
 
-<!-- tally2: D-3, D-4, D-6, D-7, D-12, D-13, D-14 -->
-
 ### 4.1 Spans and periods
 
 Periods are generated by rules over a stated run, and spans over them are half-open (P-15).
@@ -621,7 +613,7 @@ version len_ahead
 | `schedule(p, e, roll, cal)` | the day of period p given by e (an int day of the month, p a month; a day in every year is `schedule(month_of(start_of(y)) + (pay_month - 1), pay_dom, roll, cal)`), moved by the roll when it isn't a business day (ISDA 2006 Definitions, section 4.12): `following` to the next business day, `preceding` to the one before, `modified_following` to the next unless that is in another month, then the one before, `unadjusted` not at all. e is an expression: a day stated by a source is a row (§7.1). A day that doesn't exist in p (31 February) gives `none`, no date that period, which a reader tests (`RUN-NONE` otherwise), and a move whose day is `none` has no instance at that key (§5.14). A schedule that gives no date in the run is refused at load where load sees it (`LOAD-SCHEDULE`, §8.3); where it doesn't, each period whose day doesn't exist gives `none`, as above |
 
 **Periods and keys.**
-- **Keys and periods are points, an int their step** (tally 2.3.1). A key of a list or period index and a value of a period type (`month`, `quarter`, `year`, a key of an anchored index or of a range `by n`) is a point: `k + n` moves it n steps, `a - b` is the int of steps from b to a, and points compare in order; so `b + (a - b)` is a within one index, and where b is a period value. A key steps by its index: the next key of a list, n periods for a range `by n`, which stands for its n periods (§4.1, §4.3). Two points of different indexes, or a key and a period value, meet as period values (`m - month_of(d)`). A key of an integer index is an int, whatever its `by n`, and an int in its key position that key; a value of type `key K` is a key of K (`std_ded[filing_status[t]]`). A result outside the index is refused where it stands in a key position (`RUN-KEY`). Things and an open index's keys are no points: they compare equal or not (§5.6, §5.7). Two dates differ by `days_between`.
+- **Keys and periods are points, an int their step**. A key of a list or period index and a value of a period type (`month`, `quarter`, `year`, a key of an anchored index or of a range `by n`) is a point: `k + n` moves it n steps, `a - b` is the int of steps from b to a, and points compare in order; so `b + (a - b)` is a within one index, and where b is a period value. A key steps by its index: the next key of a list, n periods for a range `by n`, which stands for its n periods (§4.1, §4.3). Two points of different indexes, or a key and a period value, meet as period values (`m - month_of(d)`). A key of an integer index is an int, whatever its `by n`, and an int in its key position that key; a value of type `key K` is a key of K (`std_ded[filing_status[t]]`). A result outside the index is refused where it stands in a key position (`RUN-KEY`). Things and an open index's keys are no points: they compare equal or not (§5.6, §5.7). Two dates differ by `days_between`.
 - **Date arithmetic:** `date ± duration` moves by that duration; `date ± int` moves by days. A period moves by an int of its own periods (`month ± int` by months, `year ± int` by years, a key of an anchored year index by its years) or by a duration that is a whole number of them (`y + 5 years` is `y + 5`, `m + 1 year` is `m + 12`); a period plus any other duration (`m + 10 days`) is refused (§8.4).
 - **Lists.** `[]` is the empty list: a `dates` row with no days is `x = []`. A calendar with no added days leaves `added` out.
 
@@ -683,7 +675,7 @@ The cost is two evaluations per ranged argument of a listed reader, and one per 
 
 ### 4.5 Knowledge
 
-**Every version has a `known` date:** the day the reality learned its contents (enactment, publication, the day a statement arrived), its transaction time beside the valid time its spans state (P-5, D-3). A row may state its own `known`, later than its version's, so one source restated over time is one version with dated rows. A day known only to lie in a range is stated as the range's last day, with a note: the latest it can be (below). **Whatever a version states is read as its rows are** (tally 2.1.8): a row, a band table, a rule, an entry, an observation, a reading, a removal, and its `covers`, gap-role and `moves` lines, and its `same` lines but those between two observed rows (§5.19), are each seen under a cut K only when known by K, in the worlds its file is in (§6.4). What a day applies (an observation's booking, a reading's pad or anchor, the links they state) is applied only when dated before K, but an `opening` at S start. There is no `known always`.
+**Every version has a `known` date:** the day the reality learned its contents (enactment, publication, the day a statement arrived), its transaction time beside the valid time its spans state (P-5, D-3). A row may state its own `known`, later than its version's, so one source restated over time is one version with dated rows. A day known only to lie in a range is stated as the range's last day, with a note: the latest it can be (below). **Whatever a version states is read as its rows are**: a row, a band table, a rule, an entry, an observation, a reading, a removal, and its `covers`, gap-role and `moves` lines, and its `same` lines but those between two observed rows (§5.19), are each seen under a cut K only when known by K, in the worlds its file is in (§6.4). What a day applies (an observation's booking, a reading's pad or anchor, the links they state) is applied only when dated before K, but an `opening` at S start. There is no `known always`.
 
 - **Law** is known from the day its text was made public in the form that binds, not the day it enters into force and not the day the modeller fetched it.
   - Where a law binds only once published, that is its publication in the official journal (Dziennik Ustaw, Journal officiel, BGBl., Staatsblad, BOE, the Federal Register for a regulation). Otherwise it is its assent, approval or making (Royal Assent, a Public Law's approval, an S.I.'s made date).
@@ -750,15 +742,11 @@ def quote_now[d in days]: num at d
 
 ## 5. Constructs
 
-<!-- tally2: every record; each subsection names its own -->
-
 Each construct below gives its syntax, what it computes (a rule an evaluator can apply by hand), its refusals, its cost and the cases that use it. The case lists name the carried regression models (the 79, the household and its changes); the construct-by-case matrix in `coverage.md` is the record. The cost units are those of `PERFORMANCE.md`: one **evaluation** is one rule body computed at one key. Refusal codes are listed in §8. The examples follow the style rule of §2.4 (plural names for indexes and kinds).
 
-**A form defined by another** (tally 2.1.7). A form this definition gives as an expression of others means that expression: it takes its clauses, reads what it reads and gives its values, holes and refusals, their messages naming the form as written. Each form's own row is its definition's one home.
+**A form defined by another**. A form this definition gives as an expression of others means that expression: it takes its clauses, reads what it reads and gives its values, holes and refusals, their messages naming the form as written. Each form's own row is its definition's one home.
 
 ### 5.1 The header
-
-<!-- tally2: D-9, D-13 -->
 
 ```
 model ul05
@@ -786,8 +774,6 @@ source modeller "The model's own assumptions, each stated with its reason"
 A source is a document. Versions cite it, and `explain` prints it. **Codes:** a source that no version cites gets `WARN-UNREAD`. **Cost:** none. **Cases:** all.
 
 ### 5.3 version
-
-<!-- tally2: D-3, D-6, D-8, D-12 -->
 
 ```
 version rm2015
@@ -842,8 +828,6 @@ A row's value, or a field of it, written `?"…"` is a stated hole: a read that 
 
 ### 5.4 unit
 
-<!-- tally2: D-12 -->
-
 ```
 unit hour "godzina"
 unit PLN: currency minor 0.01
@@ -853,8 +837,6 @@ unit JPY: currency minor 1
 `unit hour "godzina"` declares a quantity unit for `num` types (§3.2). `unit X: currency minor m` declares a currency and its minor unit: a key of the prelude kind `currencies`, alive always, so `u in currencies` binds over the declared currencies (D-12). No currency is known without its declaration; `minor(X)` reads its minor unit. **Refusals:** `LOAD-NAME` for an undeclared unit (a unit is a top-level id, §2.5); `LOAD-UNIT` for money in an undeclared currency. **Cost:** none (units are checked at load). **Cases:** every model with money (currencies); CB-06, CH-02, CH-04, CH-06, LH-01, LH-02, the household (other units).
 
 ### 5.5 axis
-
-<!-- tally2: D-12 -->
 
 ```
 axis ul05_cut
@@ -867,7 +849,7 @@ An axis lists readings no fact settles, or the few values a fact not yet known c
 - An input may be keyed by it, and its rows for different options may sit in different versions. **The axis id in a key position** reads the input at the current option, and fans out: `selbstbehalt[dt_u_work]`, `friend_of[cmp_spouses, i]`.
 - `round(x, u, a)` and `prorata` may take it as the mode when every option is a rounding code (§2.2); otherwise `LOAD-UNIT`. An axis whose options mix modes with readings such as `exact` is tested by rules, each calling `round` with a mode or with none. Two axes may share option names; a bare option is resolved by its position (§2.5).
 
-**Fan-out** (tally 2.1.7). An ask line of any form (§5.18) evaluates every combination of the axes its evaluation reads, found at run time, a leg's amount read inside its combination; a value that reads no axis names no axis in its head, whatever axes the timeline has: a line whose result read no option of an axis prints `*` for it. Two holes are the same result when they carry the same questions at the same keys.
+**Fan-out**. An ask line of any form (§5.18) evaluates every combination of the axes its evaluation reads, found at run time, a leg's amount read inside its combination; a value that reads no axis names no axis in its head, whatever axes the timeline has: a line whose result read no option of an axis prints `*` for it. Two holes are the same result when they carry the same questions at the same keys.
 - **Naming the options.** On a line, an axis prints `*` when, with the line's other options held, every option of it gives the line's result. Otherwise it prints the options that give it, joined by ` | ` (`rate_reading = down | half-up`), and the line's `reading:` entry names the same options (§8.2). An axis printed `*` has no `reading:` entry.
 - **A set that isn't a product.** When the combinations that give one result aren't one option set per axis (`(x1, y1)` and `(x2, y2)` give A, the cross pairs B), the set is split by the axes in id order: the first axis's options are grouped by the set of the other axes' combinations they give the result with, each group is a line, and each line is split again on the next axis. Every line then names a product.
 - `with a = opt` fixes an axis for one ask.
@@ -875,8 +857,6 @@ An axis lists readings no fact settles, or the few values a fact not yet known c
 **Refusals:** `LOAD-FORKS` if one ask reaches more than **64** combinations (after its `with` pins), counted at load over the axes its cone reaches on the item graph, whatever its `when`s read (`ENGINE.md` §3.1 step 11). A run may read fewer; the `*` above follows what it read. **Cost:** multiplies only the cone of defs that depend on the axis. **Cases:** 62 models (`coverage.md` table 1); an axis option pinned by `with`: LH-15.
 
 ### 5.6 index
-
-<!-- tally2: D-1, D-13, D-15 -->
 
 ```
 index lots = 1..12
@@ -901,8 +881,6 @@ An index may carry `v ID` and notes, when its keys or their order are a source's
 **Refusals:** `LOAD-KEY` for a key that isn't in its index; `RUN-KEY` for key arithmetic outside the index. **Cost:** O(1) per key. **Cases:** all.
 
 ### 5.7 kind
-
-<!-- tally2: D-1, D-2, D-12; C-1, C-32, M-1, M-3 -->
 
 ```
 kind persons
@@ -947,7 +925,7 @@ A kind is a declared class of things and is the set of its things: an index whos
 - **One base kind, any number of plain kinds.** A thing's base kind, for life, is the kind it entered at: the kind that isn't plain, if it enters one, else the kind of its first plain entry, by `known`, then by its lifespan's start. Two entries into kinds that aren't plain, or two first plain entries tied on both, can't say where it entered, and are refused (`LOAD-DUP`: a key entered twice). Besides its base, a thing may be a member of any number of plain kinds, each membership with its own lifespan: `wrapped + [broker_n7] lives 2024-01-01..` makes the account wrapped from that day. Two independent classifications of one thing are two memberships, and a class that changes on a date is a membership that ends as another begins (C-32).
 - **Units declared with `unit X: …` live always**; keys of a unit kind entered with `+` state their lifespan.
 - **A place ends only empty**: its lifespan may end only on a day when every position in it is zero, and a leg into or out of a thing outside its lifespan is refused (`RUN-LIFESPAN`), unless its amount is 0, which books nothing (§5.14), so ending a thing never makes money disappear from a total (C-1).
-- **Parts and lifespans** (tally 2.1). A part labelled to a party on a day outside the party's lifespan is refused (`RUN-LIFESPAN`, naming the movement), and, as a place ends only empty, a party's parts must be gone by the end of its lifespan. That is checked after the whole order of the lifespan's last day: a death's posting reads the place, so it runs after every movement that changes the place that day and doesn't depend on it (§5.14.2), and a part labelled to the party by a movement after the posting that day is one it holds at the close, so that part's place is refused from that day on (`RUN-LIFESPAN`, `<party> ends on <d> holding parts of <place>`; `ENGINE.md` §4.2 step 5). An estate's lifespan starts on the death day, even when its entry is known later (a version's `known`, §5.14.3).
+- **Parts and lifespans**. A part labelled to a party on a day outside the party's lifespan is refused (`RUN-LIFESPAN`, naming the movement), and, as a place ends only empty, a party's parts must be gone by the end of its lifespan. That is checked after the whole order of the lifespan's last day: a death's posting reads the place, so it runs after every movement that changes the place that day and doesn't depend on it (§5.14.2), and a part labelled to the party by a movement after the posting that day is one it holds at the close, so that part's place is refused from that day on (`RUN-LIFESPAN`, `<party> ends on <d> holding parts of <place>`; `ENGINE.md` §4.2 step 5). An estate's lifespan starts on the death day, even when its entry is known later (a version's `known`, §5.14.3).
 - **`lifespan(k)`** is a record with `.from` and `.to` (`never` for an open end), so a rule about a thing that has ended reads its facts `at lifespan(p).to`.
 
 **Reading things.**
@@ -966,8 +944,6 @@ A zero row is a stated zero (D-1).
 **Refusals:** `LOAD-LIFESPAN` (an entry without `lives`, or a lifespan without a start), `LOAD-LEAF`, `LOAD-DUP` (a key entered twice), `LOAD-ALIVE` (a binding over a kind without `on` or `over`, but the key bind of a def, input, place or fill, §5.6), `LOAD-PLACEKIND` (a place kind without its unit or sign rule, or a thing of a `one` kind without its unit; §8.3 lists all), `LOAD-PARTS` (a parts clause missing or where it can't stand), `LOAD-FIELD` (a subkind's field read where no test narrows), `RUN-LIFESPAN` (parts included). **Cost:** a lifespan test is O(1); a binding `on d` is O(things of the kind) per evaluation, memoised per day. **Cases:** CMP-01, the household, change 1, change 4, change 5, change 6 (from their places and index additions, by migration); the hard set of the design round.
 
 ### 5.8 input
-
-<!-- tally2: D-3, D-7, D-8, D-11, D-12, D-13 -->
 
 ```
 input allowances[g in age_groups]: money PLN question "Jaka jest kwota zasiłku dla tej grupy wieku?"
@@ -1009,8 +985,6 @@ A row `x[*] = v` states every key of x that exists at the row's `known`, its own
 **Cost:** O(log r) per read, memoised per (keys, period, K). **Cases:** all.
 
 ### 5.9 band
-
-<!-- tally2: D-12, D-14 -->
 
 ```
 band zr(n: int): money PLN
@@ -1061,8 +1035,6 @@ So a new version's table governs its span whole, and a read never mixes rows of 
 
 ### 5.10 place
 
-<!-- tally2: D-1, D-2, D-8; C-1, C-9, M-4 -->
-
 A place is a thing of a place kind (§5.7): where money or units sit (N-501). It holds positions in one unit or several, and its kind states its unit, its sign rule and how it is valued (P-3). Places enter as things of kinds, by a source's version (`accounts + [konto] PLN lives 2019-05-01..`), or are declared by the model with a `place` section:
 
 ```
@@ -1090,7 +1062,7 @@ A model declares its own kinds whenever a rule needs to tell things apart by kin
 2. after each decision's legs, or the observations booked at its point, as they are booked;
 3. at the close, after the readings at the day's end.
 
-A balance that breaks the rule at one of these points is refused from there to the place's next reading (`RUN-PLACE`), with the legs at the place that brought it there: the batch's, or the decision's. A reading's own place is tested at its point like any other, against the balance the reading states (tally 2.1.2): a pad that leaves it beyond the rule is refused with the point's legs, and an anchor, an `opening` included, which books no leg, refuses the place's balance from there. It is a constraint checked at the end of a batch whose members have no order, as a deferred constraint is checked at the end of a transaction (ISO SQL, `DEFERRABLE INITIALLY DEFERRED`).
+A balance that breaks the rule at one of these points is refused from there to the place's next reading (`RUN-PLACE`), with the legs at the place that brought it there: the batch's, or the decision's. A reading's own place is tested at its point like any other, against the balance the reading states: a pad that leaves it beyond the rule is refused with the point's legs, and an anchor, an `opening` included, which books no leg, refuses the place's balance from there. It is a constraint checked at the end of a batch whose members have no order, as a deferred constraint is checked at the end of a transaction (ISO SQL, `DEFERRABLE INITIALLY DEFERRED`).
 
 **Balances.** `bal(x, d)` is the balance of a one-unit place at the end of day d, after every movement of d; `bal(x, d start)` at its start; `bal(x, u, d)` the quantity of unit u in an `outside` place of unit `any`. Inside a movement, `bal(x)` with no day is the running balance at the movement's place in the day's order (§5.14). A place's balance is zero at its lifespan's start. A place alive before S needs an anchor reading (`opening[x]` or `stated[x]`, §4.6) at or before its first read; else the read is a hole naming the place (`HOLE-ANCHOR`). `flows` reads movements only, so it is not a hole for want of an anchor. A balance reading re-anchors or pads the place, as its version says (§5.3, §5.19).
 
@@ -1111,8 +1083,6 @@ A place of unit `any` takes no balance reading (`LOAD-UNIT`): it is the world be
 **Refusals:** `LOAD-KIND` (a leg to or from an asset), `LOAD-UNIT` (a leg in another unit than its places (§5.14), a unit stated on a place whose kind isn't of unit `one`; §8.3 lists all), `LOAD-PRICE`, `LOAD-PLACEKIND`, `LOAD-PARTS`, `RUN-PLACE`, `RUN-LIFESPAN`, `RUN-DOMAIN` (`of` at a place without labels of q's sort). **Cost:** a balance read is O(1) during the day walk, or O(log Mₓ) at a past date with per-place prefix sums, Mₓ the place's change points (`PERFORMANCE.md` §2.2). Parts cost only where a kind opts in: one entry per live label per (place, unit), and a take or an arrival O(L log L) for L live labels. **Cases:** CMP-01, the household, change 5. The cases hold their money as defs keyed by their periods; only CMP-01 and the household move it between places.
 
 ### 5.11 def and rule
-
-<!-- tally2: D-4, D-5, D-7, D-12, D-14, D-15 -->
 
 ```
 def payable[f in families, m in months]: money PLN at start_of(m)
@@ -1229,8 +1199,6 @@ Everything inside is recomputed on the changed facts, gates included. Movements 
 
 ### 5.12 fill: greedy allocation
 
-<!-- tally2: D-2, D-5 -->
-
 ```
 fill absorb
   supply credit[sx, o] for sx in payers, o in years
@@ -1262,7 +1230,7 @@ Supplies are matched to demands in a stated order. This covers carrybacks and ca
 - After a hole take, R_s and Q_d are holes carrying that take's questions, so an unknown later year never spoils an earlier result.
 - **What a take reads:** its own `arc` and `order`, supply(s), demand(d) and, through R_s and Q_d, what the earlier takes on the same s or the same d read. Its register follows that (§8.2).
 
-**A place's takes** (tally 2.1). A place kind's `takes` clause is this procedure run by the walk over the place's parts: its supplies are the parts, its demands the outflows taking at the place at one point of the day's order, its `order` per (part, outflow) arc, with `prorata` within one outflow and a hole kept as a hole part instead of `RUN-ORDER` (§3.6, §5.14).
+**A place's takes**. A place kind's `takes` clause is this procedure run by the walk over the place's parts: its supplies are the parts, its demands the outflows taking at the place at one point of the day's order, its `order` per (part, outflow) arc, with `prorata` within one outflow and a hole kept as a hole part instead of `RUN-ORDER` (§3.6, §5.14).
 
 **Refusals:** `RUN-NEG` (a negative supply or demand), `RUN-ORDER`, `RUN-TIE`, and `LOAD-UNIT` (supply and demand must share a unit). **Cost:** O(A log A) for A arcs: 30 years of CB-05's `spouses` (a year back and ten forward, between two spouses each way) is at most 30 × 11 × 4 = 1 320 arcs. A keyed fill costs that per key. **Cases:** CB-05, CB-09, LH-01, LH-02, LH-04, LH-06, LH-09, MP-15, UL-13; keyed fills: LH-04, UL-13.
 
@@ -1307,8 +1275,6 @@ The gains rule above names no account: it reaches every sale of a place of kind 
 
 ### 5.13 prorata
 
-<!-- tally2: D-5, D-14 -->
-
 `prorata(total, w[j] for j in IDX [where c], k, u, mode, rest none | last)` or `prorata(total, w[j] for j in IDX [where c], k, u, rest largest [ties by e])` is key k's share of `total`, split by the weights. The total is money or a `num CUR`. **The shares' type follows `round` (§7.2):** they are money when the total's unit is a currency and u is a whole number of minor units, and under `rest last`, whose last share is the remainder, only when the total is money too. Otherwise they are `num CUR`.
 
 1. `raw_j = total × w_j / Σw`. The weights must be ≥ 0 with Σw > 0; otherwise refused (`RUN-WEIGHTS`). A key k that the binding leaves out (its `where` false) has share 0, as a fill's take off its arcs (§5.12).
@@ -1317,15 +1283,13 @@ The gains rule above names no account: it reaches every sale of a place of kind 
    - `rest largest`: no mode; each raw_j is rounded toward zero to u (`down`). The |total − Σ|/u leftover units, each of the total's sign, go one each to the keys with the largest remainders |raw_j − share_j|, so a negative total's shares are the negatives of its absolute value's (Hamilton's largest-remainder method, kept symmetric in sign); keys whose remainders tie go by `ties by e`, and a tie with no `ties by` is refused (`RUN-TIE`, D-5). The shares then sum to the total. A total that isn't a whole number of u is refused (`RUN-PRORATA`: `<total> isn't a whole number of <u>`).
    - `rest last`: each key but the last is rounded with `mode`, and the last takes whatever remains (the instalment that absorbs the odd unit, N-213).
 
-**In a place kind** (tally 2.1). The same split, `rest largest` at the kind's `step`, divides every arrival among its owners and, where a `takes` clause ends in `prorata`, one outflow among its tied parts (§3.6, §5.14). Each split's ties go by its own clause's `ties by`, and an amount that isn't a whole number of the step is `RUN-PRORATA`.
+**In a place kind**. The same split, `rest largest` at the kind's `step`, divides every arrival among its owners and, where a `takes` clause ends in `prorata`, one outflow among its tied parts (§3.6, §5.14). Each split's ties go by its own clause's `ties by`, and an amount that isn't a whole number of the step is `RUN-PRORATA`.
 
 `mode` is `MODE` (§2.3). **`prorata` is for shares the law rounds.** An exact split is plain arithmetic, `total * w[k] / sum(w[j] for j in IDX)`, as CB-13 and CB-14 write it.
 
 **Cost:** O(n log n) once per (total, weights), memoised. **Cases:** CMP-01, MP-01, MP-09, MP-12.
 
 ### 5.14 move
-
-<!-- tally2: D-2, D-4, D-5, D-6, D-7, D-8, D-13; SF-3, SF-5, SF-15, C-5, C-13, C-17, M-2, M-5, M-7, M-11 -->
 
 ```
 kind wages: event certain
@@ -1356,7 +1320,7 @@ A move writes planned movements of an event kind (§5.7), one per binding tuple.
 - **`on d`** is the movement's day, `s.day`: a date, a hole, or `none`. `none` is "nothing here", no instance (a `schedule` day that doesn't exist, §4.2) (P-9). Every leg is on the movement's day; cash that lands two business days after the units leave is a second movement, a move keyed by the first and dated from its day (Postings, below). `over span` and `on d` select movements by their day. A movement whose day is a hole makes every `flows` and binding over a span it might fall in a hole (G-MP-2). A day that is a hole, a window that reached `on` among them (`HOLE-IMPRECISE`, §4.4), has no bound (but `same`'s two days, §6.1), so that is every span, earlier ones included, whatever the instance's `when` says: its booking cut min(t, K) is a hole with it (`ENGINE.md` §5 step 1).
 - **`at e`** is the movement's law date, required when anything it reads is law-dated (`LOAD-LAWDATE`). §4.3 states what it dates, and that e itself reads nothing law-dated (P-6). Since which tuples are instances is read at the ask's cut K and the amounts at the booking cut (§5.14.3), a condition whose later change is to be measured as an adjustment is a `when`, not a key's `where`.
 - **Keys.** A move's binds over a kind state `on` or `over` (`move assess[y in years, p in persons on end_of(y)]`), since each key books an event on a day (`LOAD-ALIVE`, M-2). A series that exists only from a version is a move whose keys' `where` reads a def whose winning rule cites that version with `v` (§5.11 step 2): before the version governs and is known, the series has no instance (P-14, P-9).
-- **An instance's existence is a cell** (tally 2.3.1). Each binding tuple of a move has one existence, read from its keys' `where`s in order, then its day, then its `when`, at the cut its kind gives (a decision's at its walk point, `ENGINE.md` §4.2 step 3): none where one is false or the day `none`, the first ending the read (P-14); else a refused movement where one is refused (§8.4), else a hole movement where one is a hole. It reads only what those expressions read. Every reader of the instance reads that one cell and its read set (§8.2), whichever read it first. A cycle through it refuses every cell on it (`RUN-CYCLE`; `LOAD-CYCLE` where load sees it), and a field read of an instance that doesn't exist, `.day` included, is refused (`RUN-NONE`).
+- **An instance's existence is a cell**. Each binding tuple of a move has one existence, read from its keys' `where`s in order, then its day, then its `when`, at the cut its kind gives (a decision's at its walk point, `ENGINE.md` §4.2 step 3): none where one is false or the day `none`, the first ending the read (P-14); else a refused movement where one is refused (§8.4), else a hole movement where one is a hole. It reads only what those expressions read. Every reader of the instance reads that one cell and its read set (§8.2), whichever read it first. A cycle through it refuses every cell on it (`RUN-CYCLE`; `LOAD-CYCLE` where load sees it), and a field read of an instance that doesn't exist, `.day` included, is refused (`RUN-NONE`).
 - **`for k`:** the period the amount is for, kept apart from the day it is paid (N-305). `flows(x, span, for k)` reads only instances for period k. A movement with no `for` (of a move without one, a pad, an observation that fulfils nothing) is for no period, and `, for k` leaves it out; an observation that fulfils an instance is for the instance's period.
 - **`when c`:** the instance exists only where c holds; with no `when`, at every binding tuple. Its amount doesn't decide whether it exists (M-7).
 - **Legs.** `leg name from A to B amount q` for every leg the kind names (`LOAD-LEG` when one is missing or unknown). A and B are places of the leg's unit; the amount is ≥ 0 in that unit (`RUN-NEG` otherwise: swap the ends with a `when`, or write two moves). Each leg conserves its unit by construction: what leaves A arrives at B on the movement's day. A leg's place may be a hole of a place type, a place nobody has told us (`account_of[marta]`, `HOLE-STATED` where a row states it `?"…"`): the leg books its known side, and every read of the unknown side is a hole naming it; it is never a made-up place (P-9). An amount of 0 books nothing, but the instance exists.
@@ -1412,7 +1376,7 @@ In an ask, or a def no movement reaches, `bal(x, d) from t` is the same walk; a 
 
 **A lowest balance** is a `min` over days: `min(bal(x, d) from t for d in a .. b step 1 day)` for one place, `min(sum(bal(x, d) from t for x in liquid on d) for d in a .. b step 1 day)` for a group, which isn't the sum of each place's lowest (L-R-07). **The next movement of a kind** is `first(m in K over d ..) ties by m.day`, with a fuller `ties by` where two fall on a day.
 
-**Refusals:** `LOAD-READS`; `LOAD-CYCLE`, `RUN-CYCLE` (a running read of the decision's own day, or of the arrival's day's end or later, reached through a computed day); `RUN-FUTURE` (a decision's running read of a day after its own, reached through a computed day).
+**Refusals:** `LOAD-READS`; `LOAD-CYCLE`, `RUN-CYCLE` (a running read of the decision's own day, or of the arrival's day's end or later, reached through a computed day, or a projection that comes back to a movement still being evaluated); `RUN-FUTURE` (a decision's running read of a day after its own, reached through a computed day).
 
 #### 5.14.2 Order within a day
 
@@ -1453,13 +1417,11 @@ An instance dated after K is planned, and it is evaluated with cut K. An instanc
 
 **`flows(x, span)`** is the sum of the movements into place x in the span, minus those out of x, settlements included. **`flows(m[keys], span)`** with a move m is the sum of that move's movements in the span, over its instances at the stated keys (all of them when no keys are given), plus the settlements of those instances' adjustments dated in the span, each leg counted as How a settlement leg counts (above) says: the history of transfers by kind (N-926). A movement's amount is its leg's: a move whose kind has several legs names the leg, `flows(buy.eur, 2026)` (`LOAD-LEG` otherwise). On a day a statement covers, and on any day for an instance an observation fulfils, the observations that fulfil the move's instances stand in for them (§5.19). `, for k` keeps only the instances whose `for` is k (N-305). **Its unit** is that of the places it reads (x's, or the leg's places' for a move), known at load where they have one fixed unit, otherwise taken from the movements it counts; a place of unit `any`, movements in two units, or an empty span whose unit load can't see is refused (`LOAD-UNIT` where load sees it, `RUN-DOMAIN` otherwise). **A total converted movement by movement** is a `sum`, over a binding of the movements, of a def keyed by the movement that states `at t.day` and rounds (`def in_pln[t in transfers]: money PLN = round(t.cash.amount * fx, minor(PLN), half-up) at t.day`): the rate is read at each movement's day, and a movement in and one out of the same size convert to the same size (N-606, N-932).
 
-**Codes:** `LOAD-LEG`, `LOAD-READS`, `LOAD-ORDER`, `LOAD-CYCLE`, `LOAD-ALIVE`, `LOAD-LAWDATE`, `LOAD-UNIT`, `LOAD-KIND`, `RUN-NEG`, `RUN-ORDER`, `RUN-CYCLE`, `RUN-NONE`, `RUN-TIE`, `RUN-PLACE`, `RUN-LIFESPAN`, `RUN-RECORD`, `HOLE-CHANGED`, `HOLE-IMPRECISE`; and at a place that keeps parts (tally 2.1), `RUN-LABEL`, `RUN-NO-RULE`, `RUN-PRORATA`, `RUN-DOMAIN`, `HOLE-PART`.
+**Codes:** `LOAD-LEG`, `LOAD-READS`, `LOAD-ORDER`, `LOAD-CYCLE`, `LOAD-ALIVE`, `LOAD-LAWDATE`, `LOAD-UNIT`, `LOAD-KIND`, `RUN-NEG`, `RUN-ORDER`, `RUN-CYCLE`, `RUN-NONE`, `RUN-TIE`, `RUN-PLACE`, `RUN-LIFESPAN`, `RUN-RECORD`, `HOLE-CHANGED`, `HOLE-IMPRECISE`; and at a place that keeps parts, `RUN-LABEL`, `RUN-NO-RULE`, `RUN-PRORATA`, `RUN-DOMAIN`, `HOLE-PART`.
 
 **Cost:** O(1) per instance. `flows` is O(log Mₓ) with per-place prefix sums (`PERFORMANCE.md` §2.2). One more evaluation per version that reaches a booked instance. A projection costs one walk of its window, memoised per (item, day, cut, clauses). **Cases:** CMP-01 (moves, places, conversion); the household, and change 5 adds moves (changes 3, 4, 6 and 7 change what moves read). Decisions: the household, change 5. LH-14 states back pay but books no movement; UL-09 and RC-08 are retroactive law read by defs. The undated illustrations (MP-14, MP-15, CMP-02) are defs (§5.10).
 
 ### 5.15 Scores
-
-<!-- tally2: D-11, D-15 -->
 
 | Built-in | Computes |
 |---|---|
@@ -1475,8 +1437,6 @@ An instance dated after K is planned, and it is evaluated with cut K. An instanc
 **Cost:** O(n log n) per sample score. **Cases:** `crps`: CH-03; `orient`: CH-03. CH-01, CH-02 and CH-06 evaluate with exact distributions and arithmetic (backtest zones, actual-to-expected ratios), not these scores.
 
 ### 5.16 Distributions and paths
-
-<!-- tally2: D-6, D-11, D-15; C-10, C-25, SF-21, SF-28, M-15 -->
 
 ```
 input growth[y in years]: dist 1/year
@@ -1578,13 +1538,9 @@ An invalid parameter is refused at that key (`RUN-PARAM`), never NaN (N-221). A 
 
 ### 5.17 (removed in 2.0: `regime`)
 
-<!-- tally2: GD-1 (the user, 2026-10-27); D-2, P-4 -->
-
 Dropped at G2; namespaces are tally 3.0's (`DECISIONS.md` GD-1). The section number is kept, so §5.18 and §5.19 keep theirs.
 
 ### 5.18 ask
-
-<!-- tally2: D-4, D-6, D-7, D-10, D-11, D-14, D-15; C-4, C-20, SF-6, SF-22, SF-23, M-12 -->
 
 ```
 ask q1: payable[f, m] for f in families, m in months law 2026-12-31
@@ -1613,7 +1569,7 @@ An ask is a question. It can't book anything, since its grammar holds no move (N
 
 **Explanation order.** Every value traces to the rows, rules and sources that made it, in a stated order (P-17, D-15). `explain` prints the def's rules in canonical order (§2.4), each with its label and state: won; beaten, by whom; not applicable; unknown, when its `when` is a hole (a rule that wins with a hole value is `won`, and its value is the hole). Under the winning rule come its causes, depth first, in the order their terms are written in the rule, left to right; an aggregate's terms in binding order (§2.5). A `min`, `max`, `argmin` or `argmax` is explained by its first winning term in binding order. Each cause prints once; a cause met again is referenced by its line. A cause that is a row prints its version, source, locator, governs span or instant, and known date (§3.7); then come the law date and cut, givens, assumptions, holes, pins and samples. A def evaluated at walk points (§5.14.1) is explained at each walk point that read it (`ENGINE.md` §10).
 
-**The world of an ask.** Every clause after the body sets the world the lines are evaluated in; the register lists them as §8.2 says (C-4). Their order is the grammar's. **Every clause stands on every form** (tally 2.1.8): the body, whatever its form, is evaluated per binding tuple (`for`) and per combination of the axis options it reads (§5.5). A result is all the form prints for one of these, with its register. For one tuple, equal results print once, under a head naming the tuple, then the axis options. `in`, `with`, `law`, `as known` and `partial` reach every form alike.
+**The world of an ask.** Every clause after the body sets the world the lines are evaluated in; the register lists them as §8.2 says (C-4). Their order is the grammar's. **Every clause stands on every form**: the body, whatever its form, is evaluated per binding tuple (`for`) and per combination of the axis options it reads (§5.5). A result is all the form prints for one of these, with its register. For one tuple, equal results print once, under a head naming the tuple, then the axis options. `in`, `with`, `law`, `as known` and `partial` reach every form alike.
 - `for` binds keys: one line per binding tuple whose `where` holds. A tuple whose `where` is a hole prints its line as that hole, its value unevaluated, and so does a `diff` line in the world where its `where` is a hole.
 - `in S` names the world: a scenario or the model itself, by its id (`in household`). An ask in a scenario file states it (`LOAD-WORLD`); a base ask can't name an item declared only in a scenario, which `diff` can (D-10). An ask in a base file that names none is in the world of the file that holds it, the model's: that is scope, as for every item of the file. A branch changes nothing in its base and nothing reads an ask (P-12), so an ask is checked and answered only in the worlds its line is evaluated in (its `in`, both worlds of a `diff`, each `as if {scenario s}` in it), and one that names a scenario loads only with that scenario's file (§6.4). A base ask that reads an item a scenario's rule makes random (`replace rule x.drawn beats base = r`) stays plain in the base and refuses nothing in the scenario (`ENGINE.md` §3.1 step 10).
 - `with` pins (§5.11): values, sample pins (§5.16), `law`, `known`, `wording`, an axis option, a scenario. In a joint model a value pin or an `as if` may name a member's row (§6.1); like every pin, it sets that ask's world only and changes no member's file (P-11, P-12).
@@ -1666,8 +1622,6 @@ The result is the grid point nearest the root, with a tie going up. A rounding t
 
 ### 5.19 Observations
 
-<!-- tally2: D-2, D-3, D-6, D-7, D-8; C-11, C-26, SF-14, M-14 -->
-
 ```
 kind groceries: transfers
 kind fund_buys: event certain
@@ -1707,7 +1661,7 @@ An observation is a real movement from an import: a bank row, a broker's fill, a
 
 **Links.**
 - **Only written links count.** The caller writes `fulfils` links; the engine checks each and never infers one (N-1207, `OPERATIONS.md` §3.5). A `fulfils` naming something that is neither a planned instance nor an adjustment (a place, an input) is refused (`LOAD-KIND`).
-- **A link names an instance and reads none** (tally 2.3.1). An observed row is booked from its own fields and stands in for the instance its `fulfils` names, by the name alone: the name's move, keys and `for` (the row is for that tuple's period, §5.14), never the instance's existence, day, legs or amounts; the named instance is not booked. A row that names a decision's tuple dated its own day is booked at that tuple's point, whether or not the tuple exists there; every other row in the day's first batch. A name the model doesn't hold at the cut is reported by the residual ledger alone (`ENGINE.md` §6.3). A field read through `o.fulfils` is a field read of the instance (§5.14). A row whose kind lacks a leg of the move its `fulfils` names is refused at load, on the rows that stand (`LOAD-LEG`). A link to an adjustment is §5.14.3's: it settles, and one naming an adjustment no version made by the cut, or whose version makes no change to that leg there, is refused (`RUN-RECORD`).
+- **A link names an instance and reads none**. An observed row is booked from its own fields and stands in for the instance its `fulfils` names, by the name alone: the name's move, keys and `for` (the row is for that tuple's period, §5.14), never the instance's existence, day, legs or amounts; the named instance is not booked. A row that names a decision's tuple dated its own day is booked at that tuple's point, whether or not the tuple exists there; every other row in the day's first batch. A name the model doesn't hold at the cut is reported by the residual ledger alone (`ENGINE.md` §6.3). A field read through `o.fulfils` is a field read of the instance (§5.14). A row whose kind lacks a leg of the move its `fulfils` names is refused at load, on the rows that stand (`LOAD-LEG`). A link to an adjustment is §5.14.3's: it settles, and one naming an adjustment no version made by the cut, or whose version makes no change to that leg there, is refused (`RUN-RECORD`).
 - **A link to a change learned later** is written in a version known on or after the change that covers the row's places, by `replace` (`replace bank[r1] = (…, fulfils: adjustments[wage[2026-03].cash, raise_2026])`), so cuts before it read the row unlinked.
 - **The importer's rules are data too.** The built-in input `account_place[a]` maps the bank's account id a, a key of the built-in open index `bank_account`, to a place, each row with its source. The model may read it like any input, and so may a caller that matches rows (`P:REC-01`). A counterparty map or a matching tolerance is the caller's, outside the language (D-8).
 
@@ -1771,8 +1725,6 @@ Until a statement covers the window, the budget stands; a rule with no fallback 
 ---
 
 ## 6. Files, versions and amendments
-
-<!-- tally2: D-6, D-9, D-10, D-12, D-13; C-14, C-17, SF-14, SF-25, SF-31, SF-32 -->
 
 ### 6.1 A reality is a set of files
 
@@ -1871,7 +1823,7 @@ A scenario is a branch: the base's facts plus a set of ordinary versions, evalua
   - No scenario row or `replace rule` of an item the base declares governs a day before D (`LOAD-SCENARIO`). So a scenario row over a base fact that governs `always` governs only from D, and in that world the fact changes with the law date: its readers there state their law date (§4.3, P-6).
   - A row of an input the scenario declares may govern `always` (it then needs no law date, §4.3), since only the scenario reads it.
   - A lifespan is a fact (P-2): an entry the scenario states into a kind the base declares (the prelude's included), or a `replace` of a base thing's entry, may change who is alive only from D. The new lifespan replaces the old one whole and agrees with it on every day before D (none, for a new thing), so a scenario ends a thing's life on D − 1 day or later (`replace jobs + [beta_job] lives 2027-08-01..2028-02-29` under `from 2028-03-01`) and starts one on D or later (`LOAD-SCENARIO` otherwise). Such a version needs no `governs`, since a lifespan carries its own time (§5.3).
-  - A move the scenario declares books nothing before D: an instance whose day falls before D is left out (`LOAD-SCENARIO` where load sees the day, §8.3). Load sees that an instance books before D where it sees both its day (§8.3 item 9) and that it exists: the move has no `when`, and each binding's `where` reads nothing but keys, folded as item 9 folds a day. An instance whose existence load can't decide is left out at run if its day falls before D (tally 2.1.6).
+  - A move the scenario declares books nothing before D: an instance whose day falls before D is left out (`LOAD-SCENARIO` where load sees the day, §8.3). Load sees that an instance books before D where it sees both its day (§8.3 item 9) and that it exists: the move has no `when`, and each binding's `where` reads nothing but keys, folded as item 9 folds a day. An instance whose existence load can't decide is left out at run if its day falls before D.
   - Movements before D can still differ from the base, but only through what reads the scenario's facts: a decision whose projection reads a scenario row known by its day, an item read at a law date from D (`at end_of(y)`), `lifespan(k)` of a thing whose lifespan the scenario changes, a binding over a span that reaches D; the engine lists them (`ENGINE.md` §9).
 - **The base is whole without its scenarios.** The base loads and answers without any scenario file: an item of the base that names an item of a scenario file, a rule's `v` naming a scenario's version included, is refused (`LOAD-SCENARIO`). So an act that isn't law yet is a scenario's rule, brought in the scenario's version, `replace rule due.proposed beats base = … when …`, a new label adding the rule (§5.11). This changes a meaning of tally 1 (N-931, L-24), and `MIGRATION.md` lists it. Asks are the exception, since nothing in the model reads them (§5.18; `LOAD-SCENARIO` for one whose scenario's file isn't loaded).
 - **Its items.** Its file may hold versions, entries of things (a hypothetical person), and new sections: sources, units, kinds, places, inputs, bands, defs, moves, indexes, axes, asks. A read of an item declared in a scenario file is allowed only inside that scenario and the scenarios over it (`LOAD-SCENARIO`), and in `diff`. Two scenarios over one base never meet, so each may declare an id the other declares. A read is by name: a base item evaluated in the scenario reaches the scenario's things through its bindings over their kind (`x in places on d` holds a place the scenario's file declares, as it holds a thing a scenario version enters), which names none of them.
@@ -2093,8 +2045,6 @@ The refund and the waiver are ordinary movements a reader sees and a binding rea
 
 ### 7.1 Exact numbers and the literal rule
 
-<!-- tally2: D-14, D-15; C-3, SF-24 -->
-
 **Every number is exact.**
 - Money is a whole number of minor units.
 - `num` and `int` values are exact rationals.
@@ -2106,7 +2056,7 @@ The refund and the waiver are ordinary movements a reader sees and a binding rea
 - There is no floating point anywhere in a result (N-219).
 
 **The literal rule** (P-16; LC-1's option (b), D-14). A figure of the world carries its source, so it is a row. In defs, rules, moves and fills, the only literals allowed, beside `true` and `false`, are:
-- **0, 1 and −1**, with or without a unit: `0 PLN`, `1 day`, `-1 day`, `1 year`, `1 %` (whose value is 0.01, so `x / 1 %` is x in per cent), `100 %` (whose value is 1). A bare `0`, `1` or `-1` takes the unit of the other operand in `+`, `-`, `min`, `max` and comparisons, and the unit of `round`'s operand where it is the step (`round(x, 1, down)` rounds to whole units of x's unit), is dimensionless in `*` and `/`, and takes the declared type of its target when it is a whole value (a rule's value, an `if` branch): `rule none_due = 0` in a `money PLN` def is 0 zł (SF-24);
+- **0, 1 and −1**, with or without a unit: `0 PLN`, `1 day`, `-1 day`, `1 year`, `1 %`, `100 %`. A bare `0`, `1` or `-1` takes the unit of the other operand in `+`, `-`, `min`, `max` and comparisons, and the unit of `round`'s operand where it is the step (`round(x, 1, down)` rounds to whole units of x's unit), is dimensionless in `*` and `/`, and takes the declared type of its target when it is a whole value (a rule's value, an `if` branch): `rule none_due = 0` in a `money PLN` def is 0 zł (SF-24). `%` is a dimensionless scale (§3.2), so beside a `num %`, the other branch of an `if` included, 1 is `100 %` (`1 + rise`, `rise == 1`, `rent * (if indexed then 1 + rise else 1)`); a lone figure as a row's value, a pin, a band row or a `solve`'s bracket is in the declared unit (`rise = 4.1` is 4.1 %), and a `round`'s step 1 is 1 %. As the whole value of a `num %` def, or of a `num %` pin given by an expression, through an `if`'s branches too, a bare 1 or −1 is 1 % or −1 % all the same, as a row's;
 - **integer offsets in key arithmetic**: `m - 1`, `y + 1`, `m - 12` on a key of a period index, an integer index or a range, and the same integer in the guard that protects the read (`pos(k) > 12`, `pos(k) == 12`, §5.11);
 - **precision steps** in the unit position of `to` (`to 1e-9`, `to 0.0001 %/year`), which set how finely the engine computes, not a figure of the world; the step of a `round` is `1` with a unit, `minor(CUR)` (a currency's declared minor unit, C-3), or a row;
 - **key literals** that aren't dates or periods, in key positions: a subscript, a binding list, or a comparison with a key (`limit[u5]`, `k == pl`, `k <= 10` on an integer index);
@@ -2124,8 +2074,6 @@ Every other figure, **a day of the month and a date included**, is a row in a ve
 **Refusals:** `LOAD-LITERAL`. **Cost:** none (checked at load). **Cases:** all; the migration lists every figure it lifts into a row (`MIGRATION.md`).
 
 ### 7.2 Rounding
-
-<!-- tally2: D-14 -->
 
 `round(x, u, mode)` is the multiple of u that the mode chooses.
 - u is a **step**: `1` with a unit (`1 PLN`, whole złoty), `minor(CUR)`, or an input or axis-keyed input whose every value is positive (§7.1). Steps that aren't powers of ten exist in law, such as 5 Rappen (N-208), and are rows. An ask may write any positive step.
@@ -2166,13 +2114,9 @@ These need `to u`, with u a step:
 
 ### 7.4 Randomness and seeds
 
-<!-- tally2: D-11 -->
-
 The only randomness is the sample of a random fact, a pure function of its address, the ask's `seed` and the path number, with no stream and no state between samples (§5.16).
 
 ### 7.5 Determinism
-
-<!-- tally2: D-5, D-11, D-15 -->
 
 The same reality, the same ask and the same seed give the same output to the last digit, on any machine (L-R-16, N-1401). These hold the guarantee:
 - Arithmetic is exact, and transcendentals are correctly rounded.
@@ -2191,7 +2135,7 @@ The same reality, the same ask and the same seed give the same output to the las
 
 ### 7.6 Capacity
 
-Tally's limits are these, each with its refusal (tally 2.1.6), with the 4 096 digits of a value (§7.1), the depth of 8 (§2.3), four `as if` (`LOAD-ASIF`), 64 axis combinations (`LOAD-FORKS`) and the paths of a query (`REQ-PATHS`). What load sees (§8.3) is refused there, `LOAD-LIMIT`; the rest at its key, `RUN-LIMIT` (§8.4).
+Tally's limits are these, each with its refusal, with the 4 096 digits of a value (§7.1), the depth of 8 (§2.3), four `as if` (`LOAD-ASIF`), 64 axis combinations (`LOAD-FORKS`) and the paths of a query (`REQ-PATHS`). What load sees (§8.3) is refused there, `LOAD-LIMIT`; the rest at its key, `RUN-LIMIT` (§8.4).
 1. **Days.** A day is one of 0001-01-01 to 9999-12-31 (§2.1). A day computed outside them is refused: by date arithmetic, `add_months` and the other built-ins, `add_business`, a range's next key, or a period whose last day an anchor or a `by n` takes past 9999-12-31. So is the end of time where a day is read: a movement's day or law date, a balance's or a binding's day, a day argument (`weekday`, `year_of`, …), an answer (`end_of(9999)` is refused, `end_of(9999) - 1 day` is 9999-12-31). The message is `a day passes 9999-12-31` (or `comes before 0001-01-01`); load gives it for an index's keys, which it builds (§8.3 item 5), as `index <x>: …`, and for a move's day it sees (item 9), as `move <m>[k] on <e>: …`.
 2. **Keys.** A declared index holds at most 1 000 000 keys (`index <x> holds more than 1 000 000 keys`), and so does a range a binding or an aggregate steps through (`<a> .. <b> holds more than 1 000 000 keys`: at load where its ends and step are literals, which load sees, §2.5). The built-in `days`, `months` and `years` are bounded by the calendar and take no limit.
 3. **Integers that name keys.** A range index's ends and step, a `by n`, a key offset `k ± n` and a `pos(k) > n` bound have at most 18 digits (`<n> has more than 18 digits`). Values keep the 4 096-digit cap.
@@ -2202,8 +2146,6 @@ Tally's limits are these, each with its refusal (tally 2.1.6), with the 4 096 di
 
 ## 8. Holes, the register, refusals and warnings: the catalogue
 
-<!-- tally2: D-1..D-15; C-20 -->
-
 A result is one of three things:
 - a **value**, which may be `none` or `never` (§3.1);
 - a **hole**, which prints its questions;
@@ -2213,9 +2155,9 @@ Warnings print beside a result and leave it as it is (§8.5).
 
 A model with holes or per-value refusals still runs, and its other results stand. A load refusal stops the model before anything runs, or only the scenario or the ask it belongs to (§6.4; `OPERATIONS.md` §2). Each code has one row here or in `ENGINE.md` §11; the sections that raise it name it.
 
-**What a result reads** (tally 2.1.7). At run, a value is computed from the reads its definition makes, in the order the definition gives, and from nothing else; load's checks reach every expression, read or not (§8.3). What a value never reads (a branch an `if` doesn't take, a rule §5.11 doesn't evaluate, a key after the one `first` stops at) can't refuse it, make it a hole or enter its register (§8.2); what it reads reaches it as §8 says (what an operation decides). When the walk runs, it runs from S to E whole (`ENGINE.md` §3.3) and its warnings are the whole walk's, whatever the reads (§8.5); a read of day d reads the walk's prefix through d, so a walk built only up to d gives d the bookings and refusals the whole walk gives. So the order in which values, lines or asks are computed never changes a result. `ENGINE-INVARIANT` refuses every result (`ENGINE.md` §9): it is an engine fault, not a value.
+**What a result reads**. At run, a value is computed from the reads its definition makes, in the order the definition gives, and from nothing else; load's checks reach every expression, read or not (§8.3). What a value never reads (a branch an `if` doesn't take, a rule §5.11 doesn't evaluate, a key after the one `first` stops at) can't refuse it, make it a hole or enter its register (§8.2); what it reads reaches it as §8 says (what an operation decides). When the walk runs, it runs once, from S to E whole (`ENGINE.md` §3.3), and its warnings are the whole walk's, whatever the reads (§8.5). A read of day d reads its prefix through d. A movement reads the walk it is booked in as far as its own booking, whenever and by whatever line it is read again: a leg refused by then is refused, a later leg is as planned, and its own legs aren't there. A projection takes from the walk it continues only the refusals before its start. A movement's day and existence stay as planned; where either reads a refused leg, its legs are refused. So the order in which values, lines or asks are computed never changes a result. `ENGINE-INVARIANT` refuses every result (`ENGINE.md` §9): it is an engine fault, not a value.
 
-**What an operation decides** (tally 2.1.7, 2.3.1). Every operation, the walk's checks included, reads its operands in its own order: left to right, an aggregate its bindings in binding order. A check it makes on one operand (`none`, `never`, a code, a domain, a step, a count, a place's sign or lifespan, an instance's existence) is made once that operand is known and refuses it whatever the others are, the earlier argument's first; on an operand that is a hole it isn't made, and the result is computed without it. A read that is refused refuses it and one that is a hole makes it a hole, unless its own rule decides without that value (§5.11's Logic and aggregates; a `when` that can't change the winner, step 5; a reader of §4.4 by its ends; an instance's existence, §5.14); where a refusal and a hole both reach it, it is refused, the first refusal in its order printing. A refused movement is refused for every read of it, exactly where a hole movement would be a hole, from the same day and up to the same reading (§5.19, §8.4): a place's balance after a later reading is what the reading states, its gap refused.
+**What an operation decides**. Every operation, the walk's checks included, reads its operands in its own order: left to right, an aggregate its bindings in binding order. A check it makes on one operand (`none`, `never`, a code, a domain, a step, a count, a place's sign or lifespan, an instance's existence) is made once that operand is known and refuses it whatever the others are, the earlier argument's first; on an operand that is a hole it isn't made, and the result is computed without it. A read that is refused refuses it and one that is a hole makes it a hole, unless its own rule decides without that value (§5.11's Logic and aggregates; a `when` that can't change the winner, step 5; a reader of §4.4 by its ends; an instance's existence, §5.14); where a refusal and a hole both reach it, it is refused, the first refusal in its order printing. A refused movement is refused for every read of it except by a movement booked before it, exactly where a hole movement would be a hole, from the same day and up to the same reading (§5.19, §8.4): a place's balance after a later reading is what the reading states, its gap refused.
 
 ### 8.1 Holes
 
@@ -2245,7 +2187,7 @@ A hole is a fact that is missing: one a row could give (P-9). It is never 0, nev
 
 ### 8.2 The register
 
-**One read set** (tally 2.1.7, 2.3.1). Every result carries the set of what its own evaluation read (`ENGINE.md` §3.2), through any chain (N-713), whatever order cells were computed in. Its register, its `explain` and its `inputs-of` (§5.18) are views of that set and of nothing else; a hole lists them like a value. A read of a cell, a balance, a `flows`, a binding, a projection or a link is one entry and stands for that thing's own set, the same under every reader. A read over movements holds, for each movement of its places or move at its keys, what decided whether it counts and how much: its existence (§5.14) up to a day outside the span, the amounts it sums and the link that lets an observation stand for it; nothing a list or a walk read for another reader. The register lists the things the result rests on that aren't plain sourced facts; a movement dated outside the span adds nothing to it. Each entry prints once (§2.4).
+**One read set**. Every result carries the set of what its own evaluation read (`ENGINE.md` §3.2), through any chain (N-713), whatever order cells were computed in. Its register, its `explain` and its `inputs-of` (§5.18) are views of that set and of nothing else; a hole lists them like a value. A read of a cell, a balance, a `flows`, a binding, a projection or a link is one entry and stands for that thing's own set, the same under every reader. A read over movements holds, for each movement of its places or move at its keys, what decided whether it counts and how much: its existence (§5.14) up to a day outside the span, the amounts it sums and the link that lets an observation stand for it; nothing a list or a walk read for another reader. The register lists the things the result rests on that aren't plain sourced facts; a movement dated outside the span adds nothing to it. Each entry prints once (§2.4).
 
 | Entry | From |
 |---|---|
@@ -2275,7 +2217,7 @@ A hole is a fact that is missing: one a row could give (P-9). It is never 0, nev
 
 What load can see is checked here and refused before anything runs (R-load, §8.4; a scenario file's, §8). Each refusal names its file, line and item, the values it names printed as §2.4 says.
 
-**Which refusal prints** (tally 2.1.1). Load prints the first refusal it meets, and the order a reality's files are given in never changes which (§6.1): it takes them in the order of their full paths, compared by code point, as `ENGINE.md` §3.1 step 1 does. It reads every file it is given (`LOAD-PATH`; `LOAD-PARSE` for bytes that aren't UTF-8) before it splits any into lines and tokens, and splits every file before it parses any; each of these steps takes the files in that order, and each file from its first line down. So when several files are refused at one of these steps, the first in that order prints, with the first refusal the step meets in it. Past parsing, load runs its checks in the passes `ENGINE.md` §3.1 orders (The order of the checks, tally 2.1.2): the first pass that refuses prints, and in it the first section or item by full path and line.
+**Which refusal prints**. Load prints the first refusal it meets, and the order a reality's files are given in never changes which (§6.1): it takes them in the order of their full paths, compared by code point, as `ENGINE.md` §3.1 step 1 does. It reads every file it is given (`LOAD-PATH`; `LOAD-PARSE` for bytes that aren't UTF-8) before it splits any into lines and tokens, and splits every file before it parses any; each of these steps takes the files in that order, and each file from its first line down. So when several files are refused at one of these steps, the first in that order prints, with the first refusal the step meets in it. Past parsing, load runs its checks in the passes `ENGINE.md` §3.1 orders (The order of the checks, tally 2.1.2): the first pass that refuses prints, and in it the first section or item by full path and line.
 
 **What load sees.** Load sees these, and nothing else (the steps are `ENGINE.md` §3.1's):
 1. **The text.** Every file's tokens and lines, and its canonical reprint (step 1), and every `use` pin.
@@ -2292,7 +2234,7 @@ What load can see is checked here and refused before anything runs (R-load, §8.
 
 | Code | Message | What the writer does |
 |---|---|---|
-| `LOAD-PATH` | `<path> doesn't exist`: a path the run is given names no file or folder (tally 2.1.1) | fixes the path |
+| `LOAD-PATH` | `<path> doesn't exist`: a path the run is given names no file or folder | fixes the path |
 | `LOAD-PARSE` | `cannot parse: <what was expected>`; also tabs, bad indentation, chained comparisons | fixes the text |
 | `LOAD-HEADER` | `missing tally version`, `missing on date`, `missing start or end`, `missing from date` (a scenario's header), `start after end`; `<n> files have a model header; exactly one does` | completes the header, or keeps one model header |
 | `LOAD-VERSION` | `files declare different tally versions`; `member <a> declares tally <N>, the joint model <M>`; `tally <N>: this engine runs tally 2`; `replace rule <d>.<r> in <V> names version <W>` (a `replace rule` belongs to the version that holds it, §5.11) | migrates the old files (§9), or drops the `v` |
@@ -2349,7 +2291,7 @@ What load can see is checked here and refused before anything runs (R-load, §8.
 
 ### 8.4 Refused per value
 
-Printed as `refused: CODE message` at that key. So a movement that is refused (its existence, an attribute, its `for`, its `at` or a domain that keeps it unread (§4.3), a tie, §5.14.2, a version that measures it again, `ENGINE.md` §5 step 1) reaches as a hole movement does (§8), a refused day as a hole one: its day and its legs' places are still read, and a leg whose place can't be read refuses every place from its day (tally 2.1.6).
+Printed as `refused: CODE message` at that key. So a movement that is refused (its existence, an attribute, its `for`, its `at` or a domain that keeps it unread (§4.3), a tie, §5.14.2, a version that measures it again, `ENGINE.md` §5 step 1) reaches as a hole movement does (§8), a refused day as a hole one: its day and its legs' places are still read, and a leg whose place can't be read refuses every place from its day.
 
 **Load refuses what load sees** (R-load, tally 2.1.7). Every check whose inputs load sees (§8.3, what load sees) is made at load, on every item, whatever the asks read, at the item it concerns (a priced kind's price input with the priced kinds, §5.10, not at a `value` that reads it). A check whose input only the run knows (a unit that comes with a value, a key from a row) is made where the value is read, with a `RUN-*` code (`RUN-DOMAIN` for units and domains) in load's words. No `LOAD-*` code prints at run, and no run meets a fault load could see but a literal cut after `on` (§5.11).
 
@@ -2360,7 +2302,7 @@ Printed as `refused: CODE message` at that key. So a movement that is refused (i
 | `RUN-NONE` | `<x>[k] is none here: <the built-in's name; arithmetic, ordering, a condition, a membership test, a place, a quantity, a field read of it, the level of quantile>` (§3.1; with no read, the expression as written); `never in <a use>` (`never in the day of a membership test`, `never in arithmetic`); `<m>[k] doesn't exist: a field read of it` (§5.14) | tests it with `== none`, or limits the binding |
 | `RUN-NOT-INT` | `<value> is not an integer` | rounds it |
 | `RUN-KEY` | `<k ± n> is outside <index>` (a guard that doesn't suffice); `<key> was added after the cut`; `<d> is outside the days of <def>` (a def keyed by an index of days, read at a computed day, §5.11); `draw <n> of <x> passes the last slot of <index>` (a random number of items, on that path, §5.16); `<k> is not a value of <a> .. <b>[ step <s>]` (a computed key at a position keyed by a stepped range, §2.5) | guards the read, or widens the index |
-| `RUN-CYCLE` | `<x>[k] reads itself through <path>`; `<m> reads its own instances` (an existence, §5.14; a read at a computed key, §5.11; a decision's plain read of its own day, or an arrival rule's read of its arrival's day's end or later, reached through a computed day, §5.14.1); `bal(<y>, <d> start) of <q> has no one point: its start pad takes with the day's first batch` (an arrival rule's read where a start pad takes with the batch, §5.14.1); `the takes of <movements> at <places> read each other in one batch` (a cycle that holds a plan, §5.14.2) | breaks the chain, reads an earlier key, writes the projection, or makes a plan of the cycle a decision |
+| `RUN-CYCLE` | `<x>[k] reads itself through <path>`; `<m> reads its own instances` (an existence, §5.14; a read at a computed key, §5.11; a projection that comes back, a decision's plain read of its own day, or an arrival rule's read of its arrival's day's end or later, reached through a computed day, §5.14.1); `bal(<y>, <d> start) of <q> has no one point: its start pad takes with the day's first batch` (an arrival rule's read where a start pad takes with the batch, §5.14.1); `the takes of <movements> at <places> read each other in one batch` (a cycle that holds a plan, §5.14.2) | breaks the chain, reads an earlier key, writes the projection, or makes a plan of the cycle a decision |
 | `RUN-CONFLICT` | `rules <a> and <b> both win for <x>[k] on <d>` (§5.11); `pins <a> and <b> both hold for <x>[k]` (§4.6 step 4) | adds a `beats`, narrows a `when`, or narrows a pin |
 | `RUN-NO-RULE` | `no rule applies to <x>[k] on <d>`; also an arrival at a place that keeps owners, or a pad there, that its arrival rule doesn't reach (§3.6, §5.19) | adds a base rule, or a `?` rule |
 | `RUN-LABEL` | `the shares of <movement>'s arrival at <place> sum to <s>, not 1`; `the share of <party> in <movement>'s arrival at <place> is below 0` (§3.6) | fixes the arrival rule, or writes an unknown share as a `?` rule |
@@ -2385,12 +2327,12 @@ Printed as `refused: CODE message` at that key. So a movement that is refused (i
 
 ### 8.5 Warnings
 
-A warning leaves the value as it is and prints beside it. A run's warnings print sorted by code, then by their text, compared by code point, whatever the order of the reality's files (tally 2.1.1).
+A warning leaves the value as it is and prints beside it. A run's warnings print sorted by code, then by their text, compared by code point, whatever the order of the reality's files.
 
 | Code | Message | Means |
 |---|---|---|
 | `WARN-NEGATIVE` | `<account> is below zero from <d>` | the first day of each stretch whose end-of-day balance is below zero (N-1607) |
-| `WARN-UNREAD` | `<source, input, def or place> is read by nothing` | something was declared and never used, such as an account no line names (N-1903, D-15's lint). A place declared by a `place` section (a thing a version enters is a fact, not a declaration) is used where a line names it: a read, a leg (a movement's, an observed row's, a pad's), a binding over its kind, a row whose value it is (`account_place`); a row keyed by it (`opening`, a reading), an `anchor` or a `covers` line is no use, and an `outside` place is held to the same (tally 2.1.2). Decided on the item graph (`ENGINE.md` §3.1), so it doesn't depend on what the asks reach |
+| `WARN-UNREAD` | `<source, input, def or place> is read by nothing` | something was declared and never used, such as an account no line names (N-1903, D-15's lint). A place declared by a `place` section (a thing a version enters is a fact, not a declaration) is used where a line names it: a read, a leg (a movement's, an observed row's, a pad's), a binding over its kind, a row whose value it is (`account_place`); a row keyed by it (`opening`, a reading), an `anchor` or a `covers` line is no use, and an `outside` place is held to the same. Decided on the item graph (`ENGINE.md` §3.1), so it doesn't depend on what the asks reach |
 | `WARN-LEGS` | `the two observations of <movement> disagree: <input>[<row>] (<a>) and <input>[<row>] (<b>)` | the import has a gap or an error (§5.19) |
 | `WARN-LABELS` | `labels dropped at <place> from <d>: <movements>` | a leg took labelled parts from a place that keeps them to a place of the model that keeps none and isn't `outside` (tally 2.1, §3.6); listed in the register of every result whose reads reach that place from the leg on (§8.2) |
 
@@ -2399,8 +2341,6 @@ A warning leaves the value as it is and prints beside it. A run's warnings print
 ---
 
 ## 9. Versioning of the language
-
-<!-- tally2: D-1..D-15 -->
 
 - **Every file states `tally N`.** This document defines `tally 2`. Until the engine that runs it is done (`DONE.md`), the frozen text takes patches (`tally 2.0.1`, …, `DONE.md` rule 1): each corrects the definition of `tally 2`, files still state `tally 2`, and it is released with the last of them.
 - **A released version never changes.** An engine runs every version it supports, each with its own semantics and its own canonical printer, so an old result can always be reproduced (C-15). `tally 1` (1.0.1) stays runnable as released.
@@ -2412,8 +2352,6 @@ A warning leaves the value as it is and prints beside it. A run's warnings print
 ---
 
 ## 10. What Tally can't say, and why
-
-<!-- tally2: D-2, D-6, D-11, D-13, D-15; SF-19 -->
 
 | Tally can't say | Why | What to write instead |
 |---|---|---|
@@ -2438,12 +2376,12 @@ A warning leaves the value as it is and prints beside it. A run's warnings print
 | **Built-in lot pooling or vintages** (L-CHG-01) | The pooling rule belongs to the law, and each jurisdiction has its own | a `batched` place, its `takes` order the method (FIFO, an average pool by `prorata`; §3.6), or lots as a `fill` over acquisition movements (wash-sale lots; §5.12) |
 | **Text processing, input and output, the network** | The model is pure data over numbers and keys; a `text` value is only held and compared (§3.1) | notes, locators and questions |
 | **Identifiers in Polish** | ASCII ids are unambiguous for every tool (N-1611) | Polish in notes, locators and questions |
-| **Signed parts: whose an overdraft is** (tally 2.1) | Owners of a debt need parts below zero and rules for netting one owner's deposit against another's overdraft, a design of its own; owned and batched places are `min 0` (G1 Q-3; the round's pressure list, PR-1, PR-2) | the overdraft as a place that keeps no parts (a `debts` place), shared by `owns`; or the account left unowned, so money passing through it drops its labels, with `WARN-LABELS` |
-| **`same` on a place that keeps parts** (tally 2.1) | Two members' arrival rules would book one place's parts (PR-3) | the place in one member, the other's movements into it joined by `same` or `fulfils` on the movements |
-| **Sharing a sale among one batch's owners while refusing a tie between two lots of one day** (tally 2.1) | One `takes` clause can't do both, and no row needs it (PR-4) | an order term on the outflow's seller, so the owners don't tie |
-| **"The day it arrived here" as a batch's order** (tally 2.1) | A batch is the acquisition; the day it reached a place isn't writable as a term (PR-5) | the acquisition day, `k.batch.day` |
-| **A lifespan that ends on a drawn day** (tally 2.1) | A lifespan is a fact (SF-19); a drawn death is a move keyed on the draw, which no lifespan check reads (PR-6) | the relabel and the rules that pay the party keyed on the same draw |
-| **Another remainder mode for an arrival's split** (tally 2.1) | Every split is §5.13's `rest largest` at the kind's step (PR-7) | the `owned` clause's `ties by` naming the party that takes the odd step |
-| **A leg that refuses to take beyond one party's parts** (tally 2.1) | A shortfall goes on down the leaving order, as tracing does (PR-8) | a `check` ask over the rows |
-| **An order between two observed rows of one day** (tally 2.1) | The day's first batch has no order (§5.14.2; PR-9) | a reading's stated parts, which heal the hole the batch leaves (§5.19) |
+| **Signed parts: whose an overdraft is** | Owners of a debt need parts below zero and rules for netting one owner's deposit against another's overdraft, a design of its own; owned and batched places are `min 0` (G1 Q-3; the round's pressure list, PR-1, PR-2) | the overdraft as a place that keeps no parts (a `debts` place), shared by `owns`; or the account left unowned, so money passing through it drops its labels, with `WARN-LABELS` |
+| **`same` on a place that keeps parts** | Two members' arrival rules would book one place's parts (PR-3) | the place in one member, the other's movements into it joined by `same` or `fulfils` on the movements |
+| **Sharing a sale among one batch's owners while refusing a tie between two lots of one day** | One `takes` clause can't do both, and no row needs it (PR-4) | an order term on the outflow's seller, so the owners don't tie |
+| **"The day it arrived here" as a batch's order** | A batch is the acquisition; the day it reached a place isn't writable as a term (PR-5) | the acquisition day, `k.batch.day` |
+| **A lifespan that ends on a drawn day** | A lifespan is a fact (SF-19); a drawn death is a move keyed on the draw, which no lifespan check reads (PR-6) | the relabel and the rules that pay the party keyed on the same draw |
+| **Another remainder mode for an arrival's split** | Every split is §5.13's `rest largest` at the kind's step (PR-7) | the `owned` clause's `ties by` naming the party that takes the odd step |
+| **A leg that refuses to take beyond one party's parts** | A shortfall goes on down the leaving order, as tracing does (PR-8) | a `check` ask over the rows |
+| **An order between two observed rows of one day** | The day's first batch has no order (§5.14.2; PR-9) | a reading's stated parts, which heal the hole the batch leaves (§5.19) |
 | **A range on an unknown** (tally 2.1 keeps the slot) | Research first; the best method isn't chosen | the hole; a hole part keeps its amount, so a bound can be added later (§8.1) |
