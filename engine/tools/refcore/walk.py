@@ -1241,8 +1241,9 @@ class Walk:
 
     def attr(self, i, name, point):
         """An attribute of plan i, which read a leg, for a reader that sees the refusals before point (None: all): as
-        planned until i is booked, from then on read as of its booking. At a past booking's own cut i has no status yet."""
-        if not isinstance(i.day, datetime.date) or i.status not in (None, 'past', 'plan') or i.day > self.end:
+        planned until i is booked, from then on read as of its booking. At a past booking's own cut i has no status yet.
+        One whose existence is a hole has its day, and a refusal outranks its hole (L §8.4; ruling 42)."""
+        if not isinstance(i.day, datetime.date) or i.status not in (None, 'past', 'plan', 'hole') or i.day > self.end:
             return i.attrs[name]
         at = booked_by(K_start(i.day))
         if (point is not None and point < at) or \

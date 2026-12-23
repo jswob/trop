@@ -1132,6 +1132,24 @@ def m_path_terms(self, n, env, ctx):
     return terms
 
 
+def in_one_unit(vals):
+    """A statistic's terms, one per course or path: a sum of no changes is a plain 0 and takes the unit the others have
+    (L §7.2: the unit is part of the answer); two that no conversion joins are refused as + refuses them."""
+    if not all(isinstance(v, Num) for v in vals):
+        return vals
+    base = next((v for v in vals if v.u or v.q != 0), None)
+    if base is None:
+        return vals
+    out = []
+    for v in vals:
+        if v.u != base.u and U.conv(v.u, base.u) is None:
+            if v.u or v.q != 0:
+                _ev().arith('+', base, v, None, None, None)
+            v = Num(v.q, base.u, money=base.money, rate=base.rate, enc=v.enc)
+        out.append(v)
+    return out
+
+
 def m_path_stat(self, n, env, ctx, to=None):
     """share, mean or quantile over the paths, with the counts and standard errors (L §5.16)."""
     terms = self.path_terms(n, env, ctx)
@@ -1147,6 +1165,7 @@ def m_path_stat(self, n, env, ctx, to=None):
     for v in kept:
         if v is NONE:
             raise refuse('RUN-NONE', 'a term of %s is none on a path' % n.fn)
+    kept = in_one_unit(kept)
     self.reg(('paths', N))      # whatever reads the estimate names its paths (L §5.16 Estimated; ask.print_line)
     st = {'fn': n.fn, 'N': N, 'M': M, 'where': getattr(n, 'where', None) is not None}
     if n.fn == 'share':

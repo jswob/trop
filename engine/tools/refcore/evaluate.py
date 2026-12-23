@@ -2593,15 +2593,11 @@ class Engine:
         # (L §3.2 Inline figures), so 0 and a num 0 are equal.
         a = self.ev(n.a, env, ctx)
         b = self.ev(n.b, env, ctx)
-        if not isinstance(a, Hole) and not isinstance(b, Hole) and same_value(a, b):
+        if not isinstance(a, Hole) and not isinstance(b, Hole):
             fa = getattr(n.a, '_t', None) is not None and n.a._t.k == 'flex'
-            v = b if fa else a
-            if isinstance(a, Num) and isinstance(b, Num) and (a.enc is not None or b.enc is not None):
-                # neither branch is decided, so the real value may be either's (L §7.3)
-                x, y = enc_of(a), enc_of(b)
-                enc = x if x[0] is None else y if y[0] is None else (min(x[0], y[0]), max(x[1], y[1]))
-                v = Num(v.q, v.u, money=v.money, isint=v.isint, rate=v.rate, enc=enc)
-            return v
+            v = equal_but_refused(b, a) if fa else equal_but_refused(a, b)
+            if v is not None:
+                return v
         return merge(c, a, b)
 
     def open_if_of(self, n, path, c, env, ctx):
@@ -5334,7 +5330,14 @@ def equal_but_refused(a, b):
     if isinstance(a, Rec) and isinstance(b, Rec) and [f for f, _ in a.fields] == [f for f, _ in b.fields]:
         out = [(f, equal_but_refused(x, y)) for (f, x), (_, y) in zip(a.fields, b.fields)]
         return None if any(v is None for _, v in out) else Rec(out)
-    return a if same_value(a, b) else None
+    if not same_value(a, b):
+        return None
+    if isinstance(a, Num) and isinstance(b, Num) and (a.enc is not None or b.enc is not None):
+        # neither branch is decided, so the real value may be either's (L §7.3)
+        x, y = enc_of(a), enc_of(b)
+        enc = x if x[0] is None else y if y[0] is None else (min(x[0], y[0]), max(x[1], y[1]))
+        return Num(a.q, a.u, money=a.money, isint=a.isint, rate=a.rate, enc=enc)
+    return a
 
 
 def refused_field(rec):

@@ -7,6 +7,14 @@ or unclear it refuses `REFCORE-UNSPECIFIED <section>: <what>` (the list is `UNSP
 interpreter doesn't build refuses `REFCORE-NOT-YET <construct>`. Nothing may crash: an internal error becomes
 `REFCORE-NOT-YET an input this interpreter can't handle (...)` unless `REFCORE_DEBUG` is set.
 
+## tally 2.3.2, T's last texts; a statistic's one unit (issues #287, #290; 1 974 tests)
+
+- `Walk.attr` reads a plan whose `when` is a hole as of its booking too: a refusal its legs meet outranks the hole.
+- `unify` types two records field by field, whatever the fields; `e_if` under a hole goes through `equal_but_refused`,
+  which joins the intervals of each field.
+- `eval2.in_one_unit`: before a mean or a quantile over courses or paths, a plain 0 (a sum of no changes) takes the unit
+  of the others, and units that don't convert are refused.
+
 ## tally 2.3.2, a move keyed by a decision's movements (issues #287, #291; 1 969 tests)
 
 - **Listed, then settled.** `Walk.prepare` lists every decision's instances before any runs. `move_tuples` marks a binding

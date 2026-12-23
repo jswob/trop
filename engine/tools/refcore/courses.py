@@ -4,6 +4,7 @@ A course is one way the draws a query reads can fall. The argument is evaluated 
 is the course's tag, so a random fact's sample asks `Course.draw`; each draw goes on once for each value whose chance
 is above 0. `every_course` walks that tree in depth-first order and keeps each course's value with its exact chance.
 """
+import copy
 import datetime
 import random
 from fractions import Fraction
@@ -299,6 +300,7 @@ def m_drop_course(self, c, caches, before):
 
 def m_course_stat(self, n, env, ctx, to=None):
     """share, mean, quantile or crps over the courses: (value, how many `where` kept, how many there were)."""
+    from .eval2 import in_one_unit
     terms = self.every_course(n, env, ctx)
     fn = n.fn if n.k == 'query' else 'crps'
     for t in terms:
@@ -311,6 +313,12 @@ def m_course_stat(self, n, env, ctx, to=None):
     kept = [t for t in terms if t.keep is True]
     if not kept:
         raise refuse('RUN-EMPTY', '%s over no courses: the where leaves none' % fn)
+    vals = [t.v for t in kept]
+    one = in_one_unit(vals)
+    if any(x is not y for x, y in zip(vals, one)):
+        kept = [copy.copy(t) for t in kept]
+        for t, v in zip(kept, one):
+            t.v = v
     if fn == 'crps':
         return self.course_crps(n, kept, env, ctx, to), len(kept), len(terms)
     tot = sum(t.w for t in kept)

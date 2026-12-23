@@ -61,7 +61,7 @@ version seen
   known 2026-02-08
   rain[2026-01] = binomial(1, 0.5) "it may have rained"
 === expect
-a1: 25 (exact; 3 courses; horizon none)
+a1: 25 PLN (exact; 3 courses; horizon none)
   cut 2026-02-20
 a2: 0 (exact; 1 courses; horizon none)
   cut 2026-02-20

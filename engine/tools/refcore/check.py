@@ -2137,10 +2137,14 @@ class Checker:
             # branch is a date ...), a key of a day index may stand, and means start_of(k)": a day index's keys are
             # dates here (key_value_kind); a month's, a year's or a day range's by n aren't, and stay LOAD-UNIT
             return T.DATE
-        if a.k == 'record' and b.k == 'record' and [f for f, x in a.fields] == [f for f, x in b.fields] and \
-                any(x.k == 'flex' for t in (a, b) for f, x in t.fields):
-            # a lone figure in a record takes its field's type from the other branch, as one alone does (L §7.1)
-            return T.record([(f, self.unify(x, b.field(f), loc)) for f, x in a.fields])
+        if a.k == 'record' and b.k == 'record' and [f for f, x in a.fields] == [f for f, x in b.fields]:
+            # each field as the values of that field alone would be: a lone figure takes its type from the other
+            # branch, money beside a num of its unit is that num (L §3.2, §7.1; tally 2.3.2, ruling 45)
+            try:
+                return T.record([(f, self.unify(x, b.field(f), loc)) for f, x in a.fields])
+            except LoadError:
+                if any(x.k == 'flex' for t in (a, b) for f, x in t.fields):
+                    raise
         raise uerr('%s and %s have different types' % (T.show(a), T.show(b)), loc)
 
     def t_cmp(self, n, sc, expect):
