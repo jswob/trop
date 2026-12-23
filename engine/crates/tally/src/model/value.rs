@@ -419,11 +419,11 @@ fn window_text(w: &Window) -> String {
     format!("window({}, {})", w.lo.text(), w.hi.text())
 }
 
-/// `(a: x, b: y)`.
+/// `(a: x, b: y)`, each field as its type prints it: `(r: 10.4 %, n: 5)`. L §2.4 Values, §3.1.
 fn record_text(m: &Reality, fields: &[(String, Value)]) -> Result<String, NumError> {
     let mut out = Vec::with_capacity(fields.len());
     for (name, value) in fields {
-        out.push(format!("{name}: {}", value.text(m)?));
+        out.push(format!("{name}: {}", value.typed_text(m)?));
     }
     Ok(format!("({})", out.join(", ")))
 }

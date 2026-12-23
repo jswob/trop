@@ -738,7 +738,8 @@ pub(super) fn unify(m: &Reality, a: &Ty, b: &Ty) -> Typed {
         return Ok(Ty::Unseen);
     }
     if a == b {
-        return Ok(a.clone());
+        // a `num %` only where both are: beside a `num` it is that `num` (L §2.4 Values)
+        return Ok(if is_pct(a) { b.clone() } else { a.clone() });
     }
     if let (Some(ka), Some(kb)) = (numcls(m, a), numcls(m, b)) {
         return unify_numbers(a, b, ka, kb);

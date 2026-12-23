@@ -29,7 +29,7 @@ use super::years::year_literal;
 use crate::base::{Load, Run};
 use crate::hole::{Hole, spread};
 use crate::model::{Class, Number, Reality, Shown, Unit, Value};
-use crate::num::{Approx, Largest, Money, Num, NumError, SplitError, Tie, Weights};
+use crate::num::{Approx, Largest, Mode, Money, Num, NumError, SplitError, Tie, Weights};
 use crate::syntax::{Lit, Prorata, Rest, Step, Stop};
 use std::collections::BTreeMap;
 
@@ -118,6 +118,23 @@ struct ToShare {
     step: StepIn,
     /// Key k's position among the binding's keys.
     at: Option<usize>,
+}
+
+/// `rest none` and `rest last`: key k's share rounded by `mode`, the last key's the remainder
+/// under `rest last`, with the total's error bound; 0 for a key the binding leaves out.
+/// L §5.13 step 2, §7.3.
+fn rest_rounded(p: &Prorata, split: &ToShare, mode: Mode) -> Result<Approx, Stop> {
+    let Some(j) = split.at else {
+        return Ok(Approx::exact(Num::zero()));
+    };
+    let (total, step) = (&split.total.value, &split.step.q);
+    let weights = &split.shared.weights;
+    let made = if p.rest == Rest::None {
+        weights.rounded(&total.q, j, step, mode).map(Approx::exact)
+    } else {
+        weights.last_rest(total, j, step, mode)
+    };
+    made.map_err(split_stop)
 }
 
 /// The keys at positions `at` as `RUN-TIE` lists them, `q1, q2`. L §8.4.
@@ -280,6 +297,7 @@ impl Engine {
         let shared = self.shared(m, p, env, ctx)?;
         let k = self.ev(m, &p.key, env, ctx)?;
         let step = self.step(m, p, total.as_ref().ok(), env, ctx)?;
+        let mode = self.mode(m, p, env, ctx)?;
         let (total, shared) = match (total, shared) {
             (Err(hole), _) | (Ok(_), Err(hole)) => return Ok(Value::Hole(hole)),
             (Ok(total), Ok(shared)) => (total, shared),
@@ -290,6 +308,10 @@ impl Engine {
         let step = match step {
             Err(hole) => return Ok(Value::Hole(hole)),
             Ok(step) => step.in_total(m, &total)?,
+        };
+        let mode = match mode {
+            Err(hole) => return Ok(Value::Hole(hole)),
+            Ok(mode) => mode,
         };
         let k = written_key(m, p, k)?;
         let mut at = None;
@@ -305,9 +327,9 @@ impl Engine {
             step,
             at,
         };
-        let made = match p.rest {
-            Rest::None | Rest::Last => self.rest_rounded(m, p, &split, env, ctx)?,
-            Rest::Largest => self.rest_largest(m, p, &split, ctx)?,
+        let made = match mode {
+            Some(mode) => Ok(rest_rounded(p, &split, mode)?),
+            None => self.rest_largest(m, p, &split, ctx)?,
         };
         match made {
             Err(hole) => Ok(Value::Hole(hole)),
@@ -399,17 +421,19 @@ impl Engine {
         }
     }
 
-    /// `rest none` and `rest last`: key k's share rounded by the mode, the last key's the
-    /// remainder under `rest last`, with the total's error bound; 0 for a key the binding
-    /// leaves out; or the hole of a mode that is one. L §5.13 step 2, §7.3.
-    fn rest_rounded(
+    /// The mode of `rest none` and `rest last`, none under `rest largest`, which takes none; or
+    /// the hole of a mode that is one. It is read and checked though an operand before it is a
+    /// hole, as the others are. L §5.13, §8.
+    fn mode(
         &mut self,
         m: &Reality,
         p: &Prorata,
-        split: &ToShare,
         env: &Env,
         ctx: Ctx,
-    ) -> Result<Result<Approx, Hole>, Stop> {
+    ) -> Result<Result<Option<Mode>, Hole>, Stop> {
+        if p.rest == Rest::Largest {
+            return Ok(Ok(None));
+        }
         let mode_expr = p
             .mode
             .as_ref()
@@ -418,18 +442,7 @@ impl Engine {
         if let Value::Hole(hole) = mode {
             return Ok(Err(hole));
         }
-        let mode = rounding_mode(m, "prorata", &mode)?;
-        let Some(j) = split.at else {
-            return Ok(Ok(Approx::exact(Num::zero())));
-        };
-        let (total, step) = (&split.total.value, &split.step.q);
-        let weights = &split.shared.weights;
-        let made = if p.rest == Rest::None {
-            weights.rounded(&total.q, j, step, mode).map(Approx::exact)
-        } else {
-            weights.last_rest(total, j, step, mode)
-        };
-        Ok(Ok(made.map_err(split_stop)?))
+        Ok(Ok(Some(rounding_mode(m, "prorata", &mode)?)))
     }
 
     /// `rest largest`: the split, its tie broken by the `ties by`, and key k's share; 0 for a
@@ -859,6 +872,71 @@ version v
             values("prorata(lim, w[j] for j in ks, k3, minor(PLN), rest largest)"),
             ["q: 100.00 PLN"],
             "and so is one of whole steps"
+        );
+    }
+
+    /// A split whose mode is refused, each other operand a hole in turn.
+    const MODE: &str = r#"model mode
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+unit PLN: currency minor 0.01
+index ks = int 1..3
+
+input w[k in ks]: num
+input open_w[k in ks]: num
+input tot: money PLN
+input open_tot: money PLN
+input open_k: key ks
+input open_step: money PLN
+input how[k in ks]: rounding
+input z: int
+
+ask a_total: prorata(open_tot, w[k] for k in ks, 2, minor(PLN), how[z], rest none)
+ask b_weight: prorata(tot, open_w[k] for k in ks, 2, minor(PLN), how[z], rest last)
+ask c_key: prorata(tot, w[k] for k in ks, open_k, minor(PLN), how[z], rest last)
+ask d_step: prorata(tot, w[k] for k in ks, 2, open_step, how[z], rest last)
+ask e_told: prorata(open_tot, w[k] for k in ks, 2, minor(PLN), how[1], rest none)
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  w[*] = 1
+  open_w[*] = ? "w"
+  tot = 100 PLN
+  open_tot = ? "tot"
+  open_k = ? "k"
+  open_step = ? "step"
+  how[*] = half-up
+  z = 7
+"#;
+
+    #[test]
+    fn a_refused_mode_refuses_the_split_whatever_else_is_a_hole() {
+        // L §8: a refusal and a hole are refused, so the mode is read before a hole of the
+        // total, a weight, the key or the step prints (tally 2.3.2, G2's review N1)
+        let given = vec![Given {
+            path: "mode.tally".to_owned(),
+            bytes: Some(MODE.as_bytes().to_vec()),
+        }];
+        let answer = run(Files::new(given), &Request::new(Asks::Every)).expect("an answer");
+        let lines = answer.lines().iter().filter(|line| !line.starts_with("  "));
+        let lines: Vec<&str> = lines.map(String::as_str).collect();
+        let key = "refused: RUN-KEY 7 is outside ks";
+        assert_eq!(
+            lines,
+            [
+                &format!("a_total: {key}"),
+                &format!("b_weight: {key}"),
+                &format!("c_key: {key}"),
+                &format!("d_step: {key}"),
+                "e_told: ?\"tot\" (open_tot)",
+            ],
+            "the mode's refusal"
         );
     }
 

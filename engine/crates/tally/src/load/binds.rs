@@ -5,7 +5,8 @@
 //! id, of a variable in scope or of a key of its own domain), §5.7 and §5.14.3 (a binding over
 //! a kind or over movements needs `on` or `over`), §5.19 (an aggregate of observations is
 //! guarded by `covered()`), §3.1–§3.2 and §7.1 (a value of a declared type, a bare figure's
-//! precision), §8.3 (`LOAD-SHADOW`, `LOAD-NAME`, `LOAD-ALIVE`, `LOAD-DOMAIN`, `LOAD-KEY`,
+//! precision, a whole `if`'s bare figures in the declared unit, a bare 1 of a `num %` rule), §8.3
+//! (`LOAD-SHADOW`, `LOAD-NAME`, `LOAD-ALIVE`, `LOAD-DOMAIN`, `LOAD-KEY`, `LOAD-LITERAL`,
 //! `LOAD-COVERED`, `LOAD-UNIT`, `LOAD-PRECISION`, `LOAD-FIELD`).
 //! Twin: engine/tools/refcore/check.py (`bind`, `bind_finish`, `range_type`, `assign`);
 //! check3.py (`m_bind_movements`, its `LOAD-ALIVE` and `LOAD-COVERED`).
@@ -13,7 +14,7 @@
 //! it at its line); a type `Unseen` is assigned to anything and its range refuses nothing.
 
 use super::check::{Checker, KeyReads, Scope, Stands, VarDom, invariant};
-use super::ops::{is_pct, unify};
+use super::ops::unify;
 use super::steps::num_stop;
 use super::texts::{span_text, text};
 use super::types::{
@@ -22,7 +23,8 @@ use super::types::{
 };
 use crate::base::{Code, Load, Refusal};
 use crate::model::{KindSpec, NameKind, Node, NodeKind, PeriodWord, Reality, Rel, Shown, Ty};
-use crate::syntax::{Bind, Domain as Written, Expr, Lit, Stop};
+use crate::num::Num;
+use crate::syntax::{Bind, Domain as Written, Expr, Field, FieldValue, Lit, Stop};
 use crate::time::PeriodKind;
 
 /// How a binding is checked: as any binding, or as a fill's key bind, which is defined for
@@ -493,9 +495,7 @@ impl Checker {
         t: &Ty,
         what: &str,
     ) -> Result<(), Stop> {
-        if is_pct(target) {
-            mark_whole(node);
-        }
+        mark_whole(target, node);
         let not_a_year = matches!(target, Ty::Date)
             || matches!(target, Ty::Period(word) if *word != PeriodWord::Year);
         if matches!(t, Ty::Year4) && not_a_year {
@@ -526,21 +526,63 @@ impl Checker {
     }
 }
 
-/// Marks each `if` that stands as the whole value of anything declared `num %`, through
-/// brackets, a minus, an `as if` and an `if`'s branches, for the run: a bare 1 there is 1 %, as
-/// a row's is, whatever type the `if` has; anywhere else beside a `num %` it is 100 % (tally
+/// Marks each `if` that stands as the whole value of something declared `target`, or of a field
+/// of it, through brackets, a minus, an `as if`, an `if`'s branches and a record's fields, for
+/// the run: a lone figure there is the declared type's, as a row's is, whatever type the `if`
+/// has, so a bare 1 of a `num %` is 1 %; anywhere else beside a `num %` it is 100 % (tally
 /// 2.3.2, T1). L §7.1.
-fn mark_whole(value: &Expr) {
-    let mut work = vec![value];
-    while let Some(node) = work.pop() {
+fn mark_whole(target: &Ty, value: &Expr) {
+    let mut work = vec![(target, value)];
+    while let Some((ty, node)) = work.pop() {
         if let Expr::Paren(inner) | Expr::Neg(inner) | Expr::AsIf(inner, _) = node {
-            work.push(inner);
+            work.push((ty, inner));
         } else if let Expr::If(parts, kept) = node {
             let [_, yes, no] = parts.as_ref();
-            kept.mark_whole();
-            work.extend([yes, no]);
+            kept.mark_whole(ty);
+            work.extend([(ty, yes), (ty, no)]);
+        } else if let Expr::Record(fields) = node {
+            for field in fields {
+                if let Field::Named(name, FieldValue::Expr(e)) = field
+                    && let Some(field_ty) = ty.field(name)
+                {
+                    work.push((field_ty, e));
+                }
+            }
         }
     }
+}
+
+/// `LOAD-LITERAL`: a bare 1 or -1 as the whole value of a rule of a `num %` def, which
+/// [`mark_whole`] makes 1 % and a reader may take for 100 %: looked for as that mark is,
+/// through brackets, an `as if`, a minus, which turns its sign, and an `if`'s branches, the
+/// first in the text's order. A row, a pin, a scenario's row, an argument and a record's field
+/// keep 1 % (refcore's `no_bare_one`; the user, 2026-12-23). L §7.1.
+pub(super) fn no_bare_one(value: &Expr) -> Result<(), Stop> {
+    let mut work = vec![(value, false)];
+    while let Some((node, negated)) = work.pop() {
+        if let Expr::Paren(inner) | Expr::AsIf(inner, _) = node {
+            work.push((inner, negated));
+        } else if let Expr::Neg(inner) = node {
+            work.push((inner, !negated));
+        } else if let Expr::If(parts, _) = node {
+            let [_, yes, no] = parts.as_ref();
+            work.extend([(no, negated), (yes, negated)]);
+        } else if let Expr::Lit(Lit::Num(n)) = node
+            && n.unit.is_none()
+            && (n.value == Num::int(1) || n.value == Num::int(-1))
+        {
+            let sign = if n.value.is_negative() == negated {
+                ""
+            } else {
+                "-"
+            };
+            return Err(refused(
+                Load::Literal,
+                format!("a bare {sign}1 in a num % rule; write {sign}100 % or {sign}1 %"),
+            ));
+        }
+    }
+    Ok(())
 }
 
 /// `LOAD-COVERED`: a def's binding over observations names its span in a `covered()` guard
@@ -810,6 +852,55 @@ mod tests {
         Bind {
             on: Some(Expr::Cut),
             ..bind(var, id)
+        }
+    }
+
+    /// What load says of `def share: num % = rule`, by its code and message, `kept` where it
+    /// takes the rule.
+    fn ruled(rule: &str) -> String {
+        let text = format!(
+            "model m\n  tally 2\n  on 2026-03-01\n  start 2026-01-01\n  end 2026-12-31\n\n\
+             source s \"invented\"\n\ninput rise: num %\n\ninput yes: bool\n\n\
+             def share: num % = {rule}\n\ndef pair: (r num %, n int) = (r: 1, n: 1)\n\n\
+             def plain: num = if yes then 1 else rise\n\nversion v\n  cite s\n  governs always\n  \
+             known 2026-01-01\n  rise = 1\n  yes = true\n"
+        );
+        let files = parse_reality(&[Source {
+            path: "a.tally".to_owned(),
+            text,
+        }])
+        .expect("it parses");
+        match load(files) {
+            Err(Stop::Refused(refusal)) => refusal.text(),
+            Err(stop @ (Stop::NotBuilt(_) | Stop::Deep)) => format!("{stop:?}"),
+            Ok(_) => "kept".to_owned(),
+        }
+    }
+
+    #[test]
+    fn a_bare_one_as_the_whole_of_a_per_cents_rule_is_refused() {
+        // L §7.1 (the user, 2026-12-23): 1 % and 100 % are both what a reader may take it for;
+        // through brackets, a minus, an `if` and an `as if`, its sign worked out; a 0, a part
+        // of an expression, a record's field and another type's rule stay
+        let one = "LOAD-LITERAL a bare 1 in a num % rule; write 100 % or 1 % (a.tally:13)";
+        let minus = "LOAD-LITERAL a bare -1 in a num % rule; write -100 % or -1 % (a.tally:13)";
+        for (rule, want) in [
+            ("1", one),
+            ("((1))", one),
+            ("-1", minus),
+            ("-(-1)", one),
+            ("if yes then rise else 1", one),
+            ("-(if yes then (if yes then rise else 1) else rise)", minus),
+            ("if yes then -1 else 1", minus),
+            ("(if yes then 1 else rise) as if {yes = false}", one),
+            ("0", "kept"),
+            ("1 %", "kept"),
+            ("-100 %", "kept"),
+            ("1 + rise", "kept"),
+            ("max(1, rise)", "kept"),
+            ("rise * (if yes then 1 else rise)", "kept"),
+        ] {
+            assert_eq!(ruled(rule), want, "{rule}");
         }
     }
 

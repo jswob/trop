@@ -21,7 +21,9 @@
 //! bindings in binding order read no `where` past it (#117).
 
 use super::aggregate::{Brings, Candidate, Kept, Step, Way};
-use super::arith::{Test, as_num, compare, compare_factor, finish, is_num, operand, stated};
+use super::arith::{
+    Test, as_num, compare, compare_factor, finish, is_num, is_percent, operand, stated,
+};
 use super::bindings::{reads_name, span_reads};
 use super::expr::hole_of;
 use super::state::{Ctx, Engine, Env, a_day, invariant, num_stop, refuse};
@@ -133,10 +135,10 @@ fn extreme_order(m: &Reality, a: &Value, b: &Value) -> Result<Ordering, Stop> {
 }
 
 /// The least (`End::Low`) or greatest of values none of which is a window, with its error
-/// bound where a value has one; of money and a `num` of its currency, a `num` (refcore's
-/// `extreme`). L §5.11, §3.1, §3.2, §7.3.
+/// bound where a value has one; of money and a `num` of its currency, a `num`, and a `num %`
+/// only where every value is one (refcore's `extreme`). L §5.11, §2.4, §3.1, §3.2, §7.3.
 fn extreme_of(m: &Reality, vals: Vec<Value>, pick: End) -> Result<Value, Stop> {
-    let of_num = vals.iter().any(is_num);
+    let of_num = vals.iter().any(is_num) && !vals.iter().all(is_percent);
     let best = bound_or_first(m, vals, pick)?;
     if of_num { as_num(m, best) } else { Ok(best) }
 }

@@ -402,10 +402,7 @@ impl Engine {
         for (name, e) in &mv.decl.attrs {
             let mut value = self.ev(m, e, &inst.env, ctx)?;
             if let Some(ty) = m.attr_type(&mv.kind, name) {
-                // an `int` attribute takes a whole number, any other is refused (L §3.2); a
-                // bare figure is in the attribute's unit (L §7.1)
-                value = crate::eval::whole_value(m, ty, value)?;
-                value = crate::eval::int_given(m, ty, value)?;
+                value = crate::eval::given(m, (ty, name), value)?;
             }
             attrs.push((name.clone(), value));
         }

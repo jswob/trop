@@ -168,11 +168,31 @@ impl Engine {
         // kept read is always an unpinned one
         if !ctx.layer.is_base() {
             self.index_assumed(m, &input.binds)?;
+            if let Some(value) = self.fields_held(m, (&input.id, keys), None, ctx)? {
+                return Ok(value);
+            }
             if let Some(pinned) = self.pin_of(&input.id, keys, ctx)? {
                 let value = pinned_at(pinned, &input.binds, keys)?;
                 return Ok(Self::pinned_window(value, &origin(&input.id, keys)));
             }
         }
+        self.input_unpinned(m, input, keys, ctx, asked)
+    }
+
+    /// A read of input `input` at `keys` from its rows, whatever pins it: the read the memo
+    /// keeps, or its rows read now (refcore's `input_rows`). L §4.6, §5.11; E §3.2.
+    ///
+    /// # Errors
+    ///
+    /// The refusals of the read rule and of the row's value.
+    pub(super) fn input_unpinned(
+        &mut self,
+        m: &Reality,
+        input: &InputInfo,
+        keys: &Keys,
+        ctx: Ctx,
+        asked: Asked,
+    ) -> Result<Value, Stop> {
         #[cfg(feature = "counters")]
         self.counts
             .read(format!("{}|{}", origin(&input.id, keys), ctx.key()));
@@ -499,6 +519,11 @@ impl Engine {
         past: Past,
         ctx: Ctx,
     ) -> Result<Result<Latest, Value>, Stop> {
+        if past != Past::Since && self.field_pinned(&input.id, &keys, ctx)? {
+            return Err(Stop::NotBuilt(
+                "`last` of an input a field of which is pinned",
+            ));
+        }
         if past != Past::Since
             && let Some(pinned) = self.pin_of(&input.id, &keys, ctx)?
         {
@@ -679,7 +704,10 @@ impl Engine {
         // the row's node under a trace, its value once known (E §10)
         let traced = self.trace_row(m, row);
         let value = if let Written::Expr(e) = &row.value {
-            self.row_expr(m, (row, e, input.ty.as_ref()), &figure, at)
+            {
+                let target = input.ty.as_ref().map(|ty| (ty, input.id.as_str()));
+                self.row_expr(m, (row, e, target), &figure, at)
+            }
         } else {
             row_value(m, (input, row, keys), &figure)
         };

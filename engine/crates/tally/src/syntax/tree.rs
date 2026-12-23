@@ -9,7 +9,7 @@
 use crate::model::Ty;
 use crate::num::Num;
 use crate::time::Day;
-use std::cell::{Cell, RefCell};
+use std::cell::RefCell;
 
 /// One term of a unit: a currency, a declared unit, a period word or `%`, with its power.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -236,10 +236,10 @@ impl Expr {
 pub struct LoadType {
     /// The type.
     ty: RefCell<Option<Ty>>,
-    /// Whether the node is the whole value of anything declared `num %`, a def, a pin, a band's
-    /// row or argument, an attribute: a bare 1 there is 1 % as a row's is; beside a `num %` it
-    /// is 100 % (L §7.1).
-    whole: Cell<bool>,
+    /// The declared type of what the node is the whole value of, a def, a pin, a record's field, a
+    /// band's row or argument, an attribute: a lone figure there is that type's as a row's is, so
+    /// a bare 1 of a `num %` is 1 %; beside a `num %` it is 100 % (L §7.1).
+    whole: RefCell<Option<Ty>>,
 }
 
 impl PartialEq for LoadType {
@@ -264,16 +264,19 @@ impl LoadType {
         self.ty.try_borrow().ok().and_then(|slot| slot.clone())
     }
 
-    /// Marks the node as the whole value of a `num %` item, which its place in the text makes
-    /// it: no later check of the node takes the mark away. L §7.1.
-    pub fn mark_whole(&self) {
-        self.whole.set(true);
+    /// Marks the node as the whole value of something declared `ty`, which its place in the text
+    /// makes it: no later check of the node takes the mark away. L §7.1.
+    pub fn mark_whole(&self, ty: &Ty) {
+        if let Ok(mut slot) = self.whole.try_borrow_mut() {
+            *slot = Some(ty.clone());
+        }
     }
 
-    /// Whether the node is the whole value of a `num %` item. L §7.1.
+    /// The declared type of what the node is the whole value of; none where it is a part of an
+    /// expression. L §7.1.
     #[must_use]
-    pub fn is_whole(&self) -> bool {
-        self.whole.get()
+    pub fn whole(&self) -> Option<Ty> {
+        self.whole.try_borrow().ok().and_then(|slot| slot.clone())
     }
 }
 

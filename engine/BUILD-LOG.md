@@ -11499,3 +11499,75 @@ Built from the review (`inputs/review-g1.md`), the lead's statements and rulings
 **Exceptions:** none, delta 0. **Mutants:** none run here. **STOP-REPORTs:** none new; G2's stays for G3.
 
 **Checks:** `check commit`: red at `tests`, 9 of 1 900 tests, 24 vectors, all named above; the 14 steps after it green by `check step`; `check fences` green before the last mend, which touches no fence.
+
+## 2026-12-23 tally 2.3.2 G2's fix: the review's findings (issue #287)
+
+Built from the review (`inputs/review-g2.md`), the lead's statements and rulings 34, 35, 37 and 38, on `317818ca`. One commit: the mends share `eval/convert.rs`, `eval/pins.rs` and `eval/expr.rs`.
+
+**What it does, a statement each:**
+
+- **B1, A1, the money print, rulings 37 and 38.** Whatever gives an item its value gives a value of the item's type (L §5.11). One function types an expression's value, `given` (`eval/convert.rs`); `coerce_def`, the pins' and the bands' copies are gone. A lone figure is in the declared unit, in a record's field too, and a whole record prints each field in its type. `min`, `max` and `if` of a `num %` and a `num` give a plain `num`.
+- **One mark for a lone figure.** `mark_whole` now keeps the declared type of what the node is the whole value of (`LoadType.whole`), not a yes or no; the run types by it, the refusal below looks where it looks.
+- **Ruling 34.** A bare 1 or -1 as the whole value of a `num %` def's rule is `LOAD-LITERAL`, in refcore's words, at the figure's line, in the scenario's file where that writes the rule.
+- **Ruling 35.** A band row's bare ends over a `num %` are in per cent (`ConvertFor::of`). No stored answer moves.
+- **B2.** `d in s` reads s first, then d (`in_dates` as `in_list`).
+- **B3.** A pin of a record's field pins that field alone. Which pin wins is asked first, each field's by itself; a refused one refuses the reads that take it.
+- **An unknown member** whose term is refused makes `min`, `max`, `argmin` the hole, as a `sum`. **N1.** `prorata` reads its mode before a hole prints. **N4.** Two equal records under an open `if` are one, each field with both intervals.
+
+**Every giver, and the function it calls:**
+
+| Giver | Function |
+|---|---|
+| A def's rule, a rule's `solve` | `given`, from `rules.rs` `at_cell` |
+| A pin, `as if`, a pin of a field: an expression | `given`, from `pins.rs` (`lone`, `keyed_figure`) |
+| The same: a literal | `convert_read` |
+| An input's row, a def's `given`, a scenario's row: a literal | `convert_read` |
+| A scenario's row: an expression | `given`, from `srows.rs` |
+| A record's field in an expression | `given`, by its own recursion |
+| A record's field in a row | `convert_lit` with `ConvertFor::of` |
+| A band's argument, a band row's value | `given`, from `band.rs` |
+| A band row's end | `ConvertFor::of`, in `load/bands.rs` |
+| A planned movement's attribute | `given`, from `walk/body.rs` |
+| An observed attribute, a balance's reading | `convert_row`, `converted_value` |
+| A `solve`'s bracket, step and result | `solve.rs`, G1's mend |
+
+**Over the brief's measure:** B3 is about 320 lines with its comments (`context.rs` +226, `expr.rs` about 70, `read.rs` +29), not 80. I built it whole, since a part would have left a field pin read through brackets or an `if` at exit 69. One form is left at exit 69: `last(x)` of an input with a pinned field.
+
+**Choices:**
+
+- The refusal looks through `as if`, as the mark does; refcore doesn't, and prints 100 % for `1 as if {…}`.
+- Money finer than its minor unit, or a `num PLN`, in a record's money field is `RUN-DOMAIN` at the ask that reads it. Load doesn't type a record's fields, though L §8.4 says it should where it can see them. Older than this group; for the follow-ups.
+
+**The generated sweep** (`tmp/spec-2.3.2/g2/gen.py`): 339 texts, 18 givers by the pairs of declared and given type load takes, each value read through its print, `round`, two comparisons, `==`, a sum, a product and `max`, against figures worked out in Python and against a plain row of the same value. **337 right; 2 refused at load, on the base too** (an `if` of a bare figure and a `num PLN` or money). On `317818ca` 99 of the 339 are wrong or not built.
+
+**What moved,** `317818ca`'s binary against this one: 6 991 stored texts and probes, 196 differ; 311 folders, none; 43 ran past 6 s on both and aren't compared.
+
+- 193 are the new `LOAD-LITERAL`. Of the 196, 195 run on refcore's turn 6, and it prints the same lines.
+- 3 asks print by their type: `critic/pct` b5 (1 to 100 %), and `fixes/t231g58/pct` q_ifh and q_min in a copy (10 % to 0.1).
+
+**A fault of mine, found while writing the tests:** `given` took load's refusal for a number stored as money, so one ask's pin refused the whole answer. The stored sweep didn't show it, since no stored text has the form. Mended, with its test (`k_fine`, `k_stored`); both sweeps above were run after it.
+
+**Seen, not mine or left:**
+
+- A bare figure at a `num %/year` is 0.05 1/year in an input's row or pin, and 5 1/year in a record's field, a band's row or end, or a rule. Both engines alike.
+- Any other refusal in a scenario's `replace rule` names the model's file, not the scenario's.
+- A scenario's row whose record holds an expression is exit 69; refcore refuses it at load (`LOAD-UNIT`).
+- Refcore's turn 6 is still wrong on lone figures in records, whole records' print, band ends, N2 and N4.
+- `one/k7` doesn't move, though the brief expected it: it holds pins only, which ruling 34 keeps.
+- **Ruling 39** (`normal(4, 9)` over a `dist %`) can't be tried: `mean` and `quantile` of it are exit 69 until M5.
+
+**To the follow-ups, by name:** N2 (a register line too many), N3 (a pin over a range that ends at an earlier key, exit 69).
+
+**Sizes** against `317818ca`: code +896 −582, tests +506 −24.
+
+**Red, 98 vectors in 8 tests:**
+
+- G3's, 82, all logged by T.
+- Waiting for T's stamp, 12. Ruling 34: `one/beside` a, b, c1, d, e, f; `one/whole` e, g, h (the texts are refused whole). By type: `t231g58/pct` q_ifh, q_min. `one/pct` c5: the bracket prints `[0 %, 1 %]`.
+- `t232g2/types/list_values` a4 to a7: a movement keyed by a list of figures, exit 69 before and after, logged by T; not in this group's brief.
+
+**Exceptions:** delta 0; report-only 8. **Mutants:** none run. **STOP-REPORTs:** none new; G2's stays for G3.
+
+**Usage:** about 0.85 % of the week for this turn. **Checks:** `check commit: red at tests`, 8 of 1 924 tests, the 98 vectors above (164s); the 14 steps it left out, each by `check step`: green; `check fences: green` (50s); `check quick: green, 11 steps` on this tree; only this entry was written after `check commit`.
+
+- 2026-12-23T08:18:31Z CONFIG-CHANGE BLOCKED: source skills /Users/jswob/.claude-personal/skills/synced/eea50a48-ef05-45fd-a077-2f30fee77fdd_b08d67ee-f5da-4e8a-8360-24723a436a14/android-widget-builder/SKILL.md (R-81)

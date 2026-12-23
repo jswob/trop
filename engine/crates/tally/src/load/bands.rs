@@ -1,7 +1,8 @@
 //! Load's band tables: each row's ends in the argument's order, each version's table whole, and tables of one key replacing only with `replace`.
 //! Spec: L §5.9 (one table per version: ascending, no overlap, meeting closed against open,
 //! `int` arguments over the integers; rows replaced, a patch or a whole table; LOAD-BAND,
-//! LOAD-REPLACE), §4.6 steps 2 and 4 (LOAD-OVERLAP), §8.3.
+//! LOAD-REPLACE), §4.6 steps 2 and 4 (LOAD-OVERLAP), §7.1 (a bare end is in the argument's
+//! declared unit, per cent over a `num %`), §8.3.
 //! Twin: engine/tools/refcore/loader.py (`band_end`, `order_key`, `check_bands`,
 //! `check_table`, `band_defect`, `_uncovered`, `_span_ov`, `_fmt_pt`).
 //! Invariants: an end is a value of the band's argument type, ordered as refcore's
@@ -35,8 +36,15 @@ impl Loader {
     ) -> Result<BandEnd, Stop> {
         let target = format!("band {id}");
         let written = Written::Lit(lit.clone());
-        let converted = convert(&self.m, &written, arg_type, &target, &ConvertFor::plain())
-            .map_err(|stop| placed(stop, file, line))?;
+        // a bare end over a `num %` is in per cent, as a row's figure is (L §7.1)
+        let converted = convert(
+            &self.m,
+            &written,
+            arg_type,
+            &target,
+            &ConvertFor::of(arg_type)?,
+        )
+        .map_err(|stop| placed(stop, file, line))?;
         let Converted::Value(value) = converted else {
             return Err(invariant(format!("a band end of {id} that is a hole")));
         };
@@ -527,7 +535,7 @@ fn version_known(m: &Reality, id: &str) -> Result<Day, Stop> {
 }
 
 /// The file a version stands in.
-fn version_file(m: &Reality, id: &str) -> Result<String, Stop> {
+pub(super) fn version_file(m: &Reality, id: &str) -> Result<String, Stop> {
     m.versions
         .get(id)
         .map(|v| v.file.clone())

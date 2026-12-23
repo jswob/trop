@@ -17,16 +17,12 @@ use std::collections::BTreeSet;
 
 use super::aggregate::a_terms_refusal;
 use super::context::{Pinned, world_named};
-use super::convert::int_given;
 use super::keys::Given;
 use super::state::{Ctx, Engine, Env, invariant, num_stop};
 use super::trace::Kind as TraceKind;
 use crate::base::Code;
 use crate::hole::{Hole, spread};
-use crate::model::{
-    BindInfo, Class, Domain, KeyVal, NameKind, Number, PeriodWord, Reality, Shown, Ty, Unit, Value,
-    currency_id, money_num, num_money,
-};
+use crate::model::{BindInfo, Class, KeyVal, NameKind, Number, Reality, Shown, Ty, Value};
 use crate::num::Num;
 use crate::syntax::{Expr, Key, Lit, PRef, Pin, PinForm, Stop, Value as Written};
 use crate::time::Day;
@@ -419,8 +415,9 @@ impl Engine {
         let mut ty = declared;
         for field in &target.fields {
             ty = ty.and_then(|t| t.field(field).cloned());
-            // a field's type keeps its `%` as `num %` only (L §3.2)
-            factor = percent_factor(ty.as_ref())?;
+            if let Some(field_ty) = &ty {
+                factor = super::convert::ConvertFor::of(field_ty)?.factor;
+            }
         }
         self.push();
         let read = match ty.as_ref() {
@@ -428,9 +425,11 @@ impl Engine {
             Some(row_ty) if super::convert::pin_row(written, row_ty) => {
                 self.row_pinned(m, (id, written), (row_ty, &factor), env, ctx)
             }
-            Some(_) | None => self
+            Some(ty) => self
                 .ev(m, written, env, ctx)
-                .and_then(|v| pin_typed(m, written, v, (ty.as_ref(), &factor))),
+                .and_then(|v| keyed_figure(super::convert::lone(written, v), (ty, &factor)))
+                .and_then(|v| super::convert::given(m, (ty, id), v)),
+            None => self.ev(m, written, env, ctx),
         };
         let met = self.pop_alone();
         // a refusal is pinned, as a hole is, and refuses what reads it (L §5.11)
@@ -713,98 +712,18 @@ fn plain_literal(m: &Reality, e: &Expr) -> bool {
     matches!(e, Expr::Lit(_) | Expr::Neg(_) | Expr::Str(_))
 }
 
-/// A literal pin's value `v` in its target's declared type `ty`, whose unit brings `factor`;
-/// none where `written` is no literal the type takes (refcore's `pin_literal`, `typed`, and
-/// its checker's `_keyat`, `as_year`). L §3.2 Inline figures, §2.1, §2.5.
-/// - A bare figure (through brackets and a minus) on money or an int is that money or int;
-///   on a `num` it is the figure times the `%` its unit holds: `5` on `num %` is 5 %, on
-///   `num %/year` 0.05 1/year, as a row's figure is.
-/// - A figure with its unit on a `num` of that unit is that figure shown as the type shows it
-///   (`50 %` on a plain `num` is 0.5; tally 2.3.1 R3).
-/// - A four-digit figure on a `year` is that year.
-/// - A key literal (a name, a four-digit year, a period) on a `key` is the key of that index,
-///   kind or axis.
-fn written_typed(
-    m: &Reality,
-    written: &Expr,
-    v: &Value,
-    (ty, factor): (&Ty, &Num),
-) -> Result<Option<Value>, Stop> {
-    let Value::Number(n) = v else {
-        return pinned_key(m, written, v, ty);
-    };
-    if !super::band::bare_figure(written) {
-        // a figure with its unit on a `num` of that unit is the row's figure, shown as the
-        // type shows it: `with ratio = 50 %` on a plain `num` is 0.5, as the row `ratio = 50 %`
-        // is (L §5.11 A pin is a row; tally 2.3.1 R3, N256.6)
-        let Ty::Num(unit, shown) = ty else {
-            return Ok(None);
-        };
-        return Ok((unit_figure(written) && n.unit() == *unit).then(|| {
-            Value::Number(Number {
-                class: Class::Num(unit.clone(), *shown),
-                ..n.clone()
-            })
-        }));
+/// Pin value `v` before its target's type `ty` takes it: a bare figure on a unit keyed by `$v`,
+/// which the row reader doesn't read for a pin, times the `%` that unit holds, `factor`, as its
+/// row's figure is. L §5.11 A pin is a row, §3.2 Inline figures.
+fn keyed_figure(v: Value, (ty, factor): (&Ty, &Num)) -> Result<Value, Stop> {
+    if let Value::Number(n) = &v
+        && matches!(ty, Ty::Num(_, Shown::Plain))
+        && matches!(n.class, Class::Flex)
+    {
+        let q = n.q.checked_mul(factor).map_err(num_stop)?;
+        return Ok(Value::Number(Number { q, ..n.clone() }));
     }
-    if let Ty::Num(unit, shown) = ty {
-        return Ok(Some(Value::Number(Number {
-            q: n.q.checked_mul(factor).map_err(num_stop)?,
-            class: Class::Num(unit.clone(), *shown),
-            bound: None,
-        })));
-    }
-    if matches!(ty, Ty::Money(_) | Ty::Int) {
-        return super::expr::typed(m, &n.q, ty);
-    }
-    if matches!(ty, Ty::Period(PeriodWord::Year)) {
-        return Ok(super::years::as_year(Some(written), v).map(Value::Period));
-    }
-    pinned_key(m, written, v, ty)
-}
-
-/// A key literal `written` pinned on a `key` target `ty`, a bare key `v` read as a word or a
-/// literal: the key of its index, kind or axis that the literal names (refcore's `assign`,
-/// its `keylit` arm, and a four-digit year as a key of a year index, L §2.1, §2.5); none for
-/// any other written value or type.
-fn pinned_key(m: &Reality, written: &Expr, v: &Value, ty: &Ty) -> Result<Option<Value>, Stop> {
-    let Ty::Key(id) = ty else {
-        return Ok(None);
-    };
-    let lit = if let Value::Word(word) = v {
-        Lit::Name(word.clone())
-    } else if let Expr::Lit(lit) = written.unbracketed() {
-        lit.clone()
-    } else {
-        return Ok(None);
-    };
-    let domain = if m.axes.contains(id) {
-        Domain::Axis(id.clone())
-    } else if m.kinds.get(id).is_some() {
-        Domain::Kind(id.clone())
-    } else {
-        Domain::Index(id.clone())
-    };
-    let key = super::keys::literal_key(m, &lit, &domain)?;
-    Ok(key.map(|k| Value::of_key(&k)))
-}
-
-/// Whether a pin's value is a figure with its unit, through brackets and a minus (`50 %`,
-/// `-(5 %/year)`), as a row writes one. L §3.2 Inline figures, §5.11 A pin is a row.
-fn unit_figure(e: &Expr) -> bool {
-    let mut at = e;
-    while let Expr::Paren(x) | Expr::Neg(x) = at {
-        at = x;
-    }
-    matches!(at, Expr::Lit(Lit::Num(n)) if n.unit.is_some())
-}
-
-/// The factor a `num %` type's `%` brings, 1/100; 1 for any other type. L §3.2.
-fn percent_factor(ty: Option<&Ty>) -> Result<Num, Stop> {
-    if matches!(ty, Some(Ty::Num(_, Shown::Percent))) {
-        return Num::ratio(1, 100).map_err(num_stop);
-    }
-    Ok(Num::int(1))
+    Ok(v)
 }
 
 /// A pin's value at the keys it names, every key named: a per-unit price's figure is in CUR
@@ -820,65 +739,6 @@ fn at_pin_keys(v: Value, binds: &[BindInfo], keys: &[Option<KeyVal>]) -> Result<
         )?));
     }
     Ok(v)
-}
-
-/// A pin's value in its target's type: a literal `written` takes the target's declared type
-/// (`written_typed`); a number pinned on an int is that int or `RUN-NOT-INT`, as a row's or a
-/// rule's value is; one pinned on money is money where it is whole minor units, an int or
-/// money pinned on a `num` takes its unit (refcore's `coerce_to`, which has no int arm, #268
-/// item 40). L §3.2 Inline figures, §5.11.
-fn pin_typed(
-    m: &Reality,
-    written: &Expr,
-    v: Value,
-    (ty, factor): (Option<&Ty>, &Num),
-) -> Result<Value, Stop> {
-    if let Some(ty) = ty
-        && let Some(typed) = written_typed(m, written, &v, (ty, factor))?
-    {
-        return Ok(typed);
-    }
-    match (ty, v) {
-        (Some(ty @ (Ty::Int | Ty::Key(_) | Ty::Record(_))), v) => int_given(m, ty, v),
-        // a value with an error bound keeps it, which money doesn't hold (L §7.3)
-        (Some(Ty::Money(cur)), Value::Number(n)) if n.bound.is_none() => {
-            let minor = m
-                .currencies
-                .get(cur)
-                .ok_or_else(|| invariant("a currency load didn't declare"))?;
-            if !n.q.checked_div(minor).map_err(num_stop)?.is_integer() {
-                return Ok(Value::Number(n));
-            }
-            let id = currency_id(m, cur).map_err(num_stop)?;
-            Ok(Value::Money(num_money(m, &n.q, id).map_err(num_stop)?))
-        }
-        (Some(Ty::Num(unit, shown)), Value::Number(n))
-            if matches!(n.class, Class::Int | Class::Flex) =>
-        {
-            Ok(Value::Number(Number {
-                class: Class::Num(unit.clone(), *shown),
-                ..n
-            }))
-        }
-        // a figure with a period's unit pinned on a rate is that rate, as a row's figure is
-        // (`10 %/year` is 0.1 /year; L §3.3, pick P16)
-        (Some(Ty::Rate), Value::Number(n))
-            if matches!(n.class, Class::Num(..)) && n.unit().period_of().is_some() =>
-        {
-            let unit = n.unit();
-            Ok(Value::Number(Number {
-                class: Class::Rate(unit),
-                ..n
-            }))
-        }
-        (Some(Ty::Num(..)), Value::Money(money)) => {
-            let q = money_num(m, &money).map_err(num_stop)?;
-            let unit: Unit = crate::model::currency_unit(m, money.currency()).map_err(num_stop)?;
-            Ok(Value::Number(Number::plain(q, unit)))
-        }
-        (Some(Ty::Num(..)), Value::Number(n)) => Ok(Value::Number(n.unmoneyed())),
-        (_, v) => Ok(v),
-    }
 }
 
 #[cfg(test)]
@@ -975,13 +835,116 @@ version v
                 &format!("v_cell: (1, {div})"),
                 &format!("v_decided: (true, {half})"),
                 &format!("v_def: (5.00 PLN, {half})"),
-                &format!("v_field: {half}"),
+                "v_field: 2",
                 "v_inner: (5, ?\"open\" (open))",
                 &format!("v_narrow: ({half}, 7)"),
                 &format!("v_outer: (5.00 PLN, {half})"),
                 &format!("v_unread: (5.00 PLN, {half})"),
             ],
             "only what reads the pin is refused"
+        );
+    }
+
+    /// Pins of one field of a record, alone, beside a pin of another field or of the whole, in
+    /// an inner layer, at a key and at `*`, some of them refused.
+    const FIELDS: &str = r#"model fields
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+index ks = 1..3
+
+input rec: (a int, b num)
+input two: (a int, b num)
+input grid[k in ks]: (a int, b num)
+input gone: (a int, b num)
+input open: (a int, b num)
+input n: int
+input half: num
+input yes: bool
+
+def bad: num = n / half
+def made: (a int, b num) = (a: n, b: half)
+def chain[k in ks]: (a int, b num) = if k == 1 then (a: n, b: half) else (a: chain[k - 1].a + 1, b: chain[k - 1].b)
+def reads_b: num = rec.b
+
+ask a_other: rec.b, n with rec.a = bad
+ask a_taken: rec.a with rec.a = bad
+ask a_whole: rec with rec.a = bad
+ask a_def: reads_b with rec.a = bad
+ask a_inner: (rec.a as if {rec.a = n}) with rec.a = bad
+ask a_over: (rec.b as if {rec = (a: n, b: half)}) with rec.a = bad
+ask b_one: rec with rec.a = n
+ask b_two: rec with rec.a = n, rec.b = half
+ask b_both: rec.b, rec.a with rec = (a: n, b: half), rec.a = 7
+ask b_in_whole: (rec as if {rec.a = 9}) with rec = (a: n, b: half)
+ask b_out_whole: (rec as if {rec = (a: n, b: half)}) with rec.a = 9
+ask c_star: grid[1], grid[2] with grid[*].a = 9, grid[2] = (a: 5, b: 5)
+ask c_key: grid[1], grid[2] with grid[2].a = 9, grid[*] = (a: 5, b: 5)
+ask c_bad: grid[1].a, grid[2].a with grid[2].a = 6, grid[*].a = bad
+ask d_def: made, made.b with made.a = 9
+ask d_chain: chain[3] with chain[1].a = 9
+ask e_open: open with open.a = 9
+ask e_gone: gone.a, gone.b with gone.a = 9
+ask f_through: (if yes then rec else two).b, (rec).b with rec.a = bad
+ask f_as_if: (if yes then (rec as if {rec.a = bad}) else two).b
+ask f_taken: (if yes then rec else two).a with rec.a = bad
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  n = 4
+  half = 2.5
+  yes = true
+  rec = (a: 1, b: 2)
+  two = (a: 1, b: 3)
+  grid[*] = (a: 1, b: 2)
+  gone = none
+  open = ? "which record?"
+"#;
+
+    #[test]
+    fn a_pin_of_a_field_pins_that_field_alone() {
+        // L §5.11, §4.6's cascade (tally 2.3.2, G2's review B3): which pin wins is asked first,
+        // each field's by itself; a refused one refuses the reads that take the field, a read of
+        // the whole record among them, and no other
+        let given = vec![Given {
+            path: "fields.tally".to_owned(),
+            bytes: Some(FIELDS.as_bytes().to_vec()),
+        }];
+        let ran = run(Files::new(given), &Request::new(Asks::Every)).expect("an answer");
+        let lines = ran.lines().iter().filter(|line| !line.starts_with("  "));
+        let lines: Vec<&str> = lines.map(String::as_str).collect();
+        let bad = "refused: RUN-NOT-INT 1.6 is not an integer";
+        assert_eq!(
+            lines,
+            [
+                "a_def: 2",
+                "a_inner: 4",
+                "a_other: (2, 4)",
+                "a_over: 2.5",
+                &format!("a_taken: {bad}"),
+                &format!("a_whole: {bad}"),
+                "b_both: (2.5, refused: RUN-CONFLICT pins rec.a = 7 and rec = (a: 4, b: 2.5) both hold for rec)",
+                "b_in_whole: (a: 9, b: 2.5)",
+                "b_one: (a: 4, b: 2)",
+                "b_out_whole: (a: 4, b: 2.5)",
+                "b_two: (a: 4, b: 2.5)",
+                &format!("c_bad: ({bad}, 6)"),
+                "c_key: ((a: 5, b: 5), (a: 9, b: 5))",
+                "c_star: ((a: 9, b: 2), (a: 5, b: 5))",
+                "d_chain: (a: 11, b: 2.5)",
+                "d_def: ((a: 9, b: 2.5), 2.5)",
+                "e_gone: (9, refused: RUN-NONE gone is none here: a field read of it)",
+                "e_open: (a: 9, b: ?\"which record?\" (open))",
+                "f_as_if: 2",
+                &format!("f_taken: {bad}"),
+                "f_through: (2, 2)",
+            ],
+            "each field by its own pin"
         );
     }
 

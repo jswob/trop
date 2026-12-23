@@ -458,8 +458,8 @@ impl Engine {
     }
 
     /// Member `member`'s term of aggregate `agg` (its bare key where it has none); none for a
-    /// `sum` member whose `where` is a hole and whose term is refused: a hole member, its
-    /// `where` read first (tally 2.3.1, rulings 17 statement A). L §5.11, §8.
+    /// member whose `where` is a hole and whose term is refused: a hole member, its status the
+    /// first of the two not plainly known (tally 2.3.1, rulings 17 statement A). L §5.11, §8.
     fn member_term(
         &mut self,
         m: &Reality,
@@ -471,11 +471,7 @@ impl Engine {
             return bare_key(agg, &member.env).map(Some);
         };
         match self.ev(m, term, &member.env, ctx) {
-            Err(Stop::Refused(r))
-                if agg.func == AggFn::Sum && member.unknown.is_some() && a_terms_refusal(&r) =>
-            {
-                Ok(None)
-            }
+            Err(Stop::Refused(r)) if member.unknown.is_some() && a_terms_refusal(&r) => Ok(None),
             read => read.map(Some),
         }
     }
@@ -1260,6 +1256,66 @@ version v
   on_[3] = ? "the third"
   off[*] = false "s"
 "#;
+
+    /// Aggregates over a member nobody can tell, `there[2]`, whose term is refused, and over
+    /// one that is there.
+    const UNTOLD: &str = r#"model untold
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+index ks = 1..3
+
+input there[k in ks]: bool
+input val[k in ks]: num
+input z: num
+
+def bad[k in ks]: num = if k == 2 then val[k] / z else val[k]
+
+ask least: min(bad[k] for k in ks where there[k])
+ask most: max(bad[k] for k in ks where there[k])
+ask total: sum(bad[k] for k in ks where there[k])
+ask which: argmin(bad[k] for k in ks where there[k]) ties by k
+ask some: any(bad[k] > 0 for k in ks where there[k])
+ask told: min(bad[k] for k in ks where k != 3)
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  there[*] = true
+  there[2] = ? "second?"
+  val[*] = 4
+  z = 0
+"#;
+
+    #[test]
+    fn a_member_nobody_can_tell_makes_its_refused_term_a_hole() {
+        // L §5.11, §8 (tally 2.3.2, the spec writer's note on turn 6): nobody knows that the
+        // term is met, so `min`, `max` and `argmin` are the hole as a `sum` is; a term that is
+        // met refuses
+        let given = vec![Given {
+            path: "untold.tally".to_owned(),
+            bytes: Some(UNTOLD.as_bytes().to_vec()),
+        }];
+        let answer = run(Files::new(given), &Request::new(Asks::Every)).expect("an answer");
+        let lines = answer.lines().iter().filter(|line| !line.starts_with("  "));
+        let lines: Vec<&str> = lines.map(String::as_str).collect();
+        assert_eq!(
+            lines,
+            [
+                "least: ?\"second?\" (there[2])",
+                "most: ?\"second?\" (there[2])",
+                "some: true",
+                "told: refused: RUN-DIV division by zero",
+                "total: ?\"second?\" (there[2])",
+                "which: ?\"second?\" (there[2])",
+            ],
+            "the member's question, not its term's refusal"
+        );
+    }
 
     #[test]
     fn a_member_nobody_can_tell_adds_the_interval_of_its_zero() {

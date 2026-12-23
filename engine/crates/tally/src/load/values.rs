@@ -149,7 +149,7 @@ impl Loader {
             let one = Unit::make(vec![(unit.clone(), 1)]).map_err(super::steps::num_stop)?;
             Ty::Num(one, Shown::Plain)
         };
-        let value = converted_value(self, &row.value, &ty, input, &ConvertFor::plain())?;
+        let value = converted_value(self, &row.value, &ty, input, &ConvertFor::of(&ty)?)?;
         Ok((Stated::Unit(unit), value))
     }
 

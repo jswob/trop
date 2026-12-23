@@ -14,7 +14,7 @@
 //! law date while it is evaluated reads itself, `RUN-CYCLE`.
 
 use super::context::world_named;
-use super::convert::int_given;
+use super::convert::{given, lone};
 use super::expr::Item;
 use super::state::{Ctx, Engine, Env, invariant, refuse};
 use crate::base::Run;
@@ -24,9 +24,8 @@ use crate::syntax::{Expr, Postfix, Stop};
 impl Engine {
     /// The value of scenario row `row`, whose value is expression `e`, read as `figure` in
     /// `at`, at the row's law date: no variable in scope, the base's items named by its id read
-    /// in the base (refcore's `row_value`, its `sexpr` arm); of its item's type `ty`, as any
-    /// value given to one: at an `int` a whole number or `RUN-NOT-INT`, at a key one of its
-    /// index or `RUN-KEY`. L §6.4, §4.6, §5.11, §3.2.
+    /// in the base (refcore's `row_value`, its `sexpr` arm); of its item's type, `target` with its
+    /// id, as any value given to one ([`given`]). L §6.4, §4.6, §5.11, §3.2.
     ///
     /// # Errors
     ///
@@ -34,7 +33,7 @@ impl Engine {
     pub(super) fn row_expr(
         &mut self,
         m: &Reality,
-        (row, e, ty): (&Row, &Expr, Option<&Ty>),
+        (row, e, target): (&Row, &Expr, Option<(&Ty, &str)>),
         figure: &str,
         at: Ctx,
     ) -> Result<Value, Stop> {
@@ -61,8 +60,8 @@ impl Engine {
         let value = self.ev(m, e, &Env::empty(), at);
         self.row_base = outer;
         self.rows_active.remove(&active);
-        match ty {
-            Some(ty) => int_given(m, ty, value?),
+        match target {
+            Some(target) => given(m, target, lone(e, value?)),
             None => value,
         }
     }

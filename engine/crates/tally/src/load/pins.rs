@@ -11,7 +11,6 @@
 //! read by the row reader, load's and the run's one (`eval::convert`).
 
 use super::check::{Checker, Figure, Files, Scope, Stands};
-use super::ops::is_pct;
 use super::random::{dist_whole, sample_type};
 use super::steps::refuse;
 use super::texts::text;
@@ -401,11 +400,11 @@ impl Checker {
             ty = inner;
         }
         let pinned = Node::new(node, name);
-        let one = Num::int(1);
+        let field = ConvertFor::of(&ty)?;
         let factor = if target.fields.is_empty() {
             factor
         } else {
-            &one
+            &field.factor
         };
         self.pin_value(m, sc, (name, value), (&ty, factor), depth)?;
         self.edge(&sc.item, pinned, Rel::Pin);
@@ -476,9 +475,7 @@ impl Checker {
                     return Err(sc.place(uerr(format!("if of {}", ct.show()))));
                 }
                 kept.set(ty);
-                if is_pct(ty) {
-                    kept.mark_whole();
-                }
+                kept.mark_whole(ty);
                 work.extend([(no, negative), (yes, negative)]);
             } else if let Expr::Lit(lit) = node {
                 let row = if negative {

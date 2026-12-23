@@ -15,8 +15,10 @@ use core::cmp::Ordering;
 
 use super::aggregate::a_terms_refusal;
 use super::arith::{
-    Op, Test, arith, compare, compare_factor, finish, negate, operand, picked, same_value,
+    Op, Test, arith, as_num, compare, compare_factor, finish, is_percent, negate, operand, picked,
+    same_value,
 };
+use super::convert::{is_figure, lone};
 use super::ids::Keys;
 use super::keys::{Given, lacks_at_run, literal_key};
 use super::partial;
@@ -36,7 +38,8 @@ use crate::model::{
 };
 use crate::read::{Asked, member_span};
 use crate::syntax::{
-    AddOp, CmpOp, Expr, Field, FieldValue, In, Key, Lit, LoadType, MulOp, Postfix, Step, Stop,
+    AddOp, CmpOp, Expr, Field, FieldValue, In, Key, Lit, LoadType, MulOp, Pin, PinForm, Postfix,
+    Step, Stop,
 };
 use crate::time::Period;
 
@@ -395,6 +398,9 @@ impl Engine {
         env: &Env,
         ctx: Ctx,
     ) -> Result<Value, Stop> {
+        if let Some(inward) = self.read_inward(base, posts, ctx)? {
+            return self.ev(m, &inward, env, ctx);
+        }
         // a name no variable has, with its first postfix
         let free = match (base, posts) {
             (Expr::Name(name), [first, rest @ ..]) if env.get(name).is_none() => {
@@ -402,17 +408,27 @@ impl Engine {
             }
             _ => None,
         };
-        let (mut value, rest) = match free {
-            Some((prefix, Postfix::Field(name), rest)) if self.reads_base(prefix) => {
+        let held = match free {
+            Some((name, ..)) => self.pinned_field(m, (name, posts), env, ctx)?,
+            None => None,
+        };
+        let (mut value, rest) = match (held, free) {
+            (Some((value, upto)), _) => {
+                let rest = posts
+                    .get(upto..)
+                    .ok_or_else(|| invariant("a field read's postfixes"))?;
+                (value, rest)
+            }
+            (None, Some((prefix, Postfix::Field(name), rest))) if self.reads_base(prefix) => {
                 match (self.base_read(m, (name, rest), env, ctx)?, rest) {
                     ((value, true), [_, after @ ..]) => (value, after),
                     ((value, _), _) => (value, rest),
                 }
             }
-            Some((name, Postfix::Keys(keys), rest)) => {
+            (None, Some((name, Postfix::Keys(keys), rest))) => {
                 (self.named_at(m, name, keys, env, ctx)?, rest)
             }
-            Some(_) | None => (self.ev(m, base, env, ctx)?, posts),
+            (None, Some(_) | None) => (self.ev(m, base, env, ctx)?, posts),
         };
         let taken = posts
             .len()
@@ -438,6 +454,66 @@ impl Engine {
         Ok(value)
     }
 
+    /// `base` read for one field, `posts`, with the field read moved inside its brackets, an
+    /// `if`'s branches or an `as if`, where a pin of a record's field is in force: the same
+    /// value, and a refusal pinned to another field isn't taken on the way (refcore's
+    /// `fields_of`). Nothing where no such pin is, or `base` is no such form. L §5.11, §3.1.
+    fn read_inward(&self, base: &Expr, posts: &[Postfix], ctx: Ctx) -> Result<Option<Expr>, Stop> {
+        let form = matches!(base, Expr::Paren(_) | Expr::If(..) | Expr::AsIf(..));
+        if !form || !matches!(posts, [Postfix::Field(_), ..]) {
+            return Ok(None);
+        }
+        if !sets_a_field(base) && !self.pins_fields(ctx)? {
+            return Ok(None);
+        }
+        let inside = |e: &Expr| Expr::Post(Box::new(e.clone()), posts.to_vec());
+        if let Expr::Paren(inner) = base {
+            return Ok(Some(inside(inner)));
+        }
+        if let Expr::AsIf(inner, pins) = base {
+            return Ok(Some(Expr::AsIf(Box::new(inside(inner)), pins.clone())));
+        }
+        let Expr::If(written, kept) = base else {
+            return Ok(None);
+        };
+        let [cond, yes, no] = written.as_ref();
+        let parts = Box::new([cond.clone(), inside(yes), inside(no)]);
+        Ok(Some(Expr::If(parts, kept.clone())))
+    }
+
+    /// The field `x.f` or `x[k].f` that `posts` read of item `name`, where a field of it is
+    /// pinned: the field's own value, for a refusal pinned to one field refuses the reads that
+    /// take it, never another field's; with how many postfixes it took. Nothing where no such
+    /// pin holds, or a key is a hole. L §5.11, §3.1.
+    fn pinned_field(
+        &mut self,
+        m: &Reality,
+        (name, posts): (&str, &[Postfix]),
+        env: &Env,
+        ctx: Ctx,
+    ) -> Result<Option<(Value, usize)>, Stop> {
+        let (keys, field, upto): (&[Key], &str, usize) = match posts {
+            [Postfix::Field(field), ..] => (&[], field, 1),
+            [Postfix::Keys(keys), Postfix::Field(field), ..] => (keys, field, 2),
+            [] | [Postfix::Keys(_), ..] => return Ok(None),
+        };
+        if !self.pins_fields(ctx)? {
+            return Ok(None);
+        }
+        let Some(item) = m.names.get(name).and_then(Item::of) else {
+            return Ok(None);
+        };
+        let binds = match item {
+            Item::Def(id) => &m.defs.at(id)?.binds,
+            Item::Input(id) => &m.inputs.at(id)?.binds,
+        };
+        let Ok(made) = self.item_keys(m, (name, binds), keys, env, ctx)? else {
+            return Ok(None);
+        };
+        let read = self.fields_held(m, (name, &made), Some(field), ctx)?;
+        Ok(read.map(|value| (value, upto)))
+    }
+
     /// `if c then a else b` (refcore's `e_if`): a hole condition evaluates both branches, and
     /// the `if` is a hole unless they are equal (L §5.11 Logic, §8.1). A bare figure as a
     /// branch takes the type load's checker gave the `if`, `kept` (L §3.2 Inline figures).
@@ -454,7 +530,7 @@ impl Engine {
         if let Value::Bool(holds) = test {
             let taken = if holds { yes } else { no };
             let value = self.ev(m, taken, env, ctx)?;
-            return flex_branch(m, value, kept);
+            return flex_branch(m, (taken, value), kept);
         }
         if test == Value::None {
             // a condition, named by its read (L §8.4 `RUN-NONE`'s row; tally 2.3.1 R4, Q2.37)
@@ -481,8 +557,8 @@ impl Engine {
     ) -> Result<Value, Stop> {
         let first = self.ev(m, yes, env, ctx)?;
         let second = self.ev(m, no, env, ctx)?;
-        let first = flex_branch(m, first, kept)?;
-        let second = flex_branch(m, second, kept)?;
+        let first = flex_branch(m, (yes, first), kept)?;
+        let second = flex_branch(m, (no, second), kept)?;
         if first.as_hole().is_none()
             && second.as_hole().is_none()
             && same_value(m, &first, &second)?
@@ -701,26 +777,54 @@ impl Engine {
         unequal.end()
     }
 
-    /// `d in s`, `written`, of a `dates` value `set`: whether day `left` equals one of its days,
-    /// decided as a written list is (refcore's `e_in`, its `Lst` arm). L §5.11 Logic.
+    /// The member of membership test `x`, `none` refused by its read (L §8.4 `RUN-NONE`'s row;
+    /// tally 2.3.1 R4, Q2.37). L §5.11 Logic.
+    fn member(&mut self, m: &Reality, x: &In, env: &Env, ctx: Ctx) -> Result<Value, Stop> {
+        let member = self.ev(m, &x.member, env, ctx)?;
+        if member == Value::None {
+            return Err(super::bindings::none_here(
+                m,
+                &x.member,
+                env,
+                "a membership test",
+            ));
+        }
+        Ok(member)
+    }
+
+    /// `d in s`, `written`, s a `dates` value: `any` over the days of s, so s is read first, a
+    /// hole or a refusal of it the test's, and over no days it is false whatever d is; then d
+    /// equals one of its days, decided as a written list is (refcore's `in_dates`). L §5.11
+    /// Logic.
     fn in_dates(
         &mut self,
         m: &Reality,
-        (written, set): (&Expr, &Expr),
-        left: Value,
+        (written, x): (&Expr, &In),
         env: &Env,
         ctx: Ctx,
     ) -> Result<Value, Stop> {
-        if let Value::Hole(_) = left {
-            return Ok(left);
-        }
-        let days = self.ev(m, set, env, ctx)?;
+        let days = self.ev(m, &x.set, env, ctx)?;
         if let Value::Hole(_) = days {
             return Ok(days);
+        }
+        if days == Value::None {
+            return Err(super::bindings::none_here(
+                m,
+                &x.set,
+                env,
+                "a membership test",
+            ));
         }
         let Value::List(days) = days else {
             return Err(Stop::NotBuilt("membership in a value that is no list"));
         };
+        if days.is_empty() {
+            return Ok(Value::Bool(false));
+        }
+        let left = self.member(m, x, env, ctx)?;
+        if let Value::Hole(_) = left {
+            return Ok(left);
+        }
         let mut unequal = Unequal::default();
         for day in &days {
             if unequal.met(compare_values(m, CmpOp::Eq, (&left, day), (written, env)))? {
@@ -741,17 +845,8 @@ impl Engine {
         env: &Env,
         ctx: Ctx,
     ) -> Result<Value, Stop> {
-        let member = self.ev(m, &x.member, env, ctx)?;
-        if member == Value::None {
-            // named by its read (L §8.4 `RUN-NONE`'s row; tally 2.3.1 R4, Q2.37)
-            return Err(super::bindings::none_here(
-                m,
-                &x.member,
-                env,
-                "a membership test",
-            ));
-        }
         if let Some(items) = x.members() {
+            let member = self.member(m, x, env, ctx)?;
             return self.in_list(m, (&x.member, &member), items, env, ctx);
         }
         let kind = if let Expr::Name(name) = &x.set
@@ -759,8 +854,9 @@ impl Engine {
         {
             name
         } else {
-            return self.in_dates(m, (written, &x.set), member, env, ctx);
+            return self.in_dates(m, (written, x), env, ctx);
         };
+        let member = self.member(m, x, env, ctx)?;
         if let Value::Hole(_) = member {
             return Ok(member);
         }
@@ -913,7 +1009,8 @@ impl Engine {
         Ok(Value::List(out))
     }
 
-    /// A record literal `(a: x, b: y)` (refcore's `e_record`). L §3.1.
+    /// A record literal `(a: x, b: y)` (refcore's `e_record`); a lone figure is a bare one, its
+    /// field's type its unit (L §7.1). L §3.1.
     fn record(
         &mut self,
         m: &Reality,
@@ -931,8 +1028,8 @@ impl Engine {
             let v = match value {
                 FieldValue::Hole(text) => Value::Hole(Hole::asked(text, "")),
                 FieldValue::None => Value::None,
-                FieldValue::Lit(lit) => literal(m, lit, env.figures)?,
-                FieldValue::Expr(e) => self.ev(m, e, env, ctx)?,
+                FieldValue::Lit(lit) => literal(m, lit, Figures::Band)?,
+                FieldValue::Expr(e) => lone(e, self.ev(m, e, env, ctx)?),
             };
             out.push((name.clone(), v));
         }
@@ -1057,8 +1154,16 @@ impl Unequal {
 }
 
 /// Value `first` of an `if` left open by a hole, `second` its equal, the other branch's: a
-/// number's interval holds both of theirs; any other value as it is. L §5.11 Logic, §7.3.
+/// number's interval holds both of theirs, a record's each field so; any other value as it is.
+/// L §5.11 Logic, §7.3.
 fn either(m: &Reality, first: Value, second: &Value) -> Result<Value, Stop> {
+    if let (Value::Record(ones), Value::Record(others)) = (&first, second) {
+        let mut fields = Vec::with_capacity(ones.len());
+        for ((name, one), (_, other)) in ones.iter().zip(others) {
+            fields.push((name.clone(), either(m, one.clone(), other)?));
+        }
+        return Ok(Value::Record(fields));
+    }
     let (Some(one), Some(other)) = (operand(m, &first)?, operand(m, second)?) else {
         return Ok(first);
     };
@@ -1076,17 +1181,34 @@ fn either(m: &Reality, first: Value, second: &Value) -> Result<Value, Stop> {
 
 /// An `if`'s branch in the type load's checker gave the `if`, `kept`: a bare figure takes it,
 /// still bare where that type takes no figure, and money beside a `num` of its currency is
-/// that `num`; beside a `num %` a bare 1 is 100 %, and 1 % where the `if` is the whole value of
-/// a `num %` item, whatever its other branch's type (refcore's `flex_to` of `t_if`). L §3.2,
-/// §7.1.
+/// that `num`, as a `num %` beside a `num` is; beside a `num %` a bare 1 is 100 %, and 1 %
+/// where the `if` is the whole value of a `num %` item, whatever its other branch's type; a
+/// whole `if`'s lone figure `written` is a bare one (refcore's `flex_to` of `t_if`). L §2.4,
+/// §3.2, §7.1.
 ///
 /// # Errors
 ///
 /// `NotBuilt` for an `if` load didn't type; a number error.
-fn flex_branch(m: &Reality, v: Value, kept: &LoadType) -> Result<Value, Stop> {
+fn flex_branch(m: &Reality, (written, v): (&Expr, Value), kept: &LoadType) -> Result<Value, Stop> {
+    let bare = matches!(&v, Value::Number(n) if matches!(n.class, Class::Flex));
+    let whole = if bare || is_figure(written) {
+        kept.whole()
+    } else {
+        None
+    };
+    let v = match whole {
+        Some(_) => lone(written, v),
+        None => v,
+    };
     if matches!(v, Value::Money(_)) || matches!(&v, Value::Number(n) if n.is_money()) {
         return match kept.get() {
             Some(Ty::Num(..)) => picked(m, v),
+            _ => Ok(v),
+        };
+    }
+    if is_percent(&v) {
+        return match kept.get() {
+            Some(Ty::Num(_, Shown::Plain)) => as_num(m, v),
             _ => Ok(v),
         };
     }
@@ -1098,9 +1220,8 @@ fn flex_branch(m: &Reality, v: Value, kept: &LoadType) -> Result<Value, Stop> {
     else {
         return Ok(v);
     };
-    if kept.is_whole() {
-        let declared = Ty::Num(Unit::one(), Shown::Percent);
-        return Ok(typed(m, q, &declared)?.unwrap_or(v));
+    if let Some(declared) = &whole {
+        return Ok(typed(m, q, declared)?.unwrap_or(v));
     }
     let ty = kept.get().ok_or(Stop::NotBuilt(
         "the type of an `if` load's checker didn't give",
@@ -1115,6 +1236,31 @@ fn flex_branch(m: &Reality, v: Value, kept: &LoadType) -> Result<Value, Stop> {
         }));
     }
     Ok(typed(m, q, &ty)?.unwrap_or(v))
+}
+
+/// Whether an `as if` of `e`, through brackets and an `if`'s branches, pins one field of a
+/// record. L §5.11.
+fn sets_a_field(e: &Expr) -> bool {
+    let mut work = vec![e];
+    while let Some(node) = work.pop() {
+        if let Expr::Paren(inner) = node {
+            work.push(inner);
+        } else if let Expr::If(parts, _) = node {
+            let [_, yes, no] = parts.as_ref();
+            work.extend([yes, no]);
+        } else if let Expr::AsIf(inner, pins) = node {
+            if pins.iter().any(pins_field) {
+                return true;
+            }
+            work.push(inner);
+        }
+    }
+    false
+}
+
+/// Whether pin `pin` gives one field of a record its value. L §5.11.
+fn pins_field(pin: &Pin) -> bool {
+    matches!(&pin.form, PinForm::Set { target, .. } if !target.fields.is_empty())
 }
 
 /// Whether a thing's base kind is `kind` or below it (L §5.7).
@@ -1570,17 +1716,21 @@ fn number(m: &Reality, n: &crate::syntax::Number, figures: Figures) -> Result<Va
 ///
 /// # Errors
 ///
-/// A number error; `LOAD-PRECISION` for money finer than its minor unit.
+/// A number error; `RUN-DOMAIN` for money finer than its minor unit.
 pub(super) fn typed(m: &Reality, q: &crate::num::Num, ty: &Ty) -> Result<Option<Value>, Stop> {
     match ty {
         Ty::Money(cur) => {
             let id = currency_id(m, cur).map_err(num_stop)?;
-            let money = num_money(m, q, id).map_err(|_| {
-                invariant(
-                    "a figure finer than the minor unit: load refuses it first (LOAD-PRECISION)",
-                )
-            })?;
-            Ok(Some(Value::Money(money)))
+            if let Ok(money) = num_money(m, q, id) {
+                return Ok(Some(Value::Money(money)));
+            }
+            // load refuses a row's and a whole pin's; it types no record's field in an
+            // expression, so that one is refused where it is read (L §8.4)
+            let figure = q.to_text().map_err(num_stop)?;
+            Err(refuse(
+                Run::Domain,
+                format!("{figure} is finer than the minor unit"),
+            ))
         }
         Ty::Int => Ok(Some(Value::Number(Number {
             q: q.clone(),
@@ -1696,22 +1846,16 @@ input indexed: bool
 input yes_: bool
 input open_: bool
 
-def whole: num % = if yes_ then 1 else rise
-def whole_minus: num % = -(if yes_ then (if indexed then rise else 1) else rise)
-def whole_as_if: num % = (if indexed then rise else 1) as if {yes_ = false}
-def whole_sum: num % = if indexed then 1 + rise else 1
-def one: num % = 1
 def grown: num % = 1 + rise
 def operand: num PLN = base * (if yes_ then 1 else rise)
 def ruled: num %
-  rule usual = 1
+  rule usual = rise
   rule high beats usual = 1 - share when share > rise
 
 ask beside: 1 + rise, base * (1 + rise), 1 - share, rise - 1, max(1, rise)
 ask compared: rise < 1, rise > 1, (if yes_ then 1 else rise) == 1
 ask branch: rent * (if indexed then 1 + rise else 1), operand, if yes_ then 1 else rise
 ask open_same: if open_ then 1 else 100 %
-ask whole_values: whole, whole_minus, whole_as_if, whole_sum, one
 ask reckoned: grown, ruled
 ask row_pin: rise with rise = 1
 ask if_pin: rise with rise = if yes_ then 1 else share
@@ -1736,8 +1880,8 @@ version v
     #[test]
     fn a_bare_one_beside_a_per_cent_is_the_whole_of_it() {
         // L §7.1: `%` is a scale and no unit, so 1 is 100 % beside a `num %`, an `if`'s other
-        // branch too; a row, a pin, a `round`'s step and a whole value of a `num %` def or pin
-        // are in the declared unit, so 1 is 1 % (tally 2.3.2, T1)
+        // branch too; a row, a pin and a `round`'s step are in the declared unit, so 1 is 1 %
+        // (tally 2.3.2, T1)
         let given = vec![Given {
             path: "percent.tally".to_owned(),
             bytes: Some(PER_CENT.as_bytes().to_vec()),
@@ -1761,15 +1905,14 @@ version v
                 "reckoned: (104.1 %, 81 %)",
                 "row_pin: 1 %",
                 "step: 0.04",
-                "units: (1 001.00 PLN, 31 PLN/hour)",
-                "whole_values: (1 %, -1 %, 1 %, 1 %, 1 %)"
+                "units: (1 001.00 PLN, 31 PLN/hour)"
             ],
             "each 1 by the place it stands in"
         );
     }
 
-    /// A bare 1 as the whole value of everything declared `num %`, the `if` it stands in of
-    /// another type: a def, a pin, an attribute, a band's argument and its row.
+    /// A bare 1 as the whole value of whatever is declared `num %` and takes one, the `if` it
+    /// stands in of another type: a pin, an attribute, a band's argument and its row.
     const WHOLE: &str = r#"model whole
   tally 2
   on 2026-06-30
@@ -1801,14 +1944,7 @@ input keyed[k in ks]: num %
 band bb(x: num %): num %
 band bc(x: num %): num %
 
-def z0: num % = if first then 1 else rise
-def z1: num % = if first then 1 else rise * share
-def z2: num % = if first then 1 else pl
-def z3: num % = if first then (if first then 1 else pl) else rise
-def z4: num % = -(if first then 1 else pl)
-def z5: num % = if first then -1 else pl
-def z6: num % = (if first then 1 else pl) as if {pl = share}
-def z7[k in ks]: num % = if first then 1 else pl
+def z0: num % = rise
 def abs1: num % = abs(-1)
 def plain: num = if first then 1 else pl
 
@@ -1818,8 +1954,10 @@ move mv: ev
   attr r1 = 1
   attr r2 = if first then 1 else pl
 
-ask defs: z0, z1, z2, z3, z4, z5, z6, z7[1], plain
+ask defs: plain
 ask pin_num: rise with rise = if first then 1 else pl
+ask pin_minus: rise with rise = -(if first then 1 else pl)
+ask pin_nested: rise with rise = if first then (if first then 1 else pl) else share
 ask pin_product: rise with rise = if first then 1 else rise * share
 ask pin_as_if: rise as if {rise = if first then 1 else pl}
 ask pin_keyed: keyed[1] with keyed[*] = if first then 1 else pl
@@ -1875,7 +2013,7 @@ version v
             lines,
             [
                 "attributes: (1 %, 1 %)",
-                "defs: (1 %, 1 %, 1 %, 1 %, -1 %, -1 %, 1 %, 1 %, 1)",
+                "defs: 1",
                 "others: (0.0705, 100 %)",
                 "passed: (101 %, 7 %, 101 %, 101 %, 101 %)",
                 "passed_sum: (9 %, 9 %)",
@@ -1885,6 +2023,10 @@ version v
                 "  pinned: z0 = 1 %",
                 "pin_keyed: 1 %",
                 "  pinned: keyed[*] = 1 %",
+                "pin_minus: -1 %",
+                "  pinned: rise = -1 %",
+                "pin_nested: 1 %",
+                "  pinned: rise = 1 %",
                 "pin_num: 1 %",
                 "  pinned: rise = 1 %",
                 "pin_product: 1 %",
@@ -2100,6 +2242,87 @@ version v
                 "taken: ≈ 0.1 ± 0.025",
             ],
             "both branches' intervals"
+        );
+    }
+
+    /// A `num %` beside a `num` in `min`, `max` and an `if`; records under an `if` left open; a
+    /// day looked for in a `dates` value that is refused, empty, `none` or holds it.
+    const PICKED: &str = r#"model picked
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+index ks = int 1..3
+
+input p: num %
+input n: num
+input c: num
+input z: int
+input yes: bool
+input flag: bool
+input d: date
+input open: date
+input gone_day: date
+input off[k in ks]: dates
+input empty: dates
+input gone: dates
+
+def least: num % = min(p, n)
+def near: num = ln(c) to 0.1
+def ra: (u num, v num) = (u: n, v: 1)
+def rb: (u num, v num) = (u: near, v: 1)
+
+ask a_extreme: min(p, n), max(n, p), max(p, p), round(min(p, n), 1, half-up)
+ask a_if: if yes then p else n, if yes then n else p, if yes then p else p
+ask a_def: least, round(least, 1 %, half-up)
+ask b_record: if flag then ra else rb, (if flag then rb else ra).u
+ask c_refused: (d in off[z]), (open in off[z])
+ask c_empty: (d in empty), (open in empty), (gone_day in empty)
+ask c_none: (d in gone)
+ask c_hole: (open in off[1])
+ask c_in: (d in off[1]), (gone_day in off[1])
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  p = 10
+  n = 0.1
+  c = 1.105
+  z = 7
+  yes = true
+  flag = ? "which?"
+  d = 2026-01-05
+  open = ? "which day?"
+  gone_day = none
+  off[*] = [2026-01-05]
+  empty = []
+  gone = none
+"#;
+
+    #[test]
+    fn a_result_is_a_per_cent_only_where_every_operand_is() {
+        // L §2.4, §7.3, §5.11 (tally 2.3.2, G2's review A1, B2 and N4): 10 % beside a `num` is
+        // 0.1; two records whose fields are equal are one, each field with both intervals;
+        // `d in s` is `any` over s, so s is read first and `[]` is false whatever d is
+        let lines = every_line(PICKED);
+        let key = "refused: RUN-KEY 7 is outside ks";
+        assert_eq!(
+            lines,
+            [
+                "a_def: (10 %, 0.1)",
+                "a_extreme: (0.1, 0.1, 10 %, 0)",
+                "a_if: (0.1, 0.1, 10 %)",
+                "b_record: ((u: ≈ 0.1 ± 0.05, v: 1), ≈ 0.1 ± 0.05)",
+                "c_empty: (false, false, false)",
+                "c_hole: ?\"which day?\" (open)",
+                "c_in: (true, refused: RUN-NONE gone_day is none here: a membership test)",
+                "c_none: refused: RUN-NONE gone is none here: a membership test",
+                &format!("c_refused: ({key}, {key})"),
+            ],
+            "the plain number, both intervals, the set first"
         );
     }
 }

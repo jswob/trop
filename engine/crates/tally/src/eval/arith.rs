@@ -178,12 +178,17 @@ pub(super) fn picked(m: &Reality, v: Value) -> Result<Value, Stop> {
     }))
 }
 
-/// Value `v` that a `min` or a `max` of money and a `num` of its currency gives: a `num CUR`,
-/// money no longer shown as money; any other value is itself. L §3.2 (the table's first row).
+/// Value `v` that a `min`, a `max` or an `if` gives where an operand is a plain `num`: a plain
+/// `num`, money of that currency and a `num %` no longer shown as such; any other value is
+/// itself. L §3.2 (the table's first row), §2.4 (`%` is kept where every operand has it).
 pub(super) fn as_num(m: &Reality, v: Value) -> Result<Value, Stop> {
     let v = picked(m, v)?;
     if let Value::Number(n) = v {
-        return Ok(Value::Number(n.unmoneyed()));
+        let class = match n.class {
+            Class::Num(unit, _) => Class::Num(unit, Shown::Plain),
+            class @ (Class::Int | Class::Rate(_) | Class::Flex) => class,
+        };
+        return Ok(Value::Number(Number { class, ..n }));
     }
     Ok(v)
 }
@@ -194,6 +199,11 @@ pub(super) fn is_num(v: &Value) -> bool {
         n.class,
         Class::Num(_, Shown::Plain | Shown::Percent | Shown::Picked)
     ))
+}
+
+/// Whether `v` is a `num %` in its type. L §2.4, §3.2.
+pub(super) fn is_percent(v: &Value) -> bool {
+    matches!(v, Value::Number(n) if matches!(n.class, Class::Num(_, Shown::Percent)))
 }
 
 /// `a op b` as L §8.4's refusal names it, `5 + true`.
@@ -723,6 +733,15 @@ pub fn same_value(m: &Reality, lhs: &Value, rhs: &Value) -> Result<bool, Stop> {
         };
         let scaled = l.value.q.checked_mul(&factor).map_err(num_stop)?;
         return Ok(scaled == r.value.q);
+    }
+    if let (Value::Record(l), Value::Record(r)) = (lhs, rhs) {
+        // field by field, so two fields of one number are equal whatever their intervals
+        for ((a, x), (b, y)) in l.iter().zip(r) {
+            if a != b || !same_value(m, x, y)? {
+                return Ok(false);
+            }
+        }
+        return Ok(l.len() == r.len());
     }
     Ok(lhs == rhs)
 }

@@ -5,7 +5,8 @@
 //! context interned once as a small id, after it is trimmed), §3.2 (a pin set's layer, freed
 //! when its `as if` or `solve` step ends), §3.5 (one memo per context, freed when its scope
 //! ends); L §5.11 (nested pins don't leak to their siblings), §4.3 (the `wording` pins), §5.18
-//! (a `solve` step pins its one cell), §6.4 (the world a scenario names), §5.5 (an axis read
+//! (a `solve` step pins its one cell), §5.11 with §4.6's cascade (a pin of a record's field pins
+//! that field alone, the winner asked first), §6.4 (the world a scenario names), §5.5 (an axis read
 //! at its option). The pins themselves are applied in `pins.rs`.
 //! Twin: engine/tools/refcore/evaluate.py (`PinVal`, `Ctx.pins`, `Ctx.wording`, `Ctx.axes`,
 //! `wording_ok`, `world_chain`, `axis_option`, `def_axes`, `movement_keyed_cone`,
@@ -24,9 +25,12 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use super::bindings::names_in;
+use super::expr::Item;
+use super::ids::Keys;
 use super::state::{Ctx, Engine, invariant, refuse};
 use crate::base::{Refusal, Run};
-use crate::model::{Domain, KeyVal, KindSpec, NameKind, Node, NodeKind, Reality, Value, World};
+use crate::model::{Domain, KeyVal, KindSpec, NameKind, Node, NodeKind, Reality, Ty, Value, World};
+use crate::read::Asked;
 use crate::syntax::{Domain as Ranges, Expr, LawDate, RuleValue, Step, Stop};
 use crate::time::Day;
 
@@ -92,6 +96,20 @@ impl Pinned {
         others.iter().all(|other| self.inside(other))
     }
 
+    /// Whether it pins a field of a record, not the whole value. L §5.11.
+    fn is_field(&self) -> bool {
+        !self.fields.is_empty()
+    }
+
+    /// Whether one of `others` is stronger: of a deeper layer, or of the same one and narrower
+    /// (L §4.6's cascade).
+    fn under_any(&self, others: &[&Pinned]) -> bool {
+        others.iter().any(|other| {
+            other.layer > self.layer
+                || other.layer == self.layer && other.inside(self) && !self.inside(other)
+        })
+    }
+
     /// Whether `other` pins the same cells: the same item, keys and fields (refcore's
     /// `key()[:4]`).
     fn same_target(&self, other: &Pinned) -> bool {
@@ -149,6 +167,19 @@ impl LayerData {
                 .axes
                 .iter()
                 .all(|(axis, option)| other.axes.get(axis) == Some(option))
+    }
+
+    /// The pins that hold at `keys` of `item`, less a field's that a pin of the whole value is
+    /// over: which pin wins is asked before what it holds. L §5.11, §4.6's cascade.
+    fn holding(&self, item: &str, keys: &[KeyVal]) -> Vec<&Pinned> {
+        let mut hits: Vec<&Pinned> = self
+            .pins
+            .iter()
+            .filter(|p| p.holds_at(item, keys))
+            .collect();
+        let whole: Vec<&Pinned> = hits.iter().copied().filter(|p| !p.is_field()).collect();
+        hits.retain(|p| !p.is_field() || !p.under_any(&whole));
+        hits
     }
 
     /// Whether `pin` is one of the layer's pins, by target, value and depth: compared with the
@@ -362,14 +393,15 @@ impl Engine {
         Ok(Layer(self.layers.made))
     }
 
-    /// The value a pin of the context gives `item` at `keys`: of the pins that hold there,
-    /// the narrowest (P38), its `pinned:` entry noted unless it is a `solve` step's (refcore's
-    /// `pin_value`). L §5.11, §5.18, §8.2, §4.6 step 2.
+    /// The value a pin of the context gives the whole of `item` at `keys`: of the pins that hold
+    /// there, the narrowest (P38), its `pinned:` entry noted unless it is a `solve` step's
+    /// (refcore's `pin_value`); a pin of a field is [`Engine::fields_held`]'s. L §5.11, §5.18,
+    /// §8.2, §4.6 step 2.
     ///
     /// # Errors
     ///
-    /// The refusal pinned there (L §5.11); `NotBuilt` for a pin on a record field;
-    /// `ENGINE-INVARIANT` for a freed layer.
+    /// The refusal pinned there (L §5.11); `RUN-CONFLICT` for two that tie; `ENGINE-INVARIANT`
+    /// for a freed layer.
     pub(super) fn pin_of(
         &mut self,
         item: &str,
@@ -380,44 +412,18 @@ impl Engine {
             return Ok(None);
         }
         let data = self.layer_data(ctx.layer)?;
-        let hits: Vec<&Pinned> = data
+        let met: Vec<&Pinned> = data
             .pins
             .iter()
             .filter(|p| p.holds_at(item, keys))
             .collect();
-        let mut fields = hits.iter().filter(|p| !p.fields.is_empty()).peekable();
-        if let Some(refused) = fields.clone().find_map(|p| p.value.as_ref().err()) {
-            return Err(Stop::Refused(refused.clone()));
-        }
-        if fields.peek().is_some() {
-            return Err(Stop::NotBuilt("a pin on a record field at run"));
-        }
-        // L §4.6's cascade: the innermost layer, then the narrower pin; two still tied hold
-        // at once, refused at the cell (tally 2.1.7 R4)
-        let Some(top) = hits.iter().map(|p| p.layer).max() else {
+        let hits: Vec<&Pinned> = met.iter().copied().filter(|p| !p.is_field()).collect();
+        if hits.is_empty() {
             return Ok(None);
-        };
-        let met = if self.pins_read.keeping {
-            hits.clone()
-        } else {
-            Vec::new()
-        };
-        let hits: Vec<&Pinned> = hits.into_iter().filter(|p| p.layer == top).collect();
-        let best: Vec<&Pinned> = hits
-            .iter()
-            .copied()
-            .filter(|p| p.inside_all(&hits))
-            .collect();
-        let pin = match (best.as_slice(), hits.as_slice()) {
-            ([one], _) => *one,
-            (_, [first, second, ..]) => {
-                return Err(conflict(&first.text, &second.text, item, keys));
-            }
-            (_, _) => return Err(invariant("pins that hold with no narrowest")),
-        };
-        if let Some(earlier) = &pin.tied {
-            return Err(conflict(earlier, &pin.text, item, keys));
         }
+        let pin = hits
+            .get(winner((item, keys), &hits)?)
+            .ok_or_else(|| invariant("the pin that holds is one of the pins"))?;
         // L §8.2 One read set: the ask pins this read met under the claim it took (R4's
         // cascade), each noted in the read's own set as `pin met`, which prints nothing
         let passed: Vec<String> = met
@@ -432,6 +438,80 @@ impl Engine {
         let value = read.map_err(Stop::Refused)?;
         if !solve {
             self.note("pinned", text, String::new())?;
+        }
+        Ok(Some(value))
+    }
+
+    /// Whether some pin of the context is of a record's field, not of a whole value. L §5.11.
+    pub(super) fn pins_fields(&self, ctx: Ctx) -> Result<bool, Stop> {
+        if ctx.layer.is_base() {
+            return Ok(false);
+        }
+        let pins = &self.layer_data(ctx.layer)?.pins;
+        Ok(pins.iter().any(Pinned::is_field))
+    }
+
+    /// Whether a pin of a field of `item` holds at `keys` in the context, no pin of the whole
+    /// value over it. L §5.11, §4.6's cascade.
+    pub(super) fn field_pinned(&self, item: &str, keys: &[KeyVal], ctx: Ctx) -> Result<bool, Stop> {
+        if ctx.layer.is_base() {
+            return Ok(false);
+        }
+        let hits = self.layer_data(ctx.layer)?.holding(item, keys);
+        Ok(hits.iter().any(|p| p.is_field()))
+    }
+
+    /// `item` at `keys` where a pin of a field of it holds, its field `asked` alone or the whole
+    /// record: each field takes the pin that holds for it, a pin of the whole value holding for
+    /// all of them, else what the item is with none, read once and only where a field needs it;
+    /// nothing where no field's pin holds (refcore's `field_pins`). L §5.11, §4.6's cascade,
+    /// §8.2.
+    ///
+    /// # Errors
+    ///
+    /// The refusal the asked field is pinned to, or any field of the whole record;
+    /// `RUN-CONFLICT` for two pins of one field that tie; the refusals of the item's own read.
+    pub(super) fn fields_held(
+        &mut self,
+        m: &Reality,
+        (item, keys): (&str, &Keys),
+        asked: Option<&str>,
+        ctx: Ctx,
+    ) -> Result<Option<Value>, Stop> {
+        if !self.field_pinned(item, keys, ctx)? {
+            return Ok(None);
+        }
+        let held = self.layer_data(ctx.layer)?.holding(item, keys);
+        let mut hits: Vec<Pinned> = held.into_iter().cloned().collect();
+        // a refusal of two that tie names the inner field's first, the whole value's last
+        hits.sort_by_key(|p| core::cmp::Reverse(p.fields.len()));
+        let named = m.names.get(item).and_then(Item::of);
+        let named = named.ok_or_else(|| invariant("a pin of a field of no input or def"))?;
+        let whole = match named {
+            Item::Def(id) => Some(&m.defs.at(id)?.ty),
+            Item::Input(id) => m.inputs.at(id)?.ty.as_ref(),
+        };
+        let ty = match asked {
+            Some(name) => whole.and_then(|ty| ty.field(name)),
+            None => whole,
+        };
+        let ty = ty.ok_or_else(|| invariant("a pin of a field its item's type lacks"))?;
+        let path: Vec<String> = asked.map(str::to_owned).into_iter().collect();
+        let base = match (is_open(&hits, (ty, &path)), named) {
+            (false, _) => None,
+            (true, Item::Def(id)) => Some(self.def_unpinned(m, m.defs.at(id)?, keys, ctx)?),
+            (true, Item::Input(id)) => {
+                Some(self.input_unpinned(m, m.inputs.at(id)?, keys, ctx, Asked::Plain)?)
+            }
+        };
+        let mut used = Vec::new();
+        let value = split((item, keys), &hits, (ty, &path), base.as_ref(), &mut used)?;
+        for (at, pin) in hits.into_iter().enumerate() {
+            if used.contains(&at) && !pin.solve {
+                self.note("pinned", pin.text, String::new())?;
+            } else if self.pins_read.records(&pin.text) {
+                self.note("pin met", pin.text, String::new())?;
+            }
         }
         Ok(Some(value))
     }
@@ -941,6 +1021,109 @@ fn item_node(m: &Reality, item: &str) -> Option<Node> {
         | NameKind::Cut => return None,
     };
     Some(Node::new(kind, item))
+}
+
+/// Which of `hits`, pins that hold at one cell or one field of it, wins: the innermost layer,
+/// then the narrower pin; two still tied hold at once, refused at the cell (refcore's
+/// `best_pin`; tally 2.1.7 R4). L §4.6's cascade, §5.11.
+fn winner((item, keys): (&str, &[KeyVal]), hits: &[&Pinned]) -> Result<usize, Stop> {
+    let top = hits.iter().map(|p| p.layer).max();
+    let inner: Vec<&Pinned> = hits
+        .iter()
+        .copied()
+        .filter(|p| Some(p.layer) == top)
+        .collect();
+    let mut best = hits
+        .iter()
+        .enumerate()
+        .filter(|(_, p)| Some(p.layer) == top && p.inside_all(&inner));
+    match (best.next(), best.next(), inner.as_slice()) {
+        (Some((at, pin)), None, _) => match &pin.tied {
+            Some(earlier) => Err(conflict(earlier, &pin.text, item, keys)),
+            None => Ok(at),
+        },
+        (_, _, [first, second, ..]) => Err(conflict(&first.text, &second.text, item, keys)),
+        (_, _, _) => Err(invariant("pins that hold with no narrowest")),
+    }
+}
+
+/// Whether the part of type `ty` at `path` of a record pinned by `hits` takes anything from
+/// what the item is with no pin: a field no pin holds for. L §5.11.
+fn is_open(hits: &[Pinned], (ty, path): (&Ty, &[String])) -> bool {
+    if hits.iter().any(|p| path.starts_with(&p.fields)) {
+        return false;
+    }
+    let Ty::Record(types) = ty else {
+        return true;
+    };
+    if !hits.iter().any(|p| p.fields.starts_with(path)) {
+        return true;
+    }
+    types.iter().any(|(name, field_ty)| {
+        let at = [path, core::slice::from_ref(name)].concat();
+        is_open(hits, (field_ty, &at))
+    })
+}
+
+/// The part of type `ty` at `path` of record `item` at `keys`, whose fields `hits` pin: the pin
+/// that holds for it, which `used` then names, else that part of `base`, what the item is with
+/// none; a record some pin lies inside of, field by field, as deep as its type is written
+/// (refcore's `field_pins`, its `build`). L §5.11, §3.1.
+///
+/// # Errors
+///
+/// The refusal pinned there, any field's where the record is read whole, which takes them all;
+/// a field read of `none`.
+fn split(
+    (item, keys): (&str, &[KeyVal]),
+    hits: &[Pinned],
+    (ty, path): (&Ty, &[String]),
+    base: Option<&Value>,
+    used: &mut Vec<usize>,
+) -> Result<Value, Stop> {
+    let inside = hits
+        .iter()
+        .any(|p| p.fields.len() > path.len() && p.fields.starts_with(path));
+    if inside && let Ty::Record(types) = ty {
+        let mut out = Vec::with_capacity(types.len());
+        for (name, field_ty) in types {
+            let at = [path, core::slice::from_ref(name)].concat();
+            let value = split((item, keys), hits, (field_ty, &at), base, used)?;
+            out.push((name.clone(), value));
+        }
+        return Ok(Value::Record(out));
+    }
+    let lost = || invariant("a field no pin and no read gives");
+    let (at, holding): (Vec<usize>, Vec<&Pinned>) = hits
+        .iter()
+        .enumerate()
+        .filter(|(_, p)| path.starts_with(&p.fields))
+        .unzip();
+    let (mut value, depth) = if holding.is_empty() {
+        (base.ok_or_else(lost)?.clone(), 0)
+    } else {
+        let won = winner((item, keys), &holding)?;
+        let pin = holding.get(won).ok_or_else(lost)?;
+        used.push(*at.get(won).ok_or_else(lost)?);
+        let value = pin.value.clone().map_err(Stop::Refused)?;
+        (value, pin.fields.len())
+    };
+    for name in path.iter().skip(depth) {
+        if let Value::Hole(hole) = &value {
+            return Ok(Value::Hole(hole.plain()));
+        }
+        if value == Value::None {
+            let figure = crate::read::origin(item, keys);
+            let message = format!("{figure} is none here: a field read of it");
+            return Err(refuse(Run::None, message));
+        }
+        let Value::Record(fields) = value else {
+            return Err(lost());
+        };
+        let field = fields.into_iter().find(|(field, _)| field == name);
+        (_, value) = field.ok_or_else(lost)?;
+    }
+    Ok(value)
 }
 
 /// `RUN-CONFLICT pins <a> and <b> both hold for <x>[k]`: two pins of one layer, neither

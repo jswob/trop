@@ -8,7 +8,7 @@
 //! read it, kept for `explain`); L §5.18 (a `solve` a rule states, `solve.rs`'s), §7.3 (a
 //! `to u` step that is a rule's whole value prints as the def's own line).
 //! Twin: engine/tools/refcore/evaluate.py (`read_def`, `_read_def`, `law_value`, `def_cell`,
-//! `coerce_def`, `rule_in_force`, `beats_order`, `eval_rules`).
+//! `rule_in_force`, `beats_order`, `eval_rules`).
 //! Invariants: every result a cell computes is kept, with the register entries it met; the
 //! entries reach every reader of the cell; recursion through cells is counted (R-16).
 
@@ -22,14 +22,13 @@ use super::state::{
 use crate::base::{Load, Run};
 use crate::hole::{Hole, spread};
 use crate::model::{
-    BindInfo, Class, DefInfo, Domain, KeyVal, Node, NodeKind, Number, Reality, RuleVer, Shown, Ty,
-    Unit, Value, Window,
+    BindInfo, DefInfo, Domain, KeyVal, Node, NodeKind, Reality, RuleVer, Value, Window,
 };
 use crate::read::{Clocks, Test, candidates, choose, held, origin, rule_in_force, worded};
 use crate::syntax::{Expr, LawDate, RuleValue, Stop};
 use crate::time::Day;
 
-use super::convert::{ConvertFor, Converted, convert_read, int_given};
+use super::convert::{ConvertFor, Converted, convert_read, given};
 use super::ids::Keys;
 use super::memo::{CellId, LawClass, Read, rows_class, rules_class};
 use super::read::{at_keys, pinned_at, row_cell, shown};
@@ -52,20 +51,39 @@ impl Engine {
         keys: &Keys,
         ctx: Ctx,
     ) -> Result<Value, Stop> {
+        let read = match self.fields_held(m, (&def.id, keys), None, ctx) {
+            Ok(None) => self.def_unpinned(m, def, keys, ctx),
+            Ok(Some(value)) => Ok(value),
+            Err(stop) => Err(stop),
+        };
+        self.keep_walk_cell(m, def, keys, ctx, &read)?;
+        read
+    }
+
+    /// [`Engine::read_def_at`] with no pin of a field of the def in it, each such pin being
+    /// [`Engine::fields_held`]'s: a pin of the whole value, else its rules. L §5.11, §5.14.1.
+    ///
+    /// # Errors
+    ///
+    /// The refusals of the def's evaluation.
+    pub(super) fn def_unpinned(
+        &mut self,
+        m: &Reality,
+        def: &DefInfo,
+        keys: &Keys,
+        ctx: Ctx,
+    ) -> Result<Value, Stop> {
         // a def whose cell's context reads nothing holds nothing here, and binds its keys only
         // where its rules run
-        let read = if reads_first(def) {
+        if reads_first(def) {
             let share = self.def_share(m, def);
             let env = key_env(&share, keys);
             let outer = self.holder.replace(Rc::clone(&share.node));
             let read = self.read_def_held(m, def, (keys, Some(&env)), ctx);
             self.holder = outer;
-            read
-        } else {
-            self.read_def_held(m, def, (keys, None), ctx)
-        };
-        self.keep_walk_cell(m, def, keys, ctx, &read)?;
-        read
+            return read;
+        }
+        self.read_def_held(m, def, (keys, None), ctx)
     }
 
     /// Keeps walk-bound def `def`'s cell at `keys` where a decision read it at its point of
@@ -317,9 +335,7 @@ impl Engine {
         let outer = self.holder.replace(Rc::clone(&share.node));
         let node = self.trace_def(id, (&def.id, keys), ctx.law);
         let env = key_env(&share, keys);
-        let result = self
-            .rules(m, def, (keys, &env, ctx), node)
-            .and_then(|v| coerce_def(m, def, v));
+        let result = self.rules(m, def, (keys, &env, ctx), node);
         let result = self.close_cell(id, (node, outer), ctx, result);
         #[cfg(feature = "counters")]
         if result != Err(Stop::Deep) {
@@ -719,7 +735,7 @@ impl Engine {
         let of = ConvertFor::row(&def.unit_factor, &def.ty, &def.binds, &row.pattern);
         let value = if let crate::syntax::Value::Expr(e) = &row.value {
             // a scenario's expression row, at the def's law date (L §6.4)
-            self.row_expr(m, (row, e, Some(&def.ty)), &figure, ctx)?
+            self.row_expr(m, (row, e, Some((&def.ty, &def.id))), &figure, ctx)?
         } else {
             match convert_read(m, &row.value, &def.ty, &def.id, &of)? {
                 Converted::Hole(text) => Value::Hole(Hole::asked(&text, &figure)),
@@ -889,117 +905,18 @@ fn beats_order(def: &DefInfo, live: &[InForce]) -> Result<Vec<InForce>, Stop> {
 /// a per-unit price's declared type `num CUR/u` or one typed like a branch read at the key,
 /// is in CUR per the key's unit (L §3.2 Per-unit prices of a unit kind, Inline figures).
 /// Refcore keeps `$u` (its `_flexto` and `typed`).
-/// The rule's value `value` is first a whole value in the def's type ([`whole_value`]). Its own
-/// function, so the def's recursive evaluation keeps its frame (R-16).
+/// The rule's value `value` is first a value of the def's type ([`given`]). Its own function, so
+/// the def's recursive evaluation keeps its frame (R-16).
 fn at_cell(
     m: &Reality,
     (def, keys): (&DefInfo, &[KeyVal]),
     value: Result<Value, Stop>,
 ) -> Result<Value, Stop> {
-    let v = whole_value(m, &def.ty, value?)?;
+    let v = given(m, (&def.ty, &def.id), value?)?;
     if let Value::Number(n) = v {
         return Ok(Value::Number(at_keys(n, &def.binds, keys)?));
     }
     Ok(v)
-}
-
-/// A whole value takes its target's type, a def's, a band's argument or an attribute: a bare
-/// figure becomes that number type, `1` in a `num %` being 1 % (L §3.2 Inline figures, §7.1;
-/// refcore's `_flexto` and `typed`).
-pub(crate) fn whole_value(m: &Reality, ty: &Ty, v: Value) -> Result<Value, Stop> {
-    let Value::Number(Number {
-        q,
-        class: Class::Flex,
-        ..
-    }) = v
-    else {
-        return Ok(v);
-    };
-    if *ty == Ty::Rate {
-        return Err(refuse_load(
-            Load::Unit,
-            "a bare figure as a rate: a rate states its period (L §3.3)".to_owned(),
-        ));
-    }
-    if let Some(typed_value) = super::expr::typed(m, &q, ty)? {
-        return Ok(typed_value);
-    }
-    let class = if q.is_integer() {
-        Class::Int
-    } else {
-        Class::Num(Unit::one(), Shown::Plain)
-    };
-    Ok(Value::Number(Number {
-        q,
-        class,
-        bound: None,
-    }))
-}
-
-/// A def's value in its declared type (refcore's `coerce_def`, and the static type its
-/// printer `fmt_typed` reads): an int that is one, money from a bare 0, a key of its index,
-/// a unitless number shown as its `num` or `num %`. L §5.11, §3.2, §2.4.
-fn coerce_def(m: &Reality, def: &DefInfo, v: Value) -> Result<Value, Stop> {
-    if matches!(v, Value::Hole(_) | Value::None | Value::Never) {
-        return Ok(v);
-    }
-    match (&def.ty, v) {
-        (Ty::Int | Ty::Record(_), v) => int_given(m, &def.ty, v),
-        (Ty::Num(_, shown), Value::Number(n)) if matches!(n.class, Class::Int) => {
-            Ok(Value::Number(Number {
-                class: Class::Num(Unit::one(), *shown),
-                ..n
-            }))
-        }
-        // a declared item prints in its declared type: a `num` def built from a `num %`
-        // prints plain, a `num %` def built from plain numbers with its `%` (L §2.4 Values;
-        // tally 2.3.1 R4, Q2.9)
-        (Ty::Num(unit, shown), Value::Number(n))
-            if unit.is_one()
-                && matches!(&n.class, Class::Num(u, s) if u.is_one() && s != shown) =>
-        {
-            Ok(Value::Number(Number {
-                class: Class::Num(Unit::one(), *shown),
-                ..n
-            }))
-        }
-        (Ty::Num(..), Value::Money(money)) => {
-            let q = crate::model::money_num(m, &money).map_err(num_stop)?;
-            let unit = crate::model::currency_unit(m, money.currency()).map_err(num_stop)?;
-            Ok(Value::Number(Number::plain(q, unit)))
-        }
-        (Ty::Num(..), Value::Number(n)) if n.is_money() => Ok(Value::Number(n.unmoneyed())),
-        (Ty::Money(_), Value::Number(n)) if n.is_money() => Ok(Value::Number(n)),
-        (Ty::Money(cur), Value::Number(n)) => {
-            if n.q.is_zero() && matches!(n.class, Class::Int | Class::Flex) {
-                let id = super::arith::currency_of(m, cur)?;
-                return Ok(Value::Money(crate::num::Money::from_minor(0, id)));
-            }
-            Err(refuse_load(
-                Load::Unit,
-                format!("a num stored as money in {}", def.id),
-            ))
-        }
-        (Ty::Key(ix), Value::Word(word)) => Ok(index_word(m, ix, word)),
-        (Ty::Key(ix), v) => super::keys::held_key(m, ix, v),
-        (_, v) => Ok(v),
-    }
-}
-
-/// Key literal `word` as a key of index `ix` where `ix` holds it; else the literal as it
-/// stands, which a kind's or an axis's position resolves (L §2.5).
-fn index_word(m: &Reality, ix: &str, word: String) -> Value {
-    let key = KeyVal::Key {
-        index: ix.to_owned(),
-        name: word.clone(),
-    };
-    if m.indexes
-        .get(ix)
-        .is_some_and(|index| index.pos(&key).is_some())
-    {
-        return Value::of_key(&key);
-    }
-    Value::Word(word)
 }
 
 /// Whether the context def `def`'s cell is computed in is itself read at its keys: a key bind's

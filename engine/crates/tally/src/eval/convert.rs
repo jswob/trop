@@ -1,11 +1,14 @@
-//! A row's value converted to its target's type: numbers in its unit, money in its currency, keys, days, lists, records and calendars.
+//! A value given its target's declared type: a row's literal converted (numbers in its unit, money, keys, days, lists, records, calendars), an expression's value typed.
 //! Spec: L §3.1 (the types and their values: dates, months, quarters, month-days, `dates`,
 //! `key K`, records, calendars), §3.2 (a number's unit, `%`, a keyed unit's `$v`), §3.3 (a
 //! rate's code words), §2.1, §4.2 (keys as values), §4.4 (a window), §5.7
 //! (an event kind's keys are movements), §5.8 (inputs and their values), §5.19 (a reading's
-//! row), §7.1 (exact numbers), §8.3 (`LOAD-UNIT`), §8.4.
-//! Twin: engine/tools/refcore/loader.py (`convert_value` and its arms, `key_value`).
-//! Invariants: a converted value has its target's declared type; a stated hole stays its
+//! row), §5.11 and §2.4 (whatever gives an item its value gives a value of its type, printed in
+//! it), §7.1 (exact numbers, a bare figure in the declared unit), §8.3 (`LOAD-UNIT`), §8.4.
+//! Twin: engine/tools/refcore/loader.py (`convert_value` and its arms, `key_value`);
+//! evaluate.py (`coerce_def`, `coerce_to`).
+//! Invariants: `given` is the one place that types an expression's value, whatever gives it;
+//! a converted value has its target's declared type; a stated hole stays its
 //! text; money is whole in its minor unit; a hole is built in the hole module.
 
 use super::keys::literal_key;
@@ -13,8 +16,8 @@ use super::read::keyed;
 use super::state::{invariant, num_stop, refuse, unit_stop};
 use crate::base::{Load, Refusal, Run};
 use crate::model::{
-    BindInfo, Class, Code, CodeKind, Domain, NameKind, Number, Pat, PeriodWord, Reality, Ty, Unit,
-    Value, Window, currency_id, num_money,
+    BindInfo, Class, Code, CodeKind, Domain, NameKind, Number, Pat, PeriodWord, Reality, Shown, Ty,
+    Unit, Value, Window, currency_id, currency_unit, money_num, num_money,
 };
 use crate::num::Num;
 use crate::syntax::{
@@ -45,12 +48,23 @@ pub(crate) struct ConvertFor {
 }
 
 impl ConvertFor {
-    /// A value with no `%` factor and no keys: a reading's, a record field's.
-    pub(crate) fn plain() -> ConvertFor {
-        ConvertFor {
-            factor: Num::int(1),
+    /// A value of type `ty` that no row of a declared item states by itself, with no keys: a
+    /// record's field, a band row's end, an observed attribute, a pinned field, a reading. A bare
+    /// figure of a `num %` is in per cent there as in a row. L §3.2, §7.1.
+    ///
+    /// # Errors
+    ///
+    /// The number kernel's.
+    pub(crate) fn of(ty: &Ty) -> Result<ConvertFor, Stop> {
+        let factor = if let Ty::Num(_, Shown::Percent) = ty {
+            Num::ratio(1, 100).map_err(num_stop)?
+        } else {
+            Num::int(1)
+        };
+        Ok(ConvertFor {
+            factor,
             keys: Vec::new(),
-        }
+        })
     }
 
     /// A row of a target of type `ty` whose unit brings `factor`, its keys stated by
@@ -116,7 +130,7 @@ pub(crate) fn convert_row(
     value: &Written,
     ty: &Ty,
 ) -> Result<Result<Value, String>, Stop> {
-    match convert(m, value, ty, "a reading", &ConvertFor::plain())? {
+    match convert(m, value, ty, "a reading", &ConvertFor::of(ty)?)? {
         Converted::Value(v) => Ok(Ok(v)),
         Converted::Hole(text) => Ok(Err(text)),
     }
@@ -304,40 +318,155 @@ fn list_value(items: &[Lit], ty: &Ty, target: &str) -> Result<Value, Stop> {
     Ok(Value::List(days))
 }
 
-/// Value `v` given to a place of type `ty` by an expression, a rule's, a pin's, a scenario
-/// row's, a band's argument or row, an attribute's: at an `int` a whole number is that int,
-/// its error bound kept, and any other number is `RUN-NOT-INT`; at a key of an index the index
-/// holds it, or it is `RUN-KEY`; a record's fields each so; any other value stands. A record
-/// nests as deep as its type is written. L §5.11 (Whatever gives an item its value gives a
-/// value of its type), §3.2, §7.3.
+/// Value `v`, which an expression gives to `what`, declared `ty`, as a value of that type: the
+/// one place that types whatever gives an item its value, a def's rule or its `solve`, a pin,
+/// an `as if`, a scenario's row, a band's argument or row, an attribute, and a record's field in
+/// any of them. A row's literal is read by [`convert`], in the same types.
+/// - At an `int` a whole number is that int, any other is `RUN-NOT-INT`.
+/// - At a `num` or a `num %` a number of no unit is shown as the type shows it, a bare figure
+///   of a `num %` is in per cent (1 is 1 %), and money is its number.
+/// - At money a bare figure is that money and an int's 0 is its zero.
+/// - At a key a word is the key it names, and a key past the index is `RUN-KEY`.
+///
+/// A hole, `none` and `never` stand, and an error bound is kept; a record nests as deep as its
+/// type is written (refcore's `as_type`, and its checker's `_flexto`). L §5.11 (Whatever gives
+/// an item its value gives a value of its type), §2.4 (Values), §3.2, §7.1, §7.3.
 ///
 /// # Errors
 ///
-/// `RUN-NOT-INT`; `RUN-KEY`; a number error from the number's text.
-pub(crate) fn int_given(m: &Reality, ty: &Ty, v: Value) -> Result<Value, Stop> {
+/// `RUN-NOT-INT`; `RUN-KEY`; `RUN-DOMAIN` for a bare figure as a rate, a number stored as money
+/// and money finer than its minor unit, each where load doesn't see it, as in a record's field
+/// (L §8.4); a number error.
+pub(crate) fn given(m: &Reality, (ty, what): (&Ty, &str), v: Value) -> Result<Value, Stop> {
     match (ty, v) {
-        (Ty::Int, Value::Number(n)) if n.q.is_integer() => Ok(Value::Number(Number {
-            class: Class::Int,
-            ..n
-        })),
-        (Ty::Int, Value::Number(n)) => {
-            let shown = Value::Number(n).text(m).map_err(num_stop)?;
-            Err(refuse(Run::NotInt, format!("{shown} is not an integer")))
-        }
+        (_, v @ (Value::Hole(_) | Value::None | Value::Never)) => Ok(v),
         (Ty::Record(types), Value::Record(fields)) => {
             let mut out = Vec::with_capacity(fields.len());
             for (name, value) in fields {
                 let value = match types.iter().find(|(field, _)| *field == name) {
-                    Some((_, field_ty)) => int_given(m, field_ty, value)?,
+                    Some((_, field_ty)) => given(m, (field_ty, what), value)?,
                     None => value,
                 };
                 out.push((name, value));
             }
             Ok(Value::Record(out))
         }
+        (Ty::Key(index), Value::Word(word)) => word_key(m, index, word),
+        (Ty::Key(index), Value::Number(n)) => super::keys::held_key(m, index, own_figure(n)),
         (Ty::Key(index), v) => super::keys::held_key(m, index, v),
+        (Ty::Num(..), Value::Money(money)) => {
+            let q = money_num(m, &money).map_err(num_stop)?;
+            let unit = currency_unit(m, money.currency()).map_err(num_stop)?;
+            Ok(Value::Number(Number::plain(q, unit)))
+        }
+        (_, Value::Number(n)) => number_given(m, (ty, what), n),
         (_, v) => Ok(v),
     }
+}
+
+/// Number `n` given to `what`, declared `ty` ([`given`]'s numbers). L §5.11, §2.4, §3.2, §7.1.
+fn number_given(m: &Reality, (ty, what): (&Ty, &str), n: Number) -> Result<Value, Stop> {
+    let bare = matches!(n.class, Class::Flex);
+    if let Ty::Int = ty {
+        if n.q.is_integer() {
+            return Ok(Value::Number(Number {
+                class: Class::Int,
+                ..n
+            }));
+        }
+        let shown = Value::Number(n).text(m).map_err(num_stop)?;
+        return Err(refuse(Run::NotInt, format!("{shown} is not an integer")));
+    }
+    if bare && let Some(figure) = super::expr::typed(m, &n.q, ty)? {
+        return Ok(figure);
+    }
+    if let Ty::Num(unit, shown) = ty {
+        let n = n.unmoneyed();
+        let class = match n.class {
+            Class::Int => Class::Num(unit.clone(), *shown),
+            // a declared item prints in its declared type: a `num` given a `num %` prints
+            // plain, a `num %` given a plain number with its `%` (L §2.4 Values)
+            Class::Num(of, _) if of.is_one() && unit.is_one() => Class::Num(of, *shown),
+            class @ (Class::Num(..) | Class::Rate(_) | Class::Flex) => class,
+        };
+        return Ok(Value::Number(Number { class, ..n }));
+    }
+    if let Ty::Money(cur) = ty {
+        if n.is_money() {
+            return Ok(Value::Number(n));
+        }
+        if n.q.is_zero() && matches!(n.class, Class::Int) {
+            let id = currency_id(m, cur).map_err(num_stop)?;
+            return Ok(Value::Money(crate::num::Money::from_minor(0, id)));
+        }
+        let message = format!("a num stored as money in {what}");
+        return Err(refuse(Run::Domain, message));
+    }
+    if let Ty::Rate = ty {
+        if bare {
+            return Err(refuse(
+                Run::Domain,
+                "a bare figure as a rate: a rate states its period (L §3.3)".to_owned(),
+            ));
+        }
+        if matches!(n.class, Class::Num(..)) && n.unit().period_of().is_some() {
+            // a figure with a period's unit is that rate, as a row's is (`10 %/year` is
+            // 0.1 /year; L §3.3, pick P16)
+            let class = Class::Rate(n.unit());
+            return Ok(Value::Number(Number { class, ..n }));
+        }
+    }
+    Ok(own_figure(n))
+}
+
+/// A bare figure where no type gives it a unit, an int or a plain `num`; any other number as it
+/// is. L §3.2 Inline figures.
+fn own_figure(n: Number) -> Value {
+    let class = match n.class {
+        Class::Flex if n.q.is_integer() => Class::Int,
+        Class::Flex => Class::Num(Unit::one(), Shown::Plain),
+        class @ (Class::Int | Class::Num(..) | Class::Rate(_)) => class,
+    };
+    Value::Number(Number { class, ..n })
+}
+
+/// Value `v` of `written`, which is whole: a lone figure, through brackets and a minus, is a
+/// bare one, so what it is given to gives it its unit as it gives a row's: 20 is 20 % at a
+/// `num %` and 20.00 PLN at money. L §7.1, §3.2 Inline figures.
+pub(super) fn lone(written: &Expr, v: Value) -> Value {
+    if !is_figure(written) {
+        return v;
+    }
+    let Value::Number(n) = v else {
+        return v;
+    };
+    let class = Class::Flex;
+    Value::Number(Number { class, ..n })
+}
+
+/// Whether `e` is a figure with no unit, through brackets and a minus (check.py's `flex_to`).
+/// L §3.2 Inline figures.
+pub(super) fn is_figure(e: &Expr) -> bool {
+    let mut at = e;
+    while let Expr::Paren(x) | Expr::Neg(x) = at {
+        at = x;
+    }
+    matches!(at, Expr::Lit(Lit::Num(n)) if n.unit.is_none())
+}
+
+/// Key literal `word` as the key of index, kind or axis `id` it names; else the word as it
+/// stands, which the position that reads it resolves (refcore's `assign`, its `keylit` arm).
+/// L §2.5.
+fn word_key(m: &Reality, id: &str, word: String) -> Result<Value, Stop> {
+    let domain = if m.axes.contains(id) {
+        Domain::Axis(id.to_owned())
+    } else if m.kinds.get(id).is_some() {
+        Domain::Kind(id.to_owned())
+    } else {
+        Domain::Index(id.to_owned())
+    };
+    let key = literal_key(m, &Lit::Name(word.clone()), &domain)?;
+    Ok(key.map_or(Value::Word(word), |k| Value::of_key(&k)))
 }
 
 /// A record's fields, each named once and each a field of its type, converted, then in the
@@ -404,7 +533,7 @@ fn field_value(m: &Reality, written: &FieldValue, ty: &Ty, target: &str) -> Resu
     let lit = field_literal(written).ok_or(Stop::NotBuilt(
         "a record field that is a hole or an expression",
     ))?;
-    convert_lit(m, &lit, ty, target, &ConvertFor::plain())
+    convert_lit(m, &lit, ty, target, &ConvertFor::of(ty)?)
 }
 
 /// The literal a record field states, a word read as a key included; none for `none`, a hole
@@ -929,6 +1058,138 @@ version trial
             values("ints.cnt").last().map(String::as_str),
             Some("scen: (≈ 200.00 PLN ± 50 PLN, ≈ 2 ± 0.5)"),
             "a scenario's row of a whole number with a bound"
+        );
+    }
+
+    /// A `num` given to a `num %`, a `num %` to a `num`, money to a `num PLN` and a lone figure
+    /// to each, by every giver there is: a def's rule, a pin of an item and of a field, an
+    /// `as if`, an attribute, a band's row, end and argument, a record's field in each of them.
+    const GIVING: &str = r#"model giving
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+unit PLN: currency minor 0.01
+place world: outside lives 1900-01-01..
+place a: accounts PLN lives 2026-01-01..
+kind pay: transfers
+  attr perc: num %
+  attr dec: num
+  attr share: num PLN
+
+input yes: bool
+input d0: date
+input plain: num
+input pct: num %
+input m: money PLN
+input mn: num PLN
+input i: int
+input rec: (r num %, n int)
+input sums: (r num %, m money PLN)
+input low: num %
+input high: num %
+
+band bp(x: num): num %
+band bn(x: num): num
+band br(x: num): (r num %, n int)
+band ends(x: num %): int
+band bare(x: num %): int
+
+def of_plain: num % = plain
+def of_pct: num = pct
+def of_money: num PLN = m
+def made: (r num %, n int) = (r: plain, n: i)
+def ones: (r num %, n int) = (r: 1, n: i)
+
+move m1: pay
+  on d0
+  leg cash from a to world amount m
+  attr perc = plain
+  attr dec = pct
+  attr share = m
+
+ask a_rule: of_plain, of_pct, of_money, round(of_plain, 1 %, half-up)
+ask b_pin: pct, plain, mn with pct = plain, plain = pct, mn = m
+ask b_pin_def: of_plain, of_pct with of_plain = i, of_pct = pct
+ask b_pin_lone: pct, m, plain with pct = 20, m = 20, plain = 20
+ask b_pin_if: pct, m with pct = if yes then 20 else plain, m = if yes then 20 else 1
+ask c_as_if: pct as if {pct = plain}, plain as if {plain = pct}
+ask d_attr: m1.perc, m1.dec, m1.share
+ask e_band: bp(plain), bn(plain), br(plain), ends(1)
+ask f_ends: ends(low), ends(high), bare(low), bare(high), bare(plain)
+ask g_row: rec, rec.r, m * rec.r, sums
+ask h_field: made, ones, made.r * m
+ask i_pin: rec with rec = (r: 20, n: 1)
+ask i_pin_of: rec with rec = (r: plain, n: i)
+ask i_pin_if: sums with sums = (r: if yes then 20 else plain, m: if yes then 5 else 7)
+ask i_pin_in: sums with sums = if yes then (r: 20, m: -5) else (r: 10, m: 7)
+ask j_one: rec.r, sums.m with rec.r = 20, sums.m = 20
+ask j_one_of: rec.r with rec.r = plain
+ask k_fine: sums with sums = (r: 1, m: 0.001)
+ask k_stored: sums with sums = (r: 1, m: mn)
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  yes = true
+  d0 = 2026-02-02
+  plain = 0.05
+  pct = 10
+  m = 100.00 PLN
+  mn = 7
+  i = 3
+  rec = (r: 10.4, n: 5)
+  sums = (r: 1, m: 7)
+  low = 49
+  high = 50
+  bp: (-inf, inf) = plain
+  bn: (-inf, inf) = pct
+  br: (-inf, inf) = (r: 20, n: 5)
+  ends: (-inf, 50 %) = 1
+  ends: [50 %, inf) = 2
+  bare: (-inf, 50) = 1
+  bare: [50, inf) = 2
+"#;
+
+    #[test]
+    fn what_gives_an_item_its_value_gives_a_value_of_its_type() {
+        // L §5.11, §2.4, §7.1 (tally 2.3.2, G2's review B1 and A1, rulings 35, 37 and 38): one
+        // step types what every giver gives, so 0.05 is 5 % at a `num %`, 10 % is 0.1 at a
+        // `num`, a lone 20 is 20 % or 20.00 PLN, and a record prints each field in its type
+        let given = vec![Given {
+            path: "giving.tally".to_owned(),
+            bytes: Some(GIVING.as_bytes().to_vec()),
+        }];
+        let answer = run(Files::new(given), &Request::new(Asks::Every)).expect("an answer");
+        let lines = answer.lines().iter().filter(|line| !line.starts_with("  "));
+        let lines: Vec<&str> = lines.map(String::as_str).collect();
+        assert_eq!(
+            lines,
+            [
+                "a_rule: (5 %, 0.1, 100 PLN, 0.05)",
+                "b_pin: (5 %, 0.1, 100 PLN)",
+                "b_pin_def: (300 %, 0.1)",
+                "b_pin_if: (20 %, 20.00 PLN)",
+                "b_pin_lone: (20 %, 20.00 PLN, 20)",
+                "c_as_if: (5 %, 0.1)",
+                "d_attr: (5 %, 0.1, 100 PLN)",
+                "e_band: (5 %, 0.1, (r: 20 %, n: 5), 1)",
+                "f_ends: (1, 2, 1, 2, 1)",
+                "g_row: ((r: 10.4 %, n: 5), 10.4 %, 10.4 PLN, (r: 1 %, m: 7.00 PLN))",
+                "h_field: ((r: 5 %, n: 3), (r: 1 %, n: 3), 5 PLN)",
+                "i_pin: (r: 20 %, n: 1)",
+                "i_pin_if: (r: 20 %, m: 5.00 PLN)",
+                "i_pin_in: (r: 20 %, m: -5.00 PLN)",
+                "i_pin_of: (r: 5 %, n: 3)",
+                "j_one: (20 %, 20.00 PLN)",
+                "j_one_of: 5 %",
+                "k_fine: refused: RUN-DOMAIN 0.001 is finer than the minor unit",
+                "k_stored: refused: RUN-DOMAIN a num stored as money in sums"
+            ],
+            "each giver"
         );
     }
 }

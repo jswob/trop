@@ -199,8 +199,7 @@ pub mod eval {
     pub use context::Layer;
     pub(crate) use context::{UNSET_AXIS, of_the_walk, world_named};
     pub(crate) use convert::{
-        ConvertFor, Converted, convert, convert_row, field_literal, int_given, negated_literal,
-        pin_row,
+        ConvertFor, Converted, convert, convert_row, field_literal, given, negated_literal, pin_row,
     };
     pub(crate) use expr::{equal_sides, hole_of, resolved_sides};
     pub(crate) use extremes::min_max;
@@ -210,7 +209,6 @@ pub mod eval {
     pub(crate) use pins::after_on;
     pub(crate) use ranges::{key_typed, place_in_list, range_literal_key, value_key};
     pub use register::{Collected, Entries, Entry, EntryId, RowSeen};
-    pub(crate) use rules::whole_value;
     pub use stack::Item;
     pub use state::{Ctx, Engine, Env, How, Legs, Rows};
     pub(crate) use state::{a_day, num_stop, past_days};

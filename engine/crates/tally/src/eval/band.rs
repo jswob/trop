@@ -14,7 +14,7 @@
 use core::cmp::Ordering;
 
 use super::arith::operand;
-use super::convert::{int_given, key_value};
+use super::convert::given;
 use super::expr::{hole_of, typed};
 use super::keys::Given;
 use super::memo::{LawClass, Read, may_hold, tables_class};
@@ -28,9 +28,9 @@ use crate::model::{
     BandEnd, BandInfo, BandRow, BandTable, Class, KeyVal, Node, NodeKind, Number, Reality, Shown,
     Ty, Unit, Value, currency_id, currency_unit, money_num,
 };
-use crate::num::{Approx, Extreme, Money, Num};
+use crate::num::{Approx, Extreme, Num};
 use crate::read::{BandAt, band_no_row, band_no_table, band_origin, band_rows, table_held};
-use crate::syntax::{Call, Expr, Key, Lit, Postfix, RuleValue, Stop};
+use crate::syntax::{Call, Expr, Key, Postfix, RuleValue, Stop};
 use crate::time::Day;
 
 /// What a band read at x finds: its key, x, and the rows the read rule takes, in order.
@@ -248,10 +248,7 @@ impl Engine {
             // an argument gives no item its value: no row holds a key past the index (L §5.9)
             x
         } else {
-            // an `int` argument takes a whole number, any other is refused (L §3.2); a bare
-            // figure is in the argument's unit (L §7.1)
-            let x = super::rules::whole_value(m, &band.arg_type, x)?;
-            int_given(m, &band.arg_type, x)?
+            given(m, (&band.arg_type, &band.id), x)?
         };
         let made: Vec<KeyVal> = key.iter().cloned().collect();
         let keys = self.ids.keys(m, &band.binds, made)?;
@@ -377,7 +374,7 @@ impl Engine {
         let outer = self.holding(Node::new(NodeKind::Band, &band.id));
         let v = self.ev(m, expr, &Env::band(&band.arg, x), ctx);
         self.holder = outer;
-        band_typed(m, band, expr, v?)
+        given(m, (&band.ty, &format!("band {}", band.id)), v?)
     }
 }
 
@@ -537,63 +534,6 @@ fn interval_text(row: &BandRow) -> Result<String, Stop> {
         end(&row.hi, "inf")?,
         if row.hi_closed { "]" } else { ")" },
     ))
-}
-
-/// A row's value in the band's type: a bare figure takes it, any other number of an `int`
-/// band is a whole one or `RUN-NOT-INT`, a key literal is a key of a `key` band, money's zero
-/// stands for a money band, a money value of a `num` band is its number (refcore's
-/// `band_value`, check.py's fit of a row's value). L §5.9, §3.2.
-fn band_typed(m: &Reality, band: &BandInfo, expr: &Expr, v: Value) -> Result<Value, Stop> {
-    if let Value::Number(Number {
-        q,
-        class: Class::Flex,
-        ..
-    }) = &v
-        && bare_figure(expr)
-    {
-        return Ok(typed(m, q, &band.ty)?.unwrap_or(v));
-    }
-    let v = int_given(m, &band.ty, v)?;
-    if let (Ty::Key(ix), Value::Word(word)) = (&band.ty, &v) {
-        return key_value(m, &Lit::Name(word.clone()), ix);
-    }
-    if let (Ty::Money(_), Value::Number(n)) = (&band.ty, &v)
-        && n.is_money()
-    {
-        return Ok(v);
-    }
-    if let (Ty::Money(cur), Value::Number(n)) = (&band.ty, &v) {
-        if matches!(n.class, Class::Int | Class::Flex) && n.q.is_zero() {
-            let id = currency_id(m, cur).map_err(num_stop)?;
-            return Ok(Value::Money(Money::from_minor(0, id)));
-        }
-        return Err(refuse_load(
-            Load::Unit,
-            format!("a num stored as money in band {}", band.id),
-        ));
-    }
-    if let (Ty::Num(..), Value::Money(money)) = (&band.ty, &v) {
-        let q = money_num(m, money).map_err(num_stop)?;
-        let unit = currency_unit(m, money.currency()).map_err(num_stop)?;
-        return Ok(Value::Number(Number::plain(q, unit)));
-    }
-    if let Value::Number(n) = v {
-        return Ok(Value::Number(n.unmoneyed()));
-    }
-    Ok(v)
-}
-
-/// Whether a row's or a pin's value is a bare figure, through brackets and a minus (check.py's
-/// `flex_to`). L §3.2.
-pub(super) fn bare_figure(e: &Expr) -> bool {
-    let mut at = e;
-    while let Expr::Paren(x) | Expr::Neg(x) = at {
-        at = x;
-    }
-    if let Expr::Lit(Lit::Num(n)) = at {
-        return n.unit.is_none();
-    }
-    false
 }
 
 #[cfg(test)]
