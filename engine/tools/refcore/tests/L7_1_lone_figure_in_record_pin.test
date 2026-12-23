@@ -1,0 +1,77 @@
+# L §7.1, §5.11 (tally 2.3.2, ruling 37): in a pin of a record each lone figure is read as its field's row is: 20 is 20 %,
+# 20.00 PLN and 20 PLN (e), a four-digit one too (g), signed (i, j), in an if's branch (e4, k, l). A read is no figure: q,
+# a plain 5, is 500 % (n).
+=== m.tally
+model mm
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+source s "invented"
+unit PLN: currency minor 0.01
+input base: money PLN
+input rec: (r num %, b money PLN, u num PLN)
+input c: num
+input q: num
+ask b: base with base = 20
+ask e: rec with rec = (r: 20, b: 20, u: 20)
+ask e2: rec with rec = (r: 10.4, b: 0.5, u: 10.4)
+ask e4: rec with rec.r = if c > 0 then 10.4 else 1
+ask f: rec with rec.b = 20, rec.u = 20
+ask g: rec with rec = (r: 2000, b: 1, u: 2000)
+ask i: rec with rec = (r: -20, b: 0, u: -1)
+ask j: rec with rec.r = -(20)
+ask k: rec with rec.r = if c > 0 then 2000 else 1
+ask l: rec with rec = (r: if c > 0 then 20 else 1, b: 0, u: 0)
+ask m: q with q = if c > 0 then 20 else 1
+ask n: rec with rec.r = q
+ask o: rec.r with rec.r = c / 4
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  base = 5
+  rec = (r: 5, b: 5, u: 5)
+  c = 1
+  q = 5
+=== expect
+b: 20.00 PLN
+  pinned: base = 20.00 PLN
+  cut 2026-06-30
+e: (r: 20 %, b: 20.00 PLN, u: 20 PLN)
+  pinned: rec = (r: 20 %, b: 20.00 PLN, u: 20 PLN)
+  cut 2026-06-30
+e2: (r: 10.4 %, b: 0.50 PLN, u: 10.4 PLN)
+  pinned: rec = (r: 10.4 %, b: 0.50 PLN, u: 10.4 PLN)
+  cut 2026-06-30
+e4: (r: 10.4 %, b: 5.00 PLN, u: 5 PLN)
+  pinned: rec.r = 10.4 %
+  cut 2026-06-30
+f: (r: 5 %, b: 20.00 PLN, u: 20 PLN)
+  pinned: rec.b = 20.00 PLN
+  pinned: rec.u = 20 PLN
+  cut 2026-06-30
+g: (r: 2 000 %, b: 1.00 PLN, u: 2 000 PLN)
+  pinned: rec = (r: 2 000 %, b: 1.00 PLN, u: 2 000 PLN)
+  cut 2026-06-30
+i: (r: -20 %, b: 0.00 PLN, u: -1 PLN)
+  pinned: rec = (r: -20 %, b: 0.00 PLN, u: -1 PLN)
+  cut 2026-06-30
+j: (r: -20 %, b: 5.00 PLN, u: 5 PLN)
+  pinned: rec.r = -20 %
+  cut 2026-06-30
+k: (r: 2 000 %, b: 5.00 PLN, u: 5 PLN)
+  pinned: rec.r = 2 000 %
+  cut 2026-06-30
+l: (r: 20 %, b: 0.00 PLN, u: 0 PLN)
+  pinned: rec = (r: 20 %, b: 0.00 PLN, u: 0 PLN)
+  cut 2026-06-30
+m: 20
+  pinned: q = 20
+  cut 2026-06-30
+n: (r: 500 %, b: 5.00 PLN, u: 5 PLN)
+  pinned: rec.r = 500 %
+  cut 2026-06-30
+o: 25 %
+  pinned: rec.r = 25 %
+  cut 2026-06-30

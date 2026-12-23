@@ -1,0 +1,21 @@
+# L §7.1 The literal rule (tally 2.3.2; the user, 2026-12-23): a bare 1 or -1 as the whole value of a rule of a `num %`
+# def is refused at load, since it may mean 100 % or 1 %; here -1, in the branch of an `if` in an `if`; the 0 stands.
+=== m.tally
+model t
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+source s "s"
+input rise: num %
+input c: num
+def f: num % = if c > 0 then rise else (if c > 1 then 0 else (-1))
+ask q: f
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  rise = 4.1
+  c = 1
+=== expect
+refused: LOAD-LITERAL a bare -1 in a num % rule; write -100 % or -1 % (m.tally:9)

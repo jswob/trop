@@ -13,7 +13,7 @@ from . import dists as D
 from . import hulls as H
 from .node import walk as _walk
 from .errors import TallyError, Refusal, LoadError, Unspecified, NotYet, load_now, RandomLine, at_run
-from .values import Num, Money, Hole, Key, Code, Special, NONE, NEVER, fmt, fmt_q, CURRENCIES, Mv, Thing
+from .values import Num, Money, Hole, Key, Code, Special, NONE, NEVER, fmt, fmt_q, fmt_typed, CURRENCIES, Mv, Thing
 from .dates import Period, last_day
 
 
@@ -118,6 +118,30 @@ def m_step_value(self, unode, env, ctx, vu):
 
 
 def m_e_to(self, n, env, ctx):
+    """A `to u`; under explain, one inside an expression is a cause of its own (L §5.18 Explanation order)."""
+    if not (self.tracing and self.trace_stack) or n._form == 'dist' or id(n) in self.trace_whole:
+        return self.to_value(n, env, ctx)
+    from .evaluate import TraceNode
+    from .check import whole_txt
+    from .node import walk as nodes
+    tn = TraceNode('to', whole_txt(n))
+    tn._t = getattr(n, '_t', None)
+    # the same step under the same names in one world is one cause, met again
+    names = {x.id for x in nodes(n) if x.k == 'name'}
+    tn.ident = ('to', tn.label, tuple(sorted((k, fmt(v)) for k, v in env.items() if k in names)), ctx.key())
+    self.trace_stack[-1].children.append(('node', tn))
+    self.trace_stack.append(tn)
+    try:
+        tn.value = self.to_value(n, env, ctx)
+    except TallyError as e:
+        tn.value = e
+        raise
+    finally:
+        self.trace_stack.pop()
+    return tn.value
+
+
+def m_to_value(self, n, env, ctx):
     inner = strip(n.e)
     form = n._form
     if form == 'dist':
@@ -596,6 +620,12 @@ def m_sample_read(self, info, keys, ctx):
             # outside a path, a plan or decision whose day reaches a sample refuses only the places it books
             # (moves.eval_inst, walk.dec_bad; E §7 step 1).
             raise RandomLine('the line is random (it reaches the sample of %s); apply a query' % org)
+        if ctx.path[0] == 'course':
+            order = tuple(self.key_ord(k, b.dom) for b, k in zip(info.binds, keys)) if keys else ()
+            from .moves import order_key
+            if d.encs is not None:
+                self.reg(('approx',))
+            return self.course.draw(org, d, (law is not None, law or datetime.date.min, info.id, order_key(order)))
         seed, p = ctx.path
         u = D.uniform_of(org, seed, p)
     v = self.sample_value(d, u)
@@ -792,11 +822,20 @@ def m_share_of(self, d, q, in_):
 def m_e_query_random(self, n, env, ctx, to=None):
     if getattr(n, '_dfn', False):
         return self.dist_value_quantile(n, env, ctx, to)
-    mode = getattr(n, '_qmode', 'closed')
-    if mode == 'paths':
+    if getattr(n, '_qmode', 'closed') == 'paths' and ctx.path is None:
         st = self.path_stat(n, env, ctx, to)
         return st['value']
-    return self.closed_query(n, env, ctx, to)[0]
+    return self.exact_query(n, env, ctx, to)[0]
+
+
+def m_exact_query(self, n, env, ctx, to=None):
+    """A query that states no `paths`, or one inside another, a number of its own (L §5.16): from its closed form, else
+    by its courses. Returns (value, how many courses `where` kept, how many there were), None, None for a form."""
+    ctx = ctx.but(path=None)
+    if getattr(n, '_closed', None) is None or any(p.kind in ('sample', 'sampleu') and p.item == x._r[2]
+                                                  for p in ctx.pins for x in n._closed[1]):
+        return self.course_stat(n, env, ctx, to)
+    return self.closed_query(n, env, ctx, to)[0], None, None
 
 
 def m_dist_value_quantile(self, n, env, ctx, to):
@@ -841,12 +880,6 @@ def m_fact_dist(self, x, env, ctx):
     if hole is not None:
         return hole, None
     self.reg(('hz', self.address_law(info, keys, ctx)))
-    for p in ctx.pins:
-        if p.kind in ('sample', 'sampleu') and p.item == info.id:
-            # L §5.16: a query "that reaches a fact whose sample is pinned ... states paths N seed S"; closed forms
-            # are "refused otherwise (LOAD-RANDOM: the ask states paths N seed S)"
-            raise refuse('LOAD-RANDOM', 'a query of %s, whose sample is pinned, has no closed form: the ask states '
-                                        'paths N seed S' % info.id)
     d = self.dist_value(info, keys, ctx)
     return d, info
 
@@ -1041,9 +1074,6 @@ def m_round_exactish(self, v, to, env, ctx, what):
 def m_path_terms(self, n, env, ctx):
     """The query's argument (and where) on every path: [(kept, value)]."""
     from .evaluate import Coll
-    if ctx.path is not None:
-        # L §5.16: a path p line "holds no query over paths (LOAD-RANDOM)"
-        raise refuse('LOAD-RANDOM', 'a query over paths on a path p line')
     N, S = self.ask_paths
     key = (id(n), tuple(sorted((k, repr(v)) for k, v in env.items())), ctx.key())
     if self.path_cache is None:
@@ -1099,6 +1129,7 @@ def m_path_stat(self, n, env, ctx, to=None):
     for v in kept:
         if v is NONE:
             raise refuse('RUN-NONE', 'a term of %s is none on a path' % n.fn)
+    self.reg(('paths', N))      # whatever reads the estimate names its paths (L §5.16 Estimated; ask.print_line)
     st = {'fn': n.fn, 'N': N, 'M': M, 'where': getattr(n, 'where', None) is not None}
     if n.fn == 'share':
         cnt = sum(1 for v in kept if v is True)
@@ -1277,27 +1308,34 @@ def m_query_line(self, e, env, ctx):
         x = strip(x.e)
     c = Coll()
     self.stack.append(c)
+    st = all_ = None
     try:
-        if x.k == 'crps':
+        if x.k == 'crps' and x._qmode == 'courses':
+            v, kept, all_ = self.course_stat(x, env, ctx, to)
+        elif x.k == 'crps':
             v = self.e_crps(x, env, ctx, to)
-            st = None
         elif getattr(x, '_qmode', None) == 'paths':
             st = self.path_stat(x, env, ctx, to)
             v = st['value']
             if to is not None and isinstance(v, Num) and not st.get('hole'):
                 v = self.round_exactish(v, to, env, ctx, x.fn)
         else:
-            v, _ = self.closed_query(x, env, ctx, to)
-            st = None
+            v, kept, all_ = self.exact_query(x, env, ctx, to)
     finally:
         self.stack.pop()
     hz = _horizon(c)
-    c.reg = set(r for r in c.reg if r[0] != 'hz')
+    sure = ('approx',) not in c.reg and getattr(v, 'enc', None) is None
+    est = [r[1] for r in c.reg if r[0] == 'paths']
+    c.reg = set(r for r in c.reg if r[0] not in ('hz', 'paths'))
     self.cur.merge(c)
     if isinstance(v, Hole):
         return v
-    from .values import fmt_typed
     vt = fmt_typed(v, getattr(x, '_t', None)) if not isinstance(v, Key) else fmt(v)
+    if all_ is not None:
+        return QOut('%s (%s%s courses; horizon %s)' % (
+            vt, 'exact; ' if sure else '', all_ if kept == all_ else '%d of %d' % (kept, all_), hz))
+    if est and st is None:
+        return QOut('%s (%d paths; horizon %s)' % (vt, est[0], hz))     # crps over the paths (L §5.16 Estimated)
     if st is None or st.get('hole'):
         return QOut('%s (horizon %s)' % (vt, hz))
     kept = '%d paths' % st['N'] if not st['where'] else '%d of %d paths' % (st['M'], st['N'])
@@ -1338,6 +1376,8 @@ def m_e_crps(self, n, env, ctx, to=None):
         if d.encs is not None or y.enc is not None:
             over = lambda: H.score(*d.box(), iv(y, d.unit if y.u else None), lambda t, v: crps_normal_real(t / v, v))
         return self.round_real(r, to, env, ctx, d.unit, 'crps', over)
+    if form == 'paths' and (n._qmode == 'courses' or ctx.path is not None):
+        return self.course_stat(n, env, ctx, to)[0]
     if form == 'paths':
         terms = self.path_terms(n, env, ctx)
         vals = [v for k, v in terms]
@@ -1357,6 +1397,8 @@ def m_e_crps(self, n, env, ctx, to=None):
     y = outcome()
     if holes or isinstance(y, Hole):
         return self.step_first(_ev().merge(y, *holes), to, env, ctx)
+    if form == 'paths':
+        self.reg(('paths', len(terms)))
     u = None
     xs = []
     for v in vals:
@@ -1495,10 +1537,10 @@ def m_sample_pin(self, p, env, ctx, pinsv):
     known (L §5.16)."""
     from .model import _kv, key_text
     from .evaluate import PinVal, Coll
-    from .values import fmt_typed
     info = p.info
     keys = []
     ktexts = []
+    benv = {}
     for kn, conv, b in zip(p.target.keys or [], p.keyconv, info.binds):
         if conv is None:
             keys.append(None)
@@ -1515,8 +1557,11 @@ def m_sample_pin(self, p, env, ctx, pinsv):
                 # carrying their questions, and nothing inside is evaluated"
                 from .evaluate import HoleSignal
                 raise HoleSignal(kv)
-            k = self.to_key(kv, conv, b.dom, kn)
-        k = self.pin_key(k, b, env, ctx, kn)
+            from .evaluate import NO_CELL
+            k = self.pin_to_key(kv, conv, b.dom, kn)
+            if k is NO_CELL:
+                return pinsv
+        k = benv[b.var] = self.pin_key(k, b, benv, ctx, kn)
         keys.append(_kv(k))
         ktexts.append(key_text(k))
     c = Coll()
@@ -1572,6 +1617,7 @@ def m_solve_value(self, s, env, ctx):
     kind, info, keyconv = s._target
     vt = s._vt
     keys = []
+    benv = {}
     for kn, conv, b in zip(s.ref.keys if s.ref.k == 'index' else [], keyconv, info.binds):
         if conv[0] == 'lit':
             k = conv[1]
@@ -1582,7 +1628,7 @@ def m_solve_value(self, s, env, ctx):
             if isinstance(kv, Hole):
                 return kv
             k = self.to_key(kv, conv, b.dom, kn)
-        k = self.pin_key(k, b, env, ctx, kn)
+        k = benv[b.var] = self.pin_key(k, b, benv, ctx, kn)
         keys.append(_kv(k))
     lo = self.ev(s.lo, env, ctx)
     hi = self.ev(s.hi, env, ctx)
@@ -1639,7 +1685,7 @@ def m_solve_value(self, s, env, ctx):
         if fhi == 0:
             return mk(hq)
         if flo == fhi:
-            raise refuse('RUN-SOLVE', 'no sign change on [%s, %s]' % (fmt(lo), fmt(hi)))
+            raise refuse('RUN-SOLVE', 'no sign change on [%s, %s]' % (fmt_typed(lo, vt), fmt_typed(hi, vt)))
         a, b = lq, hq
         fa = flo
         while b - a > step:
@@ -1682,7 +1728,19 @@ def m_e_prorata(self, n, env, ctx):
         self.no_none(u, 'prorata', n.u, env)
         if u.q <= 0:
             raise refuse('RUN-DOMAIN', 'prorata with a step %s that is not positive' % fmt(u))
-    for h in (total, merge(*holes) if holes else None, k, u):
+    # the mode is an operand like the others: read, and refused where it is no mode, before a hole of another prints
+    mode = None
+    if n.rest in ('none', 'last'):
+        mn = n.mode
+        if getattr(mn, '_r', None) and mn._r[0] == 'axismode':
+            mode = Code('rounding', self.axis_option(mn._r[1], ctx))
+        else:
+            mode = self.ev(mn, env, ctx)
+        if not isinstance(mode, Hole):
+            self.no_none(mode, 'prorata', mn, env)
+            if not isinstance(mode, Code) or mode.kind != 'rounding':
+                raise refuse('LOAD-UNIT', 'prorata: the mode is %s' % fmt(mode))
+    for h in (total, merge(*holes) if holes else None, k, u, mode):
         if isinstance(h, Hole):
             return h
     keys = [e2[b.var] for e2, x, w in rows]
@@ -1711,15 +1769,6 @@ def m_e_prorata(self, n, env, ctx):
     T_ = total.q
     raw = [T_ * w / tot_w for w in wq]
     if n.rest in ('none', 'last'):
-        mn = n.mode
-        if getattr(mn, '_r', None) and mn._r[0] == 'axismode':
-            mode = Code('rounding', self.axis_option(mn._r[1], ctx))
-        else:
-            mode = self.ev(mn, env, ctx)
-        if isinstance(mode, Hole):
-            return mode
-        if not isinstance(mode, Code) or mode.kind != 'rounding':
-            raise refuse('LOAD-UNIT', 'prorata: the mode is %s' % fmt(mode))
         if n.rest == 'none' or i_k != len(raw) - 1:
             q = round_mode(raw[i_k] / step, mode.word) * step
         else:
@@ -2066,9 +2115,19 @@ def m_fill_compute(self, qid, fkeys, ctx):
             c.merge(rc)
             c.merge(qc)
             zero = lambda v: isinstance(v, Num) and v.q == 0
-            if zero(r) or zero(q):
-                t = Num(0, unit, money=tt.k == 'money')
+            if any(zero(v) and v.enc is None for v in (r, q)):
+                out[x['sk'] + x['dk']] = (Num(0, unit, money=tt.k == 'money'), c)
+                return
+            if (zero(r) or zero(q)) and any(isinstance(v, Hole) for v in (r, q, x['a'])):
+                # a side ≈ 0 decides the take on its number; the take has its interval, and leaves the known sides
+                # with it (L §7.3)
+                e = [_ev().enc_of(v, unit) for v in (r, q) if isinstance(v, Num)]
+                e = (None, None) if any(p[0] is None for p in e) else (min(p[0] for p in e), min(p[1] for p in e))
+                t = Num(0, unit, money=tt.k == 'money', enc=e)
                 out[x['sk'] + x['dk']] = (t, c)
+                for side, k, v in ((R, x['sk'], r), (Q, x['dk'], q)):
+                    if isinstance(v, Num):
+                        side[k] = (_ev().arith('-', v, t, None, None, None), c)
                 return
             if isinstance(r, Hole) or isinstance(q, Hole) or isinstance(x['a'], Hole):
                 h = merge(*[v for v in (r, q, x['a']) if isinstance(v, Hole)])
@@ -2086,10 +2145,19 @@ def m_fill_compute(self, qid, fkeys, ctx):
                                                ', '.join(fmt(x['de'][b.var]) for b in s.dbinds)))
             qq = q.q * f
             t = min(r.q, qq)
-            tv = Num(t, r.u, money=r.money)
+            enc = renc = qenc = None
+            if r.enc is not None or q.enc is not None:
+                # min(R_s, Q_d) and the two subtractions pass the interval on (L §7.3)
+                re_, qe = _ev().enc_of(r), _ev().enc_of(q, r.u)
+                enc = renc = qenc = (None, None)
+                if re_[0] is not None and qe[0] is not None:
+                    enc = tuple(min(a, b) for a, b in zip(re_, qe))
+                    renc = (re_[0] - enc[1], re_[1] - enc[0])
+                    qenc = ((qe[0] - enc[1]) / f, (qe[1] - enc[0]) / f)
+            tv = Num(t, r.u, money=r.money, enc=enc)
             out[x['sk'] + x['dk']] = (tv, c)
-            R[x['sk']] = (Num(r.q - t, r.u, money=r.money), c)
-            Q[x['dk']] = (Num(q.q - t / f, q.u, money=q.money), c)
+            R[x['sk']] = (Num(r.q - t, r.u, money=r.money, enc=renc), c)
+            Q[x['dk']] = (Num(q.q - t / f, q.u, money=q.money, enc=qenc), c)
         for x in seq:
             before = (R[x['sk']][0], Q[x['dk']][0])
             step(x)

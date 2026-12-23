@@ -1,0 +1,33 @@
+# L §7.1 (tally 2.3.2, ruling 34): the bare 1 that a rule of a num % def refuses is looked for through an `as if` too.
+=== m.tally
+model lone_figure_if
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+source s "invented"
+unit PLN: currency minor 0.01
+input fee: money PLN
+input cnt: num
+input per: num PLN/month
+input pl: num %
+input c: int
+input oth: money PLN
+input rec: (p money PLN, q num %, n int)
+input rec2: (p money PLN, q num %, n int)
+def ds: num % = (if c > 0 then 1 else pl) as if {fee = oth}
+ask d1: ds
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  fee = 5 PLN
+  oth = 3 PLN
+  cnt = 2
+  per = 3 PLN/month
+  pl = 7
+  c = 1
+  rec = (p: 1, q: 2, n: 3)
+  rec2 = (p: 4, q: 5, n: 6)
+=== expect
+refused: LOAD-LITERAL a bare 1 in a num % rule; write 100 % or 1 % (m.tally:16)

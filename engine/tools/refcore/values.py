@@ -551,7 +551,9 @@ def fmt_bound(b, v):
 
 def fmt_typed(v, t):
     """A value printed by its static type: a value of the unit % prints with it (L §2.4 Numbers, §3.2:
-    `num %` differs from `num` only in how it prints, `19 %` against `0.19`)."""
+    `num %` differs from `num` only in how it prints, `19 %` against `0.19`), a record's fields each by its own."""
+    if isinstance(v, Rec) and t is not None and t.k == 'record':
+        return '(%s)' % ', '.join('%s: %s' % (f, fmt_typed(x, t.field(f))) for f, x in v.fields)
     if t is not None and t.k == 'num' and not t.u and t.n == 'pct' and isinstance(v, Num) and not v.money and not v.u:
         b = bound_of(v) if v.enc is not None else 0
         if b == 0:

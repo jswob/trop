@@ -7,6 +7,101 @@ or unclear it refuses `REFCORE-UNSPECIFIED <section>: <what>` (the list is `UNSP
 interpreter doesn't build refuses `REFCORE-NOT-YET <construct>`. Nothing may crash: an internal error becomes
 `REFCORE-NOT-YET an input this interpreter can't handle (...)` unless `REFCORE_DEBUG` is set.
 
+## tally 2.3.2, names decide nothing; a list key's unit (issue #287; 1 928 tests)
+
+- **Names.** A refused result lists what was read before the refusal, and a sum over movements reads them by day, then id:
+  so on one day a rename can change which `unfulfilled:` lines stand under a refusal, or which of two refusals prints
+  (L §8, the first in its order). A group stated `same` is listed by its first side, by id. No value changes.
+- **`resolve_text`** gives a figure with a unit its unit, so a list's keys are figure and unit; `resolve_key_literal` takes
+  the member a literal equals (`12 month` in `[1 year]`); `key_order` compares quantities.
+- Left: outside a pin, a key of a `num %` range prints as a plain number (`c1 (p = 0.02)`, `pay[0.02]`, `fac at 0.03: no
+  value`), since the key carries no type there. A refused leg read by name also lists what it read as planned.
+
+## tally 2.3.2, a distribution over a percentage, members in years, refused reads' registers (issue #287; 1 922 tests)
+
+- **A `dist` carries its unit's scale** as a `num` does; `m_t_dist` gives it to the parameters `PARAM_UNITS` names, a rate
+  inversely, and `sample_type` to samples and queries.
+- **`whole_figures`** marks the lone figures of a pin's value (an `if`'s branch, a record's field) before they are typed,
+  so `t_num` types them as it does a 1. `unify` joins two records field by field where one holds a lone figure.
+- **`_kv`** keys a quantity of time in months, so `1 year` is the member `12 month`; the pin's key already was.
+- **`Walk.reread`** keeps what a refusal rests on in `bad_reads`, for the leg and its places; `Walk.attr` and
+  `adj_refusal` merge it. `attr` holds for an instance with no status too: one read at a past booking's own cut.
+- Left: a distribution prints its parameters as plain numbers (`pinned: a = normal(-0.01, 0.07)` over a `dist %`), and a
+  mean over paths its standard error, over any unit.
+
+## tally 2.3.2, the reader's findings (issue #287; 1 916 tests)
+
+- **`m_check_dist_rows`** types a def's `given` of a distribution as it does an input's row.
+- **`range_txt`** prints a stepped range in a message in the type its values print in; a `solve`'s bracket goes through
+  `fmt_typed`.
+- Left: `REQ-PATHS` refuses its ask alone, though E §11 and O §2.1 say the whole request (the lead has it for M7).
+
+## tally 2.3.2, lone figures in their declared unit (issue #287; 1 914 tests)
+
+- **`ty.bare`** is the one reading of a figure written without a unit that gives a value to something declared. The type
+  carries its unit's `scale` (1/100 for `num %` and `num %/year`; `decl_type` sets it). Literals the loader reads come
+  through `convert_value`, a `solve`'s bracket and step through `check2`, all others through `flex_to(whole=True)`, which
+  goes into brackets, an `if`'s branches and a record's fields, and `evaluate.typed`. A figure beside an operand has no
+  scale.
+- **`fmt_typed`** prints a record's fields each by its type; `explain`'s def lines, `held:` and `HOLE-SAME` go through it.
+- **`field_holes`** makes a field stated as a hole one; **`hulls.power`** measures the power it would hold.
+- Left then, and mended since: an `if` in a pin between plain figures over money, or between two records; `normal(4, 9)`
+  over a `dist %`.
+
+## tally 2.3.2, mends from G2's review (issue #287; 1 908 tests)
+
+- **Pins of a record's fields** (`Engine.field_pins`): each field takes the pin that holds for it (`best_pin`: the innermost
+  layer, then the narrower), a pin of the whole record holding for every field; the rows or rules (`input_rows`,
+  `def_rules`, `last_row`) are read only where a field has no pin. A field that is a refusal sits in the `Rec`; `e_field`
+  marks the reads under it (`fields_of`), and any other read of the record raises it (`sound`).
+- **`range_open`**: a stepped range's end, start or step that reads an earlier key a pin leaves open (`*`) or a hole one.
+- **`in_dates`** reads the days first; **`m_e_prorata`** reads its mode before it returns a hole.
+- **`check.unify`** keeps `%` only where both sides have it.
+- Left: a false `assumed:` line for a range's end that a pin's key read (N2 of the review).
+
+## tally 2.3.2, the refusal of a bare 1 (T1, the user's yes; issue #287; 1 900 tests)
+
+- **`check.no_bare_one`** runs after a rule of a `num %` def is typed, so on rules alone; a pin, a row, an argument and an
+  attribute go through `assign`, which reads their bare 1 as 1 %.
+
+## tally 2.3.2, G5: the listings (N268.14, .18, .19, .41; issue #287; 1 893 tests)
+
+- **A `to u` under `explain`** (`eval2.m_e_to`) is a trace node of kind `to`, unless it is a def's whole expression
+  (`Engine.trace_whole`). Its `ident` is its text, the values of the names in it and the context, so the same step met
+  again in one world is a reference.
+- **`ask.with_orient`** ends every result of an ask that states `orient`, whatever its form.
+- **`check.whole_txt`** names a side of `check` and a step of `explain`: `crps`, the distributions and `cdf`, `pdf`,
+  `pmf` written out, which a refusal still says by the bare word. An aggregate is `sum(...)` everywhere, and `prorata`,
+  `covered`, a record, a calendar and `of p` print by a stand-in word.
+
+## tally 2.3.2, mends after G4 (issue #287; 1 889 tests)
+
+- **A term ≈ 0 beside an unknown membership** stays among a `sum`'s terms (`e_agg`: `zeros` for a refused membership);
+  an exact 0 is left out as before.
+- **A `fill`'s takes and what they leave** carry intervals (`eval2`, `simulate.step`): `min` end by end, then the two
+  subtractions as interval arithmetic, so a bound can be wider than the exact hull, as everywhere (L §7.3).
+- **`pin_to_key`** gives `NO_CELL` for a computed key that is no key of its index: the pin is dropped, and its value isn't
+  worked out. A `solve`'s own key still refuses.
+- **`check._txt`** writes a figure's `%`.
+
+## tally 2.3.2, G4: chance by courses (R8; issue #287; 1 884 tests)
+
+- **`courses.py`** runs a query's argument once a course, on a context whose `path` is the course's tag; the sample
+  reader (`eval2`) asks `Course.draw`. A draw is a place on the line from 0 to 1, narrowed as it is read, so one draw
+  under two distributions splits where the two part. Load picks `closed`, `courses` or `paths`
+  (`check2.m_finish_random`); a query inside a query (`_inner`) never runs paths.
+- **A course's cells go with it** (`drop_course`): a key that holds its tag, or a walk of its own.
+- **A course's walk** (`course_walk`) runs through the day its reader reads. A later movement that may draw
+  (`random_moves`) stays a stub, status `later`: its day alone is read. A read past the first stub walks again.
+- **The limit:** after 256 courses, `past_cap` follows random courses; the product of how many ways each had is, on
+  average, the number of courses (Knuth). It says "too many" only with a chance under 1 in 10^24 of being wrong; not
+  sure, every course is run and it stops at the 100 001st. An engine may count another way: the answer is the same.
+- **Order of the refusals:** more than 100 000 courses, then a draw without a finite list, then a course's own
+  refusal, then its hole. A course ends at its first draw without a list.
+- **Two marks travel in the read set,** so no memo hides them: `('paths', N)`, put there by an estimate that was made,
+  and `('approx',)`, put there by what decides on an ≈ value (`Engine.decides_on`). The register prints neither;
+  `ask.paths_tail` ends a line with the first.
+
 ## tally 2.3.2, mends from G1's review (rulings 22, 24, 26; issue #287; 1 837 tests)
 
 - **A bare figure over a `num %`** is per cent in a `solve`'s step too (`check2.m_check_solve`), not only its bracket.

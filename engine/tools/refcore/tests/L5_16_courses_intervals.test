@@ -1,0 +1,68 @@
+# L §5.16, §7.3 (tally 2.3.2): a mean over ≈ values carries its bound and isn't called exact, nor is a line with a course
+# that decided on an ≈ value: a comparison (i3, i9, ib), a round (ia), a band's row (ic), an order (id). i6 keeps the exact one.
+=== m.tally
+model p
+  tally 2
+  on 2030-12-31
+  start 2030-01-01
+  end 2030-12-31
+source src "own"
+unit PLN: currency minor 0.01
+index is = 1..2
+input coin[i in is]: dist
+input rate: num
+input lim: num
+input pp: num
+band tier(x: num): num
+def grow: num = exp(rate * coin[1]) to 1e-9
+def sure_grow: num = exp(rate * coin[1]) to 1e-3
+ask i1: mean(grow)
+ask i2: mean(grow + coin[2])
+ask i3: share(grow > 1)
+ask i4: quantile(grow, 100 %)
+ask i5: quantile(grow, 50 %)
+ask i6: mean(grow where coin[1] == 0)
+ask i7: round(mean(grow), 0.01, half-up)
+ask i8: share(coin[1] > 0)
+ask i9: mean(if grow > 1 then 1 else 0)
+ask ia: mean(round(grow, 0.1, half-up))
+ask ic: mean(tier(grow))
+ask id: mean(max(grow, lim + lim))
+ask ib: mean(coin[2] where grow > 1)
+version v
+  cite src
+  governs always
+  known 2030-01-01
+  coin[*] = binomial(1, 0.25)
+  rate = 5 %
+  lim = 1
+  pp = 0.5
+  tier: (-inf, 1] = 0
+  tier: (1, inf) = 1
+=== expect
+i1: ≈ 1.012817774 ± 0.00000000013 (2 courses; horizon none)
+  cut 2030-12-31
+i2: ≈ 1.262817774 ± 0.00000000013 (4 courses; horizon none)
+  cut 2030-12-31
+i3: 0.25 (2 courses; horizon none)
+  cut 2030-12-31
+i4: ≈ 1.051271096 ± 0.0000000005 (2 courses; horizon none)
+  cut 2030-12-31
+i5: 1 (2 courses; horizon none)
+  cut 2030-12-31
+i6: 1 (exact; 1 of 2 courses; horizon none)
+  cut 2030-12-31
+i7: 1.01
+  cut 2030-12-31
+i8: 0.25 (horizon none)
+  cut 2030-12-31
+i9: 0.25 (2 courses; horizon none)
+  cut 2030-12-31
+ia: 1.025 (2 courses; horizon none)
+  cut 2030-12-31
+ib: 0.25 (2 of 3 courses; horizon none)
+  cut 2030-12-31
+ic: 0.25 (2 courses; horizon none)
+  cut 2030-12-31
+id: 2 (2 courses; horizon none)
+  cut 2030-12-31

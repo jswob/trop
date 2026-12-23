@@ -1,7 +1,5 @@
-# MC-B-F5. L §5.16: "A query that has no closed form is a statistic over paths: it stands only in an ask line that
-# states paths N seed S"; low_w is random through w's balances (E §3.1 step 10), and no fact is read in it directly
-# in an affine form, so mean(low_w) on a line without paths has no closed form (LOAD-RANDOM, E §3.1 step 10). snap8
-# called low_w not random (a query is asked of a random value).
+# MC-B-F5. L §5.16: low_w is random through w's balances (E §3.1 step 10), so mean(low_w) is a query about a random value,
+# answered by its courses; twelve days drawn from ten each are 10^12, so RUN-COURSES (tally 2.3.2; until then LOAD-RANDOM).
 === m.tally
 model m
   tally 2
@@ -27,4 +25,5 @@ move pay[m in months]: transfers
   leg cash from world to w amount amt
 ask q5: mean(low_w) law 2026-12-31
 === expect
-refused: LOAD-RANDOM mean(low_w) has no closed form; state paths N seed S ...
+q5: refused: RUN-COURSES mean(low_w): more than 100 000 courses; state paths N seed S
+  law date 2026-12-31, cut 2026-01-01

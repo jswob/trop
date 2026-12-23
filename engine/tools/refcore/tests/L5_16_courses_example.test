@@ -1,0 +1,74 @@
+# L §5.16's own example (tally 2.3.2): six questions about one school. The figures and the counts of courses are a plain
+# enumeration's; `tutor_saves` reads each draw under two distributions at one uniform; `now` has 2034 known.
+=== m.tally
+model school
+  tally 2
+  on 2038-12-31
+  start 2033-01-01
+  end 2038-12-31
+
+source school "the school's figures"
+
+unit EUR: currency minor 0.01
+
+index school_years = year 2033..2038
+index stages = [first, second, final, finished, gave_up]
+input go_to[a in stages, b in stages]: num
+  note "the chance to be in b the year after a"
+input fee: money EUR
+input told[y in school_years]: key stages
+  note "the stage of year y, once it is known"
+
+def stage[y in school_years]: dist at start_of(y)
+  rule start = discrete((if b == first then 1 else 0) for b in stages) when pos(y) == 1
+  rule next = discrete(go_to[stage[y - 1], b] for b in stages) when pos(y) > 1
+  rule known_now beats start, next = discrete((if b == told[y] then 1 else 0) for b in stages) when told[y] != none
+
+def studies[y in school_years]: bool = stage[y] == first or stage[y] == second or stage[y] == final
+def fees: money EUR = sum(if studies[y] then fee else 0 EUR for y in school_years)
+
+version figures
+  cite school
+  governs always
+  known 2033-01-01
+  go_to[*, *] = 0
+  go_to[first, first] = 0.15 "the year is repeated"
+  go_to[first, second] = 0.8
+  go_to[first, gave_up] = 0.05
+  go_to[second, second] = 0.2
+  go_to[second, final] = 0.75
+  go_to[second, gave_up] = 0.05
+  go_to[final, final] = 0.1
+  go_to[final, finished] = 0.9
+  go_to[finished, finished] = 1
+  go_to[gave_up, gave_up] = 1
+  fee = 2 400 EUR
+  told = none "not known yet"
+
+version report_2034
+  cite school
+  governs always
+  known 2034-01-01
+  told[2034] = second
+
+ask finishes: share(stage[2036] == finished) as known 2033-01-01
+ask enough: quantile(fees, 90 %) as known 2033-01-01
+ask if_repeated: mean(fees where stage[2034] == first) as known 2033-01-01
+ask dearest: share(fees == quantile(fees, 100 %)) as known 2033-01-01
+ask tutor_saves: share(fees > (fees as if {go_to[second, second] = 0.1, go_to[second, final] = 0.85})) as known 2033-01-01
+ask now: mean(fees) as known 2034-01-01
+=== expect
+dearest: 0.0253559375 (exact; 41 courses; horizon 2038-01-01)
+  cut 2033-01-01
+enough: 12 000.00 EUR (exact; 41 courses; horizon 2038-01-01)
+  cut 2033-01-01
+finishes: 0.54 (exact; 14 courses; horizon 2036-01-01)
+  cut 2033-01-01
+if_repeated: 10 320.915 EUR (exact; 25 of 27 courses; horizon 2038-01-01)
+  cut 2033-01-01
+now: 7 892.04 EUR (exact; 15 courses; horizon 2038-01-01)
+  cut 2034-01-01
+tutor_saves: 0.09741 (exact; 97 courses; horizon 2038-01-01)
+  pinned: go_to[second, final] = 0.85
+  pinned: go_to[second, second] = 0.1
+  cut 2033-01-01

@@ -1,0 +1,81 @@
+# L §5.16 Exact, or refused (tally 2.3.2): question 1 of case B17, a price that moves; exact.
+# The case's key gives the same figures, worked out by a script of its own that shares no code with Tally.
+=== m.tally
+model lindqvist
+  tally 2
+  on 2032-01-01
+  start 2032-01-01
+  end 2033-12-31
+  note "Heating with electricity: a price that moves, a fixing rule and a saving rule."
+
+source story "The Lindqvists' figures, chances and rules"
+
+unit SEK: currency minor 0.01
+unit kwh "kilowatt-hour"
+
+index changes = [up, flat, down]
+index quarters = month 2032-01..2033-10 by 3
+
+input asked_total: money SEK
+  note "the figure question 4 asks about"
+input change_of[c in changes]: num
+input chance[c in changes]: num
+input fix_above: num SEK/kwh
+input fix_factor: num
+input fix_term: int
+input price_start: num SEK/kwh
+input price_step: num SEK/kwh
+input save_above: num SEK/kwh
+input saved: num
+input signing_fee: money SEK
+input usual[q in quarters]: num kwh
+
+def change[q in quarters]: dist = discrete(chance[c] for c in changes) at start_of(q)
+def market[q in quarters]: num SEK/kwh = if pos(q) > 1 then round(market[q - 1] * (1 + change_of[change[q]]), price_step, half-up) else price_start
+def left[q in quarters]: int
+  note "quarters the contract in force still runs, this one included; 0 with none"
+  rule running beats sign, free = left[q - 1] - 1 when pos(q) > 1 and left[q - 1] > 1
+  rule sign beats free = fix_term when market[q] > fix_above
+  rule free = 0
+def signed[q in quarters]: bool = left[q] == fix_term
+def paid[q in quarters]: num SEK/kwh
+  rule market_price = market[q]
+  rule new_deal beats market_price, old_deal = round(market[q] * fix_factor, price_step, half-up) when signed[q]
+  rule old_deal beats market_price = paid[q - 1] when pos(q) > 1 and left[q] > 0
+def used[q in quarters]: num kwh = if paid[q] > save_above then usual[q] * (1 - saved) else usual[q]
+def cost[q in quarters]: money SEK = round(used[q] * paid[q], minor(SEK), half-up) + (if signed[q] then signing_fee else 0 SEK)
+def year_cost[y in years]: money SEK = sum(cost[q] for q in quarters where year_of(q) == y)
+def total: money SEK = sum(cost[q] for q in quarters)
+
+ask q1: quantile(market[2032-10], 100 %), round(share(all(change[q] == up for q in quarters where pos(q) > 1 and year_of(q) == 2032)), 0.0001 %, half-up)
+
+version figures
+  cite story
+  governs always
+  known 2032-01-01
+  asked_total = 5500 SEK
+  chance[up] = 30 %
+  chance[flat] = 45 %
+  chance[down] = 25 %
+  change_of[up] = 12 %
+  change_of[flat] = 0 %
+  change_of[down] = -8 %
+  fix_above = 0.38 SEK/kwh
+  fix_factor = 0.97
+  fix_term = 4
+  price_start = 0.32 SEK/kwh
+  price_step = 0.0001 SEK/kwh
+  save_above = 0.36 SEK/kwh
+  saved = 10 %
+  signing_fee = 45 SEK
+  usual[2032-01] = 3000 kwh
+  usual[2032-04] = 1400 kwh
+  usual[2032-07] = 600 kwh
+  usual[2032-10] = 2500 kwh
+  usual[2033-01] = 3000 kwh
+  usual[2033-04] = 1400 kwh
+  usual[2033-07] = 600 kwh
+  usual[2033-10] = 2500 kwh
+=== expect
+q1: (0.4496 SEK/kwh (exact; 27 courses; horizon 2032-10-01), 0.027)
+  cut 2032-01-01

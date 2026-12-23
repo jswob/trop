@@ -1,0 +1,78 @@
+# L §5.16 Exact, or refused (tally 2.3.2): question 2 of case B16, a lost job; exact.
+# The case's key gives the same figures, worked out by a script of its own that shares no code with Tally.
+=== m.tally
+model petra
+  tally 2
+  on 2031-12-31
+  start 2032-01-01
+  end 2033-12-31
+  note "If Petra loses her job: savings over two years."
+
+source story "Petra and her partner, their own figures and chances"
+
+unit EUR: currency minor 0.01
+
+index stages = [old_job, noticed, last_month, out, new_job]
+
+input benefit_first: money EUR
+input benefit_later: money EUR
+input first_months: int
+input goal: money EUR
+  note "the figure question 4 asks about"
+input go_to[a in stages, b in stages]: num
+  note "the chance to be in b the month after a"
+input old_pay: money EUR
+input new_pay: money EUR
+input partner_pay: money EUR
+input roof[m in months]: money EUR
+input savings_start: money EUR
+input spend_cut: money EUR
+input spend_full: money EUR
+input threshold: money EUR
+
+def stage[m in months]: dist at start_of(m)
+  rule start = discrete(go_to[old_job, b] for b in stages) when pos(m) == 1
+  rule next = discrete(go_to[stage[m - 1], b] for b in stages) when pos(m) > 1
+
+def months_out[m in months]: int = if stage[m] != out then 0 else if pos(m) > 1 then months_out[m - 1] + 1 else 1
+  note "how many months without work, this one included"
+
+def income[m in months]: money EUR
+  rule benefit_one beats old = benefit_first when stage[m] == out and months_out[m] <= first_months
+  rule benefit_two beats old = benefit_later when stage[m] == out and months_out[m] > first_months
+  rule fresh beats old = new_pay when stage[m] == new_job
+  rule old = old_pay
+
+def before[m in months]: money EUR = if pos(m) > 1 then savings[m - 1] else savings_start
+def spending[m in months]: money EUR = if before[m] < threshold then spend_cut else spend_full
+def savings[m in months]: money EUR = before[m] + partner_pay + income[m] - spending[m] - roof[m]
+
+ask q2: round(mean(savings[2032-12]), minor(EUR), half-up), round(mean(savings[2033-12]), minor(EUR), half-up)
+
+version figures
+  cite story
+  governs always
+  known 2031-12-31
+  benefit_first = 1860 EUR
+  benefit_later = 700 EUR
+  first_months = 6
+  go_to[*, *] = 0
+  go_to[old_job, old_job] = 0.975
+  go_to[old_job, noticed] = 0.025 "1 in 40"
+  go_to[noticed, last_month] = 1
+  go_to[last_month, out] = 1 "the first month without work is sure"
+  go_to[out, out] = 0.8
+  go_to[out, new_job] = 0.2 "1 in 5"
+  go_to[new_job, new_job] = 1
+  goal = 12000 EUR
+  new_pay = 2790 EUR
+  old_pay = 3100 EUR
+  partner_pay = 1450 EUR
+  roof = 0 EUR
+  savings_start = 9000 EUR
+  spend_cut = 3700 EUR
+  spend_full = 4250 EUR
+  threshold = 5000 EUR
+=== expect
+q2: (11 504.17 EUR, 12 790.58 EUR)
+  cut 2031-12-31

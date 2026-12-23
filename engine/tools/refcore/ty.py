@@ -11,11 +11,14 @@ and the kinds of literals whose type the context decides:
 """
 
 
+from fractions import Fraction
+
+
 class Ty:
-    __slots__ = ('k', 'u', 'cur', 'pk', 'ix', 'code', 'fields', 'elem', 'items', 'n')
+    __slots__ = ('k', 'u', 'cur', 'pk', 'ix', 'code', 'fields', 'elem', 'items', 'n', 'scale')
 
     def __init__(self, k, u=None, cur=None, pk=None, ix=None, code=None, fields=None, elem=None, items=None,
-                 n=None):
+                 n=None, scale=1):
         self.k = k
         self.u = u
         self.cur = cur
@@ -26,6 +29,7 @@ class Ty:
         self.elem = elem
         self.items = items
         self.n = n
+        self.scale = scale        # what a lone figure given to it is multiplied by: 1/100 for `num %` (bare below)
 
     def key(self):
         return (self.k, self.u, self.cur, self.pk, self.ix, self.code,
@@ -64,13 +68,20 @@ YEAR4 = Ty('year4')
 NUM1 = Ty('num', u=())
 
 
-def num(u):
-    return Ty('num', u=tuple(u) if u else ())
+def num(u, scale=1):
+    return Ty('num', u=tuple(u) if u else (), scale=scale)
 
 
 def pct():
     """`num %`: the num whose unit is the scale % (L §3.2); equal to `num` as a type, printed with `%`."""
-    return Ty('num', u=(), n='pct')
+    return Ty('num', u=(), n='pct', scale=Fraction(1, 100))
+
+
+def bare(q, ty):
+    """The value of a lone figure q that gives a value to anything declared ty: in ty's own unit, so in per cent for
+    `num %` and `num %/year`, wherever it stands (L §7.1; tally 2.3.2, ruling 37). Every place that takes such a figure
+    comes here: a row and its fields, a band's ends and value, a pin, an argument, an attribute, a solve's bracket."""
+    return Fraction(q) * ty.scale
 
 
 def is_pct(t):

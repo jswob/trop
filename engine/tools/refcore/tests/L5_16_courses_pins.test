@@ -1,0 +1,73 @@
+# L §5.16 Pins on courses (tally 2.3.2): a pinned sample is no draw and weighs nothing, a continuous fact's too (p1 to p6);
+# one draw under two distributions splits where the two part: 3 courses, not 2 (p7, p8), and 5 (pa).
+=== m.tally
+model p
+  tally 2
+  on 2030-12-31
+  start 2030-01-01
+  end 2030-12-31
+source src "own"
+unit PLN: currency minor 0.01
+index is = 1..3
+input three: int
+index fc = [low, high]
+input coin[i in is]: dist
+input lot[i in is]: dist
+input worth[f in fc]: num
+input q: num
+input nd: dist
+input z: num
+def total: num = coin[1] + coin[2] + worth[lot[1]]
+ask p1: mean(total) with sample coin[1] = 1
+ask p2: mean(coin[1]) with sample coin[1] = 1
+ask p3: mean(total) with sample coin[*] = 1
+ask p4: mean(total) with sample lot[1] = high
+ask p5: share(total > z + z) with sample coin[1].u = 0.6
+ask p6: share(nd > z) with sample nd = z + z
+ask p7: share(coin[1] > (coin[1] as if {coin[1] = binomial(1, q)}))
+ask p8: share(coin[1] == (coin[1] as if {coin[1] = binomial(1, q)}))
+ask p9: mean(total where total > z + z) with coin[1] = binomial(1, q)
+ask pa: share(coin[1] + (coin[1] as if {coin[1] = binomial(three, q)}) >= z + z)
+version v
+  cite src
+  governs always
+  known 2030-01-01
+  coin[*] = binomial(1, 0.5)
+  lot[*] = discrete((if f == high then 1 else 3) for f in fc)
+  worth[low] = 1
+  worth[high] = 2
+  q = 0.25
+  nd = normal(0, 1) to 1e-9
+  z = 1
+  three = 3
+=== expect
+p1: 2.75 (exact; 4 courses; horizon none)
+  pinned sample: coin[1] = 1
+  cut 2030-12-31
+p2: 1 (exact; 1 courses; horizon none)
+  pinned sample: coin[1] = 1
+  cut 2030-12-31
+p3: 3.25 (exact; 2 courses; horizon none)
+  pinned sample: coin[*] = 1
+  cut 2030-12-31
+p4: 3 (exact; 4 courses; horizon none)
+  pinned sample: lot[1] = high
+  cut 2030-12-31
+p5: 0.625 (exact; 4 courses; horizon none)
+  pinned sample: coin[1].u = 0.6
+  cut 2030-12-31
+p6: 1 (exact; 1 courses; horizon none)
+  pinned sample: nd = 2
+  cut 2030-12-31
+p7: 0.25 (exact; 3 courses; horizon none)
+  pinned: coin[1] = binomial(1, 0.25)
+  cut 2030-12-31
+p8: 0.75 (exact; 3 courses; horizon none)
+  pinned: coin[1] = binomial(1, 0.25)
+  cut 2030-12-31
+p9: 3.125 (exact; 4 of 8 courses; horizon none)
+  pinned: coin[1] = binomial(1, 0.25)
+  cut 2030-12-31
+pa: 0.5 (exact; 5 courses; horizon none)
+  pinned: coin[1] = binomial(3, 0.25)
+  cut 2030-12-31

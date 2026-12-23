@@ -1,0 +1,37 @@
+# L §5.3 (tally 2.3.2): a record's field stated as a hole is a hole where that field is read, and the other fields are
+# read as ever; the whole record prints it.
+=== m.tally
+model hf
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+source s "invented"
+input h: (r num %, n int)
+def d: (r num %, n int) = h
+ask q1: h.r
+ask q2: h.n
+ask q3: h
+ask q4: d.r, d.n
+ask q5: d
+ask q6: explain h
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  h = (r: ?"what", n: 1)
+=== expect
+q1: ?"what" (h.r)
+  cut 2026-06-30
+q2: 1
+  cut 2026-06-30
+q3: (r: ?"what" (h.r), n: 1)
+  cut 2026-06-30
+q4: (?"what" (h.r), 1)
+  cut 2026-06-30
+q5: (r: ?"what" (h.r), n: 1)
+  cut 2026-06-30
+q6: (r: ?"what" (h.r), n: 1)
+  [1] row v:h = (r: ?"what" (h.r), n: 1)
+      version v, source s, "invented", governs always, known 2026-01-01
+  cut 2026-06-30

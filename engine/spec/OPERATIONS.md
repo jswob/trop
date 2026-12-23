@@ -272,7 +272,7 @@ A change file's diff shows its lines in place; the caller writes them in a new f
 | a refusal | the ask | `run --ask <q>` | the hole's questions, or `refused: CODE message` at the value |
 | by-case | the ask; the reading as an axis (`LANGUAGE.md` §5.5) | `run --ask <q>` | one result per option, each with its `reading:` line |
 | a relation | its asks, or a `check e == f` ask | `run`; two for a metamorphic one | `ok` or `differs:`; or two results compared |
-| a random figure | the ask with its query and `paths N seed S` (`LANGUAGE.md` §5.16) | `run --ask <q>` | the statistic and its standard error |
+| a random figure | the ask's query, `paths N seed S` for an estimate (`LANGUAGE.md` §5.16) | `run --ask <q>` | the figure, an estimate's error |
 | a joint household | a joint model, its members pinned (TXT-6) | `reprint` per member, `check`, `run --ask a.q …` | each member's answers as `a.q`, the joint model's own |
 | a writing passage | the passage as Tally text | `check`, then `reprint` | `ok` and the canonical text; no key |
 

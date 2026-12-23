@@ -81,7 +81,7 @@ def m_sample_type(self, kind, info, ty):
     ix = self.discrete_index(kind, info)
     if ix is not None:
         return T.key(ix)
-    return T.num(ty.u or ())
+    return T.pct() if ty.n == 'pct' else T.num(ty.u or (), ty.scale)
 
 
 def m_discrete_index(self, kind, info):
@@ -351,6 +351,11 @@ def m_c_accrue(self, n, sc, expect):
 
 # -- distributions (L §5.16) --------------------------------------------------------------------
 
+# the power of the unit each parameter is a quantity of; one of no unit (a chance, a count, a shape, lognormal's of the
+# log) is a plain number (L §5.16)
+PARAM_UNITS = {'normal': (1, 1), 'uniform': (1, 1), 'exponential': (-1,), 'gamma': (0, 1)}
+
+
 def m_t_dist(self, n, sc, expect):
     fn = n.fn
     want = expect.u if expect is not None and expect.k == 'dist' else None
@@ -416,6 +421,11 @@ def m_t_dist(self, n, sc, expect):
         u = ()
         if want:
             raise uerr('%s gives counts, not a dist %s' % (fn, U.fmt(want)), n.loc)
+    if want is not None and expect.scale != 1:
+        # over `dist %` a lone figure of a quantity is in it, as a value's is, and a rate's per it (L §7.1; ruling 39)
+        for a, p in zip(n.args, PARAM_UNITS.get(fn, ())):
+            if p:
+                self.flex_to(a, T.num(want if p > 0 else U.inv(want), expect.scale ** p), whole=True)
     if want is not None and U.conv(u, want) is None:
         raise uerr('%s of %s for a dist %s' % (fn, U.fmt(u) or 'num', U.fmt(want) or 'num'), n.loc)
     n._unit = want if want is not None else u
@@ -588,6 +598,7 @@ def m_t_query_random(self, n, sc, expect):
         if not self.is_bool(wt):
             raise uerr('where of %s is %s, not bool' % (n.fn, T.show(wt)), n.loc)
     self.queries.append((n, sc.item, sc.where))
+    n._inner = getattr(sc, 'in_query', False)       # a query inside a query, a number of its own (L §5.16)
     n._qitem = sc.item
     if n.fn == 'share':
         if not self.is_bool(tt):
@@ -676,6 +687,7 @@ def m_t_crps(self, n, sc, expect):
                 raise uerr('crps of %s' % T.show(et), n.loc)
             u = et.u if c in ('num', 'money') else ()
             n._form = 'paths'
+            n._inner = getattr(sc, 'in_query', False)
             self.queries.append((n, sc.item, sc.where))
     else:
         sc2 = sc.child()
@@ -1065,17 +1077,22 @@ def m_finish_random(self):
                     raise
                 raise LoadError('LOAD-ASKONLY', '%s has no closed form outside an ask' % _c()._txt(n), n.loc)
             continue
-        if a is not None and a.paths is not None:
+        if a is not None and a.paths is not None and not n._inner:
             n._qmode = 'paths'
             continue
         if item[0] != 'ask' and n.k == 'crps':
-            raise LoadError('LOAD-RANDOM', 'crps of a random value outside a paths ask', n.loc)
-        n._qmode = 'closed'
-        if n.k == 'query' and not self.is_random(n.arg) and (n.where is None or not self.is_random(n.where)) and \
-                not reads_balances(n.arg):
+            raise LoadError('LOAD-RANDOM', 'crps of a random value outside an ask', n.loc)
+        x, w = (n.arg, n.where) if n.k == 'query' else (n.e, None)
+        if not self.is_random(x) and (w is None or not self.is_random(w)) and not reads_balances([x, w]):
             raise LoadError('LOAD-RANDOM', '%s of a value that is not random: a query is asked of a random value '
-                            '(L §5.16)' % n.fn, n.loc)
-        self.closed_form(n)
+                            '(L §5.16)' % (n.fn if n.k == 'query' else 'crps'), n.loc)
+        try:
+            n._qmode = 'closed'
+            self.closed_form(n)
+        except LoadError as e:
+            if e.code != 'LOAD-RANDOM':
+                raise
+            n._qmode, n._closed = 'courses', None       # answered by its courses (L §5.16)
     for a in m.asks:
         exprs = []
         if a.form == 'exprs':
@@ -1119,7 +1136,9 @@ def reads_balances(e):
             continue
         if not isinstance(x, Node):
             continue
-        if x.k in ('bal', 'flows', 'value'):
+        r = getattr(x, '_r', None)
+        if x.k in ('bal', 'flows', 'value') or type(r) is tuple and r and r[0] == 'moveref' or \
+                (getattr(x, '_dom', None) or ('',))[0] in ('event', 'obs'):
             return True
         for a, b in x.__dict__.items():
             if a in ('loc',) or a.startswith('_'):
@@ -1150,16 +1169,17 @@ def m_reaches_any(self, start, targets):
 
 def m_check_dist_rows(self):
     m = self.m
-    for qid, inf in m.inputs.items():
+    for kind, qid, inf, rows in [('input', q, x, x.rows) for q, x in m.inputs.items()] + \
+            [('def', q, x, x.givens) for q, x in m.defs.items()]:
         if inf.type is None or inf.type.k != 'dist':
             continue
-        for r in inf.rows:
+        for r in rows:
             v = r.val
             if not (isinstance(v, tuple) and v and v[0] == 'node'):
                 continue
             node = v[1]
             check = _c()
-            sc = check.Scope(self, ('input', qid), inf.regime, 'row')
+            sc = check.Scope(self, (kind, qid), inf.regime, 'row')
             sc.allow_lit = True
             sc.dist_role = True
             t = self.tc(node, sc, expect=inf.type)
@@ -1402,8 +1422,8 @@ def m_check_solve(self, s, sc, deftype, loc):
     else:
         vu = vt.u if vt.k in ('num', 'money') else ()
         self.step_check(u, vu, sc2, s)
-        if T.is_pct(vt) and u.k == 'num' and not u.unit:
-            u._val = Fraction(u._val) / 100     # a bare step is in v's type, per cent, as the bracket's figures are
+        if vt.k == 'num' and u.k == 'num' and not u.unit:
+            u._val = T.bare(u._val, vt)     # a bare step is in v's type, as the bracket's figures are
         sv = getattr(u, '_val', None)
         if sv is not None and vt.k == 'money' and (sv / CURRENCIES[vt.cur]).denominator != 1:
             # u takes v's type, as the bracket does (L §5.18)
@@ -1442,8 +1462,8 @@ def _lit_value(b, vt):
     u = getattr(x, '_u', ())
     if vt.k == 'rate' and not u:
         return None
-    if T.is_pct(vt) and not x.unit:
-        v = Fraction(v) / 100
+    if vt.k == 'num' and not x.unit:
+        v = T.bare(v, vt)
     return (Fraction(v) * sign, u)
 
 

@@ -1,0 +1,126 @@
+# L §5.16 Estimated (tally 2.3.2): every result of a line whose evaluation read an estimate names its paths, through every
+# operation, `check`, `where`, a pin, a solve and an `as if`; the plain values of e12 and e13 read none.
+=== m.tally
+model p
+  tally 2
+  on 2030-12-31
+  start 2030-01-01
+  end 2030-12-31
+source src "own"
+unit PLN: currency minor 0.01
+index is = 1..3
+index fc = [low, high]
+input coin[i in is]: dist
+input lim: num
+input lots[i in is]: num
+input g: num
+input h: num
+input half: num
+def flag: bool = lim > 0
+ask e01: round(mean(coin[1]), 0.01, half-up) paths 100 seed 1
+ask e02: mean(coin[1]) > lim paths 100 seed 1
+ask e03: check (share(coin[1] == 1) <= half) == true paths 100 seed 1
+ask e04: check mean(coin[1]) == half paths 100 seed 1
+ask e05: lots[i] for i in is where mean(coin[i]) > lim paths 100 seed 1
+ask e06: lots[i] for i in is where lots[i] > g and mean(coin[i]) > lim paths 100 seed 1
+ask e07: g with g = mean(coin[1]) paths 100 seed 1
+ask e08: solve mean(coin[1]) * g == lim for g in [0, 4] to 0.01 paths 100 seed 1
+ask e09: if mean(coin[1]) > lim then lots[1] else lots[2] paths 100 seed 1
+ask e10: sum(mean(coin[i]) for i in is) paths 100 seed 1
+ask e11: any(mean(coin[i]) > lim for i in is) paths 100 seed 1
+ask e12: mean(coin[1]), g paths 100 seed 1
+ask e13: g, lots[1] paths 100 seed 1
+ask e14: mean(coin[1]) + h paths 100 seed 1
+ask e15: mean(coin[1]) / (lim - lim) paths 100 seed 1
+ask e16: min(mean(coin[1]), g) paths 100 seed 1
+ask e17: -mean(coin[1]) paths 100 seed 1
+ask e19: explain g with g = round(mean(coin[1]), 0.01, half-up) paths 100 seed 1
+ask e20: check lots[i] == g for i in is where mean(coin[i]) > lim paths 100 seed 1
+ask e21: g as if {g = mean(coin[1])} paths 100 seed 1
+ask e22: quantile(coin[1], 50 %) + g paths 100 seed 1
+ask e23: mean(coin[1]) - mean(coin[2]) paths 100 seed 1
+ask e24: mean(coin[1] where coin[1] > mean(coin[2])) paths 100 seed 1
+ask e25: lots[2] == g or mean(coin[1]) > lim paths 100 seed 1
+ask e26: mean(coin[1] * g), round(mean(coin[2]), 0.01, half-up) paths 100 seed 1
+version v
+  cite src
+  governs always
+  known 2030-01-01
+  coin[*] = binomial(1, 0.5)
+  lim = 0.25
+  half = 0.5
+  lots[1] = 1
+  lots[2] = 2
+  lots[3] = 3
+  g = 1
+  h = ?"what is h?"
+=== expect
+e01: 0.46 (100 paths; horizon none)
+  cut 2030-12-31
+e02: true (100 paths; horizon none)
+  cut 2030-12-31
+e03: ok (100 paths; horizon none)
+  cut 2030-12-31
+e04: differs: mean(coin[1]) = 0.46, half = 0.5, difference -0.04 (100 paths; horizon none)
+  cut 2030-12-31
+e05 (i = 1): 1 (100 paths; horizon none)
+  cut 2030-12-31
+e05 (i = 2): 2 (100 paths; horizon none)
+  cut 2030-12-31
+e05 (i = 3): 3 (100 paths; horizon none)
+  cut 2030-12-31
+e06 (i = 2): 2 (100 paths; horizon none)
+  cut 2030-12-31
+e06 (i = 3): 3 (100 paths; horizon none)
+  cut 2030-12-31
+e07: 0.46 (100 paths; horizon none)
+  pinned: g = 0.46
+  cut 2030-12-31
+e08: 0.54 (100 paths; horizon none)
+  cut 2030-12-31
+e09: 1 (100 paths; horizon none)
+  cut 2030-12-31
+e10: 1.45 (100 paths; horizon none)
+  cut 2030-12-31
+e11: true (100 paths; horizon none)
+  cut 2030-12-31
+e12: (0.46 (standard error 0.050091; 100 paths; horizon none), 1)
+  cut 2030-12-31
+e13: (1, 1)
+  cut 2030-12-31
+e14: ?"what is h?" (h) (100 paths; horizon none)
+  cut 2030-12-31
+e15: refused: RUN-DIV division by zero (100 paths; horizon none)
+  cut 2030-12-31
+e16: 0.46 (100 paths; horizon none)
+  cut 2030-12-31
+e17: -0.46 (100 paths; horizon none)
+  cut 2030-12-31
+e19: 0.46 (100 paths; horizon none)
+  [1] the pins, evaluated outside them
+    [2] pin g = 0.46
+  [3] inside the pins: 0.46
+  [4] outside the pins: 1
+    [5] row v:g = 1
+        version v, source src, "own", governs always, known 2030-01-01
+  pinned: g = 0.46
+  cut 2030-12-31
+e20 (i = 1): ok (100 paths; horizon none)
+  cut 2030-12-31
+e20 (i = 2): differs: lots[i] = 2, g = 1, difference 1 (100 paths; horizon none)
+  cut 2030-12-31
+e20 (i = 3): differs: lots[i] = 3, g = 1, difference 2 (100 paths; horizon none)
+  cut 2030-12-31
+e21: 0.46 (100 paths; horizon none)
+  pinned: g = 0.46
+  cut 2030-12-31
+e22: 1 (100 paths; horizon none)
+  cut 2030-12-31
+e23: -0.04 (100 paths; horizon none)
+  cut 2030-12-31
+e24: 1 (standard error 0; 46 of 100 paths; horizon none)
+  cut 2030-12-31
+e25: true (100 paths; horizon none)
+  cut 2030-12-31
+e26: (0.46 (standard error 0.050091; 100 paths; horizon none), 0.5) (100 paths; horizon none)
+  cut 2030-12-31

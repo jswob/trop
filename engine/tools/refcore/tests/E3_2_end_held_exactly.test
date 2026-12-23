@@ -1,0 +1,35 @@
+# E §3.2 (tally 2.3.2, ruling 36): an interval's end is held exactly while neither part of its fraction passes 262 144
+# bits, measured on the end itself. This one has 262 144, so the two powers cancel and max(…, 1) is 1.
+=== m.tally
+model held_ends
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented, worked out apart from both engines"
+
+input two: num
+input four: num
+input tiny: num
+input to_edge: num
+input c63: num
+
+def u: num = (sqrt(two) to 1) - 1
+def x: num = max(two + u * tiny * two, two)
+def y: num = min(four + u * (four - tiny * two), four)
+
+ask long_exactly: max(pow(x, to_edge) * c63 / (pow(y, to_edge) * c63), 1)
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  two = 2 "s"
+  four = 4 "s"
+  tiny = 0.000000000001 "s"
+  to_edge = 6415 "s"
+  c63 = 63 "s"
+=== expect
+long_exactly: 1
+  cut 2026-06-30
