@@ -12,7 +12,7 @@
 //! worklist, never a recursion.
 
 use super::bands::version_file;
-use super::binds::no_bare_one;
+use super::binds::{mark_lone_figures, no_bare_one};
 use super::check::{Checker, Offsets, Scope, Stands, law_date};
 use super::ops::is_pct;
 use super::random::dist_whole;
@@ -110,7 +110,7 @@ impl Checker {
         if !is_pct(&def.ty) {
             return Ok(());
         }
-        let Err(stop) = no_bare_one(e) else {
+        let Err(stop) = no_bare_one(&def.ty, e) else {
             return Ok(());
         };
         let written = match &version.version {
@@ -175,6 +175,7 @@ impl Checker {
                         .map_err(|stop| scope.place(stop))?;
                     return dist_whole(e, what).map_err(|stop| scope.place(stop));
                 }
+                mark_lone_figures(ty, e)?;
                 let t = self.expr(m, scope, e, Some(ty), 0)?;
                 self.assign(m, scope, ty, e, &t, what)
                     .map_err(|stop| scope.place(stop))

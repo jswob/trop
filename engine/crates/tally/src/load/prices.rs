@@ -15,8 +15,8 @@ use super::texts::text;
 use super::types::{Typed, is_date, name_word, refused, uerr};
 use crate::base::{Code, Load, Place as At, Refusal};
 use crate::model::{
-    Domain, Entry, KeyVal, Mark, NameKind, Node, NodeKind, Pat, PlaceInfo, Priced, Reality, Rel,
-    Shown, Thing, Ty, Unit, price_fields,
+    Domain, Entry, KeyVal, Lone, Mark, NameKind, Node, NodeKind, Pat, PlaceInfo, Priced, Reality,
+    Rel, Thing, Ty, Unit, price_fields,
 };
 use crate::syntax::{Expr, Lit, Postfix, Price, Stop, Valuation, Value as Written};
 use std::collections::{BTreeMap, BTreeSet};
@@ -383,7 +383,7 @@ impl Checker {
                 "a currency's unit".to_owned(),
             ))
         })?;
-        Ok(Ty::Num(unit, Shown::Plain))
+        Ok(Ty::Num(unit, Lone::Plain))
     }
 
     /// A value's `by p`: an unkeyed input read through `last`, a keyed input or def, an input

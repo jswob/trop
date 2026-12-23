@@ -1,0 +1,41 @@
+model a
+  tally 2
+  on 2027-01-01
+  start 2027-01-01
+  end 2027-12-31
+
+source s "invented"
+unit PLN: currency minor 0.01
+kind pot: place PLN min 0
+kind notes: event certain
+  attr amt: money PLN
+input take: money PLN
+input d1: date
+input d2: date
+place acct: accounts PLN lives 2027-01-01..
+place sav: pot lives 2027-01-01..
+
+move op: transfers
+  on d1
+  leg cash from sav to acct amount take
+move m: notes
+  on d2
+  attr amt = op.cash.amount
+move a: notes
+  on d2
+  attr amt = m.amt
+move z: notes
+  on d2
+  attr amt = m.amt
+
+ask q: a.amt, z.amt
+
+version vv
+  cite s
+  governs always
+  known 2027-01-01
+  take = 50.00 PLN
+  d1 = 2027-02-10
+  d2 = 2027-03-10
+  opening[acct] = 0.00 PLN at 2027-01-01 start
+  opening[sav] = 20.00 PLN at 2027-01-01 start

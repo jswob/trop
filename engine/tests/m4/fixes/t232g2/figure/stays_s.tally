@@ -1,0 +1,12 @@
+scenario sc over t
+  tally 2
+  from 2026-03-01
+source guess "a guess"
+version trial
+  cite guess
+  governs 2026-03-01..
+  known 2026-03-01
+  hh = 1
+  given f8 = 1
+ask s1: hh in sc law 2026-06-30
+ask s2: f8 in sc law 2026-06-30

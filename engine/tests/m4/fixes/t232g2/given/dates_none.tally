@@ -1,0 +1,20 @@
+model f3
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+input d: date
+input off: dates
+
+ask q: (d in off)
+ask other: d
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  d = 2026-01-05
+  off = none

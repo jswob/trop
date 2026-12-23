@@ -233,7 +233,7 @@ fn reading_of(
         return Ok(None);
     }
     let figure = format!("{input}[{place}]");
-    let value = match crate::eval::convert_row(m, &row.value, &of_place.ty)? {
+    let value = match crate::eval::convert_row(m, &row.value, &of_place.ty, "a reading")? {
         Err(text) => Err(Hole::asked(&text, &figure)),
         Ok(crate::model::Value::None) => return Ok(None),
         Ok(v) => Ok(crate::walk::quantity(m, &v)?.0),

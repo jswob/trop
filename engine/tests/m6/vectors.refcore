@@ -22084,7 +22084,7 @@ ask qa: check exp(x) to 1e-3 == e law 2026-06-30
 ask qb: check e == ln(x - 1) to 1e-3 law 2026-06-30
 
 ask qc: check sqrt(x) to 1e-3 == 1 law 2026-06-30
-,,1:0,216:qb: e = ≈ 2.718 ± 0.0005, to = refused: RUN-DOMAIN ln(0) outside its domain
+,,1:0,231:qb: e = ≈ 2.718 ± 0.0005, ln(x - 1) to 1e-3 = refused: RUN-DOMAIN ln(0) outside its domain
   law date 2026-06-30, cut 2026-10-25
 warning: WARN-UNREAD input bal0 is read by nothing
 warning: WARN-UNREAD input y is read by nothing
@@ -22158,13 +22158,14 @@ ask qa: explain one law 2026-06-30
 ask qb: explain two law 2026-06-30
 
 ask qc: inputs-of two law 2026-06-30
-,,1:0,454:qa: 271.80 PLN
+,,1:0,507:qa: 271.80 PLN
   [1] one = 271.80 PLN, law date 2026-06-30
       rule base: won
         [2] row v:bal0 = 100.00 PLN
             version v, source s, "invented", locator "s", governs always, known 2026-01-01
-        [3] row v:x = 1
-            version v, source s, "invented", locator "s", governs always, known 2026-01-01
+        [3] exp(x) to 1e-3 = ≈ 2.718 ± 0.0005
+          [4] row v:x = 1
+              version v, source s, "invented", locator "s", governs always, known 2026-01-01
   law date 2026-06-30, cut 2026-10-25
 warning: WARN-UNREAD def e is read by nothing
 warning: WARN-UNREAD input y is read by nothing
@@ -22203,11 +22204,12 @@ ask qa: explain one law 2026-06-30
 ask qb: explain two law 2026-06-30
 
 ask qc: inputs-of two law 2026-06-30
-,,1:0,349:qb: ≈ 0.9999 ± 0.00024
+,,1:0,402:qb: ≈ 0.9999 ± 0.00024
   [1] two = ≈ 0.9999 ± 0.00024, law date 2026-06-30
       rule base: won
-        [2] row v:x = 1
-            version v, source s, "invented", locator "s", governs always, known 2026-01-01
+        [2] exp(x) to 1e-3 = ≈ 2.718 ± 0.0005
+          [3] row v:x = 1
+              version v, source s, "invented", locator "s", governs always, known 2026-01-01
   law date 2026-06-30, cut 2026-10-25
 warning: WARN-UNREAD def e is read by nothing
 warning: WARN-UNREAD input y is read by nothing
@@ -54303,7 +54305,7 @@ ask qc: check e == exp(x) to 1e-6 law 2026-06-30
 ask qd: check e - y == e - y law 2026-06-30
 
 ask qf: check bal0 * e == bal0 law 2026-06-30
-,,1:0,194:qc: differs: e = ≈ 2.718 ± 0.0005, to = ≈ 2.718282 ± 0.0000005, difference ≈ -0.000282 ± 0.00051
+,,1:0,206:qc: differs: e = ≈ 2.718 ± 0.0005, exp(x) to 1e-6 = ≈ 2.718282 ± 0.0000005, difference ≈ -0.000282 ± 0.00051
   law date 2026-06-30, cut 2026-10-25
 warning: WARN-UNREAD input two is read by nothing
 ,21:paper/bound__check/qd,16:constructs-bound,31:run bound__check.tally --ask qd,613:18:bound__check.tally,586:model boundcheck
@@ -69226,19 +69228,20 @@ ask qo: i2 with dbb = 2027-01-01 law 2026-06-30
 ask qq: i1 with dbb = window(2026-07-01, 2026-07-03) law 2026-06-30
 
 ask qs: readers-of cc law 2026-06-30
-,,1:0,905:qc: 24.63 PLN
+,,1:0,1016:qc: 24.63 PLN
   [1] i2 = 24.63 PLN, law date 2026-06-30
       rule base: won
-        [2] row v:p = 1 000.00 PLN
-            version v, source s, "invented", locator "s", governs always, known 2026-01-01
-        [3] row z26:r = 0.05 /year
-            version z26, source s, "invented", locator "s", governs 2026-01-01..2026-12-31, known 2026-01-01
-        [4] row v:da = 2026-01-01
-            version v, source s, "invented", locator "s", governs always, known 2026-01-01
-        [5] row v:dbb = 2026-07-02
-            version v, source s, "invented", locator "s", governs always, known 2026-01-01
-        [6] row v:cc = effective
-            version v, source s, "invented", locator "s", governs always, known 2026-01-01
+        [2] accrue(p, r, da, dbb, act365, cc) to 1e-6 = ≈ 24.626593 PLN ± 0.0000005 PLN
+          [3] row v:p = 1 000.00 PLN
+              version v, source s, "invented", locator "s", governs always, known 2026-01-01
+          [4] row z26:r = 0.05 /year
+              version z26, source s, "invented", locator "s", governs 2026-01-01..2026-12-31, known 2026-01-01
+          [5] row v:da = 2026-01-01
+              version v, source s, "invented", locator "s", governs always, known 2026-01-01
+          [6] row v:dbb = 2026-07-02
+              version v, source s, "invented", locator "s", governs always, known 2026-01-01
+          [7] row v:cc = effective
+              version v, source s, "invented", locator "s", governs always, known 2026-01-01
   law date 2026-06-30, cut 2026-10-25
 warning: WARN-UNREAD def dy is read by nothing
 warning: WARN-UNREAD input hq is read by nothing
@@ -87056,9 +87059,10 @@ ask qn: cr law 2026-06-30 partial orient lower
 ask qo: fc law 2026-06-30 orient lower
 
 ask qq: if fc > ob then cr else 0 law 2026-06-30 orient lower
-,,1:0,480:qj: diff in crpsviews against crpsviews: 0 changed, 0 added, 0 removed, 1 unchanged
+,,1:0,495:qj: diff in crpsviews against crpsviews: 0 changed, 0 added, 0 removed, 1 unchanged
   world: crpsviews
   law date 2026-06-30, cut 2026-10-25
+  orient lower
 warning: WARN-UNREAD def e is read by nothing
 warning: WARN-UNREAD def lsc is read by nothing
 warning: WARN-UNREAD input oh is read by nothing
@@ -87154,7 +87158,8 @@ ask qn: cr law 2026-06-30 partial orient lower
 ask qo: fc law 2026-06-30 orient lower
 
 ask qq: if fc > ob then cr else 0 law 2026-06-30 orient lower
-,,1:0,435:qk: ?"date within window(2026-05-20, 2026-06-10) not precise enough for the law of an ask" (wn)
+,,1:0,450:qk: ?"date within window(2026-05-20, 2026-06-10) not precise enough for the law of an ask" (wn)
+  orient lower
 warning: WARN-UNREAD def e is read by nothing
 warning: WARN-UNREAD def lsc is read by nothing
 warning: WARN-UNREAD input oh is read by nothing
@@ -88485,17 +88490,18 @@ ask a_normal: explain sc law 2026-06-30 orient lower
 ask b_inline: explain ws law 2026-06-30 orient lower
 
 ask c_sample: explain sm law 2026-06-30 orient lower
-,,1:0,633:b_inline: ≈ 1.821225 ± 0.0000015
+,,1:0,718:b_inline: ≈ 1.821225 ± 0.0000015
   [1] ws = ≈ 1.821225 ± 0.0000015, law date 2026-06-30
       rule base: won
         [2] row v:w = 3
             version v, source s, "invented", locator "s", governs always, known 2026-01-01
-        [3] row v:fc = 1
-            version v, source s, "invented", locator "s", governs always, known 2026-01-01
-        [4] row v:sd = 1.5
-            version v, source s, "invented", locator "s", governs always, known 2026-01-01
-        [5] row v:ob = 2
-            version v, source s, "invented", locator "s", governs always, known 2026-01-01
+        [3] crps(normal(fc, sd), ob) to 1e-6 = ≈ 0.607075 ± 0.0000005
+          [4] row v:fc = 1
+              version v, source s, "invented", locator "s", governs always, known 2026-01-01
+          [5] row v:sd = 1.5
+              version v, source s, "invented", locator "s", governs always, known 2026-01-01
+          [6] row v:ob = 2
+              version v, source s, "invented", locator "s", governs always, known 2026-01-01
   law date 2026-06-30, cut 2026-10-25
   orient lower
 ,34:constructs/scores/explain/c_sample,17:constructs-scores,32:run explain.tally --ask c_sample,767:13:explain.tally,745:model m6sexplain
@@ -123326,7 +123332,9 @@ version v
   t = 2 "s"
 
 ask qa: share(nd > x) with sample nd = x law 2026-06-30
-,,1:1,110:refused: LOAD-RANDOM a query of nd, whose sample is pinned, has no closed form: the ask states paths N seed S
+,,1:0,107:qa: 0 (exact; 1 courses; horizon 2026-06-30)
+  pinned sample: nd = 1
+  law date 2026-06-30, cut 2026-10-25
 ,21:fixes/g5/scen_asif/qa,8:fixes-g5,49:run scen_asif.tally scen_asif_scen.tally --ask qa,636:15:scen_asif.tally,398:model m6g5scenasif
   tally 2
   on 2026-10-25
@@ -125247,6 +125255,180 @@ ask qb: residuals konto 2026-01 with odds = alt law 2026-06-30
     unexplained bank[x1] on 2026-01-01: observed 25.00 PLN
   2026-01 move pay: model 10.00 PLN, observed 0.00 PLN, difference -10.00 PLN
     expected but missing pay[2026-01] on 2026-01-01: model 10.00 PLN
+  law date 2026-06-30, cut 2026-10-25
+,21:fixes/g5b/given_in/qb,9:fixes-g5b,47:run given_in.tally given_in_scen.tally --ask qb,551:14:given_in.tally,324:model m6g5bgivenin
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+input x: num
+
+input t: num
+
+def nd: dist = normal(x, t) to 1e-3 at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  x = 1 "s"
+  t = 2 "s"
+
+ask qa: x law 2026-06-30
+
+ask qb: cdf(nd, x) in sc law 2026-06-30
+,19:given_in_scen.tally,176:scenario sc over m6g5bgivenin
+  tally 2
+  from 2026-03-01
+
+source s2 "guess"
+
+version sv2
+  cite s2
+  governs 2026-03-01..
+  known 2026-03-01
+  given nd = binomial(4, 0.5) "s"
+,,1:0,98:qb: 0.3125
+  given: nd = binomial(4, 0.5) (sv2)
+  world: sc
+  law date 2026-06-30, cut 2026-10-25
+,23:fixes/g5b/given_asif/qb,9:fixes-g5b,51:run given_asif.tally given_asif_scen.tally --ask qb,573:16:given_asif.tally,340:model m6g5bgivenasif
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+input x: num
+
+input t: num
+
+def nd: dist = normal(x, t) to 1e-3 at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  x = 1 "s"
+  t = 2 "s"
+
+ask qa: x law 2026-06-30
+
+ask qb: cdf(nd, x) as if {scenario sc} law 2026-06-30
+,21:given_asif_scen.tally,178:scenario sc over m6g5bgivenasif
+  tally 2
+  from 2026-03-01
+
+source s2 "guess"
+
+version sv2
+  cite s2
+  governs 2026-03-01..
+  known 2026-03-01
+  given nd = binomial(4, 0.5) "s"
+,,1:0,98:qb: 0.3125
+  given: nd = binomial(4, 0.5) (sv2)
+  world: sc
+  law date 2026-06-30, cut 2026-10-25
+,23:fixes/g5b/given_diff/qb,9:fixes-g5b,51:run given_diff.tally given_diff_scen.tally --ask qb,588:16:given_diff.tally,355:model m6g5bgivendiff
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+input x: num
+
+input t: num
+
+def nd: dist = normal(x, t) to 1e-3 at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  x = 1 "s"
+  t = 2 "s"
+
+ask qa: x law 2026-06-30
+
+ask qb: diff(cdf(nd, t)) in sc against m6g5bgivendiff law 2026-06-30
+,21:given_diff_scen.tally,178:scenario sc over m6g5bgivendiff
+  tally 2
+  from 2026-03-01
+
+source s2 "guess"
+
+version sv2
+  cite s2
+  governs 2026-03-01..
+  known 2026-03-01
+  given nd = binomial(4, 0.5) "s"
+,,1:0,261:qb: diff in sc against m6g5bgivendiff: 1 changed, 0 added, 0 removed, 0 unchanged
+  changed distfn: 0.6875 against refused: RUN-DOMAIN cdf needs to u
+  given: nd = binomial(4, 0.5) (sv2)
+  world: m6g5bgivendiff
+  world: sc
+  law date 2026-06-30, cut 2026-10-25
+,24:fixes/g5b/given_stack/qb,9:fixes-g5b,81:run given_stack.tally given_stack_scen.tally given_stack_scen_over.tally --ask qb,821:17:given_stack.tally,394:model m6g5bgivenstack
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+input x: num
+
+input t: num
+
+input five: int
+
+def nd: dist = normal(x, t) to 1e-3 at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  x = 1 "s"
+  t = 2 "s"
+  five = 5 "s"
+
+ask qa: x law 2026-06-30
+
+ask qb: cdf(nd, x) in sd law 2026-06-30
+
+ask qc: five in sd law 2026-06-30
+,22:given_stack_scen.tally,179:scenario sc over m6g5bgivenstack
+  tally 2
+  from 2026-03-01
+
+source s2 "guess"
+
+version sv2
+  cite s2
+  governs 2026-03-01..
+  known 2026-03-01
+  given nd = binomial(4, 0.5) "s"
+,27:given_stack_scen_over.tally,155:scenario sd over sc
+  tally 2
+  from 2026-03-01
+
+source s3 "guess"
+
+version sv3
+  cite s3
+  governs 2026-03-01..
+  known 2026-03-01
+  replace five = 6 "s"
+,,1:0,98:qb: 0.3125
+  given: nd = binomial(4, 0.5) (sv2)
+  world: sd
   law date 2026-06-30, cut 2026-10-25
 ,21:fixes/i275/axis_in/qa,10:fixes-i275,26:run axis_in.tally --ask qa,364:13:axis_in.tally,342:model m6i275axisin
   tally 2
@@ -131169,7 +131351,7 @@ version trial
   given cnt = m6gateint.five
   given odd = m6gateint.five / m6gateint.two
 ,,1:0,97:i_scendef: 500.00 PLN
-  given: cnt = ? (trial)
+  given: cnt = 5 (trial)
   world: sc
   law date 2026-06-30, cut 2026-06-30
 ,28:fixes/gate/int/j_scendefpart,10:fixes-gate,48:run int.tally int_scen.tally --ask j_scendefpart,1814:9:int.tally,1550:model m6gateint

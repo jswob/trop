@@ -1,0 +1,52 @@
+
+
+model f1
+  tally 2
+  on 2027-01-01
+  start 2027-01-01
+  end 2027-12-31
+
+version v
+  cite s
+  governs always
+  known 2027-01-01
+  d1 = 2027-04-10
+  d2 = 2027-05-10
+  q = 20.00 PLN
+  top = 100.00 PLN
+  opening[acct] = 500.00 PLN at 2027-01-01 start
+  opening[old] = 50.00 PLN at 2027-01-01 start
+
+ask a3: p, bal(acct, 2027-06-30)
+
+ask a2: bal(acct, 2027-06-30), p
+
+ask a1: p
+
+move zq01mv: transfers
+  on d2
+  leg cash from acct to bank amount p
+
+move zq02mv: transfers
+  on d1
+  leg cash from old to acct amount q
+
+def p: money PLN = top - zq02mv.cash.amount
+
+input top: money PLN
+
+input q: money PLN
+
+input d2: date
+
+input d1: date
+
+place bank: outside lives 2027-01-01..
+
+place old: accounts PLN lives 2027-01-01..2027-03-31
+
+place acct: accounts PLN lives 2027-01-01..
+
+unit PLN: currency minor 0.01
+
+source s "invented"

@@ -3,7 +3,7 @@ model whole
   on 2026-06-30
   start 2026-01-01
   end 2026-12-31
-  note "a bare 1 as the whole value of a per cent is 1 %, as a row's; issue #287's ask-1 may refuse it"
+  note "the whole value of a per cent's rule says 1 % or 100 %; a bare 1 there is refused (figure/mixed, figure/below)"
 
 source s "s"
 
@@ -11,12 +11,12 @@ input rise: num %
 
 input c: num
 
-def floor: num % = if c > 0 then 1 else rise
+def floor: num % = if c > 0 then 1 % else rise
 
-def below: num % = if c > 0 then -1 else rise
+def below: num % = if c > 0 then -1 % else rise
 
 def ruled: num %
-  rule base = 1
+  rule base = 100 %
 
 ask e: floor, ruled, below
 

@@ -10,6 +10,7 @@
 //! refcore's order, each refusal at the pin's line; a pin's value that is its target's row is
 //! read by the row reader, load's and the run's one (`eval::convert`).
 
+use super::binds::mark_lone_figures;
 use super::check::{Checker, Figure, Files, Scope, Stands};
 use super::random::{dist_whole, sample_type};
 use super::steps::refuse;
@@ -295,6 +296,7 @@ impl Checker {
         } else {
             let st = sample_type(m, &self.files, &pinned, &ty).map_err(|stop| sc.place(stop))?;
             if !pin_literal(m, sc, value, &st)? {
+                mark_lone_figures(&st, value)?;
                 let t = self.expr(m, sc, value, Some(&st), depth)?;
                 let what = format!("the sample pin of {name}");
                 self.assign(m, sc, &st, value, &t, &what)
@@ -357,7 +359,7 @@ impl Checker {
         if kind == NameKind::Axis {
             return axis_pin(m, sc, target, value);
         }
-        let (binds, declared, node, factor) = match kind {
+        let (binds, declared, node) = match kind {
             NameKind::Input => {
                 let input = m.inputs.at(m.names.input_id(name)?)?;
                 if input.builtin && (name == "opening" || name == "stated") {
@@ -366,13 +368,11 @@ impl Checker {
                     let message = format!("a pin of balance reading {name} states no instant");
                     return Err(sc.place(refused(Load::Instant, message)));
                 }
-                let factor = &input.unit_factor;
-                (&input.binds, input.ty.clone(), NodeKind::Input, factor)
+                (&input.binds, input.ty.clone(), NodeKind::Input)
             }
             NameKind::Def => {
                 let def = m.defs.at(m.names.def_id(name)?)?;
-                let factor = &def.unit_factor;
-                (&def.binds, Some(def.ty.clone()), NodeKind::Def, factor)
+                (&def.binds, Some(def.ty.clone()), NodeKind::Def)
             }
             NameKind::Unit
             | NameKind::Kind
@@ -400,29 +400,23 @@ impl Checker {
             ty = inner;
         }
         let pinned = Node::new(node, name);
-        let field = ConvertFor::of(&ty)?;
-        let factor = if target.fields.is_empty() {
-            factor
-        } else {
-            &field.factor
-        };
-        self.pin_value(m, sc, (name, value), (&ty, factor), depth)?;
+        self.pin_value(m, sc, (name, value), &ty, depth)?;
         self.edge(&sc.item, pinned, Rel::Pin);
         Ok(())
     }
 
-    /// A pin's value on a target of type `ty`, whose unit brings `factor`, read by one path: a
-    /// value that is its target's row ([`crate::eval::pin_row`]) is read by the row reader, each
-    /// literal it reaches through brackets, a sign and both arms of an `if`; any other is typed
-    /// at `ty` and assigned to it (refcore's `pin`: `pin_row`, then `tc` and `assign`; tally
-    /// 2.3.1 statement G); a distribution's stands whole, as a rule's does. L §5.11 A pin is a
-    /// row, §2.5 Keys, §3.2, §5.16.
+    /// A pin's value on a target of type `ty`, read by one path: a value that is its target's row
+    /// ([`crate::eval::pin_row`]) is read by the row reader, each literal it reaches through
+    /// brackets, a sign and both arms of an `if`; any other is typed at `ty` and assigned to it
+    /// (refcore's `pin`: `pin_row`, then `tc` and `assign`; tally 2.3.1 statement G); a
+    /// distribution's stands whole, as a rule's does. L §5.11 A pin is a row, §2.5 Keys, §3.2,
+    /// §5.16.
     fn pin_value(
         &mut self,
         m: &Reality,
         sc: &Scope,
         (name, value): (&str, &Expr),
-        (ty, factor): (&Ty, &Num),
+        ty: &Ty,
         depth: u32,
     ) -> Result<(), Stop> {
         if matches!(ty, Ty::Dist(_)) {
@@ -435,8 +429,9 @@ impl Checker {
                 .map_err(|stop| sc.place(stop));
         }
         if crate::eval::pin_row(value, ty) {
-            return self.row_pin(m, sc, (name, value), (ty, factor), depth);
+            return self.row_pin(m, sc, (name, value), ty, depth);
         }
+        mark_lone_figures(ty, value)?;
         let t = self.expr(m, sc, value, Some(ty), depth)?;
         let what = format!("the pin of {name}");
         self.assign(m, sc, ty, value, &t, &what)
@@ -454,13 +449,11 @@ impl Checker {
         m: &Reality,
         sc: &Scope,
         (name, value): (&str, &Expr),
-        (ty, factor): (&Ty, &Num),
+        ty: &Ty,
         depth: u32,
     ) -> Result<(), Stop> {
-        let of = ConvertFor {
-            factor: factor.clone(),
-            keys: Vec::new(),
-        };
+        mark_lone_figures(ty, value)?;
+        let of = ConvertFor::unkeyed();
         let mut work = vec![(value, false)];
         while let Some((node, negative)) = work.pop() {
             if let Expr::Paren(inner) = node {
@@ -475,7 +468,6 @@ impl Checker {
                     return Err(sc.place(uerr(format!("if of {}", ct.show()))));
                 }
                 kept.set(ty);
-                kept.mark_whole(ty);
                 work.extend([(no, negative), (yes, negative)]);
             } else if let Expr::Lit(lit) = node {
                 let row = if negative {

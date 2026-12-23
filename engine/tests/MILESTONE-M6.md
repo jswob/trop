@@ -162,17 +162,14 @@ Where the spec's text is clear and refcore differs, refcore's bytes stay in `m6/
 
 **#268's items with nothing held:** 3 (pick P4), 7, 9, 13, 16, 25, 30 (`fixes/g2b/bracket`), 34's unit of a hole's answer and 35 (`fixes/g3/weights/g_unit`, `/h_unitknown`, `/f_negative`), where the engine prints refcore's bytes; 10 and the rest of 17, a query over a random fact, M7's (pick P3); 22, a rule for the engine's own bounds that no stored digit shows; 23, a bound the engine doesn't build (pick P13); 37, a distribution pinned to an `if` or an `as if`.
 
-**The 30 held rows by item** (`tests/held.tsv`, M6's, since tally 2.3.2's second pin; 285 before it):
+**The 21 held rows** (`tests/held.tsv`, M6's, since tally 2.3.2's third pin; 30 at its second, 285 before the round):
 
 | Held for | Rows |
 |---|---|
-| #268 item 14: a `to u` or `crps` step an `explain` leaves out | 4 |
-| item 18: `orient` left out | 2 |
-| item 19: `check` names a side "to" | 2 |
-| a `given` line that prints `?` (`fixes/gate/int/i_scendef`) | 1 |
-| **#268** | **9** |
-| #267, to M7: a query over a random fact (pick P3) | 19: 14 of refcore's bytes, 5 text answers |
+| #267, to M7: a query over a random fact (pick P3) | 19: 18 of refcore's bytes, 1 text answer |
 | #267, to M5c: a joint model's run | 2 |
+
+**tally 2.3.2's third pin** (c8c275b7, #287): items 14, 18 and 19 and the `given` line print the text's answer, so their nine rows are released. A `given` distribution is answered, so the four `qb` of `fixes/g5b/given_…` are refcore's bytes in `m6/vectors.tsv` now, the same as the text's answers `m6/spec.tsv` held; they wait for M7 as before. `fixes/gate8/held_ends/long_exactly` prints `1` again (ruling 36).
 
 **A row that moved outside the plan:** `fixes/gate8/held_ends/long_exactly` stays stored as `1`, which the engine prints. Refcore prints `≈ 1 ± 5.9e-39`: E §3.2 holds an interval's end exactly "while short", both interpreters take 262 144 bits for that, and this end has just that many; refcore's `hulls.py` `power` judges by the operand's bits times the exponent (263 015), the engine by the end's own. Neither is false; the spec doesn't fix the figure (§ Row 6).
 

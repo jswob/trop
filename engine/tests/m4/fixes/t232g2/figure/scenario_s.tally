@@ -1,0 +1,9 @@
+scenario sc over t
+  tally 2
+  from 2026-03-01
+source guess "a guess"
+version trial
+  cite guess
+  governs 2026-03-01..
+  known 2026-03-01
+  replace rule f.base = -1

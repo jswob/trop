@@ -1,0 +1,22 @@
+model m
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+index ks = int 1..3
+input on_[k in ks]: bool
+input m: money PLN
+unit PLN: currency minor 0.01
+def used: num % = max(if on_[k] then 1 else 0 for k in ks)
+def paid: num PLN = m * used
+
+ask a: used, paid
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  on_[*] = true
+  m = 100.00 PLN

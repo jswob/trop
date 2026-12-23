@@ -20,11 +20,11 @@ use super::context::{Pinned, world_named};
 use super::keys::Given;
 use super::state::{Ctx, Engine, Env, invariant, num_stop};
 use super::trace::Kind as TraceKind;
+use super::ty::percent_range;
 use crate::base::Code;
 use crate::hole::{Hole, spread};
-use crate::model::{BindInfo, Class, KeyVal, NameKind, Number, Reality, Shown, Ty, Value};
-use crate::num::Num;
-use crate::syntax::{Expr, Key, Lit, PRef, Pin, PinForm, Stop, Value as Written};
+use crate::model::{BindInfo, Class, KeyVal, NameKind, Number, Reality, Shown, Ty, Unit, Value};
+use crate::syntax::{Domain as Over, Expr, Key, Lit, PRef, Pin, PinForm, Stop, Value as Written};
 use crate::time::Day;
 
 impl Engine {
@@ -370,17 +370,17 @@ impl Engine {
         (how, holes): (Pinning, &mut Vec<Hole>),
     ) -> Result<Option<Pinned>, Stop> {
         let id = target.id.as_str();
-        let (binds, declared, mut factor) = match m.names.kind(id) {
+        let (binds, declared) = match m.names.kind(id) {
             Some(NameKind::Input) => {
                 let input = m
                     .inputs
                     .get(id)
                     .ok_or_else(|| invariant("a pinned input"))?;
-                (&input.binds, input.ty.clone(), input.unit_factor.clone())
+                (&input.binds, input.ty.clone())
             }
             Some(NameKind::Def) => {
                 let def = m.defs.get(id).ok_or_else(|| invariant("a pinned def"))?;
-                (&def.binds, Some(def.ty.clone()), def.unit_factor.clone())
+                (&def.binds, Some(def.ty.clone()))
             }
             _ => return Err(invariant("a pin load didn't check")),
         };
@@ -415,19 +415,15 @@ impl Engine {
         let mut ty = declared;
         for field in &target.fields {
             ty = ty.and_then(|t| t.field(field).cloned());
-            if let Some(field_ty) = &ty {
-                factor = super::convert::ConvertFor::of(field_ty)?.factor;
-            }
         }
         self.push();
         let read = match ty.as_ref() {
             // a pin is a row: read by the row reader load read it by (tally 2.3.1 statement G)
             Some(row_ty) if super::convert::pin_row(written, row_ty) => {
-                self.row_pinned(m, (id, written), (row_ty, &factor), env, ctx)
+                self.row_pinned(m, (id, written), row_ty, env, ctx)
             }
             Some(ty) => self
                 .ev(m, written, env, ctx)
-                .and_then(|v| keyed_figure(super::convert::lone(written, v), (ty, &factor)))
                 .and_then(|v| super::convert::given(m, (ty, id), v)),
             None => self.ev(m, written, env, ctx),
         };
@@ -451,9 +447,9 @@ impl Engine {
         let mut head = id.to_owned();
         if !keys.is_empty() {
             let mut texts = Vec::with_capacity(keys.len());
-            for key in &keys {
+            for (key, bind) in keys.iter().zip(binds) {
                 texts.push(match key {
-                    Some(key) => key.text(),
+                    Some(key) => pin_key_text(m, bind, key, (env, ctx))?,
                     None => "*".to_owned(),
                 });
             }
@@ -532,14 +528,13 @@ impl Engine {
 
     /// A pin's value read as its target's row at run: through brackets and signs, the arm its
     /// `if`s' conditions take, read by the row reader load read it by at the target's type
-    /// `ty`, whose unit brings `factor`; a hole condition reads both arms, the hole unless they
-    /// agree (refcore's `pin_row`, `e_if`; tally 2.3.1 statement G). L §5.11 A pin is a row,
-    /// §5.11 Logic, §8.1.
+    /// `ty`; a hole condition reads both arms, the hole unless they agree (refcore's `pin_row`,
+    /// `e_if`; tally 2.3.1 statement G). L §5.11 A pin is a row, §5.11 Logic, §8.1.
     fn row_pinned(
         &mut self,
         m: &Reality,
         (id, written): (&str, &Expr),
-        (ty, factor): (&Ty, &Num),
+        ty: &Ty,
         env: &Env,
         ctx: Ctx,
     ) -> Result<Value, Stop> {
@@ -564,10 +559,7 @@ impl Engine {
                 } else {
                     lit.clone()
                 };
-                let of = super::convert::ConvertFor {
-                    factor: factor.clone(),
-                    keys: Vec::new(),
-                };
+                let of = super::convert::ConvertFor::unkeyed();
                 return match super::convert::convert_read(m, &Written::Lit(row), ty, id, &of)? {
                     super::convert::Converted::Value(v) => Ok(v),
                     super::convert::Converted::Hole(_) => {
@@ -591,16 +583,9 @@ impl Engine {
         env: &Env,
         ctx: Ctx,
     ) -> Result<Result<bool, Value>, Stop> {
-        let test = self.ev(m, cond, env, ctx)?;
-        if let Value::Bool(holds) = test {
-            return Ok(Ok(holds));
-        }
-        if test == Value::None {
-            // a condition, named by its read (L §8.4 `RUN-NONE`'s row)
-            return Err(super::bindings::none_here(m, cond, env, "a condition"));
-        }
-        let Value::Hole(hole) = test else {
-            return Err(super::state::not_typed());
+        let hole = match self.condition(m, cond, env, ctx)? {
+            Ok(holds) => return Ok(Ok(holds)),
+            Err(hole) => hole,
         };
         let both = self.choice_unknown(m, (&hole, yes, no), kept, env, ctx)?;
         if matches!(both, Value::Hole(_)) {
@@ -712,18 +697,32 @@ fn plain_literal(m: &Reality, e: &Expr) -> bool {
     matches!(e, Expr::Lit(_) | Expr::Neg(_) | Expr::Str(_))
 }
 
-/// Pin value `v` before its target's type `ty` takes it: a bare figure on a unit keyed by `$v`,
-/// which the row reader doesn't read for a pin, times the `%` that unit holds, `factor`, as its
-/// row's figure is. L §5.11 A pin is a row, §3.2 Inline figures.
-fn keyed_figure(v: Value, (ty, factor): (&Ty, &Num)) -> Result<Value, Stop> {
-    if let Value::Number(n) = &v
-        && matches!(ty, Ty::Num(_, Shown::Plain))
-        && matches!(n.class, Class::Flex)
+/// A pin's key as its position's type prints it: a `num %` range's with its `%`, `fac[2 %]`,
+/// any other as it is. L §2.4 Values, §8.2 `pinned:` (tally 2.3.2, ruling 38).
+///
+/// # Errors
+///
+/// `NotBuilt` where the range's type can't be seen; a number error.
+fn pin_key_text(
+    m: &Reality,
+    bind: &BindInfo,
+    key: &KeyVal,
+    (env, ctx): (&Env, Ctx),
+) -> Result<String, Stop> {
+    let KeyVal::Value(held) = key else {
+        return Ok(key.text());
+    };
+    if let (Over::Range(parts), Value::Number(n)) = (&bind.node.domain, &held.value)
+        && n.unit().is_one()
+        && percent_range(m, parts, env, ctx)?
     {
-        let q = n.q.checked_mul(factor).map_err(num_stop)?;
-        return Ok(Value::Number(Number { q, ..n.clone() }));
+        let typed = Number {
+            class: Class::Num(Unit::one(), Shown::Percent),
+            ..n.clone()
+        };
+        return Value::Number(typed).typed_text(m).map_err(num_stop);
     }
-    Ok(v)
+    Ok(key.text())
 }
 
 /// A pin's value at the keys it names, every key named: a per-unit price's figure is in CUR

@@ -1,0 +1,80 @@
+
+
+model b6
+  tally 2
+  on 2027-06-01
+  start 2027-01-01
+  end 2027-12-31
+  note "the same through a def, and with the pin on the ask"
+
+version r
+  cite s
+  known 2027-04-01
+  bank[r1] = (on: 2027-02-10, kind: outs, leg cash from sav to side amount 15.00 PLN)
+  bank[r2] = (on: 2027-03-10, kind: outs, leg cash from sav to side amount 1.00 PLN)
+
+version v
+  cite s
+  governs always
+  known 2027-01-01
+  feb = 2027-02
+  d1 = 2027-02-10
+  d2 = 2027-03-10
+  d3 = 2027-07-10
+  z = 10.00 PLN
+  w = 0.00 PLN
+  opening[sav] = 20.00 PLN at 2027-01-01 start
+  opening[side] = 0.00 PLN at 2027-01-01 start
+  opening[side2] = 0.00 PLN at 2027-01-01 start
+
+ask p5: seen as known 2027-05-01
+
+ask p4: seen, seen as if {z = 1.00 PLN}
+
+ask p3: seen as if {z = 1.00 PLN}, seen
+
+ask p2: bal(side2, d3)
+
+ask p1: bal(side2, d3) with z = 1.00 PLN
+
+move zq01mv: transfers
+  on d3
+  leg cash from side to side2 amount seen
+
+move zq02mv: transfers
+  on d2
+  leg cash from sav to side amount w
+
+move zq03mv: transfers
+  on d1
+  leg cash from sav to side amount z
+
+def seen: money PLN = sum(e.cash.amount for e in outs over feb)
+
+input feb: month
+
+input d3: date
+
+input d2: date
+
+input d1: date
+
+input w: money PLN
+
+input z: money PLN
+
+input bank: observed
+
+place side2: accounts PLN lives 2027-01-01..
+
+place side: accounts PLN lives 2027-01-01..
+
+place sav: pot lives 2027-01-01..
+
+kind outs: transfers
+
+kind pot: place PLN min 0
+
+unit PLN: currency minor 0.01
+
+source s "invented"

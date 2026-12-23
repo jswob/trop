@@ -16,7 +16,7 @@ use super::binds::BindAs;
 use super::check::{Checker, Figure, Files, Scope, Stands, Var, VarDom, keeps_order};
 use super::types::{Typed, converts, is_bool, lit_rule, numcls, refused, uerr, unit_of};
 use crate::base::Load;
-use crate::model::{Domain, Graph, Node, NodeKind, Reality, Rel, Shown, Ty, Unit};
+use crate::model::{Domain, Graph, Lone, Node, NodeKind, Reality, Rel, Ty, Unit};
 use crate::num::Num;
 use crate::syntax::{Bind, Expr, Key, Lit, Prorata, Rest, Step, Stop};
 use std::collections::{BTreeMap, BTreeSet};
@@ -172,7 +172,7 @@ impl Checker {
         let taken = if unseen || matches!(cs, Some("money" | "num")) {
             st.clone()
         } else {
-            Ty::Num(Unit::one(), Shown::Plain)
+            Ty::Num(Unit::one(), Lone::Plain)
         };
         if let Some(made) = self.fill.sides.get_mut(id) {
             made.taken = Some(taken);
@@ -530,6 +530,6 @@ impl Checker {
         if whole && (p.rest != Rest::Last || c == Some("money")) {
             return Ok(Ty::Money(cur));
         }
-        Ok(Ty::Num(total_unit, Shown::Plain))
+        Ok(Ty::Num(total_unit, Lone::Plain))
     }
 }

@@ -17,6 +17,7 @@
 //! min(t, K); a run-time refusal met evaluating an instance stays with that instance; a move's
 //! instances are computed once per cut, and a move that reads its own instances is `RUN-CYCLE`.
 
+use super::ends::Refused;
 use super::instance::{
     Amount, Booked, BookedLeg, Dated, End, Exists, Inst, LegVal, Seed, Status, inst_order,
 };
@@ -567,8 +568,16 @@ impl Engine {
     /// its booking cut `booking`, is the same under every cut that books it there, across the
     /// asks of a run (refcore's `inv5`). Its day, its legs' too, and its tuple's `where` are
     /// read at the cut K, so neither is part of A₀ (E §4.1 steps 1–2): refcore compares the
-    /// hole such a `where` leaves. E §9 item 5.
+    /// hole such a `where` leaves. An instance with a refused amount has none to compare, so its
+    /// refusal prints, a circle as `RUN-CYCLE` (tally 2.3.2, ruling 47). E §9 item 5.
     fn check_booked(&mut self, inst: &Inst, (booking, cut): (Day, Day)) -> Result<(), Stop> {
+        if inst
+            .legs
+            .iter()
+            .any(|lg| matches!(lg.amount, Amount::Refused(_)))
+        {
+            return Ok(());
+        }
         let key = (inst.id.clone(), booking);
         let legs = booked_legs(&inst.legs);
         let exists = (*inst.exists0 == Exists::Yes).then(|| inst.exists.clone());
@@ -646,7 +655,8 @@ impl Engine {
     /// books it: where a leg its move reaches is refused by then, the movement is read again
     /// under the walk's refusals, and its leg is refused where its amount, its day or its
     /// existence reads one; its day and existence stay as planned (refcore's `reread_inst`). None
-    /// for a leg refused as planned already. L §8 What a result reads; E §4.2 step 5.
+    /// for a leg refused as planned already. What that reading met is what the refusal rests on
+    /// (tally 2.3.2, ruling 43). L §8 What a result reads, §8.2; E §4.2 step 5.
     ///
     /// # Errors
     ///
@@ -656,7 +666,7 @@ impl Engine {
         m: &Reality,
         id: usize,
         (inst, leg): (&Inst, &LegVal),
-    ) -> Result<Option<Refusal>, Stop> {
+    ) -> Result<Option<Refused>, Stop> {
         if matches!(leg.amount, Amount::Refused(_)) {
             return Ok(None);
         }
@@ -671,11 +681,11 @@ impl Engine {
         let outer = self.holding(Node::new(NodeKind::Move, &mv.id));
         let mark = self.reads_apart();
         self.push();
-        let read = self.read_as_booked(m, id, mv, inst);
-        self.pop_alone();
+        let legs = self.read_as_booked(m, id, mv, inst);
+        let read = self.pop_alone();
         self.reads_back(mark);
         self.holder = outer;
-        refusal_read(read, &leg.name)
+        Ok(refusal_read(legs, &leg.name)?.map(|refusal| Refused { refusal, read }))
     }
 
     /// The refusal leg `leg` of planned movement `inst` of `mv` meets read again in `ctx`, its
@@ -718,30 +728,28 @@ impl Engine {
         m: &Reality,
         id: usize,
         inst: &Inst,
-    ) -> Result<Vec<(String, Refusal)>, Stop> {
+    ) -> Result<Vec<(String, Refused)>, Stop> {
         let reached = self.legs_behind(m, &inst.move_id);
         if self.refused_among((id, None), &reached)?.is_empty() {
             return Ok(Vec::new());
         }
         let outer = self.holding(Node::new(NodeKind::Move, &inst.move_id));
         let mark = self.reads_apart();
-        self.push();
         let read = self.attrs_as_booked(m, id, inst);
-        self.pop_alone();
         self.reads_back(mark);
         self.holder = outer;
         read
     }
 
     /// The refusals of the attributes of planned movement `inst` that reach a leg, each read
-    /// under the legs walk `id` has refused by now, at the movement's booking cut. L §8 What a
-    /// result reads; E §4.1 step 2.
+    /// under the legs walk `id` has refused by now, at the movement's booking cut, with what it
+    /// read. L §8 What a result reads, §8.2; E §4.1 step 2.
     fn attrs_as_booked(
         &mut self,
         m: &Reality,
         id: usize,
         inst: &Inst,
-    ) -> Result<Vec<(String, Refusal)>, Stop> {
+    ) -> Result<Vec<(String, Refused)>, Stop> {
         let (Some(mv), Some(attrs)) = (
             m.moves.get(&inst.move_id),
             m.graph.leg_attrs.get(&inst.move_id),
@@ -758,10 +766,13 @@ impl Engine {
             if !attrs.contains(name) {
                 continue;
             }
-            match self.ev(m, e, &inst.env, ctx) {
+            self.push();
+            let value = self.ev(m, e, &inst.env, ctx);
+            let read = self.pop_alone();
+            match value {
                 Ok(_) => {}
-                Err(Stop::Refused(r)) if super::order::run_time(&r) => {
-                    refused.push((name.clone(), r));
+                Err(Stop::Refused(refusal)) if super::order::run_time(&refusal) => {
+                    refused.push((name.clone(), Refused { refusal, read }));
                 }
                 Err(stop) => return Err(stop),
             }
@@ -813,10 +824,14 @@ impl Engine {
             exists: (*inst.exists0).clone(),
             at_cut,
         };
-        match self.eval_inst(m, mv, &seed, tctx)? {
-            Some(Inst { err: Some(err), .. }) => Err(Stop::Refused(err)),
-            Some(again) => Ok(again.legs),
-            None => Ok(Vec::new()),
+        let Some(again) = self.eval_inst(m, mv, &seed, tctx)? else {
+            return Ok(Vec::new());
+        };
+        // an instance keeps what its evaluation met: its reader's here (L §8.2)
+        self.absorb(&again.coll);
+        match again.err {
+            Some(err) => Err(Stop::Refused(err)),
+            None => Ok(again.legs),
         }
     }
 
@@ -2193,5 +2208,96 @@ ask q2: bal(konto, 2026-06-30) as known 2026-03-15
             let want = ["q1: ?\"is there a fee?\" (x[k1])", "q2: 95.00 PLN"];
             assert_eq!(heads, BTreeSet::from(want), "{file}");
         }
+    }
+
+    /// A circle: `ma2` sums the legs of March, `ma6` is one of them, and its leg is `ma2`'s
+    /// attribute; `ma5` sums an attribute the circle doesn't reach.
+    const CIRCLE: &str = r#"model circle
+  tally 2
+  on 2027-06-01
+  start 2027-01-01
+  end 2027-12-31
+source s "invented"
+unit PLN: currency minor 0.01
+kind pot: place PLN min 0
+kind outs: event certain
+  leg cash: PLN
+  attr amt: money PLN
+kind notes: event certain
+  attr amt: money PLN
+input take: money PLN
+input fee: money PLN
+input cap: money PLN
+input d1: date
+input d2: date
+input d3: date
+input mm: month
+place acct: accounts PLN lives 2027-01-01..
+place sav: pot lives 2027-01-01..
+place shop: accounts PLN lives 2027-01-01..
+place bar: accounts PLN lives 2027-01-01..
+def tot: money PLN = sum(p.amt for p in outs over mm)
+def cashes: money PLN = sum(p.cash.amount for p in outs over mm)
+def via[i in ns]: money PLN
+  rule more = via[i - 1] when i > 0
+index ns = int 0..60
+input top: int
+move ma0: transfers
+  on d2
+  leg cash from sav to acct amount take
+move ma1: outs
+  on d1
+  attr amt = ma0.cash.amount
+  leg cash from acct to shop amount fee
+move ma2: notes
+  on d2
+  attr amt = cashes
+move ma3: outs
+  on d1
+  attr amt = fee
+  leg cash from acct to bar amount via[top] + ma0.cash.amount
+move ma5: notes
+  on d2
+  attr amt = tot
+move ma6: outs
+  on d2
+  attr amt = min(ma3.amt, cap)
+  leg cash from acct to shop amount ma2.amt
+move ma7: transfers
+  on d3
+  reads acct
+  leg cash from acct to bar amount min(bal(acct), ma6.cash.amount)
+ask a4: ma6.cash.amount
+ask a31: ma5.amt, bal(shop, d2)
+version v
+  cite s
+  governs always
+  known 2027-01-01
+  fee = 7.00 PLN
+  cap = 60.00 PLN
+  d1 = 2027-02-10
+  d2 = 2027-03-10
+  mm = 2027-03
+"#;
+
+    #[test]
+    fn a_circle_through_a_sum_over_its_kind_is_named_a_circle() {
+        // L §5.11, E §9 item 5 (tally 2.3.2, ruling 47): `ma6`'s amount is refused at both cuts,
+        // so there is no booked amount to compare, and its refusal prints
+        let given = vec![Given {
+            path: "circle.tally".to_owned(),
+            bytes: Some(CIRCLE.as_bytes().to_vec()),
+        }];
+        let answer = run(Files::new(given), &Request::new(Asks::Every)).expect("an answer");
+        let lines = answer.lines().iter().filter(|line| !line.starts_with("  "));
+        let lines: Vec<&str> = lines.map(String::as_str).collect();
+        assert_eq!(
+            lines,
+            [
+                "a31: (7.00 PLN, refused: RUN-CYCLE ma6 reads its own instances)",
+                "a4: refused: RUN-CYCLE ma2 reads its own instances",
+            ],
+            "the circle's name"
+        );
     }
 }

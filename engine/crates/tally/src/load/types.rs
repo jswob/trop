@@ -15,6 +15,7 @@
 //! passes the type it knows there; `Dyn` is refcore's `DYN`, refused where refcore refuses it;
 //! every recursion is counted (R-16).
 
+use super::across::bare;
 use super::check::{AxisRead, Checker, Figure, Scope, Stands, Var, VarDom, deeper};
 use super::keyed::{domain_of, resolve_lit};
 use super::keys::{KeyLit, resolve_key};
@@ -22,7 +23,7 @@ use super::texts::{lit_txt, text};
 use super::worlds::read_elsewhere;
 use crate::base::{Code, Load, Refusal};
 use crate::model::{
-    CodeKind, Domain, IndexForm, KeyVal, NameKind, PeriodWord, Reality, Rel, Shown, Ty, Unit,
+    CodeKind, Domain, IndexForm, KeyVal, Lone, NameKind, PeriodWord, Reality, Rel, Ty, Unit,
     UnitError,
 };
 use crate::num::{Num, NumError};
@@ -261,12 +262,12 @@ pub(super) fn converts(a: &Unit, b: &Unit) -> Result<bool, Stop> {
 
 /// `num u`.
 pub(super) fn num(unit: Unit) -> Ty {
-    Ty::Num(unit, Shown::Plain)
+    Ty::Num(unit, Lone::Plain)
 }
 
 /// `num %`, `num` printed with `%` (refcore's `pct`).
 fn pct() -> Ty {
-    Ty::Num(Unit::one(), Shown::Percent)
+    Ty::Num(Unit::one(), Lone::Percent)
 }
 
 /// Whether a bare figure is an integer (refcore's `_intflex`).
@@ -368,6 +369,46 @@ pub(super) fn is_keylit_node(m: &Reality, scope: &Scope, e: &Expr) -> bool {
         Lit::Num(n) => n.whole && n.unit.is_none(),
         Lit::Quarter(..) | Lit::Bool(_) | Lit::Inf { .. } | Lit::Nominal(_) | Lit::Name(_) => false,
     }
+}
+
+/// The number `e` writes, bracketed or negated or not, as a key literal of the list or the stepped
+/// range at whose key it stands, whatever its digits or unit; none for any other expression.
+/// L §7.1, §2.5 Keys (tally 2.3.2, ruling 58).
+///
+/// # Errors
+///
+/// The number kernel's refusal of the negation.
+pub(super) fn number_key(e: &Expr) -> Result<Option<Lit>, Stop> {
+    let mut inner = bare(e);
+    let mut negated = false;
+    while let Expr::Neg(under) = inner {
+        inner = bare(under);
+        negated = !negated;
+    }
+    let Expr::Lit(lit @ Lit::Num(_)) = inner else {
+        return Ok(None);
+    };
+    if negated {
+        return crate::eval::negated_literal(lit).map(Some);
+    }
+    Ok(Some(lit.clone()))
+}
+
+/// [`number_key`] at a list's key, where a fraction is refused as anywhere outside a row.
+/// L §2.1, §2.5 Keys.
+///
+/// # Errors
+///
+/// `LOAD-PARSE` for a fraction; the number kernel's refusal of the negation.
+pub(super) fn list_number(scope: &Scope, e: &Expr) -> Result<Option<Lit>, Stop> {
+    let lit = number_key(e)?;
+    if let Some(Lit::Num(n)) = &lit
+        && n.fraction
+    {
+        let message = "cannot parse: a fraction is allowed only in rows".to_owned();
+        return Err(scope.place(refused(Load::Parse, message)));
+    }
+    Ok(lit)
 }
 
 /// A key written as an expression, for its resolution against a domain.
@@ -524,6 +565,9 @@ impl Checker {
         depth: u32,
     ) -> Typed {
         let mut under = scope.clone();
+        // a pin's value may write a figure of its own; what an `as if` reads is the ask's or the
+        // rule's again (refcore's `t_asif`; L §7.1)
+        under.allow_lit = false;
         for pin in pins {
             self.pin(m, scope, pin, depth)?;
             if matches!(pin.form, PinForm::Law(_)) && under.mode.is_none() {
@@ -596,10 +640,19 @@ impl Checker {
                 "cannot parse: a fraction is allowed only in rows".to_owned(),
             ));
         }
-        if let Some(Ty::Key(ix)) = expect
+        // a key literal of an integer index where a key is expected, and a lone year given to a key
+        // of a period index, which is that key as a row's is (L §7.1; tally 2.3.2, ruling 45)
+        let dated = n.given_to.get().filter(|ty| m.is_dated_key(ty));
+        if let Some(Ty::Key(ix)) = expect.or(dated.as_ref())
             && n.whole
-            && m.indexes.get(ix).is_some_and(|index| index.is_int)
+            && m.indexes
+                .get(ix)
+                .is_some_and(|index| index.is_int || dated.is_some())
         {
+            if dated.is_some() {
+                // a year is a date wherever a rule writes it (L §7.1; tally 2.3.2, ruling 57)
+                lit_rule(scope, Figure::Date, "", None)?;
+            }
             let (file, line) = scope.file_line();
             resolve_key(
                 m,
@@ -616,7 +669,7 @@ impl Checker {
         {
             return Ok(Ty::Flex(n.value.clone()));
         }
-        if n.whole && is_inline(&n.value) {
+        if takes_lone(m, scope, n)? || n.whole && is_inline(&n.value) {
             return Ok(Ty::Flex(n.value.clone()));
         }
         if n.whole && n.four {
@@ -969,6 +1022,28 @@ fn text_literal(scope: &Scope) -> Typed {
         ));
     }
     Ok(Ty::Text)
+}
+
+/// Whether figure `n` is a lone one given to money or to a `num` with a unit, which takes it
+/// whatever its digits: the literal rule and money's minor unit asked of it (refcore's `t_num`,
+/// its `_whole` arm). L §7.1, §3.2.
+fn takes_lone(m: &Reality, scope: &Scope, n: &Number) -> Result<bool, Stop> {
+    let given_to = n.given_to.get();
+    if !matches!(&given_to, Some(Ty::Money(_)))
+        && !matches!(&given_to, Some(Ty::Num(unit, _)) if !unit.is_one())
+    {
+        return Ok(false);
+    }
+    lit_rule(scope, Figure::Num, &n.text, Some(&n.value))?;
+    if let Some(Ty::Money(cur)) = &given_to {
+        let minor = m.currencies.get(cur);
+        let minor = minor.ok_or_else(|| uerr(format!("money in an undeclared currency {cur}")))?;
+        if !n.value.checked_div(minor).map_err(unit_stop)?.is_integer() {
+            let message = format!("{} is finer than the minor unit", n.text);
+            return Err(refused(Load::Precision, message));
+        }
+    }
+    Ok(true)
 }
 
 /// A number with a unit: the unit's names, the literal rule, a currency's precision, `%`

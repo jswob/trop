@@ -27,7 +27,7 @@ use crate::base::{Code, Refusal, Run as RunCode};
 use crate::book::Obs;
 use crate::eval::{Collected, Ctx, Engine, Entry, measured};
 use crate::hole::spread;
-use crate::model::{KeyVal, MoveInfo, Reality, Target, Value};
+use crate::model::{KeyVal, MoveInfo, Node, NodeKind, Reality, Target, Value};
 use crate::syntax::{Certainty, Stop};
 use crate::time::Day;
 
@@ -358,8 +358,9 @@ impl Engine {
     }
 
     /// Whether an instance's `when` is false at point `ctx.at`, read before any of the
-    /// cycle runs, and the places it read there; a refusal there orders as true (refcore's
-    /// `run_group`, its `when`). L §5.14.1, §5.14.2.
+    /// cycle runs, its move the holder of the projections it reads, and the places it read
+    /// there; a refusal there orders as true (refcore's `run_group`, its `when`). L §5.14.1,
+    /// §5.14.2.
     fn when_before(
         &mut self,
         m: &Reality,
@@ -372,7 +373,9 @@ impl Engine {
             return Ok((false, BTreeSet::new()));
         };
         let prev = self.walk_mut(id)?.live.replace(BTreeSet::new());
+        let outer = self.holding(Node::new(NodeKind::Move, &mv.id));
         let value = self.ev(m, when, &inst.env, ctx);
+        self.holder = outer;
         let Some(live) = core::mem::replace(&mut self.walk_mut(id)?.live, prev) else {
             return Err(invariant("a when's live reads taken"));
         };

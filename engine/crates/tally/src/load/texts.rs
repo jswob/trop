@@ -243,7 +243,19 @@ pub(super) fn lit_txt(lit: &Lit) -> String {
             .map(|t| (t.base.clone(), t.power.clone()))
             .collect();
         if let Ok((u, _)) = Unit::from_syntax(terms) {
-            return format!("{} {}", n.text, u.text());
+            let rest = u.text();
+            if unit.terms.first().is_none_or(|t| t.base != "%") {
+                return format!("{} {rest}", n.text);
+            }
+            // `%` is a scale, which the algebra's text leaves out (refcore's `_txt`; tally 2.3.2)
+            let over = rest.strip_prefix("1/").map(|under| format!("/{under}"));
+            let rest = over.unwrap_or(rest);
+            let times = if rest.is_empty() || rest.starts_with('/') {
+                ""
+            } else {
+                "*"
+            };
+            return format!("{} %{times}{rest}", n.text);
         }
     }
     lit.text()

@@ -1,0 +1,18 @@
+model n1x
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "L §8, §2.4: a message that prints an expression keeps a figure's `%`; `-5` for `-5 %` is another number."
+
+source s "s"
+unit PLN: currency minor 0.01
+input csh: money PLN
+
+ask p21: csh with csh = -(5 %)
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  csh = 10.00 PLN "s"

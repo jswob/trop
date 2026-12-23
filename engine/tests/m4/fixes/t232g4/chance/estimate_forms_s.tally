@@ -1,0 +1,8 @@
+scenario more over p
+  tally 2
+  from 2030-01-01
+version w
+  cite src
+  governs 2030-01-01..
+  known 2030-01-02
+  replace lim = 2

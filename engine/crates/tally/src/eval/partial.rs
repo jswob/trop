@@ -12,7 +12,7 @@
 //! is a cell of its own (the memo's key holds the clause), so no other line's value changes;
 //! a hole whose linear part can't be told is plain, never a guessed one.
 
-use super::arith::{Op, arith, negate};
+use super::arith::{Op, arith, as_number, negate};
 use super::state::{Ctx, Env, invariant, num_stop};
 use super::ty::sample;
 use crate::hole::{Hole, Linear, atom_text, spread};
@@ -204,6 +204,7 @@ fn lin_scale(m: &Reality, l: Linear, s: &Value, op: Op) -> Result<Linear, Stop> 
 /// difference, a product by a known number and a quotient by one; plain otherwise (refcore's
 /// `lin_bin`). L §5.18.
 pub(super) fn lin_bin(m: &Reality, op: Op, a: &Value, b: &Value) -> Result<Value, Stop> {
+    let (a, b) = (as_number(a), as_number(b));
     let qs = spread(&[a.as_hole(), b.as_hole()])
         .ok_or_else(|| invariant("a partial operation meeting no hole"))?;
     Ok(Value::Hole(match linear_op(m, op, a, b)? {

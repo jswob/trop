@@ -10,6 +10,7 @@
 //! and the settlements; the settlements are checked after every other check of the walk, as
 //! refcore meets them after load; a type load doesn't see refuses nothing.
 
+use super::binds::mark_lone_figures;
 use super::check::{Checker, DayRead, LegEnds, Scope};
 use super::overlap::at_obs;
 use super::reads::is_place_type;
@@ -112,6 +113,9 @@ impl Checker {
             && !m.currencies.contains_key(unit);
         let what = format!("the amount of leg {} of {}", leg.name, mv.id);
         let expect = (!matches!(lt, Ty::Dyn) && !unit_kind).then_some(&lt);
+        if let Some(declared) = expect {
+            mark_lone_figures(declared, &leg.amount)?;
+        }
         let t = self.expr(m, scope, &leg.amount, expect, 0)?;
         self.leg_amounts
             .insert((mv.id.clone(), leg.name.clone()), t.clone());

@@ -28,7 +28,7 @@ use crate::book::{Adjustment, Coverage, Linked, Measured, Obs};
 use crate::model::{Reality, World};
 use crate::syntax::Stop;
 use crate::time::Day;
-use crate::walk::{Bookings, CutPlans, Inst, Parked, ProjKey, Trees, Walk};
+use crate::walk::{Bookings, CutPlans, Inst, Parked, ProjKey, Refused, Trees, Walk};
 
 /// A timeline's key: the world its walks are walked in and the pins on items they reach
 /// (E §3.3). It has no order of its own (R-47): timelines are found by equality.
@@ -46,6 +46,29 @@ impl TimelineKey {
         world: World::Whole,
         pins: Layer::BASE,
     };
+}
+
+/// What a timeline has in progress: the walks being walked, the lists of instances, the
+/// decisions, the links and the adjustments being made. A cell past the counted depth waits
+/// with it, since it is computed inside it (R-16). E §3.2, §3.3, §4.3 Nesting.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) struct InProgress {
+    /// The timeline.
+    timeline: TimelineKey,
+    /// The walks being walked.
+    walking: BTreeSet<usize>,
+    /// The moves whose instances are being computed.
+    plan_active: BTreeSet<(String, Day)>,
+    /// How many plan lists are being made.
+    plans_making: usize,
+    /// The decision instances whose bodies are being computed.
+    deciding: BTreeSet<(String, Day)>,
+    /// The moves whose adjustments are being computed.
+    adjust_active: BTreeSet<(String, Day)>,
+    /// The cuts whose adjustments are being measured.
+    adjust_all_active: BTreeSet<Day>,
+    /// The links being judged.
+    link_active: BTreeSet<(Day, String)>,
 }
 
 /// One timeline's walk state, as the engine's walk fields hold it while it is in force
@@ -116,7 +139,7 @@ pub(crate) struct Timeline {
 }
 
 /// The legs a walk refused, by (move, leg).
-pub(crate) type LegRefusals = BTreeMap<(String, String), Refusal>;
+pub(crate) type LegRefusals = BTreeMap<(String, String), Refused>;
 
 /// Every combination of positions in lists of `counts` options, the first list slowest
 /// (refcore's `combos`); `None` past `cap` combinations, counted as they are made, so a
@@ -150,18 +173,24 @@ pub(crate) fn combinations(counts: &[usize], cap: usize) -> Option<Vec<Vec<usize
 /// `NotBuilt` where two walks differ on it, which only a read outside its ask's line meets
 /// (its `law`, `as known` or `with` pins), as an axis read there does (refcore's interpreter
 /// guard).
-fn agreed(each: &[LegRefusals], wanted: &(String, String)) -> Result<Option<Refusal>, Stop> {
-    let mut seen: Option<Option<&Refusal>> = None;
-    for legs in each {
-        let got = legs.get(wanted);
-        if seen.is_some_and(|first| first != got) {
-            return Err(Stop::NotBuilt(
-                "a leg's refusal that differs by an axis, read outside its ask's line",
-            ));
+fn agreed(each: &[LegRefusals], wanted: &(String, String)) -> Result<Option<Refused>, Stop> {
+    let mut walks = each.iter().map(|legs| legs.get(wanted));
+    let mut answer = walks.next().flatten().cloned();
+    for got in walks {
+        match (&mut answer, got) {
+            (None, None) => {}
+            // the answer rests on what each combination's walk read
+            (Some(why), Some(other)) if why.refusal == other.refusal => {
+                why.read.merge(&other.read);
+            }
+            (Some(_), _) | (None, Some(_)) => {
+                return Err(Stop::NotBuilt(
+                    "a leg's refusal that differs by an axis, read outside its ask's line",
+                ));
+            }
         }
-        seen = Some(got);
     }
-    Ok(seen.flatten().cloned())
+    Ok(answer)
 }
 
 impl Timeline {
@@ -294,20 +323,56 @@ impl Engine {
         Ok(())
     }
 
-    /// The timeline of a task replayed from the work stack: its context's, whatever scope it
-    /// unwound through (R-16). E §3.3.
+    /// What the timeline in force has in progress now, for a cell that waits on the work stack
+    /// (R-16). E §3.2, §3.3.
+    pub(super) fn in_progress(&self) -> InProgress {
+        InProgress {
+            timeline: self.timelines.now,
+            walking: self.walking.clone(),
+            plan_active: self.plan_active.clone(),
+            plans_making: self.plans_making,
+            deciding: self.deciding.clone(),
+            adjust_active: self.adjust_active.clone(),
+            adjust_all_active: self.adjust_all_active.clone(),
+            link_active: self.link_active.clone(),
+        }
+    }
+
+    /// Enters the timeline of a task replayed from the work stack, with what it had in progress
+    /// when the task was demanded; what it has in progress now, for `come_back` (R-16).
+    /// E §3.2, §3.3.
+    pub(super) fn go_inside(&mut self, inside: InProgress) -> InProgress {
+        self.timelines.before.push(self.timelines.now);
+        self.use_timeline(inside.timeline);
+        self.put_in_progress(inside)
+    }
+
+    /// Leaves the timeline a task was replayed in, `outside` in progress there again (R-16).
+    /// E §3.3.
     ///
     /// # Errors
     ///
-    /// `ENGINE-INVARIANT` for a freed layer.
-    pub(crate) fn replay_timeline(&mut self, m: &Reality, ctx: Ctx) -> Result<(), Stop> {
-        let key = TimelineKey {
-            world: ctx.world,
-            pins: self.walk_pins(m, ctx.layer)?,
-        };
-        self.timelines.before.push(self.timelines.now);
-        self.use_timeline(key);
-        Ok(())
+    /// As [`Engine::leave_timeline`].
+    pub(super) fn come_back(&mut self, outside: InProgress) -> Result<(), Stop> {
+        self.put_in_progress(outside);
+        self.leave_timeline()
+    }
+
+    /// Puts `next` in progress in the timeline in force; what was. E §3.2.
+    fn put_in_progress(&mut self, next: InProgress) -> InProgress {
+        InProgress {
+            timeline: self.timelines.now,
+            walking: core::mem::replace(&mut self.walking, next.walking),
+            plan_active: core::mem::replace(&mut self.plan_active, next.plan_active),
+            plans_making: core::mem::replace(&mut self.plans_making, next.plans_making),
+            deciding: core::mem::replace(&mut self.deciding, next.deciding),
+            adjust_active: core::mem::replace(&mut self.adjust_active, next.adjust_active),
+            adjust_all_active: core::mem::replace(
+                &mut self.adjust_all_active,
+                next.adjust_all_active,
+            ),
+            link_active: core::mem::replace(&mut self.link_active, next.link_active),
+        }
     }
 
     /// Leaves the timeline the innermost scope entered: the one in force before it is back.
@@ -332,7 +397,7 @@ impl Engine {
         &self,
         wanted: &(String, String),
         cut: Day,
-    ) -> Option<Result<Option<Refusal>, Stop>> {
+    ) -> Option<Result<Option<Refused>, Stop>> {
         Some(agreed(self.each_refused.get(&cut)?, wanted))
     }
 
@@ -358,7 +423,7 @@ impl Engine {
         wanted: &(String, String),
         cut: Day,
         stop: Stop,
-    ) -> Result<Option<Refusal>, Stop> {
+    ) -> Result<Option<Refused>, Stop> {
         let unset = self.unset_walk_axes(m, self.timelines.now.pins)?;
         if unset.is_empty() {
             return Err(stop);

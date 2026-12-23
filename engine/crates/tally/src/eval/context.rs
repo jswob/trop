@@ -465,11 +465,11 @@ impl Engine {
         Ok(hits.iter().any(|p| p.is_field()))
     }
 
-    /// `item` at `keys` where a pin of a field of it holds, its field `asked` alone or the whole
-    /// record: each field takes the pin that holds for it, a pin of the whole value holding for
-    /// all of them, else what the item is with none, read once and only where a field needs it;
-    /// nothing where no field's pin holds (refcore's `field_pins`). L §5.11, §4.6's cascade,
-    /// §8.2.
+    /// `item` at `keys` where a pin of a field of it holds, its field at path `asked` alone or,
+    /// for no path, the whole record: each field takes the pin that holds for it, a pin of the
+    /// whole value holding for all of them, else what the item is with none, read once and only
+    /// where a field needs it; nothing where no field's pin holds (refcore's `field_pins`). L §5.11,
+    /// §4.6's cascade, §8.2.
     ///
     /// # Errors
     ///
@@ -479,7 +479,7 @@ impl Engine {
         &mut self,
         m: &Reality,
         (item, keys): (&str, &Keys),
-        asked: Option<&str>,
+        asked: &[String],
         ctx: Ctx,
     ) -> Result<Option<Value>, Stop> {
         if !self.field_pinned(item, keys, ctx)? {
@@ -495,13 +495,12 @@ impl Engine {
             Item::Def(id) => Some(&m.defs.at(id)?.ty),
             Item::Input(id) => m.inputs.at(id)?.ty.as_ref(),
         };
-        let ty = match asked {
-            Some(name) => whole.and_then(|ty| ty.field(name)),
-            None => whole,
-        };
+        let mut ty = whole;
+        for name in asked {
+            ty = ty.and_then(|ty| ty.field(name));
+        }
         let ty = ty.ok_or_else(|| invariant("a pin of a field its item's type lacks"))?;
-        let path: Vec<String> = asked.map(str::to_owned).into_iter().collect();
-        let base = match (is_open(&hits, (ty, &path)), named) {
+        let base = match (is_open(&hits, (ty, asked)), named) {
             (false, _) => None,
             (true, Item::Def(id)) => Some(self.def_unpinned(m, m.defs.at(id)?, keys, ctx)?),
             (true, Item::Input(id)) => {
@@ -509,7 +508,7 @@ impl Engine {
             }
         };
         let mut used = Vec::new();
-        let value = split((item, keys), &hits, (ty, &path), base.as_ref(), &mut used)?;
+        let value = split((item, keys), &hits, (ty, asked), base.as_ref(), &mut used)?;
         for (at, pin) in hits.into_iter().enumerate() {
             if used.contains(&at) && !pin.solve {
                 self.note("pinned", pin.text, String::new())?;

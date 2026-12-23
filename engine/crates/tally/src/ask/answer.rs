@@ -998,12 +998,6 @@ pub(super) fn item_text(m: &Reality, item: &Item) -> Result<String, Stop> {
     }
 }
 
-/// A value as an ask's head line prints it when it stands alone: a hole, a law date's or an
-/// `as known`'s.
-fn shown(m: &Reality, v: &Value) -> Result<String, Stop> {
-    v.text(m).map_err(num_stop)
-}
-
 /// A tuple's variables as its line's head prints them, ` (v = x, w = y)`: an integer key of a
 /// key list as written (refcore's `fmt_bind`). L §5.18, §2.5.
 pub(super) fn env_text(m: &Reality, binds: &[Bind], env: &Env) -> Result<String, Stop> {
@@ -1034,15 +1028,16 @@ pub(super) fn tuple_key(m: &Reality, binds: &[Bind], env: &Env) -> Result<String
 }
 
 /// A bound value as a line's head prints it: an integer key of a key list as written, a
-/// number of a stepped range as stated, with no error bound, any other value as it prints
-/// (refcore's `fmt_bind`). L §2.5, §5.6.
+/// number of a stepped range as stated, with no error bound and in the range's type, `2 %`, any
+/// other value as it prints (refcore's `fmt_bind`). L §2.4 Values, §2.5, §5.6.
 fn bound_text(m: &Reality, bind: &Bind, v: &Value) -> Result<String, Stop> {
     if let (Domain::List(_), Value::Number(n)) = (&bind.domain, v)
         && let Some(whole) = n.q.to_i64()
     {
         return Ok(whole.to_string());
     }
-    shown(m, &crate::eval::stated(m, v.clone())?)
+    let stated = crate::eval::stated(m, v.clone())?;
+    stated.typed_text(m).map_err(num_stop)
 }
 
 /// An engine answering ask `ask` from the model's `on`, the world's memo, lows, forks and the

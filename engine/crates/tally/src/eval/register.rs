@@ -405,7 +405,7 @@ impl Figure {
         ) else {
             return Ok(written());
         };
-        Ok(super::convert::convert_row(m, &row.value, ty)?
+        Ok(super::convert::convert_row(m, &row.value, ty, &row.target)?
             .map_or_else(|_| written(), Figure::Typed))
     }
 }

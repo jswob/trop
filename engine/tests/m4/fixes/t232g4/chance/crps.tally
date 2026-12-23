@@ -1,0 +1,41 @@
+model p
+  tally 2
+  on 2030-12-31
+  start 2030-01-01
+  end 2030-12-31
+  note "L §5.15 crps(e, y), e random, without `paths`: over e's courses and their chances, k1 to k6; with `paths` it is an estimate and names them, alone (k7) and inside a round (k8)."
+source src "own"
+unit PLN: currency minor 0.01
+index is = 1..3
+index fc = [low, high]
+input coin[i in is]: dist
+input w[f in fc]: num
+input worth[f in fc]: num
+input rate: num
+input seen: num
+input h: num
+input none_yet: num
+def lot[i in is]: dist = discrete(w[f] for f in fc)
+def e: num = coin[1] + worth[lot[1]]
+def ex: num = exp(rate * coin[1]) to 1e-9
+ask k1: crps(e, seen) orient lower
+ask k2: crps(coin[1] + coin[2] + coin[3], seen) orient lower
+ask k3: round(crps(e, seen), 0.01, half-up) orient lower
+ask k4: crps(e, h) orient lower
+ask k5: crps(ex, seen) orient lower
+ask k6: crps(worth[lot[1]], seen) with sample lot[1] = high orient lower
+ask k7: crps(e, seen) paths 4 seed 1 orient lower
+ask k8: round(crps(e, seen), 0.01, half-up) paths 4 seed 1 orient lower
+version v
+  cite src
+  governs always
+  known 2030-01-01
+  coin[*] = binomial(1, 0.25)
+  w[low] = 3
+  w[high] = 1
+  worth[low] = 1
+  worth[high] = 3
+  rate = 5 %
+  seen = 2
+  h = ?"what was it?"
+  none_yet = none

@@ -1,0 +1,36 @@
+model ww
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "L §2.4: a whole record prints each field in its declared type, in an answer, a pin's line and explain; `%` stays where every operand's field has it (qa). explain prints a def's line in its declared type too (qd)."
+source s "invented"
+index ys = year 2025..2027
+input rec: (r num %, n int)
+input rp: (r num, n int)
+input c: num
+input path[y in ys]: num %
+input pr[y in ys]: (r num %, n int)
+def ea: (r num %, n int) = if c > 0 then rec else rp at reader
+def f: (r num %, n int) at reader
+  rule one = rec when c > 0
+def tot: num % = f.r * c at reader
+ask qa: if c > 0 then rec else rp, if c > 0 then rp else rec, if c > 0 then rec else rec law 2026-06-30
+ask qb: ea, (r: rec.r, n: 1), (r: rec.r + 1, n: 1) law 2026-06-30
+ask qc: explain f law 2026-06-30
+ask qd: explain tot law 2026-06-30
+ask qe: explain rec law 2026-06-30
+ask qf0: path[2026], pr[2026] law 2026-06-30
+ask qf1: path[2027], pr[2027] law 2026-06-30
+ask qg: check rec.r == rp.r law 2026-06-30
+ask qi: rec, rec.r with rec = rp law 2026-06-30
+ask qj: explain ea law 2026-06-30
+version v
+  cite s
+  governs ..2026-12-31
+  known 2026-01-01
+  rec = (r: 10.4, n: 5) assumed "guess"
+  rp = (r: 10.4, n: 5)
+  c = 1
+  path[2026] = 4
+  pr[2026] = (r: 4, n: 1) assumed "g"

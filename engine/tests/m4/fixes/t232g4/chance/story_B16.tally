@@ -1,0 +1,106 @@
+model b16
+  tally 2
+  on 2031-12-31
+  start 2032-01-01
+  end 2033-12-31
+
+source story "B16: If Petra loses her job"
+
+unit EUR: currency minor 0.01
+
+input benefit_early: money EUR
+
+input benefit_late: money EUR
+
+input early_months: int
+
+input extra_out[m in months]: money EUR
+
+input floor_savings: money EUR
+
+input goal: money EUR
+
+input job[m in months]: dist
+
+input new_pay: money EUR
+
+input notice[m in months]: dist
+
+input notice_months: int
+
+input old_pay: money EUR
+
+input partner_pay: money EUR
+
+input spend_cut: money EUR
+
+input spend_full: money EUR
+
+input start_savings: money EUR
+
+def before[m in months]: money EUR
+  rule first = start_savings when pos(m) == 1
+  rule later = savings[m - 1] when pos(m) > 1
+
+def ever_below: bool = any(savings[m] < 0 EUR for m in months)
+
+def found[m in months]: bool
+  note "she has the new job in month m; the first month without work has no draw"
+  rule first = false when pos(m) == 1
+  rule later = found[m - 1] or (since[m] > notice_months + 1 and job[m] == 1) when pos(m) > 1
+
+def petra[m in months]: money EUR
+  rule benefit = (if since[m] - notice_months <= early_months then benefit_early else benefit_late) when since[m] > notice_months and not found[m]
+  rule new = new_pay when since[m] > notice_months and found[m]
+  rule old = old_pay when since[m] <= notice_months
+
+def savings[m in months]: money EUR = before[m] + petra[m] + partner_pay - spending[m] - extra_out[m]
+
+def since[m in months]: int
+  note "0 before the notice, 1 in its month, then counting up"
+  rule first = (if notice[m] == 1 then 1 else 0) when pos(m) == 1
+  rule later = (if since[m - 1] > 0 then since[m - 1] + 1 else if notice[m] == 1 then 1 else 0) when pos(m) > 1
+
+def spending[m in months]: money EUR = if before[m] < floor_savings then spend_cut else spend_full
+
+ask q1_2032: share(since[2032-12] == 0), round(share(since[2032-12] == 0), 0.0001 %, half-up)
+
+ask q1_2033: share(since[2033-12] == 0), round(share(since[2033-12] == 0), 0.0001 %, half-up)
+
+ask q2_2032: mean(savings[2032-12]), round(mean(savings[2032-12]), minor(EUR), half-up)
+
+ask q2_2033: mean(savings[2033-12]), round(mean(savings[2033-12]), minor(EUR), half-up)
+
+ask q3: share(ever_below), round(share(ever_below), 0.0001 %, half-up)
+
+ask q4: share(savings[2033-12] >= goal), round(share(savings[2033-12] >= goal), 0.0001 %, half-up)
+
+ask q5_below: share(ever_below), round(share(ever_below), 0.0001 %, half-up) with spend_cut = 4250 EUR
+
+ask q5_mean: mean(savings[2033-12]), round(mean(savings[2033-12]), minor(EUR), half-up) with spend_cut = 4250 EUR
+
+ask q6_below: share(ever_below where since[2033-02] == 1), round(share(ever_below where since[2033-02] == 1), 0.0001 %, half-up) with extra_out[2032-11] = 6000 EUR
+
+ask q6_mean: mean(savings[2033-12] where since[2033-02] == 1), round(mean(savings[2033-12] where since[2033-02] == 1), minor(EUR), half-up) with extra_out[2032-11] = 6000 EUR
+
+ask q7: share(ever_below where since[2033-02] == 1 and not found[2033-07]), round(share(ever_below where since[2033-02] == 1 and not found[2033-07]), 0.0001 %, half-up) with extra_out[2032-11] = 6000 EUR
+
+version facts
+  cite story
+  governs always
+  known 2031-12-31
+  benefit_early = 1860 EUR
+  benefit_late = 700 EUR
+  early_months = 6
+  extra_out[*] = 0 EUR
+  floor_savings = 5000 EUR
+  goal = 12000 EUR
+  job[*] = binomial(1, 0.2)
+  new_pay = 2790 EUR
+  notice[*] = binomial(1, 0.025)
+  notice_months = 2
+  old_pay = 3100 EUR
+  partner_pay = 1450 EUR
+  spend_cut = 3700 EUR
+  spend_full = 4250 EUR
+  start_savings = 9000 EUR

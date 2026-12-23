@@ -1,0 +1,38 @@
+model p
+  tally 2
+  on 2030-12-31
+  start 2030-01-01
+  end 2030-12-31
+  note "L §5.16 More than 100 000 courses is refused, as is a draw without a finite list: 17 yes-or-no draws make 131 072 (a1, a2); a refusal ends a course before it draws (a3); the limit comes before the draw without a list (a5); inside a larger expression too (b1); a draw that `where` leaves unread names nothing (b3)."
+source src "own"
+unit PLN: currency minor 0.01
+index is = 1..17
+input coin[i in is]: dist
+input x: dist
+input y: dist
+input n: dist
+input z: num
+def many: num = sum(coin[i] for i in is)
+def stop_early: num = if coin[1] == 1 then x else 0
+def second_first: num = y * 0 + x * 0
+ask a1: mean(many)
+ask a2: share(many > z)
+ask a3: mean(1 / z + many)
+ask a4: mean(sum(coin[i] for i in is where i <= 9))
+ask a5: mean(many + x)
+ask a6: share(x + coin[1] > z)
+ask a7: mean(stop_early)
+ask a8: mean(second_first)
+ask a9: share(n * coin[1] == z)
+ask b1: round(share(x * y > z), 1 %, half-up)
+ask b2: mean(coin[1]), mean(many)
+ask b3: mean(stop_early where coin[1] == 0)
+version v
+  cite src
+  governs always
+  known 2030-01-01
+  coin[*] = binomial(1, 0.5)
+  x = normal(0, 1) to 1e-9
+  y = uniform(0, 1) to 0.001
+  n = poisson(2)
+  z = 0

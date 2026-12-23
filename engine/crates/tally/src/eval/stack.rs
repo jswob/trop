@@ -7,7 +7,8 @@
 //! computed with the cells that unwound above it still in progress, so a cycle through it
 //! meets the `RUN-CYCLE` plain recursion meets; every task the replay finishes adds its cell
 //! to the memo, so the replay ends; a read inside another read never replays, the outermost
-//! does, and ends with no cell in progress.
+//! does, and ends with no cell in progress; a task is computed inside what was in progress when
+//! it was demanded, the walks included, so a chain gives one answer at any length.
 
 use super::aggregate::{Brings, Kept, Member};
 use super::keys::Given;
@@ -333,6 +334,7 @@ impl Engine {
         }
         while let Some(task) = self.work.last() {
             let (id, keys, ctx) = (task.def.clone(), task.keys.clone(), task.ctx);
+            let inside = task.inside.clone();
             let def = m
                 .defs
                 .get(&id)
@@ -340,10 +342,13 @@ impl Engine {
             let waiting = self.work.len();
             self.depth = 0;
             self.push();
-            // the task's own timeline, whatever scope it unwound through (E §3.3)
-            self.replay_timeline(m, ctx)?;
+            // the task's own timeline, whatever scope it unwound through (E §3.3), and what was
+            // in progress in it, as plain recursion finds it: a walk cut short is being walked
+            // still, so a read of it from inside reads it as it stands, and a circle is only a
+            // chain that comes back to itself, however long (E §4.3 Nesting; L §5.11)
+            let outside = self.go_inside(inside);
             let result = self.def_cell(m, def, &keys, ctx);
-            self.leave_timeline()?;
+            self.come_back(outside)?;
             self.stack.truncate(mark.collectors);
             if result == Err(Stop::Deep) {
                 if self.work.len() <= waiting {
@@ -367,5 +372,146 @@ impl Engine {
             return Err(invariant("a cell left in progress after the replay"));
         }
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::api::{Asks, Files, Given, Request, run};
+
+    /// A chain of `LINKS` cells, read by a decision, whose last reads the walk it runs in; one
+    /// whose last reads the first; and one whose last is a projection in which another decision
+    /// projects the first again.
+    const CHAINS: &str = r#"model chains
+  tally 2
+  on 2027-02-12
+  start 2027-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index ns = int 0..3000
+
+input read: date
+
+input soon: date
+
+input paid: date
+
+input last: date
+
+input top: int
+
+input fee: money PLN
+
+place acct: accounts PLN lives 2027-01-01..
+
+place shop: accounts PLN lives 2027-01-01..
+
+place side: accounts PLN lives 2027-01-01..
+
+place purse: accounts PLN lives 2027-01-01..
+
+def chain[i in ns]: money PLN
+  rule zero = gap(acct, read) when i == 0
+  rule more = chain[i - 1] when i > 0
+
+def ring[i in ns]: money PLN
+  rule zero = ring[top] when i == 0
+  rule more = ring[i - 1] when i > 0
+
+def ahead[i in ns]: money PLN
+  rule zero = bal(side, last) from soon when i == 0
+  rule more = ahead[i - 1] when i > 0
+
+move pay: transfers
+  on paid
+  reads acct
+  leg cash from acct to shop amount min(bal(acct), chain[top])
+
+move one: transfers
+  on paid
+  reads purse, side
+  leg cash from purse to side amount min(bal(purse), ahead[top] + fee)
+
+move two: transfers
+  on last
+  reads purse, side
+  leg cash from purse to side amount min(bal(purse), (bal(side, last) from soon) + fee)
+
+ask paid_in: bal(shop, last)
+
+ask both: gap(acct, read), pay.cash.amount
+
+ask round: ring[top]
+
+ask aside: bal(side, last)
+
+version v
+  cite s
+  governs always
+  known 2027-01-01
+  read = 2027-02-10
+  soon = 2027-02-12
+  paid = 2027-04-10
+  last = 2027-08-10
+  top = LINKS
+  fee = 1.00 PLN
+  opening[acct] = 500.00 PLN at 2027-01-01 start
+  opening[shop] = 0.00 PLN at 2027-01-01 start
+  opening[side] = 0.00 PLN at 2027-01-01 start
+  opening[purse] = 500.00 PLN at 2027-01-01 start
+
+version w
+  cite s
+  governs always
+  known 2027-02-10
+  anchor acct
+  stated[acct] = 510.00 PLN at 2027-02-10 end
+"#;
+
+    /// The first line of ask `name` over a chain of `links`, its length written `LINKS` again.
+    fn answer(name: &str, links: &str) -> String {
+        let given = vec![Given {
+            path: "chains.tally".to_owned(),
+            bytes: Some(CHAINS.replace("LINKS", links).into_bytes()),
+        }];
+        let request = Request::new(Asks::Named(vec![name.to_owned()]));
+        let answer = run(Files::new(given), &request).expect("an answer");
+        let line = answer.lines().first().cloned().expect("a line");
+        line.replace(&format!("[{links}]"), "[LINKS]")
+    }
+
+    #[test]
+    fn a_chain_gives_one_answer_at_any_length() {
+        // E §3.2, §4.3 Nesting; L §5.11: a walk cut short past the counted depth (R-16) is being
+        // walked still for what is computed inside it, so a circle is a chain that comes back to
+        // itself and nothing else, of 5 links or of 320
+        for links in ["5", "31", "32", "33", "40", "320"] {
+            assert_eq!(
+                answer("paid_in", links),
+                "paid_in: 10.00 PLN",
+                "{links} links"
+            );
+            assert_eq!(
+                answer("both", links),
+                "both: (10.00 PLN, 10.00 PLN)",
+                "{links} links"
+            );
+            assert_eq!(
+                answer("round", links),
+                "round: refused: RUN-CYCLE ring[LINKS] reads itself through a computed key",
+                "{links} links"
+            );
+            assert_eq!(
+                answer("aside", links),
+                answer("aside", "5"),
+                "{links} links"
+            );
+        }
+        let circle = "refused: RUN-CYCLE one reads itself through a projection";
+        assert_eq!(answer("aside", "5"), format!("aside: {circle}"), "a circle");
     }
 }

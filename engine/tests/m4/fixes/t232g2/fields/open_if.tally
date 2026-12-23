@@ -1,0 +1,31 @@
+model m
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+input open: bool
+input n: int
+input half: num
+input one: (a int, b num)
+input two: (a int, b num)
+input far: (a int, b num)
+def bad: num = n / half
+def deep: (x (a int, b num), y num) = (x: (a: 1, b: half), y: half)
+
+ask plain: (if open then one else two).a
+ask pinned: (if open then one else two).a with far.b = 9
+ask own: (if open then one else two).a with one.b = 9
+ask inner: (if open then (one as if {one.b = 9}) else two).a
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  open = ? "which?"
+  n = 4
+  half = 2.5
+  one = (a: 1, b: 2)
+  two = (a: 1, b: 3)
+  far = (a: 0, b: 0)

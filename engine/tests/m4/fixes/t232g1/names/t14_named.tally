@@ -1,0 +1,117 @@
+
+
+model x
+  tally 2
+  on 2027-01-01
+  start 2027-01-01
+  end 2027-12-31
+
+ask c4: bal(shop, 2027-05-01) from d3
+
+ask c3: bal(bar, 2027-05-01), bal(shop, 2027-05-01)
+
+ask c2: zq02mv.cash.amount, zq01mv.cash.amount
+
+ask c1: zq07mv.amt, zq06mv.amt, zq03mv.amt
+
+move zq01mv: transfers
+  on d3
+  leg cash from acct to shop amount zq06mv.amt
+
+move zq02mv: transfers
+  on d3
+  leg cash from acct to bar amount zq07mv.amt
+
+move zq03mv: notes
+  on dd[a1]
+  attr amt = zq04mv[b1].amt
+
+move zq06mv: notes
+  on dd[a1]
+  attr amt = zq04mv[b1].amt
+
+move zq07mv: notes
+  on d2
+  attr amt = max(o.amt for o in outs over yy)
+
+move zq04mv[k in ks]: outs
+  on dd[k]
+  attr amt = zq05mv.cash.amount
+  leg cash from acct to shop amount fee
+
+version q
+  cite s
+  governs always
+  known 2027-01-01
+  dd[b1] = 2027-03-01
+  dd[a1] = 2027-03-01
+
+index ks = [b1, a1]
+
+input dd[k in ks]: date
+
+move zq05mv: transfers
+  on d1
+  leg cash from sav to acct amount take
+
+version v
+  cite s
+  governs always
+  known 2027-01-01
+  take = 50.00 PLN
+  fee = 7.00 PLN
+  tru = true
+  d1 = 2027-02-10
+  d2 = 2027-03-10
+  d3 = 2027-04-10
+  yy = 2027
+  opening[acct] = 500.00 PLN at 2027-01-01 start
+  opening[sav] = 20.00 PLN at 2027-01-01 start
+  opening[shop] = 0.00 PLN at 2027-01-01 start
+  opening[bar] = 0.00 PLN at 2027-01-01 start
+
+place bar: accounts PLN lives 2027-01-01..
+
+place shop: accounts PLN lives 2027-01-01..
+
+place sav: pot lives 2027-01-01..
+
+place acct: accounts PLN lives 2027-01-01..
+
+input tru: bool
+
+input unk: money PLN
+
+input yy: year
+
+input d3: date
+
+input d2: date
+
+input d1: date
+
+input fee: money PLN
+
+input take: money PLN
+
+kind dues: event certain
+  leg cash: PLN
+  attr due: date
+
+kind notes: event certain
+  attr amt: money PLN
+
+kind two: event certain
+  leg cash: PLN
+  leg more: PLN
+  attr amt: money PLN
+
+kind outs: event certain
+  leg cash: PLN
+  attr amt: money PLN
+
+kind pot: place PLN min 0
+
+unit PLN: currency minor 0.01
+
+source s "invented"

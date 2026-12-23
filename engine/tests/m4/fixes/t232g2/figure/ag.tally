@@ -1,0 +1,48 @@
+model ag
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+unit PLN: currency minor 0.01
+index ks = int 1..3
+
+input open: bool
+input yes: bool
+input one: (a int, b num)
+input two: (a int, b num)
+input far: (a int, b num)
+input rise: num %
+input rec: (r num %, n int)
+input m: money PLN
+input on_[k in ks]: bool
+
+def used: num % = max(if on_[k] then 1 else 0 for k in ks)
+def usedsum: num % = sum(if on_[k] then 1 else 0 for k in ks)
+def absd: num % = abs(-1)
+
+ask a1: (if open then one else two).a
+ask a2: (if open then one else two).a with far.b = 9
+ask a3: (if open then one else two).a with one.b = 9
+ask a4: (if open then one else two).a with yes = false
+ask b1: used, m * used, usedsum, absd
+ask b2: rise with rise = max(0, 1)
+ask b3: rise with rise = abs(-1)
+ask b4: rise with rise = min(1, 2)
+ask b5: rise with rise = 0 + 1
+ask b6: rec.r with rec.r = max(0, 1)
+ask b7: rise with rise = max(if on_[k] then 1 else 0 for k in ks)
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  open = ? "which?"
+  yes = true
+  one = (a: 1, b: 2)
+  two = (a: 1, b: 3)
+  far = (a: 1, b: 3)
+  rise = 5
+  rec = (r: 5, n: 1)
+  m = 100.00 PLN
+  on_[*] = true

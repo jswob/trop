@@ -1,0 +1,103 @@
+
+
+model adj
+  tally 2
+  on 2027-06-30
+  start 2027-01-01
+  end 2027-12-31
+  note "an adjustment that reads a refused leg, settled, projected, listed and explained"
+
+ask s9: explain zq04mv
+
+ask s8: bal(shop, 2027-06-30) as known 2027-04-15
+
+ask s7: sum(b.cash.amount for b in transfers over yy where b.day == 2027-06-01)
+
+ask s6: count(b in transfers over yy)
+
+ask s5: bal(shop, 2027-04-30)
+
+ask s4: flows(zq02mv, yy)
+
+ask s3: flows(zq04mv, yy)
+
+ask s2: bal(shop, 2027-06-30) from 2027-06-15
+
+ask s1: bal(shop, 2027-06-30)
+
+move zq03mv[a in adjustments over yy where a.adjusts in afts]: transfers
+  on d4
+  fulfils a
+  leg cash from acct to shop amount a.change
+
+version later
+  cite s
+  governs always
+  known 2027-05-01
+  replace by_op = true
+
+version v
+  cite s
+  governs always
+  known 2027-01-01
+  take = 50.00 PLN
+  fee = 10.00 PLN
+  by_op = false
+  d1 = 2027-02-01
+  d2 = 2027-03-01
+  d3 = 2027-04-01
+  yy = 2027
+  d4 = 2027-06-01
+  opening[sav] = 20.00 PLN at 2027-01-01 start
+  opening[acct] = 500.00 PLN at 2027-01-01 start
+  opening[shop] = 0.00 PLN at 2027-01-01 start
+
+move zq04mv: afts
+  on d3
+  at d3
+  leg cash from acct to shop amount due
+
+move zq02mv: befs
+  on d1
+  at d1
+  leg cash from acct to shop amount due
+
+def due: money PLN = if by_op then zq01mv.cash.amount else fee
+
+move zq01mv: transfers
+  on d2
+  leg cash from sav to acct amount take
+
+place shop: accounts PLN lives 2027-01-01..
+
+place acct: accounts PLN lives 2027-01-01..
+
+place sav: pot lives 2027-01-01..
+
+input d4: date
+
+input yy: year
+
+input d3: date
+
+input d2: date
+
+input d1: date
+
+input by_op: bool
+
+input fee: money PLN
+
+input take: money PLN
+
+kind afts: event certain
+  leg cash: PLN
+
+kind befs: event certain
+  leg cash: PLN
+
+kind pot: place PLN min 0
+
+unit PLN: currency minor 0.01
+
+source s "invented"

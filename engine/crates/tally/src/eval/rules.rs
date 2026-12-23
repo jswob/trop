@@ -29,7 +29,7 @@ use crate::read::{Clocks, Test, candidates, choose, held, origin, rule_in_force,
 use crate::syntax::{Expr, LawDate, RuleValue, Stop};
 use crate::time::Day;
 
-use super::convert::{ConvertFor, Converted, convert_read, given};
+use super::convert::{ConvertFor, Converted, FieldOf, convert_read, given, named_fields};
 use super::ids::Keys;
 use super::memo::{CellId, LawClass, Read, rows_class, rules_class};
 use super::read::{at_keys, pinned_at, row_cell, shown};
@@ -52,7 +52,7 @@ impl Engine {
         keys: &Keys,
         ctx: Ctx,
     ) -> Result<Value, Stop> {
-        let read = match self.fields_held(m, (&def.id, keys), None, ctx) {
+        let read = match self.fields_held(m, (&def.id, keys), &[], ctx) {
             Ok(None) => self.def_unpinned(m, def, keys, ctx),
             Ok(Some(value)) => Ok(value),
             Err(stop) => Err(stop),
@@ -390,6 +390,7 @@ impl Engine {
                 def: def.id.clone(),
                 keys: keys.clone(),
                 ctx,
+                inside: self.in_progress(),
                 unwound: Vec::new(),
             });
             return Ok(Err(Err(Stop::Deep)));
@@ -759,14 +760,14 @@ impl Engine {
         }
         self.read(Read::row(def.symbol, at)?);
         let traced = self.trace_row(m, row);
-        let of = ConvertFor::row(&def.unit_factor, &def.ty, &def.binds, &row.pattern);
+        let of = ConvertFor::row(&def.ty, &def.binds, &row.pattern);
         let value = if let crate::syntax::Value::Expr(e) = &row.value {
             // a scenario's expression row, at the def's law date (L §6.4)
             self.row_expr(m, (row, e, Some((&def.ty, &def.id))), &figure, ctx)?
         } else {
             match convert_read(m, &row.value, &def.ty, &def.id, &of)? {
                 Converted::Hole(text) => Value::Hole(Hole::asked(&text, &figure)),
-                Converted::Value(v) => v,
+                Converted::Value(v) => named_fields(v, &figure, FieldOf::Item),
             }
         };
         let shown = shown(m, &value)?;

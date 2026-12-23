@@ -1,0 +1,73 @@
+
+
+model attribute_of_refused
+  tally 2
+  on 2027-07-01
+  start 2027-01-01
+  end 2027-12-31
+  note "L §8 What a result reads: a movement reads another's attribute as of its own booking, so where that attribute is refused by then, echo is too, also when it is past; it was booked with the 50.00 PLN planned."
+
+version r
+  cite s
+  known 2027-02-10
+  bank[r1] = (on: 2027-02-10, kind: transfers, leg cash from sav to acct amount 50.00 PLN)
+
+version v
+  cite s
+  governs always
+  known 2027-01-01
+  fee = 7.00 PLN
+  d1 = 2027-02-10
+  d2 = 2027-03-10
+  d3 = 2027-04-10
+  yy = 2027
+  feb = 2027-02
+  opening[acct] = 500.00 PLN at 2027-01-01 start
+  opening[sav] = 20.00 PLN at 2027-01-01 start
+  opening[shop] = 0.00 PLN at 2027-01-01 start
+
+ask z: zq02mv.cash.amount, zq01mv.amt
+
+move zq02mv: other
+  on d3
+  leg cash from acct to shop amount zq01mv.amt
+
+move zq01mv: outs
+  on d2
+  attr amt = d0
+  leg cash from acct to shop amount fee
+
+place shop: accounts PLN lives 2027-01-01..
+
+place sav: pot lives 2027-01-01..
+
+place acct: accounts PLN lives 2027-01-01..
+
+def d0: money PLN = sum(e.cash.amount for e in transfers over feb)
+
+input feb: month
+
+input bank: observed
+
+input yy: year
+
+input d3: date
+
+input d2: date
+
+input d1: date
+
+input fee: money PLN
+
+kind outs: event certain
+  leg cash: PLN
+  attr amt: money PLN
+
+kind other: event certain
+  leg cash: PLN
+
+kind pot: place PLN min 0
+
+unit PLN: currency minor 0.01
+
+source s "invented"

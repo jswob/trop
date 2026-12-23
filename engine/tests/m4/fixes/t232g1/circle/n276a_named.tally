@@ -1,0 +1,66 @@
+
+
+model g
+  tally 2
+  on 2026-06-03
+  start 2026-01-01
+  end 2026-12-31
+
+ask q4: bal(c, 2026-05-28) from 2026-03-01 law 2026-06-03
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  yz = 2026-12-31
+  d1[2026-01] = 2026-01-06
+  d1[2026-02] = 2026-02-10 assumed "2026-02 1"
+  d1[2026-03] = 2026-03-06 assumed "2026-03 1"
+  d1[2026-04] = 2026-04-28
+  d1[2026-05] = 2026-05-06
+  d1[2026-06] = 2026-06-06
+  d2[2026-01] = 2026-01-09
+
+move zq01mv[m in month]: k2
+  on d2[m]
+  reads a
+  leg cash from world to a amount min(top, max(0.00 PLN, bal(a, end_of(m)) from start_of(m)))
+
+kind k2: transfers uncertain
+
+input d2[m in month]: date
+
+move zq02mv[m in month]: k1
+  on d1[m]
+  reads a
+  leg cash from a to b amount min(top, max(0.00 PLN, bal(a, yz) from d1[m]))
+
+kind k1: transfers
+
+input a1[m in month]: money PLN
+
+input d1[m in month]: date
+
+input a0[m in month]: money PLN
+
+input lim3: money PLN
+
+input yz: date
+
+input top: money PLN
+
+place c: accounts PLN lives 2026-02-10..
+
+place b: accounts PLN lives 2026-01-01..
+
+place a: accounts PLN lives 2026-01-01..
+
+place world: outside lives 1900-01-01..
+
+index w = int 1..3
+
+index month = month 2026-01..2026-06
+
+unit PLN: currency minor 0.01
+
+source s "x"

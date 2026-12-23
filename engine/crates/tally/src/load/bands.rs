@@ -37,14 +37,8 @@ impl Loader {
         let target = format!("band {id}");
         let written = Written::Lit(lit.clone());
         // a bare end over a `num %` is in per cent, as a row's figure is (L §7.1)
-        let converted = convert(
-            &self.m,
-            &written,
-            arg_type,
-            &target,
-            &ConvertFor::of(arg_type)?,
-        )
-        .map_err(|stop| placed(stop, file, line))?;
+        let converted = convert(&self.m, &written, arg_type, &target, &ConvertFor::unkeyed())
+            .map_err(|stop| placed(stop, file, line))?;
         let Converted::Value(value) = converted else {
             return Err(invariant(format!("a band end of {id} that is a hole")));
         };

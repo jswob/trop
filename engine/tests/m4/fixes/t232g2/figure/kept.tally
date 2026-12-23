@@ -1,0 +1,28 @@
+model f2
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "L §2.4: `min`, `max` and `if` keep `%` where every operand has it, so of a `num %` and a `num` each gives a plain num, in either order, and a round of it to 1 is to a whole: 0, not 0.1 (to a whole per cent)."
+
+source s "invented"
+index ks = int 1..2
+
+input p: num %
+input n: num
+input yes: bool
+def least: num = min(p, n)
+def taken: num = if yes then p else n
+
+ask in_def: least, round(least, 1, half-up), taken, round(taken, 1, half-up)
+ask in_line: min(p, n), round(min(p, n), 1, half-up), min(n, p), round(min(n, p), 1, half-up)
+ask in_if: (if yes then p else n), round(if yes then p else n, 1, half-up)
+ask in_agg: min(if k == 1 then p else n for k in ks), round(min(if k == 1 then p else n for k in ks), 1, half-up)
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  p = 10.4 %
+  n = 0.5
+  yes = true

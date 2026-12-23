@@ -1,0 +1,15 @@
+scenario sc over sm
+  tally 2
+  from 2026-03-01
+source guess "a guess"
+version trial
+  cite guess
+  governs 2026-03-01..
+  known 2026-03-01
+  item = 20
+  rec = (r: 20, n: 1)
+  replace bd: [0, 50) = 30
+  given gv = 20
+  given gr = (r: 20, n: 2)
+ask s1: item, rec, rec.r, bd(src) in sc law 2026-06-30
+ask s2: gv, gr, gr.r in sc law 2026-06-30

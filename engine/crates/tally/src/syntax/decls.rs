@@ -461,7 +461,7 @@ fn index_range(p: &mut P<'_>) -> Result<IndexForm, Stop> {
     Ok(IndexForm::Range {
         period: period.map(|tok| tok.text.clone()),
         lo,
-        hi,
+        hi: Box::new(hi),
         by,
         from,
     })

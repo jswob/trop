@@ -14,7 +14,7 @@
 //! counts in its `flows`; a movement as planned meets no refusal of a walk, so the walk's own
 //! plan never turns on what it refuses; a place's flows are `flows.rs`'s.
 
-use super::ends::{PADS, RefusedSet};
+use super::ends::{PADS, Refused, RefusedSet};
 use super::flows::span_last;
 use super::instance::{Amount, Dated, Exists, HoleSrc, Inst, Status};
 use super::plan::{invariant, qty_value};
@@ -274,6 +274,7 @@ impl Engine {
                 return Err(Stop::Refused(err.clone()));
             }
             if let Exists::Unknown(h) = &i.exists {
+                self.no_leg_refused(m, i, leg, ctx)?;
                 acc.holes.push(h.clone());
                 continue;
             }
@@ -304,10 +305,6 @@ impl Engine {
                     }
                     Amount::Qty(q) => q,
                 };
-                // the walk is a cause an explanation prints in its own form only where it
-                // refused the leg; else the leg is its instance's, traced as the instance was
-                // (E §10; tally 2.1.8 P50)
-                let back = self.trace_walked();
                 let out = if q.is_zero() {
                     None
                 } else {
@@ -316,7 +313,6 @@ impl Engine {
                 if let Some(err) = out {
                     return Err(Stop::Refused(err));
                 }
-                self.trace_walked_back(back);
                 acc.add(q, lg.unit.as_ref())?;
             }
         }
@@ -343,6 +339,28 @@ impl Engine {
             // read holds their holes and the rows settling them in its span (E §10; P20, P37)
             self.trace_walked_back(before);
             self.trace_settling(m, &settling, ctx.cut)?;
+        }
+        Ok(())
+    }
+
+    /// Nothing, where no leg `leg` of instance `i`, whose existence is a hole, is refused: a
+    /// refusal and a hole that both reach a sum refuse it (L §8 What an operation decides).
+    /// E §4.2 step 5.
+    ///
+    /// # Errors
+    ///
+    /// The first such leg's refusal.
+    fn no_leg_refused(
+        &mut self,
+        m: &Reality,
+        i: &Inst,
+        leg: Option<&str>,
+        ctx: Ctx,
+    ) -> Result<(), Stop> {
+        for lg in i.legs.iter().filter(|lg| wanted(leg, &lg.name)) {
+            if let Some(err) = self.refused_field(m, i, &lg.name, ctx)? {
+                return Err(Stop::Refused(err));
+            }
         }
         Ok(())
     }
@@ -584,24 +602,49 @@ impl Engine {
         (movement, leg): (&str, &str),
         ctx: Ctx,
     ) -> Result<Option<Refusal>, Stop> {
-        let wanted = (movement.to_owned(), leg.to_owned());
+        // an explanation prints the leg as its instance's, traced as the instance was, refused or
+        // not: the walk that refused it is named by the refusal and the register (E §10)
+        let back = self.trace_walked();
+        let read = self.leg_refusal(m, &(movement.to_owned(), leg.to_owned()), ctx);
+        self.trace_walked_back(back);
+        read
+    }
+
+    /// [`Engine::leg_refused`]'s read, the walk noted as a cause of what is traced. E §3.2, §3.3,
+    /// §4.2 step 5, §4.3.
+    fn leg_refusal(
+        &mut self,
+        m: &Reality,
+        wanted: &(String, String),
+        ctx: Ctx,
+    ) -> Result<Option<Refusal>, Stop> {
         let walk = if ctx.at.is_none() && ctx.legs == Legs::Finished {
-            if let Some(read) = self.refused_by_each(&wanted, ctx.cut) {
-                return read;
+            if let Some(each) = self.refused_by_each(wanted, ctx.cut) {
+                return Ok(self.refusal_taken(each?));
             }
             match self.walk_or_failed(m, ctx.cut) {
                 Err(Stop::NotBuilt(why)) if why == UNSET_AXIS => {
-                    return self.refused_in_each(m, &wanted, ctx.cut, Stop::NotBuilt(why));
+                    let each = self.refused_in_each(m, wanted, ctx.cut, Stop::NotBuilt(why))?;
+                    return Ok(self.refusal_taken(each));
                 }
                 walked => walked?,
             }
         } else {
             match self.booked_in(ctx) {
-                Some(seen) => return self.chain_refusal(seen, &wanted),
+                Some(seen) => return self.chain_refusal(seen, wanted),
                 None => return Ok(None),
             }
         };
-        self.chain_refusal((walk, None), &wanted)
+        self.chain_refusal((walk, None), wanted)
+    }
+
+    /// The refusal a read takes, with what it rests on, which the read lists as its own: a leg,
+    /// an attribute, a balance or a later movement it reaches alike (tally 2.3.2, ruling 43).
+    /// L §8.2 One read set; E §4.2 step 5.
+    fn refusal_taken(&mut self, why: Option<Refused>) -> Option<Refusal> {
+        let Refused { refusal, read } = why?;
+        self.absorb(&read);
+        Some(refusal)
     }
 
     /// The walk a read in `ctx` is booked in, whose refusals it meets, those before a point or
@@ -767,15 +810,31 @@ impl Engine {
         let mut next = Some(seen);
         while let Some((wid, before)) = next {
             let walk = self.walk(wid)?;
-            if let Some(refusal) = walk.refused.before(wanted, before) {
-                // the refusal is read with what it rests on (L §8.2; B1 on #241)
-                let (refusal, read) = (refusal.clone(), walk.refused_reads(&wanted.0));
-                self.absorb(&read);
-                return Ok(Some(refusal));
+            if let Some(why) = walk.refused.before(wanted, before) {
+                // the refusal is read with what it rests on, wherever it reaches (L §8.2; B1 on
+                // #241; tally 2.3.2, ruling 43)
+                let why = why.clone();
+                return Ok(self.refusal_taken(Some(why)));
             }
             next = continued(walk, before);
         }
         Ok(None)
+    }
+
+    /// Whether move `mv` itself reads a leg or an attribute of what `movers` names, through the
+    /// defs, bands and inputs it reads and no other movement. L §8 What a result reads.
+    pub(super) fn reads_a_leg_of(
+        &mut self,
+        m: &Reality,
+        mv: &str,
+        movers: &BTreeSet<String>,
+    ) -> bool {
+        // what it reaches at all is kept, so most moves are left here
+        if self.legs_behind(m, mv).is_disjoint(movers) {
+            return false;
+        }
+        let own = walk_reads(m, &Node::new(NodeKind::Move, mv));
+        !own.legs.is_disjoint(movers)
     }
 
     /// What plan move `mv` reads a leg of, itself or through what it reads, and what those moves
@@ -1668,6 +1727,119 @@ version v
             asked(ATTRIBUTE, "pay.amt with take = 5.00 PLN"),
             "5.00 PLN",
             "nothing refused"
+        );
+    }
+
+    #[test]
+    fn a_refused_read_lists_the_plan_its_refusal_rests_on_wherever_it_reaches() {
+        // L §8.2 One read set (tally 2.3.2, ruling 43): `op` broke the savings and nothing
+        // fulfils it, so it is listed under its own leg, an attribute that reads it, a later
+        // movement whose leg reads that, a balance it changes, a sum over members it refuses and
+        // a balance they book
+        let text = ATTRIBUTE.replace("  on 2027-01-01\n  start", "  on 2027-07-31\n  start");
+        let listed = |value: &str| -> Vec<String> {
+            let given = vec![Given {
+                path: "r7.tally".to_owned(),
+                bytes: Some(format!("{text}\nask q: {value}\n").into_bytes()),
+            }];
+            let request = Request::new(Asks::Named(vec!["q".to_owned()]));
+            let answer = run(Files::new(given), &request).expect("an answer");
+            let lines = answer.lines().iter();
+            lines
+                .filter_map(|line| line.strip_prefix("  unfulfilled: "))
+                .map(str::to_owned)
+                .collect()
+        };
+        for value in [
+            "op.cash.amount",
+            "pay.amt",
+            "pay.cash.amount",
+            "echo.cash.amount",
+            "bal(sav, 2027-03-01)",
+        ] {
+            assert_eq!(listed(value), ["op"], "{value}");
+        }
+        assert_eq!(
+            listed("sum(o.amt for o in outs over yy)"),
+            ["op", "pay"],
+            "and the member read"
+        );
+        assert!(
+            listed("bal(shop, 2027-07-30)").contains(&"op".to_owned()),
+            "a balance they book"
+        );
+    }
+
+    /// [`ATTRIBUTE`] with, on one day, three links of a chain, each reading the one before it: an
+    /// attribute and a leg of the refused payment, then two movements more; a movement that may
+    /// not exist; and one booked where a dead place refuses it.
+    fn chained([first, next, last]: [&str; 3]) -> String {
+        let more = format!(
+            "place dead: accounts PLN lives 2027-01-01..2027-01-31\n\n\
+             input ukb: bool\n\n\
+             move {first}: outs\n  on d2\n  attr amt = op.cash.amount\n  attr tag = fee\n  \
+             leg cash from acct to shop amount op.cash.amount\n\n\
+             move {next}: outs\n  on d2\n  attr amt = {first}.amt\n  attr tag = fee\n  \
+             leg cash from acct to shop amount {first}.cash.amount\n\n\
+             move {last}: outs\n  on d2\n  attr amt = {next}.amt\n  attr tag = fee\n  \
+             leg cash from acct to shop amount {next}.cash.amount\n\n\
+             move maybe: outs\n  when ukb\n  on d2\n  attr amt = op.cash.amount\n  \
+             attr tag = fee\n  leg cash from acct to shop amount op.cash.amount\n\n\
+             move lost: transfers\n  on d2\n  leg cash from dead to acct amount fee\n\n\
+             move after: transfers\n  on d2\n  leg cash from acct to shop amount lost.cash.amount\n\n\
+             move a_after: transfers\n  on d2\n  leg cash from acct to shop amount after.cash.amount\n\n\
+             version v\n"
+        );
+        ATTRIBUTE.replace("version v\n", &more)
+    }
+
+    #[test]
+    fn a_days_batch_is_read_until_nothing_more_is_refused_whatever_its_movements_are_called() {
+        // L §8 What a result reads, §5 (ids never order what a rule computes); E §4.2 step 5: the
+        // payment of the month before is refused, so each link of the chain is, one behind another
+        let no = "refused: RUN-PLACE sav is -30.00 PLN after the day's observations and plans of \
+                  2027-02-10";
+        for names in [["m1", "m2", "m3"], ["m3", "m2", "m1"], ["m2", "m3", "m1"]] {
+            let text = chained(names);
+            let [_, _, last] = names;
+            let amount = format!("{last}.cash.amount");
+            let attr = format!("{last}.amt");
+            let tag = format!("{last}.tag");
+            in_every_order(
+                &text,
+                &[&amount, &attr, &tag, "bal(shop, 2027-05-31)"],
+                &[no, no, "7.00 PLN", no],
+            );
+        }
+    }
+
+    #[test]
+    fn a_leg_its_own_booking_refuses_is_refused_for_the_days_other_plans() {
+        // E §4.2 step 5: the booking refuses it, so its reader is refused before the day is
+        // checked, whichever is booked first
+        let no = "refused: RUN-LIFESPAN lost.cash moves into or out of dead outside its lifespan";
+        in_every_order(
+            &chained(["m1", "m2", "m3"]),
+            &[
+                "lost.cash.amount",
+                "after.cash.amount",
+                "a_after.cash.amount",
+            ],
+            &[no, no, no],
+        );
+    }
+
+    #[test]
+    fn a_movement_a_refusal_and_a_hole_both_reach_is_refused() {
+        // L §8 What an operation decides: whether it exists is a hole, and what it reads is
+        // refused; its day and its other attribute are reached by the hole alone
+        let no = "refused: RUN-PLACE sav is -30.00 PLN after the day's observations and plans of \
+                  2027-02-10";
+        let hole = "?\"ukb: no value\" (ukb)";
+        in_every_order(
+            &chained(["m1", "m2", "m3"]),
+            &["maybe.cash.amount", "maybe.amt", "maybe.tag", "maybe.day"],
+            &[no, no, hole, hole],
         );
     }
 

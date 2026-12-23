@@ -1,0 +1,31 @@
+model m
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+input open: bool
+input n: int
+input half: num
+input one: (a int, b num)
+input two: (a int, b num)
+input far: (a int, b num)
+def bad: num = n / half
+def deep: (x (a int, b num), y num) = (x: (a: 1, b: half), y: half)
+
+ask other: deep.x.b with deep.x.a = bad
+ask whole: deep.x.b with deep.x = (a: 5, b: 6), deep.x.a = 1
+ask flat: one.b with one.a = bad
+ask brackets: (deep.x).b with deep.x.a = bad
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  open = ? "which?"
+  n = 4
+  half = 2.5
+  one = (a: 1, b: 2)
+  two = (a: 1, b: 3)
+  far = (a: 0, b: 0)

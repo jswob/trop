@@ -971,6 +971,9 @@ impl Engine {
             // 2.3.1 rulings 23 (a))
             Moving::Plan(i) => {
                 if let Some(h) = cell_of(i)? {
+                    if let Some(err) = self.refused_field(m, i, name, ctx)? {
+                        return Err(Stop::Refused(err));
+                    }
                     self.absorb(i.exist_coll.as_ref().unwrap_or(&i.coll));
                     return Ok(Value::Hole(h));
                 }
@@ -1032,9 +1035,7 @@ impl Engine {
             _ if is_leg => self.leg_field(m, &src, name, ctx),
             _ => {
                 if let Moving::Plan(i) = &src
-                    && let Some(attrs) = m.graph.leg_attrs.get(&i.move_id)
-                    && attrs.contains(name)
-                    && let Some(err) = self.leg_refused(m, (&i.id, name), ctx)?
+                    && let Some(err) = self.refused_field(m, i, name, ctx)?
                 {
                     return Err(Stop::Refused(err));
                 }
@@ -1304,6 +1305,37 @@ impl Engine {
                 src: MvSrc::Inst(mid, keys),
             }))),
         }
+    }
+
+    /// What refuses field `name` of plan instance `i`, a leg or an attribute that reaches one:
+    /// its amount's own refusal, else the walk's; none for any other field. Where a hole reaches
+    /// the instance too, as its existence, the refusal is its answer (L §8 What an operation
+    /// decides). E §4.2 step 5, Holes in the walk.
+    pub(crate) fn refused_field(
+        &mut self,
+        m: &Reality,
+        i: &Inst,
+        name: &str,
+        ctx: Ctx,
+    ) -> Result<Option<Refusal>, Stop> {
+        let leg = i.legs.iter().find(|lg| lg.name == name);
+        if let Some(LegVal {
+            amount: Amount::Refused(r),
+            ..
+        }) = leg
+        {
+            return Ok(Some(r.clone()));
+        }
+        let attrs = m.graph.leg_attrs.get(&i.move_id);
+        if leg.is_none() && !attrs.is_some_and(|attrs| attrs.contains(name)) {
+            return Ok(None);
+        }
+        let back = self.trace_walked();
+        let refused = self.leg_refused(m, (&i.id, name), ctx)?;
+        if refused.is_none() {
+            self.trace_walked_back(back);
+        }
+        Ok(refused)
     }
 
     /// A movement's leg as a record, `from`, `to`, `amount`, `day`; a leg the walk refused is

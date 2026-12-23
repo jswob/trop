@@ -1,0 +1,79 @@
+model year_key_if
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2028-12-31
+  note "a four-digit figure given to a year is that year by its place: through an if, in a record, by a band's row, an argument or an attribute; an operation's is a number"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index ys = year 2026..2028
+
+kind pays: event certain
+  leg cash: PLN
+  attr since: year
+
+place konto: accounts PLN lives 2026-01-01..
+
+place work: accounts PLN lives 2026-01-01..
+
+input yes: bool
+
+input d0: date
+
+input yy: year
+
+input ky: key ys
+
+input rk: (k key ys, n int)
+
+input ry: (y year, r num %)
+
+input lim[y in ys]: num
+
+input plain: num
+
+input one: money PLN
+
+band by2(x: num): year
+
+band of_(x: num): num %
+
+def next: year = yy + 1
+
+def span: num = lim[yy]
+
+move mv: pays
+  on d0
+  leg cash from konto to work amount one
+  attr since = yy
+
+ask a1: lim[ky] with ky = if yes then 2027 else ky
+
+ask a2: lim[ky] with ky = if yes then 2027 else 2028
+
+ask a3: lim[rk.k] with rk = if yes then (k: 2027, n: 2) else (k: 2028, n: 2)
+
+ask a4: lim[rk.k] with rk.k = if yes then 2027 else 2028
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  yes = true
+  d0 = 2027-03-03
+  yy = 2026
+  ky = 2026
+  rk = (k: 2026, n: 1)
+  ry = (y: 2026, r: 3)
+  lim[*] = 1
+  lim[2027] = 5
+  plain = 0.5
+  one = 1.00 PLN
+  by2: (-inf, 1) = 2027
+  by2: [1, inf) = 2028
+  of_: (-inf, inf) = 20
+  opening[konto] = 5000 PLN at 2026-01-01 start
+  opening[work] = 0 PLN at 2026-01-01 start

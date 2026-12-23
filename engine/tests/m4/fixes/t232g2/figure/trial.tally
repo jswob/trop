@@ -1,0 +1,26 @@
+model sm
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "L §7.1, §6.4: a scenario's row, a field in it, its band row's end and its `given` of a record."
+source s "invented"
+input item: num %
+input rec: (r num %, n int)
+input src: num %
+input srec: (r num %, n int)
+def gv: num % = src at reader
+def gr: (r num %, n int) = srec at reader
+band bd(x: num %): num %
+band br(x: num): (r num %, n int)
+ask base: gv, gr, bd(src) law 2026-06-30
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  src = 3
+  srec = (r: 3, n: 3)
+  bd: [0, 50) = 1
+  bd: [50, inf) = 2
+  br: [0, 5) = (r: 1, n: 1)
+  br: [5, inf) = (r: 2, n: 1)

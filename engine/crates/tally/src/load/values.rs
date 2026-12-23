@@ -13,7 +13,7 @@ use super::overlap::{Stated, check_overlap};
 use super::steps::Loader;
 use crate::base::{Code, Load, Place as At, Refusal};
 use crate::eval::{ConvertFor, Converted, convert};
-use crate::model::{KeyVal, Pat, Row, Shown, Ty, Unit, Value};
+use crate::model::{KeyVal, Lone, Pat, Row, Ty, Unit, Value};
 use crate::syntax::{Lit, Section, Stop, Value as Written};
 use std::collections::BTreeMap;
 
@@ -42,7 +42,7 @@ impl Loader {
                 } else if matches!(row.value, Written::Expr(_)) {
                     self.scenario_row(row).map(|()| stated_of(&row.value))
                 } else if let Some(ty) = input.ty.as_ref().filter(|t| !matches!(t, Ty::Dist(_))) {
-                    let of = ConvertFor::row(&input.unit_factor, ty, &input.binds, &row.pattern);
+                    let of = ConvertFor::row(ty, &input.binds, &row.pattern);
                     converted(self, &row.value, ty, id, &of).map(|()| stated_of(&row.value))
                 } else {
                     Ok(stated_of(&row.value))
@@ -65,7 +65,7 @@ impl Loader {
                 } else if matches!(def.ty, Ty::Dist(_)) {
                     Ok(())
                 } else {
-                    let of = ConvertFor::row(&def.unit_factor, &def.ty, &def.binds, &row.pattern);
+                    let of = ConvertFor::row(&def.ty, &def.binds, &row.pattern);
                     converted(self, &row.value, &def.ty, id, &of)
                 };
                 checked.map_err(|stop| at_row(stop, &file, row.line))?;
@@ -147,9 +147,9 @@ impl Loader {
             Ty::Money(unit.clone())
         } else {
             let one = Unit::make(vec![(unit.clone(), 1)]).map_err(super::steps::num_stop)?;
-            Ty::Num(one, Shown::Plain)
+            Ty::Num(one, Lone::Plain)
         };
-        let value = converted_value(self, &row.value, &ty, input, &ConvertFor::of(&ty)?)?;
+        let value = converted_value(self, &row.value, &ty, input, &ConvertFor::unkeyed())?;
         Ok((Stated::Unit(unit), value))
     }
 

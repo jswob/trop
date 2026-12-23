@@ -18,11 +18,14 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
 
 use super::agenda::{Act, Mv, Planned};
+use super::ends::Refused;
 use super::instance::{Amount, Dated, End, Inst, LegVal, Status};
 use super::plan::{invariant, qty_value};
 use super::point::At;
 use super::readings::{Alone, Broke};
-use super::state::{ALL, Change, Ent, Group, HoleLeg, Progress, Taken, Today, Walk, WalkObs};
+use super::state::{
+    ALL, Batch, Change, Ent, Group, HoleLeg, Progress, Taken, Today, Walk, WalkObs,
+};
 use crate::base::{Code, Refusal, Run, Warn};
 use crate::book::Member;
 use crate::eval::{Collected, Engine, Entry, EntryId};
@@ -202,7 +205,7 @@ impl Engine {
                 next_inst: 0,
                 runs: Vec::new(),
                 cycle: None,
-                batch: Some(Group::new()),
+                batch: Batch::Open(Group::new()),
                 batch_read: None,
                 closing: None,
                 anchors: BTreeMap::new(),
@@ -226,6 +229,8 @@ impl Engine {
             };
             if !at.in_first_batch() {
                 self.check_batch(m, id, day)?;
+            } else if self.today(id)?.next == 0 {
+                self.read_batch(m, id, day)?;
             }
             if at.at_or_after_end() && self.today(id)?.closing.is_none() {
                 self.today_mut(id)?.closing = Some(Group::new());
@@ -257,21 +262,23 @@ impl Engine {
         Ok(())
     }
 
-    /// One act of the day; a plan's leg that reads a leg refused by then is refused (refcore's
-    /// `act`, `walk_day`). E §4.2 steps 0–2 and 5, Holes in the walk, E §5 step 5; L §8 What a
-    /// result reads.
+    /// One act of the day; a plan's leg that reads a leg refused before the day is refused, as the
+    /// reading of its batch found (`read_batch`; refcore's `act`, `walk_day`). E §4.2 steps 0–2
+    /// and 5, Holes in the walk, E §5 step 5; L §8 What a result reads.
     fn act(&mut self, m: &Reality, id: usize, at: At, act: Act) -> Result<(), Stop> {
-        if let Some((mv, leg)) = act.planned_leg() {
+        if let Some((mv, Some(leg))) = act.planned() {
             let planned = self.movement(id, mv)?;
             let (movement, lg) = planned.leg(leg)?;
-            if let Some(err) = self.refused_by_reads(m, id, (movement, lg))? {
-                let read = (movement.id.as_str(), lg, &movement.coll);
-                return self.walk_mut(id)?.refuse_leg(m, read, &err, at);
+            let refused = &self.walk(id)?.refused;
+            if let Some(why) = refused.of(&movement.id, &lg.name).cloned() {
+                let read = (movement.id.as_str(), lg);
+                return self.walk_mut(id)?.refuse_leg(m, read, &why, at);
             }
         }
         match act {
             Act::Read(reading) => self.apply_reading(m, id, at, &reading),
-            Act::Attrs(mv) => self.refuse_attrs(m, id, mv, at),
+            // an attribute books nothing: the reading of the batch refuses it
+            Act::Attrs(_) => Ok(()),
             Act::Obs(ix, leg) => self.book_obs_leg(m, id, ix, leg, at),
             Act::Mark(place, unit, entry, coll) => {
                 let mut ent = Ent::new(at, Change::Mark);
@@ -525,8 +532,9 @@ impl Engine {
             self.counts.add(crate::Unit::Leg);
         }
         let walk = self.walk_mut(id)?;
-        if let Some(e) = err {
-            return walk.refuse_leg(m, (movement, lg, coll), &e, at);
+        if let Some(refusal) = err {
+            let read = coll.clone();
+            return walk.refuse_leg(m, (movement, lg), &Refused { refusal, read }, at);
         }
         let whole = !dropped || mask.whole;
         for (p, sign) in &on {
@@ -711,8 +719,11 @@ impl Engine {
         }
         let plan = Rc::clone(&walk.plan);
         for place in plan.endings().get(&day).into_iter().flatten() {
-            for unit in walk.units_of(place) {
-                let st = walk.pstate(m, place, &unit, at);
+            // what it holds, though nothing moved it since the projection's start (E §4.3 step 1)
+            let held = self.units_held(id, place)?;
+            let ending = self.walk_mut(id)?;
+            for unit in held {
+                let st = ending.pstate(m, place, &unit, at);
                 // on a balance that is a hole the check isn't made: the balance stays its hole
                 // (L §8, what an operation decides; tally 2.3.1 R1, #248's face (b)); a refused
                 // one keeps its refusal
@@ -726,7 +737,7 @@ impl Engine {
                     Code::Run(Run::Lifespan),
                     format!("{place} ends on {} holding {shown}", day.text()),
                 );
-                walk.add(m, place, &unit, Ent::new(at, Change::Bad(err)))?;
+                ending.add(m, place, &unit, Ent::new(at, Change::Bad(err)))?;
             }
         }
         Ok(())
