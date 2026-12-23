@@ -1,7 +1,7 @@
 //! A day's decisions: each move's instances due that day in their order, each run at its point against the balances as they stand, its legs booked and tested together.
 //! Spec: E §4.2 step 3 (decisions by stratum, each at its point, computed at min(t, K) with
-//! running reads; the legs it books from its point are one group of the sign rule), step 5;
-//! L §5.14.1 (running reads), §5.14.2 (the order of a day's decisions: `ties by`, `RUN-TIE`),
+//! running reads; the legs it books from its point are one group of the sign rule), step 5,
+//! §4.3 Nesting (a circle of projections); L §5.14.1 (running reads), §5.14.2 (the order of a day's decisions: `ties by`, `RUN-TIE`),
 //! §5.10 (the sign rule's point 2); E §4.2 step 3 and L §5.19 (a decision on a covered day
 //! before K, or one an observation fulfils, is modelled past: its own observations booked at
 //! its point, its legs not; it computes against the balances less its own observations
@@ -16,6 +16,7 @@
 use core::cmp::Ordering;
 use std::collections::{BTreeMap, BTreeSet};
 
+use super::body::Body;
 use super::day::ends;
 use super::instance::{Amount, Dated, End, Exists, Inst, Status};
 use super::plan::{invariant, kind_certainty};
@@ -617,6 +618,29 @@ impl Engine {
         Ok(ix)
     }
 
+    /// The body of decision instance `inst` in a walk of cut `cut`, computed at `ctx`:
+    /// `RUN-CYCLE` where a chain of nested projections comes back to it while it is computed,
+    /// at that cut in this timeline (refcore's `run_one_body`, its `_deciding`). E §4.3
+    /// Nesting, L §5.14.1.
+    fn decided_body(
+        &mut self,
+        m: &Reality,
+        mv: &MoveInfo,
+        (inst, cut): (&Inst, Day),
+        ctx: Ctx,
+    ) -> Result<Body, Stop> {
+        let key = (inst.id.clone(), cut);
+        if !self.deciding.insert(key.clone()) {
+            return Err(Stop::Refused(refusal(
+                RunCode::Cycle,
+                format!("{} reads itself through a projection", inst.id),
+            )));
+        }
+        let body = self.inst_body(m, mv, inst, ctx, inst.exists.clone());
+        self.deciding.remove(&key);
+        body
+    }
+
     /// A decision instance's run: its body at its point with running reads, then, by what it
     /// gives, its legs booked, a hole at its places, or a refusal there (refcore's
     /// `run_one_body`). One refused before its point (its key's `where`) reads nothing of its
@@ -647,13 +671,7 @@ impl Engine {
             // refused before its point (its key's `where`): nothing of its body is read but its
             // places (tally 2.1.7 R2, #104)
             Some(err) => Err(Stop::Refused(err.clone())),
-            None => self.inst_body(
-                m,
-                mv,
-                &inst,
-                ctx.at_law(inst.law.day()),
-                inst.exists.clone(),
-            ),
+            None => self.decided_body(m, mv, (&inst, cut), ctx.at_law(inst.law.day())),
         };
         let met = self.pop_alone();
         self.walk_mut(id)?.less_obs = prev_less;
@@ -1309,6 +1327,113 @@ fn refuse(code: RunCode, message: String) -> Stop {
 #[cfg(test)]
 mod tests {
     use crate::api::{Asks, Files, Given, Request, run};
+
+    /// Two decisions on one account, each amount a projection the other's movement is in:
+    /// January's from its own day, February's from the day `s2`.
+    const TWO_PROJECTIONS: &str = r#"model two_projections
+  tally 2
+  on 2026-06-03
+  start 2026-01-01
+  end 2026-12-31
+
+source s "x"
+
+unit PLN: currency minor 0.01
+
+place world: outside lives 1900-01-01..
+
+place a: accounts PLN lives 2026-01-01..
+
+input top: money PLN
+
+input yz: date
+
+input zero: money PLN
+
+input d1: date
+
+input d2: date
+
+input s2: date
+
+move one: transfers
+  on d1
+  reads a
+  leg cash from a to world amount min(top, max(zero, bal(a, yz) from d1))
+
+move two: transfers
+  on d2
+  reads a
+  leg cash from world to a amount min(top, max(zero, bal(a, yz) from s2))
+
+ask q1: bal(a, 2026-05-28)
+
+ask q2: bal(a, 2026-05-28) from 2026-03-01
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  yz = 2026-12-31
+  zero = 0.00 PLN
+  opening[a] = 100.00 PLN at 2026-01-01 start
+  top = 5.00 PLN
+  d1 = 2026-01-06
+  d2 = 2026-02-09
+  s2 = 2026-01-01
+"#;
+
+    /// The first line ask `name` of `text` prints.
+    fn first_line(text: &str, name: &str) -> String {
+        let given = vec![Given {
+            path: "circle.tally".to_owned(),
+            bytes: Some(text.as_bytes().to_vec()),
+        }];
+        let request = Request::new(Asks::Named(vec![name.to_owned()]));
+        let answer = run(Files::new(given), &request).expect("an answer");
+        answer.lines().first().cloned().expect("a line")
+    }
+
+    #[test]
+    fn a_chain_of_projections_that_comes_back_to_a_movement_is_a_circle() {
+        // E §4.3 Nesting: `two`'s projection starts before `one`, whose own holds `two`
+        let no = "refused: RUN-CYCLE one reads itself through a projection";
+        assert_eq!(
+            first_line(TWO_PROJECTIONS, "q1"),
+            format!("q1: {no}"),
+            "the balance"
+        );
+        assert_eq!(
+            first_line(TWO_PROJECTIONS, "q2"),
+            format!("q2: {no}"),
+            "an ask's projection past both"
+        );
+        // from its own day `two`'s projection starts after `one`: nested, and no circle
+        let apart = TWO_PROJECTIONS.replace("s2 = 2026-01-01", "s2 = 2026-02-09");
+        assert_eq!(
+            first_line(&apart, "q1"),
+            "q1: 100.00 PLN",
+            "5.00 out, then 5.00 in"
+        );
+    }
+
+    #[test]
+    fn a_partial_line_reads_a_decisions_amount_before_its_own_legs() {
+        // L §5.18, §8 What a result reads: read again for its known part, the amount is as the
+        // decision read it, its own legs not there and its move the holder of its projection
+        let open = TWO_PROJECTIONS
+            .replace("top = 5.00 PLN", "top = ? \"how much?\"")
+            .replace("s2 = 2026-01-01", "s2 = 2026-02-09")
+            .replace(
+                "ask q1: bal(a, 2026-05-28)",
+                "ask q1: bal(a, 2026-05-28) partial",
+            );
+        assert_eq!(
+            first_line(&open, "q1"),
+            "q1: ?\"how much?\" (top)",
+            "an amount not linear in its hole"
+        );
+    }
 
     /// Two decisions over three months whose key's `where` is refused in February (a
     /// division by zero): `split`'s body is answered there, `spill`'s refused too, by its

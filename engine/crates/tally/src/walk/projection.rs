@@ -2,13 +2,14 @@
 //! Spec: L §5.14.1 (The projection is written: its start at t, or at a decision's point on t;
 //! the movements dated t through d counted as known on t; those that depend on the holder left
 //! out and listed; `with uncertain`; `HOLE-PRERUN` before S; `RUN-FUTURE`; `RUN-DOMAIN` for a
-//! day before t), E §4.3 (steps 1–3; nesting is finite; the projection's own walk is the plain
-//! twin of fence F5; the common case offered to F5 first, `lows.rs`; the `min` of `bal(x, d)
-//! from t` over the days a .. b a range minimum: its shape recognised here, `lowest_shape`,
-//! and read by `range_minimum` with the fence on or off, from F5's tree or, F5's plain twin,
-//! one walk read day by day; the aggregate `min`, its terms read one by one, eval/aggregate.rs,
-//! only on a `partial` line or in a traced read), §3.2 (the projection in a cell's context),
-//! L §5.11 (`min`), §8.2 (`left out:`).
+//! day before t), E §4.3 (steps 1–3; Nesting: a chain that comes back to a movement still
+//! being evaluated is `order.rs`'s circle; the projection's own walk is the plain twin of
+//! fence F5; the common case offered to F5 first, `lows.rs`; the `min` of `bal(x, d) from t`
+//! over the days a .. b a range minimum: its shape recognised here, `lowest_shape`, and read
+//! by `range_minimum` with the fence on or off, from F5's tree or, F5's plain twin, one walk
+//! read day by day; the aggregate `min`, its terms read one by one, eval/aggregate.rs, only on
+//! a `partial` line or in a traced read), §3.2 (the projection in a cell's context), L §5.11
+//! (`min`), §8.2 (`left out:`).
 //! Twin: engine/tools/refcore/mreads.py (`proj_bal`, `proj_regs`, `proj_uncertain`,
 //! `proj_clauses`), walk.py (`proj_walk`) and, for the recognised `min`, evaluate.py
 //! (`e_agg`).

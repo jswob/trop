@@ -503,6 +503,9 @@ pub struct Engine {
     pub(crate) plans: BTreeMap<(String, Day), Rc<Vec<Inst>>>,
     /// The moves whose instances are being computed (RUN-CYCLE).
     pub(crate) plan_active: BTreeSet<(String, Day)>,
+    /// The decision instances whose bodies are being computed, by their walk's cut: a chain of
+    /// projections that comes back to one is a circle (RUN-CYCLE; E §4.3 Nesting).
+    pub(crate) deciding: BTreeSet<(String, Day)>,
     /// Each plan move's measure per cut: its adjustments and the hole bookings answered (E §5,
     /// §3.2).
     pub(crate) adjustments: BTreeMap<(String, Day), Measured>,
@@ -715,6 +718,7 @@ impl Engine {
             days: Days::Events,
             plans: BTreeMap::new(),
             plan_active: BTreeSet::new(),
+            deciding: BTreeSet::new(),
             adjustments: BTreeMap::new(),
             adjust_active: BTreeSet::new(),
             legs_behind: BTreeMap::new(),

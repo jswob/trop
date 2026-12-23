@@ -60,6 +60,8 @@ pub(crate) struct Timeline {
     plans: BTreeMap<(String, Day), Rc<Vec<Inst>>>,
     /// The moves whose instances are being computed.
     plan_active: BTreeSet<(String, Day)>,
+    /// The decision instances whose bodies are being computed.
+    deciding: BTreeSet<(String, Day)>,
     /// How many plan lists are being made.
     plans_making: usize,
     /// Each plan move's measure per cut.
@@ -486,6 +488,7 @@ impl Engine {
             walking: core::mem::take(&mut self.walking),
             plans: core::mem::take(&mut self.plans),
             plan_active: core::mem::take(&mut self.plan_active),
+            deciding: core::mem::take(&mut self.deciding),
             plans_making: core::mem::take(&mut self.plans_making),
             adjustments: core::mem::take(&mut self.adjustments),
             adjust_active: core::mem::take(&mut self.adjust_active),
@@ -520,6 +523,7 @@ impl Engine {
         self.walking = t.walking;
         self.plans = t.plans;
         self.plan_active = t.plan_active;
+        self.deciding = t.deciding;
         self.plans_making = t.plans_making;
         self.adjustments = t.adjustments;
         self.adjust_active = t.adjust_active;
