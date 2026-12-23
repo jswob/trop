@@ -155,7 +155,6 @@ r7/t_f18	m1_fixes	#261	tally 2.3.1 C5, rulings 21 (#261): listing-only against t
 t221-gd/208-4-count	m3_fixes	#262	tally 2.3.1 C5, links frozen (P38, #262): the engine and the eighth pin's refcore differ; refcore `pinned: flag = 0`, the engine `(none)`
 t23-g1/ledger-never	m3_fixes	#262	tally 2.3.1 C5, links frozen (P38, #262): the engine and the eighth pin's refcore differ; refcore `(none)`, the engine `pinned: w = 2026-03-25`
 fixes/m4p/early/e_guess	m4_fixes	#261	tally 2.3.2, plan §12: which rows a register lists, held for #273 until then. M4p, item 3, T's own probe: refcore lists the `assumed:` day of a movement after a window or on no day, not of one before the window's start; the engine lists all three (L §8.2 One read set doesn't settle which); the value lines equal
-fixes/m4p/worldkeys/law_each	m4_fixes	#273	M4p, item 6, T's own probe, older than the run: `for c in cl in ua` with a `law` naming c; the engine binds the tuples in the model's world and prints no line for `aga`, a key only ua has; refcore binds them in ua, as the engine does where the `law` names no variable (`one_law`) and L §5.18 The world of an ask says
 fixes/m4p/served/sides	m4_fixes	#261	tally 2.3.2, plan §12: which rows a register lists, held for #273 until then. M4p, G4's review T6, older than the run: refcore prints `before from: save on 2026-04-30 reads gift_day` under the diff's side `up`, the engine doesn't; the values are the same
 fixes/m4p/quirk/month_before	m4_fixes	#261	tally 2.3.2, plan §12: which rows a register lists, held for #273 until then. M4p, item 11, older than the run: the engine prints `assumed: the gift's day is a guess (gd)`, the day of a hole movement after the read's days; refcore doesn't; the values are the same
 fixes/m4p/spans/past_absent	m4_fixes	#261	tally 2.3.2, plan §12: which rows a register lists, held for #273 until then. M4p, item 12, T's own probe, older than the run: `flows` over a span after the day of a movement whose `when` is false: the engine lists `assumed: it may not come (go)`, refcore doesn't (L §8.2: "its existence up to a day outside the span" against "a movement dated outside the span adds nothing to it")
@@ -219,10 +218,6 @@ fixes/g5/sample	m6_fixes	#267	M6 G5's review: a query over a random fact is M7's
 fixes/g5/scen_asif/qb	m6_fixes	#267	M6 G5's review: a query over a random fact is M7's (pick P3); refcore's bytes, by L §5.16 and pick P33
 fixes/g5/scen_in/qb	m6_fixes	#267	M6 G5's review: a query over a random fact is M7's (pick P3); refcore's bytes, by L §5.16 and pick P33
 fixes/g5/scen_share/qb	m6_fixes	#267	M6 G5's review: a query over a random fact is M7's (pick P3); refcore's bytes, by L §5.16 and pick P33
-fixes/g3/hole/e_crps	m6_fixes	#268	M6 G3's review, P34 and P37, #268 item 33: refcore's bytes stand, the text's answer is spec/fixes/g3/hole/e_crps
-fixes/g3/hole/g_member	m6_fixes	#268	M6 G3's review, P34 and P37, #268 item 33: refcore's bytes stand, the text's answer is spec/fixes/g3/hole/g_member
-fixes/g3/hole/h_cancel	m6_fixes	#268	M6 G3's review, P34 and P37, #268 item 33: refcore's bytes stand, the text's answer is spec/fixes/g3/hole/h_cancel
-fixes/i275/pin/qb	m6_fixes	#268	M6 the gate review, #268 item 38: refcore's bytes stand, the text's answer is spec/fixes/i275/pin/qb
 fixes/g5b/rule_own/qb	m6_fixes	#267	M6 G5's fix review: a query over a random fact is M7's (pick P3); refcore's bytes, by L §5.16 and pick P33
 fixes/g5b/rule_pin/qb	m6_fixes	#267	M6 G5's fix review: a query over a random fact is M7's (pick P3); refcore's bytes, by L §5.16 and pick P33
 fixes/g5b/walk_modelled/qb	m6_fixes	#267	M6 G5's fix review: a query over a random fact is M7's (pick P3); refcore's bytes, by L §5.16 and pick P33
@@ -234,19 +229,7 @@ spec/fixes/g5b/given_stack/qb	m6_fixes	#267	M6 G5's fix review: a query over a r
 spec/fixes/g5/scen_base/qa	m6_fixes	#267	M6 G5's review: a query over a random fact is M7's (pick P3); the text's answer, by pick P33
 fixes/g5b/member_in/qa	m6_fixes	#267	M6 G5's fix review: a joint model is run from M5c on (seam J); refcore's bytes, by L §6.4 and pick P33
 fixes/g5b/member_asif/qa	m6_fixes	#267	M6 G5's fix review: a joint model is run from M5c on (seam J); refcore's bytes, by L §6.4 and pick P33
-fixes/gate/whole/b_pinpart	m6_fixes	#268	M6 the gate review, #268 item 40: refcore's bytes stand, the text's answer is spec/fixes/gate/whole/b_pinpart
-fixes/gate/whole_exact/b_pinpart	m6_fixes	#268	M6 the gate review, #268 item 40: refcore's bytes stand, the text's answer is spec/fixes/gate/whole_exact/b_pinpart
-fixes/t231g3fix/min/int_pin_half/q4	m4_fixes	#268	#268 item 40 (M6's pick P42): a pin that gives an int 3.5; refcore's bytes stand, the text's answer is spec/t231g3fix/min/int_pin_half/q4
-fixes/t231g3fix/misc/int_pin/q3	m4_fixes	#268	#268 item 40 (M6's pick P42): a pin that gives an int 3.5; refcore's bytes stand, the text's answer is spec/t231g3fix/misc/int_pin/q3
-fixes/t231g3fix/misc/int_pin/q4	m4_fixes	#268	#268 item 40 (M6's pick P42): a pin that gives an int 3.5; refcore's bytes stand, the text's answer is spec/t231g3fix/misc/int_pin/q4
-fixes/t231g3fix/n1/n1_p30/p30	m4_fixes	#268	#268 item 40 (M6's pick P42): a pin that gives an int 3.5; refcore's bytes stand, the text's answer is spec/t231g3fix/n1/n1_p30/p30
 fixes/gate/int/i_scendef	m6_fixes	#268	M6 pick P42, #268 (no item yet): refcore's bytes stand, the text's answer is spec/fixes/gate/int/i_scendef
-fixes/t232g1/keys/k1/b6	m4_fixes	#287	the read is refused on both; a pin at a key past a stepped range pins nothing and is not refused (plan D5): the engine refuses the ask; it waits for the engine's part of tally 2.3.2's group 2 (`eval/pins.rs`), so its refusal has no `cut` line
-fixes/t232g1/keys/k1/b7	m4_fixes	#287	both pins hold together, so with the range pinned to 2 000 PLN its key is a member and the answer is 5 (paper-check D5): the engine looks the key up in the range without the pins and refuses the ask, or prints 10 once such a pin is let through; group 2 of tally 2.3.2
-fixes/t232g1/keys/k1/b8	m4_fixes	#287	a pin at a key past a stepped range pins nothing and is not refused (plan D5): the engine refuses the ask; it waits for the engine's part of tally 2.3.2's group 2 (`eval/pins.rs`)
-fixes/t232g1/one/pct/b5	m4_fixes	#287	`rise = 1 * c` pins 100 % on a `num %`; the engine prints the value in the expression's own form, 1. A value takes its item's type (R4): it waits for the engine's part of group 2
-fixes/t232g1/one/pct/c4	m4_fixes	#287	refcore's bytes: the difference -0.959; the text's answer, -95.9 %, is spec/t232g1/pct/c4
-fixes/t232g1/one/pct/c5	m4_fixes	#287	the message's bracket: refcore prints [0, 0.01], the text's bounds have the type of v, `num %` (N268.31, group 2). The next pin settles the bytes; that [0, 1] is 0 to 1 % is held by one/bracket a and e
 fixes/t232g1/walk/w1/b5	m4_fixes	#277	`explain` of a payment the walk computes is not built (exit 69, before this round too); refcore's listing stands
 fixes/t232g2/bound/dist/d8	m4_fixes	#267	tally 2.3.2 C2 (#287): a query over a random fact is M7's (pick P3), exit 69 today; refcore's bytes, by L §5.16
 fixes/t232g2/bound/families/d1	m4_fixes	#267	tally 2.3.2 C2 (#287): a query over a random fact is M7's (pick P3), exit 69 today; refcore's bytes, by L §5.16

@@ -2349,55 +2349,55 @@ mod tests {
     /// `m4`'s group `fixes-t232adjust`, part 1 of 1 (its vectors at 0 modulo 1; #287).
     #[test]
     fn m4_narrow_m4_fixes_t232adjust_part_1() {
-        group_holds(M4, "fixes-t232adjust", (0, 1), 8);
+        group_holds(M4, "fixes-t232adjust", (0, 1), 17);
     }
 
     /// `m4`'s group `fixes-t232bound`, part 1 of 1 (its vectors at 0 modulo 1; #287).
     #[test]
     fn m4_narrow_m4_fixes_t232bound_part_1() {
-        group_holds(M4, "fixes-t232bound", (0, 1), 157);
+        group_holds(M4, "fixes-t232bound", (0, 1), 166);
     }
 
     /// `m4`'s group `fixes-t232clauses`, part 1 of 1 (its vectors at 0 modulo 1; #287).
     #[test]
     fn m4_narrow_m4_fixes_t232clauses_part_1() {
-        group_holds(M4, "fixes-t232clauses", (0, 1), 53);
+        group_holds(M4, "fixes-t232clauses", (0, 1), 95);
     }
 
     /// `m4`'s group `fixes-t232diff`, part 1 of 1 (its vectors at 0 modulo 1; #287).
     #[test]
     fn m4_narrow_m4_fixes_t232diff_part_1() {
-        group_holds(M4, "fixes-t232diff", (0, 1), 12);
+        group_holds(M4, "fixes-t232diff", (0, 1), 23);
     }
 
     /// `m4`'s group `fixes-t232order`, part 1 of 1 (its vectors at 0 modulo 1; #287).
     #[test]
     fn m4_narrow_m4_fixes_t232order_part_1() {
-        group_holds(M4, "fixes-t232order", (0, 1), 16);
+        group_holds(M4, "fixes-t232order", (0, 1), 25);
     }
 
     /// `m4`'s group `fixes-t232review`, part 1 of 1 (its vectors at 0 modulo 1; #287).
     #[test]
     fn m4_narrow_m4_fixes_t232review_part_1() {
-        group_holds(M4, "fixes-t232review", (0, 1), 38);
+        group_holds(M4, "fixes-t232review", (0, 1), 81);
     }
 
     /// `m4`'s group `fixes-t232rules`, part 1 of 1 (its vectors at 0 modulo 1; #287).
     #[test]
     fn m4_narrow_m4_fixes_t232rules_part_1() {
-        group_holds(M4, "fixes-t232rules", (0, 1), 25);
+        group_holds(M4, "fixes-t232rules", (0, 1), 39);
     }
 
     /// `m4`'s group `fixes-t232solve`, part 1 of 1 (its vectors at 0 modulo 1; #287).
     #[test]
     fn m4_narrow_m4_fixes_t232solve_part_1() {
-        group_holds(M4, "fixes-t232solve", (0, 1), 9);
+        group_holds(M4, "fixes-t232solve", (0, 1), 16);
     }
 
     /// `m4`'s group `fixes-t232types`, part 1 of 1 (its vectors at 0 modulo 1; #287).
     #[test]
     fn m4_narrow_m4_fixes_t232types_part_1() {
-        group_holds(M4, "fixes-t232types", (0, 1), 56);
+        group_holds(M4, "fixes-t232types", (0, 1), 104);
     }
 
     /// `m4_spec`'s group `spec-t232one`, part 1 of 1 (its vectors at 0 modulo 1; #287).

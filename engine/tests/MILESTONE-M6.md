@@ -162,7 +162,7 @@ Where the spec's text is clear and refcore differs, refcore's bytes stay in `m6/
 
 **#268's items with nothing held:** 3 (pick P4), 7, 9, 13, 16, 25, 30 (`fixes/g2b/bracket`), 34's unit of a hole's answer and 35 (`fixes/g3/weights/g_unit`, `/h_unitknown`, `/f_negative`), where the engine prints refcore's bytes; 10 and the rest of 17, a query over a random fact, M7's (pick P3); 22, a rule for the engine's own bounds that no stored digit shows; 23, a bound the engine doesn't build (pick P13); 37, a distribution pinned to an `if` or an `as if`.
 
-**The 36 held rows by item** (`tests/held.tsv`, M6's, since tally 2.3.2's second pin; 285 before it):
+**The 30 held rows by item** (`tests/held.tsv`, M6's, since tally 2.3.2's second pin; 285 before it):
 
 | Held for | Rows |
 |---|---|
@@ -170,8 +170,7 @@ Where the spec's text is clear and refcore differs, refcore's bytes stay in `m6/
 | item 18: `orient` left out | 2 |
 | item 19: `check` names a side "to" | 2 |
 | a `given` line that prints `?` (`fixes/gate/int/i_scendef`) | 1 |
-| items 33, 38 and 40, stamped again, until group 2's code: `RUN-WEIGHTS` for weights that sum to 0 (3), the register of a refused pin (3, ruling 16) | 6 |
-| **#268** | **15** |
+| **#268** | **9** |
 | #267, to M7: a query over a random fact (pick P3) | 19: 14 of refcore's bytes, 5 text answers |
 | #267, to M5c: a joint model's run | 2 |
 

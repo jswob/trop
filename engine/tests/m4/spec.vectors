@@ -4103,7 +4103,8 @@ version ver
   known 2026-01-01
   n = 3 "s"
   ratio = 0.5 "s"
-,,1:0,47:q4: refused: RUN-NOT-INT 3.5 is not an integer
+,,1:0,64:q4: refused: RUN-NOT-INT 3.5 is not an integer
+  cut 2026-10-25
 ,30:spec/t231g3fix/misc/int_pin/q2,14:spec-t231g3fix,26:run int_pin.tally --ask q2,846:13:int_pin.tally,824:model n1x
   tally 2
   on 2026-06-30
@@ -4207,7 +4208,8 @@ version v
   ratio = 0.5 "s"
   kv[k1] = 1.00 PLN "s"
   kv[k2] = 2.00 PLN "s"
-,,1:0,490:q3: refused: RUN-NOT-INT 3.5 is not an integer
+,,1:0,507:q3: refused: RUN-NOT-INT 3.5 is not an integer
+  cut 2026-06-30
 warning: WARN-UNREAD input bb is read by nothing
 warning: WARN-UNREAD input csh is read by nothing
 warning: WARN-UNREAD input kv is read by nothing
@@ -4263,7 +4265,8 @@ version v
   ratio = 0.5 "s"
   kv[k1] = 1.00 PLN "s"
   kv[k2] = 2.00 PLN "s"
-,,1:0,490:q4: refused: RUN-NOT-INT 3.5 is not an integer
+,,1:0,507:q4: refused: RUN-NOT-INT 3.5 is not an integer
+  cut 2026-06-30
 warning: WARN-UNREAD input bb is read by nothing
 warning: WARN-UNREAD input csh is read by nothing
 warning: WARN-UNREAD input kv is read by nothing
@@ -4315,7 +4318,8 @@ version v
   ratio = 1 "s"
   kv[k1] = 1.00 PLN "s"
   kv[k2] = 2.00 PLN "s"
-,,1:0,590:p30: refused: RUN-NOT-INT 3.5 is not an integer
+,,1:0,607:p30: refused: RUN-NOT-INT 3.5 is not an integer
+  cut 2026-06-30
 warning: WARN-UNREAD def dd is read by nothing
 warning: WARN-UNREAD input bb is read by nothing
 warning: WARN-UNREAD input csh is read by nothing

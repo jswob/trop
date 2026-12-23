@@ -61590,7 +61590,7 @@ ask d_count: n * e, n * (exp(x) to 1) law 2026-06-30
 ask e_hours: h * e, h / e, p / h * e law 2026-06-30
 
 ask f_moneycap: min(p, p * e), max(p, p * e) law 2026-06-30
-,,1:0,90:f_moneycap: (100.00 PLN, ≈ 271.8 PLN ± 0.05 PLN)
+,,1:0,87:f_moneycap: (100 PLN, ≈ 271.8 PLN ± 0.05 PLN)
   law date 2026-06-30, cut 2026-10-25
 ,18:paper/edge__dcf/qa,16:constructs-rates,28:run edge__dcf.tally --ask qa,902:15:edge__dcf.tally,878:model edgedcf
   tally 2
@@ -84458,7 +84458,7 @@ ask qg: crps(xs[k] for k in ks, e) law 2026-06-30 orient lower
 ask qh: explain e law 2026-06-30 orient lower
 
 ask qi: crps(xs[k] for k in ks where xs[k] / z > 0, ob) law 2026-06-30 orient lower
-,,1:0,62:qc: 2.25
+,,1:0,127:qc: refused: RUN-WEIGHTS crps weights [1, -1, 2] are negative or sum to 0
   law date 2026-06-30, cut 2026-10-25
   orient lower
 ,19:paper/crps__over/qd,17:constructs-scores,29:run crps__over.tally --ask qd,1161:16:crps__over.tally,1135:model crpsover
@@ -85152,7 +85152,7 @@ ask qo: crps(xs[k] * e for k in ks, ob) law 2026-06-30 orient lower
 ask qr: crps(xs[k] for k in ks where xs[k] > ob + ob, ob) law 2026-06-30 orient lower
 
 ask qs: 1 - cr / (crps(normal(fc, sd), ob) to 1e-6) law 2026-06-30 orient higher
-,,1:0,215:qd: refused: RUN-DIV division by zero: crps weights that sum to 0
+,,1:0,222:qd: refused: RUN-WEIGHTS crps weights [0, 0, 0] are negative or sum to 0
   law date 2026-06-30, cut 2026-10-25
   orient lower
 warning: WARN-UNREAD def cx is read by nothing
@@ -91380,7 +91380,7 @@ ask i_expr: crps(two * xs[k] - ob for k in ks, ob + 1), 1 - crps(xs[k] for k in 
 ask j_perkey: crps(xs[k] for k in ks, ys[j]) for j in ks law 2026-06-30 orient lower
 
 ask k_sum: sum(crps(xs[k] for k in ks, ys[j]) for j in ks) law 2026-06-30 orient lower
-,,1:0,125:g_cancel: refused: RUN-DIV division by zero: crps weights that sum to 0
+,,1:0,133:g_cancel: refused: RUN-WEIGHTS crps weights [1, -1, 0] are negative or sum to 0
   law date 2026-06-30, cut 2026-10-25
   orient lower
 ,32:constructs/scores/sample/h_money,17:constructs-scores,30:run sample.tally --ask h_money,2085:12:sample.tally,2063:model m6ssample
@@ -109250,7 +109250,7 @@ ask i_rounded: check round(due, 1 PLN, down) == due law 2026-06-30
 ask j_both: check round(ex, 1 PLN, down) == min(mq, ex) + 0 law 2026-06-30
 
 ask k_approx: min(mq, due) * two, min(mq, due) + mp, min(mq, due) - mq law 2026-06-30
-,,1:0,94:f_alone: (271.80 PLN, 300 PLN, -271.80 PLN, 271.80 PLN)
+,,1:0,91:f_alone: (271.8 PLN, 300 PLN, -271.8 PLN, 271.8 PLN)
   law date 2026-06-30, cut 2026-10-25
 ,23:fixes/g2/digits/g_money,8:fixes-g2,30:run digits.tally --ask g_money,1226:12:digits.tally,1204:model m6g2digits
   tally 2
@@ -115555,7 +115555,7 @@ ask f_partial: sum(es[k] * lost for k in ks) law 2026-06-30 partial
 ask g_check: check ex == md law 2026-06-30
 
 ask h_order: min(mq, due), min(due, mq), max(mq, due) law 2026-06-30
-,,1:0,131:h_order: (≈ 271.80 PLN ± 0.05 PLN, ≈ 271.8 PLN ± 0.05 PLN, ≈ 271.80 PLN ± 0.05 PLN)
+,,1:0,129:h_order: (≈ 271.8 PLN ± 0.05 PLN, ≈ 271.8 PLN ± 0.05 PLN, ≈ 271.8 PLN ± 0.05 PLN)
   law date 2026-06-30, cut 2026-10-25
 ,21:fixes/g2/walk/a_chain,8:fixes-g2,28:run walk.tally --ask a_chain,1969:10:walk.tally,1949:model m6g2walk
   tally 2
@@ -122683,7 +122683,7 @@ ask g_unit: pdf(normal(ho, amt), amt) to 0.1 law 2026-06-30 orient lower
 ask h_unitknown: (pdf(normal(ho, amt), amt) to 0.1 1/PLN) * amt law 2026-06-30 orient lower
 
 ask i_known: ab[k2] law 2026-06-30
-,,1:0,68:f_negative: ?"w two" (wn[k2])
+,,1:0,111:f_negative: refused: RUN-PARAM discrete parameter w = [-1, ?] is invalid
   law date 2026-06-30, cut 2026-10-25
 ,23:fixes/g3/weights/g_unit,8:fixes-g3,30:run weights.tally --ask g_unit,1414:13:weights.tally,1391:model m6g3weights
   tally 2
@@ -125944,8 +125944,7 @@ ask qa: tier with n = 4 law 2026-06-30
 ask qb: twice with tier = n + n law 2026-06-30
 
 ask qc: twice with tier = 2 law 2026-06-30
-,,1:0,64:qb: 12
-  pinned: tier = 6
+,,1:0,75:qb: refused: RUN-KEY 6 is outside ks
   law date 2026-06-30, cut 2026-10-25
 ,17:fixes/i275/pin/qc,10:fixes-i275,22:run pin.tally --ask qc,434:9:pin.tally,417:model m6i275pin
   tally 2
@@ -126563,7 +126562,7 @@ ask j_levelknown: quantile(normal(one, one), one) to 0.1 law 2026-06-30
 ask k_levelzero: quantile(normal(one, one), zero) to 0.1 law 2026-06-30
 
 ask l_inside: quantile(normal(one, hole), one / ob) to 0.1 law 2026-06-30
-,,1:0,77:e_crps: ?"what?" (hole)
+,,1:0,127:e_crps: refused: RUN-WEIGHTS crps weights [0, 0] are negative or sum to 0
   law date 2026-06-30, cut 2026-10-25
   orient lower
 ,25:fixes/g3/hole/f_crpsknown,8:fixes-g3,32:run hole.tally --ask f_crpsknown,1429:10:hole.tally,1409:model m6g3hole
@@ -126634,7 +126633,7 @@ ask j_levelknown: quantile(normal(one, one), one) to 0.1 law 2026-06-30
 ask k_levelzero: quantile(normal(one, one), zero) to 0.1 law 2026-06-30
 
 ask l_inside: quantile(normal(one, hole), one / ob) to 0.1 law 2026-06-30
-,,1:0,128:f_crpsknown: refused: RUN-DIV division by zero: crps weights that sum to 0
+,,1:0,132:f_crpsknown: refused: RUN-WEIGHTS crps weights [0, 0] are negative or sum to 0
   law date 2026-06-30, cut 2026-10-25
   orient lower
 ,22:fixes/g3/hole/g_member,8:fixes-g3,29:run hole.tally --ask g_member,1429:10:hole.tally,1409:model m6g3hole
@@ -126705,7 +126704,7 @@ ask j_levelknown: quantile(normal(one, one), one) to 0.1 law 2026-06-30
 ask k_levelzero: quantile(normal(one, one), zero) to 0.1 law 2026-06-30
 
 ask l_inside: quantile(normal(one, hole), one / ob) to 0.1 law 2026-06-30
-,,1:0,89:g_member: ?"which member?" (xh[k2])
+,,1:0,129:g_member: refused: RUN-WEIGHTS crps weights [0, 0] are negative or sum to 0
   law date 2026-06-30, cut 2026-10-25
   orient lower
 ,22:fixes/g3/hole/h_cancel,8:fixes-g3,29:run hole.tally --ask h_cancel,1429:10:hole.tally,1409:model m6g3hole
@@ -126776,7 +126775,7 @@ ask j_levelknown: quantile(normal(one, one), one) to 0.1 law 2026-06-30
 ask k_levelzero: quantile(normal(one, one), zero) to 0.1 law 2026-06-30
 
 ask l_inside: quantile(normal(one, hole), one / ob) to 0.1 law 2026-06-30
-,,1:0,79:h_cancel: ?"what?" (hole)
+,,1:0,130:h_cancel: refused: RUN-WEIGHTS crps weights [1, -1] are negative or sum to 0
   law date 2026-06-30, cut 2026-10-25
   orient lower
 ,21:fixes/g3/hole/i_level,8:fixes-g3,28:run hole.tally --ask i_level,1429:10:hole.tally,1409:model m6g3hole
@@ -129591,8 +129590,7 @@ version sdv
   governs 2026-01-01..
   known 2026-01-01
   replace nn = sqrt(m6gatewhole.five) to 0.1
-,,1:0,97:b_pinpart: ≈ 2.2 ± 0.05
-  pinned: cnt = ≈ 2.2 ± 0.05
+,,1:0,104:b_pinpart: refused: RUN-NOT-INT ≈ 2.2 ± 0.05 is not an integer
   law date 2026-06-30, cut 2026-06-30
 ,23:fixes/gate/whole/c_asif,10:fixes-gate,67:run whole.tally whole_scen.tally whole_scen_over.tally --ask c_asif,1210:11:whole.tally,761:model m6gatewhole
   tally 2
@@ -130041,8 +130039,7 @@ version sdv
   governs 2026-01-01..
   known 2026-01-01
   replace nn = m6gatewholeexact.five / m6gatewholeexact.two
-,,1:0,73:b_pinpart: 2.5
-  pinned: cnt = 2.5
+,,1:0,92:b_pinpart: refused: RUN-NOT-INT 2.5 is not an integer
   law date 2026-06-30, cut 2026-06-30
 ,29:fixes/gate/whole_exact/c_asif,10:fixes-gate,85:run whole_exact.tally whole_exact_scen.tally whole_exact_scen_over.tally --ask c_asif,1238:17:whole_exact.tally,752:model m6gatewholeexact
   tally 2
@@ -142653,7 +142650,7 @@ ask f_outcome: crps(xs[k] weight w[k] * r[k] for k in ks, f) law 2026-06-30 orie
 ask g_all: crps(xs[k] + z weight w[k] * r[k] * e for k in ks, f) law 2026-06-30 orient lower
 
 ask h_above: crps(xs[k] weight w[k] * e for k in ks, y) law 2026-06-30 orient lower
-,,1:0,138:d_negative: ≈ 3.25 ± unbounded
+,,1:0,189:d_negative: refused: RUN-WEIGHTS crps weights [9, 0, 2, -5] are negative or sum to 0
   law date 2026-06-30, cut 2026-10-25
   orient lower
 warning: WARN-UNREAD input half is read by nothing
@@ -142729,7 +142726,7 @@ ask f_outcome: crps(xs[k] weight w[k] * r[k] for k in ks, f) law 2026-06-30 orie
 ask g_all: crps(xs[k] + z weight w[k] * r[k] * e for k in ks, f) law 2026-06-30 orient lower
 
 ask h_above: crps(xs[k] weight w[k] * e for k in ks, y) law 2026-06-30 orient lower
-,,1:0,129:e_values: ≈ 3.25 ± 16
+,,1:0,187:e_values: refused: RUN-WEIGHTS crps weights [9, 0, 2, -5] are negative or sum to 0
   law date 2026-06-30, cut 2026-10-25
   orient lower
 warning: WARN-UNREAD input half is read by nothing
@@ -142805,7 +142802,7 @@ ask f_outcome: crps(xs[k] weight w[k] * r[k] for k in ks, f) law 2026-06-30 orie
 ask g_all: crps(xs[k] + z weight w[k] * r[k] * e for k in ks, f) law 2026-06-30 orient lower
 
 ask h_above: crps(xs[k] weight w[k] * e for k in ks, y) law 2026-06-30 orient lower
-,,1:0,131:f_outcome: ≈ 2.25 ± 5.4
+,,1:0,188:f_outcome: refused: RUN-WEIGHTS crps weights [9, 0, 2, -5] are negative or sum to 0
   law date 2026-06-30, cut 2026-10-25
   orient lower
 warning: WARN-UNREAD input half is read by nothing
@@ -142881,7 +142878,7 @@ ask f_outcome: crps(xs[k] weight w[k] * r[k] for k in ks, f) law 2026-06-30 orie
 ask g_all: crps(xs[k] + z weight w[k] * r[k] * e for k in ks, f) law 2026-06-30 orient lower
 
 ask h_above: crps(xs[k] weight w[k] * e for k in ks, y) law 2026-06-30 orient lower
-,,1:0,133:g_all: ≈ 2.25 ± unbounded
+,,1:0,184:g_all: refused: RUN-WEIGHTS crps weights [9, 0, 2, -5] are negative or sum to 0
   law date 2026-06-30, cut 2026-10-25
   orient lower
 warning: WARN-UNREAD input half is read by nothing

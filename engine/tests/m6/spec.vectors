@@ -19953,7 +19953,7 @@ ask j_levelknown: quantile(normal(one, one), one) to 0.1 law 2026-06-30
 ask k_levelzero: quantile(normal(one, one), zero) to 0.1 law 2026-06-30
 
 ask l_inside: quantile(normal(one, hole), one / ob) to 0.1 law 2026-06-30
-,,1:0,123:e_crps: refused: RUN-DIV division by zero: crps weights that sum to 0
+,,1:0,127:e_crps: refused: RUN-WEIGHTS crps weights [0, 0] are negative or sum to 0
   law date 2026-06-30, cut 2026-10-25
   orient lower
 ,27:spec/fixes/g3/hole/g_member,11:spec-scores,29:run hole.tally --ask g_member,1429:10:hole.tally,1409:model m6g3hole
@@ -20024,7 +20024,7 @@ ask j_levelknown: quantile(normal(one, one), one) to 0.1 law 2026-06-30
 ask k_levelzero: quantile(normal(one, one), zero) to 0.1 law 2026-06-30
 
 ask l_inside: quantile(normal(one, hole), one / ob) to 0.1 law 2026-06-30
-,,1:0,125:g_member: refused: RUN-DIV division by zero: crps weights that sum to 0
+,,1:0,129:g_member: refused: RUN-WEIGHTS crps weights [0, 0] are negative or sum to 0
   law date 2026-06-30, cut 2026-10-25
   orient lower
 ,27:spec/fixes/g3/hole/h_cancel,11:spec-scores,29:run hole.tally --ask h_cancel,1429:10:hole.tally,1409:model m6g3hole
@@ -20095,7 +20095,7 @@ ask j_levelknown: quantile(normal(one, one), one) to 0.1 law 2026-06-30
 ask k_levelzero: quantile(normal(one, one), zero) to 0.1 law 2026-06-30
 
 ask l_inside: quantile(normal(one, hole), one / ob) to 0.1 law 2026-06-30
-,,1:0,125:h_cancel: refused: RUN-DIV division by zero: crps weights that sum to 0
+,,1:0,130:h_cancel: refused: RUN-WEIGHTS crps weights [1, -1] are negative or sum to 0
   law date 2026-06-30, cut 2026-10-25
   orient lower
 ,26:spec/fixes/g3/hole/i_level,14:spec-quantiles,28:run hole.tally --ask i_level,1429:10:hole.tally,1409:model m6g3hole
@@ -21054,7 +21054,8 @@ version sdv
   governs 2026-01-01..
   known 2026-01-01
   replace nn = sqrt(m6gatewhole.five) to 0.1
-,,1:0,66:b_pinpart: refused: RUN-NOT-INT ≈ 2.2 ± 0.05 is not an integer
+,,1:0,104:b_pinpart: refused: RUN-NOT-INT ≈ 2.2 ± 0.05 is not an integer
+  law date 2026-06-30, cut 2026-06-30
 ,32:spec/fixes/gate/whole/d_asifpart,9:spec-gate,71:run whole.tally whole_scen.tally whole_scen_over.tally --ask d_asifpart,1210:11:whole.tally,761:model m6gatewhole
   tally 2
   on 2026-06-30
@@ -21245,7 +21246,8 @@ version sdv
   governs 2026-01-01..
   known 2026-01-01
   replace nn = m6gatewholeexact.five / m6gatewholeexact.two
-,,1:0,54:b_pinpart: refused: RUN-NOT-INT 2.5 is not an integer
+,,1:0,92:b_pinpart: refused: RUN-NOT-INT 2.5 is not an integer
+  law date 2026-06-30, cut 2026-06-30
 ,38:spec/fixes/gate/whole_exact/d_asifpart,9:spec-gate,89:run whole_exact.tally whole_exact_scen.tally whole_exact_scen_over.tally --ask d_asifpart,1238:17:whole_exact.tally,752:model m6gatewholeexact
   tally 2
   on 2026-06-30
@@ -21339,7 +21341,8 @@ ask qa: tier with n = 4 law 2026-06-30
 ask qb: twice with tier = n + n law 2026-06-30
 
 ask qc: twice with tier = 2 law 2026-06-30
-,,1:0,37:qb: refused: RUN-KEY 6 is outside ks
+,,1:0,75:qb: refused: RUN-KEY 6 is outside ks
+  law date 2026-06-30, cut 2026-10-25
 ,29:spec/fixes/gate/int/b_rowpart,9:spec-gate,44:run int.tally int_scen.tally --ask b_rowpart,1814:9:int.tally,1550:model m6gateint
   tally 2
   on 2026-06-30
