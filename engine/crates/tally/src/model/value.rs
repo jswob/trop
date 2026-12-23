@@ -215,6 +215,36 @@ impl PartialEq for Window {
 impl Eq for Window {}
 
 impl Value {
+    /// Whether the value prints a hole: it is one, or a record or a list holds one. L §8.
+    #[must_use]
+    pub fn holds_a_hole(&self) -> bool {
+        let mut todo: Vec<&Value> = vec![self];
+        while let Some(v) = todo.pop() {
+            match v {
+                Value::Hole(_) => return true,
+                Value::Record(fields) => todo.extend(fields.iter().map(|(_, x)| x)),
+                Value::List(items) | Value::Tuple(items) => todo.extend(items),
+                Value::Window(_)
+                | Value::Number(_)
+                | Value::Money(_)
+                | Value::Bool(_)
+                | Value::Day(_)
+                | Value::Period(_)
+                | Value::MonthDay(..)
+                | Value::Key(_)
+                | Value::Text(_)
+                | Value::Code(_)
+                | Value::Calendar(_)
+                | Value::None
+                | Value::Never
+                | Value::Word(_)
+                | Value::OutKey { .. }
+                | Value::Mv(_) => {}
+            }
+        }
+        false
+    }
+
     /// The unknown days the holes the value prints carry, added to `into` in order, each
     /// once: a hole's, and those of the holes a record or a list holds. A window prints as its
     /// stretch and gives none (refcore's `hole_days`). L §4.4, §8.2 `unknown day:`.

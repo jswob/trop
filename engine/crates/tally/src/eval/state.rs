@@ -18,13 +18,13 @@ use std::rc::Rc;
 use crate::Days;
 use crate::base::{Code, Refusal, Run, Warn};
 use crate::book::{Adjustment, Coverage, Linked, Measured, Obs};
-use crate::model::{Domain, Node, NodeKind, Reality, Thing, UnitError, Value, World};
+use crate::model::{Domain, Node, NodeKind, Reality, Row, Thing, Ty, UnitError, Value, World};
 use crate::num::NumError;
 use crate::syntax::{Ask, AskBody, Expr, Stop};
 use crate::time::Day;
 use crate::walk::{At, Inst, ProjKey, Walk, WalkAt};
 
-use super::register::{Collected, Entries, Entry, EntryId};
+use super::register::{Collected, Entries, Entry, EntryId, RowSeen};
 
 use super::arith::stated;
 use super::bindings::{names_walked, reads_name};
@@ -415,12 +415,14 @@ pub(crate) enum ThingRead {
     Member,
 }
 
-/// Whether the collectors keep the rows read: an engine answering `inputs-of` keeps them,
-/// any other doesn't (E §10).
+/// Whether the collectors keep the rows read: an engine answering `inputs-of` keeps them, one
+/// answering a `diff` with what each says, any other doesn't (E §10, L §5.18).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Rows {
     /// The rows read are kept with what each read met.
     Kept,
+    /// They are, each with what it says, and the rules read among them.
+    Said,
     /// They aren't.
     Unkept,
 }
@@ -833,8 +835,9 @@ impl Engine {
                 | AskBody::Residuals(_)
                 | AskBody::ReadersOf(_)
                 | AskBody::Check(..)
-                | AskBody::Solve(_)
-                | AskBody::Diff(_) => Rows::Unkept,
+                | AskBody::Solve(_) => Rows::Unkept,
+                // two unknowns are one only where what they read says the same (L §5.18)
+                AskBody::Diff(_) => Rows::Said,
             },
             keep_walk_cells: matches!(ask.body, AskBody::Explain(_)),
             ..self
@@ -944,15 +947,30 @@ impl Engine {
         }
     }
 
-    /// Records that row `sid` of `version`, with its `locator`, was read, in the innermost
-    /// collector of an engine answering `inputs-of` (E §10).
-    pub(super) fn note_row(&mut self, sid: &str, version: &str, locator: Option<&String>) {
-        if self.keep_rows == Rows::Unkept {
-            return;
-        }
+    /// Records that row `sid`, `seen`, was read, in the innermost collector of an engine that
+    /// keeps its rows (E §10).
+    pub(super) fn note_row(&mut self, sid: &str, seen: RowSeen) {
         if let Some(top) = self.stack.last_mut() {
-            top.note_row(sid, version, locator);
+            top.note_row(sid, seen);
         }
+    }
+
+    /// Records that row `row` of an input or a def's givens, of type `ty`, was read, where the
+    /// engine keeps its rows (E §10).
+    ///
+    /// # Errors
+    ///
+    /// As [`RowSeen::of_row`].
+    pub(super) fn note_stated(
+        &mut self,
+        m: &Reality,
+        (row, ty): (&Row, Option<&Ty>),
+    ) -> Result<(), Stop> {
+        if self.keep_rows != Rows::Unkept {
+            let seen = RowSeen::of_row(m, (row, ty), self.keep_rows)?;
+            self.note_row(&row.sid, seen);
+        }
+        Ok(())
     }
 
     /// Marks that a `missing(…)` read in the innermost collector held (L §8.2 `missing`).

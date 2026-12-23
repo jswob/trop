@@ -169,6 +169,24 @@ impl Engine {
         }
     }
 
+    /// The binding tuples as [`Engine::tuples`] gives them, with what their domains and
+    /// `where`s read: a domain that is a hole is a `diff`'s line, compared by it. L §5.18.
+    ///
+    /// # Errors
+    ///
+    /// As [`Engine::tuples`].
+    pub(crate) fn tuples_read(
+        &mut self,
+        m: &Reality,
+        binds: &[Bind],
+        (env, ctx): (&Env, Ctx),
+    ) -> Result<(Result<Vec<Member>, Hole>, Collected), Stop> {
+        self.push();
+        let tuples = self.tuples(m, binds, (env, ctx));
+        let met = self.pop_alone();
+        Ok((tuples?, met))
+    }
+
     /// Whether binding `bind`'s `where` keeps the tuple of scope `env`, read from outside the
     /// evaluator: as [`Engine::value`], for an ask's `where` read in its tuple's own world.
     /// L §5.18, §5.11.
