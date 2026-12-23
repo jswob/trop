@@ -16,13 +16,15 @@
 use super::ids::KeyId;
 use super::keys::{lacks_at_run, literal_key};
 use super::ranges::listed_key;
-use super::state::{Binding, Ctx, Engine, Env, Var, a_day, invariant, refuse, wrong_type};
+use super::state::{
+    Binding, Ctx, Engine, Env, Rows, Var, a_day, invariant, num_stop, refuse, wrong_type,
+};
 use super::windows::{imprecise, one_day};
 use super::years::span_year;
 use crate::base::Run;
 use crate::book::Reading;
 use crate::hole::Hole;
-use crate::model::{Class, Domain, KeyVal, Number, Reality, Span, Thing, Value, World};
+use crate::model::{Class, Domain, IndexInfo, KeyVal, Number, Reality, Span, Thing, Value, World};
 use crate::syntax::{
     Bind, Domain as Over, Expr, Field, FieldValue, Key, Lit, OfQ, Pin, PinForm, Postfix, Prorata,
     RChoice, Span as SpanText, Step, Stop,
@@ -48,9 +50,47 @@ pub(super) enum Values {
 
 impl Engine {
     /// The values one binding ranges over in scope `env`, a movement whose existence is
-    /// refused a refused member where `reading` reads each (refcore's `bind_values`). L §5.11,
-    /// §2.5, §5.7.
+    /// refused a refused member where `reading` reads each (refcore's `bind_values`); each
+    /// found is a read, which an engine answering a `diff` keeps. L §5.11, §2.5, §5.7; E §3.2.
     pub(super) fn bind_values(
+        &mut self,
+        m: &Reality,
+        bind: &Bind,
+        env: &Env,
+        (ctx, reading): (Ctx, Reading),
+    ) -> Result<Values, Stop> {
+        let values = self.domain_values(m, bind, env, (ctx, reading))?;
+        if self.keep_rows == Rows::Said
+            && let Over::Name { id, .. } = &bind.domain
+        {
+            self.note_members(m, id, &values)?;
+        }
+        Ok(values)
+    }
+
+    /// Keeps what a binding over index or kind `id` found among the reads: each thing and
+    /// movement by its id, and an index's keys where a version enters one, for its others are
+    /// in every world. L §5.18 (the `diff` row); E §3.2.
+    fn note_members(&mut self, m: &Reality, id: &str, values: &Values) -> Result<(), Stop> {
+        let fixed = |ix: &IndexInfo| ix.keys().iter().all(|k| ix.added_by(k).is_none());
+        let mut found: Vec<String> = Vec::new();
+        match values {
+            Values::Keyed(keys, _) if !m.indexes.get(id).is_some_and(fixed) => {
+                for (key, _) in keys {
+                    found.push(key.text(m).map_err(num_stop)?);
+                }
+            }
+            Values::Moves(moves) => found.extend(moves.iter().map(|mv| mv.id.clone())),
+            Values::Known(_) | Values::Keyed(..) | Values::Unknown(_) => {}
+        }
+        for member in found {
+            self.note_found(&["member", id, &member]);
+        }
+        Ok(())
+    }
+
+    /// The values themselves.
+    fn domain_values(
         &mut self,
         m: &Reality,
         bind: &Bind,

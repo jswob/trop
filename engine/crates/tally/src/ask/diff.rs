@@ -332,7 +332,7 @@ fn result(m: &Reality, diff: &Diff, cell: &Cell, entries: &Entries) -> Result<Pr
     for line in ours {
         let (key, v) = (&line.key, &line.value);
         match theirs_by.get(key.as_str()) {
-            Some(b) if unchanged((line, b), entries)? => {
+            Some(b) if unchanged(m, (line, b), entries)? => {
                 counts.unchanged = one_more(counts.unchanged)?;
             }
             Some(b) => {
@@ -379,10 +379,10 @@ fn result(m: &Reality, diff: &Diff, cell: &Cell, entries: &Entries) -> Result<Pr
 }
 
 /// Whether a key's lines in the two worlds are one: the same value, and where it is a refusal
-/// or prints a hole, each row, rule and pin the line read says the same in both, for two
-/// unknowns that print alike needn't be one (refcore's `diff_lines`, `read_set`). L §5.18
-/// (tally 2.3.2, T2).
-fn unchanged((ours, theirs): (&Line, &Line), entries: &Entries) -> Result<bool, Stop> {
+/// or prints a hole, what a `partial` line knows of it is the same too, and each row, rule, pin
+/// and member the line read says the same in both, for two unknowns that print alike needn't be
+/// one (refcore's `diff_lines`, `read_set`). L §5.18 (tally 2.3.2, T2), E §3.2.
+fn unchanged(m: &Reality, (ours, theirs): (&Line, &Line), entries: &Entries) -> Result<bool, Stop> {
     if ours.value != theirs.value {
         return Ok(false);
     }
@@ -391,7 +391,8 @@ fn unchanged((ours, theirs): (&Line, &Line), entries: &Entries) -> Result<bool, 
         Item::Value(v) => !v.holds_a_hole(),
     };
     Ok(known
-        || (ours.read.rows_say_the_same(&theirs.read)
+        || (item_text(m, &ours.value)? == item_text(m, &theirs.value)?
+            && ours.read.rows_say_the_same(&theirs.read)
             && pins(&ours.read, entries)? == pins(&theirs.read, entries)?))
 }
 
@@ -541,6 +542,10 @@ unit PLN: currency minor 0.01
 
 index ks = [k1, k2]
 
+index tags = [t1, t2]
+
+kind crew: parties
+
 place konto: accounts PLN lives 2026-01-01..
 
 place shop: accounts PLN lives 2026-01-01..
@@ -584,6 +589,7 @@ version v
   opening[konto] = 10 PLN at 2026-01-01 start
   opening[shop] = 10 PLN at 2026-01-01 start
   bank[r1] = (on: 2026-02-01, kind: transfers, leg cash from konto to shop amount 4 PLN) "r1"
+  crew + [ola] lives 2026-01-01..
 "#;
 
     /// Scenario `name` over the base with `rows` replaced.
@@ -595,12 +601,15 @@ version v
     }
 
     /// The head of `diff(e) in sa against <against>` and the lines under it that changed, `sa`
-    /// and `sb` each the base with their rows.
+    /// and `sb` each the base with their rows; `against` may end in `partial`.
     fn compared((e, against): (&str, &str), (sa, sb): (&str, &str)) -> Vec<String> {
+        let (world, partial) = against.split_once(' ').unwrap_or((against, ""));
         let given = [
             (
                 "base.tally",
-                format!("{BASE}\nask q: diff({e}) in sa against {against} law 2026-06-30\n"),
+                format!(
+                    "{BASE}\nask q: diff({e}) in sa against {world} law 2026-06-30 {partial}\n"
+                ),
             ),
             ("sa.tally", scenario("sa", sa)),
             ("sb.tally", scenario("sb", sb)),
@@ -626,7 +635,7 @@ version v
     /// Those of a single line `e` against the base, whose `h` is what both sides print.
     fn against_base(e: &str, rows: &str) -> String {
         let found = compared((e, "base"), (rows, "  replace high = 100 PLN\n"));
-        let changed = format!("  changed {e}: ?\"h\" (h) against ?\"h\" (h)");
+        let end = ": ?\"h\" (h) against ?\"h\" (h)";
         match found
             .iter()
             .map(String::as_str)
@@ -634,7 +643,7 @@ version v
             .as_slice()
         {
             ["base: 0 changed, 1 unchanged"] => "unchanged".to_owned(),
-            ["base: 1 changed, 0 unchanged", line] if *line == changed => "changed".to_owned(),
+            ["base: 1 changed, 0 unchanged", line] if line.ends_with(end) => "changed".to_owned(),
             other => format!("{other:?}"),
         }
     }
@@ -744,5 +753,65 @@ version v
             ["base: 0 changed, 1 unchanged"],
             "known and alike"
         );
+    }
+
+    #[test]
+    fn a_member_found_in_one_world_alone_is_a_difference_the_line_read() {
+        // L §5.18, E §3.2 (bindings in the read set): the version adds jan to crew and t3 to
+        // tags, the same figures beside them; a line that binds neither reads neither
+        let jan = "  crew + [jan] lives 2026-05-01..\n";
+        let tag = "  tags + [t3]\n";
+        let within = "h + (if ola in crew on 2026-02-01 then low else low)";
+        let later = "  replace crew + [ola] lives 2026-03-01..\n";
+        for (e, rows, expected) in [
+            ("h + sum(low for p in crew on 2026-06-01)", jan, "changed"),
+            ("h + sum(low for p in crew on 2026-04-01)", jan, "unchanged"),
+            ("h + sum(low for t in tags)", jan, "unchanged"),
+            ("h + sum(low for t in tags)", tag, "changed"),
+            ("h + sum(low for p in crew on 2026-06-01)", tag, "unchanged"),
+            ("h + sum(low for k in ks)", tag, "unchanged"),
+            (within, later, "changed"),
+            (within, jan, "unchanged"),
+        ] {
+            assert_eq!(against_base(e, rows), expected, "{e} with {rows}");
+        }
+    }
+
+    #[test]
+    fn what_a_partial_line_knows_is_compared_too() {
+        // L §5.18: "`changed` with both values": one question, another known part
+        let lives = "  replace crew + [ola] lives 2026-03-01..\n";
+        let days = "h + low * days_between(lifespan(ola).from, 2026-04-01)";
+        for (e, rows, known) in [
+            (
+                "h + sum(low for p in crew on 2026-06-01)",
+                "  crew + [jan] lives 2026-05-01..\n",
+                "2.00 PLN",
+            ),
+            (days, lives, "31.00 PLN"),
+        ] {
+            let found = compared((e, "base partial"), (rows, "  replace high = 100 PLN\n"));
+            let head = found.first().map(String::as_str);
+            assert_eq!(head, Some("base: 1 changed, 0 unchanged"), "{e}");
+            let side = found.get(1).expect("the changed line");
+            let ours = format!(": {known} + 1 × ?\"h\" (h) against ");
+            assert!(side.contains(&ours), "{side}");
+        }
+        assert_eq!(against_base(days, lives), "changed", "its lifespan is read");
+    }
+
+    #[test]
+    fn a_band_row_counts_by_its_typed_value() {
+        // L §5.18, §5.9: restated in another print, the row says the same; an expression of the
+        // band's argument is compared as written
+        for (row, expected) in [
+            ("1.00 PLN", "unchanged"),
+            ("1 PLN", "unchanged"),
+            ("1.01 PLN", "changed"),
+            ("x", "changed"),
+        ] {
+            let rows = format!("  fee: [0 PLN, 6 PLN) = {row}\n  fee: [6 PLN, inf) = 2 PLN\n");
+            assert_eq!(against_base("h + fee(low)", &rows), expected, "{row}");
+        }
     }
 }

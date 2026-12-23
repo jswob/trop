@@ -975,6 +975,15 @@ impl Engine {
         }
     }
 
+    /// Records what `found` names as read, where the engine answers a `diff`: a key or a thing
+    /// a binding or a membership test found, a thing's lifespan. L §5.18; E §3.2.
+    pub(super) fn note_found(&mut self, found: &[&str]) {
+        if self.keep_rows == Rows::Said {
+            let item = found.join(" ");
+            self.note_row(&item, RowSeen::of_member(&item));
+        }
+    }
+
     /// Records that row `row` of an input or a def's givens, of type `ty`, was read, where the
     /// engine keeps its rows (E §10).
     ///
