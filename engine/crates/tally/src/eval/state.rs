@@ -27,7 +27,7 @@ use crate::walk::{At, Inst, ProjKey, Walk, WalkAt};
 use super::register::{Collected, Entries, Entry, EntryId, RowSeen};
 
 use super::arith::stated;
-use super::bindings::{names_walked, reads_name};
+use super::bindings::{names_walked, reads_var};
 use super::context::{Layer, Layers};
 use super::ids::{Ids, KeyId, Keys};
 use super::memo::{CellId, Cells, Frame, Memo, Open, Reads};
@@ -373,7 +373,7 @@ impl Env {
     /// test: a binding in scope whose variable the expression names).
     #[must_use]
     pub(crate) fn read_by(&self, e: &Expr) -> bool {
-        self.vars.iter().any(|v| reads_name(e, &v.binding.name))
+        self.vars.iter().any(|v| reads_var(e, &v.binding.name))
     }
 
     /// The written bindings in scope that `parts`, a pin's value then its keys, name, each
@@ -972,6 +972,15 @@ impl Engine {
     pub(super) fn note_row(&mut self, sid: &str, seen: RowSeen) {
         if let Some(top) = self.stack.last_mut() {
             top.note_row(sid, seen);
+        }
+    }
+
+    /// Records what `found` names as read, where the engine answers a `diff`: a key or a thing
+    /// a binding or a membership test found, a thing's lifespan. L §5.18; E §3.2.
+    pub(super) fn note_found(&mut self, found: &[&str]) {
+        if self.keep_rows == Rows::Said {
+            let item = found.join(" ");
+            self.note_row(&item, RowSeen::of_member(&item));
         }
     }
 

@@ -30,9 +30,10 @@ use super::windows::End;
 use crate::base::{Code, Refusal, Run};
 use crate::book::Reading;
 use crate::hole::{Hole, spread};
-use crate::model::{Class, Number, Reality, Shown, Ty, Value, Window, currency_id};
+use crate::model::{Class, MvSrc, Number, ReadAt, Reality, Shown, Ty, Value, Window, currency_id};
 use crate::num::{Money, Num};
 use crate::syntax::{Agg, AggFn, Bind, Expr, Stop};
+use crate::time::Day;
 use crate::walk::lowest_shape;
 use std::rc::Rc;
 
@@ -840,7 +841,7 @@ impl Engine {
             // nothing in (an index's key, a thing)
             let inner = env.and(Var {
                 binding: Rc::clone(&binding),
-                value: stated(m, value)?,
+                value: booked_from(stated(m, value)?, ctx.cut),
                 key: keys.next(),
             });
             self.push();
@@ -1027,6 +1028,18 @@ fn zero_in(m: &Reality, ty: &Ty) -> Result<Value, Stop> {
             "a sum over no keys of a type load's checker doesn't work out",
         )),
     }
+}
+
+/// Value `v` as the key of a movement the walk books: an adjustment keeps the cut `list` whose
+/// list gave it, where its movement finds it again if it is booked before the adjustment's
+/// version is known. L §5.14.3 (a settlement dated on the instance's own day), E §5 step 5.
+fn booked_from(mut v: Value, list: Day) -> Value {
+    if let Value::Mv(mv) = &mut v
+        && let MvSrc::Adj { read, .. } = &mut mv.src
+    {
+        *read = ReadAt(Some(list));
+    }
+    v
 }
 
 /// Two unknown-member holes as one.

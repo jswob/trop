@@ -24,14 +24,14 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use super::bindings::names_in;
+use super::bindings::{expr_parts, names_in};
 use super::expr::Item;
 use super::ids::Keys;
 use super::state::{Ctx, Engine, invariant, refuse};
 use crate::base::{Refusal, Run};
 use crate::model::{Domain, KeyVal, KindSpec, NameKind, Node, NodeKind, Reality, Ty, Value, World};
 use crate::read::Asked;
-use crate::syntax::{Domain as Ranges, Expr, LawDate, RuleValue, Step, Stop};
+use crate::syntax::{Domain as Ranges, Expr, LawDate, Postfix, RuleValue, Step, Stop};
 use crate::time::Day;
 
 /// A context's layer above its law date and cut: an interned set of pins (E §3.2, P §3.1).
@@ -913,6 +913,51 @@ fn keyed_by_movement(m: &Reality, def: &str) -> bool {
     false
 }
 
+/// Whether expression `e` of an ask's line may read the item `item`: an item it names reaches
+/// it, or `e` reads the walk, a movement or a kind's members, which may read any. L §5.18;
+/// E §3.2.
+pub(crate) fn may_read(m: &Reality, e: &Expr, item: &str) -> bool {
+    let mut work = vec![e];
+    while let Some(x) = work.pop() {
+        let walked = matches!(
+            x,
+            Expr::Bal(_)
+                | Expr::Flows(_)
+                | Expr::Value(_)
+                | Expr::Covered(_)
+                | Expr::LegOf(..)
+                | Expr::AsIf(..)
+        );
+        let mut found = crate::load::expr_binds(x).into_iter().any(
+            |bind| matches!(&bind.domain, Ranges::Name { id, .. } if m.indexes.place(id).is_none()),
+        );
+        if let Expr::Name(name) = x {
+            found = match item_node(m, name) {
+                Some(node) => reaches_item(m, &node, item),
+                None => matches!(
+                    m.names.kind(name),
+                    Some(NameKind::Place | NameKind::Move | NameKind::Fill)
+                ),
+            };
+        } else if let Expr::Call(call) = x
+            && m.bands.contains(&call.name)
+        {
+            found = reaches_item(m, &Node::new(NodeKind::Band, &call.name), item);
+        } else if let Expr::Post(base, posts) = x
+            && let Expr::Name(name) = &**base
+        {
+            // a field of a variable: a movement's, or a thing's
+            let field = posts.iter().any(|p| matches!(p, Postfix::Field(_)));
+            found = field && m.names.kind(name).is_none();
+        }
+        if walked || found {
+            return true;
+        }
+        work.extend(expr_parts(x));
+    }
+    false
+}
+
 /// Whether the def at `from` reaches the item `item`, as the graph's edges tell; an item the
 /// graph has no node for is kept, as reached (E §3.2: a cell is keyed by the pins it reads).
 fn reaches_item(m: &Reality, from: &Node, item: &str) -> bool {
@@ -987,10 +1032,10 @@ fn solved_only(m: &Reality, at: &Node, item: &str) -> Option<BTreeSet<String>> {
     }
     let mut names = BTreeSet::new();
     for e in inside {
-        names.extend(names_in(e)?.into_iter().map(str::to_owned));
+        names.extend(names_in(e).into_iter().map(str::to_owned));
     }
     for e in outside {
-        for name in names_in(e)? {
+        for name in names_in(e) {
             names.remove(name);
         }
     }

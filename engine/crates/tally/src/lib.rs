@@ -195,9 +195,11 @@ pub mod eval {
     pub use aggregate::Member;
     pub use arith::{Op, Test, arith, compare, currency_of, int_of, negate, same_value};
     pub(crate) use arith::{measured, stated};
-    pub(crate) use bindings::{names_in, order_text, reads_name, reads_var, written_bound};
+    pub(crate) use bindings::{
+        bind_parts, expr_parts, names_in, order_text, reads_var, written_bound,
+    };
     pub use context::Layer;
-    pub(crate) use context::{UNSET_AXIS, of_the_walk, world_named};
+    pub(crate) use context::{UNSET_AXIS, may_read, of_the_walk, world_named};
     pub(crate) use convert::{
         ConvertFor, Converted, FieldOf, convert, convert_row, field_literal, given, named_fields,
         negated_literal, pin_row,
@@ -334,7 +336,7 @@ pub mod ask {
 
     pub use crate::eval::How;
     pub use answer::{Answered, answer};
-    pub(crate) use mentions::{extra_parts, names_a_for, pin_parts};
+    pub(crate) use mentions::{names_a_for, pin_parts};
     pub use register::{register_lines, warning_lines};
     pub(crate) use walked::plain_lines;
     pub use worlds::{answer_worlds, check_lines, report_lines};
@@ -389,6 +391,7 @@ pub mod load {
     mod values;
     mod worlds;
 
+    pub(crate) use across::expr_binds;
     pub use joint::member_paths;
     pub(crate) use joint::reprint_members;
     pub use keys::index_key_of;
@@ -398,8 +401,7 @@ pub mod load {
     pub(crate) use srows::ask_worlds;
     pub use steps::load;
     pub(crate) use texts::{
-        Bound, bound_post_text, bound_span, bound_text, children as expr_children, cmp_sign,
-        text as expr_text,
+        Bound, bound_post_text, bound_span, bound_text, cmp_sign, text as expr_text,
     };
     pub use worlds::{Loaded, Split, Worlds, load_member, load_run, split_files};
 }

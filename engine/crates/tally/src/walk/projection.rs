@@ -32,7 +32,7 @@ use super::point::At;
 use super::reads::Sees;
 use super::state::{Projected, St, Walk};
 use crate::base::{Code, Load, Refusal, Run};
-use crate::eval::{Ctx, Engine, Env, hole_of, min_max, reads_name};
+use crate::eval::{Ctx, Engine, Env, hole_of, min_max, reads_var};
 use crate::hole::Hole;
 use crate::model::{Reality, Value};
 use crate::num::Num;
@@ -570,7 +570,7 @@ pub(crate) fn lowest_shape(agg: &Agg) -> Option<(&RangeText, &Bal)> {
         return None;
     };
     let clauses = !read.start && !read.modelled && read.proj.random.is_none();
-    let free = !reads_name(&read.place, &bind.var) && !reads_name(from, &bind.var);
+    let free = !reads_var(&read.place, &bind.var) && !reads_var(from, &bind.var);
     let shape = *day == bind.var && clauses && free && one_day_step(range.2.as_ref());
     shape.then_some((&**range, &**read))
 }

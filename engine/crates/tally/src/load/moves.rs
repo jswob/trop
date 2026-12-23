@@ -16,7 +16,7 @@ use super::overlap::at_obs;
 use super::reads::is_place_type;
 use super::same::instance_text;
 use super::targets::literal_place;
-use super::texts::{children, text};
+use super::texts::text;
 use super::types::{Typed, numcls, refused, uerr, unit_type};
 use crate::base::Load;
 use crate::model::{Fulfils, MoveInfo, NameKind, Reality, Ty};
@@ -181,7 +181,7 @@ pub(super) fn own_day_reads(mv: &MoveInfo) -> Result<Vec<DayRead>, Stop> {
             if let Expr::Bal(bal) = x {
                 found.extend(own_day_bal(mv, bal, &on)?);
             }
-            let mut below = children(x);
+            let mut below = crate::eval::expr_parts(x);
             below.reverse();
             todo.extend(below);
         }

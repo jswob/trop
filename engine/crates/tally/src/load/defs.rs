@@ -17,7 +17,7 @@ use super::check::{Checker, Offsets, Scope, Stands, law_date};
 use super::ops::is_pct;
 use super::random::dist_whole;
 use super::steps::refuse;
-use super::texts::{children, covered_spans};
+use super::texts::covered_spans;
 use super::types::{is_bool, refused, uerr};
 use crate::base::{Code, Load, Place as At, Refusal};
 use crate::model::{DefInfo, Node, NodeKind, Reality, Rel, RuleVer, Ty};
@@ -326,10 +326,10 @@ pub(super) fn tested_vars(e: &Expr, keyvars: &[String]) -> BTreeSet<String> {
                 {
                     out.insert(name.clone());
                 }
-                below.extend(children(x));
+                below.extend(crate::eval::expr_parts(x));
             }
         }
-        stack.extend(children(next));
+        stack.extend(crate::eval::expr_parts(next));
     }
     out
 }
@@ -371,7 +371,7 @@ fn key_offsets(def: &DefInfo) -> Offsets {
                 out.insert(var.clone(), BTreeSet::from([offset]));
             }
         }
-        todo.extend(children(e));
+        todo.extend(crate::eval::expr_parts(e));
     }
     out
 }

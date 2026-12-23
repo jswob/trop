@@ -15,11 +15,12 @@ use super::random::{DrawKey, QueryAt, Support, strip, support_max};
 use super::stepless::check_to;
 use super::steps::refuse;
 use super::targets::place_target;
-use super::texts::{children, text};
+use super::texts::text;
 use super::types::refused;
 use crate::base::Load;
+use crate::eval::expr_parts;
 use crate::model::{Graph, Mark, NameKind, Node, NodeKind, ReadRole, Reality, Rel, Target, Ty};
-use crate::syntax::{Ask, AskBody, DistFnKind, Expr, Postfix, QueryFn, Stop};
+use crate::syntax::{Ask, AskBody, DistFnKind, Expr, PinForm, Postfix, QueryFn, Stop};
 use std::collections::BTreeSet;
 
 /// How deep the affine form's recursion goes before it is an invariant (R-16).
@@ -230,7 +231,7 @@ fn strip_to(e: &Expr) -> &Expr {
 /// `is_random`). L §5.16.
 fn is_random(m: &Reality, items: &BTreeSet<Node>, e: &Expr) -> bool {
     let scope = Scope::new(Node::new(NodeKind::Ask, ""), Stands::Ask, "", 0);
-    // The X of each affine form under `cdf`, `pdf` or `pmf`, read as its distribution, not
+    // The X of each affine form a `cdf`, `pdf`, `pmf` or pin reads as its distribution, not
     // its sample; each node of the walk carries the form whose value holds it, and a node of
     // that value equal to its X is X, as an affine form's value holds no other node equal
     // to X (refcore leaves the node's `_sample` unset).
@@ -264,49 +265,39 @@ fn is_random(m: &Reality, items: &BTreeSet<Node>, e: &Expr) -> bool {
             stack.extend(post_keys(posts).into_iter().map(|key| (key, within)));
             continue;
         }
-        let mut value_of = None;
-        if let Expr::DistFn(f) = x
-            && let Some(dist_x) = super::random::affine_x(m, &scope, &f.value)
-        {
-            value_of = Some((&f.value, exes.len()));
-            exes.push(dist_x);
+        let mut values: Vec<(&Expr, usize)> = Vec::new();
+        for value in distributions(m, x) {
+            if let Some(dist_x) = super::random::affine_x(m, &scope, value) {
+                values.push((value, exes.len()));
+                exes.push(dist_x);
+            }
         }
-        for child in all_children(x) {
-            let tag = if let Some((value, at)) = value_of
-                && core::ptr::eq(child, value)
-            {
-                Some(at)
-            } else {
-                within
-            };
-            stack.push((child, tag));
+        for child in expr_parts(x) {
+            let own = values.iter().find(|(v, _)| core::ptr::eq(child, *v));
+            stack.push((child, own.map(|(_, at)| *at).or(within)));
         }
     }
     false
 }
 
-/// The children a walk for randomness or balances visits: `children`'s, and the parts of
-/// the random forms and `prorata` it leaves out (refcore's walks visit every field
-/// of a node; a binding's domain names keys, never a random value).
-pub(super) fn all_children(e: &Expr) -> Vec<&Expr> {
-    let mut out = children(e);
-    if let Expr::DistFn(f) = e {
-        out.extend([&f.value, &f.at]);
-    } else if let Expr::Query(q) = e {
-        out.push(&q.arg);
-        out.extend(q.filter.as_ref());
-        out.extend(q.level.as_ref());
-    } else if let Expr::Crps(c) = e {
-        out.extend([&c.forecast, &c.outcome]);
-        out.extend(c.weight.as_ref());
-    } else if let Expr::Dist(d) = e {
-        out.extend(d.args.iter());
-        out.extend(d.term.as_ref());
-    } else if let Expr::Prorata(p) = e {
-        out.extend([&p.total, &p.weight, &p.key]);
-        out.extend(p.mode.as_ref());
+/// The parts of `x` read as a distribution, not a sample: the value of its `cdf`, `pdf` or
+/// `pmf`, and each value a pin of its `as if` gives a random fact. L §5.16, §5.11.
+fn distributions<'a>(m: &Reality, x: &'a Expr) -> Vec<&'a Expr> {
+    if let Expr::DistFn(f) = x {
+        return vec![&f.value];
     }
-    out
+    let Expr::AsIf(_, pins) = x else {
+        return Vec::new();
+    };
+    let given = pins.iter().filter_map(|pin| match &pin.form {
+        PinForm::Set { target, value, .. } if is_dist_fact(m, &target.id) => Some(value),
+        PinForm::Set { .. }
+        | PinForm::Law(_)
+        | PinForm::Known(_)
+        | PinForm::Wording(..)
+        | PinForm::Scenario(_) => None,
+    });
+    given.collect()
 }
 
 /// The key expressions of a read's postfixes.
@@ -331,7 +322,7 @@ fn reads_balances(e: &Expr) -> bool {
         if matches!(x, Expr::Bal(_) | Expr::Flows(_) | Expr::Value(_)) {
             return true;
         }
-        stack.extend(all_children(x));
+        stack.extend(expr_parts(x));
     }
     false
 }
@@ -507,7 +498,7 @@ fn line_random(m: &Reality, cone: &Cone, ask: &Ask, e: &Expr) -> Result<bool, St
         {
             return Ok(true);
         }
-        stack.extend(all_children(x));
+        stack.extend(expr_parts(x));
     }
     Ok(false)
 }

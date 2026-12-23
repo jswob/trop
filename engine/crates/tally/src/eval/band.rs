@@ -14,6 +14,7 @@
 use core::cmp::Ordering;
 
 use super::arith::operand;
+use super::bindings::names_in;
 use super::convert::given;
 use super::expr::{hole_of, typed};
 use super::keys::Given;
@@ -348,19 +349,20 @@ impl Engine {
         if m.scenarios.of(&table.version).is_some() {
             self.note_listed(&table.version, &band.id);
         }
-        let seen = |rows| RowSeen::of_band((figure, row), &table.version, rows);
+        let seen = |typed, rows| RowSeen::of_band((figure, row, typed), &table.version, rows);
         if self.keep_rows == Rows::Said {
             // no line prints this id, so the row is named by its line: a band over days has no
             // printed interval yet
             let sid = format!("{}:{figure} line {}", table.version, row.line);
-            self.note_row(&sid, seen(self.keep_rows));
+            let typed = self.figure_of(m, band, row, ctx);
+            self.note_row(&sid, seen(typed, self.keep_rows));
         } else if self.keep_rows == Rows::Kept || self.tracing() {
             // the band row as `inputs-of` lists it and `explain` prints it (refcore's
             // `BandRowRef`, `band_value`'s trace node). E §10.
             let interval = interval_text(row)?;
             let sid = format!("{}:{figure} {interval}", table.version);
             if self.keep_rows == Rows::Kept {
-                self.note_row(&sid, seen(self.keep_rows));
+                self.note_row(&sid, seen(None, self.keep_rows));
             }
             self.trace_band_row(figure, &interval, (&table.version, row.locator.as_ref()));
         }
@@ -391,6 +393,29 @@ impl Engine {
         let v = self.ev(m, expr, &Env::band(&band.arg, x), ctx);
         self.holder = outer;
         given(m, (&band.ty, &format!("band {}", band.id)), v?)
+    }
+
+    /// The value of row `row` as a figure of the band's type, where it names nothing; none for
+    /// an expression of its argument or another fact, a hole or a refused one, which a `diff`
+    /// compares as written. L §5.18, §5.9.
+    fn figure_of(
+        &mut self,
+        m: &Reality,
+        band: &BandInfo,
+        row: &BandRow,
+        ctx: Ctx,
+    ) -> Option<Value> {
+        let RuleValue::Expr(e) = &row.value else {
+            return None;
+        };
+        if !names_in(e).is_empty() {
+            return None;
+        }
+        let v = self.ev(m, e, &Env::empty(), ctx);
+        match v.and_then(|v| given(m, (&band.ty, &band.id), v)) {
+            Ok(figure) if !figure.holds_a_hole() => Some(figure),
+            Ok(_) | Err(_) => None,
+        }
     }
 }
 

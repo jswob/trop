@@ -1058,6 +1058,9 @@ impl Engine {
             self.note_thing(m, thing, ctx.world, super::state::ThingRead::Member);
             let alive =
                 member_span(m, thing, kind, (ctx.cut, ctx.world)).is_some_and(|s| s.contains(day));
+            if alive {
+                self.note_found(&["member", kind, name, &day.text()]);
+            }
             return Ok(Value::Bool(alive));
         }
         if based_in(m, thing, kind) {

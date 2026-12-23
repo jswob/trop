@@ -375,10 +375,12 @@ pub struct RowSeen {
 pub enum Said {
     /// An input's row, a given or a balance reading: its keys, its instant and its value.
     Row(Vec<Pat>, Option<Instant>, Figure),
-    /// A band's row, its ends and its value.
-    Band(Box<BandRow>),
+    /// A band's row, its ends and its value: a figure by its type, as a row's is, else as written.
+    Band(Box<BandRow>, Option<Value>),
     /// An observed row.
     Observed(Box<Observation>),
+    /// A key a version enters in an index, a thing or a movement a binding found (E §3.2).
+    Member,
     /// A rule, its `when` and its value.
     Rule(Option<Expr>, RuleValue),
 }
@@ -445,15 +447,33 @@ impl RowSeen {
         })
     }
 
-    /// Row `row` of band figure `figure`, in version `version`'s table, kept as `rows` says.
-    pub(crate) fn of_band((figure, row): (&str, &BandRow), version: &str, rows: Rows) -> RowSeen {
+    /// Member `item` a binding found, which only a `diff` keeps among the rows.
+    pub(crate) fn of_member(item: &str) -> RowSeen {
+        RowSeen {
+            version: None,
+            locator: None,
+            said: Some(Rc::new((item.to_owned(), Said::Member))),
+        }
+    }
+
+    /// Row `row` of band figure `figure`, in version `version`'s table, kept as `rows` says,
+    /// with its value `typed` where it is a figure.
+    pub(crate) fn of_band(
+        (figure, row, typed): (&str, &BandRow, Option<Value>),
+        version: &str,
+        rows: Rows,
+    ) -> RowSeen {
         let says = || {
-            Said::Band(Box::new(BandRow {
+            let mut bare = BandRow {
                 locator: None,
                 replace: false,
                 line: 0,
                 ..row.clone()
-            }))
+            };
+            if typed.is_some() {
+                bare.value = RuleValue::Hole(String::new());
+            }
+            Said::Band(Box::new(bare), typed)
         };
         RowSeen {
             version: Some(version.to_owned()),

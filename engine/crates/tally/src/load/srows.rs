@@ -15,13 +15,11 @@
 //! search is a loop over an explicit stack (R-16).
 
 use super::check::{Checker, Files, Scope, Stands, invariant};
-use super::cone::all_children;
 use super::types::{name_word, refused};
 use crate::base::{Code, Load, Place as At, Refusal};
+use crate::eval::{bind_parts, expr_parts};
 use crate::model::{Graph, NameKind, Node, NodeKind, Reality, Rel, Row, Ty};
-use crate::syntax::{
-    Ask, AskBody, Bind, Def, Domain, Expr, LawDate, Lit, PinForm, RuleValue, Stop, Value,
-};
+use crate::syntax::{Ask, AskBody, Def, Expr, LawDate, Lit, PinForm, RuleValue, Stop, Value};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// The world a scenario row's prefixed names are read in (refcore's `_world` mark): the
@@ -123,19 +121,12 @@ fn scan(roots: &[&Expr], out: &mut BTreeSet<String>) -> Vec<String> {
                 if let PinForm::Scenario(id) = &pin.form {
                     out.insert(id.clone());
                 }
-                stack.extend(pin_exprs(&pin.form));
             }
         }
         if let Expr::Name(id) | Expr::Lit(Lit::Name(id)) = x {
             named.push(id.clone());
         }
-        if let Expr::Agg(agg) = x {
-            for bind in &agg.binds {
-                stack.extend(bind_exprs(bind));
-            }
-            stack.extend(agg.ties.iter().flatten());
-        }
-        stack.extend(all_children(x));
+        stack.extend(expr_parts(x));
     }
     named
 }
@@ -147,18 +138,6 @@ fn pin_exprs(form: &PinForm) -> Vec<&Expr> {
         PinForm::Set { value, .. } => vec![value],
         PinForm::Scenario(_) => Vec::new(),
     }
-}
-
-/// The expressions a binding holds: its range's ends and step, its `on`, its `where`.
-fn bind_exprs(bind: &Bind) -> Vec<&Expr> {
-    let mut out = Vec::new();
-    if let Domain::Range(range) = &bind.domain {
-        out.extend([&range.0, &range.1]);
-        out.extend(range.2.as_ref());
-    }
-    out.extend(bind.on.as_ref());
-    out.extend(bind.filter.as_ref());
-    out
 }
 
 /// The expressions an ask's line holds (refcore's walk of the ask's node).
@@ -173,12 +152,12 @@ fn ask_roots(ask: &Ask) -> Vec<&Expr> {
         AskBody::Diff(diff) => {
             out.push(&diff.expr);
             for bind in &diff.binds {
-                out.extend(bind_exprs(bind));
+                out.extend(bind_parts(bind));
             }
         }
     }
     for bind in &ask.binds {
-        out.extend(bind_exprs(bind));
+        out.extend(bind_parts(bind));
     }
     for pin in &ask.pins {
         out.extend(pin_exprs(&pin.form));
@@ -193,7 +172,7 @@ fn ask_roots(ask: &Ask) -> Vec<&Expr> {
 fn def_roots(def: &Def) -> Vec<&Expr> {
     let mut out = Vec::new();
     for bind in &def.binds {
-        out.extend(bind_exprs(bind));
+        out.extend(bind_parts(bind));
     }
     if let Some(LawDate::Expr(at)) = &def.at {
         out.push(at);

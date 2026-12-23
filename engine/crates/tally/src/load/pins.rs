@@ -706,7 +706,7 @@ fn seen_keys(scope: &Scope, target: &PRef) -> Option<Vec<String>> {
         match key {
             Key::Star => out.push("*".to_owned()),
             Key::Expr(e) => {
-                let names = crate::eval::names_in(e)?;
+                let names = crate::eval::names_in(e);
                 if names.iter().any(|n| scope.is_var(n)) {
                     return None;
                 }

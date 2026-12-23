@@ -231,13 +231,21 @@ struct TupleAt {
     read: bool,
 }
 
-/// A key found by its value, in the order an index looks its keys up (R-47: no output).
+/// A key found by its value, in the order an index looks its keys up (R-47: no output); an
+/// adjustment the walk books a movement for apart from the same one any other binding gives,
+/// for a cell that reads it at an earlier cut finds it for the walk alone (L §4.5, §5.14.3).
 #[derive(Debug, Clone)]
 struct ByValue(KeyVal);
 
 impl Ord for ByValue {
     fn cmp(&self, other: &ByValue) -> Ordering {
-        lookup_order(&self.0, &other.0)
+        let order = lookup_order(&self.0, &other.0);
+        match (&self.0, &other.0) {
+            (KeyVal::Mv(one), KeyVal::Mv(two)) => {
+                order.then_with(|| one.listed_at().cmp(&two.listed_at()))
+            }
+            _ => order,
+        }
     }
 }
 
