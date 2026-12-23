@@ -7,6 +7,15 @@ or unclear it refuses `REFCORE-UNSPECIFIED <section>: <what>` (the list is `UNSP
 interpreter doesn't build refuses `REFCORE-NOT-YET <construct>`. Nothing may crash: an internal error becomes
 `REFCORE-NOT-YET an input this interpreter can't handle (...)` unless `REFCORE_DEBUG` is set.
 
+## tally 2.3.2, what a decision reads of the past is known in its query (issue #287; 2 028 tests)
+
+- **`walk_only`** (`check2.py`) is the decisions, the arrival rules and the defs nothing else reaches; an ask that
+  explains a def isn't counted as its reader. A query there is marked `_held`, and for it `unknown` keeps only what is
+  random itself and a projection. A later day is refused at the read.
+- **`exact_query`** (`eval2.py`) reads such a query on the path of the walk, where an ask's drops the path. With a factor
+  of 0, or a fact the rule pins, `held_stat` runs the fact through its own list and holds all else: courses would draw a
+  plan's random leg again. Its terms go through `course_stat`, which takes them as an argument.
+
 ## tally 2.3.2, the running balance in a decision's query is known (issue #287; 2 024 tests)
 
 - **`unknown`** leaves out the running reads `balnow`, `bal(x)` with no day: only a decision and its defs hold one, and an

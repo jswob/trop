@@ -1,0 +1,56 @@
+# L §5.16 (tally 2.3.2, ruling 63; #290, item 9): a def an ask reads too isn't the decision's alone, and in an ask konto is
+# random, so its query has no closed form: it is never answered with the balance taken for known.
+=== m.tally
+model p
+  tally 2
+  on 2026-01-05
+  start 2026-01-01
+  end 2026-03-31
+source card "invented"
+unit PLN: currency minor 0.01
+index pots = [by_def]
+place konto: accounts PLN lives 2026-01-01..
+place pot[i in pots]: accounts PLN lives 2026-01-01..
+place world: outside lives 2026-01-01..
+input rain: dist
+input wet: dist
+input sure: dist
+input nd: dist
+input gain: money PLN
+input goal: money PLN
+input lev: num
+input da: date
+input dd: date
+input db: date
+input dc: date
+def r1: dist = rain at da
+def w1: dist = wet at dc
+def odds: num = share(bal(konto, da) + gain * w1 > goal)
+move sale: transfers
+  on da
+  leg cash from world to konto amount round(gain * r1, minor(PLN), half-up)
+move m_by_def: transfers
+  on db
+  reads konto
+  leg cash from world to pot[by_def] amount round(min(bal(konto) + gain, gain * odds), minor(PLN), half-up)
+version v
+  cite card
+  governs always
+  known 2026-01-01
+  opening[konto] = 100.00 PLN at 2026-01-01 start
+  opening[pot[by_def]] = 0.00 PLN at 2026-01-01 start
+  rain = binomial(1, 0.5)
+  wet = binomial(1, 0.25)
+  sure = binomial(1, 1)
+  nd = normal(0, 1) to 1e-9
+  gain = 40.00
+  goal = 150.00
+  lev = 0.8
+  da = 2026-01-10
+  dd = 2026-01-15
+  db = 2026-01-20
+  dc = 2026-02-10
+ask a: mean(bal(pot[by_def], 2026-03-31))
+ask b: odds
+=== expect
+refused: LOAD-ASKONLY share(bal(konto, da) + gain * w1 > goal) has no closed form outside an ask (m.tally:25)

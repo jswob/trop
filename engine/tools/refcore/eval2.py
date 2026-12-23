@@ -858,7 +858,7 @@ def m_e_query_random(self, n, env, ctx, to=None):
 def m_exact_query(self, n, env, ctx, to=None):
     """A query that states no `paths`, or one inside another, a number of its own (L §5.16): from its closed form, else
     by its courses. Returns (value, how many courses `where` kept, how many there were), None, None for a form."""
-    ctx = ctx.but(path=None)
+    line, ctx = ctx, ctx.but(path=None)
     from .evaluate import SAMPLES
     # a decision's query asks the distribution, whatever is supposed outside the decision, as it does under `where`
     # (L §5.16 Pins); a projection of its rule is its too
@@ -866,18 +866,65 @@ def m_exact_query(self, n, env, ctx, to=None):
     if dec is None and ctx.rnd is not None and ctx.rnd[0] == 'proj':
         dec = ctx.rnd[4]
     outside = None if dec is None else dec[1]
-    form = getattr(n, '_closed', None) is not None and not any(
+    closed = getattr(n, '_closed', None) is not None
+    form = closed and not any(
         p.kind in SAMPLES and p.item == x._r[2] and p.layer > (outside or 0) for p in ctx.pins for x in n._closed[1])
+    held = closed and getattr(n, '_held', False)
     if form:
         try:
-            return self.closed_query(n, env, ctx, to)[0], None, None
-        except (ZeroFactor, RandomLine):
-            pass    # no form: a factor of 0, or a term load took for known (a projection's start) that reads a draw
+            # what the walk reads beside the fact was drawn by then (check2.unknown): it reads that on its own path
+            return self.closed_query(n, env, line if held else ctx, to)[0], None, None
+        except ZeroFactor:
+            pass    # no form: a factor of 0
+        except RandomLine:
+            if held:
+                raise
+            # nor with a term load took for known (a projection's start) that reads a draw
+    if held:
+        v = self.held_stat(n, env, line, to, outside)
+        if v is not None:
+            return v, None, None
     self.asking, old = outside, self.asking
     try:
         return self.course_stat(n, env, ctx, to)
     finally:
         self.asking = old
+
+
+def m_held_stat(self, n, env, ctx, to, outside):
+    """The walk's query (a decision's, an arrival rule's) by its facts' own courses, all else as the path drew it (L
+    §5.16: what has been booked by then has been drawn): each fact is the value of a pin of the rule, one deeper than
+    outside, or runs through its list. None where a fact has no finite list."""
+    from .courses import atoms, Term
+    kind, xs = n._closed[0], n._closed[1]
+    subs = {}
+    for x in xs:
+        info = self.m.inputs[x._r[2]] if x._r[1] == 'input' else self.m.defs[x._r[2]]
+        keys, hole = self.key_values(info, x.keys if x.k == 'index' else [], x._convs, env, ctx)
+        if hole is None and self.sample_claim(info, keys, ctx, outside) is not None:
+            self.asking, old = outside, self.asking
+            try:
+                subs[id(x)] = [(self.ev(x, env, ctx), Fraction(1), None)]
+            finally:
+                self.asking = old
+            continue
+        d, _info = self.fact_dist(x, env, ctx)
+        if isinstance(d, Hole):
+            subs[id(x)] = [(d, Fraction(1), None)]
+        elif d.fn not in ('discrete', 'binomial'):
+            return None
+        elif kind == 'mean':
+            subs[id(x)] = [(self.mean_num(d), Fraction(1), None)]
+        else:
+            subs[id(x)] = [(v if d.fn == 'discrete' else Num(v, d.unit), w, e) for v, w, e in atoms(d)]
+    terms = []
+    for i in range(max(len(s) for s in subs.values())):
+        t = Term()
+        t.keep, t.err, t.at = True, None, i
+        t.v = self.ev_sub(n.arg, env, ctx, {k: s[min(i, len(s) - 1)][0] for k, s in subs.items()})
+        _v, t.w, t.we = next(iter(subs.values()))[i]
+        terms.append(t)
+    return self.course_stat(n, env, ctx, to, terms)[0]
 
 
 def m_dist_value_quantile(self, n, env, ctx, to):

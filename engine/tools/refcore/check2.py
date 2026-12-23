@@ -1021,10 +1021,14 @@ def m_is_random(self, e):
 
 def m_unknown(self, e):
     """Whether a query's term is no known number (L §5.16 Closed forms): random itself, or read from what a random
-    movement books: a balance, `flows`, a leg, a binding over movements that can hold one. A decision's running balance,
-    `bal(x)` with no day, is known: "what has been booked by then has been drawn" (tally 2.3.2, ruling 62)."""
-    if self.is_random(e) or self.walk_random(e, self.random_items, *self.random_places, ('bal', 'flows', 'proj')):
+    movement books: a balance, `flows`, a leg, a binding over movements that can hold one. What a decision reads so of a
+    day the walk has reached is known, "what has been booked by then has been drawn", and a later day is refused at the
+    read (tally 2.3.2, rulings 62 and 63); a projection is not."""
+    if self.is_random(e) or self.walk_random(e, self.random_items, *self.random_places,
+                                             ('proj',) if self.query_held else ('bal', 'flows', 'proj')):
         return True
+    if self.query_held:
+        return False
     kinds = self.random_places[1]
     stack = [e]
     while stack:
@@ -1040,6 +1044,24 @@ def m_unknown(self, e):
         stack.extend(b for a, b in x.__dict__.items() if a != 'loc' and not a.startswith('_') and
                      isinstance(b, (Node, list, tuple)))
     return False
+
+
+def m_walk_only(self):
+    """The decisions and the arrival rules, and the defs and fills that nothing else reaches: their reads are the walk's
+    (L §5.14.1). One an ask reads too is left out, whose balances are random; an ask about the item itself (`explain`)
+    reads it at the walk's points."""
+    if self._walk_only is None:
+        walk = self.m.from_decisions | getattr(self.m, 'arrival_items', set())
+        about = {('ask', a.id) for a in self.m.asks if a.form in ('explain', 'inputs-of', 'readers-of')}
+        out, stack = set(), [r for r in self.edges if r[0] not in ('def', 'fill') and r not in walk and r not in about]
+        while stack:
+            x = stack.pop()
+            if x not in out:
+                out.add(x)
+                stack.extend(t for t, rels in self.edges.get(x, {}).items() if t[0] in ('def', 'fill') and
+                             rels - {'pin'})
+        self._walk_only = walk - out
+    return self._walk_only
 
 
 def m_affine(self, e):
@@ -1128,6 +1150,7 @@ def m_finish_random(self):
     asks = {('ask', a.id): a for a in m.asks}
     for n, item, where in self.queries:
         a = asks.get(item)
+        self.query_held = n._held = item in self.walk_only()
         if a is None and n.k == 'query':
             # L §5.16: "A query that has no closed form is a statistic over paths: it stands only in an ask line that
             # states paths N seed S (LOAD-ASKONLY elsewhere)"; one the table gives in closed form is computed so in a

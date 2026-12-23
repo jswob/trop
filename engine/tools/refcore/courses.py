@@ -298,10 +298,12 @@ def m_drop_course(self, c, caches, before):
 
 # -- the statistics -------------------------------------------------------------------------------------------------------
 
-def m_course_stat(self, n, env, ctx, to=None):
-    """share, mean, quantile or crps over the courses: (value, how many `where` kept, how many there were)."""
+def m_course_stat(self, n, env, ctx, to=None, terms=None):
+    """share, mean, quantile or crps over the courses, or over the terms given: (value, how many `where` kept, how many
+    there were)."""
     from .eval2 import in_one_unit
-    terms = self.every_course(n, env, ctx)
+    if terms is None:
+        terms = self.every_course(n, env, ctx)
     fn = n.fn if n.k == 'query' else 'crps'
     for t in terms:
         if t.err is not None:

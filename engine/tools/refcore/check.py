@@ -127,6 +127,8 @@ class Checker:
         self.at_reads = {}         # def id -> {item: relations} read by its `at e` (L §4.3)
         self.rand_edges = {}       # reader -> {item: roles}: dist, sample, value, query (L §5.16)
         self.queries = []          # (query or crps node, item, where) over random values
+        self.query_held = False    # whether the query load is deciding is read by the walk alone (check2.unknown)
+        self._walk_only = None
         self.need_to = []          # (node, function, distribution node) with no `to u` (L §8.3 LOAD-TO)
         self.pinned_defs = set()   # defs some pin of the run replaces
         self.draw_keys = []        # (key node, range end node, index id): a slot key a range up to a draw gives
