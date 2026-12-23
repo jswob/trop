@@ -3487,7 +3487,7 @@ class Engine:
         raise refuse('LOAD-UNIT', 'a span end is %s' % fmt(v))
 
     def members(self, binds, env, ctx, i=0, status=None, possible=False, regs=None, reverse=False, defer=None,
-                refused=False):
+                refused=False, gone=None):
         """Yield (env, status) over the binding tuples in binding order; status is True, or a
         Hole when a where is a hole (an unknown member). With possible, a binding whose day or span is a hole
         yields every member it could hold, each an unknown member carrying that hole (a fill side, L §5.12). With
@@ -3495,7 +3495,8 @@ class Engine:
         for, one line per tuple, L §8.2). The tuples are yielded lazily, each where read when its tuple is reached
         (tally 2.1.7 R1: a value reads only what its definition reads); with reverse, from the last tuple (each
         binding's members from its last); with defer (a list), the wheres aren't read: each tuple carries the list of
-        its wheres, (env, status, [Coll], [where]), for a reader that orders the tuples first (where_status). With
+        its wheres, (env, status, [Coll], [where]), for a reader that orders the tuples first (where_status), and
+        gone(env, where) tells at its own bind that one leaves the tuple out, before the next domain (L §5.6). With
         refused, a member whose where or existence is refused is yielded with the status ('refused', the refusal),
         for `any` and `all`, which a deciding term decides whatever the others are (L §5.11; tally 2.3.1 R1)."""
         if i == len(binds):
@@ -3534,6 +3535,8 @@ class Engine:
                 st = s0 if st is None or st is True else merge(st, s0)
             d2 = defer
             if b.where is not None and defer is not None:
+                if gone is not None and gone(e2, b.where):
+                    continue
                 d2 = defer + [b.where]
             elif b.where is not None:
                 try:
@@ -3557,7 +3560,7 @@ class Engine:
                         r2 = regs + [mc]
                     else:
                         self.cur.merge(mc)
-            for x in self.members(binds, e2, ctx, i + 1, st, possible, r2, reverse, d2, refused):
+            for x in self.members(binds, e2, ctx, i + 1, st, possible, r2, reverse, d2, refused, gone):
                 yield x
 
     def safe_order_key(self, t, kind, K):

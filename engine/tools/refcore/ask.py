@@ -747,7 +747,8 @@ class Asker:
         each = self.plan.any_each
         c = eng.push()
         try:
-            found = list(eng.members(a.binds, {}, dctx, regs=[], defer=[] if each else None))
+            found = list(eng.members(a.binds, {}, dctx, regs=[], defer=[] if each else None,
+                                     gone=lambda env, w: self.gone(eng, a, env, w, dctx)))
         finally:
             eng.pop()
         let_in = estimate_read(c)
@@ -756,8 +757,6 @@ class Asker:
             rg = list(rg) + let_in
             wheres = x[3] if each else ()
             if isinstance(st, tuple) and st[0] == 'domainhole':
-                if self.where_in(eng, wheres, env, None, dctx) is False:
-                    continue
                 raise HoleSignal(st[1])
             if not each:
                 yield env, rg, dctx, dcoll, st if isinstance(st, Hole) else None
@@ -781,15 +780,43 @@ class Asker:
                 if st is not False:
                     yield env, rg, ctx, coll, st if isinstance(st, Hole) else None
                 continue
-            # the clause is this line's hole or refusal, unless a `where` that doesn't read it leaves the tuple out: one
-            # that names the keys alone, or, where the law date alone is missing, one that needs none
-            if self.plan.law_alone or all(names_keys_alone(w) for w in wheres):
-                try:
-                    if self.where_in(eng, wheres, env, None, dctx) is False:
-                        continue
-                except (TallyError, HoleSignal):
-                    pass
+            # the clause is this line's hole or refusal: a `where` that doesn't read it has left out what it leaves out
             yield env, rg, dctx, dcoll, bad
+
+    def gone(self, eng, a, env, w, dctx):
+        """Whether a `where` leaves a tuple out at its own bind, before the next bind's domain and whatever a clause
+        that is a hole or refused, or that names a later key, would give (L §5.6, §5.18; tally 2.3.2, ruling 70). Such a
+        pin is a hole, and such a law date is none, which a `where` that takes one is refused for; at a cut that isn't
+        known only a `where` that reads no fact is asked."""
+        later = {b.var: Hole([('not bound yet', b.var)]) for b in a.binds if b.var not in env}
+        full = dict(later, **env)
+        coll = Coll()
+        eng.stack.append(coll)
+        depth = len(eng.stack)
+        old = set_world(eng.world_chain(dctx.world))
+        try:
+            ctx = dctx
+            at_cut(eng, ctx.cut)
+            if not reads_nothing(w):
+                for kind, e, clause, each in self.plan.dates:
+                    if not each:
+                        continue
+                    try:
+                        ctx = self.set_clause(eng, e, kind, clause, met_in(eng, full, dctx, ctx), ctx)
+                    except (TallyError, HoleSignal):
+                        if kind == 'known':
+                            return False
+                        ctx = ctx.but(law=None)
+                    at_cut(eng, ctx.cut)
+                ctx = eng.apply_pins([p for p in self.plan.pins if id(p) in self.plan.each],
+                                     met_in(eng, full, dctx, ctx), ctx)
+            return self.where_in(eng, [w], met_in(eng, full, dctx, ctx), None, ctx) is False
+        except (TallyError, HoleSignal):
+            return False        # its refusal is the tuple's, met where its line is read
+        finally:
+            del eng.stack[depth - 1:]
+            set_world(old)
+            at_cut(eng, dctx.cut)
 
     def where_in(self, eng, wheres, env, st, ctx):
         at_cut(eng, ctx.cut)
@@ -2259,7 +2286,6 @@ class ClausePlan:
         self.each = set(id(p) for p in self.pins if p.kind != 'scenario' and getattr(p, 'pkind', None) != 'axis' and (
             names_var(p, keys) or each and not names_keys_alone(p)))
         self.any_each = bool(each or self.each)
-        self.law_alone = not self.each and not any(x[3] for x in self.dates if x[0] == 'known')
 
 
 def at_cut(eng, K):
