@@ -12367,3 +12367,24 @@ By class, 65 136 in all (the count takes the late texts too):
 **Red, 17 vectors in 13 tests,** all among T's 14: the three out, `n1_p17/p17` in. **Exceptions:** none, delta 0. **Mutants:** none run. **STOP-REPORTs:** none.
 
 **Checks:** `check commit: red at tests`, 13 of 2 017 tests, the 17 vectors (279s); the 14 steps it left out, each by `check step`: green; `check fences: green` (56s). Only this entry was written after them.
+
+## 2026-12-24 tally 2.3.2 G6: ruling 83's mend comes out whole (the gate's review, issue #287)
+
+**Out: `50319d72`, then `e0ef595b`.** The gate's review broke the mend (F1 to F3), and the condition set beforehand was that all of it comes out then. The entries above on a rule's name, on the names' measure and on the trace stay as records; what they call mended is as in `618d63cc` again: a forecast inside a day goes on by the moves' names, a component at load can miss a member by the names, seed 686's forecast is refused, `explain` of a def read to order a day can show another figure than the one used.
+
+**Why.** Where a forecast starts inside another on the same day, a rule the outer one leaves out was counted again: it never runs in the outer walk, so its turn never came there. `n1` 130.00 for 120.00 PLN, `p1` booked 40.00 for 30.00, `n2` was refused as a circle.
+
+**The engine's crates are `618d63cc` byte for byte,** but for the seven files of `0cbe37d8` (ruling 85), which share none with the two.
+
+**Proved,** against the binary of `618d63cc`: `gate-find`'s seven texts byte-equal (`f7782ad4` differs on six); `house.py`'s 196: the same five turn with the names, 60, 61, 81, 180 and 184; R7's 46 byte-equal, 605.0 to 605.5 G instructions.
+
+**No repair was tried.** For whoever takes it up:
+
+- The measure couldn't see this fault: the wrong figure was the same under every order of the names, and the two interpreters agreed. Of a def that forecasts, three figures must be one: asked alone, in `explain`, and as a decision used it (L §5.14.1). No text of the 600 asked such a def alone.
+- The sign was there: 248 and 151 in the entry on the names' measure. Refcore took the left-out rule as passed while a `when` was judged and not in a run; the entry calls the engine right because both do so in a run. The run was the fault.
+- "Has run", "is being judged" and "is left out by the forecast around it" are three things; one set held all three. What a nested forecast does with the third on the outer one's own day has to be stated first; on later days it counts it.
+- The component at load (`load/strata.rs`) shares no code with the walk's part. Whether it stands alone wasn't tried.
+
+**Red, 17 vectors in 13 tests,** T's, the same as at `f7782ad4`. **Exceptions:** none, delta 0. **Mutants:** none run. **STOP-REPORTs:** none.
+
+**Checks:** `check commit: red at tests`, 13 of 2 015 tests, the 17 vectors (449s); the 14 steps it left out, each by `check step`: green; `check fences: green` (88s). The first of the two commits wasn't checked alone. Only this entry was written after them.

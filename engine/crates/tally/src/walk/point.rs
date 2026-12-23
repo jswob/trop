@@ -208,36 +208,13 @@ impl At {
     #[must_use]
     pub fn cycle_instance(self, seq: u32) -> Option<At> {
         Some(At {
-            n: self.n.checked_add(seq)?.checked_add(1)?,
+            n: seq.checked_add(1)?,
             ..self
         })
     }
 
-    /// The point `by` instances after this one, at the same act; none past `u32`. E §4.2
-    /// step 3, §4.3 step 1.
-    #[must_use]
-    pub fn turn(self, by: u32) -> Option<At> {
-        Some(At {
-            n: self.n.checked_add(by)?,
-            sub: 0,
-            ..self
-        })
-    }
-
-    /// Where an unordered cycle's instance `seq`, from 0, is judged to be ordered: at this act,
-    /// before any of them runs, each at its own sub-step, so a projection it reads there knows
-    /// whose it is; none past `u32`. E §4.2 step 3, §4.3 step 1.
-    #[must_use]
-    pub fn judged(self, seq: u32) -> Option<At> {
-        Some(At {
-            sub: seq.checked_add(1)?,
-            ..self
-        })
-    }
-
-    /// An unordered cycle's instance's place in its run, from its point in a main walk, whose
-    /// acts stand at 0: the inverse of [`At::cycle_instance`]; none at the act's own point.
-    /// E §4.2 step 3, L §5.14.2.
+    /// An unordered cycle's instance's place in its run, from its point: the inverse of
+    /// [`At::cycle_instance`]; none at the act's own point. E §4.2 step 3, L §5.14.2.
     #[must_use]
     pub fn cycle_seq(self) -> Option<u32> {
         self.n.checked_sub(1)

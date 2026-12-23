@@ -515,10 +515,7 @@ impl Engine {
             through,
             readers: 0,
         };
-        let (passed, ring) = self.walk(base)?.turns_by(m, point);
-        let mut walk = Walk::projection(c, (t, m.end), projected, first_reading);
-        (walk.passed, walk.ring) = (passed, ring);
-        Ok(walk)
+        Ok(Walk::projection(c, (t, m.end), projected, first_reading))
     }
 
     /// A projection's walk walked through day `d` (refcore's `run_to`). E §4.3.
@@ -885,47 +882,5 @@ version v
             ["refused: RUN-ORDER decisions one and two read each other on 2026-06-20"],
             "the circle's own refusal"
         );
-    }
-
-    #[test]
-    fn a_forecast_inside_a_day_runs_what_is_left_of_it_whatever_the_names() {
-        // E §4.3 step 1, §4.2 step 3: `fill` pays k 60.00 PLN on b, then `match` pays sav what k
-        // will hold; the ring they are in with `later` orders the two by what they read, and the
-        // forecast of `match` counts what b hasn't run yet, so not `fill` again
-        let head = HEAD
-            .replace(
-                "input a: date\n",
-                "place jar: accounts PLN lives 2026-01-01..\ninput z: date\ninput a: date\n",
-            )
-            .replace(
-                "  dom = 10\n",
-                "  dom = 10\n  z = 2026-08-20\n  opening[jar] = 60 PLN at 2026-01-01 start\n",
-            );
-        for [fill, matched, later] in [
-            ["aa", "bb", "cc"],
-            ["bb", "aa", "cc"],
-            ["cc", "aa", "bb"],
-            ["aa", "cc", "bb"],
-        ] {
-            let text = format!(
-                "{head}move {matched}: transfers\n  on b\n  reads k\n  leg cash from world to sav \
-                 amount bal(k, c) from b\nmove {fill}: transfers\n  on b\n  reads jar\n  leg cash \
-                 from sav to k amount bal(jar, c) from b\nmove {later}: transfers\n  on z\n  reads \
-                 sav\n  leg cash from world to jar amount bal(sav, z) from z\nask plan: bal(k, \
-                 2026-12-31), {matched}.cash.amount, {fill}.cash.amount\nask fore: bal(sav, \
-                 2026-12-31), bal(sav, 2026-12-31) from a\n"
-            );
-            let way = format!("{fill}, {matched}, {later}");
-            assert_eq!(
-                values(&text, "plan"),
-                ["(960.00 PLN, 960.00 PLN, 60.00 PLN)"],
-                "{way}: the plan"
-            );
-            assert_eq!(
-                values(&text, "fore"),
-                ["(1 000.00 PLN, 1 000.00 PLN)"],
-                "{way}: the ask's own forecast"
-            );
-        }
     }
 }
