@@ -1146,6 +1146,8 @@ def m_eval_inst_seen(self, mi, env, keys, tctx, exists0, at_cut, upto, days=Fals
     its day is never.  A decision's body is evaluated in the walk."""
     inst = Inst(mi, keys, env)
     inst.coll = _coll()
+    if FOUND[0]:
+        inst.coll.found = frozenset([('movement', inst.id)])
     inst.exists0 = exists0
     self.stack.append(inst.coll)
     try:
@@ -2830,4 +2832,4 @@ def settle_sign(lg, a, s):
 
 # last, so that walk, which evaluate imports, finds this module whole when moves is imported first (a joint
 # model's member load reaches it through loader.check_part_rows; STOP-REPORT 1 of T's re-run, pick P37)
-from .evaluate import carry_hole, field_holes  # noqa: E402
+from .evaluate import carry_hole, field_holes, FOUND  # noqa: E402

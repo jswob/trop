@@ -18,6 +18,8 @@ from .dates import (Period, day_period, month_period, quarter_period, year_perio
                     end_months, END, past_days)
 from .loader import key_order, resolve_key_literal, resolve_text, list_value
 from .errors import TallyError, LoadError, Refusal, Unspecified, NotYet, NotRun, load_now, at_run
+from .node import reads_nothing
+from .values import vkey
 from .model import (in_world, set_world, Span, visible, InputInfo, DefInfo, BandInfo, key_text, _kv,
                     Undecided)
 from .values import MonthDay, range_num  # noqa: E402 (GD-2; B1)
@@ -93,8 +95,11 @@ class Ctx:
 EMPTY_BIND = object()     # a binding that binds nothing (L §5.7 Bindings: a hole day no member could take)
 
 
+FOUND = [False]     # a diff is asked: a collector keeps the members its bindings found (Coll.found; ruling 71)
+
+
 class Coll:
-    __slots__ = ('reg', 'rows', 'rules', 'axes', 'missing', 'trace', 'legs')
+    __slots__ = ('reg', 'rows', 'rules', 'axes', 'missing', 'trace', 'legs', 'found')
 
     def __init__(self):
         self.reg = set()
@@ -105,6 +110,8 @@ class Coll:
         self.missing = []
         self.trace = None
         self.legs = None            # the legs an as-planned evaluation read, (movement id, leg) (Walk.reread)
+        self.found = None           # the members its bindings found, and the movements it read (E §3.2 bindings;
+        #                             tally 2.3.2, ruling 71): only while a diff is asked (FOUND)
 
     def merge(self, o):
         self.reg |= o.reg
@@ -114,6 +121,8 @@ class Coll:
         self.axes |= o.axes
         if o.legs:
             self.legs = self.legs | o.legs if self.legs else o.legs
+        if o.found:
+            self.found = self.found | o.found if self.found else o.found
 
     def add_rules(self, rules):
         if self.rules is None:
@@ -2273,7 +2282,7 @@ class Engine:
             tn = TraceNode('bandrow', '%s: row %s (version %s%s)' % (
                 org, interval_text(r), t.version.id, (', "%s"' % r.locator) if r.locator else ''))
             self.trace_stack[-1].children.append(('node', tn))
-        self.cur.rows['%s:%s %s' % (t.version.id, org, interval_text(r))] = BandRowRef(t, r, org)
+        ref = self.cur.rows['%s:%s %s' % (t.version.id, org, interval_text(r))] = BandRowRef(t, r, org)
         if t.version.assumed is not None:
             self.reg(('assumed', t.version.assumed, org))
         sp = t.version.span_at(ctx.cut)
@@ -2282,7 +2291,10 @@ class Engine:
         if r.value.k == 'hole':
             return Hole([(r.value.text, org)])
         env = {info.decl.arg: x}
-        return self.as_type(self.ev(r.value, env, ctx), info.type, 'band %s' % info.id)
+        v = self.as_type(self.ev(r.value, env, ctx), info.type, 'band %s' % info.id)
+        if reads_nothing(r.value):
+            ref.val = v         # what the row says, typed: `1 PLN` is `1.00 PLN` (ruling 71)
+        return v
 
     def band_ref_key(self, n, env, ctx):
         bid, kn, conv = n._band
@@ -3552,6 +3564,8 @@ class Engine:
                     continue
                 if isinstance(w, Hole):
                     st = w if st is None or st is True else merge(st, w)
+            if FOUND[0]:
+                self.cur.found = (self.cur.found or frozenset()) | {(getattr(b, '_src', b.var), vkey(v))}
             r2 = regs
             if pc:
                 mc = pc.get(v.id if isinstance(v, Mv) else getattr(v, 'name', None))
@@ -5288,6 +5302,7 @@ class BandRowRef:
         self.row = row
         self.origin = origin
         self.version = table.version
+        self.val = None
         self.sid = '%s:%s %s' % (table.version.id, origin, interval_text(row))
         self.locator = row.locator
 

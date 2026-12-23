@@ -1,0 +1,63 @@
+# L §5.18 the `diff` row, E §3.2 (ruling 71): two holes with one question and another known part
+# are changed, with `partial` and without it.
+=== m.tally
+model o
+  tally 2
+  on 2026-12-31
+  start 2026-01-01
+  end 2026-12-31
+
+source s "s"
+
+unit PLN: currency minor 0.01
+
+kind crew: parties
+
+input h: money PLN
+
+input each: money PLN
+
+ask a1: h + sum(each for p in crew on 2026-10-01) partial
+ask a2: h + sum(each for p in crew on 2026-10-01) in sc partial
+ask a3: diff(h + sum(each for p in crew on 2026-10-01)) in sc against o partial
+ask a4: diff(h + sum(each for p in crew on 2026-10-01)) in sc against o
+ask a5: diff(sum(each for p in crew on 2026-10-01)) in sc against o
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  h = ? "h"
+  each = 1.00 PLN
+  crew + [ola] lives 2026-01-01..
+=== s.tally
+scenario sc over o
+  tally 2
+  from 2026-02-01
+
+version sv
+  cite s
+  governs 2026-02-01..
+  known 2026-01-20
+  crew + [jan] lives 2026-05-01..
+=== expect
+a1: 1.00 PLN + 1 × ?"h" (h)
+  cut 2026-12-31
+a2: 2.00 PLN + 1 × ?"h" (h)
+  world: sc
+  cut 2026-12-31
+a3: diff in sc against o: 1 changed, 0 added, 0 removed, 0 unchanged
+  changed h + sum(...): 2.00 PLN + 1 × ?"h" (h) against 1.00 PLN + 1 × ?"h" (h)
+  world: o
+  world: sc
+  cut 2026-12-31
+a4: diff in sc against o: 1 changed, 0 added, 0 removed, 0 unchanged
+  changed h + sum(...): ?"h" (h) against ?"h" (h)
+  world: o
+  world: sc
+  cut 2026-12-31
+a5: diff in sc against o: 1 changed, 0 added, 0 removed, 0 unchanged
+  changed sum(...): 2.00 PLN against 1.00 PLN
+  world: o
+  world: sc
+  cut 2026-12-31

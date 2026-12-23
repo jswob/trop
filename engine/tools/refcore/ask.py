@@ -16,7 +16,7 @@ import datetime
 import re
 
 from .errors import TallyError, Unspecified, NotYet, Refusal, NeedsAxis
-from .evaluate import (Engine, Ctx, Coll, TraceNode, HoleSignal, OutKey, ListKey, merge, lin_of, after_on, new_ask, field_holes,
+from .evaluate import (FOUND, Engine, Ctx, Coll, TraceNode, HoleSignal, OutKey, ListKey, merge, lin_of, after_on, new_ask, field_holes,
                        PinVal, BandRowRef, imprecise_hole, interval_text)
 from .model import ObsRow, key_text, set_world
 from .node import names_keys_alone, names_var, reads_nothing
@@ -638,6 +638,7 @@ class Asker:
         # in S names the world (L §5.18, §6.4); the model's own id is the base
         w0 = a.world if (a.world is not None and a.world != m.header.id) else None
         self.plan = ClausePlan(a)
+        FOUND[0] = a.form == 'diff'
         base = Ctx(None, m.on, partial=a.partial, unc=bool(a.uncertain), world=w0)
         if a.path is not None:
             # path p replays path p of the run (L §5.16)
@@ -665,6 +666,7 @@ class Asker:
             # (L §5.11)
             return self.with_orient(a, ['%s: %s' % (a.id, fmt_value(h.hole))])
         finally:
+            FOUND[0] = False
             set_world(old_ws)
         # E §9 invariant 4: asks move no money; the timelines the ask walked are as they were when walked
         for w in list(eng.walks.values()):
@@ -978,7 +980,15 @@ class Asker:
                 finally:
                     eng.stack.pop()
                 coll.merge(c)
-                lines.append((key, v, read_set(c)))
+                known = None
+                if isinstance(v, Hole) and not wctx.partial:
+                    # what this world knows of the hole, which `partial` would print (ruling 71)
+                    eng.stack.append(Coll())
+                    try:
+                        known = rkey(self.one(eng, e, env2, wctx.but(partial=True)))
+                    finally:
+                        eng.stack.pop()
+                lines.append((key, v, read_set(c) + (known,)))
             try:
                 eng.reg(('world', w))
                 if bs:
@@ -1035,7 +1045,8 @@ class Asker:
     def diff_lines(self, a, res, t):
         """A cell's result, the set of its lines (L §5.18): `added` (only in S), `removed` (only in B), `changed` with
         both values, the unchanged ones counted. A line with a hole or a refusal on a side is unchanged only where what
-        it read says the same in both worlds (tally 2.3.2, T2). Returns (the head's counts, the lines)."""
+        it read, and what each world knows of it, says the same in both (tally 2.3.2, T2; ruling 71). Returns (the
+        head's counts, the lines)."""
         e, bs, sw, bw = a.diff
         sl = {key: (v, rs) for key, v, rs in res[sw]}
         bl = {key: (v, rs) for key, v, rs in res[bw]}
@@ -2296,7 +2307,7 @@ def at_cut(eng, K):
 
 def read_set(c):
     """What a line read (L §5.18's diff row; tally 2.3.2, T2): each row by its item, its keys and what it says, each rule
-    by its id and what it says, and each pin."""
+    by its id and what it says, each pin, and each member a binding found or movement read (ruling 71)."""
     def says(r):
         val = getattr(r, 'val', None)
         if val is not None and not isinstance(val, tuple):
@@ -2305,14 +2316,14 @@ def read_set(c):
 
     def row(r):
         if isinstance(r, BandRowRef):
-            return ('band', r.origin, interval_text(r.row), says(r.row))
+            return ('band', r.origin, interval_text(r.row), says(r) if r.val is not None else says(r.row))
         if isinstance(r, ObsRow):
             return ('observed', r.inf.id, r.key, _txt(r.node))
         return ('row', str(getattr(r.target, 'id', r.target)), r.keys_text(), says(r))
     return (frozenset(row(r) for r in c.rows.values()),
             frozenset((i, _txt(r.node.when) if r.node.when is not None else '', _txt(r.node.value))
                       for (i, _v), r in (c.rules or {}).items()),
-            frozenset(e for e in c.reg if e[0] in ('pinned', 'pinned sample')))
+            frozenset(e for e in c.reg if e[0] in ('pinned', 'pinned sample')), c.found or frozenset())
 
 
 def hole_days(vals):
