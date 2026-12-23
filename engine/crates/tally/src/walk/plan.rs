@@ -565,22 +565,21 @@ impl Engine {
 
     /// A booked plan amount never changes: an instance's A₀, its existence and legs as read at
     /// its booking cut `booking`, is the same under every cut that books it there, across the
-    /// asks of a run (refcore's `inv5`). Its day, its legs' too, is read at the cut K, so it
-    /// isn't part of A₀ (E §4.1 step 2). E §9 item 5.
+    /// asks of a run (refcore's `inv5`). Its day, its legs' too, and its tuple's `where` are
+    /// read at the cut K, so neither is part of A₀ (E §4.1 steps 1–2): refcore compares the
+    /// hole such a `where` leaves. E §9 item 5.
     fn check_booked(&mut self, inst: &Inst, (booking, cut): (Day, Day)) -> Result<(), Stop> {
         let key = (inst.id.clone(), booking);
         let legs = booked_legs(&inst.legs);
+        let exists = (*inst.exists0 == Exists::Yes).then(|| inst.exists.clone());
         let Some(old) = self.booked.get(&key) else {
-            let first = Booked {
-                exists: inst.exists.clone(),
-                legs,
-                cut,
-            };
+            let first = Booked { exists, legs, cut };
             self.booked_open.push(key.clone());
             self.booked.insert(key, first);
             return Ok(());
         };
-        if old.exists == inst.exists && old.legs == legs {
+        let both = old.exists.is_none() || exists.is_none() || old.exists == exists;
+        if both && old.legs == legs {
             return Ok(());
         }
         Err(invariant(&format!(
@@ -1312,6 +1311,8 @@ fn refusal_read(read: Result<Vec<LegVal>, Stop>, leg: &str) -> Result<Option<Ref
 
 #[cfg(test)]
 mod tests {
+    use std::collections::BTreeSet;
+
     use crate::api::{Asks, Files, Given, Request, run};
 
     /// A plan over two bindings whose first key's `where` is refused in February (a
@@ -2118,5 +2119,79 @@ version jan
             ],
             "March's sum doesn't rest on January's link"
         );
+    }
+
+    /// A fee whose `where` is a hole until March answers it, asked at a cut of each side.
+    const WHERE_HOLE: &str = r#"model wherehole
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index ks = [k1]
+
+input x[k in ks]: int
+
+input low: int
+
+input day: date
+
+input top: money PLN
+
+place konto: accounts PLN lives 2026-01-01..
+
+place shop: outside lives 1900-01-01..
+
+move fee[k in ks where x[k] > low]: transfers
+  on day
+  leg cash from konto to shop amount top
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  x[k1] = ? "is there a fee?"
+  low = 0
+  day = 2026-01-20
+  top = 5.00 PLN
+  opening[konto] = 100.00 PLN at 2026-01-01 start
+
+version w
+  cite s
+  governs always
+  known 2026-03-01
+  replace x[k1] = 1
+
+ask q1: bal(konto, 2026-06-30) as known 2026-02-15
+
+ask q2: bal(konto, 2026-06-30) as known 2026-03-15
+"#;
+
+    #[test]
+    fn a_later_cut_may_answer_the_where_of_a_booked_plan() {
+        // E §9 item 5: A₀ is what its booking cut reads; its tuple's `where` is read at the
+        // ask's cut (E §4.1 step 1), so the fee booked in January is a hole in February and
+        // known in March, in either order of the asks
+        let Some((model, asks)) = WHERE_HOLE.split_once("ask q1:") else {
+            panic!("the first ask");
+        };
+        let (first, second) = asks.split_once("ask q2:").expect("the second ask");
+        let turned = format!("{model}ask q2:{second}\nask q1:{first}");
+        for file in [WHERE_HOLE, turned.as_str()] {
+            let given = Given {
+                path: "where_hole.tally".to_owned(),
+                bytes: Some(file.as_bytes().to_vec()),
+            };
+            let answer = run(Files::new(vec![given]), &Request::new(Asks::Every));
+            let answer = answer.expect("an answer");
+            let lines = answer.lines().iter().map(String::as_str);
+            let heads: BTreeSet<&str> = lines.filter(|line| line.starts_with('q')).collect();
+            let want = ["q1: ?\"is there a fee?\" (x[k1])", "q2: 95.00 PLN"];
+            assert_eq!(heads, BTreeSet::from(want), "{file}");
+        }
     }
 }
