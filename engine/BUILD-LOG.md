@@ -11676,3 +11676,50 @@ Three more, seen in single probes: a lone 2027 in a rule given to `key yrs` is t
 **Exceptions:** none, delta 0. **Mutants:** none run. **STOP-REPORTs:** none new; G2's stays for G3.
 
 **Usage:** about 0.9 % of the week for this turn. **Checks:** `check quick: green, 11 steps` (200s). `check commit: red at tests`, 8 of 1 932 tests, the 98 vectors above (222s); the 14 steps it left out, each by `check step`: green; `check fences: green` (81s). Only this entry was written after them.
+
+## 2026-12-23 tally 2.3.2 G5: the listings (issue #287)
+
+Two commits on `3eb49d72`: `23e9e882`, ruling 47; `5f351254`, the listings. Usage: about 0.6 % of the week.
+
+**Ruling 47, a circle's name** (`check_booked`, `walk/plan.rs`): an amount refused at either cut is no amount, so invariant 5 has nothing to compare and the refusal prints. It was the small change: all 33 asks of `circle_inv5` answer as refcore, those the circle doesn't reach with their figures.
+
+**The items:**
+
+1. **The plan's row was built already** (M6, G2). Measured, not changed: `L5_18_explain_to_u` 14 of 14, `L5_18_check_side_text`, `L8_2_given_worked_out`, `orient` last on every form. The 8 held rows (`paper/to__check/qb`, `to__explain/qa`, `qb`, `bound__check/qc`, `rates__views/qc`, `scores/explain/b_inline`, `crps__views/qj`, `qk`) and `i_scendef` print what refcore prints. **Not tried:** the horizon of a whole-expression query, since every chance query is exit 69 until M5a.
+2. **Ruling 43.** A refused leg or attribute keeps what its refusal rests on (`Refused`, `walk/ends.rs`), and `refusal_taken` (`walk/move_flows.rs`) gives it to every read it reaches: a leg, an attribute, a balance, an adjustment, a later movement. `refusal-register`, `f3l` and `r3` are refcore's to the byte, each ask alone and all reversed too.
+3. **The declared type.** A pin's key prints with its range's `%` (`fac[2 %]`), a range in a message in its values' type (`0 PLN .. 3 PLN step 1 PLN`), a list's key as the list writes it (`l1[2.50 PLN]`), `held:` in the item's type. A record's field stated as a hole is a hole named `h.r`, an observed row's named by the row; both stopped as not built (exit 69), an observed record attribute too. `HOLE-SAME`: nothing to build, the questions agree in every `*_same*` test of refcore; its form for an input's rows (`<x> differs: …`) is reached by no text I could find.
+4. **The small ones.** A sum of one picked term prints `5 PLN`. `with fn[1.234] = 2` and `as if {fn[1.234] = 2}` were `ENGINE-INVARIANT`, now `LOAD-LITERAL`. `[1 month, 1 year]` holds two keys.
+5. **Two loads, held against L §7.1, nothing built:**
+   - *A lone 2027 in a rule given to `key yrs`:* **refcore is right on §7.1, by my reading, and the engine is too lax.** §7.1 keeps date literals, years used as keys among them, out of rules, and both refuse `lim[2027]`, `kk == 2027` and `key ms = 2026-02` in a rule as `LOAD-LITERAL`. §2.5 has a key literal in a rule's value take the index of the declared type, which is what the engine follows; §7.1's list of key positions (a subscript, a binding list, a comparison) doesn't name a rule's value. The two sentences need one ruling. Refcore's own words differ by place (`LOAD-KEY … is year4`, in an `if` `LOAD-UNIT`), and `LOAD-LITERAL` would be the word that fits §7.1.
+   - *A record's `key` field that prints `2 027`:* **the engine is right.** §2.4 prints a record's fields each in its declared type, and a year key prints as its literal. Seen in refcore for a field a rule gives.
+
+**A value that moved, by a fault the brief names:** `sum(ls[g] for g in [1 month, 1 year])` read the first key twice (6 for 8). No stored text moved by it.
+
+**What moved,** `3eb49d72`'s binary against this one:
+
+- 6 992 stored texts and probes: 73 differ, 212 asks. 207 move in a listing or a message's words alone. The other five: two asks of the review's `v2` that stopped before and now answer as refcore, and three copies of one ask, below. 11 ran past the limit on both and are not compared.
+- 311 folders: none. 31 ran past the limit on both and are not compared.
+- T's 158 texts of this round (`t232g1` to `g3`): 13 differ, 24 asks, all in a listing or a message's words, all as refcore.
+- Refcore's 1 934 tests: 119 asks moved, every one to its expected text.
+- G2's generators, since code that makes values was touched: all 4 084 texts right.
+- The sweeps ran on the tree before three renamed variables and two doc lines; 582 texts, the 73 among them, print the same bytes on the commit.
+
+**The one that isn't refcore's figure:** `m4p/booked`'s `line` (no vector holds it) was `ENGINE-INVARIANT` and is `RUN-RECORD adjustments[mv0[2026-01].cash, l1] doesn't exist`; refcore gives 54.00 PLN. A movement keyed by an adjustment, booked before the day the adjustment is known. By ruling 47 the refusal's name is right; that it refuses at all is a fault from before this group. **For an issue.**
+
+**Seen, the same before this group, not built:**
+
+- `nb[2027-05]` of `lead/reg_11_17`: a count over movements whose day rests on other legs lists none of them, refcore lists three. It isn't a refused read, so ruling 43 doesn't reach it.
+- `t231g58/p07_same` k lists `top[2026-02]`, refcore-now doesn't.
+- `L6_1_same_read_pairs_as_booking` ob, oc: 2.00 PLN here, a `HOLE-SAME` in refcore. **A value.**
+- `L2_5_key_like_a_thing` a0, a2, a3 (G3's N273.14). One `assumed:` too many in `L8_2_pin_key_reads_nothing` a and `L8_2_kind_binding_link_reads_cuts` kg; `pinned: on_ = false` missing in `L8_2_when_after_read_day` f_cnt.
+- Refcore prints a raw `(2026, 1)` for a month key of a list.
+
+**Sizes** against `3eb49d72`: code +331 −160, tests +382 −2. Seven new tests; each text was run on `3eb49d72`'s binary first and failed there.
+
+**Red, 123 vectors in 11 tests.** 98 are the ones known since G2. **25 new, all `t232g1`, all waiting for T's stamp:** `keys/fulfil` e, `keys/movekey` d, e, `review/start` a8, rev, `start_back` (a range's words); `review/as_if` r3, r4, rev, `as_if_back`, `worlds` dif, dir, fwd, one, rev, turned, `worlds_back`, `worlds_def` p2, rev, `worlds_def_back`, `walk/f2` a2, rev, `walk/stated` a4, rev, `stated_back` (ruling 43's `unfulfilled:`). All 13 texts equal refcore-now, every line.
+
+**Look at:** `refusal_taken` and its three callers; `resolve_key`'s list arm (`load/keys.rs`), which finds a key by its text, then by its value. **Weakest:** `agreed` (`eval/timelines.rs`), which joins the read sets of a leg refused alike under each value of an axis; no text compares it with refcore.
+
+**Exceptions:** none, delta 0. **Mutants:** none run. **STOP-REPORTs:** none new.
+
+**Checks:** `check quick: green, 11 steps` (238s). `check commit: red at tests`, 11 of 1 939 tests, the 123 vectors above (283s); the 14 steps it left out, each by `check step`: green; `check fences: green` (99s). Only this entry was written after them.
