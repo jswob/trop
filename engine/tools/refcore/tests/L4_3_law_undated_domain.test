@@ -1,0 +1,30 @@
+# L §4.3, §5.18 (tally 2.3.2, R6): where the law date names a key of the line, it is each tuple's, so a domain that reads
+# a law-dated input has none and is refused at load.
+=== m.tally
+model o
+  tally 2
+  on 2026-12-31
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+input cap: int
+
+input d: date
+
+ask q: g for g in 1 .. cap step 1 law d + g * 1 day
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  d = 2026-03-01
+
+version v1
+  cite s
+  governs 2026-01-01..
+  known 2026-01-01
+  cap = 2
+=== expect
+refused: LOAD-LAWDATE ask q reads law-dated cap directly, without law (m.tally:13)

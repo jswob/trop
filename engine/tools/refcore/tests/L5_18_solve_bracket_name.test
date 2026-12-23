@@ -1,0 +1,30 @@
+# L §5.18, §2.3 (tally 2.3.2, R4; #268 item 29): a `solve`'s bracket holds literals, so a name in it is a key without an
+# index.
+=== m.tally
+model m
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input x: num
+input low: num
+input five: num
+
+def twice: num = x + x
+
+ask q1: solve twice == five for x in [low, 9] to 0.5
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  x = 2
+  low = 0
+  five = 5
+=== expect
+refused: LOAD-KEY ambiguous key low for the bracket of solve (m.tally:17)

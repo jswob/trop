@@ -1,0 +1,43 @@
+# L §8.3 LOAD-TO (tally 2.3.2, N268.17): a pin of the run replaces the def under the fact, so the read decides whether the
+# family needs `to u`.
+=== m.tally
+model m
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input one: num
+input half: num
+input two: int
+
+def base: dist = normal(one, one) to 1e-3
+def fact: dist = base
+
+ask q1: cdf(fact, two)
+ask q2: cdf(fact, two) with base = binomial(two, half)
+ask q3: share(fact < one) with base = binomial(two, half)
+ask q4: share(fact < one)
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  one = 1
+  half = 0.5
+  two = 2
+=== expect
+q1: refused: RUN-DOMAIN cdf needs to u
+  cut 2026-06-30
+q2: 1
+  pinned: base = binomial(2, 0.5)
+  cut 2026-06-30
+q3: 0.25 (horizon none)
+  pinned: base = binomial(2, 0.5)
+  cut 2026-06-30
+q4: refused: RUN-DOMAIN share needs to u
+  cut 2026-06-30

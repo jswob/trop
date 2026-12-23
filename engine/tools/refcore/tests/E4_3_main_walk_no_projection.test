@@ -1,0 +1,59 @@
+# E §4.3 Nesting is finite (tally 2.3.2): a decision read in a projection reads the gap of 10 February, which the main walk
+# gives; that walk runs the decision too, and is no projection, so it is no circle: 10.00 PLN in every order.
+=== m.tally
+model b1
+  tally 2
+  on 2027-06-01
+  start 2027-01-01
+  end 2027-12-31
+
+source s "invented"
+unit PLN: currency minor 0.01
+
+place acct: accounts PLN lives 2027-01-01..
+place shop: accounts PLN lives 2027-01-01..
+
+input dr: date
+input d2: date
+
+move dec: transfers
+  on d2
+  reads acct
+  leg cash from acct to shop amount min(bal(acct), gap(acct, dr))
+
+
+ask one: bal(shop, 2027-08-10) from 2027-02-12
+ask two: bal(shop, 2027-08-10) as if {known 2027-02-12}
+ask fwd: bal(shop, 2027-08-10) from 2027-02-12, bal(shop, 2027-08-10) as if {known 2027-02-12}
+ask rev: bal(shop, 2027-08-10) as if {known 2027-02-12}, bal(shop, 2027-08-10) from 2027-02-12
+
+version v
+  cite s
+  governs always
+  known 2027-01-01
+  dr = 2027-02-10
+  d2 = 2027-03-10
+  opening[acct] = 500.00 PLN at 2027-01-01 start
+  opening[shop] = 0.00 PLN at 2027-01-01 start
+version w
+  cite s
+  governs always
+  known 2027-02-10
+  anchor acct
+  stated[acct] = 510.00 PLN at 2027-02-10 end
+=== expect
+fwd: (10.00 PLN, 10.00 PLN)
+  pinned: known 2027-02-12
+  anchor: acct 2027-02-10 end, stated 510.00 PLN, difference 10.00 PLN
+  cut 2027-06-01
+one: 10.00 PLN
+  anchor: acct 2027-02-10 end, stated 510.00 PLN, difference 10.00 PLN
+  cut 2027-06-01
+rev: (10.00 PLN, 10.00 PLN)
+  pinned: known 2027-02-12
+  anchor: acct 2027-02-10 end, stated 510.00 PLN, difference 10.00 PLN
+  cut 2027-06-01
+two: 10.00 PLN
+  pinned: known 2027-02-12
+  anchor: acct 2027-02-10 end, stated 510.00 PLN, difference 10.00 PLN
+  cut 2027-06-01

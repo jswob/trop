@@ -28,11 +28,13 @@ def as_planned(fn):
     """A method whose results are kept for the whole timeline: read as planned, whichever reader asks first."""
     @functools.wraps(fn)
     def run(self, *a, **kw):
-        prev, self.sees = self.sees, AS_PLANNED
+        from .mreads import world_of
+        prev = self.sees, self.plan_world
+        self.sees, self.plan_world = AS_PLANNED, world_of(next(x for x in a if hasattr(x, 'wording')))
         try:
             return fn(self, *a, **kw)
         finally:
-            self.sees = prev
+            self.sees, self.plan_world = prev
     return run
 
 
@@ -47,6 +49,7 @@ def install(E):
         self.walk_warnings = []
         self.deciding = set()       # the decisions being evaluated (Walk.run_one_body)
         self.sees = None            # whose refused legs this evaluation sees (mreads.m_refusals_seen)
+        self.plan_world = None      # as planned: the world whose movements are planned (mreads.m_keep_legs)
     E.__init__ = init
     for name, fn in list(globals().items()):
         if name.startswith('m_'):
@@ -218,6 +221,7 @@ class AdjMv(Movement):
         # a step of several versions makes one adjustment, which each of them names, printed under the first in
         # ASCII order (E §5 step 4)
         self.id = 'adjustments[%s.%s, %s]' % (inst.id, leg.name, sorted(vids)[0] if vids else '')
+        self.measured = ()     # the states it is measured between that read a leg: (cut, None the booking's; the legs)
         self.made = False      # this step made the instance exist (E §5 step 1: its places are this version's)
         self.kind = 'adjustments'
         self.legs = []
@@ -959,11 +963,13 @@ def m_inv5(self, inst, tctx, upto=None):
 
 def m_eval_inst(self, mi, env, keys, tctx, exists0=True, at_cut=None, upto=None, sees=AS_PLANNED):
     """One instance: as planned, or, read again, with the refused legs that sees gives (Walk.reread)."""
-    prev, self.sees = self.sees, sees
+    from .mreads import world_of
+    prev = self.sees, self.plan_world
+    self.sees, self.plan_world = sees, world_of(tctx)
     try:
         return self.eval_inst_seen(mi, env, keys, tctx, exists0, at_cut, upto)
     finally:
-        self.sees = prev
+        self.sees, self.plan_world = prev
 
 
 def m_eval_inst_seen(self, mi, env, keys, tctx, exists0, at_cut, upto):
@@ -1136,11 +1142,16 @@ def m_inst_body(self, mi, env, inst, c1, exists0=True):
     forp = self.ev(mi.decl.forp, env, c1) if mi.decl.forp is not None else None
     legs = [self.eval_leg(inst, ln, d, env, c1, inst.day) for ln, d in mi.legs]
     attrs = {}
+    types = dict(self.m.kind_attrs(mi.kind)) if mi.decl.attrs else {}
     for a, e in mi.decl.attrs:
         ac = _coll()
         self.stack.append(ac)
         try:
             attrs[a] = self.ev(e, env, c1)
+            try:
+                attrs[a] = self.as_type(attrs[a], types.get(a), a)
+            except TallyError as err:
+                attrs[a] = err      # refused where it is read (L §5.11; tally 2.3.2, R4)
         finally:
             self.stack.pop()
             self.cur.merge(ac)
@@ -2164,10 +2175,13 @@ def m_adjust_move_compute(self, mi, ctx, one=None):
                 continue
             prev_bad = None
             prev_hole = None
+            states = [(None, i)]
+            made = len(out)
             for c, vids in steps:
                 j = self.eval_inst(mi, i.env, i.keys, tctx, at_cut=c)
                 if j is None:
                     continue
+                states.append((c, j))
                 if j.err is not None:
                     # tally 2.1.7 R2 (#94): a booking that had a value re-measured and refused (its day, `when` or a
                     # place): each leg's adjustment is refused, and so is the next step's, measured against it; tally
@@ -2269,6 +2283,9 @@ def m_adjust_move_compute(self, mi, ctx, one=None):
                         i.adjs.append(adj)
                         out.append(adj)
                 prev, prev_ex = j, ex
+            for a in out[made:]:
+                at = [c for c, _j in states].index(a.day)
+                a.measured = [(c, j.coll.legs) for c, j in states[at - 1:at + 1] if j.coll is not None and j.coll.legs]
     out.sort(key=lambda a: a.order)
     return out
 
@@ -2478,6 +2495,8 @@ def m_step_versions(self, j, vids):
         v = getattr(r, 'version', None)
         if v is not None:
             read.add(v.id)
+    # a rule is a fact of the version that holds it, as a row is (E §3.2; tally 2.3.2, R5)
+    read.update(v for _i, v in j.coll.rules or ())
     hit = sorted(v for v in vids if v in read)
     return hit or sorted(vids)
 

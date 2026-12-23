@@ -1,0 +1,145 @@
+# L §5.18 The world of an ask (tally 2.3.2, R6): a clause that names a key of the line, or is read at a law date or cut
+# that does, is set for each tuple, whose `where` reads it: b4's where reads fee at its own law date (k = 2 falls out),
+# c1's its own pinned cap, c2's its own pinned fee. A clause that is a hole or is refused is that line's alone (a1, a3),
+# and a where that doesn't read it still leaves its tuple out (a2, a4, b8). c3 derives both worlds of its tuple.
+=== m.tally
+model c1
+  tally 2
+  on 2026-12-31
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+axis plan
+  lo "low"
+  hi "high"
+
+index ks = int 1..3
+
+input fee: money PLN
+input other: money PLN
+input d[k in ks]: date
+input bad[k in ks]: num
+input g[k in ks]: money PLN
+input pf[p in plan]: money PLN
+input w[k in ks]: key ks
+input dbase: date
+input cap: int
+input lim: int
+input dd[k in ks]: date
+input cc[k in ks]: money PLN
+
+def dz[k in ks]: date
+  rule base = if 1 / bad[k] > 0 then dbase else dbase
+
+ask a1: fee for k in ks law d[k]
+ask a2: fee for k in ks where k > 1 law d[k]
+ask a3: fee for k in ks law dz[k]
+ask a4: fee for k in ks where k > 1 law dz[k]
+ask b4: fee for k in ks where fee > 1 PLN law d[k]
+ask b7: fee for k in ks with law d[k]
+ask b8: fee for k in ks where k > 1 with law d[k], known d[k]
+ask c1: k for k in ks where k <= cap with cap = lim law dd[k]
+ask c2: fee for k in ks where fee > 1 PLN with fee = other law dd[k]
+ask c3: explain fee for k in ks where k == 2 with fee = g[k] law d[k]
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  d[1] = ? "which day"
+  d[2] = 2026-02-01
+  d[3] = 2026-08-01
+  bad = 1
+  bad[1] = 0
+  g = 3.00 PLN
+  pf[lo] = 1.00 PLN
+  pf[hi] = 2.00 PLN
+  w[1] = ? "which key"
+  w[2] = 2
+  w[3] = 3
+  dbase = 2026-03-01
+  cap = 1
+  dd = 2026-08-01
+  dd[1] = 2026-02-01
+  cc = 4.00 PLN
+
+version v1
+  cite s
+  governs 2026-01-01..
+  known 2026-01-01
+  fee = 1.00 PLN
+  other = 1.50 PLN
+  lim = 1
+
+version v2
+  cite s
+  governs 2026-06-01..
+  known 2026-01-02
+  replace fee = 2.00 PLN
+  replace other = 2.50 PLN
+  replace lim = 3
+=== expect
+a1 (k = 1): ?"which day" (d[1])
+a1 (k = 2): 1.00 PLN
+  law date 2026-02-01, cut 2026-12-31
+a1 (k = 3): 2.00 PLN
+  law date 2026-08-01, cut 2026-12-31
+a2 (k = 2): 1.00 PLN
+  law date 2026-02-01, cut 2026-12-31
+a2 (k = 3): 2.00 PLN
+  law date 2026-08-01, cut 2026-12-31
+a3 (k = 1): refused: RUN-DIV division by zero
+a3 (k = 2): 1.00 PLN
+  law date 2026-03-01, cut 2026-12-31
+a3 (k = 3): 1.00 PLN
+  law date 2026-03-01, cut 2026-12-31
+a4 (k = 2): 1.00 PLN
+  law date 2026-03-01, cut 2026-12-31
+a4 (k = 3): 1.00 PLN
+  law date 2026-03-01, cut 2026-12-31
+b4 (k = 1): ?"which day" (d[1])
+b4 (k = 3): 2.00 PLN
+  law date 2026-08-01, cut 2026-12-31
+b7 (k = 1): ?"which day" (d[1])
+b7 (k = 2): 1.00 PLN
+  pinned: law d[k] = 2026-02-01
+  law date 2026-02-01, cut 2026-12-31
+b7 (k = 3): 2.00 PLN
+  pinned: law d[k] = 2026-08-01
+  law date 2026-08-01, cut 2026-12-31
+b8 (k = 2): 1.00 PLN
+  pinned: known d[k] = 2026-02-01
+  pinned: law d[k] = 2026-02-01
+  law date 2026-02-01, cut 2026-02-01
+b8 (k = 3): 2.00 PLN
+  pinned: known d[k] = 2026-08-01
+  pinned: law d[k] = 2026-08-01
+  law date 2026-08-01, cut 2026-08-01
+c1 (k = 1): 1
+  law date 2026-02-01, cut 2026-12-31
+c1 (k = 2): 2
+  law date 2026-08-01, cut 2026-12-31
+c1 (k = 3): 3
+  law date 2026-08-01, cut 2026-12-31
+c2 (k = 1): 1.50 PLN
+  pinned: fee = 1.50 PLN
+  law date 2026-02-01, cut 2026-12-31
+c2 (k = 2): 2.50 PLN
+  pinned: fee = 2.50 PLN
+  law date 2026-08-01, cut 2026-12-31
+c2 (k = 3): 2.50 PLN
+  pinned: fee = 2.50 PLN
+  law date 2026-08-01, cut 2026-12-31
+c3 (k = 2): 3.00 PLN
+  [1] the pins, evaluated outside them
+    [2] pin fee = 3.00 PLN
+  [3] inside the pins: 3.00 PLN
+  [4] outside the pins: 1.00 PLN
+    [5] row v1:fee = 1.00 PLN
+        version v1, source s, "invented", governs 2026-01-01.., known 2026-01-01
+  pinned: fee = 3.00 PLN
+  law date 2026-02-01, cut 2026-12-31

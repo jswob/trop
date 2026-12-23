@@ -1,0 +1,87 @@
+# L §5.18 The world of an ask (tally 2.3.2, R6; N273.6, N273.9): `in` comes first, so a pin reads the scenario's figure
+# (a1), each world of a diff its own (a2), and a line's `law` the scenario's keys and rows (a3, a line for jan and ola).
+=== m.tally
+model base
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+kind crew: parties
+
+input fee: money PLN
+
+input other: money PLN
+
+input day_of_p[p in crew]: date
+
+version v
+  cite s
+  governs 2026-01-01..
+  known 2026-01-01
+  fee = 1.00 PLN
+  other = 10.00 PLN
+  crew + [ola] lives 2026-01-01..
+  day_of_p[ola] = 2026-06-01 governs always
+
+ask b1: fee law 2026-06-01
+=== s.tally
+scenario sc over base
+  tally 2
+  from 2026-03-01
+
+input dsc[p in crew]: date
+
+version sv
+  cite s
+  governs 2026-03-01..
+  known 2026-02-01
+  replace other = 20.00 PLN
+  crew + [jan] lives 2026-04-01..
+
+version sv2
+  cite s
+  governs always
+  known 2026-02-01
+  dsc = 2026-06-01
+
+ask a1: fee in sc with fee = other law 2026-06-01
+
+ask a2: diff(fee) in sc against base with fee = other law 2026-06-01
+
+ask a3: fee for p in crew on 2026-11-01 in sc with fee = other law dsc[p]
+
+ask a4: diff(fee) in sc against base for p in crew on 2026-11-01 with fee = other law day_of_p[p]
+=== expect
+a1: 20.00 PLN
+  pinned: fee = 20.00 PLN
+  world: sc
+  law date 2026-06-01, cut 2026-12-01
+a2: diff in sc against base: 1 changed, 0 added, 0 removed, 0 unchanged
+  changed fee: 20.00 PLN against 10.00 PLN
+  pinned: fee = 10.00 PLN
+  pinned: fee = 20.00 PLN
+  world: base
+  world: sc
+  law date 2026-06-01, cut 2026-12-01
+a3 (p = jan): 20.00 PLN
+  pinned: fee = 20.00 PLN
+  world: sc
+  law date 2026-06-01, cut 2026-12-01
+a3 (p = ola): 20.00 PLN
+  pinned: fee = 20.00 PLN
+  world: sc
+  law date 2026-06-01, cut 2026-12-01
+a4 (p = ola): diff in sc against base: 1 changed, 0 added, 0 removed, 0 unchanged
+  changed fee: 20.00 PLN against 10.00 PLN
+  pinned: fee = 10.00 PLN
+  pinned: fee = 20.00 PLN
+  world: base
+  world: sc
+  law date 2026-06-01, cut 2026-12-01
+b1: 1.00 PLN
+  law date 2026-06-01, cut 2026-12-01

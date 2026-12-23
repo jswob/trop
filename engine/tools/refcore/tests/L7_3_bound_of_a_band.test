@@ -1,0 +1,60 @@
+# L §7.3, §5.9 (tally 2.3.2, R1): which rows `marginal` passes is decided on x's number; a row's value and
+# min(x, hi) - lo carry their intervals. b2's x is 2.2 ± 0.01 in the last row, b6's x is 1 ± 0.05 on a row's edge.
+=== m.tally
+model m
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input a: num
+input b: num
+input c: num
+input half: num
+input y0: num
+
+def e: num = ln(a) to 0.01
+band rate(x: num): num
+band rq(x: num): num
+
+ask b1: marginal(rate, e)
+ask b2: marginal(rate, e * b)
+ask b3: rq(half)
+ask b4: marginal(rq, e * b)
+ask b5: marginal(rq, y0)
+ask b6: marginal(rate, ln(c) to 0.1)
+ask b7: rate(e)
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  a = 3
+  b = 2
+  c = 2.7
+  half = 0.5
+  y0 = 2.5
+  rate:[0, 1) = 0.1
+  rate:[1, 2) = 0.3
+  rate:[2, inf) = 0.5
+  rq:[0, 1) = ln(a) to 0.01
+  rq:[1, inf) = 0.3
+=== expect
+b1: ≈ 0.13 ± 0.0015
+  cut 2026-06-30
+b2: ≈ 0.5 ± 0.005
+  cut 2026-06-30
+b3: ≈ 1.1 ± 0.005
+  cut 2026-06-30
+b4: ≈ 1.46 ± 0.008
+  cut 2026-06-30
+b5: ≈ 1.55 ± 0.005
+  cut 2026-06-30
+b6: ≈ 0.1 ± 0.005
+  cut 2026-06-30
+b7: 0.3
+  cut 2026-06-30

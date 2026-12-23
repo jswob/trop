@@ -17,7 +17,7 @@ from .dates import ONE_DAY, next_day
 from .moves import item_in_world, order_key, same_groups
 from .errors import TallyError, Refusal, LoadError, Unspecified, NotYet, load_now, RandomLine
 from .model import key_text, SameDiffers, in_world
-from .values import Num, Money, Hole, Thing, Mv, Iv, Rec, Text, NONE, CURRENCIES, fmt, fmt_hole, vkey, day_text
+from .values import Num, Money, Hole, Thing, Mv, Iv, Rec, Text, NONE, CURRENCIES, fmt, fmt_hole, vkey, nkey, day_text
 from .evaluate import carry_hole, imprecise_hole
 from .moves import Leg, Inst, ObsMv, AdjMv, PadMv, qty, unit_of_value, day_lo, day_hi, instant_text, merge
 
@@ -253,6 +253,8 @@ class Walk:
         self.neg = {}
         self.touched = set()
         self.adj_regs = {}
+        self.adj_ents = {}          # adjustment id -> its lines in adj_regs, (place, line)
+        self.adj_bad = set()        # the adjustments the walk refused (adj_refusal)
         self.leftout_regs = {}
         self.leftout_by_place = {}
         self.later_by_place = {}
@@ -846,6 +848,9 @@ class Walk:
             self.at(K_before(d), 'global_bad', i.err)
 
     def sched_adj(self, a):
+        if a.measured:
+            # a state it is measured between read a leg, which the walk may refuse by then (adj_refusal)
+            self.at(K_before(max(a.day, self.start)), 'adjread', a)
         if a.err is not None:
             # tally 2.1.2 (issue #34): a refused adjustment refuses the adjusted leg's places from V.known, where an
             # unsettled one makes them the HOLE-CHANGED hole (L §5.14.3 Detection, L §8.4 a refusal outranks a hole)
@@ -871,7 +876,9 @@ class Walk:
                 self.at(K_before(d), 'changed', (p.name, a.leg.unit, q, a))
         if txt is not None:
             for p in ends:
-                self.adj_regs.setdefault(p.name, []).append((a.day, ('adjustment', txt[len('adjustment: '):])))
+                ent = (a.day, ('adjustment', txt[len('adjustment: '):]))
+                self.adj_regs.setdefault(p.name, []).append(ent)
+                self.adj_ents.setdefault(a.id, []).append((p.name, ent))
 
     # -- the walk ---------------------------------------------------------------------------------------------------
     @seeing
@@ -1109,8 +1116,20 @@ class Walk:
             for p in (lg.frm, lg.to):
                 if isinstance(p, Thing):
                     self.add(p.name, lg.unit or '*', Ent(key, 'perm', qs=qs, mv=i, coll=i.coll, flow=Hole(qs)))
+        elif kind == 'adjread':
+            err = self.adj_refusal(obj) if obj.err is None else None
+            if err is not None:
+                # as sched_adj's refused one: no hole beside it, and no remainder to list
+                self.adj_bad.add(obj.id)
+                for p, ent in self.adj_ents.get(obj.id, ()):
+                    self.adj_regs[p].remove(ent)
+                for p in (obj.leg.frm, obj.leg.to):
+                    if isinstance(p, Thing):
+                        self.add(p.name, '*', Ent(key, 'bad', err=err, mv=obj))
         elif kind == 'changed':
             place, unit, q, a = obj
+            if a.id in self.adj_bad:
+                return
             self.add(place, unit or '*', Ent(key, 'perm', qs=q, mv=a, coll=a.coll, note='changed'))
         elif kind == 'mark':
             place, unit, r, c = obj
@@ -1181,15 +1200,16 @@ class Walk:
             return j.err
         return next((x.amount for x in j.legs if x.name == lg.name and isinstance(x.amount, TallyError)), None)
 
-    def read_again(self, i, point):
-        """Plan i evaluated with the refusals before point."""
-        k = (i.id, self.refusals(point))
-        j = self.rereads.get(k)
-        if j is None:
+    def read_again(self, i, point, cut=None):
+        """Plan i evaluated with the refusals before point, at its booking cut, or at a later version's (adj_refusal)."""
+        k = (i.id, self.refusals(point), cut)
+        if k not in self.rereads:
             ans = getattr(i, 'answered', None)
-            j = self.rereads[k] = self.eng.eval_inst(i.move, i.env, i.keys, self.tctx, getattr(i, 'exists0', True),
-                                                     at_cut=ans[0] if ans is not None else None, sees=(self, point))
-        return j
+            exists0 = getattr(i, 'exists0', True) if cut is None else True
+            at_cut = cut if cut is not None else ans[0] if ans is not None else None
+            self.rereads[k] = self.eng.eval_inst(i.move, i.env, i.keys, self.tctx, exists0, at_cut=at_cut,
+                                                 sees=(self, point))
+        return self.rereads[k]
 
     def attr(self, i, name, point):
         """An attribute of plan i, which read a leg, for a reader that sees the refusals before point (None: all): as
@@ -1204,6 +1224,32 @@ class Walk:
         if name not in j.attrs:
             raise j.err
         return j.attrs[name]
+
+    def adj_refusal(self, a, point=None):
+        """The refusal of an adjustment's change for a reader that sees the refusals before point (None: all), or None:
+        each state it is measured between is read as of the adjusted booking (L §8 What a result reads), and one whose
+        leg's amount is refused there refuses the change (L §5.14.3 Detection; tally 2.3.2)."""
+        i = a.inst
+        if not a.measured or not isinstance(i.day, datetime.date):
+            return None
+        at = booked_by(K_start(i.day))
+        if point is not None and point < at:
+            return None
+        for mid, x in sorted(i.key_legs or ()):
+            err = self.refusal(mid, x, at)[0]
+            if err is not None:
+                return err
+        for cut, legs in a.measured:
+            if any(self.refusal(mid, x, at)[0] is not None for mid, x in legs):
+                j = self.read_again(i, at, cut)
+                if j is None:
+                    continue
+                if j.err is not None:
+                    return j.err
+                for x in j.legs:
+                    if x.name == a.leg.name and isinstance(x.amount, TallyError):
+                        return x.amount
+        return None
 
     def settle_batch(self, plans, key):
         """After the day's first batch is checked: a leg it refused is refused for every read of it, the batch's own
@@ -1563,6 +1609,9 @@ class Walk:
             return sc is not None and in_world(v) and froms.get(sc) is not None and day < froms[sc]
         items = set(getattr(r.target, 'id', r.target) for r in coll.rows.values()
                     if changed(getattr(r, 'version', None)))
+        # a rule by its id, a fact of the version that holds it (L §8.2; tally 2.3.2, R5)
+        items |= set(i for (i, _v), r in (coll.rules or {}).items()
+                     if changed(r.version if r.version is not None else r.v))
         for e in coll.reg:
             if e[0] == 'lifeof' and e[1] in self.m.things and \
                     any(changed(getattr(x, 'version', None)) for x in self.m.things[e[1]].entries):
@@ -2229,7 +2278,7 @@ class Walk:
             for v in x[0]:
                 if isinstance(v, Hole):
                     raise refuse('RUN-TIE', '%s: its ties by is a hole' % mi.id)
-                ks.append(vkey(v))
+                ks.append(nkey(v))
             return ks
         out.sort(key=cmpkey)
         for a, b in zip(out, out[1:]):
@@ -2494,6 +2543,8 @@ def m_main_walk(self, ctx):
     c = _coll()
     self.stack.append(c)
     w.running = True
+    # the main walk is no projection: what is open where it is first read isn't open for it (E §4.3 Nesting is finite)
+    deciding, self.deciding = self.deciding, set()
     try:
         w.prepare()
         w.run_to(m.E)
@@ -2502,6 +2553,7 @@ def m_main_walk(self, ctx):
         w.failed = e
         raise
     finally:
+        self.deciding = deciding
         w.running = False
         self.stack.pop()
     for x in w.warnings:

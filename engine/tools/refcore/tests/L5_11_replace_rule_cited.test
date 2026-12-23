@@ -1,0 +1,51 @@
+# L §5.11, §5.18 (tally 2.3.2, R5; N268.11, N268.32): a replace rule belongs to the version that holds it, so it is the
+# law's own rule: it may hold a solve (qa before it, qb after) and `missing()` in its when (qc).
+=== m.tally
+model rr
+  tally 2
+  on 2026-12-31
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+input x: num
+
+input u: num
+
+input t: num
+
+def sv: num at reader
+  rule base = t
+
+def ms: num at reader
+  rule base = t
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  x = 0
+  u = ? "u"
+  t = 6
+
+version act1
+  cite s
+  governs 2026-06-01..
+  known 2026-02-01
+  replace rule sv.base = solve x + x == t for x in [0, 10] to 1
+  replace rule ms.no beats base = 0 when missing(u)
+
+ask qa: sv, ms law 2026-05-31
+
+ask qb: sv law 2026-06-30
+
+ask qc: ms law 2026-06-30
+=== expect
+qa: (6, 6)
+  law date 2026-05-31, cut 2026-12-31
+qb: 3
+  law date 2026-06-30, cut 2026-12-31
+qc: 0
+  missing record counted by act1
+  law date 2026-06-30, cut 2026-12-31

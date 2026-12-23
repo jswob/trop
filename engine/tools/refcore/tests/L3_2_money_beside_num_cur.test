@@ -1,0 +1,45 @@
+# L §3.2 (tally 2.3.2, R4; #268 item 28): money beside a `num CUR` gives a `num CUR`, in `min` and `max` and in a check's
+# difference as in arithmetic.
+=== m.tally
+model m
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input m: money PLN
+input p: num PLN
+input r: num PLN
+
+
+ask q1: min(m, p)
+ask q2: max(m, p - r)
+ask q3: min(m, p) + p
+ask q4: min(m, m), max(p, p)
+ask q5: check p == m
+ask q6: check m == m + m
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  m = 5 PLN
+  p = 6.5 PLN
+  r = 2.5 PLN
+=== expect
+q1: 5 PLN
+  cut 2026-06-30
+q2: 5 PLN
+  cut 2026-06-30
+q3: 11.5 PLN
+  cut 2026-06-30
+q4: (5.00 PLN, 6.5 PLN)
+  cut 2026-06-30
+q5: differs: p = 6.5 PLN, m = 5.00 PLN, difference 1.5 PLN
+  cut 2026-06-30
+q6: differs: m = 5.00 PLN, m + m = 10.00 PLN, difference -5.00 PLN
+  cut 2026-06-30

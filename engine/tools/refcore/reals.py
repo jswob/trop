@@ -6,10 +6,11 @@ working precision W it returns integers lo <= hi with the true value inside
 [lo * 2^-W, hi * 2^-W].  Every operation rounds outward, so the enclosure is
 rigorous at every W; a larger W only makes it narrower.
 
-`round_to(x, u)` refines W (64, 128, ... up to 2^16 bits) until the enclosure
-lies inside one rounding cell of the step u, ties half-even (L §7.3), and
-refuses RUN-UNDECIDED past the cap.  No floating point enters a result: floats
-are used only as first guesses of a quantile, which are then verified.
+`round_to(x, u)` refines W (64, 128, ... past 2^16 bits) until the enclosure
+lies inside one rounding cell of the step u, more than 2^-65536 from its edges,
+ties half-even (L §7.3), and refuses RUN-UNDECIDED otherwise.  No floating point
+enters a result: floats are used only as first guesses of a quantile, which are
+then verified.
 """
 from fractions import Fraction
 import math
@@ -18,6 +19,13 @@ from .errors import Refusal
 
 CAP = 1 << 16          # bits of precision (L §7.3: 2^16 bits)
 START = 64
+FAR = Fraction(1, 1 << CAP)     # a value this near a halfway point, and not on it, is undecided (L §7.3)
+OVER = 45427           # e^x passes 2^65536 past x = 45 426.1: no value holds it, and no interval's end
+DIGITS = 10 ** 4096    # a value of more than 4 096 digits is at least this (L §7.1)
+
+
+def too_long():
+    return Refusal('RUN-DIGITS', 'a value passes 4 096 digits; round where the law rounds')
 
 
 class Undecided(Exception):
@@ -211,6 +219,10 @@ def exp_q(x, W):
     x = Fraction(x)
     if x == 0:
         return 1 << W, 1 << W
+    if x > OVER:
+        raise too_long()
+    if x < -W:
+        return 0, 1             # e^x < 2^x
     # reduce: r = x / 2^s with |r| <= 1/2
     s = 0
     ax = abs(x)
@@ -301,20 +313,16 @@ def exact_root(x, b):
     def iroot(n):
         if n == 0:
             return 0
-        r = int(round(n ** (1.0 / b))) if n.bit_length() < 1000 else None
-        if r is None:
-            lo, hi = 0, 1 << (n.bit_length() // b + 1)
-            while lo < hi:
-                mid = (lo + hi) // 2
-                if mid ** b < n:
-                    lo = mid + 1
-                else:
-                    hi = mid
-            r = lo
-        for c in (r - 1, r, r + 1):
-            if c >= 0 and c ** b == n:
-                return c
-        return None
+        if b >= n.bit_length():
+            return 1 if n == 1 else None    # 2^b > n
+        lo, hi = 0, 1 << (n.bit_length() // b + 1)
+        while lo < hi:
+            mid = (lo + hi) // 2
+            if mid ** b < n:
+                lo = mid + 1
+            else:
+                hi = mid
+        return lo if lo ** b == n else None
     a = iroot(x.numerator)
     if a is None:
         return None
@@ -347,12 +355,11 @@ def Phi_q(z, W):
         a = Phi_q(-z, W)
         one = 1 << W
         return one - a[1], one - a[0]
-    if z > 38:
-        # Mills' ratio: 0 < 1 - Phi(z) < phi(z) / z < e^(-z^2/2) < 2^-1040
+    if z > 38 and W < z * z * Fraction(7, 5):
+        t = _far_tail(z, W)
         one = 1 << W
-        lo = one - 1 if W < 1000 else one - (one >> 1000)
-        return lo, one
-    G = 16 + int(z * z).bit_length()
+        return one - t[1], one - t[0]
+    G = 16 + int(z * z).bit_length() + int(z * z * Fraction(3, 4))      # the sum is under e^(z^2/2) < 2^(3z^2/4)
     V = W + G
     zi = fi(z, V)
     z2 = Fraction(z * z)
@@ -372,6 +379,29 @@ def Phi_q(z, W):
     half = 1 << (V - 1)
     r = (prod[0] + half, prod[1] + half)
     return r[0] >> G, -((-r[1]) >> G)
+
+
+def _far_tail(z, W):
+    """1 - Phi(z) for a far z: phi(z)/z (1 - 1/z^2 + 1*3/z^4 - 1*3*5/z^6 ...), whose value lies between two partial sums
+    in a row. phi(z) < 2^(-7z^2/10), so the sum needs only the bits of W past those."""
+    V = W + 8
+    B = max(V - int(z * z * Fraction(7, 10)), 0) + 32
+    n, d = (z * z).denominator, (z * z).numerator
+    one = 1 << B
+    t = s = (one, one)              # the k-th term's size and the partial sum, in units of 2^-B
+    lo, hi, k = 0, one, 0
+    while (2 * k + 1) * n < d and t[1] > 1:
+        m = (2 * k + 1) * n
+        t = (t[0] * m // d, -(-t[1] * m // d))
+        k += 1
+        if k % 2:
+            s = (s[0] - t[1], s[1] - t[0])
+            lo = max(lo, s[0])
+        else:
+            s = (s[0] + t[0], s[1] + t[1])
+            hi = min(hi, s[1])
+    p = imulq(phi_q(z, V), 1 / z)
+    return max(p[0], 0) * lo >> B + 8, -(-p[1] * hi >> B + 8)
 
 
 # -- the gamma function and the regularized lower incomplete gamma ------------------------------
@@ -557,31 +587,48 @@ def round_half_even(k):
     return fl if fl % 2 == 0 else fl + 1
 
 
-def round_to(x, u, what='a value'):
-    """x (a Real) correctly rounded to the step u (a positive rational), ties half-even (L §7.3).
-    Returns (value, enclosure) where the enclosure is (lo, hi) of the true value: [v - u/2, v + u/2],
-    or the exact value as a point when it is known."""
+def undecided(what, u, ut=None):
+    """ut: a step written as a power of ten prints as it is written (L §2.4)."""
+    return refuse('RUN-UNDECIDED', '%s to %s not decided within the precision cap' % (what, ut or _q(u)))
+
+
+def round_to(x, u, what='a value', ut=None):
+    """x (a Real) correctly rounded to the step u (a positive rational), ties half-even (L §7.3): a multiple of u is
+    itself, a value halfway between two goes to the even one, and any other is answered where it lies more than
+    2^-65536 from every halfway point. Returns (value, enclosure) where the enclosure is (lo, hi) of the true value:
+    [v - u/2, v + u/2], or the exact value as a point when it is known."""
     u = Fraction(u)
+    half = Fraction(1, 2)
     if x.ex is not None:
-        v = round_half_even(x.ex / u) * u
-        return v, (x.ex, x.ex)
-    W = START
-    while W <= CAP:
+        k = x.ex / u
+        m = round_half_even(k)
+        if k != m and abs(k - m) != half and (half - abs(k - m)) * u <= FAR:
+            raise undecided(what, u, ut)
+        return m * u, (x.ex, x.ex)
+    if u <= 2 * FAR:
+        raise undecided(what, u, ut)
+    far = FAR / u
+    W, last = START, False
+    while True:
         try:
             lo, hi = x.bounds(W)
         except Undecided:
-            W *= 2
-            continue
-        a = lo / u
-        b = hi / u
-        ma = round_half_even(a)
-        mb = round_half_even(b)
-        # strictly inside one cell: no edge (m + 1/2) in [a, b]
-        if ma == mb and a > ma - Fraction(1, 2) and b < ma + Fraction(1, 2):
-            v = ma * u
-            return v, (v - u / 2, v + u / 2)
+            lo = hi = None
+        if lo is not None:
+            if lo >= DIGITS or hi <= -DIGITS:
+                raise too_long()
+            a = lo / u
+            b = hi / u
+            m = round_half_even(a)
+            # inside one cell, and off its edges
+            if a > m - half + far and b < m + half - far:
+                v = m * u
+                return v, (v - u / 2, v + u / 2)
+        if last:
+            raise undecided(what, u, ut)
         W *= 2
-    raise refuse('RUN-UNDECIDED', '%s to %s not decided within the precision cap' % (what, _q(u)))
+        if W > CAP:
+            W, last = CAP + 64 + (0 if hi is None else int(max(abs(lo), abs(hi))).bit_length()), True
 
 
 def compare(x, q, what='a comparison'):

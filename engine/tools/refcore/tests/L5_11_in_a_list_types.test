@@ -1,0 +1,26 @@
+# L §5.11 Logic, §8.4 (tally 2.3.2): a member x can't be compared with by == is refused at load, as `n == a` is; before,
+# the test answered.
+=== m.tally
+model m
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input n: int
+input a: money PLN
+
+ask q: (n in [n, a])
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  n = 1
+  a = 1.00 PLN
+=== expect
+refused: LOAD-UNIT int and money PLN have different units (m.tally:14)

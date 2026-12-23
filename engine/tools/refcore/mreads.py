@@ -7,6 +7,7 @@ import datetime
 from fractions import Fraction
 
 from . import units as U
+from . import hulls as H
 from .dates import Period, ONE_DAY, next_day, END
 from .errors import TallyError, Refusal, LoadError, Unspecified, NotYet, load_now, at_run
 from .evaluate import member_owns, member_moves, move_owner, carry_hole, imprecise_hole, env_txt
@@ -172,16 +173,30 @@ def m_mv_by_id(self, mid, ctx):
     return None
 
 
+def world_of(ctx):
+    """What makes a context another world than a walk's: its pins, axes, wording and scenario, not its cut."""
+    return ctx.pins, ctx.axes, ctx.wording, ctx.world
+
+
 def m_refusals_seen(self, ctx):
     """Whose refused legs this evaluation sees (L §8 What a result reads; E §3.2, §3.3): (walk, point), the walk's
     refusals before the point, or all it has made so far (None). A running read sees its walk's; a movement the walk
     it is booked in, as far as its own booking (Engine.sees, which the walk sets); the plan pass none, (None, None); an
-    ask the finished walk's."""
+    ask the finished walk's. A movement that reads through another world's `as if` sees none: nothing of that world has
+    been walked (tally 2.3.2, ruling 26)."""
     if ctx.walk is not None:
-        return ctx.walk, ctx.wp if ctx.wp is not None and ctx.wp[1] == 3 else None
-    if self.sees is not None:
-        return self.sees
-    return self.ask_walk(ctx), None
+        w, point = ctx.walk, ctx.wp if ctx.wp is not None and ctx.wp[1] == 3 else None
+    elif self.sees is not None:
+        w, point = self.sees
+    else:
+        return self.ask_walk(ctx), None
+    return (w, point) if w is None or world_of(w.tctx) == world_of(ctx) else (None, None)
+
+
+def m_keep_legs(self, legs, ctx):
+    """What the plan pass read as planned, for Walk.reread: the legs of the world it plans."""
+    if self.sees is AS_PLANNED and world_of(ctx) == self.plan_world:
+        self.cur.legs = (self.cur.legs or frozenset()).union(legs)
 
 
 def m_sees_key(self, ctx):
@@ -199,14 +214,25 @@ def m_leg_refused(self, iid, leg, ctx):
     itself" is refused (E §4.2 step 5), for the readers that see it (m_refusals_seen)."""
     w, point = self.refusals_seen(ctx)
     if w is None:
-        if self.sees is AS_PLANNED:
-            self.cur.legs = (self.cur.legs or frozenset()) | {(iid, leg)}
+        self.keep_legs({(iid, leg)}, ctx)
         return None
     err, c = w.refusal(iid, leg, point)
     if c is not None:
         # a read of the refused leg rests on what its refusal read (L §8.2 l.2248; tally 2.2.1 P35, B1)
         self.cur.merge(c)
     return err
+
+
+def m_adj_refusal(self, a, ctx):
+    """The refusal of adjustment a's change for this reader, or None: its own, or a leg's that a state it is measured
+    between reads, refused by the adjusted booking (Walk.adj_refusal). A reader that sees no walk keeps the legs."""
+    if a.err is not None or not a.measured:
+        return a.err
+    w, point = self.refusals_seen(ctx)
+    if w is not None:
+        return w.adj_refusal(a, point)
+    self.keep_legs(frozenset().union(*(legs for _c, legs in a.measured)), ctx)
+    return None
 
 
 def m_ask_walk(self, ctx):
@@ -292,6 +318,10 @@ def m_mv_field(self, n, env, ctx):
         # reads `a.adjusts` or `a.day` takes it or leaves it out (E §5 step 5; tally 2.1.2, issue #34, T's
         # STOP-REPORT on g11/adjust: the identity read refused, and with it every move bound over adjustments)
         raise src.err
+    if isinstance(src, AdjMv) and what == 'attr' and name == 'change':
+        err = self.adj_refusal(src, ctx)
+        if err is not None:
+            raise err
     if what == 'leg' and isinstance(src, Inst) and ctx.walk is None and ctx.wp is None and self.sees is None and \
             getattr(src, 'status', None) in ('past', 'plan'):
         # a leg the walk books is read with the axes the walk read to book it, so the read fans out over them (L §5.5
@@ -413,8 +443,11 @@ def m_mv_field(self, n, env, ctx):
                 w, point = self.refusals_seen(ctx)
                 if w is not None:
                     return w.attr(src, name, point)
-                self.cur.legs = (self.cur.legs or frozenset()) | legs
+                self.keep_legs(legs, ctx)
             return src.attrs[name]
+        if src.exists is False or getattr(src, 'status', None) == 'none':
+            # as a leg's read (L §5.14 existence: a field read of an instance that doesn't exist)
+            raise refuse('RUN-NONE', '%s doesn\'t exist: a field read of it' % v.id)
         h = _body_hole(src)
         if h is not None:
             return h
@@ -647,7 +680,7 @@ def m_movements_of(self, dom, ctx, owner=None):
                 self.stack.pop()
             if st == 'none':
                 # read to be left out: its `when`'s rows are the binding's where its day is in the span (as above)
-                c_st.rows.update(_rows_only(getattr(i, 'coll', None)).rows)
+                c_st.merge(_rows_only(getattr(i, 'coll', None)))
             stc.append((i, c_st))
             if st in ('none', 'modelled'):
                 # the binding read its day to leave it out, so the pins that day took are the binding's reads too
@@ -718,7 +751,7 @@ def m_movements_of(self, dom, ctx, owner=None):
                     # read to be left out: its reads' rows are the binding's where its day is in the span (the third
                     # mechanism; movement_members merges stc's by day)
                     rc = _rows_only(getattr(r, 'coll', None))
-                    rc.rows.update(_rows_only(getattr(r, 'exist_coll', None)).rows)
+                    rc.merge(_rows_only(getattr(r, 'exist_coll', None)))
                     stc.append((r, rc))
                 if r is None or r.exists is False or getattr(r, 'status', None) in ('modelled', 'none'):
                     continue
@@ -1113,11 +1146,12 @@ LATER_KINDS = ('pinned', 'assumed')
 
 
 def _rows_only(c):
-    """A collector holding c's rows alone (no register line), for inputs-of's read set."""
+    """A collector holding c's rows and rules alone (no register line), for the read set."""
     from .evaluate import Coll
     out = Coll()
     if c is not None:
         out.rows.update(c.rows)
+        out.rules = dict(c.rules) if c.rules else None
     return out
 
 
@@ -1130,7 +1164,10 @@ def m_day_reads(self, dc):
     if dc is not None and self.cur is not None:
         # the rows those reads read are the read set's, which inputs-of lists (L §8.2 One read set: "the reads that
         # decided a movement doesn't count"; tally 2.3.1 R2, explain's third mechanism); the register as above
+        # (in place: a line of n days meets the movements after each of them, n² reads)
         self.cur.rows.update(dc.rows)
+        if dc.rules:
+            self.cur.add_rules(dc.rules)
 
 
 def m_later_reads(self, w, place, outside):
@@ -2277,11 +2314,12 @@ def m_flows_move(self, n, sp, fk, env, ctx):
                 continue
             if keys and tuple(_kv(k) for k in a.inst.keys[:len(keys)]) != tuple(keys):
                 continue
-            if a.err is not None:
+            err = self.adj_refusal(a, ctx) if last >= a.day else a.err
+            if err is not None:
                 # tally 2.1.2 (issue #34): a refused adjustment refuses flows over a span reaching V.known, where an
                 # unsettled one is the HOLE-CHANGED hole
                 if last >= a.day:
-                    raise a.err
+                    raise err
                 continue
             if not a.settled and last >= a.day:
                 holes.append(Hole([('%s on %s changed after it was paid (version %s); is back pay due, and when?' % (
@@ -2360,7 +2398,7 @@ def m_e_value(self, n, env, ctx):
                 # R15; T's STOP-REPORT 7, ASK-02)
                 return Hole(v.qs, lin_of(v))
             return v
-        amt = v.q
+        amt, enc = v.q, v.enc
         if priced._cur != cur:
             pr = self.by_price(n, place, priced._cur, cur, d, env, ctx)
             if pr is None:
@@ -2368,8 +2406,10 @@ def m_e_value(self, n, env, ctx):
                                                                                                  priced._cur))
             if isinstance(pr, Hole):
                 return pr
+            if enc is not None or pr.enc is not None:
+                enc = H.times(enc_of(v), enc_of(pr))
             amt = amt * pr.q
-        return Num(amt, ((cur, 1),))
+        return Num(amt, ((cur, 1),), enc=enc)
     pu = m.place_unit(th)
     if pu in (None, 'any'):
         w = self.main_walk(ctx) if ctx.walk is None else ctx.walk
@@ -2380,7 +2420,7 @@ def m_e_value(self, n, env, ctx):
         # L §5.10 Value, §4.6 step 4 (tally 2.1.7 R4, F11a): a priced place's price has one home, so a `by` for a
         # position it already prices is a second claim on that price, tied (load refuses it for a place it sees)
         raise refuse('LOAD-PRICE', value_by_twice(n, place, priced._per))
-    total = Fraction(0)
+    total, enc = Fraction(0), None
     holes = []
     ofq = None
     if getattr(n, 'of', None) is not None:
@@ -2429,6 +2469,10 @@ def m_e_value(self, n, env, ctx):
                 lins.append(lin_scale(lp, q) if lp is not None else None)
             continue
         total += q.q * pr.q
+        if pr.enc is not None or q.enc is not None:
+            # the price's interval, times the units held (L §7.3)
+            enc = H.plus(enc or (Fraction(0), Fraction(0)), H.plus(H.times(enc_of(q), enc_of(pr)),
+                                                                  (-q.q * pr.q, -q.q * pr.q)))
     if holes and ctx.partial and lins and all(lx is not None for lx in lins):
         acc = (Num(total, ((cur, 1),)), ())
         for lx in lins:
@@ -2436,7 +2480,12 @@ def m_e_value(self, n, env, ctx):
         return Hole(set().union(*[h.qs for h in holes]), acc)
     if holes:
         return merge(*holes)
-    return Num(total, ((cur, 1),))
+    return Num(total, ((cur, 1),), enc=None if enc is None else H.plus(enc, (total, total)))
+
+
+def enc_of(v):
+    from .evaluate import enc_of
+    return enc_of(v)
 
 
 def value_by_twice(n, place, u):

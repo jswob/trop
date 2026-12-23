@@ -158,7 +158,7 @@ def merge(into, c):
 
 
 def notes(c):
-    return (c.reg, c.rows, c.axes, c.missing, c.trace)
+    return (c.reg, c.rows, c.rules, c.axes, c.missing, c.trace)
 
 
 def read_input(self, info, keys, ctx, calendar=False, probe=False):
