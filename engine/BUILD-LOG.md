@@ -12130,3 +12130,31 @@ By class, 65 136 in all (the count takes the late texts too):
 **Checks:** `check commit: red at tests`, 21 of 1 978 tests, the 113 vectors above (181s); the 14 steps it left out, each by `check step`: green; `check fences: green` (69s). Only this entry was written after them.
 
 **Weakest:** a forecast that leaves out any movement of the place, however small, doesn't test its end at all. The plan does, so a wrong end shows there, but the forecast's own figure prints with no refusal.
+
+## 2026-12-23 tally 2.3.2 G6: the fix review's B2, a forecast inside a forecast and a place's end (ruling 74, issue #287)
+
+**The mend** (`leaves_out_at` in `walk/day.rs`, with `leaves_out_between`; `acts_at` in `walk/window.rs`, `At::act` in `walk/point.rs`; about 35 lines of code more): before a forecast refuses a place that ends holding something, it asks its own walk and each walk it continues whether that one leaves out a movement of the place. Still asked only where a refusal is due.
+
+**Whose window, exactly:** a walk's own from the point it starts at, a continued walk's up to the point where the next one starts. A movement after that point runs in the inner walk again, so it isn't missing there. Compared by point, not by day, as refcore does (`Walk.leaves_out`): two rules on one day stand in the order of their acts. This also moves one corner of ruling 65: a movement on the forecast's first day but before its point is counted already, so it no longer spares the place.
+
+**The texts** (a unit test holds five forms, each in the plan and from three days; before = `8e4c3d10`):
+
+- Refused before, answered now: `nest_end` (60.00, 10.00, 0.00), `nest_end_3` (60.00, 70.00, 0.00); in the unit test, two deep and three deep.
+- Held and hold: the inner forecast stops before the end; the outer walk leaves out another account's movement while the ended one holds 30.00, refused; the outer walk's movement of it comes after the inner one's start and leaves 29.99, refused.
+- The other eight texts of the review's `find/` are byte-equal to before.
+
+**Measured:**
+
+- New (`gen10.py`): 1 240 texts, 31 000 answers, two to four rules that forecast accounts the others move, one or two of which end; most make the review's shape. The mend moves 582 texts, 8 705 answers. Judges: an ask's own forecast from four starts equals the plan, all but one text (below); the plan equals its twin whose accounts never end, wherever that twin ends them at 0, all but one text (below).
+- Refcore (`97818451`) on 240 of them: line for line in 233. In five it says `RUN-CYCLE`: in four the engine gives the twin's figure (seeds 405, 509, 531, 541), in one `RUN-LIFESPAN` (621). In two (475, 570) it gave no answers within 20 s.
+- The 120 texts with an end and the 120 with a rule that sweeps it, 90 353 rows each: none wrong, as before.
+- The stored texts weren't swept again: G3 changed the base they are compared with. The gating suites read T's among them. R7 and the households weren't run.
+
+**Red, 21 vectors in 15 tests:** T's, as given with this task. **Exceptions:** none, delta 0. **Mutants:** none run. **STOP-REPORTs:** none new.
+
+**Checks:** `check commit: red at tests`, 15 of 2 008 tests, the 21 vectors above (250s); the 14 steps it left out, each by `check step`: green; `check fences: green` (67s). Only this entry was written after them.
+
+**Unsettled:**
+
+- **A sweep that waits for a payment** (seed 242; refcore refuses it too; 2.3.1 answered). `fee` sweeps `o1` on its last day `when` x was paid; `beta` pays x by its own forecast of `o1`. That forecast leaves `beta` out, so x isn't paid, `fee` doesn't sweep, and `o1` is refused with 30.00, though the plan ends it at 0.00. Nothing of `o1` itself is left out, so rulings 65 and 74 have it tested.
+- **An older `RUN-CYCLE`** (seed 686): `bal(k)` from three early starts says `alfa[p1] reads itself through a projection`, and the plan says 70.00. The same on `0ddfb967`, `8e4c3d10` and the binary before G6, and with no account that ends. Not traced: a false circle, or a true one the plan misses.

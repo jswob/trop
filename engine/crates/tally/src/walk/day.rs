@@ -26,6 +26,7 @@ use super::readings::{Alone, Broke};
 use super::state::{
     ALL, Batch, Change, Ent, Group, HoleLeg, Progress, Taken, Today, Walk, WalkObs,
 };
+use super::window::acts_at;
 use crate::base::{Code, Refusal, Run, Warn};
 use crate::book::Member;
 use crate::eval::{Collected, Engine, Entry, EntryId};
@@ -745,19 +746,42 @@ impl Engine {
         Ok(())
     }
 
-    /// Whether walk `id`, a projection's, leaves out a movement with a leg from or to `place`,
-    /// or whose places can't be read, dated from its start through `last`, the place's last
-    /// day: what it holds there isn't what the plan ends it with, so its end isn't tested. A
-    /// movement that doesn't exist, or that its scenario's `from` keeps from booking, is none.
-    /// E §4.3 step 3, §4.2 step 5 (tally 2.3.2, ruling 65).
+    /// Whether walk `id`, a projection's, or one it continues leaves out a movement of `place`
+    /// in its window by `last`, the place's last day: what it holds there isn't what the plan
+    /// ends it with, so its end isn't tested. A continued walk's window ends at the point the
+    /// next walk starts from, which runs what comes after itself. E §4.3 steps 1 and 3, §4.2
+    /// step 5 (tally 2.3.2, rulings 65, 74).
     fn leaves_out_at(
         &mut self,
         m: &Reality,
         id: usize,
         (place, last): (&str, Day),
     ) -> Result<bool, Stop> {
+        let mut until = At::end(last);
+        for wid in self.chain(id)? {
+            let Some(from) = self.walk(wid)?.proj.as_ref().map(|p| p.point.act()) else {
+                break;
+            };
+            if self.leaves_out_between(m, wid, place, (from, until))? {
+                return Ok(true);
+            }
+            until = until.min(from);
+        }
+        Ok(false)
+    }
+
+    /// Whether walk `id`, a projection's, leaves out a movement with a leg from or to `place`,
+    /// or whose places can't be read, that acts from `from` on and before `until`. One that
+    /// doesn't exist, or that its scenario's `from` keeps from booking, is none. E §4.3 step 3.
+    fn leaves_out_between(
+        &mut self,
+        m: &Reality,
+        id: usize,
+        place: &str,
+        (from, until): (At, At),
+    ) -> Result<bool, Stop> {
         let walk = self.walk(id)?;
-        let (cut, start) = (walk.cut, walk.start);
+        let (cut, world) = (walk.cut, walk.world);
         let left_out = walk.proj.as_ref().map(|p| p.left_out.clone());
         for mv in left_out
             .iter()
@@ -766,14 +790,15 @@ impl Engine {
         {
             for inst in self.move_instances(m, mv, cut)?.iter() {
                 let day = inst.day.as_ref().and_then(Dated::day);
+                let at = day.map(|d| acts_at(m, world, mv, d)).transpose()?;
                 if matches!(inst.status, Status::None | Status::LeftOut)
-                    || !day.is_some_and(|d| start <= d && d <= last)
+                    || !at.is_some_and(|at| from <= at && at < until)
                 {
                     continue;
                 }
                 let ctx = self.walk_ctx(id, inst.law.day(), cut);
-                let at = self.leg_places(m, mv, inst, ctx)?;
-                if at.is_none_or(|places| places.contains(place)) {
+                let places = self.leg_places(m, mv, inst, ctx)?;
+                if places.is_none_or(|places| places.contains(place)) {
                     return Ok(true);
                 }
             }

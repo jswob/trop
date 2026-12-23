@@ -267,6 +267,17 @@ impl At {
         }
     }
 
+    /// The point of its move's acts that day, whichever instance's it is (refcore's
+    /// `point_head`). E §4.2 step 3.
+    #[must_use]
+    pub fn act(self) -> At {
+        At {
+            n: 0,
+            sub: 0,
+            ..self
+        }
+    }
+
     /// Whether `other` is the same act: the same point but for the sub-step (E §4.2 step 3).
     #[must_use]
     pub fn same_act(self, other: At) -> bool {

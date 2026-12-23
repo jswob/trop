@@ -970,6 +970,70 @@ version v
         }
     }
 
+    #[test]
+    fn a_forecast_inside_one_that_leaves_a_place_out_does_not_test_its_end() {
+        // E §4.3 steps 1 and 3, §4.2 step 5 (ruling 74): `close` on a empties `box[p1]` and
+        // watches k, so its forecast leaves `close` out and runs `fee`, whose own forecast
+        // starts from that walk, where the box still holds 30.00
+        let close = |key: &str, day: &str, when: &str, reads: &str, leg: &str| {
+            format!(
+                "move close{key}: transfers\n  on {day}\n  when {when}\n  reads {reads}\n  leg cash \
+                 from {leg}\n"
+            )
+        };
+        let fee = |place: &str, through: &str| {
+            format!(
+                "move fee: transfers\n  on on_day[p1]\n  reads {place}\n  leg cash from world to k \
+                 amount bal({place}, {through}) from on_day[p1]\n"
+            )
+        };
+        let paid = "(bal(k, b) from a) > cent";
+        let own = "box[p1] to sav amount bal(box[p1], b) from a";
+        let sweep = close("", "a", paid, "box[p1], k", own);
+        let other = close("", "a", paid, "k", "k to sav amount each");
+        let later = close(
+            "[n in ns]",
+            "if n == p1 then a else b",
+            &format!("if n == p1 then {paid} else each > cent"),
+            "k\n  ties by pos(n)",
+            "(if n == p1 then k else box[p1]) to sav amount if n == p1 then each else cent",
+        );
+        let tip = "move tip: transfers\n  on b\n  reads box[p1]\n  leg cash from world to sav \
+                   amount bal(box[p1], b) from b\n";
+        let all = ["130.00 PLN", "0.00 PLN"];
+        let held = "refused: RUN-LIFESPAN box[p1] ends on 2026-06-20 holding 30.00 PLN";
+        let less = "refused: RUN-LIFESPAN box[p1] ends on 2026-06-20 holding 29.99 PLN";
+        for (way, rules, said) in [
+            ("two deep", format!("{sweep}{}", fee("box[p1]", "b")), all),
+            (
+                "three deep",
+                format!("{sweep}{}{tip}", fee("sav", "b")),
+                all,
+            ),
+            (
+                "the inner one stops before the end",
+                format!("{sweep}{}", fee("box[p1]", "b - 1")),
+                all,
+            ),
+            (
+                "the outer one leaves out another place's movement",
+                format!("{other}{}", fee("box[p1]", "b")),
+                [held, held],
+            ),
+            (
+                "the outer one's movement of it comes after the inner one's start, and runs there",
+                format!("{later}{}", fee("box[p1]", "b")),
+                [less, less],
+            ),
+        ] {
+            let text = ending(&rules, "box[p1]");
+            let said = format!("({})", said.join(", "));
+            let plan = values(&text, "plan");
+            assert_eq!(plan, std::slice::from_ref(&said), "{way}: the plan");
+            assert_eq!(values(&text, "fore"), vec![said; 3], "{way}: from each day");
+        }
+    }
+
     /// `HEAD` with a decision `first` on b, k's from what bro holds on c, and `late` on c, sav's
     /// from `amount`, `before` its defs; the plan's two balances, and the forecasts' from six
     /// days, the two of a day inside one ask.
