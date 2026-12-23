@@ -302,7 +302,7 @@ impl Engine {
 
     /// The places an instance's legs give, and the places and moves it declares it reads,
     /// each none where one can't be read (refcore's `inst_places`). L §5.14.1, §5.14.2.
-    fn cycle_reads(
+    pub(super) fn cycle_reads(
         &mut self,
         m: &Reality,
         mv: &MoveInfo,

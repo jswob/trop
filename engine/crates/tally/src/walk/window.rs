@@ -100,17 +100,14 @@ struct DecisionMove {
     list: Rc<Vec<Inst>>,
 }
 
-/// The point at which the instances of move `mv` dated `day` act in a walk of `world`: with
-/// the day's plans, or a decision at its stratum, then its place among the world's decision
-/// moves by id, a [`DecisionMove`]'s `rank`. E §4.2 steps 2 and 3.
+/// The point at which the instances of decision `mv` dated `day` act in a walk of `world`: its
+/// stratum, then its place among the world's decision moves by id, a [`DecisionMove`]'s
+/// `rank`. E §4.2 step 3.
 ///
 /// # Errors
 ///
 /// `ENGINE-INVARIANT` for more moves than a rank counts.
 pub(super) fn acts_at(m: &Reality, world: World, mv: &MoveInfo, day: Day) -> Result<At, Stop> {
-    if !mv.decision {
-        return Ok(At::of(day, Step::Plans));
-    }
     let moves = m.moves_in(world);
     let before = moves
         .iter()

@@ -12158,3 +12158,38 @@ By class, 65 136 in all (the count takes the late texts too):
 
 - **A sweep that waits for a payment** (seed 242; refcore refuses it too; 2.3.1 answered). `fee` sweeps `o1` on its last day `when` x was paid; `beta` pays x by its own forecast of `o1`. That forecast leaves `beta` out, so x isn't paid, `fee` doesn't sweep, and `o1` is refused with 30.00, though the plan ends it at 0.00. Nothing of `o1` itself is left out, so rulings 65 and 74 have it tested.
 - **An older `RUN-CYCLE`** (seed 686): `bal(k)` from three early starts says `alfa[p1] reads itself through a projection`, and the plan says 70.00. The same on `0ddfb967`, `8e4c3d10` and the binary before G6, and with no account that ends. Not traced: a false circle, or a true one the plan misses.
+
+- 2026-12-23T19:02:18Z CONFIG-CHANGE BLOCKED: source skills /Users/jswob/.claude-personal/skills/synced/eea50a48-ef05-45fd-a077-2f30fee77fdd_b08d67ee-f5da-4e8a-8360-24723a436a14/iphone-widget-builder/SKILL.md (R-81)
+
+## 2026-12-23 tally 2.3.2 G6: a place's end in a forecast, by its reason (ruling 76, issue #287)
+
+**In.** Ruling 61's mend stays; its exception is now ruling 76's, in place of those of rulings 65 and 74 (`walk/day.rs`: `rests_on_left_out`, `decisions_between`, the record `Decided`). 39 lines of code more than what stood: 70 in, 31 out. Asked only where a forecast is about to refuse a place's end.
+
+**How:** the window of each walk the forecast continues, the outermost first, then its own. In each, the decisions left out are missing. One that ran and read what a missing one moves or is counts as missing too, on and on. If a missing one moves the place, its end isn't tested. The order of the windows matters: with all of them in one pool, a rule that ran before the forecast counted as resting on what the forecast leaves out, and two asks' own forecasts printed a figure the plan refuses.
+
+**What a rule reads is what it read, not what it declares.** The item graph and `reads` weren't enough: `sum(bal(q) for q in jars over ..)` reads every jar, `reads j1` names one, and load can't see the rest (`undecl`: a right answer refused still). A walk keeps the places each decision read, for `explain`, through defs and forecasts; that is used. The moves it reads come from `reads`. The places a movement moves are its legs' ends as they evaluate, so a key is that key's place. A place that can't be read counts as every place.
+
+**Coarser than the truth, by reading the code.** In each of these the forecast prints its figure and the plan alone tests the end:
+
+- A rule that forecasts counts as resting on a missing movement of a place it read even where that one acts after the forecast's last day, or after the rule itself, whose forecast then runs it.
+- A rule that read only a past day's balance, from before the missing movement.
+- A place a reading states again after the missing movement.
+- A move named in `reads`: all its instances count, not the one read.
+
+**Measured** (before = `0a34b4ae`):
+
+- The 1 240 texts of the entry above, 31 000 answers: seed 242 answers now; seed 686 alone is left (below).
+- 1 260 new ones (`gen11.py`), 1 251 judged, 35 408 answers; nine don't load, a `reads` of my generator's never made. Two to five rules: a `when` on another place, running or by forecast; an amount from another's leg; a sum over a kind with one or both places declared; a def between; keys; up to three places that end; days no left-out movement touches. Judged by a simulation of its own that applies the ruling read by read, by the ask's own forecasts, and by the twin whose places never end. **Wrong before 65 texts, now none:** no right answer refused, no figure for an end the forecast should test. The simulation set to the exact truth instead of the ruling's words gives the same answers, so none of the coarse cases arose.
+- `m1`, `m2`, `a`, `b` of ask-10; `nest_end`, `nest_end_3`: right. The 21 texts of ruling 65 (answer 12's among them), all of the review's `find/`, and the three texts with ask-4's ten answers: byte-equal to before.
+- The two sets of 120 texts with an end, 90 353 rows each: none wrong.
+- The stored texts weren't swept again, and R7 and the households weren't run. Refcore doesn't have this form yet, so it wasn't compared.
+
+**A unit test** holds seven forms, each in the plan and from three days: a `when`, a def, a sum over a kind with one place declared, a leg's amount, three rules in a row; refused still: a rule that waits for a place no left-out movement touches, and a rule from before the forecast. The tests of rulings 65 and 74 stand unchanged.
+
+**Seed 686, a false circle, older than G6; not mended.** It needs three rules of one unordered cycle due on one day (`alfa[p1]`, `close`, `tip`) and a forecast from that day or before; with `alfa[p1]` a day earlier, or without `close`, it answers. It is the same with the ask alone, so no kept walk carries it. By hand no rule reads itself: that day `tip` reads what `alfa[p1]` pays, and nothing leads back. The rule refused is always the first by name, and a written `before` doesn't help. The cause, by reading and not traced in a run: `run_cycle` takes every instance of the group due that day from its own walk's list, so a forecast that starts in the middle of the group runs the ones before its start again, the first while it is still open. Why the plan escapes it I didn't find. More than one line.
+
+**Red, 21 vectors in 15 tests:** T's, unchanged. **Exceptions:** none, delta 0. **Mutants:** none run. **STOP-REPORTs:** none new.
+
+**Checks:** `check commit: red at tests`, 15 of 2 009 tests, the 21 vectors above (222s); the 14 steps it left out, each by `check step`: green; `check fences: green` (56s). Only this entry was written after them.
+
+**Look at:** the size, 39 lines where the ruling says about 30.

@@ -1034,6 +1034,93 @@ version v
         }
     }
 
+    #[test]
+    fn a_place_that_rests_on_what_a_forecast_leaves_out_is_not_tested_in_it() {
+        // E §4.3 step 3, §4.2 step 5 (ruling 76): `put` on a books its own forecast of `box[p1]`,
+        // which leaves `put` out; `close` empties the box on its last day only once it was paid
+        let put = |to: &str| {
+            format!(
+                "move put: transfers\n  on a\n  reads box[p1]\n  leg cash from world to {to} amount \
+                 bal(box[p1], b) from a\n"
+            )
+        };
+        let close = |when: &str, reads: &str| {
+            format!(
+                "move close: transfers\n  on b\n  when {when} > cent\n  reads box[p1], {reads}\n  \
+                 leg cash from box[p1] to sav amount bal(box[p1])\n"
+            )
+        };
+        let legs = "move close: transfers\n  on b\n  reads put\n  leg cash from box[p1] to sav \
+                    amount put.cash.amount\n";
+        let pass = "move pass: transfers\n  on on_day[p1]\n  when bal(jar) > cent\n  reads jar\n  \
+                    leg cash from world to jug amount each\n";
+        let early = "move early: transfers\n  on a\n  when (bal(sav, b) from a) > cent\n  reads \
+                     sav\n  leg cash from box[p1] to k amount cent\nmove late: transfers\n  on \
+                     on_day[p1]\n  reads box[p1]\n  leg cash from world to sav amount bal(box[p1], \
+                     b) from on_day[p1]\n";
+        let kind = "sum(bal(q) for q in jars over ..)";
+        let all = ["130.00 PLN", "0.00 PLN"];
+        let held = "refused: RUN-LIFESPAN box[p1] ends on 2026-06-20 holding 30.00 PLN";
+        let less = "refused: RUN-LIFESPAN box[p1] ends on 2026-06-20 holding 29.99 PLN";
+        for (way, rules, said) in [
+            (
+                "a when on the place paid",
+                format!("{}{}", put("jar"), close("bal(jar)", "jar")),
+                all,
+            ),
+            (
+                "through a def",
+                format!(
+                    "def seen: money PLN = bal(jar)\n{}{}",
+                    put("jar"),
+                    close("seen", "jar")
+                ),
+                all,
+            ),
+            (
+                "a sum over a kind, one place of it declared",
+                format!("{}{}", put("jar"), close(kind, "jug")),
+                all,
+            ),
+            ("its leg's amount", format!("{}{legs}", put("jar")), all),
+            (
+                "three rules in a row",
+                format!("{}{pass}{}", put("jar"), close("bal(jug)", "jug")),
+                all,
+            ),
+            (
+                "waiting for a place no movement left out touches",
+                format!("{}{}", put("sav"), close("bal(jug)", "jug")),
+                [held, held],
+            ),
+            (
+                "a rule before the forecast reads what the forecast leaves out",
+                early.to_owned(),
+                [less, less],
+            ),
+        ] {
+            let text = ending(&rules, "box[p1]")
+                .replace(
+                    "kind brokers:",
+                    "kind jars: place PLN signed\nkind brokers:",
+                )
+                .replace(
+                    "place world:",
+                    "place jar: jars lives 2026-01-01..\nplace jug: jars lives \
+                     2026-01-01..\nplace world:",
+                )
+                .replace(
+                    "  cent = 0.01 PLN\n",
+                    "  cent = 0.01 PLN\n  opening[jar] = 0 PLN at 2026-01-01 start\n  \
+                     opening[jug] = 0 PLN at 2026-01-01 start\n",
+                );
+            let said = format!("({})", said.join(", "));
+            let plan = values(&text, "plan");
+            assert_eq!(plan, std::slice::from_ref(&said), "{way}: the plan");
+            assert_eq!(values(&text, "fore"), vec![said; 3], "{way}: from each day");
+        }
+    }
+
     /// `HEAD` with a decision `first` on b, k's from what bro holds on c, and `late` on c, sav's
     /// from `amount`, `before` its defs; the plan's two balances, and the forecasts' from six
     /// days, the two of a day inside one ask.

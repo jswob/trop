@@ -31,7 +31,7 @@ use crate::base::{Code, Refusal, Run, Warn};
 use crate::book::Member;
 use crate::eval::{Collected, Engine, Entry, EntryId};
 use crate::hole::{Hole, spread};
-use crate::model::{Reality, World};
+use crate::model::{Node, NodeKind, Reality, World};
 use crate::num::Num;
 use crate::syntax::Stop;
 use crate::time::Day;
@@ -46,6 +46,45 @@ pub enum Fault {
     /// to that day's conservation sum before invariant 1 is checked, once per run (E §9 item 1;
     /// refcore's twin, `codes/m1_fault.py`).
     Conservation,
+}
+
+/// A decision's instance in a forecast's window: when it acts, what it moves and reads.
+/// E §4.3 step 3.
+#[derive(Debug)]
+struct Decided {
+    /// Its move.
+    move_id: String,
+    /// Its act's point.
+    at: At,
+    /// The last point it reads: its own, or the end where it forecasts.
+    sees: At,
+    /// The places its legs give, none where one can't be read.
+    places: Option<BTreeSet<String>>,
+    /// The places it read when it ran, none where it didn't run or declares one that can't be
+    /// read: what it read as the plan reads it, it did as the plan does.
+    reads: Option<BTreeSet<String>>,
+    /// The moves it declares it reads.
+    moves: BTreeSet<String>,
+}
+
+impl Decided {
+    /// Whether it reads something one of `missing`, acting by the last point it reads, moves
+    /// or is. E §4.3 step 3.
+    fn rests_on(&self, missing: &[Decided]) -> bool {
+        missing.iter().any(|gone| {
+            let moved = match (&self.reads, &gone.places) {
+                (Some(reads), Some(places)) => !reads.is_disjoint(places),
+                (None, _) | (_, None) => true,
+            };
+            gone.at <= self.sees && (moved || self.moves.contains(&gone.move_id))
+        })
+    }
+
+    /// Whether it moves `place`. E §4.3 step 3.
+    fn moves_at(&self, place: &str) -> bool {
+        let places = self.places.as_ref();
+        places.is_none_or(|names| names.contains(place))
+    }
 }
 
 /// Which ends of a leg a booking books, and whether the leg counts whole for conservation
@@ -729,7 +768,7 @@ impl Engine {
                 let Some(v) = st.known().filter(|v| !v.is_zero()).cloned() else {
                     continue;
                 };
-                if self.leaves_out_at(m, id, (place, day))? {
+                if self.rests_on_left_out(m, id, (place, day))? {
                     break;
                 }
                 let shown = qty_value(m, &v, &unit)?
@@ -746,64 +785,84 @@ impl Engine {
         Ok(())
     }
 
-    /// Whether walk `id`, a projection's, or one it continues leaves out a movement of `place`
-    /// in its window by `last`, the place's last day: what it holds there isn't what the plan
-    /// ends it with, so its end isn't tested. A continued walk's window ends at the point the
-    /// next walk starts from, which runs what comes after itself. E §4.3 steps 1 and 3, §4.2
-    /// step 5 (tally 2.3.2, rulings 65, 74).
-    fn leaves_out_at(
+    /// Whether what `place` holds on `last`, its last day, rests on a movement that walk `id`,
+    /// a projection's, or one it continues leaves out in its window: one that moves the place,
+    /// or that another one there reads, which moves it or is read in turn. The forecast doesn't
+    /// hold what the plan ends the place with then, so its end isn't tested. A continued walk's
+    /// window ends at the point the next walk starts from, which runs what comes after itself.
+    /// E §4.3 steps 1 and 3, §4.2 step 5 (tally 2.3.2, ruling 76).
+    fn rests_on_left_out(
         &mut self,
         m: &Reality,
         id: usize,
         (place, last): (&str, Day),
     ) -> Result<bool, Stop> {
         let mut until = At::end(last);
+        let mut windows = Vec::new();
         for wid in self.chain(id)? {
-            let Some(from) = self.walk(wid)?.proj.as_ref().map(|p| p.point.act()) else {
+            let Some(proj) = self.walk(wid)?.proj.as_ref() else {
                 break;
             };
-            if self.leaves_out_between(m, wid, place, (from, until))? {
-                return Ok(true);
-            }
+            let from = proj.point.act();
+            windows.push((wid, proj.left_out.clone(), (from, until)));
             until = until.min(from);
         }
-        Ok(false)
+        // the outermost window first: what ran in it can't rest on what a later one leaves out
+        let mut missing: Vec<Decided> = Vec::new();
+        while let Some((wid, left_out, window)) = windows.pop() {
+            let (mut found, mut ran): (Vec<Decided>, Vec<Decided>) = self
+                .decisions_between(m, wid, window)?
+                .into_iter()
+                .partition(|one| left_out.contains(&one.move_id));
+            loop {
+                missing.append(&mut found);
+                (found, ran) = ran.into_iter().partition(|one| one.rests_on(&missing));
+                if found.is_empty() {
+                    break;
+                }
+            }
+        }
+        Ok(missing.iter().any(|gone| gone.moves_at(place)))
     }
 
-    /// Whether walk `id`, a projection's, leaves out a movement with a leg from or to `place`,
-    /// or whose places can't be read, that acts from `from` on and before `until`. One that
-    /// doesn't exist, or that its scenario's `from` keeps from booking, is none. E §4.3 step 3.
-    fn leaves_out_between(
+    /// The decisions' instances that act in walk `id` from `from` on and before `until`, with
+    /// the places each moves and what it read. One that doesn't exist, or that
+    /// its scenario's `from` keeps from booking, is none. E §4.3 step 3, §3.1 step 7.
+    fn decisions_between(
         &mut self,
         m: &Reality,
         id: usize,
-        place: &str,
         (from, until): (At, At),
-    ) -> Result<bool, Stop> {
-        let walk = self.walk(id)?;
-        let (cut, world) = (walk.cut, walk.world);
-        let left_out = walk.proj.as_ref().map(|p| p.left_out.clone());
-        for mv in left_out
-            .iter()
-            .flatten()
-            .filter_map(|left| m.moves.get(left))
-        {
+    ) -> Result<Vec<Decided>, Stop> {
+        let (cut, world) = (self.walk(id)?.cut, self.walk(id)?.world);
+        let mut found = Vec::new();
+        for mv in m.moves_in(world).into_iter().filter(|mv| mv.decision) {
+            let node = Node::new(NodeKind::Move, &mv.id);
+            let forecasts = m.graph.holders.iter().any(|h| m.graph.reaches(&node, h));
             for inst in self.move_instances(m, mv, cut)?.iter() {
                 let day = inst.day.as_ref().and_then(Dated::day);
-                let at = day.map(|d| acts_at(m, world, mv, d)).transpose()?;
-                if matches!(inst.status, Status::None | Status::LeftOut)
-                    || !at.is_some_and(|at| from <= at && at < until)
+                let Some(at) = day.map(|d| acts_at(m, world, mv, d)).transpose()? else {
+                    continue;
+                };
+                if matches!(inst.status, Status::None | Status::LeftOut) || at < from || at >= until
                 {
                     continue;
                 }
                 let ctx = self.walk_ctx(id, inst.law.day(), cut);
-                let places = self.leg_places(m, mv, inst, ctx)?;
-                if places.is_none_or(|places| places.contains(place)) {
-                    return Ok(true);
-                }
+                let (places, named, moves) = self.cycle_reads(m, mv, inst, ctx)?;
+                let walk = self.walk(id)?;
+                let run = walk.run_ids.get(&inst.id).and_then(|ix| walk.runs.get(*ix));
+                found.push(Decided {
+                    move_id: mv.id.clone(),
+                    at,
+                    sees: if forecasts { At::end(m.end) } else { at },
+                    places,
+                    reads: named.and(run.map(|run| run.read.clone())),
+                    moves,
+                });
             }
         }
-        Ok(false)
+        Ok(found)
     }
 
     /// The day being walked. E §4.2.
