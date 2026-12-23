@@ -728,16 +728,17 @@ impl Engine {
         let plan = Rc::clone(&walk.plan);
         for place in plan.endings().get(&day).into_iter().flatten() {
             // what it holds, though nothing moved it since the projection's start (E §4.3 step 1)
-            let held = self.units_held(id, place)?;
-            let ending = self.walk_mut(id)?;
-            for unit in held {
-                let st = ending.pstate(m, place, &unit, at);
+            for unit in self.units_held(id, place)? {
+                let st = self.walk_mut(id)?.pstate(m, place, &unit, at);
                 // on a balance that is a hole the check isn't made: the balance stays its hole
                 // (L §8, what an operation decides; tally 2.3.1 R1, #248's face (b)); a refused
                 // one keeps its refusal
                 let Some(v) = st.known().filter(|v| !v.is_zero()).cloned() else {
                     continue;
                 };
+                if self.leaves_out_at(m, id, (place, day))? {
+                    break;
+                }
                 let shown = qty_value(m, &v, &unit)?
                     .text(m)
                     .map_err(crate::eval::num_stop)?;
@@ -745,10 +746,47 @@ impl Engine {
                     Code::Run(Run::Lifespan),
                     format!("{place} ends on {} holding {shown}", day.text()),
                 );
-                ending.add(m, place, &unit, Ent::new(at, Change::Bad(err)))?;
+                self.walk_mut(id)?
+                    .add(m, place, &unit, Ent::new(at, Change::Bad(err)))?;
             }
         }
         Ok(())
+    }
+
+    /// Whether walk `id`, a projection's, leaves out a movement with a leg from or to `place`,
+    /// or whose places can't be read, dated from its start through `last`, the place's last
+    /// day: what it holds there isn't what the plan ends it with, so its end isn't tested. A
+    /// movement that doesn't exist, or that its scenario's `from` keeps from booking, is none.
+    /// E §4.3 step 3, §4.2 step 5 (tally 2.3.2, ruling 65).
+    fn leaves_out_at(
+        &mut self,
+        m: &Reality,
+        id: usize,
+        (place, last): (&str, Day),
+    ) -> Result<bool, Stop> {
+        let walk = self.walk(id)?;
+        let (cut, start) = (walk.cut, walk.start);
+        let left_out = walk.proj.as_ref().map(|p| p.left_out.clone());
+        for mv in left_out
+            .iter()
+            .flatten()
+            .filter_map(|left| m.moves.get(left))
+        {
+            for inst in self.move_instances(m, mv, cut)?.iter() {
+                let day = inst.day.as_ref().and_then(Dated::day);
+                if matches!(inst.status, Status::None | Status::LeftOut)
+                    || !day.is_some_and(|d| start <= d && d <= last)
+                {
+                    continue;
+                }
+                let ctx = self.walk_ctx(id, inst.law.day(), cut);
+                let at = self.leg_places(m, mv, inst, ctx)?;
+                if at.is_none_or(|places| places.contains(place)) {
+                    return Ok(true);
+                }
+            }
+        }
+        Ok(false)
     }
 
     /// The day being walked. E §4.2.

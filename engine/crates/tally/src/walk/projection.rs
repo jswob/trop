@@ -855,6 +855,121 @@ version v
         assert!(fore.iter().all(|v| v == ended), "a decision's: {fore:?}");
     }
 
+    /// `HEAD` with places that end on b: `old`, holding 60.00 then, `box[p1]` 30.00 and
+    /// `box[p2]` nothing; `rule`, and the ends of sav and `place` in the plan and from three days.
+    fn ending(rule: &str, place: &str) -> String {
+        let places = "place old: accounts PLN lives 2026-01-01..2026-06-20\nindex ns = [p1, \
+                      p2]\nplace box[n in ns]: accounts PLN lives 2026-01-01..2026-06-20\ninput \
+                      cent: money PLN\ninput came: date\ninput on_day[n in ns]: date\nplace world:";
+        let read = |from: &str| format!("bal(sav, 2026-12-31){from}, bal({place}, b){from}");
+        format!(
+            "{}  opening[old] = 40 PLN at 2026-01-01 start\n  opening[box[p1]] = 30 PLN at \
+             2026-01-01 start\n  opening[box[p2]] = 0 PLN at 2026-01-01 start\n  cent = 0.01 PLN\n  \
+             came = 2026-06-10\n  on_day[p1] = 2026-06-10\n  on_day[p2] = 2026-06-20\nmove inn: \
+             transfers\n  on came\n  leg cash from world to old amount each\n{rule}ask plan: \
+             {}\nask fore: {} for t in [2026-01-01, 2026-06-10, 2026-06-20]\n",
+            HEAD.replace("place world:", places),
+            read(""),
+            read(" from t")
+        )
+    }
+
+    #[test]
+    fn a_place_whose_movement_a_forecast_leaves_out_is_not_tested_in_it() {
+        // E §4.3 step 3, §4.2 step 5 (ruling 65): `sweep` on b empties `old` by its own forecast,
+        // which leaves `sweep` out; the plan tests `old`, and so does every forecast that leaves
+        // out nothing of it
+        let sweep = |line: &str, reads: &str, amount: &str| {
+            format!(
+                "move sweep: transfers\n  on b\n{line}  reads {reads}\n  leg cash from old to sav \
+                 amount {amount}\n"
+            )
+        };
+        let old = |amount: &str| sweep("", "old", amount);
+        let boxes = |day: &str, reads: &str, amount: &str| {
+            format!(
+                "move sweep[n in ns]: transfers\n  on {day}\n  reads {reads}\n  ties by \
+                 pos(n)\n  leg cash from box[n] to sav amount {amount}\n"
+            )
+        };
+        let own = "bal(old, b) from b";
+        let when = format!("  when ({own}) > each\n");
+        let some = "move some: transfers\n  on b\n  leg cash from old to k amount each\n";
+        let all = ["160.00 PLN", "0.00 PLN"];
+        let left = "refused: RUN-LIFESPAN old ends on 2026-06-20 holding 20.00 PLN";
+        let grosz = "refused: RUN-LIFESPAN old ends on 2026-06-20 holding 0.01 PLN";
+        let full = "refused: RUN-LIFESPAN old ends on 2026-06-20 holding 60.00 PLN";
+        let boxed = "refused: RUN-LIFESPAN box[p1] ends on 2026-06-20 holding 10.00 PLN";
+        let other = sweep("", "old, k", &format!("({own}) + (bal(k, b) from b)"));
+        for (way, rule, place, said) in [
+            ("its own day", old(own), "old", all),
+            ("before an arrival", old("bal(old, b) from a"), "old", all),
+            (
+                "the day's start",
+                old("bal(old, b start) from a"),
+                "old",
+                all,
+            ),
+            ("no forecast", old("bal(old)"), "old", all),
+            (
+                "a def",
+                format!("def rest: money PLN = {own}\n{}", old("rest")),
+                "old",
+                all,
+            ),
+            ("a when", sweep(&when, "old", own), "old", all),
+            (
+                "after another took a part",
+                format!("{some}{}", old(own)),
+                "old",
+                ["140.00 PLN", "0.00 PLN"],
+            ),
+            (
+                "a part of it",
+                old(&format!("({own}) - each")),
+                "old",
+                ["140.00 PLN", left],
+            ),
+            (
+                "all but a grosz",
+                old(&format!("({own}) - cent")),
+                "old",
+                ["159.99 PLN", grosz],
+            ),
+            (
+                "a rule of another place",
+                other.replace("from old to", "from k to"),
+                "old",
+                [full, full],
+            ),
+            (
+                "a place by its key",
+                boxes("b", "box[n]", "bal(box[n], b) from b"),
+                "box[p1]",
+                ["130.00 PLN", "0.00 PLN"],
+            ),
+            (
+                "its movement before the window",
+                boxes(
+                    "on_day[n]",
+                    "box[n], box[p1]",
+                    "min(each, bal(box[p1], b) from on_day[n])",
+                ),
+                "box[p1]",
+                [boxed, boxed],
+            ),
+        ] {
+            let text = ending(&rule, place);
+            let said = format!("({})", said.join(", "));
+            assert_eq!(
+                values(&text, "plan"),
+                std::slice::from_ref(&said),
+                "{way}: the plan"
+            );
+            assert_eq!(values(&text, "fore"), vec![said; 3], "{way}: from each day");
+        }
+    }
+
     /// `HEAD` with a decision `first` on b, k's from what bro holds on c, and `late` on c, sav's
     /// from `amount`, `before` its defs; the plan's two balances, and the forecasts' from six
     /// days, the two of a day inside one ask.

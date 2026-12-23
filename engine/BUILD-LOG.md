@@ -11920,3 +11920,37 @@ Two commits on `d1d6826c`: `3bbe532a`, ruling 60; `2a18e802`, an older fault its
 - `main_walk` notes the open circles again after it ran, in case one of those decisions ran in it too. Of 1 528 texts, 378 met a circle and none reached that line; a unit test alone holds it.
 - Many decisions on one day, each forecasting over it, cost steeply still: 30 G at six, as before this change in kind.
 - Refcore has these false circles, and wider ones, so it can't stamp vectors of these texts until it follows.
+
+## 2026-12-23 tally 2.3.2 G6: the review's P1, a rule that empties a place by its own forecast (ruling 65, issue #287)
+
+**The mend** (`walk/day.rs`, `leaves_out_at`: one function of about 25 lines of code, asked in one place): where a forecast would refuse a place that ends holding something, it first asks whether it leaves out a movement with a leg from or to that place, dated from its start through the place's last day. If so, the place isn't tested there. The plan leaves nothing out, so it always tests. Ruling 61's mend stays. It costs nothing where nothing would be refused.
+
+**What counts as such a movement:**
+
+- Its places are the leg ends as they evaluate for that instance, so a key, an axis option or an `if` gives the place it names.
+- Places that can't be read count as any place: the end isn't tested.
+- An instance that doesn't exist, or that its scenario's `from` keeps from booking, is none.
+- One whose day is a hole isn't counted. `sweep_own` with such a day prints the hole on the binaries before G6, before this and after.
+- The day is the movement's, not a leg's own. A text where the two differ wasn't tried.
+
+**`pow` with no step:** `RUN-DOMAIN pow needs to u: write pow(x, h) to u`, as refcore since `f445706c`. `accrue` and the others keep their words.
+
+**The texts** (a unit test holds twelve forms, each in the plan and from three days; before = `154646dc`):
+
+- Refused before, answered now: `sweep_own` (60.00, 0.00), `sweep_still` (60.00, 0.00) with the sweep at 50.00, `sweep_moved` (60.00, 0.00). `sweep_start` and `sweep_run` held already and hold.
+- Also refused before and answered now: the forecast through a def, in a `when`, after another movement took a part, one rule by a key that takes its parts in turn, a place reached by a key, a place reached by an axis (its other option still refuses `old`).
+- Refused still: the left-out movement on another account; the plan with a sweep that leaves 1 grosz (0.01 now, 60.00 before); a movement of the place dated before the forecast's start.
+- Two rules that each forecast the place on its last day are `RUN-ORDER` (they read each other), on all three binaries, so only the forms above show two parts.
+
+**Measured:**
+
+- 120 texts with a place that ends and a rule that sweeps it on its last day by its own forecast (seven ways, all of it or all but 1), 90 353 rows: every forecast equals the plan. The plan against a twin whose rule reads the running balance: apart in 103 texts before, in 1 now. That one is right: 145.60 arrives after the day's start the rule reads.
+- The 120 texts with an end and no such rule, 90 353 rows, and 300 of the circle's texts, 24 615 answers: none wrong.
+- Stored texts, 7 676 against the binary before G6: the six known ones differ, byte-equal to `154646dc`, so the ten answers of ask-4 stay refused; six more differ in `pow`'s message alone; 39 ran past the limit.
+- R7 and the households weren't run again.
+
+**Red, 113 vectors in 21 tests:** the 109 of the entry above, and four that hold `pow`'s old words: `fixes/g2/stops/a_pow`, `spec/fixes/g2/stops/a_pow`, `fixes/t232g2/bound/power/p6`, `paper/to__units/qo`. All wait for T. **Exceptions:** none, delta 0. **Mutants:** none run. **STOP-REPORTs:** none new.
+
+**Checks:** `check commit: red at tests`, 21 of 1 978 tests, the 113 vectors above (181s); the 14 steps it left out, each by `check step`: green; `check fences: green` (69s). Only this entry was written after them.
+
+**Weakest:** a forecast that leaves out any movement of the place, however small, doesn't test its end at all. The plan does, so a wrong end shows there, but the forecast's own figure prints with no refusal.
