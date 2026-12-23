@@ -391,7 +391,7 @@ fn contains_x(m: &Reality, scope: &Scope, e: &Expr) -> bool {
         if is_x(m, scope, x) {
             return true;
         }
-        stack.extend(super::cone::all_children(x));
+        stack.extend(crate::eval::expr_parts(x));
     }
     false
 }

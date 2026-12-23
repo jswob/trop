@@ -17,9 +17,8 @@
 //! rule an ask's own reads are judged by (`law_undated`).
 
 use super::check::{Files, KeyReads, Walked, invariant};
-use super::cone::all_children;
 use super::steps::refuse;
-use crate::ask::{extra_parts, names_a_for, pin_parts};
+use crate::ask::{names_a_for, pin_parts};
 use crate::base::{Code, Load, Refusal};
 use crate::model::{
     DefInfo, Graph, InputInfo, MoveInfo, NameKind, Node, NodeKind, Reality, Rel, Row, Span, TimePos,
@@ -408,7 +407,7 @@ pub(super) fn dated_clauses(
     m: &Reality,
     walked: &Walked,
     dated: &LawDated,
-) -> (BTreeSet<String>, BTreeSet<String>) {
+) -> (BTreeSet<String>, BTreeSet<(String, String)>) {
     let needs = |target: &Node| ask_lawdate(m, &walked.at_reads, dated, "", target).is_some();
     let (mut cuts, mut wheres) = (BTreeSet::new(), BTreeSet::new());
     for ask in &m.asks {
@@ -420,7 +419,6 @@ pub(super) fn dated_clauses(
         if known.iter().any(|t| needs(t) || rowless(t)) {
             cuts.insert(ask.id.clone());
         }
-        let filters = ask.binds.iter().filter_map(|b| b.filter.as_ref()).collect();
         // a read a pin of the ask gives takes its value at no law date
         let pinned = |target: &Node| {
             ask.pins.iter().any(|p| match &p.form {
@@ -431,9 +429,11 @@ pub(super) fn dated_clauses(
                 | PinForm::Scenario(_) => false,
             })
         };
-        let read = reads_outside_law(m, filters);
-        if read.iter().any(|t| needs(t) && !pinned(t)) {
-            wheres.insert(ask.id.clone());
+        for bind in &ask.binds {
+            let read = reads_outside_law(m, bind.filter.iter().collect());
+            if read.iter().any(|t| needs(t) && !pinned(t)) {
+                wheres.insert((ask.id.clone(), bind.var.clone()));
+            }
         }
     }
     (cuts, wheres)
@@ -464,9 +464,7 @@ fn reads_outside_law(m: &Reality, exprs: Vec<&Expr>) -> Vec<Node> {
             work.extend(pins.iter().flat_map(pin_parts));
             continue;
         }
-        let mut parts = all_children(x);
-        parts.extend(extra_parts(x));
-        work.extend(parts.into_iter().rev());
+        work.extend(crate::eval::expr_parts(x).into_iter().rev());
     }
     out
 }

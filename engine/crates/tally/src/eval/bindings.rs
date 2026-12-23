@@ -106,7 +106,7 @@ impl Engine {
         env: &Env,
         ctx: Ctx,
     ) -> Result<Values, Stop> {
-        let reads_own = bind.on.as_ref().is_some_and(|e| reads_name(e, &bind.var))
+        let reads_own = bind.on.as_ref().is_some_and(|e| reads_var(e, &bind.var))
             || bind.over.as_ref().is_some_and(|s| span_reads(s, &bind.var));
         if reads_own {
             return Err(Stop::NotBuilt(
@@ -456,62 +456,6 @@ pub(crate) fn order_text(t: &Thing) -> String {
     format!("{}:{}", t.base.as_deref().map_or("None", |b| b), t.name)
 }
 
-/// Whether expression `e` may read the name `name`: the parts an aggregate's day or span
-/// writes are walked; a part S doesn't build counts as a read.
-pub(crate) fn reads_name(e: &Expr, name: &str) -> bool {
-    let mut work: Vec<&Expr> = vec![e];
-    while let Some(x) = work.pop() {
-        match x {
-            Expr::Name(n) if n == name => return true,
-            Expr::Lit(_) | Expr::Str(_) | Expr::Name(_) | Expr::None | Expr::Never | Expr::Cut => {}
-            Expr::List(items) => work.extend(items.iter()),
-            Expr::If(parts, _) => work.extend(parts.iter()),
-            Expr::Or(terms) | Expr::And(terms) => work.extend(terms.iter()),
-            Expr::Not(y) | Expr::Neg(y) | Expr::Paren(y) => work.push(y),
-            Expr::Cmp(c) => work.extend([&c.0, &c.2]),
-            Expr::In(i) => {
-                work.extend([&i.member, &i.set]);
-                work.extend(i.on.iter());
-            }
-            Expr::Sum(first, rest) => {
-                work.push(first);
-                work.extend(rest.iter().map(|(_, y)| y));
-            }
-            Expr::Prod(first, rest) => {
-                work.push(first);
-                work.extend(rest.iter().map(|(_, y)| y));
-            }
-            Expr::Post(base, posts) => {
-                work.push(base);
-                work.extend(posts.iter().flat_map(post_exprs));
-            }
-            Expr::Call(call) => {
-                work.extend(call.args.iter());
-                if let Some(Key::Expr(k)) = &call.band_key {
-                    work.push(k);
-                }
-            }
-            Expr::Record(fields) => work.extend(fields.iter().filter_map(field_expr)),
-            Expr::Agg(_)
-            | Expr::LegOf(..)
-            | Expr::To(..)
-            | Expr::Last(_)
-            | Expr::Bal(_)
-            | Expr::Flows(_)
-            | Expr::Covered(_)
-            | Expr::Calendar(_)
-            | Expr::Value(_)
-            | Expr::Query(_)
-            | Expr::Crps(_)
-            | Expr::DistFn(_)
-            | Expr::Dist(_)
-            | Expr::Prorata(_)
-            | Expr::AsIf(..) => return true,
-        }
-    }
-    false
-}
-
 /// Expression `e` as written, each variable a binding of `env` gave printed as its value, so a
 /// message names a thing by its keys' values, never by a bound variable: `rent[2026-02]`, not
 /// `rent[m]` (refcore's `env_txt`). The tree's name nodes are swapped, never its text: a
@@ -536,62 +480,19 @@ pub(super) fn none_here(m: &Reality, e: &Expr, env: &Env, use_word: &str) -> Sto
     }
 }
 
-/// The names expression `e` reads, its parts walked as [`reads_name`] walks them; none for a
-/// form whose names aren't walked here (an aggregate, a walk's read, an `as if`), where
-/// `reads_name` counts a read. L §8.2 (a pin formed per binding tuple).
-pub(crate) fn names_in(e: &Expr) -> Option<Vec<&str>> {
-    let mut out: Vec<&str> = Vec::new();
+/// The names expression `e` reads, every part of every form walked ([`expr_parts`]), its own
+/// bindings' variables among them: no binding takes a name in scope (L §2.5), so a name of the
+/// scope around `e` is that name wherever it stands. L §8.2 (a pin formed per binding tuple).
+pub(crate) fn names_in(e: &Expr) -> Vec<&str> {
+    let mut names: Vec<&str> = Vec::new();
     let mut work: Vec<&Expr> = vec![e];
     while let Some(x) = work.pop() {
-        match x {
-            Expr::Name(n) => out.push(n.as_str()),
-            Expr::Lit(_) | Expr::Str(_) | Expr::None | Expr::Never | Expr::Cut => {}
-            Expr::List(items) => work.extend(items.iter()),
-            Expr::If(parts, _) => work.extend(parts.iter()),
-            Expr::Or(terms) | Expr::And(terms) => work.extend(terms.iter()),
-            Expr::Not(y) | Expr::Neg(y) | Expr::Paren(y) => work.push(y),
-            Expr::Cmp(c) => work.extend([&c.0, &c.2]),
-            Expr::In(i) => {
-                work.extend([&i.member, &i.set]);
-                work.extend(i.on.iter());
-            }
-            Expr::Sum(first, rest) => {
-                work.push(first);
-                work.extend(rest.iter().map(|(_, y)| y));
-            }
-            Expr::Prod(first, rest) => {
-                work.push(first);
-                work.extend(rest.iter().map(|(_, y)| y));
-            }
-            Expr::Post(base, posts) => {
-                work.push(base);
-                work.extend(posts.iter().flat_map(post_exprs));
-            }
-            Expr::Call(call) => {
-                work.extend(call.args.iter());
-                if let Some(Key::Expr(k)) = &call.band_key {
-                    work.push(k);
-                }
-            }
-            Expr::Record(fields) => work.extend(fields.iter().filter_map(field_expr)),
-            Expr::Agg(_)
-            | Expr::LegOf(..)
-            | Expr::To(..)
-            | Expr::Last(_)
-            | Expr::Bal(_)
-            | Expr::Flows(_)
-            | Expr::Covered(_)
-            | Expr::Calendar(_)
-            | Expr::Value(_)
-            | Expr::Query(_)
-            | Expr::Crps(_)
-            | Expr::DistFn(_)
-            | Expr::Dist(_)
-            | Expr::Prorata(_)
-            | Expr::AsIf(..) => return None,
+        if let Expr::Name(n) = x {
+            names.push(n.as_str());
         }
+        work.extend(expr_parts(x));
     }
-    Some(out)
+    names
 }
 
 /// The names expression `e` holds, in the order refcore's walk meets them (`node.walk`: a
@@ -801,18 +702,10 @@ fn post_exprs(post: &Postfix) -> Vec<&Expr> {
     }
 }
 
-/// A record field's expression, if it has one.
-fn field_expr(f: &Field) -> Option<&Expr> {
-    if let Field::Named(_, FieldValue::Expr(e)) = f {
-        return Some(e);
-    }
-    None
-}
-
-/// Whether a span as written may read the name `name`.
+/// Whether a span as written reads the variable `name`.
 pub(super) fn span_reads(sp: &SpanText, name: &str) -> bool {
-    sp.from.as_ref().is_some_and(|e| reads_name(e, name))
-        || sp.to.as_ref().is_some_and(|e| reads_name(e, name))
+    sp.from.as_ref().is_some_and(|e| reads_var(e, name))
+        || sp.to.as_ref().is_some_and(|e| reads_var(e, name))
 }
 
 /// Whether expression `e` reads the variable `var`, every part of every form walked: an
@@ -832,9 +725,10 @@ pub(crate) fn reads_var(e: &Expr, var: &str) -> bool {
     false
 }
 
-/// Every expression `e` holds directly, by an exhaustive match, so that no form's part is
-/// left unwalked. L §2.3 (the expressions), §5.6 (bindings), §5.11 (pins).
-fn expr_parts(e: &Expr) -> Vec<&Expr> {
+/// Every expression `e` holds directly, by an exhaustive match, so that no form's part is left
+/// unwalked: the one walk by which load, an ask's clauses and a run ask what an expression
+/// reads. L §2.3 (the expressions), §5.6 (bindings), §5.11 (pins).
+pub(crate) fn expr_parts(e: &Expr) -> Vec<&Expr> {
     let mut out: Vec<&Expr> = Vec::new();
     match e {
         Expr::Lit(_)
@@ -978,7 +872,7 @@ fn span_parts(span: &SpanText) -> Vec<&Expr> {
 }
 
 /// A binding's expressions: its range's ends and step, its `on`, its span and its `where`.
-fn bind_parts(bind: &Bind) -> Vec<&Expr> {
+pub(crate) fn bind_parts(bind: &Bind) -> Vec<&Expr> {
     let mut out: Vec<&Expr> = Vec::new();
     if let Over::Range(range) = &bind.domain {
         out.extend([&range.0, &range.1]);
@@ -1010,7 +904,7 @@ fn pin_exprs(pin: &Pin) -> Vec<&Expr> {
 
 #[cfg(test)]
 mod tests {
-    use super::{names_walked, order_text, reads_name};
+    use super::{names_walked, order_text, reads_var};
     use crate::model::Thing;
     use crate::syntax::{AddOp, AskBody, Expr, Key, Postfix, Section};
 
@@ -1100,8 +994,8 @@ ask r: last(q[j], d), bal(x[k], e), flows(f[k], a .. b, for j)
     #[test]
     fn a_span_reads_its_variable() {
         let e = Expr::Name("c".to_owned());
-        assert!(reads_name(&e, "c"), "the variable");
-        assert!(!reads_name(&e, "d"), "another name");
-        assert!(!reads_name(&Expr::Cut, "c"), "cut");
+        assert!(reads_var(&e, "c"), "the variable");
+        assert!(!reads_var(&e, "d"), "another name");
+        assert!(!reads_var(&Expr::Cut, "c"), "cut");
     }
 }

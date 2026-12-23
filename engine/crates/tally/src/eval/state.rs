@@ -27,7 +27,7 @@ use crate::walk::{At, Inst, ProjKey, Walk, WalkAt};
 use super::register::{Collected, Entries, Entry, EntryId, RowSeen};
 
 use super::arith::stated;
-use super::bindings::{names_walked, reads_name};
+use super::bindings::{names_walked, reads_var};
 use super::context::{Layer, Layers};
 use super::ids::{Ids, KeyId, Keys};
 use super::memo::{CellId, Cells, Frame, Memo, Open, Reads};
@@ -373,7 +373,7 @@ impl Env {
     /// test: a binding in scope whose variable the expression names).
     #[must_use]
     pub(crate) fn read_by(&self, e: &Expr) -> bool {
-        self.vars.iter().any(|v| reads_name(e, &v.binding.name))
+        self.vars.iter().any(|v| reads_var(e, &v.binding.name))
     }
 
     /// The written bindings in scope that `parts`, a pin's value then its keys, name, each

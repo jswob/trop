@@ -472,7 +472,7 @@ fn declared_in(m: &Reality, e: &Expr, ctx: Ctx) -> bool {
                 return false;
             }
         }
-        work.extend(crate::load::expr_children(x));
+        work.extend(crate::eval::expr_parts(x));
     }
     true
 }

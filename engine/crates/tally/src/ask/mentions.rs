@@ -6,10 +6,11 @@
 //! combination), §8.2 (a pin or a clause formed per binding tuple).
 //! Twin: engine/tools/refcore/ask.py (`ClausePlan`, `line_world`, `set_clause`, `tuples`,
 //! `where_in`); node.py (`names_var`, `names_keys_alone`).
-//! Invariants: the walk of a clause's names is conservative: a form whose parts it doesn't
-//! follow may name any variable, so a clause is taken as formed per tuple rather than its
-//! variable read as a key literal; nothing recurses (a worklist, R-16); a world is left in the
-//! order it was entered, its layers freed with it, and the world around it holds again.
+//! Invariants: one walk says what an expression reads (`expr_parts`), so a clause that names a
+//! key of the line anywhere is the tuple's and any other is read by the domains; a `where` is
+//! asked once what it may read is bound, before the next domain; nothing recurses (a worklist,
+//! R-16); a world is left in the order it was entered, its layers freed with it, and the world
+//! around it holds again.
 
 use std::collections::BTreeSet;
 
@@ -19,12 +20,11 @@ use super::register::{Dates, ask_pins_listed};
 use crate::base::Code;
 use crate::eval::{
     Collected, Ctx, Engine, Entry, Env, Item, Kept, Layer, Member, PinsRead, after_on, axis_pinned,
-    names_in, one_day, world_named,
+    expr_parts, may_read, one_day, reads_var, world_named,
 };
 use crate::hole::{Hole, spread};
-use crate::load::expr_children;
 use crate::model::{MvSrc, NameKind, Reality, Value};
-use crate::syntax::{Ask, AskBody, Bind, Domain, Expr, Key, OfQ, Pin, PinForm, Step, Stop};
+use crate::syntax::{Ask, AskBody, Bind, Domain, Expr, Key, Pin, PinForm, Postfix, Stop};
 use crate::walk::invariant;
 
 /// Which of a line's two dates a clause sets.
@@ -64,17 +64,43 @@ pub(super) struct Clauses<'a> {
     /// The date clauses: the cut then the law date, or, where the cut needs a law date, the
     /// law date first.
     dates: Vec<DateClause<'a>>,
-    /// The other pins, as written.
-    pins: Vec<Pin>,
-    /// Those of `pins` set before the tuples are bound.
-    before: Vec<Pin>,
+    /// Every clause, set for a tuple whose keys are all bound.
+    all: Set,
+    /// Those set before the tuples are bound.
+    before: Set,
     /// The options its axis pins fix, in force as every clause is read (L §5.5).
     options: Vec<(String, String)>,
     /// Whether some clause is set for each tuple.
     each: bool,
-    /// Whether the tuple's law date is all that is set for it: a `where` that needs none is
-    /// then the tuple's own before the clause is read.
-    law_alone: bool,
+    /// The `where`s of its bindings, each with the clauses it may read.
+    filters: Vec<Filter<'a>>,
+}
+
+/// Which of an ask's clauses a world is made with: those set before the tuples are bound, and
+/// of the others the dates and pins said here. L §5.18.
+#[derive(Debug, Clone, Default)]
+struct Set {
+    /// Whether the tuple's own law date is.
+    law: bool,
+    /// Whether the tuple's own cut is.
+    known: bool,
+    /// The pins, those of the tuple's own among them, as written.
+    pins: Vec<Pin>,
+}
+
+/// One binding's `where`, asked at its own binding or, where a clause it may read names a key
+/// bound later, at that one: before the next binding's domain is read. L §5.6 ("each `where`
+/// filters at its own bind"), §5.18.
+#[derive(Debug)]
+struct Filter<'a> {
+    /// Its binding.
+    bind: &'a Bind,
+    /// How many of the ask's bindings are bound when it is asked.
+    at: usize,
+    /// The clauses it may read.
+    reads: Set,
+    /// Whether one of them is set for each tuple; none is, and it is read outside them all.
+    own: bool,
 }
 
 /// The world a line is evaluated in, in force from [`Clauses::enter`] to [`Clauses::leave`].
@@ -149,13 +175,13 @@ impl<'a> Clauses<'a> {
             });
         }
         let dated_each = dates.iter().any(|d| d.each);
-        let known_each = dates.iter().any(|d| d.each && d.which == Which::Known);
-        let (mut pins, mut before, mut options) = (Vec::new(), Vec::new(), Vec::new());
+        let mut options = Vec::new();
+        // each pin, with whether it is set for each tuple
+        let mut pins: Vec<(&Pin, bool)> = Vec::new();
         for pin in &ask.pins {
             if matches!(pin.form, PinForm::Law(_) | PinForm::Known(_)) {
                 continue;
             }
-            pins.push(pin.clone());
             let axis = axis_of(m, pin)?;
             let set_each = axis.is_none() && !matches!(pin.form, PinForm::Scenario(_)) && {
                 let parts = pin_parts(pin);
@@ -163,18 +189,30 @@ impl<'a> Clauses<'a> {
                     || dated_each && !parts.iter().all(|e| keys_alone(m, ask, e))
             };
             options.extend(axis);
-            if !set_each {
-                before.push(pin.clone());
+            pins.push((pin, set_each));
+        }
+        let mut filters = Vec::new();
+        for (n, bind) in ask.binds.iter().enumerate() {
+            if let Some(e) = &bind.filter {
+                filters.push(Filter::of(m, ask, (bind, e, n), (&dates, &pins))?);
             }
         }
-        let pins_each = before.len() != pins.len();
+        let picked = |all: bool| Set {
+            law: all,
+            known: all,
+            pins: pins
+                .iter()
+                .filter(|(_, each)| all || !each)
+                .map(|(pin, _)| Pin::clone(pin))
+                .collect(),
+        };
         Ok(Clauses {
+            each: !ask.binds.is_empty() && (dated_each || pins.iter().any(|(_, each)| *each)),
+            all: picked(true),
+            before: picked(false),
             dates,
-            pins,
-            before,
             options,
-            each: !ask.binds.is_empty() && (dated_each || pins_each),
-            law_alone: !pins_each && !known_each,
+            filters,
         })
     }
 
@@ -251,9 +289,24 @@ impl<'a> Clauses<'a> {
         base: Ctx,
         env: Option<&Env>,
     ) -> Result<Result<LineWorld, Hole>, Stop> {
+        match env {
+            Some(env) => self.enter_with(m, (ask, engine), base, (env, &self.all)),
+            None => self.enter_with(m, (ask, engine), base, (&Env::empty(), &self.before)),
+        }
+    }
+
+    /// As [`Clauses::enter`], with the clauses `which` says alone set, read in scope `env`.
+    /// L §5.18.
+    fn enter_with(
+        &self,
+        m: &Reality,
+        (ask, engine): (&Ask, &mut Engine),
+        base: Ctx,
+        (env, which): (&Env, &Set),
+    ) -> Result<Result<LineWorld, Hole>, Stop> {
         engine.open_layer(m, base)?;
         engine.pins_read = PinsRead::default();
-        let set = self.set(m, (ask, engine), base, env);
+        let set = self.set(m, (ask, engine), base, (env, which));
         if let Ok(Ok(world)) = &set {
             engine.open_layer(m, world.ctx)?;
             world.hold(engine)?;
@@ -270,9 +323,8 @@ impl<'a> Clauses<'a> {
         m: &Reality,
         (ask, engine): (&Ask, &mut Engine),
         base: Ctx,
-        env: Option<&Env>,
+        (scope, which): (&Env, &Set),
     ) -> Result<Result<LineWorld, Hole>, Stop> {
-        let scope = env.cloned().unwrap_or_else(Env::empty);
         let mut clauses = Collected::default();
         if let Some(id) = &ask.world {
             clauses.note(engine.entry_id(Entry {
@@ -283,7 +335,7 @@ impl<'a> Clauses<'a> {
         }
         let mut ctx = base;
         for date in &self.dates {
-            if env.is_none() && date.each {
+            if date.each && !which.has(date.which) {
                 continue;
             }
             // what it reads is held as its own cut says (L §8.2 `held`)
@@ -291,7 +343,7 @@ impl<'a> Clauses<'a> {
                 engine.move_ask_cut(ctx.cut)?;
             }
             engine.push();
-            let read = date.read(m, engine, (&scope, ctx));
+            let read = date.read(m, engine, (scope, ctx));
             let met = engine.pop_alone();
             if matches!(date.written, Written::Pin(_)) {
                 clauses.merge(&met);
@@ -308,14 +360,9 @@ impl<'a> Clauses<'a> {
             cut: if ask.known.is_some() { ctx.cut } else { m.on },
             ..ctx
         };
-        let pins = if env.is_none() {
-            &self.before
-        } else {
-            &self.pins
-        };
-        if !pins.is_empty() {
+        if !which.pins.is_empty() {
             engine.push();
-            let read = engine.with_pins(m, pins, &scope, ctx);
+            let read = engine.with_pins(m, &which.pins, scope, ctx);
             clauses.merge(&engine.pop_alone());
             match read? {
                 Ok(inside) => ctx = inside,
@@ -378,28 +425,21 @@ impl<'a> Clauses<'a> {
             let read = engine.tuples(m, &ask.binds, (&Env::empty(), outer.ctx))?;
             return Ok(read.map(|members| members.into_iter().map(Tuple::of).collect()));
         }
-        let members = match self.members(m, (ask, engine), outer)? {
-            Ok(members) => members,
-            Err(hole) => return Ok(Err(hole)),
-        };
-        let mut out = Vec::with_capacity(members.len());
-        for member in members {
-            out.extend(self.tuple(m, (ask, engine), outer, member)?);
-        }
-        Ok(Ok(out))
+        self.own_tuples(m, (ask, engine), outer)
     }
 
-    /// The members of the ask's bindings in binding order, no `where` read: each tuple's is
-    /// read in its own world. A domain that is a hole is the ask's line, unless a `where` that
-    /// needs no clause leaves its tuple out before it (refcore's `members` with `defer`).
-    /// L §5.18, §5.11.
-    fn members(
+    /// The binding tuples of an ask with a clause set for each, depth first as an aggregate
+    /// binds its own: a `where` is asked as soon as what it may read is bound, so a tuple it
+    /// leaves out reads no later domain and no clause; a domain of a tuple that stays is the
+    /// ask's line where it is a hole, once no other refuses. L §5.6, §5.18, §5.11.
+    fn own_tuples(
         &self,
         m: &Reality,
         (ask, engine): (&Ask, &mut Engine),
         outer: &LineWorld,
-    ) -> Result<Result<Vec<Member>, Hole>, Stop> {
+    ) -> Result<Result<Vec<Tuple>, Hole>, Stop> {
         let mut out = Vec::new();
+        let mut domain_hole: Option<Hole> = None;
         let mut work = vec![(
             0_usize,
             Member {
@@ -410,9 +450,17 @@ impl<'a> Clauses<'a> {
         )];
         while let Some((level, member)) = work.pop() {
             let Some(bind) = ask.binds.get(level) else {
-                out.push(member);
+                out.extend(self.tuple(m, (ask, engine), outer, member)?);
                 continue;
             };
+            let mut left_out = false;
+            for filter in self.filters.iter().filter(|f| f.at == level) {
+                left_out =
+                    left_out || self.leaves_out(m, (ask, engine), (filter, &member.env), outer)?;
+            }
+            if left_out {
+                continue;
+            }
             let next_level = level
                 .checked_add(1)
                 .ok_or_else(|| invariant("a binding's position"))?;
@@ -424,14 +472,8 @@ impl<'a> Clauses<'a> {
             let inner = match engine.tuples(m, core::slice::from_ref(&open), scope)? {
                 Ok(inner) => inner,
                 Err(hole) => {
-                    let bound = ask
-                        .binds
-                        .get(..level)
-                        .ok_or_else(|| invariant("a binding past the list"))?;
-                    if self.out_before(m, (ask, engine), (bound, &member.env), outer)? {
-                        continue;
-                    }
-                    return Ok(Err(hole));
+                    domain_hole.get_or_insert(hole);
+                    continue;
                 }
             };
             for next in inner.into_iter().rev() {
@@ -447,13 +489,13 @@ impl<'a> Clauses<'a> {
                 ));
             }
         }
-        Ok(Ok(out))
+        Ok(domain_hole.map_or(Ok(out), Err))
     }
 
-    /// The tuple of `member`, its clauses set for it and its `where` read in its own world;
-    /// none where the `where` leaves it out. A clause that is a hole or refused is the tuple's
-    /// line, unless a `where` that needs none of its clauses leaves the tuple out (refcore's
-    /// `tuples`, its loop). L §5.18.
+    /// The tuple of `member`, its clauses set for it and its `where`s read in its own world;
+    /// none where one leaves it out. A clause that is a hole or refused is the tuple's line,
+    /// unless a `where` that may not read it leaves the tuple out (refcore's `tuples`, its
+    /// loop). L §5.18.
     fn tuple(
         &self,
         m: &Reality,
@@ -477,8 +519,15 @@ impl<'a> Clauses<'a> {
             Err(bad) => bad,
         };
         outer.hold(engine)?;
-        if self.out_before(m, (ask, engine), (&ask.binds, &member.env), outer)? {
-            return Ok(None);
+        for filter in &self.filters {
+            match self.leaves_out(m, (ask, engine), (filter, &member.env), outer) {
+                Err(Stop::Refused(r)) if !stops_the_run(r.code()) => break,
+                left_out => {
+                    if left_out? {
+                        return Ok(None);
+                    }
+                }
+            }
         }
         Ok(Some(Tuple {
             bad: Some(bad),
@@ -486,34 +535,30 @@ impl<'a> Clauses<'a> {
         }))
     }
 
-    /// Whether a `where` of `binds` that needs none of its clauses leaves the tuple of scope
-    /// `env` out in the world before them: one that names keys alone, or, where its law date
-    /// alone is missing, any if none needs one. Each is read by itself: another binding's that
-    /// reads a clause doesn't bring back a tuple this one leaves out (refcore's `tuples` asks
-    /// it of all of them). L §5.18.
-    fn out_before(
+    /// Whether `filter`, a `where` of the ask, leaves the tuple of scope `env` out, read by
+    /// itself in the world the clauses it may read make, `outer` where none is the tuple's own;
+    /// one of them that is a hole or refused leaves it undecided, for the whole tuple. L §5.6,
+    /// §5.18.
+    fn leaves_out(
         &self,
         m: &Reality,
         (ask, engine): (&Ask, &mut Engine),
-        (binds, env): (&[Bind], &Env),
+        (filter, env): (&Filter<'_>, &Env),
         outer: &LineWorld,
     ) -> Result<bool, Stop> {
-        let undated = self.law_alone && !m.asks_dated_where.contains(&ask.id);
-        for bind in binds {
-            let filter = bind.filter.as_ref();
-            if !filter.is_some_and(|w| undated || keys_alone(m, ask, w)) {
-                continue;
-            }
-            match wheres_keep(m, engine, (core::slice::from_ref(bind), env), outer.ctx) {
-                Err(Stop::Refused(r)) if !stops_the_run(r.code()) => return Ok(false),
-                kept => {
-                    if matches!(kept?, Kept::Out) {
-                        return Ok(true);
-                    }
-                }
-            }
+        let bind = core::slice::from_ref(filter.bind);
+        if !filter.own {
+            let kept = wheres_keep(m, engine, (bind, env), outer.ctx)?;
+            return Ok(matches!(kept, Kept::Out));
         }
-        Ok(false)
+        let entered = self.enter_with(m, (ask, engine), outer.base, (env, &filter.reads));
+        let Ok(world) = clause_read(entered)? else {
+            outer.hold(engine)?;
+            return Ok(false);
+        };
+        let kept = wheres_keep(m, engine, (bind, env), world.ctx);
+        Clauses::leave(engine, &world, Some(outer))?;
+        Ok(matches!(kept?, Kept::Out))
     }
 
     /// One tuple's line in scope `env`, in its own world where a clause is set for it, else in
@@ -572,6 +617,84 @@ impl<'a> Clauses<'a> {
     }
 }
 
+impl Set {
+    /// Whether the tuple's own date `which` is set.
+    fn has(&self, which: Which) -> bool {
+        match which {
+            Which::Law => self.law,
+            Which::Known => self.known,
+        }
+    }
+}
+
+impl<'a> Filter<'a> {
+    /// The `where` `e` of binding `bind`, the ask's at place `n`, with the clauses of `dates`
+    /// and `pins` it may read: a pin of an item it reaches; the law date, where it needs one;
+    /// the cut, unless it reads no fact; and what each of those is read at. L §5.18, §4.3, §4.5.
+    fn of(
+        m: &Reality,
+        ask: &Ask,
+        (bind, e, n): (&'a Bind, &Expr, usize),
+        (dates, pins): (&[DateClause<'a>], &[(&Pin, bool)]),
+    ) -> Result<Filter<'a>, Stop> {
+        let plain = |pin: &Pin| pin_parts(pin).iter().all(|part| keys_alone(m, ask, part));
+        let mut parts: Vec<&Expr> = Vec::new();
+        let mut own_pin = false;
+        let mut reads = Set {
+            law: m
+                .asks_dated_where
+                .contains(&(ask.id.clone(), bind.var.clone())),
+            known: !reads_no_fact(m, ask, e),
+            pins: Vec::new(),
+        };
+        for (pin, each) in pins {
+            let met = match &pin.form {
+                PinForm::Set { target, .. } => may_read(m, e, &target.id),
+                PinForm::Law(_)
+                | PinForm::Known(_)
+                | PinForm::Wording(..)
+                | PinForm::Scenario(_) => true,
+            };
+            if *each && !met {
+                continue;
+            }
+            if *each {
+                own_pin = true;
+                parts.extend(pin_parts(pin));
+                let dated = !plain(pin);
+                reads.law |= dated;
+                reads.known |= dated;
+            }
+            reads.pins.push(Pin::clone(pin));
+        }
+        // the second date is read at the first
+        if let [first, second] = dates
+            && reads.has(second.which)
+            && !second.plain
+        {
+            match first.which {
+                Which::Law => reads.law = true,
+                Which::Known => reads.known = true,
+            }
+        }
+        let mut own_date = false;
+        for date in dates.iter().filter(|d| d.each && reads.has(d.which)) {
+            own_date = true;
+            parts.extend(date.parts());
+        }
+        let named = |b: &Bind| parts.iter().any(|part| reads_var(part, &b.var));
+        let last = ask.binds.iter().rposition(named).map_or(n, |at| at.max(n));
+        Ok(Filter {
+            bind,
+            at: last
+                .checked_add(1)
+                .ok_or_else(|| invariant("a binding's position"))?,
+            reads,
+            own: own_pin || own_date,
+        })
+    }
+}
+
 impl LineWorld {
     /// The engine set to answer in this world, its layers open: the cut its reads are held at,
     /// the ask's pins it lists, and the context outside them. L §8.2.
@@ -601,7 +724,15 @@ impl Tuple {
     }
 }
 
-impl DateClause<'_> {
+impl<'a> DateClause<'a> {
+    /// The expressions it is written with.
+    fn parts(&self) -> Vec<&'a Expr> {
+        match self.written {
+            Written::Own(e) => vec![e],
+            Written::Pin(pin) => pin_parts(pin),
+        }
+    }
+
     /// The context `ctx` with this clause's date set, read in it in scope `env`; or the hole
     /// it is (refcore's `set_clause`). L §5.18, §4.3, §4.5.
     fn read(
@@ -736,154 +867,89 @@ fn axis_of(m: &Reality, pin: &Pin) -> Result<Option<(String, String)>, Stop> {
 fn keys_alone(m: &Reality, ask: &Ask, e: &Expr) -> bool {
     let mut work = vec![e];
     while let Some(x) = work.pop() {
-        if let Expr::Name(n) = x {
-            if m.names.kind(n).is_some() && !ask.binds.iter().any(|b| b.var == *n) {
-                return false;
-            }
-        } else if !matches!(
-            x,
-            Expr::Lit(_)
-                | Expr::Str(_)
-                | Expr::List(_)
-                | Expr::Paren(_)
-                | Expr::Cmp(_)
-                | Expr::And(_)
-                | Expr::Or(_)
-                | Expr::Not(_)
-                | Expr::Neg(_)
-                | Expr::In(_)
-        ) {
+        if !plain_node(m, ask, x) {
             return false;
         }
-        work.extend(expr_children(x));
+        work.extend(expr_parts(x));
     }
     true
 }
 
-/// Whether expression `e` names a variable of ask `ask`'s own `for`, by the walk of the names
-/// it reads; a form whose names that walk doesn't follow (an aggregate, a walk's read) is
-/// walked by [`mentions`]. L §8.2.
-pub(crate) fn names_a_for(ask: &Ask, e: &Expr) -> bool {
-    let Some(names) = names_in(e) else {
-        return ask.binds.iter().any(|b| mentions(e, &b.var));
-    };
-    for name in names {
-        if ask.binds.iter().any(|b| b.var == name) {
-            return true;
-        }
+/// Whether node `x` is a literal, a key of ask `ask`'s line, or a test or list of its parts.
+/// L §5.18.
+fn plain_node(m: &Reality, ask: &Ask, x: &Expr) -> bool {
+    if let Expr::Name(n) = x {
+        return m.names.kind(n).is_none() || ask.binds.iter().any(|b| b.var == *n);
     }
-    false
+    matches!(
+        x,
+        Expr::Lit(_)
+            | Expr::Str(_)
+            | Expr::List(_)
+            | Expr::Paren(_)
+            | Expr::Cmp(_)
+            | Expr::And(_)
+            | Expr::Or(_)
+            | Expr::Not(_)
+            | Expr::Neg(_)
+            | Expr::In(_)
+    )
 }
 
-/// Whether expression `e` may name variable `var`: every part walked, those [`extra_parts`]
-/// adds to the walk's children included, a binding of its own of that name too; a form whose
-/// parts aren't walked here may (a conservative test: such a pin stops "not implemented"
-/// rather than read the variable as a key literal). L §8.2.
-fn mentions(e: &Expr, var: &str) -> bool {
+/// The built-ins that read no fact: of keys and literals they give one value at every cut.
+const FACTLESS: [&str; 15] = [
+    "pos",
+    "round",
+    "abs",
+    "pow",
+    "days_between",
+    "add_days",
+    "add_months",
+    "add_years",
+    "start_of",
+    "end_of",
+    "year_of",
+    "quarter_of",
+    "month_of",
+    "day_of",
+    "weekday",
+];
+
+/// Whether expression `e` of ask `ask` reads no fact, so says the same at every cut: literals
+/// and the line's keys, their arithmetic, a period's fields and the built-ins of [`FACTLESS`].
+/// L §5.18, §4.5.
+fn reads_no_fact(m: &Reality, ask: &Ask, e: &Expr) -> bool {
     let mut work = vec![e];
     while let Some(x) = work.pop() {
-        if let Expr::Name(n) = x
-            && n == var
-        {
-            return true;
-        }
-        if matches!(
+        let counted = matches!(
             x,
-            Expr::Calendar(_)
-                | Expr::Query(_)
-                | Expr::Crps(_)
-                | Expr::DistFn(_)
-                | Expr::Dist(_)
-                | Expr::Prorata(_)
-        ) {
-            return true;
+            Expr::Sum(..) | Expr::Prod(..) | Expr::If(..) | Expr::None
+        );
+        let called = matches!(x, Expr::Call(call) if FACTLESS.contains(&call.name.as_str()) && !m.bands.contains(&call.name));
+        let field = matches!(x, Expr::Post(base, posts) if posts.iter().all(|p| matches!(p, Postfix::Field(_)))
+            && matches!(&**base, Expr::Name(n) if ask.binds.iter().any(|b| b.var == *n && by_index(m, b))));
+        if !counted && !called && !field && !plain_node(m, ask, x) {
+            return false;
         }
-        work.extend(extra_parts(x));
-        work.extend(expr_children(x));
+        work.extend(expr_parts(x));
     }
-    false
+    true
 }
 
-/// The parts of read form `x` the walk's children leave out: an aggregate's bindings' ranges,
-/// `on`, `over` and `where` and its `ties by`; a balance's `from` and `of`; a value's `by` and `of`;
-/// a leg's `of`; a step read from an expression; a span's ends; an `as if`'s pins. L §8.2.
-pub(crate) fn extra_parts(x: &Expr) -> Vec<&Expr> {
-    let mut out: Vec<&Expr> = Vec::new();
-    match x {
-        Expr::Agg(agg) => {
-            for bind in &agg.binds {
-                if let Domain::Range(ends) = &bind.domain {
-                    out.extend([&ends.0, &ends.1]);
-                    out.extend(ends.2.iter());
-                }
-                out.extend(bind.on.iter());
-                let span = bind.over.iter().flat_map(|over| [&over.from, &over.to]);
-                out.extend(span.flatten());
-                out.extend(bind.filter.iter());
-            }
-            out.extend(agg.ties.iter().flatten());
-        }
-        Expr::Bal(bal) => {
-            out.extend(bal.proj.from.iter());
-            out.extend(bal.of.iter().flat_map(of_parts));
-        }
-        Expr::Value(v) => {
-            out.extend(v.by.iter().map(|p| &p.input));
-            out.extend(v.of.iter().flat_map(of_parts));
-        }
-        Expr::LegOf(_, of) => out.extend(of_parts(of)),
-        Expr::To(_, step) => {
-            if let Step::Ref(e) = step.as_ref() {
-                out.push(e);
-            }
-        }
-        Expr::Flows(flows) => {
-            out.extend([&flows.span.from, &flows.span.to].into_iter().flatten());
-            out.extend(flows.for_key.iter());
-        }
-        Expr::Covered(pair) => out.extend([&pair.1.from, &pair.1.to].into_iter().flatten()),
-        Expr::AsIf(_, pins) => {
-            for pin in pins {
-                out.extend(pin_parts(pin));
-            }
-        }
-        Expr::Last(_)
-        | Expr::Calendar(_)
-        | Expr::Query(_)
-        | Expr::Crps(_)
-        | Expr::DistFn(_)
-        | Expr::Dist(_)
-        | Expr::Prorata(_)
-        | Expr::Lit(_)
-        | Expr::Str(_)
-        | Expr::Name(_)
-        | Expr::None
-        | Expr::Never
-        | Expr::Cut
-        | Expr::List(_)
-        | Expr::If(..)
-        | Expr::Or(_)
-        | Expr::And(_)
-        | Expr::Not(_)
-        | Expr::Neg(_)
-        | Expr::Paren(_)
-        | Expr::Cmp(_)
-        | Expr::In(_)
-        | Expr::Sum(..)
-        | Expr::Prod(..)
-        | Expr::Post(..)
-        | Expr::Call(_)
-        | Expr::Record(_) => {}
+/// Whether binding `bind` ranges over an index, a list or a range: its key's fields, a
+/// period's, are read of no fact. L §2.5.
+fn by_index(m: &Reality, bind: &Bind) -> bool {
+    match &bind.domain {
+        Domain::Name { id, .. } => m.indexes.place(id).is_some(),
+        Domain::List(_) | Domain::Range(_) => true,
     }
-    out
 }
 
-/// The expressions of an `of q`: one reference, or a pair's two.
-fn of_parts(of: &OfQ) -> Vec<&Expr> {
-    match of {
-        OfQ::Ref(e) => vec![e],
-        OfQ::Pair(a, b) => vec![a, b],
-    }
+/// Whether expression `e` names a key of ask `ask`'s line, a variable of its own `for`, wherever
+/// in it the name stands: under a query, a score or a split, or as a keyed band's key. The
+/// variables `e` binds itself are its own, and none has a name of the line (L §2.5). L §5.18.
+pub(crate) fn names_a_for(ask: &Ask, e: &Expr) -> bool {
+    ask.binds.iter().any(|b| reads_var(e, &b.var))
 }
 
 /// The expressions of pin `pin`: a value pin's value and keys, a date pin's date.
@@ -1191,5 +1257,112 @@ mod tests {
             [line(1), line(2)].concat(),
             "no row of its day or its amount"
         );
+    }
+
+    /// Two keys, the first of whose rows is a hole or divides by nothing, whatever reads it.
+    const ROWS: &str = "index ks = int 1..2\n\nkind crew: parties\n\ninput w[k in ks]: \
+        num\ninput ok[k in ks]: bool\ninput n[k in ks]: num\ninput d[k in ks]: date\ninput \
+        c: num\ninput lo: int\ninput other: money PLN\n\nband tar[k in ks](x: num): num\n\ndef top[k in ks]: num\n  rule \
+        base = 1 / n[k]\n\nversion v\n  cite s\n  governs always\n  known 2026-01-01\n  w[1] = \
+        1\n  w[2] = 3\n  ok = true\n  ok[1] = false\n  other = 1.00 PLN\n  n[1] = 0\n  n[2] = 1\n  c = 1\n  lo = \
+        1\n  d[1] = ? \"no day yet\"\n  d[2] = 2026-02-01\n  tar[1]: [0, inf) = 100\n  \
+        tar[2]: [0, inf) = 200\n  crew + [ola] lives 2026-01-01..\n\n";
+
+    /// The heads of `ask` on [`ROWS`].
+    fn rows(ask: &str) -> Vec<String> {
+        let head = MODEL.split("axis plan").next().expect("the model's head");
+        let mut out = lines_of(&format!("{head}{ROWS}"), ask);
+        out.retain(|l| !l.starts_with(' '));
+        out
+    }
+
+    #[test]
+    fn a_clause_is_looked_into_whatever_form_holds_its_names() {
+        // L §5.18: a clause that names no key of the line is read by the domains, its own
+        // variables aside; one that names a key anywhere is the tuple's
+        for (form, count) in [
+            ("sum(w[j] for j in ks) / 2", 2),
+            ("mean(w[j] for j in ks)", 2),
+            ("quantile(w[j] for j in ks, 1)", 3),
+            ("share(w[j] > 0 for j in ks) + 1", 2),
+            ("crps(w[j] for j in ks, 1) * 4 orient lower", 2),
+        ] {
+            let ask = format!("k for k in 1 .. c step 1 with c = {form}");
+            assert_eq!(rows(&ask).len(), count, "{ask}: {:?}", rows(&ask));
+        }
+        for (form, first, second) in [
+            ("sum(tar[k](w[j]) for j in ks)", "200", "400"),
+            ("tar[k](1) + sum(w[j] for j in ks)", "104", "204"),
+            ("mean(tar[k](w[j]) for j in ks)", "100", "200"),
+        ] {
+            let lines = [
+                format!("q (k = 1): {first}"),
+                format!("q (k = 2): {second}"),
+            ];
+            assert_eq!(
+                rows(&format!("c for k in ks with c = {form}")),
+                lines,
+                "{form}"
+            );
+        }
+    }
+
+    #[test]
+    fn every_check_of_what_an_ask_reads_looks_into_every_form() {
+        // a cut after `on` stated in any form is the request's (E §11 `REQ-CLOCK`)
+        for ask in [
+            "mean(w[j] as if {known 2030-01-01} for j in ks)",
+            "c for k in 1 .. (c as if {known 2030-01-01}) step 1",
+        ] {
+            let clock = "refused: REQ-CLOCK known 2030-01-01 is after the model's on 2026-12-31";
+            assert_eq!(rows(ask), [clock], "{ask}");
+        }
+        // two pins of one cell, its key an aggregate of the text alone (L §4.6 step 4)
+        let tied = rows("w[1] with w[max(j for j in ks)] = 1, w[max(j for j in ks)] = 2");
+        assert!(
+            tied.len() == 1 && tied.iter().all(|l| l.starts_with("refused: LOAD-OVERLAP ")),
+            "{tied:?}"
+        );
+        // a binding's day that an aggregate gives reads no variable of the binding (L §5.7)
+        let day = "count(p in crew on max(d[j] for j in ks where j > 1))";
+        assert_eq!(rows(day), ["q: 1"], "{day}");
+    }
+
+    #[test]
+    fn a_tuple_a_where_leaves_out_gives_nothing_of_its_later_domains_or_clauses() {
+        // L §5.6, each `where` filters at its own bind: whatever key 1's rows would give a
+        // later domain or a clause. A `where` that reads a fact reads it at the tuple's cut,
+        // so the cut's own hole is its line; one of keys alone, however written, doesn't
+        let keyed = ["pos(k) > 1", "k + 0 > 1", "k > 1"];
+        let facts = ["ok[k]", "k > lo", "pos(k) > 1", "k + 0 > 1", "k > 1"];
+        let pins: &[&str] = &["with c = n[k]", "with c = 1 / n[k]"];
+        let cuts: &[&str] = &["as known d[k]", "with known d[k], c = 1 / n[k]"];
+        for (filters, clauses) in [(&facts[..], pins), (&keyed[..], cuts)] {
+            for (filter, clause) in filters
+                .iter()
+                .flat_map(|f| clauses.iter().map(move |c| (f, c)))
+            {
+                let alone = format!("w[k] for k in ks where {filter} {clause}");
+                assert_eq!(rows(&alone), ["q (k = 2): 3"], "{alone}");
+                let ask =
+                    format!("w[k] for k in ks where {filter}, j in 1 .. top[k] step 1 {clause}");
+                assert_eq!(rows(&ask), ["q (k = 2, j = 1): 3"], "{ask}");
+                let lives = format!("w[k] for k in ks where {filter}, p in crew on d[k] {clause}");
+                assert_eq!(rows(&lives), ["q (k = 2, p = ola): 3"], "{lives}");
+            }
+        }
+        // a tuple that stays gives its domain's refusal and its clause's
+        for (ask, line) in [
+            (
+                "w[k] for k in ks where k < 2, j in 1 .. top[k] step 1 with c = n[k]",
+                "q: refused: RUN-DIV division by zero",
+            ),
+            (
+                "c for k in ks where k < 2 with c = 1 / n[k]",
+                "q (k = 1): refused: RUN-DIV division by zero",
+            ),
+        ] {
+            assert_eq!(rows(ask), [line], "{ask}");
+        }
     }
 }

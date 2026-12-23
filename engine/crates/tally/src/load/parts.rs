@@ -16,7 +16,7 @@ use super::check::{Checker, Files, Scope, Stands, VarDom, invariant};
 use super::keys::{KeyLit, resolve_key};
 use super::steps::{Loader, num_stop, refuse};
 use super::strata::reaches_mark;
-use super::texts::{children, text};
+use super::texts::text;
 use super::values::{at_row, row_file};
 use super::worlds::no_version;
 use crate::base::{Code, Load};
@@ -549,7 +549,7 @@ fn reads_own_day(e: &Expr, var: &str) -> Result<Option<String>, Stop> {
                 which_day(off)
             )));
         }
-        let mut under = children(next);
+        let mut under = crate::eval::expr_parts(next);
         under.reverse();
         stack.extend(under);
     }

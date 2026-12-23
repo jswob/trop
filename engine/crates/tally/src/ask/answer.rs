@@ -27,7 +27,7 @@ use super::check::{Printed, check_line, hole_days};
 use super::diff::{Cells, cells_lines, crossed, diff_cells, diff_result};
 use super::explain::{explain_line, inputs_line, readers_line};
 use super::members;
-use super::mentions::{Clauses, LineWorld, extra_parts, pin_parts};
+use super::mentions::{Clauses, LineWorld, pin_parts};
 use super::register::{dated_lines, name_unknown_days, warning_lines};
 use super::residuals::residual_result;
 use super::worlds::refused_line;
@@ -722,7 +722,7 @@ fn line_cuts(ask: &Ask) -> Vec<&Expr> {
         AskBody::Diff(diff) => vec![&diff.expr],
     };
     for bind in &ask.binds {
-        work.extend(bind.on.iter().chain(bind.filter.iter()));
+        work.extend(crate::eval::bind_parts(bind));
     }
     work.extend(ask.law.iter().chain(ask.known.iter()));
     work.extend(ask.pins.iter().flat_map(pin_parts));
@@ -738,8 +738,7 @@ fn line_cuts(ask: &Ask) -> Vec<&Expr> {
                 | PinForm::Set { .. } => None,
             }));
         }
-        let mut next = crate::load::expr_children(x);
-        next.extend(extra_parts(x));
+        let mut next = crate::eval::expr_parts(x);
         next.reverse();
         work.extend(next);
     }
