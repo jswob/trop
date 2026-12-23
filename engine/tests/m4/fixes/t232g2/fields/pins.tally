@@ -1,0 +1,52 @@
+model fp
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "L §5.11 'A pin on a record field pins that field': each field takes the innermost pin that holds for it, then the narrower, a pin of the whole record holding for all its fields, else its row. So a refused pin of rec.a refuses the reads that take a (a1 doesn't, a5, a6, a7, a9 do) and leaves b (a3, b1, b7, c5, c6); pins of two fields hold together (b2, b4: they were RUN-CONFLICT); a field pinned inside leaves the others as pinned outside (b3 9, c4 k = 2: b 2.5; they were the row's 1 and 2). The whole record and a field pinned at one place still conflict (b5)."
+
+source s "invented"
+index ks = int 1..3
+input rec: (a int, b num)
+input rk[k in ks]: (a int, b num)
+input n: int
+input hn: int
+input half: num
+def bad: num = n / half
+def r2: (a int, b num) = rec
+def dr: (a int, b num) = (a: n, b: half)
+def da: num = rec.a + 1
+def db: num = rec.b + 1
+ask a1: (rec.a as if {rec.a = n}) with rec.a = bad
+ask a2: (rec.b as if {rec = (a: n, b: half)}) with rec.a = bad
+ask a3: rec.b with rec.a = bad
+ask a4: n with rec.a = bad
+ask a5: rec.a with rec.a = bad
+ask a6: rec with rec.a = bad
+ask a7: r2.b with rec.a = bad
+ask a8: dr.b, dr.b + 1 with dr.a = bad
+ask a9: da with rec.a = bad
+ask b1: db with rec.a = bad
+ask b2: rec.a, rec.b with rec.a = 7, rec.b = 8
+ask b3: (rec.a as if {rec.b = 5}), (rec.b as if {rec.b = 5}) with rec = (a: 9, b: half)
+ask b4: rec.b with rec.a = bad, rec.b = 8
+ask b5: rec.a with rec = (a: 9, b: half), rec.a = 7
+ask b6: rk[k].a for k in ks with rk[*].a = bad, rk[2].a = 7
+ask b7: rk[k].b for k in ks with rk[*].a = bad, rk[2].a = 7
+ask b8: (rec as if {rec.a = n}) with rec.a = bad
+ask b9: (rec as if {rec.b = 5}).a with rec.a = bad
+ask c1: (rec as if {rec.b = 5}).b with rec.a = bad
+ask c2: rec.a, rec.b with rec.a = hn
+ask c3: (rk[2].a as if {rk[*].a = n}) with rk[2].a = 7
+ask c4: rk[k] for k in ks with rk[*] = (a: 9, b: half), rk[2].a = 7
+ask c5: explain rec.b with rec.a = bad
+ask c6: (if n > 0 then rec else dr).b with rec.a = bad
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  n = 4
+  half = 2.5
+  rec = (a: 1, b: 2)
+  rk[*] = (a: 1, b: 2)

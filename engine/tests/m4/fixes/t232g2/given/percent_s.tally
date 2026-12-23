@@ -1,0 +1,9 @@
+scenario sc over f1
+  tally 2
+  from 2026-01-01
+
+version sv
+  cite s
+  governs 2026-01-01..
+  known 2026-01-01
+  replace rate = f1.p "s"

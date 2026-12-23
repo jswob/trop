@@ -1,0 +1,54 @@
+
+
+model zq04mv
+  tally 2
+  on 2027-01-01
+  start 2027-01-01
+  end 2027-12-31
+
+version vv
+  cite s
+  governs always
+  known 2027-01-01
+  take = 50.00 PLN
+  d1 = 2027-02-10
+  d2 = 2027-03-10
+  opening[acct] = 0.00 PLN at 2027-01-01 start
+  opening[sav] = 20.00 PLN at 2027-01-01 start
+
+ask q: zq04mv.amt, zq01mv.amt
+
+move zq01mv: notes
+  on d2
+  attr amt = zq03mv.amt
+
+move zq04mv: notes
+  on d2
+  attr amt = zq03mv.amt
+
+move zq03mv: notes
+  on d2
+  attr amt = zq02mv.cash.amount
+
+move zq02mv: transfers
+  on d1
+  leg cash from sav to acct amount take
+
+place sav: pot lives 2027-01-01..
+
+place acct: accounts PLN lives 2027-01-01..
+
+input d2: date
+
+input d1: date
+
+input take: money PLN
+
+kind notes: event certain
+  attr amt: money PLN
+
+kind pot: place PLN min 0
+
+unit PLN: currency minor 0.01
+
+source s "invented"

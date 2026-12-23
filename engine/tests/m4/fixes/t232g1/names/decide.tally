@@ -1,0 +1,81 @@
+model names_decide_nothing
+  tally 2
+  on 2027-01-01
+  start 2027-01-01
+  end 2027-12-31
+  note "L §8 What a result reads, E §4.2: a day's batch is read again until no leg and no attribute of it is newly refused, so a reader's name decides nothing: m1 and n1 (named before what they read on the same day) are refused as m3 and n3 are (a1, a3, b1), and echo, which reads m1 a month later, with them (a4)."
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+kind pot: place PLN min 0
+
+kind outs: event certain
+  leg cash: PLN
+  attr amt: money PLN
+
+input take: money PLN
+input one: money PLN
+input d1: date
+input d2: date
+input d3: date
+
+place acct: accounts PLN lives 2027-01-01..
+place sav: pot lives 2027-01-01..
+place shop: accounts PLN lives 2027-01-01..
+
+move op: transfers
+  on d1
+  leg cash from sav to acct amount take
+
+move m1: outs
+  on d2
+  leg cash from acct to shop amount one
+  attr amt = m2.amt
+
+move m2: outs
+  on d2
+  leg cash from acct to shop amount one
+  attr amt = op.cash.amount
+
+move m3: outs
+  on d2
+  leg cash from acct to shop amount one
+  attr amt = m2.amt
+
+move echo: transfers
+  on d3
+  leg cash from acct to shop amount m1.amt
+
+move n2: transfers
+  on d2
+  leg cash from acct to shop amount op.cash.amount
+
+move n1: transfers
+  on d2
+  leg cash from acct to shop amount n2.cash.amount
+
+move n3: transfers
+  on d2
+  leg cash from acct to shop amount n2.cash.amount
+
+ask b1: n1.cash.amount, n2.cash.amount, n3.cash.amount
+
+ask a1: m1.amt
+ask a2: m2.amt
+ask a3: m3.amt
+ask a4: echo.cash.amount, bal(shop, 2027-05-31)
+
+version v
+  cite s
+  governs always
+  known 2027-01-01
+  take = 50.00 PLN
+  one = 1.00 PLN
+  d1 = 2027-02-10
+  d2 = 2027-03-10
+  d3 = 2027-04-10
+  opening[acct] = 500.00 PLN at 2027-01-01 start
+  opening[sav] = 20.00 PLN at 2027-01-01 start
+  opening[shop] = 0.00 PLN at 2027-01-01 start

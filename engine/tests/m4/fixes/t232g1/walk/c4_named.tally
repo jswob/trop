@@ -1,0 +1,60 @@
+
+
+model x
+  tally 2
+  on 2027-01-01
+  start 2027-01-01
+  end 2027-12-31
+
+version v
+  cite s
+  governs always
+  known 2027-01-01
+  half = 0.5
+  take = 40.00 PLN
+  d = 2027-02-01
+  opening[acct] = 100.00 PLN at 2027-01-01 start
+  opening[sav] = 25.00 PLN at 2027-01-01 start
+
+ask a5: zq02mv.cash.amount, bal(acct, 2027-02-28), zq03mv.cash.amount
+
+ask a4: zq01mv.cash.amount, bal(sav, 2027-02-28)
+
+ask a3: zq03mv.cash.amount, zq01mv.cash.amount, zq02mv.cash.amount
+
+ask a2: bal(acct, 2027-02-28)
+
+ask a1: bal(sav, 2027-02-28)
+
+move zq02mv: transfers
+  on d
+  leg cash from acct to bank amount zq03mv.cash.amount
+
+move zq01mv: transfers
+  on d
+  leg cash from bank to sav amount round(zq03mv.cash.amount * half, minor(PLN), half-up)
+
+move zq03mv: ovs
+  on d
+  leg cash from sav to acct amount take
+
+place bank: outside lives 2027-01-01..
+
+place sav: pot lives 2027-01-01..
+
+place acct: accounts PLN lives 2027-01-01..
+
+input d: date
+
+input take: money PLN
+
+input half: num
+
+kind ovs: event certain
+  leg cash: PLN
+
+kind pot: place PLN min 0
+
+unit PLN: currency minor 0.01
+
+source s "invented"

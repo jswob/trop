@@ -4403,4 +4403,3534 @@ version v
   cut 2026-06-30
 warning: WARN-UNREAD def firstd is read by nothing
 warning: WARN-UNREAD def neg is read by nothing
+,31:spec/fixes/t232g2/figure/giv/d1,15:spec-t232figure,22:run giv.tally --ask d1,2859:9:giv.tally,2841:model giv
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+unit PLN: currency minor 0.01
+index ks = int 1..3
+place world: outside lives 1900-01-01..
+place acc: accounts PLN lives 2026-01-01..
+kind pay: transfers
+  attr rr: (r num %, n int)
+  attr att: num %
+
+input yes: bool
+input no: bool
+input h: bool
+input d0: date
+input plain: num
+input pct: num %
+input m: money PLN
+input rec: (r num %, n int)
+input rp: (r num, n int)
+input other: (a num, b num)
+input one: int
+input keyed[k in ks]: (r num %, n int)
+band bp(x: num %): num %
+band br(x: num): (r num %, n int)
+
+def drec: (r num %, n int) = if yes then (r: rec.r, n: one) else rec
+def drn: (r num %, n int) = (r: if yes then 1 % else pct, n: 1)
+def nest: (q num, in_ (r num %, n int)) = (q: pct, in_: (r: if yes then 1 else plain, n: one))
+def cross: (r num %, n int) = rp
+def crossb: (r num, n int) = rec
+def viaif: (r num %, n int) = if yes then rp else rec
+def loop_[k in ks]: num % = keyed[k].r
+
+move m1: pay
+  on d0
+  leg cash from world to acc amount m
+  attr rr = (r: if yes then 1 else pct, n: 1)
+  attr att = if yes then 1 else pct
+
+ask a1: drec, drec.r, round(drec.r, 1, half-up)
+ask a2: drec, drec.r, (drec).r with other.a = plain
+ask a5: (if yes then rec else rp).r, (if yes then rp else rec).r
+ask a6: (if yes then rec else rp).r, (if yes then rp else rec).r with other.a = plain
+ask a7: (if h then (r: 1, n: 1) else (r: 1, n: 1)).r
+ask a8: (if h then (r: 1, n: 1) else (r: 1, n: 1)).r with other.a = plain
+ask b1: drn, drn.r * m
+ask b2: nest, nest.q, nest.in_.r
+ask b3: cross, crossb, viaif, viaif.r, round(crossb.r, 1, half-up)
+ask b4: m1.rr, m1.rr.r, m1.att
+ask b5: bp(if yes then 1 else pct), bp(plain), br(plain), br(plain).r
+ask b5b: bp(1 as if {yes = no})
+ask b6: rec with rec = (r: if yes then 20 else pct, n: one)
+ask b7: rec.r with rec.r = if yes then 20 else pct
+ask c1: loop_[k], keyed[k].r for k in ks with keyed[*].r = 7
+ask c2: sum(keyed[k].r for k in ks) with keyed[*] = (r: 7, n: 1), keyed[2].r = 1
+ask c3: keyed[2] with keyed[*].r = plain
+ask c4: rec with rec = rp
+ask c5: rp with rp = rec
+ask c6: rec.r with rec.r = rp.r
+ask c7: rec.r == 1, rec.r == 100 % with rec.r = 100 %
+ask c8: explain nest
+ask c9: rec with rec.n = plain
+ask d1: rec.n with rec.r = plain
+ask d4: rec with rec = if yes then rp else rec
+ask d5: drec with rec.r = 5, yes = no
+ask d6: viaif.r with rp.r = pct, rec.n = plain
+ask d7: (rec as if {rec.r = 5}).r with rec.n = plain
+ask d8: m1.rr with pct = 5, yes = no
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  yes = true
+  no = false
+  h = ? "h?"
+  d0 = 2026-02-02
+  plain = 0.05
+  pct = 10
+  m = 100.00 PLN
+  one = 1
+  rec = (r: 10.4, n: 5)
+  rp = (r: 0.3, n: 6)
+  other = (a: 1, b: 2)
+  keyed[*] = (r: 3, n: 1)
+  bp: (-inf, 1.5) = 1
+  bp: [1.5, inf) = 2
+  br: (-inf, inf) = (r: 20, n: 5)
+,,1:0,23:d1: 5
+  cut 2026-06-30
+,32:spec/fixes/t232g2/figure/giv/fwd,15:spec-t232figure,13:run giv.tally,2859:9:giv.tally,2841:model giv
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+unit PLN: currency minor 0.01
+index ks = int 1..3
+place world: outside lives 1900-01-01..
+place acc: accounts PLN lives 2026-01-01..
+kind pay: transfers
+  attr rr: (r num %, n int)
+  attr att: num %
+
+input yes: bool
+input no: bool
+input h: bool
+input d0: date
+input plain: num
+input pct: num %
+input m: money PLN
+input rec: (r num %, n int)
+input rp: (r num, n int)
+input other: (a num, b num)
+input one: int
+input keyed[k in ks]: (r num %, n int)
+band bp(x: num %): num %
+band br(x: num): (r num %, n int)
+
+def drec: (r num %, n int) = if yes then (r: rec.r, n: one) else rec
+def drn: (r num %, n int) = (r: if yes then 1 % else pct, n: 1)
+def nest: (q num, in_ (r num %, n int)) = (q: pct, in_: (r: if yes then 1 else plain, n: one))
+def cross: (r num %, n int) = rp
+def crossb: (r num, n int) = rec
+def viaif: (r num %, n int) = if yes then rp else rec
+def loop_[k in ks]: num % = keyed[k].r
+
+move m1: pay
+  on d0
+  leg cash from world to acc amount m
+  attr rr = (r: if yes then 1 else pct, n: 1)
+  attr att = if yes then 1 else pct
+
+ask a1: drec, drec.r, round(drec.r, 1, half-up)
+ask a2: drec, drec.r, (drec).r with other.a = plain
+ask a5: (if yes then rec else rp).r, (if yes then rp else rec).r
+ask a6: (if yes then rec else rp).r, (if yes then rp else rec).r with other.a = plain
+ask a7: (if h then (r: 1, n: 1) else (r: 1, n: 1)).r
+ask a8: (if h then (r: 1, n: 1) else (r: 1, n: 1)).r with other.a = plain
+ask b1: drn, drn.r * m
+ask b2: nest, nest.q, nest.in_.r
+ask b3: cross, crossb, viaif, viaif.r, round(crossb.r, 1, half-up)
+ask b4: m1.rr, m1.rr.r, m1.att
+ask b5: bp(if yes then 1 else pct), bp(plain), br(plain), br(plain).r
+ask b5b: bp(1 as if {yes = no})
+ask b6: rec with rec = (r: if yes then 20 else pct, n: one)
+ask b7: rec.r with rec.r = if yes then 20 else pct
+ask c1: loop_[k], keyed[k].r for k in ks with keyed[*].r = 7
+ask c2: sum(keyed[k].r for k in ks) with keyed[*] = (r: 7, n: 1), keyed[2].r = 1
+ask c3: keyed[2] with keyed[*].r = plain
+ask c4: rec with rec = rp
+ask c5: rp with rp = rec
+ask c6: rec.r with rec.r = rp.r
+ask c7: rec.r == 1, rec.r == 100 % with rec.r = 100 %
+ask c8: explain nest
+ask c9: rec with rec.n = plain
+ask d1: rec.n with rec.r = plain
+ask d4: rec with rec = if yes then rp else rec
+ask d5: drec with rec.r = 5, yes = no
+ask d6: viaif.r with rp.r = pct, rec.n = plain
+ask d7: (rec as if {rec.r = 5}).r with rec.n = plain
+ask d8: m1.rr with pct = 5, yes = no
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  yes = true
+  no = false
+  h = ? "h?"
+  d0 = 2026-02-02
+  plain = 0.05
+  pct = 10
+  m = 100.00 PLN
+  one = 1
+  rec = (r: 10.4, n: 5)
+  rp = (r: 0.3, n: 6)
+  other = (a: 1, b: 2)
+  keyed[*] = (r: 3, n: 1)
+  bp: (-inf, 1.5) = 1
+  bp: [1.5, inf) = 2
+  br: (-inf, inf) = (r: 20, n: 5)
+,,1:0,2104:a1: ((r: 10.4 %, n: 1), 10.4 %, 0.1)
+  cut 2026-06-30
+a2: ((r: 10.4 %, n: 1), 10.4 %, 10.4 %)
+  cut 2026-06-30
+a5: (0.104, 0.3)
+  cut 2026-06-30
+a6: (0.104, 0.3)
+  cut 2026-06-30
+a7: 1
+  cut 2026-06-30
+a8: 1
+  cut 2026-06-30
+b1: ((r: 1 %, n: 1), 1 PLN)
+  cut 2026-06-30
+b2: ((q: 0.1, in_: (r: 1 %, n: 1)), 0.1, 1 %)
+  cut 2026-06-30
+b3: ((r: 30 %, n: 6), (r: 0.104, n: 5), (r: 30 %, n: 6), 30 %, 0)
+  cut 2026-06-30
+b4: ((r: 1 %, n: 1), 1 %, 1 %)
+  cut 2026-06-30
+b5: (1 %, 2 %, (r: 20 %, n: 5), 20 %)
+  cut 2026-06-30
+b5b: 1 %
+  cut 2026-06-30
+b6: (r: 20 %, n: 1)
+  pinned: rec = (r: 20 %, n: 1)
+  cut 2026-06-30
+b7: 20 %
+  pinned: rec.r = 20 %
+  cut 2026-06-30
+c1 (k = 1): (7 %, 7 %)
+  pinned: keyed[*].r = 7 %
+  cut 2026-06-30
+c1 (k = 2): (7 %, 7 %)
+  pinned: keyed[*].r = 7 %
+  cut 2026-06-30
+c1 (k = 3): (7 %, 7 %)
+  pinned: keyed[*].r = 7 %
+  cut 2026-06-30
+c2: 15 %
+  pinned: keyed[*] = (r: 7 %, n: 1)
+  pinned: keyed[2].r = 1 %
+  cut 2026-06-30
+c3: (r: 5 %, n: 1)
+  pinned: keyed[*].r = 5 %
+  cut 2026-06-30
+c4: (r: 30 %, n: 6)
+  pinned: rec = (r: 30 %, n: 6)
+  cut 2026-06-30
+c5: (r: 0.104, n: 5)
+  pinned: rp = (r: 0.104, n: 5)
+  cut 2026-06-30
+c6: 30 %
+  pinned: rec.r = 30 %
+  cut 2026-06-30
+c7: (true, true)
+  pinned: rec.r = 100 %
+  cut 2026-06-30
+c8: (q: 0.1, in_: (r: 1 %, n: 1))
+  [1] nest = (q: 0.1, in_: (r: 1 %, n: 1))
+      rule base: won
+        [2] row v:pct = 10 %
+            version v, source s, "invented", governs always, known 2026-01-01
+        [3] row v:yes = true
+            version v, source s, "invented", governs always, known 2026-01-01
+        [4] row v:one = 1
+            version v, source s, "invented", governs always, known 2026-01-01
+  cut 2026-06-30
+c9: refused: RUN-NOT-INT 0.05 is not an integer
+  cut 2026-06-30
+d1: 5
+  cut 2026-06-30
+d4: (r: 30 %, n: 6)
+  pinned: rec = (r: 30 %, n: 6)
+  cut 2026-06-30
+d5: (r: 5 %, n: 5)
+  pinned: rec.r = 5 %
+  pinned: yes = false
+  cut 2026-06-30
+d6: 10 %
+  pinned: rp.r = 0.1
+  cut 2026-06-30
+d7: 5 %
+  pinned: rec.r = 5 %
+  cut 2026-06-30
+d8: (r: 5 %, n: 1)
+  pinned: pct = 5 %
+  pinned: yes = false
+  cut 2026-06-30
+,40:spec/fixes/t232g2/figure/unlike_money/a1,15:spec-t232figure,31:run unlike_money.tally --ask a1,827:18:unlike_money.tally,800:model unlike_money
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "an if of a record with money beside one with a num PLN, field by field as an if of the two fields"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input yes: bool
+
+input no: bool
+
+input open: bool
+
+input rec: (r num %, n int)
+
+input rp: (r num, n int)
+
+input rq: (r num, n int)
+
+input rm: (m money PLN, r num %)
+
+input rn: (m num PLN, r num %)
+
+input base: money PLN
+
+ask a1: (if yes then rm else rn).m, (if yes then rm else rn).r
+
+ask a2: base + (if yes then rm else rn).m
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  yes = true
+  no = false
+  open = ? "which?"
+  rec = (r: 10.4, n: 5)
+  rp = (r: 0.3, n: 6)
+  rq = (r: 0.104, n: 5)
+  rm = (m: 5, r: 2)
+  rn = (m: 7, r: 3)
+  base = 100.00 PLN
+,,1:0,285:a1: (5.00 PLN, 2 %)
+  cut 2026-06-30
+warning: WARN-UNREAD input no is read by nothing
+warning: WARN-UNREAD input open is read by nothing
+warning: WARN-UNREAD input rec is read by nothing
+warning: WARN-UNREAD input rp is read by nothing
+warning: WARN-UNREAD input rq is read by nothing
+,40:spec/fixes/t232g2/figure/unlike_money/a2,15:spec-t232figure,31:run unlike_money.tally --ask a2,827:18:unlike_money.tally,800:model unlike_money
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "an if of a record with money beside one with a num PLN, field by field as an if of the two fields"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input yes: bool
+
+input no: bool
+
+input open: bool
+
+input rec: (r num %, n int)
+
+input rp: (r num, n int)
+
+input rq: (r num, n int)
+
+input rm: (m money PLN, r num %)
+
+input rn: (m num PLN, r num %)
+
+input base: money PLN
+
+ask a1: (if yes then rm else rn).m, (if yes then rm else rn).r
+
+ask a2: base + (if yes then rm else rn).m
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  yes = true
+  no = false
+  open = ? "which?"
+  rec = (r: 10.4, n: 5)
+  rp = (r: 0.3, n: 6)
+  rq = (r: 0.104, n: 5)
+  rm = (m: 5, r: 2)
+  rn = (m: 7, r: 3)
+  base = 100.00 PLN
+,,1:0,277:a2: 105 PLN
+  cut 2026-06-30
+warning: WARN-UNREAD input no is read by nothing
+warning: WARN-UNREAD input open is read by nothing
+warning: WARN-UNREAD input rec is read by nothing
+warning: WARN-UNREAD input rp is read by nothing
+warning: WARN-UNREAD input rq is read by nothing
+,41:spec/fixes/t232g2/figure/unlike_money/fwd,15:spec-t232figure,22:run unlike_money.tally,827:18:unlike_money.tally,800:model unlike_money
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "an if of a record with money beside one with a num PLN, field by field as an if of the two fields"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input yes: bool
+
+input no: bool
+
+input open: bool
+
+input rec: (r num %, n int)
+
+input rp: (r num, n int)
+
+input rq: (r num, n int)
+
+input rm: (m money PLN, r num %)
+
+input rn: (m num PLN, r num %)
+
+input base: money PLN
+
+ask a1: (if yes then rm else rn).m, (if yes then rm else rn).r
+
+ask a2: base + (if yes then rm else rn).m
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  yes = true
+  no = false
+  open = ? "which?"
+  rec = (r: 10.4, n: 5)
+  rp = (r: 0.3, n: 6)
+  rq = (r: 0.104, n: 5)
+  rm = (m: 5, r: 2)
+  rn = (m: 7, r: 3)
+  base = 100.00 PLN
+,,1:0,314:a1: (5.00 PLN, 2 %)
+  cut 2026-06-30
+a2: 105 PLN
+  cut 2026-06-30
+warning: WARN-UNREAD input no is read by nothing
+warning: WARN-UNREAD input open is read by nothing
+warning: WARN-UNREAD input rec is read by nothing
+warning: WARN-UNREAD input rp is read by nothing
+warning: WARN-UNREAD input rq is read by nothing
+,35:spec/fixes/t232g2/figure/year_if/a6,15:spec-t232figure,26:run year_if.tally --ask a6,1991:13:year_if.tally,1968:model year_if
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2028-12-31
+  note "a four-digit figure given to a year is that year by its place: through an if, in a record, by a band's row, an argument or an attribute; an operation's is a number"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index ys = year 2026..2028
+
+kind pays: event certain
+  leg cash: PLN
+  attr since: year
+
+place konto: accounts PLN lives 2026-01-01..
+
+place work: accounts PLN lives 2026-01-01..
+
+input yes: bool
+
+input d0: date
+
+input yy: year
+
+input ky: key ys
+
+input rk: (k key ys, n int)
+
+input ry: (y year, r num %)
+
+input lim[y in ys]: num
+
+input plain: num
+
+input one: money PLN
+
+band by2(x: num): year
+
+band of_(x: num): num %
+
+def next: year = yy + 1
+
+def span: num = lim[yy]
+
+move mv: pays
+  on d0
+  leg cash from konto to work amount one
+  attr since = yy
+
+ask a1: start_of(yy) with yy = if yes then 2027 else yy
+
+ask a2: yy == year_of(d0), yy > year_of(d0), yy + 1, yy - year_of(d0) with yy = if yes then 2027 else 2028
+
+ask a4: start_of(ry.y), ry.r with ry = (y: 2027, r: if yes then 1 else 2)
+
+ask a5: start_of(ry.y), ry.r with ry.y = if yes then 2027 else yy
+
+ask a6: lim[rk.k] with rk = (k: 2027, n: 2)
+
+ask a8: start_of(by2(plain)), by2(plain) == year_of(d0)
+
+ask b1: start_of(yy as if {yy = if yes then 2027 else yy})
+
+ask b2: next, start_of(next) with yy = if yes then 2027 else yy
+
+ask b3: span with ky = 2028, yy = if yes then 2027 else yy
+
+ask b4: mv.since, start_of(mv.since) with yy = if yes then 2027 else yy
+
+ask b5: lim[y] for y in ys with lim[2027] = if yes then 2027 else 1
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  yes = true
+  d0 = 2027-03-03
+  yy = 2026
+  ky = 2026
+  rk = (k: 2026, n: 1)
+  ry = (y: 2026, r: 3)
+  lim[*] = 1
+  lim[2027] = 5
+  plain = 0.5
+  one = 1.00 PLN
+  by2: (-inf, 1) = 2027
+  by2: [1, inf) = 2028
+  of_: (-inf, inf) = 20
+  opening[konto] = 5000 PLN at 2026-01-01 start
+  opening[work] = 0 PLN at 2026-01-01 start
+,,1:0,54:a6: 5
+  pinned: rk = (k: 2027, n: 2)
+  cut 2026-06-30
+,36:spec/fixes/t232g2/figure/year_if/fwd,15:spec-t232figure,17:run year_if.tally,1991:13:year_if.tally,1968:model year_if
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2028-12-31
+  note "a four-digit figure given to a year is that year by its place: through an if, in a record, by a band's row, an argument or an attribute; an operation's is a number"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index ys = year 2026..2028
+
+kind pays: event certain
+  leg cash: PLN
+  attr since: year
+
+place konto: accounts PLN lives 2026-01-01..
+
+place work: accounts PLN lives 2026-01-01..
+
+input yes: bool
+
+input d0: date
+
+input yy: year
+
+input ky: key ys
+
+input rk: (k key ys, n int)
+
+input ry: (y year, r num %)
+
+input lim[y in ys]: num
+
+input plain: num
+
+input one: money PLN
+
+band by2(x: num): year
+
+band of_(x: num): num %
+
+def next: year = yy + 1
+
+def span: num = lim[yy]
+
+move mv: pays
+  on d0
+  leg cash from konto to work amount one
+  attr since = yy
+
+ask a1: start_of(yy) with yy = if yes then 2027 else yy
+
+ask a2: yy == year_of(d0), yy > year_of(d0), yy + 1, yy - year_of(d0) with yy = if yes then 2027 else 2028
+
+ask a4: start_of(ry.y), ry.r with ry = (y: 2027, r: if yes then 1 else 2)
+
+ask a5: start_of(ry.y), ry.r with ry.y = if yes then 2027 else yy
+
+ask a6: lim[rk.k] with rk = (k: 2027, n: 2)
+
+ask a8: start_of(by2(plain)), by2(plain) == year_of(d0)
+
+ask b1: start_of(yy as if {yy = if yes then 2027 else yy})
+
+ask b2: next, start_of(next) with yy = if yes then 2027 else yy
+
+ask b3: span with ky = 2028, yy = if yes then 2027 else yy
+
+ask b4: mv.since, start_of(mv.since) with yy = if yes then 2027 else yy
+
+ask b5: lim[y] for y in ys with lim[2027] = if yes then 2027 else 1
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  yes = true
+  d0 = 2027-03-03
+  yy = 2026
+  ky = 2026
+  rk = (k: 2026, n: 1)
+  ry = (y: 2026, r: 3)
+  lim[*] = 1
+  lim[2027] = 5
+  plain = 0.5
+  one = 1.00 PLN
+  by2: (-inf, 1) = 2027
+  by2: [1, inf) = 2028
+  of_: (-inf, inf) = 20
+  opening[konto] = 5000 PLN at 2026-01-01 start
+  opening[work] = 0 PLN at 2026-01-01 start
+,,1:0,692:a1: 2027-01-01
+  pinned: yy = 2027
+  cut 2026-06-30
+a2: (true, false, 2028, 0)
+  pinned: yy = 2027
+  cut 2026-06-30
+a4: (2027-01-01, 1 %)
+  pinned: ry = (y: 2027, r: 1 %)
+  cut 2026-06-30
+a5: (2027-01-01, 3 %)
+  pinned: ry.y = 2027
+  cut 2026-06-30
+a6: 5
+  pinned: rk = (k: 2027, n: 2)
+  cut 2026-06-30
+a8: (2027-01-01, true)
+  cut 2026-06-30
+b1: 2027-01-01
+  pinned: yy = 2027
+  cut 2026-06-30
+b2: (2028, 2028-01-01)
+  pinned: yy = 2027
+  cut 2026-06-30
+b3: 5
+  pinned: yy = 2027
+  cut 2026-06-30
+b4: (2027, 2027-01-01)
+  pinned: yy = 2027
+  cut 2026-06-30
+b5 (y = 2026): 1
+  cut 2026-06-30
+b5 (y = 2027): 2 027
+  pinned: lim[2027] = 2 027
+  cut 2026-06-30
+b5 (y = 2028): 1
+  cut 2026-06-30
+,39:spec/fixes/t232g2/figure/year_key_if/a3,15:spec-t232figure,30:run year_key_if.tally --ask a3,1505:17:year_key_if.tally,1478:model year_key_if
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2028-12-31
+  note "a four-digit figure given to a year is that year by its place: through an if, in a record, by a band's row, an argument or an attribute; an operation's is a number"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index ys = year 2026..2028
+
+kind pays: event certain
+  leg cash: PLN
+  attr since: year
+
+place konto: accounts PLN lives 2026-01-01..
+
+place work: accounts PLN lives 2026-01-01..
+
+input yes: bool
+
+input d0: date
+
+input yy: year
+
+input ky: key ys
+
+input rk: (k key ys, n int)
+
+input ry: (y year, r num %)
+
+input lim[y in ys]: num
+
+input plain: num
+
+input one: money PLN
+
+band by2(x: num): year
+
+band of_(x: num): num %
+
+def next: year = yy + 1
+
+def span: num = lim[yy]
+
+move mv: pays
+  on d0
+  leg cash from konto to work amount one
+  attr since = yy
+
+ask a1: lim[ky] with ky = if yes then 2027 else ky
+
+ask a2: lim[ky] with ky = if yes then 2027 else 2028
+
+ask a3: lim[rk.k] with rk = if yes then (k: 2027, n: 2) else (k: 2028, n: 2)
+
+ask a4: lim[rk.k] with rk.k = if yes then 2027 else 2028
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  yes = true
+  d0 = 2027-03-03
+  yy = 2026
+  ky = 2026
+  rk = (k: 2026, n: 1)
+  ry = (y: 2026, r: 3)
+  lim[*] = 1
+  lim[2027] = 5
+  plain = 0.5
+  one = 1.00 PLN
+  by2: (-inf, 1) = 2027
+  by2: [1, inf) = 2028
+  of_: (-inf, inf) = 20
+  opening[konto] = 5000 PLN at 2026-01-01 start
+  opening[work] = 0 PLN at 2026-01-01 start
+,,1:0,253:a3: 5
+  pinned: rk = (k: 2027, n: 2)
+  cut 2026-06-30
+warning: WARN-UNREAD def next is read by nothing
+warning: WARN-UNREAD def span is read by nothing
+warning: WARN-UNREAD input plain is read by nothing
+warning: WARN-UNREAD input ry is read by nothing
+,40:spec/fixes/t232g2/figure/year_key_if/fwd,15:spec-t232figure,21:run year_key_if.tally,1505:17:year_key_if.tally,1478:model year_key_if
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2028-12-31
+  note "a four-digit figure given to a year is that year by its place: through an if, in a record, by a band's row, an argument or an attribute; an operation's is a number"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index ys = year 2026..2028
+
+kind pays: event certain
+  leg cash: PLN
+  attr since: year
+
+place konto: accounts PLN lives 2026-01-01..
+
+place work: accounts PLN lives 2026-01-01..
+
+input yes: bool
+
+input d0: date
+
+input yy: year
+
+input ky: key ys
+
+input rk: (k key ys, n int)
+
+input ry: (y year, r num %)
+
+input lim[y in ys]: num
+
+input plain: num
+
+input one: money PLN
+
+band by2(x: num): year
+
+band of_(x: num): num %
+
+def next: year = yy + 1
+
+def span: num = lim[yy]
+
+move mv: pays
+  on d0
+  leg cash from konto to work amount one
+  attr since = yy
+
+ask a1: lim[ky] with ky = if yes then 2027 else ky
+
+ask a2: lim[ky] with ky = if yes then 2027 else 2028
+
+ask a3: lim[rk.k] with rk = if yes then (k: 2027, n: 2) else (k: 2028, n: 2)
+
+ask a4: lim[rk.k] with rk.k = if yes then 2027 else 2028
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  yes = true
+  d0 = 2027-03-03
+  yy = 2026
+  ky = 2026
+  rk = (k: 2026, n: 1)
+  ry = (y: 2026, r: 3)
+  lim[*] = 1
+  lim[2027] = 5
+  plain = 0.5
+  one = 1.00 PLN
+  by2: (-inf, 1) = 2027
+  by2: [1, inf) = 2028
+  of_: (-inf, inf) = 20
+  opening[konto] = 5000 PLN at 2026-01-01 start
+  opening[work] = 0 PLN at 2026-01-01 start
+,,1:0,384:a1: 5
+  pinned: ky = 2027
+  cut 2026-06-30
+a2: 5
+  pinned: ky = 2027
+  cut 2026-06-30
+a3: 5
+  pinned: rk = (k: 2027, n: 2)
+  cut 2026-06-30
+a4: 5
+  pinned: rk.k = 2027
+  cut 2026-06-30
+warning: WARN-UNREAD def next is read by nothing
+warning: WARN-UNREAD def span is read by nothing
+warning: WARN-UNREAD input plain is read by nothing
+warning: WARN-UNREAD input ry is read by nothing
+,30:spec/fixes/t232g2/figure/yk/a2,15:spec-t232figure,21:run yk.tally --ask a2,1724:8:yk.tally,1707:model typ
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+unit PLN: currency minor 0.01
+unit hour "an hour"
+index ks = int 1..3
+index yrs = year 2025..2030
+index names = [red, blue]
+place world: outside lives 1900-01-01..
+place acc: accounts PLN lives 2026-01-01..
+
+input yes: bool
+input h: bool
+input d0: date
+input kk: key yrs
+input rk: (k key yrs, n int)
+band by2(x: num): year
+input lim[yy in yrs]: num
+input m: money PLN
+input mn: num PLN
+input plain: num
+input pct: num %
+input wage: num PLN/hour
+input g: num %/year
+input rt: rate
+input y: year
+input mo: month
+input k: key ks
+input nm: key names
+input i: int
+input c: num
+input r2: (y year, k key names, m money PLN, w num PLN/hour, t rate, n num PLN)
+band bk(x: num): key names
+band bm(x: num): money PLN
+band bn(x: num): num PLN
+band by_(x: money PLN): num
+band bw(x: num PLN): num PLN/hour
+
+def near: num = ln(c) to 0.1
+
+ask a2: rk, lim[rk.k] with rk = (k: 2027, n: 2)
+ask a3: rk.k, lim[rk.k] with rk.k = 2027
+ask a4: by2(plain), start_of(by2(plain)), lim[by2(plain)]
+ask a6: y with y = by2(plain)
+ask a7: start_of(r2.y) with r2.y = 2027
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  yes = true
+  h = ? "h?"
+  d0 = 2027-03-03
+  kk = 2026
+  rk = (k: 2026, n: 1)
+  by2: (-inf, inf) = 2027
+  lim[*] = 1
+  lim[2027] = 5
+  m = 100.00 PLN
+  mn = 7
+  plain = 0.05
+  pct = 10
+  wage = 25
+  g = 3
+  rt = 5 %/year
+  y = 2026
+  mo = 2026-01
+  k = 1
+  nm = red
+  i = 3
+  c = 1.105
+  r2 = (y: 2026, k: red, m: 1, w: 2, t: 5 %/year, n: 4)
+  bk: (-inf, 1) = blue
+  bk: [1, inf) = red
+  bm: (-inf, inf) = 20
+  bn: (-inf, inf) = 20
+  by_: (-inf, 100) = 1
+  by_: [100, inf) = 2
+  bw: (-inf, 5) = 1
+  bw: [5, inf) = 2
+,,1:0,909:a2: ((k: 2027, n: 2), 5)
+  pinned: rk = (k: 2027, n: 2)
+  cut 2026-06-30
+warning: WARN-UNREAD def near is read by nothing
+warning: WARN-UNREAD input d0 is read by nothing
+warning: WARN-UNREAD input g is read by nothing
+warning: WARN-UNREAD input h is read by nothing
+warning: WARN-UNREAD input i is read by nothing
+warning: WARN-UNREAD input k is read by nothing
+warning: WARN-UNREAD input kk is read by nothing
+warning: WARN-UNREAD input m is read by nothing
+warning: WARN-UNREAD input mn is read by nothing
+warning: WARN-UNREAD input mo is read by nothing
+warning: WARN-UNREAD input nm is read by nothing
+warning: WARN-UNREAD input pct is read by nothing
+warning: WARN-UNREAD input rt is read by nothing
+warning: WARN-UNREAD input wage is read by nothing
+warning: WARN-UNREAD input yes is read by nothing
+warning: WARN-UNREAD place acc is read by nothing
+warning: WARN-UNREAD place world is read by nothing
+,31:spec/fixes/t232g2/figure/yk/fwd,15:spec-t232figure,12:run yk.tally,1724:8:yk.tally,1707:model typ
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+unit PLN: currency minor 0.01
+unit hour "an hour"
+index ks = int 1..3
+index yrs = year 2025..2030
+index names = [red, blue]
+place world: outside lives 1900-01-01..
+place acc: accounts PLN lives 2026-01-01..
+
+input yes: bool
+input h: bool
+input d0: date
+input kk: key yrs
+input rk: (k key yrs, n int)
+band by2(x: num): year
+input lim[yy in yrs]: num
+input m: money PLN
+input mn: num PLN
+input plain: num
+input pct: num %
+input wage: num PLN/hour
+input g: num %/year
+input rt: rate
+input y: year
+input mo: month
+input k: key ks
+input nm: key names
+input i: int
+input c: num
+input r2: (y year, k key names, m money PLN, w num PLN/hour, t rate, n num PLN)
+band bk(x: num): key names
+band bm(x: num): money PLN
+band bn(x: num): num PLN
+band by_(x: money PLN): num
+band bw(x: num PLN): num PLN/hour
+
+def near: num = ln(c) to 0.1
+
+ask a2: rk, lim[rk.k] with rk = (k: 2027, n: 2)
+ask a3: rk.k, lim[rk.k] with rk.k = 2027
+ask a4: by2(plain), start_of(by2(plain)), lim[by2(plain)]
+ask a6: y with y = by2(plain)
+ask a7: start_of(r2.y) with r2.y = 2027
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  yes = true
+  h = ? "h?"
+  d0 = 2027-03-03
+  kk = 2026
+  rk = (k: 2026, n: 1)
+  by2: (-inf, inf) = 2027
+  lim[*] = 1
+  lim[2027] = 5
+  m = 100.00 PLN
+  mn = 7
+  plain = 0.05
+  pct = 10
+  wage = 25
+  g = 3
+  rt = 5 %/year
+  y = 2026
+  mo = 2026-01
+  k = 1
+  nm = red
+  i = 3
+  c = 1.105
+  r2 = (y: 2026, k: red, m: 1, w: 2, t: 5 %/year, n: 4)
+  bk: (-inf, 1) = blue
+  bk: [1, inf) = red
+  bm: (-inf, inf) = 20
+  bn: (-inf, inf) = 20
+  by_: (-inf, 100) = 1
+  by_: [100, inf) = 2
+  bw: (-inf, 5) = 1
+  bw: [5, inf) = 2
+,,1:0,1104:a2: ((k: 2027, n: 2), 5)
+  pinned: rk = (k: 2027, n: 2)
+  cut 2026-06-30
+a3: (2027, 5)
+  pinned: rk.k = 2027
+  cut 2026-06-30
+a4: (2027, 2027-01-01, 5)
+  cut 2026-06-30
+a6: 2027
+  pinned: y = 2027
+  cut 2026-06-30
+a7: 2027-01-01
+  pinned: r2.y = 2027
+  cut 2026-06-30
+warning: WARN-UNREAD def near is read by nothing
+warning: WARN-UNREAD input d0 is read by nothing
+warning: WARN-UNREAD input g is read by nothing
+warning: WARN-UNREAD input h is read by nothing
+warning: WARN-UNREAD input i is read by nothing
+warning: WARN-UNREAD input k is read by nothing
+warning: WARN-UNREAD input kk is read by nothing
+warning: WARN-UNREAD input m is read by nothing
+warning: WARN-UNREAD input mn is read by nothing
+warning: WARN-UNREAD input mo is read by nothing
+warning: WARN-UNREAD input nm is read by nothing
+warning: WARN-UNREAD input pct is read by nothing
+warning: WARN-UNREAD input rt is read by nothing
+warning: WARN-UNREAD input wage is read by nothing
+warning: WARN-UNREAD input yes is read by nothing
+warning: WARN-UNREAD place acc is read by nothing
+warning: WARN-UNREAD place world is read by nothing
+,31:spec/fixes/t232g2/given/hand/r1,14:spec-t232given,23:run hand.tally --ask r1,1264:10:hand.tally,1244:model hand
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+unit PLN: currency minor 0.01
+index ks = int 1..3
+input a: num
+input b: num
+input flag: bool
+input f2: bool
+input z: num
+input three: num
+input rec: (a int, b num)
+input amt: money PLN
+input half: num
+input n: int
+input on_[k in ks]: bool
+input w[k in ks]: num
+def t1: num = ln(a) to 0.1
+def t2: num = ln(a) to 0.05
+def z1: num = ln(b) to 0.1
+def rr: (p num, q num) = if flag then (p: t1, q: z) else (p: t2, q: z)
+def r0: (p num, q num) = if flag then (p: a, q: z) else (p: a, q: z)
+def bad: int = n / half
+ask r1: rr.p, rr
+ask r2: r0.p
+ask p1: (if flag then t1 else t2) + (if f2 then z1 else z), sum(w[k] * z1 for k in ks where on_[k]) partial
+ask p2: sum(w[k] for k in ks where on_[k]) + t1 partial
+ask c1: check t1 + z1 == t2 + w[2]
+ask m1: min(w[k] * t1 for k in ks where w[k] > z1)
+ask m2: count(k in ks where (if flag then t1 else t2) > z1)
+ask u1: n + bad with n = three
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  a = 1.105
+  b = 1.045
+  z = 0
+  three = 3
+  half = 2.5
+  n = 4
+  flag = ? "f"
+  f2 = ? "f2"
+  rec = (a: 1, b: 2)
+  amt = 7 PLN
+  on_[1] = true
+  on_[2] = ? "on2"
+  on_[3] = ? "on3"
+  w[1] = 1
+  w[2] = 2
+  w[3] = 3
+,,1:0,167:r1: (≈ 0.1 ± 0.05, (p: ≈ 0.1 ± 0.05, q: 0))
+  cut 2026-06-30
+warning: WARN-UNREAD input amt is read by nothing
+warning: WARN-UNREAD input rec is read by nothing
+,32:spec/fixes/t232g2/given/hand/fwd,14:spec-t232given,14:run hand.tally,1264:10:hand.tally,1244:model hand
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+unit PLN: currency minor 0.01
+index ks = int 1..3
+input a: num
+input b: num
+input flag: bool
+input f2: bool
+input z: num
+input three: num
+input rec: (a int, b num)
+input amt: money PLN
+input half: num
+input n: int
+input on_[k in ks]: bool
+input w[k in ks]: num
+def t1: num = ln(a) to 0.1
+def t2: num = ln(a) to 0.05
+def z1: num = ln(b) to 0.1
+def rr: (p num, q num) = if flag then (p: t1, q: z) else (p: t2, q: z)
+def r0: (p num, q num) = if flag then (p: a, q: z) else (p: a, q: z)
+def bad: int = n / half
+ask r1: rr.p, rr
+ask r2: r0.p
+ask p1: (if flag then t1 else t2) + (if f2 then z1 else z), sum(w[k] * z1 for k in ks where on_[k]) partial
+ask p2: sum(w[k] for k in ks where on_[k]) + t1 partial
+ask c1: check t1 + z1 == t2 + w[2]
+ask m1: min(w[k] * t1 for k in ks where w[k] > z1)
+ask m2: count(k in ks where (if flag then t1 else t2) > z1)
+ask u1: n + bad with n = three
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  a = 1.105
+  b = 1.045
+  z = 0
+  three = 3
+  half = 2.5
+  n = 4
+  flag = ? "f"
+  f2 = ? "f2"
+  rec = (a: 1, b: 2)
+  amt = 7 PLN
+  on_[1] = true
+  on_[2] = ? "on2"
+  on_[3] = ? "on3"
+  w[1] = 1
+  w[2] = 2
+  w[3] = 3
+,,1:0,551:c1: differs: t1 + z1 = ≈ 0.1 ± 0.1, t2 + w[2] = ≈ 2.1 ± 0.025, difference ≈ -2 ± 0.13
+  cut 2026-06-30
+m1: ≈ 0.1 ± 0.05
+  cut 2026-06-30
+m2: 3
+  cut 2026-06-30
+p1: (≈ 0.1 ± 0.1, ≈ 0 ± 0.3)
+  cut 2026-06-30
+p2: ?"on2" (on_[2]) ?"on3" (on_[3])
+  cut 2026-06-30
+r1: (≈ 0.1 ± 0.05, (p: ≈ 0.1 ± 0.05, q: 0))
+  cut 2026-06-30
+r2: 1.105
+  cut 2026-06-30
+u1: refused: RUN-NOT-INT 1.2 is not an integer
+  pinned: n = 3
+  cut 2026-06-30
+warning: WARN-UNREAD input amt is read by nothing
+warning: WARN-UNREAD input rec is read by nothing
+,32:spec/fixes/t232g2/fields/made/m1,15:spec-t232fields,23:run made.tally --ask m1,1036:10:made.tally,1016:model made
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "Ruling 46: a pinned field of a def whose rule another field refuses is its pin's value (m1, m2, m4 at k = 2), and only that pin is listed. Without the pin (m3), and read whole (m6), the refusal stands: a record holds no refused field (L §2.5). m5 crosses it with a lone figure in a num % field's rule."
+
+source s "invented"
+index ks = int 1..3
+input off[k in ks]: int
+input n: int
+input half: num %
+input z: int
+def bad: int = off[z]
+def made: (a int, b int, c num %) = (a: z + 1, b: off[n], c: half)
+def made_k[k in ks]: (a int, b int, c num %) = (a: k, b: off[n], c: half)
+ask m1: made.a with n = bad, made.a = 1
+ask m2: made.a + 1 with made.a = 1, n = bad
+ask m3: made.a with n = bad
+ask m4: made_k[k].a for k in ks with n = bad, made_k[2].a = 7
+ask m5: made.c, made.a with half = 1, made.a = 1
+ask m6: made with n = bad, made.a = 1
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  off[*] = 1
+  n = 2
+  half = 2.5
+  z = 0
+,,1:0,44:m1: 1
+  pinned: made.a = 1
+  cut 2026-06-30
+,32:spec/fixes/t232g2/fields/made/m2,15:spec-t232fields,23:run made.tally --ask m2,1036:10:made.tally,1016:model made
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "Ruling 46: a pinned field of a def whose rule another field refuses is its pin's value (m1, m2, m4 at k = 2), and only that pin is listed. Without the pin (m3), and read whole (m6), the refusal stands: a record holds no refused field (L §2.5). m5 crosses it with a lone figure in a num % field's rule."
+
+source s "invented"
+index ks = int 1..3
+input off[k in ks]: int
+input n: int
+input half: num %
+input z: int
+def bad: int = off[z]
+def made: (a int, b int, c num %) = (a: z + 1, b: off[n], c: half)
+def made_k[k in ks]: (a int, b int, c num %) = (a: k, b: off[n], c: half)
+ask m1: made.a with n = bad, made.a = 1
+ask m2: made.a + 1 with made.a = 1, n = bad
+ask m3: made.a with n = bad
+ask m4: made_k[k].a for k in ks with n = bad, made_k[2].a = 7
+ask m5: made.c, made.a with half = 1, made.a = 1
+ask m6: made with n = bad, made.a = 1
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  off[*] = 1
+  n = 2
+  half = 2.5
+  z = 0
+,,1:0,44:m2: 2
+  pinned: made.a = 1
+  cut 2026-06-30
+,32:spec/fixes/t232g2/fields/made/m4,15:spec-t232fields,23:run made.tally --ask m4,1036:10:made.tally,1016:model made
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "Ruling 46: a pinned field of a def whose rule another field refuses is its pin's value (m1, m2, m4 at k = 2), and only that pin is listed. Without the pin (m3), and read whole (m6), the refusal stands: a record holds no refused field (L §2.5). m5 crosses it with a lone figure in a num % field's rule."
+
+source s "invented"
+index ks = int 1..3
+input off[k in ks]: int
+input n: int
+input half: num %
+input z: int
+def bad: int = off[z]
+def made: (a int, b int, c num %) = (a: z + 1, b: off[n], c: half)
+def made_k[k in ks]: (a int, b int, c num %) = (a: k, b: off[n], c: half)
+ask m1: made.a with n = bad, made.a = 1
+ask m2: made.a + 1 with made.a = 1, n = bad
+ask m3: made.a with n = bad
+ask m4: made_k[k].a for k in ks with n = bad, made_k[2].a = 7
+ask m5: made.c, made.a with half = 1, made.a = 1
+ask m6: made with n = bad, made.a = 1
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  off[*] = 1
+  n = 2
+  half = 2.5
+  z = 0
+,,1:0,181:m4 (k = 1): refused: RUN-KEY 0 is outside ks
+  cut 2026-06-30
+m4 (k = 2): 7
+  pinned: made_k[2].a = 7
+  cut 2026-06-30
+m4 (k = 3): refused: RUN-KEY 0 is outside ks
+  cut 2026-06-30
+,33:spec/fixes/t232g2/fields/made/fwd,15:spec-t232fields,14:run made.tally,1036:10:made.tally,1016:model made
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "Ruling 46: a pinned field of a def whose rule another field refuses is its pin's value (m1, m2, m4 at k = 2), and only that pin is listed. Without the pin (m3), and read whole (m6), the refusal stands: a record holds no refused field (L §2.5). m5 crosses it with a lone figure in a num % field's rule."
+
+source s "invented"
+index ks = int 1..3
+input off[k in ks]: int
+input n: int
+input half: num %
+input z: int
+def bad: int = off[z]
+def made: (a int, b int, c num %) = (a: z + 1, b: off[n], c: half)
+def made_k[k in ks]: (a int, b int, c num %) = (a: k, b: off[n], c: half)
+ask m1: made.a with n = bad, made.a = 1
+ask m2: made.a + 1 with made.a = 1, n = bad
+ask m3: made.a with n = bad
+ask m4: made_k[k].a for k in ks with n = bad, made_k[2].a = 7
+ask m5: made.c, made.a with half = 1, made.a = 1
+ask m6: made with n = bad, made.a = 1
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  off[*] = 1
+  n = 2
+  half = 2.5
+  z = 0
+,,1:0,449:m1: 1
+  pinned: made.a = 1
+  cut 2026-06-30
+m2: 2
+  pinned: made.a = 1
+  cut 2026-06-30
+m3: refused: RUN-KEY 0 is outside ks
+  cut 2026-06-30
+m4 (k = 1): refused: RUN-KEY 0 is outside ks
+  cut 2026-06-30
+m4 (k = 2): 7
+  pinned: made_k[2].a = 7
+  cut 2026-06-30
+m4 (k = 3): refused: RUN-KEY 0 is outside ks
+  cut 2026-06-30
+m5: (1 %, 1)
+  pinned: half = 1 %
+  pinned: made.a = 1
+  cut 2026-06-30
+m6: refused: RUN-KEY 0 is outside ks
+  cut 2026-06-30
+,33:spec/fixes/t232g2/fields/made/rev,15:spec-t232fields,38:run made.tally --ask m6 m5 m4 m3 m2 m1,1036:10:made.tally,1016:model made
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "Ruling 46: a pinned field of a def whose rule another field refuses is its pin's value (m1, m2, m4 at k = 2), and only that pin is listed. Without the pin (m3), and read whole (m6), the refusal stands: a record holds no refused field (L §2.5). m5 crosses it with a lone figure in a num % field's rule."
+
+source s "invented"
+index ks = int 1..3
+input off[k in ks]: int
+input n: int
+input half: num %
+input z: int
+def bad: int = off[z]
+def made: (a int, b int, c num %) = (a: z + 1, b: off[n], c: half)
+def made_k[k in ks]: (a int, b int, c num %) = (a: k, b: off[n], c: half)
+ask m1: made.a with n = bad, made.a = 1
+ask m2: made.a + 1 with made.a = 1, n = bad
+ask m3: made.a with n = bad
+ask m4: made_k[k].a for k in ks with n = bad, made_k[2].a = 7
+ask m5: made.c, made.a with half = 1, made.a = 1
+ask m6: made with n = bad, made.a = 1
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  off[*] = 1
+  n = 2
+  half = 2.5
+  z = 0
+,,1:0,449:m6: refused: RUN-KEY 0 is outside ks
+  cut 2026-06-30
+m5: (1 %, 1)
+  pinned: half = 1 %
+  pinned: made.a = 1
+  cut 2026-06-30
+m4 (k = 1): refused: RUN-KEY 0 is outside ks
+  cut 2026-06-30
+m4 (k = 2): 7
+  pinned: made_k[2].a = 7
+  cut 2026-06-30
+m4 (k = 3): refused: RUN-KEY 0 is outside ks
+  cut 2026-06-30
+m3: refused: RUN-KEY 0 is outside ks
+  cut 2026-06-30
+m2: 2
+  pinned: made.a = 1
+  cut 2026-06-30
+m1: 1
+  pinned: made.a = 1
+  cut 2026-06-30
+,38:spec/fixes/t232g2/fields/nested_pin/b3,15:spec-t232fields,29:run nested_pin.tally --ask b3,1788:16:nested_pin.tally,1762:model nested_pin
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "a field read asks for its whole path, as deep as the type is written, and takes the pin that wins there: the innermost, then the narrower"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index ks = int 1..2
+
+input i1: num
+
+input five: num
+
+input z: int
+
+input off[k in ks]: num
+
+input h: num
+
+input base: money PLN
+
+def rec: (a num, c (u num %, v num, w (x num, y num))) = (a: i1, c: (u: i1, v: five, w: (x: i1, y: five)))
+
+def keyed[k in ks]: (a num, c (u num %, v num, w (x num, y num))) = rec
+
+def user: num = rec.c.v + rec.c.w.y
+
+ask a1: rec.c.v with rec.c.u = off[z]
+
+ask a2: rec.c.w.y with rec.c.w.x = off[z]
+
+ask a3: rec.c.w.y, rec.c.w.x with rec.c.w.x = five
+
+ask a4: rec.c.v with rec.c.w = (x: off[z], y: i1)
+
+ask a5: rec.c.w.y with rec.c.w = (x: off[z], y: i1)
+
+ask a6: user with rec.c.u = off[z], rec.c.w.x = off[z]
+
+ask a7: keyed[1].c.v, keyed[2].c.v with keyed[*].c.u = off[z], keyed[2].c.v = 9
+
+ask b1: (rec.c.u as if {rec.c.u = five}) with rec.c = (u: off[z], v: i1, w: (x: i1, y: i1))
+
+ask b2: rec.c.v with rec.c = (u: i1, v: i1, w: (x: i1, y: i1)), rec.c.u = five
+
+ask b3: rec.c.u with rec.c = (u: i1, v: i1, w: (x: i1, y: i1)), rec.c.u = five
+
+ask b4: rec.c.u, base * rec.c.u with rec.c.u = 20
+
+ask b5: rec.c.u with rec.c.u = max(0, 1)
+
+ask b6: rec.c with rec.c.w.x = h
+
+ask b7: rec.c.w.y with rec.c.w.x = h
+
+ask b8: (rec.c.w.y as if {rec.c.w.x = off[z]}) with rec.c.w.y = 8
+
+ask b9: rec.c with rec.c.u = off[z]
+
+ask c1: rec.a with rec.c = (u: off[z], v: i1, w: (x: i1, y: i1))
+
+ask c2: explain user with rec.c.u = off[z]
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  i1 = 1
+  five = 5
+  off[*] = 1
+  z = 7
+  h = ? "h?"
+  base = 100.00 PLN
+,,1:0,128:b3: refused: RUN-CONFLICT pins rec.c.u = 500 % and rec.c = (u: 100 %, v: 1, w: (x: 1, y: 1)) both hold for rec
+  cut 2026-06-30
+,39:spec/fixes/t232g2/fields/nested_pin/fwd,15:spec-t232fields,20:run nested_pin.tally,1788:16:nested_pin.tally,1762:model nested_pin
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "a field read asks for its whole path, as deep as the type is written, and takes the pin that wins there: the innermost, then the narrower"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index ks = int 1..2
+
+input i1: num
+
+input five: num
+
+input z: int
+
+input off[k in ks]: num
+
+input h: num
+
+input base: money PLN
+
+def rec: (a num, c (u num %, v num, w (x num, y num))) = (a: i1, c: (u: i1, v: five, w: (x: i1, y: five)))
+
+def keyed[k in ks]: (a num, c (u num %, v num, w (x num, y num))) = rec
+
+def user: num = rec.c.v + rec.c.w.y
+
+ask a1: rec.c.v with rec.c.u = off[z]
+
+ask a2: rec.c.w.y with rec.c.w.x = off[z]
+
+ask a3: rec.c.w.y, rec.c.w.x with rec.c.w.x = five
+
+ask a4: rec.c.v with rec.c.w = (x: off[z], y: i1)
+
+ask a5: rec.c.w.y with rec.c.w = (x: off[z], y: i1)
+
+ask a6: user with rec.c.u = off[z], rec.c.w.x = off[z]
+
+ask a7: keyed[1].c.v, keyed[2].c.v with keyed[*].c.u = off[z], keyed[2].c.v = 9
+
+ask b1: (rec.c.u as if {rec.c.u = five}) with rec.c = (u: off[z], v: i1, w: (x: i1, y: i1))
+
+ask b2: rec.c.v with rec.c = (u: i1, v: i1, w: (x: i1, y: i1)), rec.c.u = five
+
+ask b3: rec.c.u with rec.c = (u: i1, v: i1, w: (x: i1, y: i1)), rec.c.u = five
+
+ask b4: rec.c.u, base * rec.c.u with rec.c.u = 20
+
+ask b5: rec.c.u with rec.c.u = max(0, 1)
+
+ask b6: rec.c with rec.c.w.x = h
+
+ask b7: rec.c.w.y with rec.c.w.x = h
+
+ask b8: (rec.c.w.y as if {rec.c.w.x = off[z]}) with rec.c.w.y = 8
+
+ask b9: rec.c with rec.c.u = off[z]
+
+ask c1: rec.a with rec.c = (u: off[z], v: i1, w: (x: i1, y: i1))
+
+ask c2: explain user with rec.c.u = off[z]
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  i1 = 1
+  five = 5
+  off[*] = 1
+  z = 7
+  h = ? "h?"
+  base = 100.00 PLN
+,,1:0,1621:a1: 5
+  cut 2026-06-30
+a2: 5
+  cut 2026-06-30
+a3: (5, 5)
+  pinned: rec.c.w.x = 5
+  cut 2026-06-30
+a4: 5
+  cut 2026-06-30
+a5: refused: RUN-KEY 7 is outside ks
+  cut 2026-06-30
+a6: 10
+  cut 2026-06-30
+a7: (5, 9)
+  pinned: keyed[2].c.v = 9
+  cut 2026-06-30
+b1: 500 %
+  pinned: rec.c.u = 500 %
+  cut 2026-06-30
+b2: 1
+  pinned: rec.c = (u: 100 %, v: 1, w: (x: 1, y: 1))
+  cut 2026-06-30
+b3: refused: RUN-CONFLICT pins rec.c.u = 500 % and rec.c = (u: 100 %, v: 1, w: (x: 1, y: 1)) both hold for rec
+  cut 2026-06-30
+b4: (20 %, 20 PLN)
+  pinned: rec.c.u = 20 %
+  cut 2026-06-30
+b5: 100 %
+  pinned: rec.c.u = 100 %
+  cut 2026-06-30
+b6: (u: 100 %, v: 5, w: (x: ?"h?" (h), y: 5))
+  pinned: rec.c.w.x = ?"h?" (h)
+  cut 2026-06-30
+b7: 5
+  pinned: rec.c.w.x = ?"h?" (h)
+  cut 2026-06-30
+b8: 8
+  pinned: rec.c.w.y = 8
+  cut 2026-06-30
+b9: refused: RUN-KEY 7 is outside ks
+  cut 2026-06-30
+c1: 1
+  cut 2026-06-30
+c2: 10
+  [1] the pins, evaluated outside them
+    [2] pin rec.c.u = RUN-KEY
+  [3] inside the pins: 10
+    [4] user = 10
+        rule base: won
+          [5] rec = (a: 1, c: (u: 100 %, v: 5, w: (x: 1, y: 5)))
+              rule base: won
+                [6] row v:i1 = 1
+                    version v, source s, "invented", governs always, known 2026-01-01
+                [7] row v:five = 5
+                    version v, source s, "invented", governs always, known 2026-01-01
+  [8] outside the pins: 10
+    [9] user = 10
+        rule base: won
+          [10] rec = (a: 1, c: (u: 100 %, v: 5, w: (x: 1, y: 5)))
+              rule base: won
+                (v:i1: see [6])
+                (v:five: see [7])
+  cut 2026-06-30
+,39:spec/fixes/t232g2/fields/nested_pin/rev,15:spec-t232fields,80:run nested_pin.tally --ask c2 c1 b9 b8 b7 b6 b5 b4 b3 b2 b1 a7 a6 a5 a4 a3 a2 a1,1788:16:nested_pin.tally,1762:model nested_pin
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "a field read asks for its whole path, as deep as the type is written, and takes the pin that wins there: the innermost, then the narrower"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index ks = int 1..2
+
+input i1: num
+
+input five: num
+
+input z: int
+
+input off[k in ks]: num
+
+input h: num
+
+input base: money PLN
+
+def rec: (a num, c (u num %, v num, w (x num, y num))) = (a: i1, c: (u: i1, v: five, w: (x: i1, y: five)))
+
+def keyed[k in ks]: (a num, c (u num %, v num, w (x num, y num))) = rec
+
+def user: num = rec.c.v + rec.c.w.y
+
+ask a1: rec.c.v with rec.c.u = off[z]
+
+ask a2: rec.c.w.y with rec.c.w.x = off[z]
+
+ask a3: rec.c.w.y, rec.c.w.x with rec.c.w.x = five
+
+ask a4: rec.c.v with rec.c.w = (x: off[z], y: i1)
+
+ask a5: rec.c.w.y with rec.c.w = (x: off[z], y: i1)
+
+ask a6: user with rec.c.u = off[z], rec.c.w.x = off[z]
+
+ask a7: keyed[1].c.v, keyed[2].c.v with keyed[*].c.u = off[z], keyed[2].c.v = 9
+
+ask b1: (rec.c.u as if {rec.c.u = five}) with rec.c = (u: off[z], v: i1, w: (x: i1, y: i1))
+
+ask b2: rec.c.v with rec.c = (u: i1, v: i1, w: (x: i1, y: i1)), rec.c.u = five
+
+ask b3: rec.c.u with rec.c = (u: i1, v: i1, w: (x: i1, y: i1)), rec.c.u = five
+
+ask b4: rec.c.u, base * rec.c.u with rec.c.u = 20
+
+ask b5: rec.c.u with rec.c.u = max(0, 1)
+
+ask b6: rec.c with rec.c.w.x = h
+
+ask b7: rec.c.w.y with rec.c.w.x = h
+
+ask b8: (rec.c.w.y as if {rec.c.w.x = off[z]}) with rec.c.w.y = 8
+
+ask b9: rec.c with rec.c.u = off[z]
+
+ask c1: rec.a with rec.c = (u: off[z], v: i1, w: (x: i1, y: i1))
+
+ask c2: explain user with rec.c.u = off[z]
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  i1 = 1
+  five = 5
+  off[*] = 1
+  z = 7
+  h = ? "h?"
+  base = 100.00 PLN
+,,1:0,1621:c2: 10
+  [1] the pins, evaluated outside them
+    [2] pin rec.c.u = RUN-KEY
+  [3] inside the pins: 10
+    [4] user = 10
+        rule base: won
+          [5] rec = (a: 1, c: (u: 100 %, v: 5, w: (x: 1, y: 5)))
+              rule base: won
+                [6] row v:i1 = 1
+                    version v, source s, "invented", governs always, known 2026-01-01
+                [7] row v:five = 5
+                    version v, source s, "invented", governs always, known 2026-01-01
+  [8] outside the pins: 10
+    [9] user = 10
+        rule base: won
+          [10] rec = (a: 1, c: (u: 100 %, v: 5, w: (x: 1, y: 5)))
+              rule base: won
+                (v:i1: see [6])
+                (v:five: see [7])
+  cut 2026-06-30
+c1: 1
+  cut 2026-06-30
+b9: refused: RUN-KEY 7 is outside ks
+  cut 2026-06-30
+b8: 8
+  pinned: rec.c.w.y = 8
+  cut 2026-06-30
+b7: 5
+  pinned: rec.c.w.x = ?"h?" (h)
+  cut 2026-06-30
+b6: (u: 100 %, v: 5, w: (x: ?"h?" (h), y: 5))
+  pinned: rec.c.w.x = ?"h?" (h)
+  cut 2026-06-30
+b5: 100 %
+  pinned: rec.c.u = 100 %
+  cut 2026-06-30
+b4: (20 %, 20 PLN)
+  pinned: rec.c.u = 20 %
+  cut 2026-06-30
+b3: refused: RUN-CONFLICT pins rec.c.u = 500 % and rec.c = (u: 100 %, v: 1, w: (x: 1, y: 1)) both hold for rec
+  cut 2026-06-30
+b2: 1
+  pinned: rec.c = (u: 100 %, v: 1, w: (x: 1, y: 1))
+  cut 2026-06-30
+b1: 500 %
+  pinned: rec.c.u = 500 %
+  cut 2026-06-30
+a7: (5, 9)
+  pinned: keyed[2].c.v = 9
+  cut 2026-06-30
+a6: 10
+  cut 2026-06-30
+a5: refused: RUN-KEY 7 is outside ks
+  cut 2026-06-30
+a4: 5
+  cut 2026-06-30
+a3: (5, 5)
+  pinned: rec.c.w.x = 5
+  cut 2026-06-30
+a2: 5
+  cut 2026-06-30
+a1: 5
+  cut 2026-06-30
+,31:spec/fixes/t232g2/fields/oif/d4,15:spec-t232fields,22:run oif.tally --ask d4,1202:9:oif.tally,1184:model ag
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+unit PLN: currency minor 0.01
+index ks = int 1..3
+
+input open: bool
+input yes: bool
+input one: (a int, b num)
+input two: (a int, b num)
+input far: (a int, b num)
+input rise: num %
+input rec: (r num %, n int)
+input m: money PLN
+input on_[k in ks]: bool
+
+def used: num % = max(if on_[k] then 1 else 0 for k in ks)
+def usedsum: num % = sum(if on_[k] then 1 else 0 for k in ks)
+def absd: num % = abs(-1)
+
+ask d1: (if open then one else one).b with one.a = m / m - rise
+ask d2: (if open then one else one).b with one.a = far.b / two.b - rise
+ask d3: (if open then one else two).b with one.a = far.b / two.b - rise
+ask d4: (if open then one else two).a with one.a = far.b / two.b - rise
+ask d5: (if yes then one else two).b with one.a = far.b / two.b - rise
+ask d6: (if open then one else one) with one.a = far.b / two.b - rise
+ask d7: (if open then one else two).b with one.b = 3
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  open = ? "which?"
+  yes = true
+  one = (a: 1, b: 2)
+  two = (a: 1, b: 3)
+  far = (a: 1, b: 3)
+  rise = 5
+  rec = (r: 5, n: 1)
+  m = 100.00 PLN
+  on_[*] = true
+,,1:0,265:d4: refused: RUN-NOT-INT 0.95 is not an integer
+  cut 2026-06-30
+warning: WARN-UNREAD def absd is read by nothing
+warning: WARN-UNREAD def used is read by nothing
+warning: WARN-UNREAD def usedsum is read by nothing
+warning: WARN-UNREAD input rec is read by nothing
+,32:spec/fixes/t232g2/fields/oif/fwd,15:spec-t232fields,13:run oif.tally,1202:9:oif.tally,1184:model ag
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+unit PLN: currency minor 0.01
+index ks = int 1..3
+
+input open: bool
+input yes: bool
+input one: (a int, b num)
+input two: (a int, b num)
+input far: (a int, b num)
+input rise: num %
+input rec: (r num %, n int)
+input m: money PLN
+input on_[k in ks]: bool
+
+def used: num % = max(if on_[k] then 1 else 0 for k in ks)
+def usedsum: num % = sum(if on_[k] then 1 else 0 for k in ks)
+def absd: num % = abs(-1)
+
+ask d1: (if open then one else one).b with one.a = m / m - rise
+ask d2: (if open then one else one).b with one.a = far.b / two.b - rise
+ask d3: (if open then one else two).b with one.a = far.b / two.b - rise
+ask d4: (if open then one else two).a with one.a = far.b / two.b - rise
+ask d5: (if yes then one else two).b with one.a = far.b / two.b - rise
+ask d6: (if open then one else one) with one.a = far.b / two.b - rise
+ask d7: (if open then one else two).b with one.b = 3
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  open = ? "which?"
+  yes = true
+  one = (a: 1, b: 2)
+  two = (a: 1, b: 3)
+  far = (a: 1, b: 3)
+  rise = 5
+  rec = (r: 5, n: 1)
+  m = 100.00 PLN
+  on_[*] = true
+,,1:0,480:d1: 2
+  cut 2026-06-30
+d2: 2
+  cut 2026-06-30
+d3: ?"which?" (open)
+  cut 2026-06-30
+d4: refused: RUN-NOT-INT 0.95 is not an integer
+  cut 2026-06-30
+d5: 2
+  cut 2026-06-30
+d6: refused: RUN-NOT-INT 0.95 is not an integer
+  cut 2026-06-30
+d7: 3
+  pinned: one.b = 3
+  cut 2026-06-30
+warning: WARN-UNREAD def absd is read by nothing
+warning: WARN-UNREAD def used is read by nothing
+warning: WARN-UNREAD def usedsum is read by nothing
+warning: WARN-UNREAD input rec is read by nothing
+,32:spec/fixes/t232g2/fields/oif/rev,15:spec-t232fields,40:run oif.tally --ask d7 d6 d5 d4 d3 d2 d1,1202:9:oif.tally,1184:model ag
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+unit PLN: currency minor 0.01
+index ks = int 1..3
+
+input open: bool
+input yes: bool
+input one: (a int, b num)
+input two: (a int, b num)
+input far: (a int, b num)
+input rise: num %
+input rec: (r num %, n int)
+input m: money PLN
+input on_[k in ks]: bool
+
+def used: num % = max(if on_[k] then 1 else 0 for k in ks)
+def usedsum: num % = sum(if on_[k] then 1 else 0 for k in ks)
+def absd: num % = abs(-1)
+
+ask d1: (if open then one else one).b with one.a = m / m - rise
+ask d2: (if open then one else one).b with one.a = far.b / two.b - rise
+ask d3: (if open then one else two).b with one.a = far.b / two.b - rise
+ask d4: (if open then one else two).a with one.a = far.b / two.b - rise
+ask d5: (if yes then one else two).b with one.a = far.b / two.b - rise
+ask d6: (if open then one else one) with one.a = far.b / two.b - rise
+ask d7: (if open then one else two).b with one.b = 3
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  open = ? "which?"
+  yes = true
+  one = (a: 1, b: 2)
+  two = (a: 1, b: 3)
+  far = (a: 1, b: 3)
+  rise = 5
+  rec = (r: 5, n: 1)
+  m = 100.00 PLN
+  on_[*] = true
+,,1:0,480:d7: 3
+  pinned: one.b = 3
+  cut 2026-06-30
+d6: refused: RUN-NOT-INT 0.95 is not an integer
+  cut 2026-06-30
+d5: 2
+  cut 2026-06-30
+d4: refused: RUN-NOT-INT 0.95 is not an integer
+  cut 2026-06-30
+d3: ?"which?" (open)
+  cut 2026-06-30
+d2: 2
+  cut 2026-06-30
+d1: 2
+  cut 2026-06-30
+warning: WARN-UNREAD def absd is read by nothing
+warning: WARN-UNREAD def used is read by nothing
+warning: WARN-UNREAD def usedsum is read by nothing
+warning: WARN-UNREAD input rec is read by nothing
+,38:spec/fixes/t232g2/fields/open_field/b1,15:spec-t232fields,29:run open_field.tally --ask b1,1887:16:open_field.tally,1861:model open_field
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "a field pin changes no other answer: an open if of records is the hole unless the records are equal, whichever field is read; a refused pin of a field nobody takes is left out"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index ks = int 1..2
+
+input open: bool
+
+input one: (a int, r num %)
+
+input two: (a int, r num %)
+
+input alike: (a int, r num %)
+
+input far: (a int, r num %)
+
+input keyed[k in ks]: (a int, r num %)
+
+input z: int
+
+input off[k in ks]: int
+
+input base: money PLN
+
+def pick: (a int, r num %) = if open then one else two
+
+def rate: num % = pick.r
+
+ask a1: (if open then one else two).a
+
+ask a2: (if open then one else two).a with far.r = 9
+
+ask a3: (if open then one else two).a with one.r = 9
+
+ask a4: (if open then one else two).r with two.r = 10
+
+ask a5: (if open then one else two).a with two.r = 10
+
+ask a6: pick, pick.a, rate with far.a = 3
+
+ask a7: pick.a, base * rate with two.r = 10
+
+ask b1: (if open then one else alike).r with alike.a = off[z]
+
+ask b2: (if open then one else alike).a with alike.a = off[z]
+
+ask b3: (if open then one else alike) with alike.a = off[z]
+
+ask b4: (if open then one else two).r with one.a = off[z]
+
+ask b5: (if open then keyed[1] else keyed[2]).a with keyed[*].r = 1
+
+ask b6: (if open then keyed[1] else keyed[2]).a with keyed[1].r = 1
+
+ask b7: sum((if open then keyed[k] else one).a for k in ks) with keyed[*].r = 10
+
+ask b8: (if open then one else two).a with open = true, two.r = 9
+
+ask b9: check (if open then one else two).a == 1 with one.r = 9
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  open = ? "which?"
+  one = (a: 1, r: 10)
+  two = (a: 1, r: 20)
+  alike = (a: 1, r: 10)
+  far = (a: 1, r: 30)
+  keyed[1] = (a: 1, r: 10)
+  keyed[2] = (a: 1, r: 20)
+  z = 7
+  off[*] = 1
+  base = 100.00 PLN
+,,1:0,26:b1: 10 %
+  cut 2026-06-30
+,38:spec/fixes/t232g2/fields/open_field/b2,15:spec-t232fields,29:run open_field.tally --ask b2,1887:16:open_field.tally,1861:model open_field
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "a field pin changes no other answer: an open if of records is the hole unless the records are equal, whichever field is read; a refused pin of a field nobody takes is left out"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index ks = int 1..2
+
+input open: bool
+
+input one: (a int, r num %)
+
+input two: (a int, r num %)
+
+input alike: (a int, r num %)
+
+input far: (a int, r num %)
+
+input keyed[k in ks]: (a int, r num %)
+
+input z: int
+
+input off[k in ks]: int
+
+input base: money PLN
+
+def pick: (a int, r num %) = if open then one else two
+
+def rate: num % = pick.r
+
+ask a1: (if open then one else two).a
+
+ask a2: (if open then one else two).a with far.r = 9
+
+ask a3: (if open then one else two).a with one.r = 9
+
+ask a4: (if open then one else two).r with two.r = 10
+
+ask a5: (if open then one else two).a with two.r = 10
+
+ask a6: pick, pick.a, rate with far.a = 3
+
+ask a7: pick.a, base * rate with two.r = 10
+
+ask b1: (if open then one else alike).r with alike.a = off[z]
+
+ask b2: (if open then one else alike).a with alike.a = off[z]
+
+ask b3: (if open then one else alike) with alike.a = off[z]
+
+ask b4: (if open then one else two).r with one.a = off[z]
+
+ask b5: (if open then keyed[1] else keyed[2]).a with keyed[*].r = 1
+
+ask b6: (if open then keyed[1] else keyed[2]).a with keyed[1].r = 1
+
+ask b7: sum((if open then keyed[k] else one).a for k in ks) with keyed[*].r = 10
+
+ask b8: (if open then one else two).a with open = true, two.r = 9
+
+ask b9: check (if open then one else two).a == 1 with one.r = 9
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  open = ? "which?"
+  one = (a: 1, r: 10)
+  two = (a: 1, r: 20)
+  alike = (a: 1, r: 10)
+  far = (a: 1, r: 30)
+  keyed[1] = (a: 1, r: 10)
+  keyed[2] = (a: 1, r: 20)
+  z = 7
+  off[*] = 1
+  base = 100.00 PLN
+,,1:0,54:b2: refused: RUN-KEY 7 is outside ks
+  cut 2026-06-30
+,39:spec/fixes/t232g2/fields/open_field/fwd,15:spec-t232fields,20:run open_field.tally,1887:16:open_field.tally,1861:model open_field
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "a field pin changes no other answer: an open if of records is the hole unless the records are equal, whichever field is read; a refused pin of a field nobody takes is left out"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index ks = int 1..2
+
+input open: bool
+
+input one: (a int, r num %)
+
+input two: (a int, r num %)
+
+input alike: (a int, r num %)
+
+input far: (a int, r num %)
+
+input keyed[k in ks]: (a int, r num %)
+
+input z: int
+
+input off[k in ks]: int
+
+input base: money PLN
+
+def pick: (a int, r num %) = if open then one else two
+
+def rate: num % = pick.r
+
+ask a1: (if open then one else two).a
+
+ask a2: (if open then one else two).a with far.r = 9
+
+ask a3: (if open then one else two).a with one.r = 9
+
+ask a4: (if open then one else two).r with two.r = 10
+
+ask a5: (if open then one else two).a with two.r = 10
+
+ask a6: pick, pick.a, rate with far.a = 3
+
+ask a7: pick.a, base * rate with two.r = 10
+
+ask b1: (if open then one else alike).r with alike.a = off[z]
+
+ask b2: (if open then one else alike).a with alike.a = off[z]
+
+ask b3: (if open then one else alike) with alike.a = off[z]
+
+ask b4: (if open then one else two).r with one.a = off[z]
+
+ask b5: (if open then keyed[1] else keyed[2]).a with keyed[*].r = 1
+
+ask b6: (if open then keyed[1] else keyed[2]).a with keyed[1].r = 1
+
+ask b7: sum((if open then keyed[k] else one).a for k in ks) with keyed[*].r = 10
+
+ask b8: (if open then one else two).a with open = true, two.r = 9
+
+ask b9: check (if open then one else two).a == 1 with one.r = 9
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  open = ? "which?"
+  one = (a: 1, r: 10)
+  two = (a: 1, r: 20)
+  alike = (a: 1, r: 10)
+  far = (a: 1, r: 30)
+  keyed[1] = (a: 1, r: 10)
+  keyed[2] = (a: 1, r: 20)
+  z = 7
+  off[*] = 1
+  base = 100.00 PLN
+,,1:0,845:a1: ?"which?" (open)
+  cut 2026-06-30
+a2: ?"which?" (open)
+  cut 2026-06-30
+a3: ?"which?" (open)
+  pinned: one.r = 9 %
+  cut 2026-06-30
+a4: 10 %
+  pinned: two.r = 10 %
+  cut 2026-06-30
+a5: 1
+  pinned: two.r = 10 %
+  cut 2026-06-30
+a6: (?"which?" (open), ?"which?" (open), ?"which?" (open))
+  cut 2026-06-30
+a7: (1, 10 PLN)
+  pinned: two.r = 10 %
+  cut 2026-06-30
+b1: 10 %
+  cut 2026-06-30
+b2: refused: RUN-KEY 7 is outside ks
+  cut 2026-06-30
+b3: refused: RUN-KEY 7 is outside ks
+  cut 2026-06-30
+b4: ?"which?" (open)
+  cut 2026-06-30
+b5: 1
+  pinned: keyed[*].r = 1 %
+  cut 2026-06-30
+b6: ?"which?" (open)
+  pinned: keyed[1].r = 1 %
+  cut 2026-06-30
+b7: 2
+  pinned: keyed[*].r = 10 %
+  cut 2026-06-30
+b8: 1
+  pinned: open = true
+  cut 2026-06-30
+b9: (if open then one else two).a = ?"which?" (open), 1 = 1
+  pinned: one.r = 9 %
+  cut 2026-06-30
+,39:spec/fixes/t232g2/fields/open_field/rev,15:spec-t232fields,74:run open_field.tally --ask b9 b8 b7 b6 b5 b4 b3 b2 b1 a7 a6 a5 a4 a3 a2 a1,1887:16:open_field.tally,1861:model open_field
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "a field pin changes no other answer: an open if of records is the hole unless the records are equal, whichever field is read; a refused pin of a field nobody takes is left out"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index ks = int 1..2
+
+input open: bool
+
+input one: (a int, r num %)
+
+input two: (a int, r num %)
+
+input alike: (a int, r num %)
+
+input far: (a int, r num %)
+
+input keyed[k in ks]: (a int, r num %)
+
+input z: int
+
+input off[k in ks]: int
+
+input base: money PLN
+
+def pick: (a int, r num %) = if open then one else two
+
+def rate: num % = pick.r
+
+ask a1: (if open then one else two).a
+
+ask a2: (if open then one else two).a with far.r = 9
+
+ask a3: (if open then one else two).a with one.r = 9
+
+ask a4: (if open then one else two).r with two.r = 10
+
+ask a5: (if open then one else two).a with two.r = 10
+
+ask a6: pick, pick.a, rate with far.a = 3
+
+ask a7: pick.a, base * rate with two.r = 10
+
+ask b1: (if open then one else alike).r with alike.a = off[z]
+
+ask b2: (if open then one else alike).a with alike.a = off[z]
+
+ask b3: (if open then one else alike) with alike.a = off[z]
+
+ask b4: (if open then one else two).r with one.a = off[z]
+
+ask b5: (if open then keyed[1] else keyed[2]).a with keyed[*].r = 1
+
+ask b6: (if open then keyed[1] else keyed[2]).a with keyed[1].r = 1
+
+ask b7: sum((if open then keyed[k] else one).a for k in ks) with keyed[*].r = 10
+
+ask b8: (if open then one else two).a with open = true, two.r = 9
+
+ask b9: check (if open then one else two).a == 1 with one.r = 9
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  open = ? "which?"
+  one = (a: 1, r: 10)
+  two = (a: 1, r: 20)
+  alike = (a: 1, r: 10)
+  far = (a: 1, r: 30)
+  keyed[1] = (a: 1, r: 10)
+  keyed[2] = (a: 1, r: 20)
+  z = 7
+  off[*] = 1
+  base = 100.00 PLN
+,,1:0,845:b9: (if open then one else two).a = ?"which?" (open), 1 = 1
+  pinned: one.r = 9 %
+  cut 2026-06-30
+b8: 1
+  pinned: open = true
+  cut 2026-06-30
+b7: 2
+  pinned: keyed[*].r = 10 %
+  cut 2026-06-30
+b6: ?"which?" (open)
+  pinned: keyed[1].r = 1 %
+  cut 2026-06-30
+b5: 1
+  pinned: keyed[*].r = 1 %
+  cut 2026-06-30
+b4: ?"which?" (open)
+  cut 2026-06-30
+b3: refused: RUN-KEY 7 is outside ks
+  cut 2026-06-30
+b2: refused: RUN-KEY 7 is outside ks
+  cut 2026-06-30
+b1: 10 %
+  cut 2026-06-30
+a7: (1, 10 PLN)
+  pinned: two.r = 10 %
+  cut 2026-06-30
+a6: (?"which?" (open), ?"which?" (open), ?"which?" (open))
+  cut 2026-06-30
+a5: 1
+  pinned: two.r = 10 %
+  cut 2026-06-30
+a4: 10 %
+  pinned: two.r = 10 %
+  cut 2026-06-30
+a3: ?"which?" (open)
+  pinned: one.r = 9 %
+  cut 2026-06-30
+a2: ?"which?" (open)
+  cut 2026-06-30
+a1: ?"which?" (open)
+  cut 2026-06-30
+,32:spec/fixes/t232g2/fields/pins/b5,15:spec-t232fields,23:run pins.tally --ask b5,2183:10:pins.tally,2163:model fp
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "L §5.11 'A pin on a record field pins that field': each field takes the innermost pin that holds for it, then the narrower, a pin of the whole record holding for all its fields, else its row. So a refused pin of rec.a refuses the reads that take a (a1 doesn't, a5, a6, a7, a9 do) and leaves b (a3, b1, b7, c5, c6); pins of two fields hold together (b2, b4: they were RUN-CONFLICT); a field pinned inside leaves the others as pinned outside (b3 9, c4 k = 2: b 2.5; they were the row's 1 and 2). The whole record and a field pinned at one place still conflict (b5)."
+
+source s "invented"
+index ks = int 1..3
+input rec: (a int, b num)
+input rk[k in ks]: (a int, b num)
+input n: int
+input hn: int
+input half: num
+def bad: num = n / half
+def r2: (a int, b num) = rec
+def dr: (a int, b num) = (a: n, b: half)
+def da: num = rec.a + 1
+def db: num = rec.b + 1
+ask a1: (rec.a as if {rec.a = n}) with rec.a = bad
+ask a2: (rec.b as if {rec = (a: n, b: half)}) with rec.a = bad
+ask a3: rec.b with rec.a = bad
+ask a4: n with rec.a = bad
+ask a5: rec.a with rec.a = bad
+ask a6: rec with rec.a = bad
+ask a7: r2.b with rec.a = bad
+ask a8: dr.b, dr.b + 1 with dr.a = bad
+ask a9: da with rec.a = bad
+ask b1: db with rec.a = bad
+ask b2: rec.a, rec.b with rec.a = 7, rec.b = 8
+ask b3: (rec.a as if {rec.b = 5}), (rec.b as if {rec.b = 5}) with rec = (a: 9, b: half)
+ask b4: rec.b with rec.a = bad, rec.b = 8
+ask b5: rec.a with rec = (a: 9, b: half), rec.a = 7
+ask b6: rk[k].a for k in ks with rk[*].a = bad, rk[2].a = 7
+ask b7: rk[k].b for k in ks with rk[*].a = bad, rk[2].a = 7
+ask b8: (rec as if {rec.a = n}) with rec.a = bad
+ask b9: (rec as if {rec.b = 5}).a with rec.a = bad
+ask c1: (rec as if {rec.b = 5}).b with rec.a = bad
+ask c2: rec.a, rec.b with rec.a = hn
+ask c3: (rk[2].a as if {rk[*].a = n}) with rk[2].a = 7
+ask c4: rk[k] for k in ks with rk[*] = (a: 9, b: half), rk[2].a = 7
+ask c5: explain rec.b with rec.a = bad
+ask c6: (if n > 0 then rec else dr).b with rec.a = bad
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  n = 4
+  half = 2.5
+  rec = (a: 1, b: 2)
+  rk[*] = (a: 1, b: 2)
+,,1:0,101:b5: refused: RUN-CONFLICT pins rec.a = 7 and rec = (a: 9, b: 2.5) both hold for rec
+  cut 2026-06-30
+,32:spec/fixes/t232g2/fields/pins/b7,15:spec-t232fields,23:run pins.tally --ask b7,2183:10:pins.tally,2163:model fp
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "L §5.11 'A pin on a record field pins that field': each field takes the innermost pin that holds for it, then the narrower, a pin of the whole record holding for all its fields, else its row. So a refused pin of rec.a refuses the reads that take a (a1 doesn't, a5, a6, a7, a9 do) and leaves b (a3, b1, b7, c5, c6); pins of two fields hold together (b2, b4: they were RUN-CONFLICT); a field pinned inside leaves the others as pinned outside (b3 9, c4 k = 2: b 2.5; they were the row's 1 and 2). The whole record and a field pinned at one place still conflict (b5)."
+
+source s "invented"
+index ks = int 1..3
+input rec: (a int, b num)
+input rk[k in ks]: (a int, b num)
+input n: int
+input hn: int
+input half: num
+def bad: num = n / half
+def r2: (a int, b num) = rec
+def dr: (a int, b num) = (a: n, b: half)
+def da: num = rec.a + 1
+def db: num = rec.b + 1
+ask a1: (rec.a as if {rec.a = n}) with rec.a = bad
+ask a2: (rec.b as if {rec = (a: n, b: half)}) with rec.a = bad
+ask a3: rec.b with rec.a = bad
+ask a4: n with rec.a = bad
+ask a5: rec.a with rec.a = bad
+ask a6: rec with rec.a = bad
+ask a7: r2.b with rec.a = bad
+ask a8: dr.b, dr.b + 1 with dr.a = bad
+ask a9: da with rec.a = bad
+ask b1: db with rec.a = bad
+ask b2: rec.a, rec.b with rec.a = 7, rec.b = 8
+ask b3: (rec.a as if {rec.b = 5}), (rec.b as if {rec.b = 5}) with rec = (a: 9, b: half)
+ask b4: rec.b with rec.a = bad, rec.b = 8
+ask b5: rec.a with rec = (a: 9, b: half), rec.a = 7
+ask b6: rk[k].a for k in ks with rk[*].a = bad, rk[2].a = 7
+ask b7: rk[k].b for k in ks with rk[*].a = bad, rk[2].a = 7
+ask b8: (rec as if {rec.a = n}) with rec.a = bad
+ask b9: (rec as if {rec.b = 5}).a with rec.a = bad
+ask c1: (rec as if {rec.b = 5}).b with rec.a = bad
+ask c2: rec.a, rec.b with rec.a = hn
+ask c3: (rk[2].a as if {rk[*].a = n}) with rk[2].a = 7
+ask c4: rk[k] for k in ks with rk[*] = (a: 9, b: half), rk[2].a = 7
+ask c5: explain rec.b with rec.a = bad
+ask c6: (if n > 0 then rec else dr).b with rec.a = bad
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  n = 4
+  half = 2.5
+  rec = (a: 1, b: 2)
+  rk[*] = (a: 1, b: 2)
+,,1:0,93:b7 (k = 1): 2
+  cut 2026-06-30
+b7 (k = 2): 2
+  cut 2026-06-30
+b7 (k = 3): 2
+  cut 2026-06-30
+,32:spec/fixes/t232g2/fields/pins/b9,15:spec-t232fields,23:run pins.tally --ask b9,2183:10:pins.tally,2163:model fp
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "L §5.11 'A pin on a record field pins that field': each field takes the innermost pin that holds for it, then the narrower, a pin of the whole record holding for all its fields, else its row. So a refused pin of rec.a refuses the reads that take a (a1 doesn't, a5, a6, a7, a9 do) and leaves b (a3, b1, b7, c5, c6); pins of two fields hold together (b2, b4: they were RUN-CONFLICT); a field pinned inside leaves the others as pinned outside (b3 9, c4 k = 2: b 2.5; they were the row's 1 and 2). The whole record and a field pinned at one place still conflict (b5)."
+
+source s "invented"
+index ks = int 1..3
+input rec: (a int, b num)
+input rk[k in ks]: (a int, b num)
+input n: int
+input hn: int
+input half: num
+def bad: num = n / half
+def r2: (a int, b num) = rec
+def dr: (a int, b num) = (a: n, b: half)
+def da: num = rec.a + 1
+def db: num = rec.b + 1
+ask a1: (rec.a as if {rec.a = n}) with rec.a = bad
+ask a2: (rec.b as if {rec = (a: n, b: half)}) with rec.a = bad
+ask a3: rec.b with rec.a = bad
+ask a4: n with rec.a = bad
+ask a5: rec.a with rec.a = bad
+ask a6: rec with rec.a = bad
+ask a7: r2.b with rec.a = bad
+ask a8: dr.b, dr.b + 1 with dr.a = bad
+ask a9: da with rec.a = bad
+ask b1: db with rec.a = bad
+ask b2: rec.a, rec.b with rec.a = 7, rec.b = 8
+ask b3: (rec.a as if {rec.b = 5}), (rec.b as if {rec.b = 5}) with rec = (a: 9, b: half)
+ask b4: rec.b with rec.a = bad, rec.b = 8
+ask b5: rec.a with rec = (a: 9, b: half), rec.a = 7
+ask b6: rk[k].a for k in ks with rk[*].a = bad, rk[2].a = 7
+ask b7: rk[k].b for k in ks with rk[*].a = bad, rk[2].a = 7
+ask b8: (rec as if {rec.a = n}) with rec.a = bad
+ask b9: (rec as if {rec.b = 5}).a with rec.a = bad
+ask c1: (rec as if {rec.b = 5}).b with rec.a = bad
+ask c2: rec.a, rec.b with rec.a = hn
+ask c3: (rk[2].a as if {rk[*].a = n}) with rk[2].a = 7
+ask c4: rk[k] for k in ks with rk[*] = (a: 9, b: half), rk[2].a = 7
+ask c5: explain rec.b with rec.a = bad
+ask c6: (if n > 0 then rec else dr).b with rec.a = bad
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  n = 4
+  half = 2.5
+  rec = (a: 1, b: 2)
+  rk[*] = (a: 1, b: 2)
+,,1:0,64:b9: refused: RUN-NOT-INT 1.6 is not an integer
+  cut 2026-06-30
+,33:spec/fixes/t232g2/fields/pins/fwd,15:spec-t232fields,14:run pins.tally,2183:10:pins.tally,2163:model fp
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "L §5.11 'A pin on a record field pins that field': each field takes the innermost pin that holds for it, then the narrower, a pin of the whole record holding for all its fields, else its row. So a refused pin of rec.a refuses the reads that take a (a1 doesn't, a5, a6, a7, a9 do) and leaves b (a3, b1, b7, c5, c6); pins of two fields hold together (b2, b4: they were RUN-CONFLICT); a field pinned inside leaves the others as pinned outside (b3 9, c4 k = 2: b 2.5; they were the row's 1 and 2). The whole record and a field pinned at one place still conflict (b5)."
+
+source s "invented"
+index ks = int 1..3
+input rec: (a int, b num)
+input rk[k in ks]: (a int, b num)
+input n: int
+input hn: int
+input half: num
+def bad: num = n / half
+def r2: (a int, b num) = rec
+def dr: (a int, b num) = (a: n, b: half)
+def da: num = rec.a + 1
+def db: num = rec.b + 1
+ask a1: (rec.a as if {rec.a = n}) with rec.a = bad
+ask a2: (rec.b as if {rec = (a: n, b: half)}) with rec.a = bad
+ask a3: rec.b with rec.a = bad
+ask a4: n with rec.a = bad
+ask a5: rec.a with rec.a = bad
+ask a6: rec with rec.a = bad
+ask a7: r2.b with rec.a = bad
+ask a8: dr.b, dr.b + 1 with dr.a = bad
+ask a9: da with rec.a = bad
+ask b1: db with rec.a = bad
+ask b2: rec.a, rec.b with rec.a = 7, rec.b = 8
+ask b3: (rec.a as if {rec.b = 5}), (rec.b as if {rec.b = 5}) with rec = (a: 9, b: half)
+ask b4: rec.b with rec.a = bad, rec.b = 8
+ask b5: rec.a with rec = (a: 9, b: half), rec.a = 7
+ask b6: rk[k].a for k in ks with rk[*].a = bad, rk[2].a = 7
+ask b7: rk[k].b for k in ks with rk[*].a = bad, rk[2].a = 7
+ask b8: (rec as if {rec.a = n}) with rec.a = bad
+ask b9: (rec as if {rec.b = 5}).a with rec.a = bad
+ask c1: (rec as if {rec.b = 5}).b with rec.a = bad
+ask c2: rec.a, rec.b with rec.a = hn
+ask c3: (rk[2].a as if {rk[*].a = n}) with rk[2].a = 7
+ask c4: rk[k] for k in ks with rk[*] = (a: 9, b: half), rk[2].a = 7
+ask c5: explain rec.b with rec.a = bad
+ask c6: (if n > 0 then rec else dr).b with rec.a = bad
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  n = 4
+  half = 2.5
+  rec = (a: 1, b: 2)
+  rk[*] = (a: 1, b: 2)
+,,1:0,1878:a1: 4
+  pinned: rec.a = 4
+  cut 2026-06-30
+a2: 2.5
+  pinned: rec = (a: 4, b: 2.5)
+  cut 2026-06-30
+a3: 2
+  cut 2026-06-30
+a4: 4
+  cut 2026-06-30
+a5: refused: RUN-NOT-INT 1.6 is not an integer
+  cut 2026-06-30
+a6: refused: RUN-NOT-INT 1.6 is not an integer
+  cut 2026-06-30
+a7: refused: RUN-NOT-INT 1.6 is not an integer
+  cut 2026-06-30
+a8: (2.5, 3.5)
+  cut 2026-06-30
+a9: refused: RUN-NOT-INT 1.6 is not an integer
+  cut 2026-06-30
+b1: 3
+  cut 2026-06-30
+b2: (7, 8)
+  pinned: rec.a = 7
+  pinned: rec.b = 8
+  cut 2026-06-30
+b3: (9, 5)
+  pinned: rec = (a: 9, b: 2.5)
+  pinned: rec.b = 5
+  cut 2026-06-30
+b4: 8
+  pinned: rec.b = 8
+  cut 2026-06-30
+b5: refused: RUN-CONFLICT pins rec.a = 7 and rec = (a: 9, b: 2.5) both hold for rec
+  cut 2026-06-30
+b6 (k = 1): refused: RUN-NOT-INT 1.6 is not an integer
+  cut 2026-06-30
+b6 (k = 2): 7
+  pinned: rk[2].a = 7
+  cut 2026-06-30
+b6 (k = 3): refused: RUN-NOT-INT 1.6 is not an integer
+  cut 2026-06-30
+b7 (k = 1): 2
+  cut 2026-06-30
+b7 (k = 2): 2
+  cut 2026-06-30
+b7 (k = 3): 2
+  cut 2026-06-30
+b8: (a: 4, b: 2)
+  pinned: rec.a = 4
+  cut 2026-06-30
+b9: refused: RUN-NOT-INT 1.6 is not an integer
+  cut 2026-06-30
+c1: 5
+  pinned: rec.b = 5
+  cut 2026-06-30
+c2: (?"hn: no value" (hn), 2)
+  pinned: rec.a = ?"hn: no value" (hn)
+  cut 2026-06-30
+c3: 4
+  pinned: rk[*].a = 4
+  cut 2026-06-30
+c4 (k = 1): (a: 9, b: 2.5)
+  pinned: rk[*] = (a: 9, b: 2.5)
+  cut 2026-06-30
+c4 (k = 2): (a: 7, b: 2.5)
+  pinned: rk[*] = (a: 9, b: 2.5)
+  pinned: rk[2].a = 7
+  cut 2026-06-30
+c4 (k = 3): (a: 9, b: 2.5)
+  pinned: rk[*] = (a: 9, b: 2.5)
+  cut 2026-06-30
+c5: 2
+  [1] the pins, evaluated outside them
+    [2] pin rec.a = RUN-NOT-INT
+  [3] inside the pins: 2
+    [4] row v:rec = (a: 1, b: 2)
+        version v, source s, "invented", governs always, known 2026-01-01
+  [5] outside the pins: 2
+    (v:rec: see [4])
+  cut 2026-06-30
+c6: 2
+  cut 2026-06-30
+,33:spec/fixes/t232g2/fields/pins/rev,15:spec-t232fields,92:run pins.tally --ask c6 c5 c4 c3 c2 c1 b9 b8 b7 b6 b5 b4 b3 b2 b1 a9 a8 a7 a6 a5 a4 a3 a2 a1,2183:10:pins.tally,2163:model fp
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "L §5.11 'A pin on a record field pins that field': each field takes the innermost pin that holds for it, then the narrower, a pin of the whole record holding for all its fields, else its row. So a refused pin of rec.a refuses the reads that take a (a1 doesn't, a5, a6, a7, a9 do) and leaves b (a3, b1, b7, c5, c6); pins of two fields hold together (b2, b4: they were RUN-CONFLICT); a field pinned inside leaves the others as pinned outside (b3 9, c4 k = 2: b 2.5; they were the row's 1 and 2). The whole record and a field pinned at one place still conflict (b5)."
+
+source s "invented"
+index ks = int 1..3
+input rec: (a int, b num)
+input rk[k in ks]: (a int, b num)
+input n: int
+input hn: int
+input half: num
+def bad: num = n / half
+def r2: (a int, b num) = rec
+def dr: (a int, b num) = (a: n, b: half)
+def da: num = rec.a + 1
+def db: num = rec.b + 1
+ask a1: (rec.a as if {rec.a = n}) with rec.a = bad
+ask a2: (rec.b as if {rec = (a: n, b: half)}) with rec.a = bad
+ask a3: rec.b with rec.a = bad
+ask a4: n with rec.a = bad
+ask a5: rec.a with rec.a = bad
+ask a6: rec with rec.a = bad
+ask a7: r2.b with rec.a = bad
+ask a8: dr.b, dr.b + 1 with dr.a = bad
+ask a9: da with rec.a = bad
+ask b1: db with rec.a = bad
+ask b2: rec.a, rec.b with rec.a = 7, rec.b = 8
+ask b3: (rec.a as if {rec.b = 5}), (rec.b as if {rec.b = 5}) with rec = (a: 9, b: half)
+ask b4: rec.b with rec.a = bad, rec.b = 8
+ask b5: rec.a with rec = (a: 9, b: half), rec.a = 7
+ask b6: rk[k].a for k in ks with rk[*].a = bad, rk[2].a = 7
+ask b7: rk[k].b for k in ks with rk[*].a = bad, rk[2].a = 7
+ask b8: (rec as if {rec.a = n}) with rec.a = bad
+ask b9: (rec as if {rec.b = 5}).a with rec.a = bad
+ask c1: (rec as if {rec.b = 5}).b with rec.a = bad
+ask c2: rec.a, rec.b with rec.a = hn
+ask c3: (rk[2].a as if {rk[*].a = n}) with rk[2].a = 7
+ask c4: rk[k] for k in ks with rk[*] = (a: 9, b: half), rk[2].a = 7
+ask c5: explain rec.b with rec.a = bad
+ask c6: (if n > 0 then rec else dr).b with rec.a = bad
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  n = 4
+  half = 2.5
+  rec = (a: 1, b: 2)
+  rk[*] = (a: 1, b: 2)
+,,1:0,1878:c6: 2
+  cut 2026-06-30
+c5: 2
+  [1] the pins, evaluated outside them
+    [2] pin rec.a = RUN-NOT-INT
+  [3] inside the pins: 2
+    [4] row v:rec = (a: 1, b: 2)
+        version v, source s, "invented", governs always, known 2026-01-01
+  [5] outside the pins: 2
+    (v:rec: see [4])
+  cut 2026-06-30
+c4 (k = 1): (a: 9, b: 2.5)
+  pinned: rk[*] = (a: 9, b: 2.5)
+  cut 2026-06-30
+c4 (k = 2): (a: 7, b: 2.5)
+  pinned: rk[*] = (a: 9, b: 2.5)
+  pinned: rk[2].a = 7
+  cut 2026-06-30
+c4 (k = 3): (a: 9, b: 2.5)
+  pinned: rk[*] = (a: 9, b: 2.5)
+  cut 2026-06-30
+c3: 4
+  pinned: rk[*].a = 4
+  cut 2026-06-30
+c2: (?"hn: no value" (hn), 2)
+  pinned: rec.a = ?"hn: no value" (hn)
+  cut 2026-06-30
+c1: 5
+  pinned: rec.b = 5
+  cut 2026-06-30
+b9: refused: RUN-NOT-INT 1.6 is not an integer
+  cut 2026-06-30
+b8: (a: 4, b: 2)
+  pinned: rec.a = 4
+  cut 2026-06-30
+b7 (k = 1): 2
+  cut 2026-06-30
+b7 (k = 2): 2
+  cut 2026-06-30
+b7 (k = 3): 2
+  cut 2026-06-30
+b6 (k = 1): refused: RUN-NOT-INT 1.6 is not an integer
+  cut 2026-06-30
+b6 (k = 2): 7
+  pinned: rk[2].a = 7
+  cut 2026-06-30
+b6 (k = 3): refused: RUN-NOT-INT 1.6 is not an integer
+  cut 2026-06-30
+b5: refused: RUN-CONFLICT pins rec.a = 7 and rec = (a: 9, b: 2.5) both hold for rec
+  cut 2026-06-30
+b4: 8
+  pinned: rec.b = 8
+  cut 2026-06-30
+b3: (9, 5)
+  pinned: rec = (a: 9, b: 2.5)
+  pinned: rec.b = 5
+  cut 2026-06-30
+b2: (7, 8)
+  pinned: rec.a = 7
+  pinned: rec.b = 8
+  cut 2026-06-30
+b1: 3
+  cut 2026-06-30
+a9: refused: RUN-NOT-INT 1.6 is not an integer
+  cut 2026-06-30
+a8: (2.5, 3.5)
+  cut 2026-06-30
+a7: refused: RUN-NOT-INT 1.6 is not an integer
+  cut 2026-06-30
+a6: refused: RUN-NOT-INT 1.6 is not an integer
+  cut 2026-06-30
+a5: refused: RUN-NOT-INT 1.6 is not an integer
+  cut 2026-06-30
+a4: 4
+  cut 2026-06-30
+a3: 2
+  cut 2026-06-30
+a2: 2.5
+  pinned: rec = (a: 4, b: 2.5)
+  cut 2026-06-30
+a1: 4
+  pinned: rec.a = 4
+  cut 2026-06-30
+,32:spec/fixes/t232g2/fields/typed/d,15:spec-t232fields,23:run typed.tally --ask d,1083:11:typed.tally,1062:model rt
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "L §5.11: a field takes a value of its type, by a rule or a pin: five, a num of 5, is the int 5, and 0.104 the `num %` 10.4 % (a, b, c). A field pin over a def holds beside the fields its rule gives (d, e), and a rule whose other field is refused refuses the record (f: 2.5 is no int, read before the pin)."
+source s "invented"
+unit PLN: currency minor 0.01
+input five: num
+input two: num
+input p: money PLN
+input pct: num
+def rec: (n int, share num, r num %) = (n: five, share: five / two, r: pct)
+def half: (n int, share num, r num %) = (n: five / two, share: five, r: pct)
+input ri: (n int, share num, r num %)
+ask a: rec
+ask b: rec.n * p, rec.share, rec.r, round(rec.r, 1, half-up)
+ask c: ri.r, ri.n with ri = (n: five, share: two, r: pct)
+ask d: rec.n with rec.r = pct
+ask e: rec with rec.r = five / two
+ask f: half.share with half.n = five
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  five = 5
+  two = 2
+  p = 100.00 PLN
+  pct = 0.104
+  ri = (n: 1, share: 1, r: 1)
+,,1:0,22:d: 5
+  cut 2026-06-30
+,34:spec/fixes/t232g2/fields/typed/fwd,15:spec-t232fields,15:run typed.tally,1083:11:typed.tally,1062:model rt
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "L §5.11: a field takes a value of its type, by a rule or a pin: five, a num of 5, is the int 5, and 0.104 the `num %` 10.4 % (a, b, c). A field pin over a def holds beside the fields its rule gives (d, e), and a rule whose other field is refused refuses the record (f: 2.5 is no int, read before the pin)."
+source s "invented"
+unit PLN: currency minor 0.01
+input five: num
+input two: num
+input p: money PLN
+input pct: num
+def rec: (n int, share num, r num %) = (n: five, share: five / two, r: pct)
+def half: (n int, share num, r num %) = (n: five / two, share: five, r: pct)
+input ri: (n int, share num, r num %)
+ask a: rec
+ask b: rec.n * p, rec.share, rec.r, round(rec.r, 1, half-up)
+ask c: ri.r, ri.n with ri = (n: five, share: two, r: pct)
+ask d: rec.n with rec.r = pct
+ask e: rec with rec.r = five / two
+ask f: half.share with half.n = five
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  five = 5
+  two = 2
+  p = 100.00 PLN
+  pct = 0.104
+  ri = (n: 1, share: 1, r: 1)
+,,1:0,334:a: (n: 5, share: 2.5, r: 10.4 %)
+  cut 2026-06-30
+b: (500.00 PLN, 2.5, 10.4 %, 0.1)
+  cut 2026-06-30
+c: (10.4 %, 5)
+  pinned: ri = (n: 5, share: 2, r: 10.4 %)
+  cut 2026-06-30
+d: 5
+  cut 2026-06-30
+e: (n: 5, share: 2.5, r: 250 %)
+  pinned: rec.r = 250 %
+  cut 2026-06-30
+f: refused: RUN-NOT-INT 2.5 is not an integer
+  cut 2026-06-30
+,34:spec/fixes/t232g2/fields/typed/rev,15:spec-t232fields,33:run typed.tally --ask f e d c b a,1083:11:typed.tally,1062:model rt
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "L §5.11: a field takes a value of its type, by a rule or a pin: five, a num of 5, is the int 5, and 0.104 the `num %` 10.4 % (a, b, c). A field pin over a def holds beside the fields its rule gives (d, e), and a rule whose other field is refused refuses the record (f: 2.5 is no int, read before the pin)."
+source s "invented"
+unit PLN: currency minor 0.01
+input five: num
+input two: num
+input p: money PLN
+input pct: num
+def rec: (n int, share num, r num %) = (n: five, share: five / two, r: pct)
+def half: (n int, share num, r num %) = (n: five / two, share: five, r: pct)
+input ri: (n int, share num, r num %)
+ask a: rec
+ask b: rec.n * p, rec.share, rec.r, round(rec.r, 1, half-up)
+ask c: ri.r, ri.n with ri = (n: five, share: two, r: pct)
+ask d: rec.n with rec.r = pct
+ask e: rec with rec.r = five / two
+ask f: half.share with half.n = five
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  five = 5
+  two = 2
+  p = 100.00 PLN
+  pct = 0.104
+  ri = (n: 1, share: 1, r: 1)
+,,1:0,334:f: refused: RUN-NOT-INT 2.5 is not an integer
+  cut 2026-06-30
+e: (n: 5, share: 2.5, r: 250 %)
+  pinned: rec.r = 250 %
+  cut 2026-06-30
+d: 5
+  cut 2026-06-30
+c: (10.4 %, 5)
+  pinned: ri = (n: 5, share: 2, r: 10.4 %)
+  cut 2026-06-30
+b: (500.00 PLN, 2.5, 10.4 %, 0.1)
+  cut 2026-06-30
+a: (n: 5, share: 2.5, r: 10.4 %)
+  cut 2026-06-30
+,30:spec/fixes/t232g1/names/t10/a2,14:spec-t232names,22:run t10.tally --ask a2,2166:9:t10.tally,2148:model x
+  tally 2
+  on 2027-01-01
+  start 2027-01-01
+  end 2027-12-31
+
+source s "invented"
+unit PLN: currency minor 0.01
+kind pot: place PLN min 0
+kind outs: event certain
+  leg cash: PLN
+  attr amt: money PLN
+kind two: event certain
+  leg cash: PLN
+  leg more: PLN
+  attr amt: money PLN
+kind notes: event certain
+  attr amt: money PLN
+kind dues: event certain
+  leg cash: PLN
+  attr due: date
+
+input take: money PLN
+input fee: money PLN
+input d1: date
+input d2: date
+input d3: date
+input yy: year
+input unk: money PLN
+input tru: bool
+
+place acct: accounts PLN lives 2027-01-01..
+place sav: pot lives 2027-01-01..
+place shop: accounts PLN lives 2027-01-01..
+place bar: accounts PLN lives 2027-01-01..
+
+version v
+  cite s
+  governs always
+  known 2027-01-01
+  take = 50.00 PLN
+  fee = 7.00 PLN
+  tru = true
+  d1 = 2027-02-10
+  d2 = 2027-03-10
+  d3 = 2027-04-10
+  yy = 2027
+  opening[acct] = 500.00 PLN at 2027-01-01 start
+  opening[sav] = 20.00 PLN at 2027-01-01 start
+  opening[shop] = 0.00 PLN at 2027-01-01 start
+  opening[bar] = 0.00 PLN at 2027-01-01 start
+
+move op: transfers
+  on d1
+  leg cash from sav to acct amount take
+input ukd: date
+input ukb: bool
+
+move pa: outs
+  on ukd
+  attr amt = op.cash.amount
+  leg cash from acct to shop amount fee
+move pb: outs
+  when ukb
+  on d2
+  attr amt = op.cash.amount
+  leg cash from acct to shop amount fee
+move pc: outs
+  on d2
+  attr amt = op.cash.amount
+  leg cash from acct to shop amount unk
+move pd: outs
+  on d2
+  attr amt = op.cash.amount + unk
+  leg cash from acct to shop amount fee
+move e1: transfers
+  on d3
+  leg cash from acct to bar amount pa.amt
+move e2: transfers
+  on d3
+  leg cash from acct to bar amount pb.amt
+move e3: transfers
+  on d3
+  leg cash from acct to bar amount pc.amt
+
+ask a1: pa.amt
+ask a2: pb.amt
+ask a3: pc.amt
+ask a4: pd.amt
+ask a5: e1.cash.amount
+ask a6: e2.cash.amount
+ask a7: e3.cash.amount
+ask a8: sum(o.amt for o in outs over yy)
+ask b1: pb.amt as if {ukb = true}, pb.amt as if {ukb = false}
+ask b2: pa.amt as if {ukd = 2027-02-01}, pa.amt as if {ukd = 2027-03-01}
+ask b3: pa.amt as if {ukd = 2027-02-10}
+ask b4: pa.cash.amount, pb.cash.amount, pc.cash.amount
+,,1:0,161:a2: refused: RUN-PLACE sav is -30.00 PLN after the day's observations and plans of 2027-02-10
+  cut 2027-01-01
+warning: WARN-UNREAD input tru is read by nothing
+,30:spec/fixes/t232g1/names/t10/a6,14:spec-t232names,22:run t10.tally --ask a6,2166:9:t10.tally,2148:model x
+  tally 2
+  on 2027-01-01
+  start 2027-01-01
+  end 2027-12-31
+
+source s "invented"
+unit PLN: currency minor 0.01
+kind pot: place PLN min 0
+kind outs: event certain
+  leg cash: PLN
+  attr amt: money PLN
+kind two: event certain
+  leg cash: PLN
+  leg more: PLN
+  attr amt: money PLN
+kind notes: event certain
+  attr amt: money PLN
+kind dues: event certain
+  leg cash: PLN
+  attr due: date
+
+input take: money PLN
+input fee: money PLN
+input d1: date
+input d2: date
+input d3: date
+input yy: year
+input unk: money PLN
+input tru: bool
+
+place acct: accounts PLN lives 2027-01-01..
+place sav: pot lives 2027-01-01..
+place shop: accounts PLN lives 2027-01-01..
+place bar: accounts PLN lives 2027-01-01..
+
+version v
+  cite s
+  governs always
+  known 2027-01-01
+  take = 50.00 PLN
+  fee = 7.00 PLN
+  tru = true
+  d1 = 2027-02-10
+  d2 = 2027-03-10
+  d3 = 2027-04-10
+  yy = 2027
+  opening[acct] = 500.00 PLN at 2027-01-01 start
+  opening[sav] = 20.00 PLN at 2027-01-01 start
+  opening[shop] = 0.00 PLN at 2027-01-01 start
+  opening[bar] = 0.00 PLN at 2027-01-01 start
+
+move op: transfers
+  on d1
+  leg cash from sav to acct amount take
+input ukd: date
+input ukb: bool
+
+move pa: outs
+  on ukd
+  attr amt = op.cash.amount
+  leg cash from acct to shop amount fee
+move pb: outs
+  when ukb
+  on d2
+  attr amt = op.cash.amount
+  leg cash from acct to shop amount fee
+move pc: outs
+  on d2
+  attr amt = op.cash.amount
+  leg cash from acct to shop amount unk
+move pd: outs
+  on d2
+  attr amt = op.cash.amount + unk
+  leg cash from acct to shop amount fee
+move e1: transfers
+  on d3
+  leg cash from acct to bar amount pa.amt
+move e2: transfers
+  on d3
+  leg cash from acct to bar amount pb.amt
+move e3: transfers
+  on d3
+  leg cash from acct to bar amount pc.amt
+
+ask a1: pa.amt
+ask a2: pb.amt
+ask a3: pc.amt
+ask a4: pd.amt
+ask a5: e1.cash.amount
+ask a6: e2.cash.amount
+ask a7: e3.cash.amount
+ask a8: sum(o.amt for o in outs over yy)
+ask b1: pb.amt as if {ukb = true}, pb.amt as if {ukb = false}
+ask b2: pa.amt as if {ukd = 2027-02-01}, pa.amt as if {ukd = 2027-03-01}
+ask b3: pa.amt as if {ukd = 2027-02-10}
+ask b4: pa.cash.amount, pb.cash.amount, pc.cash.amount
+,,1:0,161:a6: refused: RUN-PLACE sav is -30.00 PLN after the day's observations and plans of 2027-02-10
+  cut 2027-01-01
+warning: WARN-UNREAD input tru is read by nothing
+,31:spec/fixes/t232g1/names/t10/fwd,14:spec-t232names,13:run t10.tally,2166:9:t10.tally,2148:model x
+  tally 2
+  on 2027-01-01
+  start 2027-01-01
+  end 2027-12-31
+
+source s "invented"
+unit PLN: currency minor 0.01
+kind pot: place PLN min 0
+kind outs: event certain
+  leg cash: PLN
+  attr amt: money PLN
+kind two: event certain
+  leg cash: PLN
+  leg more: PLN
+  attr amt: money PLN
+kind notes: event certain
+  attr amt: money PLN
+kind dues: event certain
+  leg cash: PLN
+  attr due: date
+
+input take: money PLN
+input fee: money PLN
+input d1: date
+input d2: date
+input d3: date
+input yy: year
+input unk: money PLN
+input tru: bool
+
+place acct: accounts PLN lives 2027-01-01..
+place sav: pot lives 2027-01-01..
+place shop: accounts PLN lives 2027-01-01..
+place bar: accounts PLN lives 2027-01-01..
+
+version v
+  cite s
+  governs always
+  known 2027-01-01
+  take = 50.00 PLN
+  fee = 7.00 PLN
+  tru = true
+  d1 = 2027-02-10
+  d2 = 2027-03-10
+  d3 = 2027-04-10
+  yy = 2027
+  opening[acct] = 500.00 PLN at 2027-01-01 start
+  opening[sav] = 20.00 PLN at 2027-01-01 start
+  opening[shop] = 0.00 PLN at 2027-01-01 start
+  opening[bar] = 0.00 PLN at 2027-01-01 start
+
+move op: transfers
+  on d1
+  leg cash from sav to acct amount take
+input ukd: date
+input ukb: bool
+
+move pa: outs
+  on ukd
+  attr amt = op.cash.amount
+  leg cash from acct to shop amount fee
+move pb: outs
+  when ukb
+  on d2
+  attr amt = op.cash.amount
+  leg cash from acct to shop amount fee
+move pc: outs
+  on d2
+  attr amt = op.cash.amount
+  leg cash from acct to shop amount unk
+move pd: outs
+  on d2
+  attr amt = op.cash.amount + unk
+  leg cash from acct to shop amount fee
+move e1: transfers
+  on d3
+  leg cash from acct to bar amount pa.amt
+move e2: transfers
+  on d3
+  leg cash from acct to bar amount pb.amt
+move e3: transfers
+  on d3
+  leg cash from acct to bar amount pc.amt
+
+ask a1: pa.amt
+ask a2: pb.amt
+ask a3: pc.amt
+ask a4: pd.amt
+ask a5: e1.cash.amount
+ask a6: e2.cash.amount
+ask a7: e3.cash.amount
+ask a8: sum(o.amt for o in outs over yy)
+ask b1: pb.amt as if {ukb = true}, pb.amt as if {ukb = false}
+ask b2: pa.amt as if {ukd = 2027-02-01}, pa.amt as if {ukd = 2027-03-01}
+ask b3: pa.amt as if {ukd = 2027-02-10}
+ask b4: pa.cash.amount, pb.cash.amount, pc.cash.amount
+,,1:0,1520:a1: 50.00 PLN
+  cut 2027-01-01
+a2: refused: RUN-PLACE sav is -30.00 PLN after the day's observations and plans of 2027-02-10
+  cut 2027-01-01
+a3: refused: RUN-PLACE sav is -30.00 PLN after the day's observations and plans of 2027-02-10
+  cut 2027-01-01
+a4: refused: RUN-PLACE sav is -30.00 PLN after the day's observations and plans of 2027-02-10
+  cut 2027-01-01
+a5: 50.00 PLN
+  cut 2027-01-01
+a6: refused: RUN-PLACE sav is -30.00 PLN after the day's observations and plans of 2027-02-10
+  cut 2027-01-01
+a7: refused: RUN-PLACE sav is -30.00 PLN after the day's observations and plans of 2027-02-10
+  cut 2027-01-01
+a8: refused: RUN-PLACE sav is -30.00 PLN after the day's observations and plans of 2027-02-10
+  cut 2027-01-01
+b1: (refused: RUN-PLACE sav is -30.00 PLN after the day's observations and plans of 2027-02-10, refused: RUN-NONE pb doesn't exist: a field read of it)
+  pinned: ukb = false
+  pinned: ukb = true
+  cut 2027-01-01
+b2: (50.00 PLN, refused: RUN-PLACE sav is -30.00 PLN after the day's observations and plans of 2027-02-10)
+  pinned: ukd = 2027-02-01
+  pinned: ukd = 2027-03-01
+  cut 2027-01-01
+b3: refused: RUN-PLACE sav is -30.00 PLN after the day's observations and plans of 2027-02-10
+  pinned: ukd = 2027-02-10
+  cut 2027-01-01
+b4: (7.00 PLN, refused: RUN-PLACE sav is -30.00 PLN after the day's observations and plans of 2027-02-10, refused: RUN-PLACE sav is -30.00 PLN after the day's observations and plans of 2027-02-10)
+  cut 2027-01-01
+warning: WARN-UNREAD input tru is read by nothing
+,31:spec/fixes/t232g1/names/t10/rev,14:spec-t232names,55:run t10.tally --ask b4 b3 b2 b1 a8 a7 a6 a5 a4 a3 a2 a1,2166:9:t10.tally,2148:model x
+  tally 2
+  on 2027-01-01
+  start 2027-01-01
+  end 2027-12-31
+
+source s "invented"
+unit PLN: currency minor 0.01
+kind pot: place PLN min 0
+kind outs: event certain
+  leg cash: PLN
+  attr amt: money PLN
+kind two: event certain
+  leg cash: PLN
+  leg more: PLN
+  attr amt: money PLN
+kind notes: event certain
+  attr amt: money PLN
+kind dues: event certain
+  leg cash: PLN
+  attr due: date
+
+input take: money PLN
+input fee: money PLN
+input d1: date
+input d2: date
+input d3: date
+input yy: year
+input unk: money PLN
+input tru: bool
+
+place acct: accounts PLN lives 2027-01-01..
+place sav: pot lives 2027-01-01..
+place shop: accounts PLN lives 2027-01-01..
+place bar: accounts PLN lives 2027-01-01..
+
+version v
+  cite s
+  governs always
+  known 2027-01-01
+  take = 50.00 PLN
+  fee = 7.00 PLN
+  tru = true
+  d1 = 2027-02-10
+  d2 = 2027-03-10
+  d3 = 2027-04-10
+  yy = 2027
+  opening[acct] = 500.00 PLN at 2027-01-01 start
+  opening[sav] = 20.00 PLN at 2027-01-01 start
+  opening[shop] = 0.00 PLN at 2027-01-01 start
+  opening[bar] = 0.00 PLN at 2027-01-01 start
+
+move op: transfers
+  on d1
+  leg cash from sav to acct amount take
+input ukd: date
+input ukb: bool
+
+move pa: outs
+  on ukd
+  attr amt = op.cash.amount
+  leg cash from acct to shop amount fee
+move pb: outs
+  when ukb
+  on d2
+  attr amt = op.cash.amount
+  leg cash from acct to shop amount fee
+move pc: outs
+  on d2
+  attr amt = op.cash.amount
+  leg cash from acct to shop amount unk
+move pd: outs
+  on d2
+  attr amt = op.cash.amount + unk
+  leg cash from acct to shop amount fee
+move e1: transfers
+  on d3
+  leg cash from acct to bar amount pa.amt
+move e2: transfers
+  on d3
+  leg cash from acct to bar amount pb.amt
+move e3: transfers
+  on d3
+  leg cash from acct to bar amount pc.amt
+
+ask a1: pa.amt
+ask a2: pb.amt
+ask a3: pc.amt
+ask a4: pd.amt
+ask a5: e1.cash.amount
+ask a6: e2.cash.amount
+ask a7: e3.cash.amount
+ask a8: sum(o.amt for o in outs over yy)
+ask b1: pb.amt as if {ukb = true}, pb.amt as if {ukb = false}
+ask b2: pa.amt as if {ukd = 2027-02-01}, pa.amt as if {ukd = 2027-03-01}
+ask b3: pa.amt as if {ukd = 2027-02-10}
+ask b4: pa.cash.amount, pb.cash.amount, pc.cash.amount
+,,1:0,1520:b4: (7.00 PLN, refused: RUN-PLACE sav is -30.00 PLN after the day's observations and plans of 2027-02-10, refused: RUN-PLACE sav is -30.00 PLN after the day's observations and plans of 2027-02-10)
+  cut 2027-01-01
+b3: refused: RUN-PLACE sav is -30.00 PLN after the day's observations and plans of 2027-02-10
+  pinned: ukd = 2027-02-10
+  cut 2027-01-01
+b2: (50.00 PLN, refused: RUN-PLACE sav is -30.00 PLN after the day's observations and plans of 2027-02-10)
+  pinned: ukd = 2027-02-01
+  pinned: ukd = 2027-03-01
+  cut 2027-01-01
+b1: (refused: RUN-PLACE sav is -30.00 PLN after the day's observations and plans of 2027-02-10, refused: RUN-NONE pb doesn't exist: a field read of it)
+  pinned: ukb = false
+  pinned: ukb = true
+  cut 2027-01-01
+a8: refused: RUN-PLACE sav is -30.00 PLN after the day's observations and plans of 2027-02-10
+  cut 2027-01-01
+a7: refused: RUN-PLACE sav is -30.00 PLN after the day's observations and plans of 2027-02-10
+  cut 2027-01-01
+a6: refused: RUN-PLACE sav is -30.00 PLN after the day's observations and plans of 2027-02-10
+  cut 2027-01-01
+a5: 50.00 PLN
+  cut 2027-01-01
+a4: refused: RUN-PLACE sav is -30.00 PLN after the day's observations and plans of 2027-02-10
+  cut 2027-01-01
+a3: refused: RUN-PLACE sav is -30.00 PLN after the day's observations and plans of 2027-02-10
+  cut 2027-01-01
+a2: refused: RUN-PLACE sav is -30.00 PLN after the day's observations and plans of 2027-02-10
+  cut 2027-01-01
+a1: 50.00 PLN
+  cut 2027-01-01
+warning: WARN-UNREAD input tru is read by nothing
+,37:spec/fixes/t232g1/names/t10_named/all,14:spec-t232names,19:run t10_named.tally,2330:15:t10_named.tally,2305:
+
+model x
+  tally 2
+  on 2027-01-01
+  start 2027-01-01
+  end 2027-12-31
+
+ask b4: zq04mv.cash.amount, zq03mv.cash.amount, zq02mv.cash.amount
+
+ask b3: zq04mv.amt as if {ukd = 2027-02-10}
+
+ask b2: zq04mv.amt as if {ukd = 2027-02-01}, zq04mv.amt as if {ukd = 2027-03-01}
+
+ask b1: zq03mv.amt as if {ukb = true}, zq03mv.amt as if {ukb = false}
+
+ask a8: sum(o.amt for o in outs over yy)
+
+ask a7: zq06mv.cash.amount
+
+ask a6: zq07mv.cash.amount
+
+ask a5: zq08mv.cash.amount
+
+ask a4: zq01mv.amt
+
+ask a3: zq02mv.amt
+
+ask a2: zq03mv.amt
+
+ask a1: zq04mv.amt
+
+move zq06mv: transfers
+  on d3
+  leg cash from acct to bar amount zq02mv.amt
+
+move zq07mv: transfers
+  on d3
+  leg cash from acct to bar amount zq03mv.amt
+
+move zq08mv: transfers
+  on d3
+  leg cash from acct to bar amount zq04mv.amt
+
+move zq01mv: outs
+  on d2
+  attr amt = zq05mv.cash.amount + unk
+  leg cash from acct to shop amount fee
+
+move zq02mv: outs
+  on d2
+  attr amt = zq05mv.cash.amount
+  leg cash from acct to shop amount unk
+
+move zq03mv: outs
+  when ukb
+  on d2
+  attr amt = zq05mv.cash.amount
+  leg cash from acct to shop amount fee
+
+move zq04mv: outs
+  on ukd
+  attr amt = zq05mv.cash.amount
+  leg cash from acct to shop amount fee
+
+input ukb: bool
+
+input ukd: date
+
+move zq05mv: transfers
+  on d1
+  leg cash from sav to acct amount take
+
+version v
+  cite s
+  governs always
+  known 2027-01-01
+  take = 50.00 PLN
+  fee = 7.00 PLN
+  tru = true
+  d1 = 2027-02-10
+  d2 = 2027-03-10
+  d3 = 2027-04-10
+  yy = 2027
+  opening[acct] = 500.00 PLN at 2027-01-01 start
+  opening[sav] = 20.00 PLN at 2027-01-01 start
+  opening[shop] = 0.00 PLN at 2027-01-01 start
+  opening[bar] = 0.00 PLN at 2027-01-01 start
+
+place bar: accounts PLN lives 2027-01-01..
+
+place shop: accounts PLN lives 2027-01-01..
+
+place sav: pot lives 2027-01-01..
+
+place acct: accounts PLN lives 2027-01-01..
+
+input tru: bool
+
+input unk: money PLN
+
+input yy: year
+
+input d3: date
+
+input d2: date
+
+input d1: date
+
+input fee: money PLN
+
+input take: money PLN
+
+kind dues: event certain
+  leg cash: PLN
+  attr due: date
+
+kind notes: event certain
+  attr amt: money PLN
+
+kind two: event certain
+  leg cash: PLN
+  leg more: PLN
+  attr amt: money PLN
+
+kind outs: event certain
+  leg cash: PLN
+  attr amt: money PLN
+
+kind pot: place PLN min 0
+
+unit PLN: currency minor 0.01
+
+source s "invented"
+,,1:0,1524:a1: 50.00 PLN
+  cut 2027-01-01
+a2: refused: RUN-PLACE sav is -30.00 PLN after the day's observations and plans of 2027-02-10
+  cut 2027-01-01
+a3: refused: RUN-PLACE sav is -30.00 PLN after the day's observations and plans of 2027-02-10
+  cut 2027-01-01
+a4: refused: RUN-PLACE sav is -30.00 PLN after the day's observations and plans of 2027-02-10
+  cut 2027-01-01
+a5: 50.00 PLN
+  cut 2027-01-01
+a6: refused: RUN-PLACE sav is -30.00 PLN after the day's observations and plans of 2027-02-10
+  cut 2027-01-01
+a7: refused: RUN-PLACE sav is -30.00 PLN after the day's observations and plans of 2027-02-10
+  cut 2027-01-01
+a8: refused: RUN-PLACE sav is -30.00 PLN after the day's observations and plans of 2027-02-10
+  cut 2027-01-01
+b1: (refused: RUN-PLACE sav is -30.00 PLN after the day's observations and plans of 2027-02-10, refused: RUN-NONE zq03mv doesn't exist: a field read of it)
+  pinned: ukb = false
+  pinned: ukb = true
+  cut 2027-01-01
+b2: (50.00 PLN, refused: RUN-PLACE sav is -30.00 PLN after the day's observations and plans of 2027-02-10)
+  pinned: ukd = 2027-02-01
+  pinned: ukd = 2027-03-01
+  cut 2027-01-01
+b3: refused: RUN-PLACE sav is -30.00 PLN after the day's observations and plans of 2027-02-10
+  pinned: ukd = 2027-02-10
+  cut 2027-01-01
+b4: (7.00 PLN, refused: RUN-PLACE sav is -30.00 PLN after the day's observations and plans of 2027-02-10, refused: RUN-PLACE sav is -30.00 PLN after the day's observations and plans of 2027-02-10)
+  cut 2027-01-01
+warning: WARN-UNREAD input tru is read by nothing
 ,

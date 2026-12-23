@@ -1,0 +1,23 @@
+model below
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "a bare -1 as one branch of a per cent's rule is refused at load, in brackets and under a minus too"
+
+source s "invented"
+
+input rise: num %
+
+input c: num
+
+def below: num % = if c > 0 then (-(1)) else rise
+
+ask e: below
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  rise = 4.1
+  c = 1

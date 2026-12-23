@@ -1,0 +1,45 @@
+model f6
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "L §2.5, §5.11: a range that ends, starts or steps at an earlier key, that key pinned by `*` or a hole. The pin holds for each cell whose key equals its own (q1, q2, q5 to q9, r1, t1), a read past the range's end is refused (r2), and a read through the hole key is the hole (q3). It stopped the interpreter with a KeyError."
+source s "invented"
+unit PLN: currency minor 0.01
+input lim: int
+input h: int
+input two: num
+input nest[a in 1 .. lim step 1, b in 1 .. a step 1]: num
+input top: money PLN
+input fee[p in 0 PLN .. top step 10 PLN, q in p .. top step 10 PLN]: num
+input up[p in 0 PLN .. top step 10 PLN, q in 0 PLN .. p step 10 PLN]: num
+input tn: num PLN
+def dd[a in 1 .. lim step 1, b in 1 .. a step 1]: num = a * b
+ask q1: nest[3, 2] with nest[*, 2] = 5
+ask q2: nest[3, 2], nest[3, 1], nest[1, 1] with nest[*, two] = 5
+ask q3: nest[h, 2]
+ask q4: nest[3, 2] with nest[h, 2] = 5
+ask q5: up[30 PLN, 20 PLN], up[30 PLN, 10 PLN] with up[*, 20 PLN] = 5
+ask q6: up[30 PLN, 20 PLN] with up[*, tn] = 5
+ask q7: fee[10 PLN, 20 PLN], fee[10 PLN, 30 PLN] with fee[*, 20 PLN] = 5
+ask q8: fee[10 PLN, 20 PLN] with fee[*, tn] = 5
+ask q9: dd[3, 2], dd[3, 3] with dd[*, 2] = 5
+ask r1: (nest[3, 2] as if {nest[*, 2] = 5})
+ask r2: nest[2, 3] with nest[*, 3] = 5
+ask r3: nest[3, 2] with nest[*, two / two + 6] = 5
+input sm[a in 1 .. lim step 1, b in 1 .. a step 1]: dist
+ask t1: mean(sm[3, 2]), mean(sm[3, 1]) with sample sm[*, 2] = 1
+ask t2: mean(sm[3, 2]), mean(sm[2, 2]) with sample sm[3, 2] = 1
+ask t3: solve nest[3, 2] == two for nest[3, 2] in [0, 10] to 1
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  lim = 3
+  two = 2
+  top = 50 PLN
+  tn = 20 PLN
+  nest[*, *] = 1
+  fee[*, *] = 1
+  up[*, *] = 1
+  sm[*, *] = binomial(1, 1 / 2)

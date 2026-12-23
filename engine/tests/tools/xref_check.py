@@ -63,7 +63,7 @@ BUILT = dict([(c, 'S') for c in ['HOLE-UNGOVERNED', 'HOLE-ANCHOR', 'HOLE-CALENDA
                                    'RUN-EMPTY', 'RUN-ZERO', 'RUN-WEIGHTS', 'RUN-PRORATA', 'RUN-ORDER', 'RUN-SOLVE',
                                    'REQ-CLOCK', 'ENGINE-INVARIANT']] +
              [('HOLE-NOREADING', 'M2'), ('HOLE-SAME', 'M2'), ('HOLE-LOTS', 'M5a'),
-              ('RUN-UNDECIDED', 'M6'), ('RUN-PARAM', 'M6'), ('REQ-PATHS', 'M7')])
+              ('RUN-UNDECIDED', 'M6'), ('RUN-PARAM', 'M6'), ('REQ-PATHS', 'M7'), ('RUN-COURSES', 'M7')])
 CODE = r'[A-Z]+(?:-[A-Z]+)+'
 REFUSED = re.compile(r'refused: (%s) (.*?)(?=, refused: |$)' % CODE, re.M)
 WARNING = re.compile(r'(?:warning: |^ +)(WARN-[A-Z]+) (.*)$', re.M)

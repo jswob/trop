@@ -1,0 +1,25 @@
+model mixed
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "a bare 1 as one branch of a per cent's rule is refused at load, though 1 + rise beside it is 104.1 %; the other asks go with it"
+
+source s "invented"
+
+input rise: num %
+
+input c: num
+
+def mixed: num % = if c > 0 then 1 + rise else 1
+
+ask e: mixed
+
+ask f: rise with rise = 1
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  rise = 4.1
+  c = 1

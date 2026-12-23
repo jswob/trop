@@ -1,0 +1,93 @@
+model giv
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+unit PLN: currency minor 0.01
+index ks = int 1..3
+place world: outside lives 1900-01-01..
+place acc: accounts PLN lives 2026-01-01..
+kind pay: transfers
+  attr rr: (r num %, n int)
+  attr att: num %
+
+input yes: bool
+input no: bool
+input h: bool
+input d0: date
+input plain: num
+input pct: num %
+input m: money PLN
+input rec: (r num %, n int)
+input rp: (r num, n int)
+input other: (a num, b num)
+input one: int
+input keyed[k in ks]: (r num %, n int)
+band bp(x: num %): num %
+band br(x: num): (r num %, n int)
+
+def drec: (r num %, n int) = if yes then (r: rec.r, n: one) else rec
+def drn: (r num %, n int) = (r: if yes then 1 % else pct, n: 1)
+def nest: (q num, in_ (r num %, n int)) = (q: pct, in_: (r: if yes then 1 else plain, n: one))
+def cross: (r num %, n int) = rp
+def crossb: (r num, n int) = rec
+def viaif: (r num %, n int) = if yes then rp else rec
+def loop_[k in ks]: num % = keyed[k].r
+
+move m1: pay
+  on d0
+  leg cash from world to acc amount m
+  attr rr = (r: if yes then 1 else pct, n: 1)
+  attr att = if yes then 1 else pct
+
+ask a1: drec, drec.r, round(drec.r, 1, half-up)
+ask a2: drec, drec.r, (drec).r with other.a = plain
+ask a5: (if yes then rec else rp).r, (if yes then rp else rec).r
+ask a6: (if yes then rec else rp).r, (if yes then rp else rec).r with other.a = plain
+ask a7: (if h then (r: 1, n: 1) else (r: 1, n: 1)).r
+ask a8: (if h then (r: 1, n: 1) else (r: 1, n: 1)).r with other.a = plain
+ask b1: drn, drn.r * m
+ask b2: nest, nest.q, nest.in_.r
+ask b3: cross, crossb, viaif, viaif.r, round(crossb.r, 1, half-up)
+ask b4: m1.rr, m1.rr.r, m1.att
+ask b5: bp(if yes then 1 else pct), bp(plain), br(plain), br(plain).r
+ask b5b: bp(1 as if {yes = no})
+ask b6: rec with rec = (r: if yes then 20 else pct, n: one)
+ask b7: rec.r with rec.r = if yes then 20 else pct
+ask c1: loop_[k], keyed[k].r for k in ks with keyed[*].r = 7
+ask c2: sum(keyed[k].r for k in ks) with keyed[*] = (r: 7, n: 1), keyed[2].r = 1
+ask c3: keyed[2] with keyed[*].r = plain
+ask c4: rec with rec = rp
+ask c5: rp with rp = rec
+ask c6: rec.r with rec.r = rp.r
+ask c7: rec.r == 1, rec.r == 100 % with rec.r = 100 %
+ask c8: explain nest
+ask c9: rec with rec.n = plain
+ask d1: rec.n with rec.r = plain
+ask d4: rec with rec = if yes then rp else rec
+ask d5: drec with rec.r = 5, yes = no
+ask d6: viaif.r with rp.r = pct, rec.n = plain
+ask d7: (rec as if {rec.r = 5}).r with rec.n = plain
+ask d8: m1.rr with pct = 5, yes = no
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  yes = true
+  no = false
+  h = ? "h?"
+  d0 = 2026-02-02
+  plain = 0.05
+  pct = 10
+  m = 100.00 PLN
+  one = 1
+  rec = (r: 10.4, n: 5)
+  rp = (r: 0.3, n: 6)
+  other = (a: 1, b: 2)
+  keyed[*] = (r: 3, n: 1)
+  bp: (-inf, 1.5) = 1
+  bp: [1.5, inf) = 2
+  br: (-inf, inf) = (r: 20, n: 5)

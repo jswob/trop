@@ -1,0 +1,54 @@
+model p
+  tally 2
+  on 2030-12-31
+  start 2030-01-01
+  end 2030-12-31
+  note "L §3.2: money with a num CUR gives a num CUR, in +, min and max of two and in a sum's, min's and max's terms alike, an `if` with a num CUR branch being one whichever branch it takes: a09 and a11 print 5 PLN and 8 PLN, where a09 was 5.00 PLN. Money alone stays money (a20, a26 to a28). A lone `if` prints the value it takes (a01)."
+source src "own"
+unit PLN: currency minor 0.01
+index ks = [a, b]
+input f[k in ks]: bool
+input xm: money PLN
+input yy: num PLN
+input h: money PLN
+input two: num
+input t: bool
+def dm: num PLN = xm
+version v
+  cite src
+  governs always
+  known 2030-01-01
+  f[a] = true
+  f[b] = false
+  xm = 5.00 PLN
+  yy = 3 PLN
+  t = true
+  two = 2
+ask a01_if: if t then xm else yy
+ask a02_if_else: if t then yy else xm
+ask a03_plus: xm + yy
+ask a04_min: min(xm, yy)
+ask a05_max: max(xm, yy)
+ask a06_maxif: max(if t then xm else yy, yy)
+ask a07_maxifm: max(if t then xm else yy, xm)
+ask a08_addif: (if t then xm else yy) + xm
+ask a09_aggmax: max(if f[k] then xm else yy for k in ks)
+ask a10_aggmin: min(if f[k] then yy else xm for k in ks)
+ask a11_sum: sum(if f[k] then xm else yy for k in ks)
+ask a12_sumone: sum(if f[k] then xm else yy for k in ks where f[k])
+ask a13_mean: mean(if f[k] then xm else yy for k in ks)
+ask a14_quant: quantile(if f[k] then xm else yy for k in ks, 100 %)
+ask a15_neg: -(if t then xm else yy)
+ask a16_abs: abs(if t then xm else yy)
+ask a17_times: (if t then xm else yy) * two
+ask a18_def: dm
+ask a19_first: max(dm, yy)
+ask a20_summ: sum(xm for k in ks)
+ask a21_ifif: if t then (if t then xm else yy) else yy
+ask a22_partial: (if t then xm else yy) + h partial
+ask a23_sumempty: sum(if f[k] then xm else yy for k in ks where k == a and k == b)
+ask a24_divone: (if t then xm else yy) / 1
+ask a25_maxzero: max(0, if t then xm else yy)
+ask a26_maxzerom: max(0, xm)
+ask a27_summix: sum(if t then xm else 0 for k in ks)
+ask a28_argm: max(if f[k] then xm else 0 for k in ks)

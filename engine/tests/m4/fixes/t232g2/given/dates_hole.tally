@@ -1,0 +1,29 @@
+model f4
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+index ks = int 1..3
+
+input d: date
+input off[k in ks]: dates
+input none_yet: dates
+input z: int
+input e: date
+
+ask told: (e in off[z])
+ask hol: (d in off[z])
+ask as_list: (d in [d, e]), d == e
+ask emp: (d in none_yet), (d in [])
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  d = ? "which day?"
+  e = 2026-01-05
+  off[*] = [2026-01-05]
+  none_yet = []
+  z = 7

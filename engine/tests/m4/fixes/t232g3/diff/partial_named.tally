@@ -1,0 +1,62 @@
+
+
+model dif
+  tally 2
+  on 2026-12-31
+  start 2026-01-01
+  end 2026-12-31
+  note "L §5.18 diff: the same under `partial`, both sides with their known part (d7), and at a balance (d5)."
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  h = ? "h"
+  x = 5 PLN
+  u = 6 PLN
+  z = 0
+  dd = 2026-03-01
+
+ask d7: diff(hx) in sc against dif law 2026-06-30 partial
+
+ask d5: diff(bal(konto, 2026-06-30)) in sc against dif
+
+ask d2: diff(hx) in sc against dif law 2026-06-30
+
+def rz: num at reader
+  rule base = 1 / z
+
+def hu: money PLN at reader
+  rule base = h + u
+
+def hx: money PLN at reader
+  rule base = h + x
+
+move zq01mv: transfers
+  on dd
+  at dd
+  leg cash from world to other amount x
+
+move zq02mv: transfers
+  on dd
+  leg cash from world to konto amount h
+
+input dd: date
+
+input z: num
+
+input u: money PLN
+
+input x: money PLN
+
+input h: money PLN
+
+place world: outside lives 1900-01-01..
+
+place other: accounts PLN lives 2026-01-01..
+
+place konto: accounts PLN lives 2026-01-01..
+
+unit PLN: currency minor 0.01
+
+source s "invented"

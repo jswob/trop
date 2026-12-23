@@ -1,0 +1,21 @@
+scenario sc over m
+  tally 2
+  from 2030-01-01
+source guess "a guess"
+version trial
+  cite guess
+  governs 2030-01-01..
+  known 2030-01-01
+  given cnt = m.five
+  given pc = m.rate * m.five
+  given fee[a] = 7
+  given fee[b] = m.five * m.five
+  given lit = 3
+  given lp = 19 %
+  given hh = m.h
+ask s_cnt: cnt in sc law 2030-06-30
+ask s_pc: pc in sc law 2030-06-30
+ask s_fee: fee[k] for k in ks in sc law 2030-06-30
+ask s_lit: lit in sc law 2030-06-30
+ask s_lp: lp in sc law 2030-06-30
+ask s_hh: hh in sc law 2030-06-30

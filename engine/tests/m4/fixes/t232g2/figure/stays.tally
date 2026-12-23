@@ -1,0 +1,56 @@
+model t
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "L §7.1: only a rule refuses a bare 1. A row (r), a pin given by a figure (b) or an expression (d, d2), an `as if` (g), a pin of a def (e), an argument (h), a movement's attribute (i) and a scenario's row (s1) and given (s2) stay 1 %. In a rule 1 % and 100 % say which, 0 is 0 either way, 1 beside a `num %` in an operation is 100 %, and a `num` def holds a plain 1 (a)."
+source s "s"
+input rise: num %
+input c: num
+unit PLN: currency minor 0.01
+index ks = int 1..2
+input w[k in ks]: num %
+input dd: date
+input one: money PLN
+input hh: num %
+band bd(x: num %): num %
+kind pays: event certain
+  leg cash: PLN
+  attr share: num %
+place konto: accounts PLN lives 2026-01-01..
+place work: accounts PLN lives 2026-01-01..
+def f: num % = 1 %
+def f2: num % = if c > 0 then 100 % else -1 %
+def f3: num % = 0
+def f4: num % = if c > 1 then rise else 0
+def f5: num % = max(1, rise)
+def f6: num % = if c > 0 then 1 + rise else rise
+def f7: num = 1
+def f8: num % = rise at reader
+move mv: pays
+  on dd
+  leg cash from konto to work amount one
+  attr share = 1
+ask a: f, f2, f3, f4, f5, f6, f7
+ask b: rise with rise = 1
+ask d: rise with rise = if c > 0 then 1 else 0
+ask d2: rise with rise = if c > 0 then -1 else rise
+ask e: f with f = 1
+ask g: f as if {f = if c > 0 then 1 else rise}
+ask h: bd(1), bd(100 %)
+ask i: mv.share
+ask r: w[k] for k in ks
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  rise = 4.1
+  c = 1
+  w[1] = 1
+  w[2] = 100 %
+  dd = 2026-02-01
+  one = 1 PLN
+  bd: [0, 50 %) = 1
+  bd: [50 %, inf) = 2
+  opening[konto] = 5000 PLN at 2026-01-01 start "s"
+  opening[work] = 0 PLN at 2026-01-01 start "s"

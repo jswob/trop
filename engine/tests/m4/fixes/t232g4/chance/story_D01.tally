@@ -1,0 +1,79 @@
+model d01
+  tally 2
+  on 2026-07-12
+  start 2026-07-01
+  end 2026-08-16
+
+source story "D01: The camper van"
+
+unit EUR: currency minor 0.01
+
+index weeks = day 2026-07-06..2026-08-16 by 7
+
+input breaks[w in weeks]: dist
+
+input insured: bool
+
+input lets[w in weeks]: dist
+
+input premium: money EUR
+
+input rent: money EUR
+
+input repair: money EUR
+
+input start_till: money EUR
+
+def broken[w in weeks]: bool = let_out[w] and breaks[w] == 1
+
+def let_out[w in weeks]: bool
+  note "a week in the workshop draws nothing"
+  rule first = lets[w] == 1 when pos(w) == 1
+  rule later = not broken[w - 1] and lets[w] == 1 when pos(w) > 1
+
+def till[w in weeks]: money EUR = till_before[w] + (if let_out[w] then rent else 0 EUR) - (if broken[w] and not insured then repair else 0 EUR)
+
+def till_before[w in weeks]: money EUR
+  rule first = start_till - (if insured then premium else 0 EUR) when pos(w) == 1
+  rule later = till[w - 1] when pos(w) > 1
+
+def till_end: money EUR = till[last(w in weeks)]
+
+ask q1: mean(till_end) as known 2026-07-01
+
+ask q2: share(any(broken[w] for w in weeks)) as known 2026-07-01
+
+ask q3: share(any(till[w] < 0 EUR for w in weeks)) as known 2026-07-01
+
+ask q4: -quantile(-till_end, 90 %) as known 2026-07-01
+
+ask q5_gain: mean((till_end as if {insured = true}) - till_end) as known 2026-07-01
+
+ask q5_higher: share((till_end as if {insured = true}) > till_end) as known 2026-07-01
+
+ask q6: mean(till_end where let_out[2026-07-06] and let_out[2026-07-13] and not broken[2026-07-06] and not broken[2026-07-13]) as known 2026-07-01
+
+ask q7_below: share(any(till[w] < 0 EUR for w in weeks))
+
+ask q7_mean: mean(till_end)
+
+ask q7_mean_supposed: mean(till_end where broken[2026-07-06]) as known 2026-07-01
+
+version facts
+  cite story
+  governs always
+  known 2026-07-01
+  breaks[*] = binomial(1, 10 %)
+  insured = false
+  lets[*] = binomial(1, 70 %)
+  premium = 150 EUR
+  rent = 620 EUR
+  repair = 900 EUR
+  start_till = 500 EUR
+
+version first_week
+  cite story
+  governs always
+  known 2026-07-12
+  breaks[2026-07-06] = binomial(1, 1) "it broke down"
+  lets[2026-07-06] = binomial(1, 1) "it was let"

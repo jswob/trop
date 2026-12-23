@@ -129,9 +129,10 @@ LOAD-UNIT	L §8.3	M0	?	187	S	kernel/g14/nominal_row
 LOAD-PRECISION	L §8.3	M0	*	60	M0	codes/m0/basic/precision
 LOAD-PRECISION	L §8.3	M0	<literal> is finer than the minor unit	59	M0	codes/m0/basic/precision
 LOAD-PRECISION	L §8.3	M0	<a/b> terminates; write it as a decimal	1	M0	codes/m0/basic/precision-fraction
-LOAD-LITERAL	L §8.3	M0	*	14	M0	codes/m0/basic/literal-amount
+LOAD-LITERAL	L §8.3	M0	*	15	M0	codes/m0/basic/literal-amount
 LOAD-LITERAL	L §8.3	M0	figure <n> in a rule; make it a row	4	M0	codes/m0/basic/literal-amount
 LOAD-LITERAL	L §8.3	M0	a date in a rule; make it a version	2	M0	codes/order/items
+LOAD-LITERAL	L §8.3	M0	a bare 1 in a num % rule; write 100 % or 1 %	1	M0	codes/m0/basic/literal-one
 LOAD-LITERAL	L §8.3	M0	?	8	M1	m1/fixes/g11/un_p
 LOAD-FIELD	L §8.3	M0	*	25	M0	codes/m0/adjust/adjusts-field
 LOAD-FIELD	L §8.3	M0	positional record; name its fields	1	M0	codes/m0/adjust/field-positional
@@ -193,8 +194,8 @@ LOAD-CYCLE	L §8.3	M0	<decision> reads bal(<x>, <d>), <its own day or a later da
 LOAD-GUARD	L §8.3	M0	*	1	M0	codes/m0/basic/guard
 LOAD-GUARD	L §8.3	M0	<x>[k ± n] is a recurrence read with no condition on k or pos(k) guarding it	1	M0	codes/m0/basic/guard
 LOAD-TO	L §8.3	M0	*	2	M0	codes/m0/basic/to
-LOAD-TO	L §8.3	M0	<function> needs to u	2	M0	codes/m0/basic/to
 LOAD-TO	L §8.3	M0	continuous distribution <d> needs to u	1	M0	codes/m0/basic/to-dist
+LOAD-TO	L §8.3	M0	<function> needs to u	2	M0	codes/m0/basic/to
 LOAD-LEG	L §8.3	M0	*	16	S	kernel/g10/observe
 LOAD-LEG	L §8.3	M0	<movement> lacks leg <l>	1	M0	codes/m0/basic/leg-lacks
 LOAD-LEG	L §8.3	M0	leg <l> is not a leg of <kind>	1	M0	codes/m0/basic/leg
@@ -248,10 +249,10 @@ LOAD-SAME	L §8.3	M0	currency <C> is declared with different minor units by <a> 
 LOAD-SAME	L §8.3	M0	members <a> and <b> copy different versions of law part <L>	1	M0	codes/m0/jlaw/same-law
 LOAD-RANDOM	L §8.3	M0	*	8	M0	codes/m0/basic/random
 LOAD-RANDOM	L §8.3	M0	<line> is random; apply a query	1	M0	codes/m0/basic/random
-LOAD-RANDOM	L §8.3	M0	<query> has no closed form; state paths N seed S	1	M0	codes/m0/basic/random-closed
 LOAD-RANDOM	L §8.3	M0	<projection> reaches random <x> after <t> with no random clause or query	1	M0	codes/m0/basic/random-projection
 LOAD-RANDOM	L §8.3	M0	cdf of a non-affine random value	1	M0	codes/m0/basic/random-cdf
 LOAD-RANDOM	L §8.3	M0	<query> on a path p line	3	M0	codes/m0/basic/random-path
+LOAD-RANDOM	L §8.3	M0	<query> of a value that is not random	1	M0	codes/m0/basic/random-plain
 LOAD-RANDOM	L §8.3	M0	the draw <x> can exceed the last slot of <index>	1	M0	codes/m0/basic/random-slots
 LOAD-ASIF	L §8.3	M0	*	2	M0	codes/m0/basic/asif
 LOAD-ASIF	L §8.3	M0	as if deeper than 4	1	M0	codes/m0/basic/asif
@@ -284,6 +285,7 @@ RUN-NOT-INT	L §8.4	S	*	2	S	kernel/g14/past_64_counts
 RUN-NOT-INT	L §8.4	S	<value> is not an integer	2	S	kernel/g14/past_64_counts
 RUN-KEY	L §8.4	S	*	31	S	kernel/g14/keys_past_64
 RUN-KEY	L §8.4	S	<k ± n> is outside <index>	16	S	kernel/g14/keys_past_64
+RUN-KEY	L §8.4	S	<k> is not a key of <index>	0	-	-
 RUN-KEY	L §8.4	S	<key> was added after the cut	2	M1	m1/fixes/g13/sites_pz3_model_with_sites_pz3_o1
 RUN-KEY	L §8.4	S	<d> is outside the days of <def>	1	M1	codes/m1/rules/outside-days
 RUN-KEY	L §8.4	S	draw <n> of <x> passes the last slot of <index>	0	-	-
@@ -306,6 +308,9 @@ RUN-TIE	L §8.4	M5b	<aggregate, fill, move> has a tie at <keys> that changes the
 RUN-TIE	L §8.4	M5b	<outflows> tie for a part of <place> that can't cover both	1	M5b	U:own/OWN-11/p19
 RUN-TIE	L §8.4	M5b	the split of <movement> at <place> ties at <labels>	0	-	-
 RUN-TIE	L §8.4	M5b	?	16	M1	m1/fixes/g10/p_b3
+RUN-COURSES	L §8.4	M7	*	0	-	-
+RUN-COURSES	L §8.4	M7	<query>: more than 100 000 courses; state paths N seed S	0	-	-
+RUN-COURSES	L §8.4	M7	<query>: <fact> has no finite list of values; state paths N seed S	0	-	-
 RUN-EMPTY	L §8.4	M1	*	6	M1	codes/m1/decide/low-empty
 RUN-EMPTY	L §8.4	M1	<min, max, first, last, argmin, argmax, mean, share, quantile> over no keys	6	M1	codes/m1/decide/low-empty
 RUN-DIGITS	L §8.4	S	*	3	S	kernel/g1/cap

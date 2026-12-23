@@ -1,0 +1,54 @@
+model b
+  tally 2
+  on 2027-06-01
+  start 2027-01-01
+  end 2027-12-31
+
+source s "invented"
+unit PLN: currency minor 0.01
+input dr: date
+input dd: date
+input dp: date
+input de: date
+place acct: accounts PLN lives 2027-01-01..
+place shop: accounts PLN lives 2027-01-01..
+
+index ns = int 0..3000
+input top: int
+def ch[i in ns]: money PLN
+  rule zero = gap(acct, dr) when i == 0
+  rule more = ch[i - 1] when i > 0
+
+move dec: transfers
+  on dd
+  reads acct
+  leg cash from acct to shop amount min(bal(acct), ch[top])
+
+ask one: bal(shop, de) from dp
+ask two: bal(shop, de) as if {known 2027-02-12}
+ask fwd: (bal(shop, de) from dp), bal(shop, de) as if {known 2027-02-12}
+ask rev: bal(shop, de) as if {known 2027-02-12}, bal(shop, de) from dp
+ask g1: (bal(shop, de) from dp), ch[top] as if {known 2027-02-12}
+ask g2: (bal(shop, de) from dp), dec.cash.amount as if {known 2027-02-12}
+ask g3: bal(shop, de)
+ask g4: gap(acct, dr), bal(shop, de)
+ask g5: ch[top], bal(shop, de)
+ask g6: dec.cash.amount
+
+version v
+  cite s
+  governs always
+  known 2027-01-01
+  dr = 2027-02-10
+  top = 40
+  dd = 2027-03-10
+  dp = 2027-02-12
+  de = 2027-08-10
+  opening[acct] = 500.00 PLN at 2027-01-01 start
+  opening[shop] = 0.00 PLN at 2027-01-01 start
+version w
+  cite s
+  governs always
+  known 2027-02-10
+  anchor acct
+  stated[acct] = 510.00 PLN at 2027-02-10 end

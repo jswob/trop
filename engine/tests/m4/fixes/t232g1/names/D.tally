@@ -1,0 +1,44 @@
+model d
+  tally 2
+  on 2027-02-12
+  start 2027-01-01
+  end 2027-12-31
+
+source s "invented"
+unit PLN: currency minor 0.01
+input dr: date
+input dz: date
+input dd: date
+input de: date
+index ds = day 2027-03-01..2027-04-30
+place acct: accounts PLN lives 2027-01-01..
+place shop: accounts PLN lives 2027-01-01..
+
+def left[x in ds]: money PLN
+  rule first = gap(acct, dr) when x == dz
+  rule next = left[x - 1 day] when x > dz
+
+move dec: transfers
+  on dd
+  reads acct
+  leg cash from acct to shop amount min(bal(acct), left[dd])
+
+ask q: bal(shop, de)
+ask p: dec.cash.amount
+
+version v
+  cite s
+  governs always
+  known 2027-01-01
+  dz = 2027-03-01
+  dr = 2027-02-10
+  dd = 2027-04-10
+  de = 2027-08-10
+  opening[acct] = 500.00 PLN at 2027-01-01 start
+  opening[shop] = 0.00 PLN at 2027-01-01 start
+version ww
+  cite s
+  governs always
+  known 2027-02-10
+  anchor acct
+  stated[acct] = 510.00 PLN at 2027-02-10 end

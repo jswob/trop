@@ -1,0 +1,64 @@
+
+
+model x
+  tally 2
+  on 2027-01-01
+  start 2027-01-01
+  end 2027-12-31
+
+ask e5: bal(acct, 2027-02-28)
+
+ask e4: bal(acct, 2027-01-31), zq03mv.cash.amount, sum(o.cash.amount for o in ovs over 2027)
+
+ask e3: sum(o.cash.amount for o in ovs over 2027), zq03mv.cash.amount, bal(acct, 2027-01-31)
+
+ask e2: bal(acct, 2027-01-31)
+
+ask e1: zq03mv.cash.amount
+
+move zq03mv: transfers
+  on start_of(mfirst)
+  leg cash from acct to bank amount sum(p2[m] for m in months)
+
+input mfirst: key months
+
+def p2[m in months]: money PLN = sum(o.cash.amount for o in ovs over m)
+
+version v
+  cite s
+  governs always
+  known 2027-01-01
+  base = 1000.00 PLN
+  q = 20.00 PLN
+  mfirst = 2027-01
+  opening[acct] = 5000.00 PLN at 2027-01-01 start
+  opening[sav] = 25.00 PLN at 2027-01-01 start
+
+move zq02mv[m in months]: ovs
+  on start_of(m)
+  leg cash from sav to acct amount q[m]
+
+move zq01mv[m in months]: transfers
+  on start_of(m)
+  leg cash from acct to bank amount p[m]
+
+def p[m in months]: money PLN = if pos(m) == 1 then base else p[m - 1] - sum(o.cash.amount for o in ovs over m)
+
+place bank: outside lives 2027-01-01..
+
+place sav: pot lives 2027-01-01..
+
+place acct: accounts PLN lives 2027-01-01..
+
+input base: money PLN
+
+input q[m in months]: money PLN
+
+kind ovs: event certain
+  leg cash: PLN
+
+kind pot: place PLN min 0
+
+unit PLN: currency minor 0.01
+
+source s "invented"

@@ -1,0 +1,74 @@
+
+
+model stated
+  tally 2
+  on 2027-06-01
+  start 2027-01-01
+  end 2027-12-31
+  note "a statement after a refused leg says the balance again; the leg stays refused for whoever reads it"
+
+version w
+  cite s
+  governs always
+  known 2027-03-01
+  anchor sav
+  stated[sav] = 35.00 PLN at 2027-02-28 end "the closing"
+
+version v
+  cite s
+  governs always
+  known 2027-01-01
+  take = 50.00 PLN
+  top = 80.00 PLN
+  d1 = 2027-02-10
+  d2 = 2027-03-10
+  d3 = 2027-02-01
+  opening[acct] = 500.00 PLN at 2027-01-01 start
+  opening[sav] = 20.00 PLN at 2027-01-01 start
+  opening[shop] = 0.00 PLN at 2027-01-01 start
+
+ask a5: bal(acct, 2027-02-09), bal(acct, 2027-02-28), zq02mv.cash.amount
+
+ask a4: zq01mv.cash.amount, zq03mv.cash.amount, bal(shop, 2027-02-28), bal(shop, 2027-03-31)
+
+ask a3: bal(sav, 2027-02-28), owed
+
+ask a2: owed, bal(sav, 2027-02-28)
+
+ask a1: bal(sav, 2027-02-09), bal(sav, 2027-02-27), bal(sav, 2027-02-28), bal(sav, 2027-12-31)
+
+move zq03mv: transfers
+  on d3
+  leg cash from acct to shop amount owed
+
+move zq01mv: transfers
+  on d2
+  leg cash from acct to shop amount owed
+
+move zq02mv: transfers
+  on d1
+  leg cash from sav to acct amount take
+
+def owed: money PLN = top - zq02mv.cash.amount
+
+place shop: accounts PLN lives 2027-01-01..
+
+place sav: pot lives 2027-01-01..
+
+place acct: accounts PLN lives 2027-01-01..
+
+input d3: date
+
+input d2: date
+
+input d1: date
+
+input top: money PLN
+
+input take: money PLN
+
+kind pot: place PLN min 0
+
+unit PLN: currency minor 0.01
+
+source s "invented"

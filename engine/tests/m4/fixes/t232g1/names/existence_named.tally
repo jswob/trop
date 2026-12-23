@@ -1,0 +1,87 @@
+
+
+model beside_existence_hole
+  tally 2
+  on 2027-01-01
+  start 2027-01-01
+  end 2027-12-31
+  note "L §8 What an operation decides: pb's existence is a hole and its leg reads a refused leg: 'where a refusal and a hole both reach it, it is refused' (a1), and so is the balance it books (a2); a4 pins its existence."
+
+ask a4: zq01mv.cash.amount as if {ukb = true}
+
+ask a2: bal(shop, 2027-05-01)
+
+ask a1: zq01mv.cash.amount
+
+move zq01mv: transfers
+  when ukb
+  on d2
+  leg cash from acct to shop amount zq02mv.cash.amount
+
+input ukb: bool
+
+move zq02mv: transfers
+  on d1
+  leg cash from sav to acct amount take
+
+version v
+  cite s
+  governs always
+  known 2027-01-01
+  take = 50.00 PLN
+  fee = 7.00 PLN
+  tru = true
+  d1 = 2027-02-10
+  d2 = 2027-03-10
+  d3 = 2027-04-10
+  yy = 2027
+  opening[acct] = 500.00 PLN at 2027-01-01 start
+  opening[sav] = 20.00 PLN at 2027-01-01 start
+  opening[shop] = 0.00 PLN at 2027-01-01 start
+  opening[bar] = 0.00 PLN at 2027-01-01 start
+
+place bar: accounts PLN lives 2027-01-01..
+
+place shop: accounts PLN lives 2027-01-01..
+
+place sav: pot lives 2027-01-01..
+
+place acct: accounts PLN lives 2027-01-01..
+
+input tru: bool
+
+input unk: money PLN
+
+input yy: year
+
+input d3: date
+
+input d2: date
+
+input d1: date
+
+input fee: money PLN
+
+input take: money PLN
+
+kind dues: event certain
+  leg cash: PLN
+  attr due: date
+
+kind notes: event certain
+  attr amt: money PLN
+
+kind two: event certain
+  leg cash: PLN
+  leg more: PLN
+  attr amt: money PLN
+
+kind outs: event certain
+  leg cash: PLN
+  attr amt: money PLN
+
+kind pot: place PLN min 0
+
+unit PLN: currency minor 0.01
+
+source s "invented"

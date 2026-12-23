@@ -1,0 +1,117 @@
+model b18
+  tally 2
+  on 2032-01-01
+  start 2032-01-01
+  end 2036-12-31
+
+source story "B18: Pay off the loan or invest"
+
+unit CHF: currency minor 0.01
+
+index outcomes = [bad, middling, good]
+
+index plans = [pay_off, invest]
+
+input bank_fee: money CHF
+
+input borrow_rate: num
+
+input chance[o in outcomes]: num
+
+input emergency_cost: money CHF
+
+input inherited: money CHF
+
+input loan_rate: num
+
+input loan_start: money CHF
+
+input much_worse: money CHF
+
+input outcome[y in years]: dist
+
+input return_of[o in outcomes]: num
+
+input strike[y in years]: dist
+
+input tax_rate: num
+
+input yearly_payment: money CHF
+
+def better: bool = position[invest] > position[pay_off]
+
+def borrowed[p in plans, y in years]: money CHF
+  rule first = new_borrowing[p, y] when pos(y) == 1
+  rule later = borrowed[p, y - 1] + round(borrowed[p, y - 1] * borrow_rate, minor(CHF), half-up) + new_borrowing[p, y] when pos(y) > 1
+
+def emergency[y in years]: bool = not struck_before[y] and strike[y] == 1
+
+def fund[y in years]: money CHF = grown[y] - taken[y]
+
+def fund_before[y in years]: money CHF
+  rule first = inherited when pos(y) == 1
+  rule later = fund[y - 1] when pos(y) > 1
+
+def gap_b_a: money CHF = position[invest] - position[pay_off]
+
+def grown[y in years]: money CHF = fund_before[y] + round(fund_before[y] * return_of[outcome[y]], minor(CHF), half-up)
+
+def loan[p in plans, y in years]: money CHF = loan_before[p, y] + round(loan_before[p, y] * loan_rate, minor(CHF), half-up) - yearly_payment
+
+def loan_before[p in plans, y in years]: money CHF
+  rule first = loan_start - (if p == pay_off then inherited - bank_fee else 0 CHF) when pos(y) == 1
+  rule later = loan[p, y - 1] when pos(y) > 1
+
+def new_borrowing[p in plans, y in years]: money CHF
+  rule none_needed = 0 CHF when not emergency[y]
+  rule some = (if p == pay_off then emergency_cost else emergency_cost - taken[y]) when emergency[y]
+
+def position[p in plans]: money CHF = (if p == invest then fund[last(y in years)] - tax else 0 CHF) - loan[p, last(y in years)] - borrowed[p, last(y in years)]
+
+def struck_before[y in years]: bool
+  rule first = false when pos(y) == 1
+  rule later = struck_before[y - 1] or emergency[y - 1] when pos(y) > 1
+
+def taken[y in years]: money CHF = if emergency[y] then min(emergency_cost, grown[y]) else 0 CHF
+
+def tax: money CHF = round(tax_rate * max(0 CHF, fund[last(y in years)] + sum(taken[y] for y in years) - inherited), minor(CHF), half-up)
+
+ask q1: mean(position[pay_off] where not any(emergency[y] for y in years))
+
+ask q2: mean(position[p]), round(mean(position[p]), minor(CHF), half-up) for p in plans
+
+ask q3: share(better), round(share(better), 0.0001 %, half-up)
+
+ask q4: share(gap_b_a < -much_worse), round(share(gap_b_a < -much_worse), 0.0001 %, half-up)
+
+ask q5: share(better where any(emergency[y] for y in years)), round(share(better where any(emergency[y] for y in years)), 0.0001 %, half-up)
+
+ask q6_better: share(better), round(share(better), 0.0001 %, half-up) with loan_rate = 6.5 %
+
+ask q6_gap: mean(gap_b_a), round(mean(gap_b_a), minor(CHF), half-up) with loan_rate = 6.5 %
+
+ask q7_better: share(better where outcome[2032] == bad and outcome[2033] == middling and not emergency[2032] and not emergency[2033]), round(share(better where outcome[2032] == bad and outcome[2033] == middling and not emergency[2032] and not emergency[2033]), 0.0001 %, half-up)
+
+ask q7_gap: mean(gap_b_a where outcome[2032] == bad and outcome[2033] == middling and not emergency[2032] and not emergency[2033]), round(mean(gap_b_a where outcome[2032] == bad and outcome[2033] == middling and not emergency[2032] and not emergency[2033]), minor(CHF), half-up)
+
+version facts
+  cite story
+  governs always
+  known 2032-01-01
+  bank_fee = 200 CHF
+  borrow_rate = 9 %
+  chance[bad] = 20 %
+  chance[good] = 30 %
+  chance[middling] = 50 %
+  emergency_cost = 12000 CHF
+  inherited = 20000 CHF
+  loan_rate = 5 %
+  loan_start = 60000 CHF
+  much_worse = 5000 CHF
+  outcome[*] = discrete(chance[o] for o in outcomes)
+  return_of[bad] = -15 %
+  return_of[good] = 18 %
+  return_of[middling] = 5 %
+  strike[*] = binomial(1, 0.08)
+  tax_rate = 20 %
+  yearly_payment = 9000 CHF

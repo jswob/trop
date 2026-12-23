@@ -1,0 +1,26 @@
+model p
+  tally 2
+  on 2030-12-31
+  start 2030-01-01
+  end 2030-12-31
+source src "own"
+unit PLN: currency minor 0.01
+index is = 1..16
+input coin[i in is]: dist
+input x: dist
+input y: dist
+input n: dist
+input z: num
+def many: num = sum(coin[i] for i in is)
+def stop_early: num = if coin[1] == 1 then x else 0
+def second_first: num = y * 0 + x * 0
+ask a: mean(many)
+version v
+  cite src
+  governs always
+  known 2030-01-01
+  coin[*] = binomial(1, 0.5)
+  x = normal(0, 1) to 1e-9
+  y = uniform(0, 1) to 0.001
+  n = poisson(2)
+  z = 0

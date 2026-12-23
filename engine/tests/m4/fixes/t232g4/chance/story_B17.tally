@@ -1,0 +1,131 @@
+model b17
+  tally 2
+  on 2032-01-01
+  start 2032-01-01
+  end 2033-12-31
+
+source story "B17: A price that moves and a rule that answers"
+
+unit SEK: currency minor 0.01
+
+unit kwh "kWh"
+
+index moves = [up, same_price, down]
+
+index quarters = month 2032-01..2033-12 by 3
+
+index season = 1..4
+
+input budget: money SEK
+
+input change[k in moves]: num
+
+input chance[k in moves]: num
+
+input contract_length: int
+
+input first_price: num SEK/kwh
+
+input fix_above: num SEK/kwh
+
+input fix_factor: num
+
+input fixing: bool
+  note "whether they follow the fixing rule"
+
+input price_step: num SEK/kwh
+
+input quarters_in_year: int
+
+input save_above: num SEK/kwh
+
+input saving: num
+
+input signing_fee: money SEK
+
+input step_of_price[q in quarters]: dist
+
+input usual[s in season]: num kwh
+
+def cost[q in quarters]: money SEK = round(paid[q] * used[q], minor(SEK), half-up) + (if signs[q] then signing_fee else 0 SEK)
+
+def cost_year[y in years]: money SEK = sum(cost[q] for q in quarters where year_of(q) == y)
+
+def fixed_price[q in quarters]: num SEK/kwh
+  note "the price of the contract that runs in q"
+  rule kept = fixed_price[q - 1] when pos(q) > 1 and not signs[q]
+  rule signed = round(market[q] * fix_factor, price_step, half-up) when signs[q]
+
+def left[q in quarters]: int
+  note "quarters the contract still runs, q included; 0 with none"
+  rule first = (if signs[q] then contract_length else 0) when pos(q) == 1
+  rule later = (if signs[q] then contract_length else max(0, left[q - 1] - 1)) when pos(q) > 1
+
+def market[q in quarters]: num SEK/kwh
+  rule first = first_price when pos(q) == 1
+  rule later = round(market[q - 1] * (1 + change[step_of_price[q]]), price_step, half-up) when pos(q) > 1
+
+def paid[q in quarters]: num SEK/kwh = if left[q] > 0 then fixed_price[q] else market[q]
+
+def season_of[q in quarters]: int
+  rule first = 1 when pos(q) == 1
+  rule later = (if season_of[q - 1] == quarters_in_year then 1 else season_of[q - 1] + 1) when pos(q) > 1
+
+def signs[q in quarters]: bool = fixing and (pos(q) == 1 or left[q - 1] <= 1) and market[q] > fix_above
+
+def total: money SEK = sum(cost[q] for q in quarters)
+
+def used[q in quarters]: num kwh = usual[season_of[q]] * (if paid[q] > save_above then 1 - saving else 1)
+
+ask q1_chance: share(market[2032-10] == quantile(market[2032-10], 100 %))
+
+ask q1_price: quantile(market[2032-10], 100 %)
+
+ask q2: mean(cost_year[y]), round(mean(cost_year[y]), minor(SEK), half-up) for y in years
+
+ask q3_2032: share(any(signs[q] for q in quarters where year_of(q) == 2032)), round(share(any(signs[q] for q in quarters where year_of(q) == 2032)), 0.0001 %, half-up)
+
+ask q3_2033: share(any(signs[q] for q in quarters)), round(share(any(signs[q] for q in quarters)), 0.0001 %, half-up)
+
+ask q4: share(total > budget), round(share(total > budget), 0.0001 %, half-up)
+
+ask q5: quantile(total, 90 %)
+
+ask q6_higher: share(total > (total as if {fixing = false}))
+
+ask q6_higher_rounded: round(share(total > (total as if {fixing = false})), 0.0001 %, half-up)
+
+ask q6_lower: share(total < (total as if {fixing = false}))
+
+ask q6_lower_rounded: round(share(total < (total as if {fixing = false})), 0.0001 %, half-up)
+
+ask q6_mean: mean(total), round(mean(total), minor(SEK), half-up) with fixing = false
+
+ask q7: mean(total where step_of_price[2032-04] == up and step_of_price[2032-07] == up), round(mean(total where step_of_price[2032-04] == up and step_of_price[2032-07] == up), minor(SEK), half-up)
+
+version facts
+  cite story
+  governs always
+  known 2032-01-01
+  budget = 5500 SEK
+  chance[down] = 0.25
+  chance[same_price] = 0.45
+  chance[up] = 0.3
+  change[down] = -0.08
+  change[same_price] = 0
+  change[up] = 0.12
+  contract_length = 4
+  first_price = 0.32
+  fix_above = 0.38
+  fix_factor = 0.97
+  fixing = true
+  price_step = 0.0001
+  quarters_in_year = 4
+  save_above = 0.36
+  saving = 0.1
+  signing_fee = 45 SEK
+  step_of_price[*] = discrete(chance[k] for k in moves)
+  usual[1] = 3000
+  usual[2] = 1400
+  usual[3] = 600
+  usual[4] = 2500

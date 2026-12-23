@@ -1,0 +1,46 @@
+model figures_if
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "a pin whose if has a record of figures on one side: each figure is in its field's declared unit, 20 is 20 %"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input yes: bool
+
+input no: bool
+
+input open: bool
+
+input rec: (r num %, n int)
+
+input rp: (r num, n int)
+
+input rq: (r num, n int)
+
+input fifth: num
+
+input tenth: num
+
+input base: money PLN
+
+ask b5: rec with rec = if yes then (r: 20, n: 1) else rec
+
+ask b6: rec with rec = if yes then rp else (r: 20, n: 1)
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  yes = true
+  no = false
+  open = ? "which?"
+  rec = (r: 10.4, n: 5)
+  rp = (r: 0.3, n: 6)
+  rq = (r: 0.104, n: 5)
+  fifth = 0.2
+  tenth = 0.1
+  base = 100.00 PLN
