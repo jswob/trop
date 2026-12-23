@@ -11769,3 +11769,90 @@ Three commits on `c82479bc`: `8313d7c2`, ruling 58; `e474cd88`, ruling 57, N3 an
 **Exceptions:** none, delta 0. **Mutants:** none run. **STOP-REPORTs:** none new. One `cargo nextest` run of 11 tests was started by hand, outside `engine/tools/check`; none since.
 
 **Checks:** `check quick: green, 11 steps` (110s). `check commit: red at tests`, 13 of 1 966 tests, the 104 vectors above (198s); the 14 steps it left out, each by `check step`: green; `check fences: green` (103s). Only this entry was written after them.
+
+- 2026-12-23T14:21:58Z CONFIG-CHANGE BLOCKED: source skills /Users/jswob/.claude-personal/skills/synced/eea50a48-ef05-45fd-a077-2f30fee77fdd_b08d67ee-f5da-4e8a-8360-24723a436a14/iphone-widget-builder/SKILL.md (R-81)
+
+## 2026-12-23 tally 2.3.2 G6: a forecast reads the past from the walk it continues (#292, issue #287)
+
+Two commits on `d1d6826c`: `3bbe532a`, ruling 60; `2a18e802`, an older fault its generated texts found. Usage: about 0.5 % of the week.
+
+**Where the fault was.** In the walk's state alone; no memo key is involved, for a cell already carries its walk and its point. Three faces of one question, "which walk holds this day":
+
+1. In a projection's walk, a read of a day before its start fell through to the state the walk starts from. A fee from January's units was 20.00 PLN booked and 120.00 forecast (`past2`).
+2. `bal(x, d start) from t` was read at the end of d (`day-start`).
+3. A projection inside another, both from the day t, the outer at a decision's point: the inner one began at the outer's start and counted day t's movements twice. This was wrong in the **plan itself**, not only in a forecast: 100.00 for 50.00.
+
+**The rule as built.** A projection's walk holds every point from the one it starts after, where it stands on its starting balance; each point strictly before that is the walk's it continues, and so on up the chain. One function answers it, `walk_with` (`walk/reads.rs`), called inside `read_state`, so `bal`, `value`, the lowest, the mean and every range of days ask it without a test of their own; `proj_base` asks it for a projection from an earlier day. `Walk::continues` gives the link of the chain.
+
+- **The start of a day** d after t is the end of d − 1, since a projection's walk books no reading (L §5.14.1); F5's tree serves it too. The start of t is the start of t in the walk continued.
+- **A place of unit any** is valued by the units it held at the start too (`units_held`), not only by those the projection moved.
+- **A binding over pads, or over a decision's movements,** takes a walk behind only up to the point the next one starts after. A forecast counted the pads of readings made after its start.
+
+**How it was checked: a forecast that leaves nothing out equals the plan it continues.** No second engine: refcore has the fault too.
+
+- **240 generated texts,** 297 078 rows: the same rule in the main walk and in a forecast from every day before it. Legs and `when`s that read a balance, a value, a day's start, the lowest and the mean over days that cross t, flows; in place and in a def; decisions and plans; two levels of projections. **139 texts (37 068 rows) were wrong before; none differs now.** The same with the asks reversed. 40 of them ask by ask, each alone: none.
+- **40 more in a scenario and under an axis,** 49 572 rows: 23 texts (5 952 rows) wrong before, none now.
+- Four unit tests for #292, the first with 10 ways of reading a day, each forecast from 171 starts; one for the second commit.
+- `past2` gives `(880.00, 860.00)`. `day-start` gives a1 30, a2 0, a3 0, a4 −30, a5 30, a6 60, a7 60. **The brief says a1 60 and a3 30: those figures hold only while `dec` still moves its wrong 30.** `dec` moves 90 less March's 30, that is 60, on 03-09, so 30 is left at d1's start and 0 at d2's; a1 equals a5, the same balance in the plan.
+
+**What moved,** `d1d6826c`'s binary against this one.
+
+- 6 992 stored texts and probes: 2 differ, both `g9/f_reg` (T's and the planner's copy), asks `g_a` and `g_f`: `bal(konto, 2026-05-01 start) from 2026-01-20` is 900.00 DUK where it was `RUN-TIE`. Right: the start counts the days before, and the end of 04-30 is 900.00.
+- 311 folders and T's 373 texts of this round: none.
+- 40 of them ran past the 6 s limit on both, 20 distinct. 10 of the 20 hold no projection, so the changed code isn't reached. The other 10 are households with one such rule: **nine of them move, below**; `n279/c2` is the same whole, 39 answers.
+
+**The households' moved figures,** ask `net_worth`, which the suite places at M9. T's stored answers there have to follow:
+
+| text | 2031-12-31 | 2041-12-31 |
+|---|---|---|
+| planner's `amendments/household` | 911 451.23 → 911 449.22 | 2 669 740.55 → 2 669 697.27 |
+| `real11/c1` | 1 250 524.44 → 1 250 523.45 | 4 048 015.79 → 4 048 012.80 |
+| `real11/c2` | 911 440.41 → 911 439.39 | 2 669 635.64 → 2 669 634.61 |
+| `real11/c3` | 916 927.11 → 916 926.10 | 2 696 868.50 → 2 696 867.48 |
+| `real11/c4` | 952 442.73 → 952 442.72 | 2 875 539.70 → 2 875 539.68 |
+| `real11/c6` | 858 619.14 → 858 618.15 | 2 581 291.53 → 2 581 290.55 |
+| `real11/c7` | 576 435.16 → 576 435.17 | 1 320 727.35 → 1 320 727.36 |
+
+`real11/v3` and `v4` print the same figures; the refused answer for 2059 no longer lists marks of 2059, and v4's `ike_left` no longer lists two buys of 2028, read for a tax on the year before. Of the ten households only `n279/c2` was compared in every ask, and v4 in all 12 apart; the other eight in `net_worth` alone, since each ask takes one to two minutes.
+
+**Why these are right, by the text's own rule.** The rule invests all above a floor until its next run, so in the plan the month's lowest free balance is one constant in every month that invests. An ask over 182 months, 2026-10 to 2041-11: in each of `household` and `c1` 8 months broke it before, all of them Mays, when the tax on last year's average falls due, by 269 to 1 109 PLN, and in a ninth May, 2037, `c1` invested nothing where it had money. **Now none does, in either.**
+
+**R7's moved figures,** `returns` (separate returns) and `joint`, before → now:
+
+| ask | `returns` | `joint` |
+|---|---|---|
+| **net worth 2056-10-17** (`net_worth_2056`) | 9 944 082.23 → **9 944 130.67** | 10 093 756.45 → **10 093 811.25** |
+| the same day, second figure of `g10_net_worth` | 4 096 830.21 → 4 096 850.17 | 4 158 494.01 → 4 158 516.59 |
+| `g10_net_worth_infl5`, both figures | 5 829 662.11 → 5 829 705.60; 1 348 852.35 → 1 348 862.41 | 5 980 404.09 → 5 980 444.30; 1 383 730.64 → 1 383 739.94 |
+| `g6_net_worth` | 4 540 802.17 → 4 540 830.73 | 4 630 212.19 → 4 630 247.42 |
+| net worth 2036 (`net_worth_2036`) | 1 699 468.12 → 1 699 482.54 | 1 746 061.56 → **1 746 077.48** |
+| `h_2032` | 980 263.61 → 980 270.49 | 999 320.71 → 999 328.26 |
+| `h_2031` | 845 358.54 → 845 363.51 | 858 027.83 → 858 033.22 |
+| `pin_oki_tax_2030` | 1 682 → 1 683 | the same |
+
+**M7's independent run gives 9 944 130.67 for 2056, to the grosz.** The two joint net worths in bold are the prototype's own stored figures, so the difference T had noted beside `pins_long` was this fault. Every 2028 ask, every balance of konto, `g6_fire` and 2040's tax are as before.
+
+**Costs,** quick profile, instructions, before → now: household z1 213.55 → 214.81 G, z2 213.00 → 213.98 G; `y30` last, each, both 2.90, 2.88, 2.91 → 2.90, 2.89, 2.91 G; `y30ok` 4.27, 2.90, 4.28 → 4.29, 2.90, 4.28 G; `cut11` d05_owed 20.29 → 20.31 G, d05_quarters 20.44 → 20.50 G; R7 to 2056 37.1 → 36.9 G. The largest rise is 0.6 %: the walk behind is there already, and a read of it is one look-up.
+
+**The second commit.** Two decisions of one day whose `when` each reads the other's movement by a projection stopped on `ENGINE-INVARIANT`; they are `RUN-ORDER`, as refcore says. `when_before` (`walk/order.rs`) didn't say whose `when` it was reading.
+
+**For the master or the spec's writer:**
+
+- **A place that ends inside a forecast.** `RUN-LIFESPAN` is tested in a projection only on units the projection moved, so `bal(old, its last day) from t` gives the balance where the plan refuses. By this group's own measure it is wrong. The mend is three lines and was built, then **taken out**: it turns `g9/r_lifespan_x` l_last and l_low_end, stamped at 1 100.00, into the refusal `l_into` beside them already gives. It is the same family but not a read, and the brief doesn't name it. Refcore does the same.
+- `explain bal(x, d start) from t` still prints the derivation "to the end of d", in refcore too.
+- `gap(x, d)` and `bal(x, d) modelled` in a forecast read the main walk at its cut; not touched.
+- **Refcore has to follow** in 1, 3, the units and the pads. Its mend d1291627 covers 2, with one difference: where a reading stands at d's start it walks through d, so a refusal on day d refuses the start of d there and not here.
+
+**Choices:** for a decision's projection from its own day, `bal(x, t start) from t` is the start of the day in the walk behind (L §5.14.1's row for `bal(x, d start)`), not the point after which the decision runs. A binding that names one decision's run finds it in the walk behind only if it ran by the start point.
+
+**Not covered:** `of` a part, a holding's parts, "parts at run" and arrival rules are M5a's and not built, so ruling 60's words on them are untested here. M5a's plan should run the same generator over them.
+
+**Sizes** against `d1d6826c`: 6 files, +316 −31, about 200 of the added lines tests.
+
+**Red, 107 vectors in 16 tests.** 104 are the ones G5 left, unchanged. **3 are this group's and wait for T's stamp:** `fixes/g9/f_reg_g_a`, `fixes/g9/f_reg_g_f` and `goldens/r7_oki_2030`. Two more move in `pins_long`, which `check commit` doesn't run: `net_worth_2036` and `net_worth_2056`.
+
+**Look at:** `walk_with`, and its strict `<`: with `<=` a projection from the walk's own start moves up one walk too many and meets a walk still being walked.
+
+**Exceptions:** none, delta 0. **Mutants:** none run. **STOP-REPORTs:** none new.
+
+**Checks:** `check commit: red at tests`, 16 of 1 971 tests, the 107 vectors above (210s); its first 9 steps green; the 14 steps it left out, each by `check step`: green; `check fences: green` (69s). Only this entry was written after them.
