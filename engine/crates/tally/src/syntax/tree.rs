@@ -264,7 +264,7 @@ pub enum Expr {
     /// `not e`.
     Not(Box<Expr>),
     /// `a op b`.
-    Cmp(Box<(Expr, CmpOp, Expr)>),
+    Cmp(Box<(Expr, CmpOp, Expr, LoadType)>),
     /// `a in b [on d]`.
     In(Box<In>),
     /// `a ± b ± …`.
@@ -1432,7 +1432,7 @@ pub enum AskBody {
     /// `readers-of ref`.
     ReadersOf(Expr),
     /// `check a == b`.
-    Check(Expr, Expr),
+    Check(Expr, Expr, LoadType),
     /// `solve …`.
     Solve(Box<Solve>),
     /// `diff(e [for binds]) in s against b`.

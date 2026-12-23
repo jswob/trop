@@ -433,7 +433,7 @@ fn closed_form(m: &Reality, items: &BTreeSet<Node>, form: &Expr) -> Result<Vec<S
         let Expr::Cmp(cmp) = arg else {
             return Err(no_closed(&q, ""));
         };
-        let (left, _, right) = &**cmp;
+        let (left, _, right, _) = &**cmp;
         let lr = is_random(m, items, left);
         let rr = is_random(m, items, right);
         if lr && rr {
@@ -787,7 +787,7 @@ pub(super) fn finish_random(
         };
         let exprs: Vec<&Expr> = match &ask.body {
             AskBody::Exprs(es) => es.iter().collect(),
-            AskBody::Check(l, r) => vec![l, r],
+            AskBody::Check(l, r, _) => vec![l, r],
             AskBody::Explain(e) | AskBody::InputsOf(e) => vec![e],
             AskBody::Solve(s) => vec![&s.left, &s.right],
             AskBody::Residuals(_) | AskBody::ReadersOf(_) | AskBody::Diff(_) => Vec::new(),

@@ -261,7 +261,8 @@ impl P<'_> {
             let right = self.sum(ends)?;
             self.force(&right, right_from, Under::Comparison);
             self.no_chain()?;
-            return Ok(Expr::Cmp(Box::new((left, op, right))));
+            let beside = LoadType::default();
+            return Ok(Expr::Cmp(Box::new((left, op, right, beside))));
         }
         let world = self.ask_for && self.depth_is_zero() && self.world_in();
         if self.at("in", 0) && ends != Ends::AtIn && !world {

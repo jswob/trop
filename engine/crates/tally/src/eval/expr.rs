@@ -73,7 +73,7 @@ impl Engine {
             Expr::Or(terms) => self.logic(m, terms, Logic::Any, env, ctx),
             Expr::And(terms) => self.logic(m, terms, Logic::All, env, ctx),
             Expr::Not(x) => self.not(m, x, env, ctx),
-            Expr::Cmp(c) => self.comparison(m, (e, &c.0, c.1, &c.2), env, ctx),
+            Expr::Cmp(c) => self.comparison(m, (e, c), env, ctx),
             Expr::In(x) => self.membership(m, x, env, ctx),
             Expr::Sum(first, rest) => self.sum(m, first, rest, env, ctx),
             Expr::Prod(first, rest) => self.product(m, first, rest, env, ctx),
@@ -575,10 +575,11 @@ impl Engine {
     fn comparison(
         &mut self,
         m: &Reality,
-        (written, lhs, op, rhs): (&Expr, &Expr, CmpOp, &Expr),
+        (written, sides): (&Expr, &(Expr, CmpOp, Expr, LoadType)),
         env: &Env,
         ctx: Ctx,
     ) -> Result<Value, Stop> {
+        let (lhs, op, rhs, beside) = sides;
         let left = self.ev(m, lhs, env, ctx)?;
         let right = self.ev(m, rhs, env, ctx)?;
         // an instance written `m[k]` and compared with `none` is its existence cell as it
@@ -597,8 +598,26 @@ impl Engine {
         let left = year_beside(lhs, left, &right);
         let right = year_beside(rhs, right, &left);
         let (left, right) = resolve_pair(m, left, right)?;
-        compare_values(m, op, (&left, &right), (written, env))
+        key_beside_none(m, beside, [&left, &right])?;
+        compare_values(m, *op, (&left, &right), (written, env))
     }
+}
+
+/// A key beside a written `none`, `beside` the type load gave it: one past its index's ends is
+/// refused, as at a key position, for `false` would say that there is such a key; any other
+/// comparison of it stays (`k + 1 > k`; tally 2.3.2). L §4.2 Keys and periods.
+///
+/// # Errors
+///
+/// `RUN-KEY <value> is outside <index>`.
+fn key_beside_none(m: &Reality, beside: &LoadType, sides: [&Value; 2]) -> Result<(), Stop> {
+    let Some(Ty::Key(index)) = beside.get() else {
+        return Ok(());
+    };
+    for side in sides {
+        super::keys::held_key(m, &index, side.clone())?;
+    }
+    Ok(())
 }
 
 /// The side of comparison `written` that gave `none`, as written under `env`: the left where
@@ -627,9 +646,12 @@ pub(crate) fn equal_sides(
     m: &Reality,
     (lhs, left): (&Expr, &Value),
     (rhs, right): (&Expr, &Value),
+    beside: &LoadType,
 ) -> Result<Value, Stop> {
     let (a, b) = resolved_sides(m, (lhs, left), (rhs, right))?;
-    let written = Expr::Cmp(Box::new((lhs.clone(), CmpOp::Eq, rhs.clone())));
+    key_beside_none(m, beside, [&a, &b])?;
+    let sides = (lhs.clone(), CmpOp::Eq, rhs.clone(), beside.clone());
+    let written = Expr::Cmp(Box::new(sides));
     compare_values(m, CmpOp::Eq, (&a, &b), (&written, &Env::empty()))
 }
 
@@ -1476,5 +1498,82 @@ pub(super) fn typed(m: &Reality, q: &crate::num::Num, ty: &Ty) -> Result<Option<
         | Ty::Never
         | Ty::DistKeys(_)
         | Ty::KindName => Ok(None),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::api::{Asks, Files, Given, Request, run};
+
+    /// Keys of an int index, a list index and a period index at their last, and a month no
+    /// index holds, each a step past its end beside `none` and beside others.
+    const PAST_THE_END: &str = r#"model past_the_end
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+index ks = int 1..3
+index ls = [aa, bb, cc]
+index ms = month 2026-01..2026-12
+
+input cur: key ks
+input low: key ks
+input lk: key ls
+input far: month
+input gone: month
+input yes_: bool
+
+def last[m in ms]: bool = m + 1 == none
+
+ask ints: cur + 1 == none, none != cur + 1, low + 1 == none, low + 1 != none
+ask keys: lk + 1 == none, (if yes_ then cur + 1 else low) == none
+ask by_month: last[2026-11], last[2026-12], far + 1 == none
+ask others: cur + 1 > cur, cur + 1 == low, cur - low == none, far + 1 == gone
+ask checks: check cur + 1 == none
+ask checks_low: check low + 1 == none
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  cur = 3
+  low = 1
+  lk = cc
+  far = 2026-12
+  gone = none
+  yes_ = true
+"#;
+
+    #[test]
+    fn a_key_past_its_end_is_refused_beside_none() {
+        // L §4.2 Keys and periods: `false` would say that there is a next key; every other
+        // comparison of such a key stays, and so does one of a value that is no index's key
+        let given = vec![Given {
+            path: "past.tally".to_owned(),
+            bytes: Some(PAST_THE_END.as_bytes().to_vec()),
+        }];
+        let answer = run(Files::new(given), &Request::new(Asks::Every)).expect("an answer");
+        let lines: Vec<&str> = answer
+            .lines()
+            .iter()
+            .filter(|line| !line.starts_with("  cut"))
+            .map(String::as_str)
+            .collect();
+        let no = "refused: RUN-KEY 4 is outside ks";
+        assert_eq!(
+            lines,
+            [
+                "by_month: (false, refused: RUN-KEY 2027-01 is outside ms, false)",
+                &format!("checks: {no}"),
+                "checks_low: differs: low + 1 = 2, none = none",
+                &format!("ints: ({no}, {no}, false, true)"),
+                &format!("keys: (refused: RUN-KEY cc + 1 is outside ls, {no})"),
+                "others: (true, false, false, false)"
+            ],
+            "beside none, and beside others"
+        );
     }
 }

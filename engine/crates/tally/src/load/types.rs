@@ -470,7 +470,7 @@ impl Checker {
             Expr::Not(inner) => self.not(m, scope, inner, depth),
             Expr::Paren(inner) => self.expr(m, scope, inner, expect, depth),
             Expr::Neg(inner) => self.neg(m, scope, inner, expect, depth),
-            Expr::Cmp(cmp) => self.cmp(m, scope, &cmp.0, cmp.1, &cmp.2, depth),
+            Expr::Cmp(cmp) => self.cmp(m, scope, cmp, depth),
             Expr::In(test) => self.membership(m, scope, test, depth),
             Expr::Sum(first, rest) => {
                 let ops: Vec<(Op, &Expr)> = rest

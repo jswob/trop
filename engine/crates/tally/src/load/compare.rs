@@ -19,8 +19,16 @@ use super::types::{
 };
 use crate::base::Load;
 use crate::model::{Domain, KindSpec, NameKind, PeriodWord, Reality, Ty, Unit};
-use crate::syntax::{CmpOp, Expr, In, Lit, Stop};
+use crate::syntax::{CmpOp, Expr, In, Lit, LoadType, Stop};
 use crate::time::PeriodKind;
+
+/// Keeps for the run the type of the side a comparison's written `none` stands beside: a key
+/// past its index's end is refused there (tally 2.3.2). L §4.2 Keys and periods.
+pub(super) fn keep_beside_none(beside: &LoadType, sides: &(Ty, Ty)) {
+    if let (ty, Ty::None) | (Ty::None, ty) = sides {
+        beside.set(ty);
+    }
+}
 
 impl Checker {
     /// A comparison: its sides typed, a bare key or figure taking the other side's type,
@@ -29,12 +37,11 @@ impl Checker {
         &mut self,
         m: &Reality,
         scope: &Scope,
-        l: &Expr,
-        op: CmpOp,
-        r: &Expr,
+        (l, op, r, beside): &(Expr, CmpOp, Expr, LoadType),
         depth: u32,
     ) -> Typed {
-        self.cmp_sides(m, scope, l, op, r, depth)?;
+        let sides = self.cmp_sides(m, scope, l, *op, r, depth)?;
+        keep_beside_none(beside, &sides);
         Ok(Ty::Bool)
     }
 

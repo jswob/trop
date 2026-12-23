@@ -350,7 +350,7 @@ fn ask_exprs(ask: &Ask) -> Vec<&Expr> {
         AskBody::Exprs(exprs) => exprs.iter().collect(),
         AskBody::Residuals(residuals) => vec![&residuals.place],
         AskBody::Explain(e) | AskBody::InputsOf(e) | AskBody::ReadersOf(e) => vec![e],
-        AskBody::Check(a, b) => vec![a, b],
+        AskBody::Check(a, b, _) => vec![a, b],
         AskBody::Solve(solve) => vec![&solve.left, &solve.right, &solve.target],
         AskBody::Diff(diff) => vec![&diff.expr],
     };

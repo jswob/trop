@@ -450,10 +450,10 @@ ask rows: inputs-of owed[3]
         }
     }
 
-    /// An input keyed by a stepped range of money, read at two keys that print alike and
-    /// aren't equal: money, which the row states, and a number of the same unit, which it
-    /// doesn't. The memo's number joins the two; a read at one never answers for the other
-    /// (L §2.5, §4.6 step 1; P §3.3).
+    /// An input keyed by a stepped range of money, read at two keys that are equal: money, as
+    /// the row states it, and a number of the same unit. Each names the range's member it
+    /// equals, so they are one cell, whichever is read first (L §2.5, §4.6 step 1; P §3.3;
+    /// tally 2.3.2, N280).
     const ALIKE: &str = r#"model f1
   tally 2
   on 2026-06-30
@@ -495,23 +495,23 @@ ask q2: g[nup], g[nup], g[mon]
 ask q5: g[mon / 2 + mon / 2], g[mon], g[mon], g[mon / 2 + mon / 2]
 "#;
 
-    /// refcore's lines for [`ALIKE`].
+    /// The lines of [`ALIKE`], refcore's once it reads a key by its value (N280).
     const ALIKE_LINES: [&str; 6] = [
-        "q1: (125, 125, 7)",
+        "q1: (125, 125, 125)",
         "  cut 2026-06-30",
-        "q2: (7, 7, 125)",
+        "q2: (125, 125, 125)",
         "  cut 2026-06-30",
-        "q5: (7, 125, 125, 7)",
+        "q5: (125, 125, 125, 125)",
         "  cut 2026-06-30",
     ];
 
     #[test]
-    fn a_read_at_a_key_that_prints_alike_is_its_own() {
+    fn a_read_at_a_money_and_at_its_number_is_one_cell() {
         for memo in [Memo::Classes, Memo::Exact] {
             assert_eq!(
                 text_answer(ALIKE, memo).lines(),
                 ALIKE_LINES,
-                "refcore's lines, {memo:?}"
+                "one key, {memo:?}"
             );
         }
     }

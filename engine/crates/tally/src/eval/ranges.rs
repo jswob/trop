@@ -430,8 +430,9 @@ fn in_unit(m: &Reality, o: &Operand, unit: &Unit) -> Result<Approx, Stop> {
 
 /// A value of a stepped range as a key: an integer of no unit an integer key, a day or a
 /// period itself, any other number of its unit, or money, by its value and its text, the
-/// error bound of either no part of the key; none for a value of another kind (refcore's
-/// `vkey` of a range's value). L §2.5, §5.6, §7.3.
+/// error bound of either no part of the key; a `num CUR` whole in minor units is the money it
+/// equals, one key, so one cell, row and pin (tally 2.3.2, N280); none for a value of another
+/// kind (refcore's `range_key`, and `vkey` of a range's value). L §2.5, §5.6, §7.3.
 ///
 /// # Errors
 ///
@@ -458,11 +459,7 @@ pub(crate) fn value_key(m: &Reality, v: &Value) -> Result<Option<KeyVal>, Stop> 
             }
             // a rate is keyed as the number of its unit it equals, as a written `2 %/year`
             // is: a key at a stepped range is tested by its number (L §2.5, P65)
-            Value::Number(Number {
-                q: n.q.clone(),
-                class: Class::Num(unit, Shown::Plain),
-                bound: None,
-            })
+            unit_value(m, n.q.clone(), unit)?
         }
         Value::Bool(_)
         | Value::MonthDay(..)
@@ -485,9 +482,39 @@ pub(crate) fn value_key(m: &Reality, v: &Value) -> Result<Option<KeyVal>, Stop> 
     Ok(Some(KeyVal::Value(Box::new(RangeValue { value, text }))))
 }
 
-/// A key literal written at a stepped range's position as the key of its value: a number,
-/// money, a day, a month or a quarter (refcore's `range_literal`); none for a literal that is
-/// no value of a range, which its caller refuses. L §2.5.
+/// The quantity `q` of unit `unit` as a key's value: money where it is an amount of a currency
+/// whole in minor units, else a number of its unit (refcore's `range_key`). L §2.5, §3.2.
+fn unit_value(m: &Reality, q: Num, unit: Unit) -> Result<Value, Stop> {
+    if unit.is_currency()
+        && let [(name, _)] = unit.terms()
+    {
+        let id = currency_id(m, name).map_err(num_stop)?;
+        let (_, minor) = currency(m, id).map_err(num_stop)?;
+        if q.checked_div(minor).map_err(num_stop)?.is_integer() {
+            return num_money(m, &q, id).map(Value::Money).map_err(num_stop);
+        }
+    }
+    Ok(Value::Number(Number {
+        q,
+        class: Class::Num(unit, Shown::Plain),
+        bound: None,
+    }))
+}
+
+/// The place in key list `lits` of `key`, a key [`range_literal_key`] or a name gives one of
+/// them: a number or a day by its value (`1.50` is the key 1.5), a name by its text; none
+/// where the list lacks it (refcore's `key_order`). L §2.5, §4.6 step 1.
+pub(crate) fn place_in_list(m: &Reality, lits: &[Lit], key: &KeyVal) -> Option<usize> {
+    let text = key.text();
+    lits.iter().position(|lit| match range_literal_key(m, lit) {
+        Ok(Some(held)) => held == *key,
+        Ok(None) | Err(_) => lit.text() == text,
+    })
+}
+
+/// A key literal written at a stepped range's position, or in a key list, as the key of its
+/// value: a number, money, a day, a month or a quarter (refcore's `range_literal`); none for a
+/// literal that is no value of a range, which its caller refuses. L §2.5.
 ///
 /// # Errors
 ///
@@ -533,20 +560,7 @@ fn written_value(m: &Reality, lit: &Lit) -> Result<Value, Stop> {
         .collect();
     let (u, factor) = Unit::from_syntax(terms).map_err(unit_stop)?;
     let q = n.value.checked_mul(&factor).map_err(num_stop)?;
-    if u.is_currency()
-        && let [(name, _)] = u.terms()
-    {
-        let id = currency_id(m, name).map_err(num_stop)?;
-        let (_, minor) = currency(m, id).map_err(num_stop)?;
-        if q.checked_div(minor).map_err(num_stop)?.is_integer() {
-            return num_money(m, &q, id).map(Value::Money).map_err(num_stop);
-        }
-    }
-    Ok(Value::Number(Number {
-        q,
-        class: Class::Num(u, Shown::Plain),
-        bound: None,
-    }))
+    unit_value(m, q, u)
 }
 
 /// Whether a key literal is one refcore's `is_keylit_node` reads as a key at a range's
@@ -818,8 +832,9 @@ version v
 
     #[test]
     fn money_with_an_error_bound_reads_the_key_of_its_value() {
-        // L §2.5, §3.2, §7.3: a key at a money range is money by its type, with a bound or
-        // without, so `fee[lim]` is the row of 200.00 PLN (the gate's review B3)
+        // L §2.5, §3.2, §7.3: a key at a money range names the money it equals, with a bound or
+        // without, a `num PLN` too, so `fee[lim]` is the row of 200.00 PLN (the gate's review
+        // B3) and `fee[max(pn, p)]` that of 100.00 PLN (N280)
         let given = vec![Given {
             path: "keys.tally".to_owned(),
             bytes: Some(MONEY_KEYS.as_bytes().to_vec()),
@@ -836,11 +851,107 @@ version v
             [
                 "bounded: (12, 2, 7)",
                 "exact: (12, 2)",
-                "picked: (10, 12, 12)",
+                "picked: (11, 12, 12)",
                 "pinned: 0",
                 "  pinned: nr[200.00 PLN] = 0"
             ],
             "each key the exact money's"
+        );
+    }
+
+    /// Inputs keyed by a range from money, a range from a `num PLN` and a list of figures not
+    /// whole, of money and of days, each with a row at some of its keys.
+    const KEYS_BY_VALUE: &str = r#"model keys_by_value
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+unit PLN: currency minor 0.01
+
+input none_yet: num PLN
+input pn: num PLN
+input pm: money PLN
+input fine: num PLN
+input half: num
+input mid: num
+input day: date
+input fee[g in 0 PLN .. 4 PLN step 1 PLN]: num
+input num_fee[g in none_yet .. 4 PLN step 1 PLN]: num
+input tier[t in [0.5, 1, 1.50, 2]]: num
+input span[t in [0.5, 1, 1.50, 2]]: num
+input coin[g in [1 PLN, 2.50 PLN]]: num
+input dues[d in [2026-01-05, 2026-02-05]]: num
+
+ask range: fee[pn], fee[pm], num_fee[pn], num_fee[pm], fee[pn + pn]
+ask off: fee[fine]
+ask pinned: fee[pm], num_fee[pn] with fee[pn] = 5, num_fee[pm] = 6
+ask member: g, num_fee[g] for g in none_yet .. pm step pm
+ask list: tier[half], tier[mid], sum(tier[t] for t in [0.5, 1, 1.50, 2]), dues[day]
+ask money: coin[half * pn], coin[mid * pn - half * half * pn]
+ask spans: span[half], span[mid], span[2]
+ask not_in: tier[mid - half * half]
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  none_yet = 0 PLN
+  pn = 2 PLN
+  pm = 2 PLN
+  fine = 1/3 PLN
+  half = 0.5
+  mid = 1.5
+  day = 2026-02-05
+  fee[*] = 10
+  fee[2 PLN] = 12
+  num_fee[*] = 20
+  num_fee[2 PLN] = 22
+  tier[0.5] = 3
+  tier[1] = 4
+  tier[1.50] = 5
+  tier[2] = 6
+  span[0.5..1.50] = 7
+  span[2] = 8
+  coin[1 PLN] = 40
+  coin[2.50 PLN] = 42
+  dues[2026-01-05] = 50
+  dues[2026-02-05] = 52
+"#;
+
+    #[test]
+    fn a_key_names_the_member_it_equals() {
+        // L §2.5 Keys: a money and its `num CUR` alike are one key at a range, with one row,
+        // cell and pin (N280, N273.7), and a key of a list of figures, money or days is read
+        // where its row is written (N273.10); a range keeps its own values' type, that of a + s
+        let given = vec![Given {
+            path: "keys.tally".to_owned(),
+            bytes: Some(KEYS_BY_VALUE.as_bytes().to_vec()),
+        }];
+        let answer = run(Files::new(given), &Request::new(Asks::Every)).expect("an answer");
+        let lines: Vec<&str> = answer
+            .lines()
+            .iter()
+            .filter(|line| !line.starts_with("  cut"))
+            .map(String::as_str)
+            .collect();
+        assert_eq!(
+            lines,
+            [
+                "list: (3, 5, 18, 52)",
+                "member (g = 0 PLN): (0 PLN, 20)",
+                "member (g = 2 PLN): (2 PLN, 22)",
+                "money: (40, 42)",
+                "not_in: refused: RUN-KEY 1.25 is not a key of its list",
+                "off: refused: RUN-KEY 1/3 (0.333333333333333) PLN is not a value of 0.00 PLN .. 4.00 PLN step 1.00 PLN",
+                "pinned: (5, 6)",
+                "  pinned: fee[2.00 PLN] = 5",
+                "  pinned: num_fee[2.00 PLN] = 6",
+                "range: (12, 12, 22, 22, 10)",
+                "spans: (7, 7, 8)"
+            ],
+            "each key by its value"
         );
     }
 

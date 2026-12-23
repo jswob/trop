@@ -208,7 +208,7 @@ pub mod eval {
     pub use memo::Memo;
     pub(crate) use partial::{lin_balance, lin_fold, lin_negated, lin_times, partial_text};
     pub(crate) use pins::after_on;
-    pub(crate) use ranges::{range_literal_key, value_key};
+    pub(crate) use ranges::{place_in_list, range_literal_key, value_key};
     pub use register::{Collected, Entries, Entry, EntryId, RowSeen};
     pub use stack::Item;
     pub use state::{Ctx, Engine, Env, How, Legs, Rows};

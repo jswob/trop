@@ -737,7 +737,7 @@ fn line_cuts(ask: &Ask) -> Vec<&Expr> {
         AskBody::Exprs(exprs) => exprs.iter().collect(),
         AskBody::Residuals(residuals) => vec![&residuals.place],
         AskBody::Explain(e) | AskBody::InputsOf(e) | AskBody::ReadersOf(e) => vec![e],
-        AskBody::Check(a, b) => vec![a, b],
+        AskBody::Check(a, b, _) => vec![a, b],
         AskBody::Solve(solve) => vec![&solve.left, &solve.right, &solve.target],
         AskBody::Diff(diff) => vec![&diff.expr],
     };
@@ -1020,7 +1020,9 @@ pub(super) fn form_line(
                 unknown,
             })
         }
-        AskBody::Check(left, right) => check_line(m, engine, (left, right), &ask.id, env, ctx),
+        AskBody::Check(left, right, beside) => {
+            check_line(m, engine, (left, right, beside), &ask.id, env, ctx)
+        }
         AskBody::Solve(solve) => {
             let (item, met) = engine.solve_line(m, solve, env, ctx)?;
             Ok(Printed {

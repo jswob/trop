@@ -191,7 +191,7 @@ impl Keys {
 /// Whether the lookup's order tells `key` from every key that isn't `==` to it. An index's key
 /// or an option, a thing, a day and an integer are all the order compares. A period is ordered
 /// by its days, not its kind and step; a movement by its id, not the day it is read at; a
-/// stepped range's value by its text, not its type (`1.25 PLN` is money or a number).
+/// stepped range's value by its text, not its type.
 fn told_apart(key: &KeyVal) -> bool {
     match key {
         KeyVal::Key { .. } | KeyVal::Thing(_) | KeyVal::Day(_) | KeyVal::Int(_) => true,

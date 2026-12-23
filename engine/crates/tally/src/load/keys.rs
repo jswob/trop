@@ -177,13 +177,12 @@ pub(super) fn resolve_key(
                     line,
                 ));
             }
-            Ok(int_of(lit).map_or_else(
-                || KeyVal::Key {
-                    index: "[list]".to_owned(),
-                    name: text.clone(),
-                },
-                KeyVal::Int,
-            ))
+            // a number, money or a day is the key a read of its value takes, `0.5` as `1`
+            // (tally 2.3.2, N273.10); a name is a key of the list
+            Ok(value_literal(m, lit, file, line)?.unwrap_or(KeyVal::Key {
+                index: "[list]".to_owned(),
+                name: text,
+            }))
         }
         Domain::Range => range_key_of(m, key, file, line),
     }
@@ -271,13 +270,22 @@ pub(super) fn range_key_of(
     let KeyLit::Lit(lit) = key else {
         return Err(not_a_range_value(key, file, line));
     };
-    match crate::eval::range_literal_key(m, lit) {
-        Ok(found) => found.ok_or_else(|| not_a_range_value(key, file, line)),
-        Err(Stop::Refused(refusal)) => Err(Stop::Refused(
-            refusal.placed(crate::base::Place::Line(file.to_owned(), line)),
-        )),
-        Err(stop) => Err(stop),
-    }
+    value_literal(m, lit, file, line)?.ok_or_else(|| not_a_range_value(key, file, line))
+}
+
+/// A row's key literal as the key of its value, a number, money, a day or a period; none for
+/// a name (refcore's `range_literal`). L §2.5.
+///
+/// # Errors
+///
+/// The literal's unit's refusal, at the row.
+fn value_literal(m: &Reality, lit: &Lit, file: &str, line: u32) -> Result<Option<KeyVal>, Stop> {
+    crate::eval::range_literal_key(m, lit).map_err(|stop| match stop {
+        Stop::Refused(refusal) => {
+            Stop::Refused(refusal.placed(crate::base::Place::Line(file.to_owned(), line)))
+        }
+        other @ (Stop::NotBuilt(_) | Stop::Deep) => other,
+    })
 }
 
 /// `LOAD-KEY <key> is not a value of a stepped range`, the key as written (refcore's
@@ -511,10 +519,7 @@ pub(super) fn keyed_place_thing(
 pub(super) fn key_order(m: &Reality, key: &KeyVal, domain: &Domain) -> Option<usize> {
     match domain {
         Domain::Index(id) => m.indexes.get(id).and_then(|ix| ix.pos(key)),
-        Domain::List(keys) => {
-            let text = key.text();
-            keys.iter().position(|k| lit_text(k) == text)
-        }
+        Domain::List(keys) => crate::eval::place_in_list(m, keys, key),
         Domain::Kind(_) | Domain::Axis(_) | Domain::Range => None,
     }
 }

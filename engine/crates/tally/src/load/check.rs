@@ -14,6 +14,7 @@
 //! (R-16), and the parser bounds every tree well below the count.
 
 use super::across::PeriodRead;
+use super::compare::keep_beside_none;
 use super::fills::{FillState, inline_fill_edges};
 use super::keys::RangeKey;
 use super::moves::settlements;
@@ -1194,9 +1195,10 @@ impl Checker {
                 }
                 Ok(())
             }
-            AskBody::Check(left, right) => {
+            AskBody::Check(left, right, beside) => {
                 let compared = self.cmp_sides(m, scope, left, CmpOp::Eq, right, 0);
                 let sides = compared.map_err(|stop| scope.place(stop))?;
+                keep_beside_none(beside, &sides);
                 // two keys of one ordered index differ by an int (L §4.2); a kind's, an axis's
                 // or an open index's don't (L §5.6: no key arithmetic over an open index)
                 if let (Ty::Key(index), Ty::Key(other)) = &sides

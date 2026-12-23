@@ -168,7 +168,7 @@ fn ask_roots(ask: &Ask) -> Vec<&Expr> {
         AskBody::Exprs(exprs) => out.extend(exprs.iter()),
         AskBody::Residuals(residuals) => out.push(&residuals.place),
         AskBody::Explain(e) | AskBody::InputsOf(e) | AskBody::ReadersOf(e) => out.push(e),
-        AskBody::Check(a, b) => out.extend([a, b]),
+        AskBody::Check(a, b, _) => out.extend([a, b]),
         AskBody::Solve(solve) => out.extend([&solve.left, &solve.right, &solve.target]),
         AskBody::Diff(diff) => {
             out.push(&diff.expr);

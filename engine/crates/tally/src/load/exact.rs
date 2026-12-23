@@ -653,7 +653,7 @@ impl Checker {
         } else {
             ft
         };
-        self.cmp(m, scope, &s.left, CmpOp::Eq, &s.right, depth)?;
+        self.cmp_sides(m, scope, &s.left, CmpOp::Eq, &s.right, depth)?;
         let side = |t: &Ty| numcls(m, t).is_some() || matches!(t, Ty::Hole | Ty::Unseen);
         if !side(&ft) || !side(&gt) {
             return Err(uerr(format!(
