@@ -7,6 +7,24 @@ or unclear it refuses `REFCORE-UNSPECIFIED <section>: <what>` (the list is `UNSP
 interpreter doesn't build refuses `REFCORE-NOT-YET <construct>`. Nothing may crash: an internal error becomes
 `REFCORE-NOT-YET an input this interpreter can't handle (...)` unless `REFCORE_DEBUG` is set.
 
+## tally 2.3.2, a draw is made where it is read; a pin's layer (issues #287, #290; 1 985 tests)
+
+- **Unread instances.** On a course `insts_of_tuples` gives each planned movement whose move can draw (`m_draws`) with its
+  day alone; one a row stands in for by its row's name and day (`by_row`). `Inst.__getattr__` reads a field that is
+  missing when something asks for it (`_unread`), through `m_draw_inst`: on the course that listed it, in its world, as
+  the list would have. So nothing is taken out of a computation to save a draw. A decision's run waits the same way
+  (`RUN_FIELDS`, `draw_run`) where a row stands in for it.
+- **The walk** reads the plans of a day when it comes to that day (`wait_plan`, `read_plans`), and the changes a version
+  makes on the day it is known (`read_changes`). A row that names an adjustment judges that adjustment itself
+  (`m_judge_adj_link`). A list or a flow skips an unread movement by its day alone.
+- **What is still read before it is needed:** the day of every listed movement of a move, to know which reads it is in; and
+  for a move bound over `adjustments`, which of them exist, which reads the movements they change. Either can raise a
+  count, or refuse `RUN-COURSES`; it can't move a figure.
+- **Pins by layer.** `Ctx.decision()` is the day of the decision and the deepest layer of pins it is run under; `sample_read`
+  gives a pin outside that layer to the decision only from the day the outcome shows, and one inside it always.
+- **`shown_by_now`:** what a movement was drawn from is kept with it (`('drawn', law, address, layer)`), so a decision that
+  reads its leg, day or attribute is refused as if it read the draw. A balance isn't: it is what is booked.
+
 ## tally 2.3.2, T's last texts; a statistic's one unit (issues #287, #290; 1 974 tests)
 
 - `Walk.attr` reads a plan whose `when` is a hole as of its booking too: a refusal its legs meet outranks the hole.

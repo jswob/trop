@@ -28,7 +28,7 @@ def install(E):
             setattr(E, name[2:], fn)
     E.course = None         # the course being run
     E.course_cache = None
-    E.asking = False        # on the courses of a decision's own query (eval2.m_exact_query)
+    E.asking = None         # on the courses of a decision's own query: Ctx.decision's depth (eval2.m_exact_query)
     E.listing = None        # a decision's binding being listed (moves.m_move_tuples), taken by mreads.m_movement_members
     E.day_span = None       # on a course, the days a binding over movements takes (mreads.span_members)
 
@@ -263,7 +263,7 @@ def m_one_course(self, c, n, env, ctx, coll):
         del self.stack[depth:]
         self.course, self.sees, self.plan_world, self.day_span, self._body_upto = held
         self.drop_course(c, caches, before)
-    cc.reg = set(e for e in cc.reg if e[0] != 'sample')
+    cc.reg = set(e for e in cc.reg if e[0] not in ('sample', 'drawn'))
     coll.merge(cc)
     if t is not None:
         t.w, t.we, t.at = c.chance(), c.chance_iv(), c.place()

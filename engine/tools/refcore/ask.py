@@ -1440,7 +1440,7 @@ class Asker:
         lj = {}
         for e in coll.reg:
             kind = e[0]
-            if kind in ('hz', 'approx', 'paths'):
+            if kind in ('hz', 'approx', 'paths', 'drawn'):
                 continue
             if kind == 'sample':
                 smp.append(e)

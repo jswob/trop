@@ -554,15 +554,20 @@ def m_sample_read(self, info, keys, ctx):
     mday = r[5] if proj and len(r) > 5 else None
     after = proj and (mday > r[3] if mday is not None else law is not None and law > r[3])
     # on the courses of a decision's own query nothing is the decision's to know: it asks the distribution
-    dday = None if self.asking else ctx.decision_day()
-    future = dday is not None and law is not None and law > dday
+    dec = None if self.asking is not None else ctx.decision()
+    future = dec is not None and law is not None and law > dec[0]
     upin = None
-    # a decision knows a pinned outcome from the day it shows, as it knows a drawn one (L §5.16 Pins)
-    p = None if future or after and r[4] is not None or self.asking else self.sample_claim(info, keys, ctx)
+    # a decision doesn't know what is supposed outside it, in its query, by its projection's clause, or before the
+    # outcome's day; what its own rule supposes, in a deeper layer, holds (L §5.16 Pins)
+    outside = self.asking if self.asking is not None else dec[1] if future else \
+        r[4][1] if after and r[4] is not None else None
+    p = self.sample_claim(info, keys, ctx, outside)
     if p is not None:
         if isinstance(p.value, TallyError):
             raise p.value
         self.reg(('pinned sample', p.text))
+        if law is not None:
+            self.reg(('drawn', law, org, p.layer))
         if p.kind == 'sample':
             v = p.value
             if isinstance(v, Num) and v.u and unit and v.u != unit:
@@ -577,9 +582,9 @@ def m_sample_read(self, info, keys, ctx):
         return d
     if not isinstance(d, D.Dist):
         raise refuse('LOAD-UNIT', '%s is not a distribution' % org)
-    if future:
+    if future and p is None:
         # on a path a decision reads a sample only at a law date on or before its own day (L §5.16)
-        raise refuse('RUN-FUTURE', 'a decision on %s reads the sample of %s at %s, after its day' % (dday, org, law))
+        raise refuse('RUN-FUTURE', 'a decision on %s reads the sample of %s at %s, after its day' % (dec[0], org, law))
     if upin is None and after:
         # a projection from t reads a fact after t at its random clause's value, the same on every path (L §5.16
         # Decisions and projections); without a clause it is refused
@@ -588,7 +593,7 @@ def m_sample_read(self, info, keys, ctx):
             # at load where load sees the projection reach the random fact after the decision's day (LOAD-RANDOM),
             # otherwise at the read (RUN-FUTURE)"; L §8.4 `<decision> on <d> reads <x> at <d'> after its day`
             raise refuse('RUN-FUTURE', 'a decision on %s reads %s at %s after its day (a projection from %s with no '
-                                       'random clause or query)' % (r[4], org, law, r[3]))
+                                       'random clause or query)' % (r[4][0], org, law, r[3]))
         if r[1] is None and ctx.path is None:
             # L §5.16: "An ask line's own projection is no decision: it reads an amount after t by its random clause,
             # by the line's query, or on a path by that path's sample"; with none of them the line is random with no
@@ -623,9 +628,13 @@ def m_sample_read(self, info, keys, ctx):
             from .moves import order_key
             if d.encs is not None:
                 self.reg(('approx',))
+            if law is not None:
+                self.reg(('drawn', law, org, 0))
             return self.course.draw(org, d, (law is not None, law or datetime.date.min, info.id, order_key(order)))
-        seed, p = ctx.path
-        u = D.uniform_of(org, seed, p)
+        seed, path = ctx.path
+        u = D.uniform_of(org, seed, path)
+        if law is not None:
+            self.reg(('drawn', law, org, 0))
     v = self.sample_value(d, u)
     if upin is None:
         tx = fmt(Num(v.q, v.u)) if isinstance(v, Num) else fmt(v)
@@ -638,11 +647,12 @@ def m_sample_read(self, info, keys, ctx):
     return v
 
 
-def m_sample_claim(self, info, keys, ctx):
-    """The sample pin that holds for a random fact's address, or None: a claim of L §4.6 like any other."""
+def m_sample_claim(self, info, keys, ctx, outside=None):
+    """The sample pin that holds for a random fact's address, or None: a claim of L §4.6 like any other. With outside,
+    of the layers deeper than it alone."""
     from .model import _kv
     from .evaluate import SAMPLES
-    hits = [p for p in ctx.pins if p.kind in SAMPLES and p.item == info.id and (
+    hits = [p for p in ctx.pins if p.kind in SAMPLES and p.item == info.id and p.layer > (outside or 0) and (
         p.keys is None or all(pk is None or pk == _kv(k) for pk, k in zip(p.keys, keys)))]
     return self.best_pin(info, keys, hits) if hits else None
 
@@ -840,20 +850,24 @@ def m_exact_query(self, n, env, ctx, to=None):
     by its courses. Returns (value, how many courses `where` kept, how many there were), None, None for a form."""
     ctx = ctx.but(path=None)
     from .evaluate import SAMPLES
-    # a decision's query asks the distribution, pinned outcome or not, as it does under `where` (L §5.16 Pins)
-    asker = ctx.decision_day() is None and not (ctx.rnd is not None and ctx.rnd[0] == 'proj' and ctx.rnd[4] is not None)
-    if getattr(n, '_closed', None) is None or asker and any(p.kind in SAMPLES and p.item == x._r[2]
-                                                            for p in ctx.pins for x in n._closed[1]):
-        return self.course_stat(n, env, ctx, to)
-    try:
-        return self.closed_query(n, env, ctx, to)[0], None, None
-    except (ZeroFactor, RandomLine):
-        # no form: a factor of 0, or a term load took for known (a projection's start) that reads a draw
-        self.asking, old = not asker, self.asking
+    # a decision's query asks the distribution, whatever is supposed outside the decision, as it does under `where`
+    # (L §5.16 Pins); a projection of its rule is its too
+    dec = ctx.decision()
+    if dec is None and ctx.rnd is not None and ctx.rnd[0] == 'proj':
+        dec = ctx.rnd[4]
+    outside = None if dec is None else dec[1]
+    form = getattr(n, '_closed', None) is not None and not any(
+        p.kind in SAMPLES and p.item == x._r[2] and p.layer > (outside or 0) for p in ctx.pins for x in n._closed[1])
+    if form:
         try:
-            return self.course_stat(n, env, ctx, to)
-        finally:
-            self.asking = old
+            return self.closed_query(n, env, ctx, to)[0], None, None
+        except (ZeroFactor, RandomLine):
+            pass    # no form: a factor of 0, or a term load took for known (a projection's start) that reads a draw
+    self.asking, old = outside, self.asking
+    try:
+        return self.course_stat(n, env, ctx, to)
+    finally:
+        self.asking = old
 
 
 def m_dist_value_quantile(self, n, env, ctx, to):
@@ -1122,7 +1136,7 @@ def m_path_terms(self, n, env, ctx):
                 v = self.ev(n.arg if n.k == 'query' else n.e, env, pctx) if keep is not False else None
             finally:
                 self.stack.pop()
-            c.reg = set(e for e in c.reg if e[0] != 'sample')
+            c.reg = set(e for e in c.reg if e[0] not in ('sample', 'drawn'))
             coll.merge(c)
             terms.append((keep, v))
     finally:
@@ -1363,7 +1377,7 @@ def m_query_line(self, e, env, ctx):
     hz = _horizon(c)
     sure = ('approx',) not in c.reg and getattr(v, 'enc', None) is None
     est = [r[1] for r in c.reg if r[0] == 'paths']
-    c.reg = set(r for r in c.reg if r[0] not in ('hz', 'paths'))
+    c.reg = set(r for r in c.reg if r[0] not in ('hz', 'paths', 'drawn'))
     self.cur.merge(c)
     if isinstance(v, Hole):
         return v

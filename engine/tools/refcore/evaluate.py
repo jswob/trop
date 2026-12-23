@@ -59,15 +59,18 @@ class Ctx:
         self.rnd = rnd             # the line's random at clause: ('mean', None) or ('quantile', q)
         self.walk = walk           # the walk a running read reads (E §4.2), or None
         self.wp = wp               # the walk point of a decision's evaluation (E §3.2), or None
-        self.dday = dday           # a decision's day, in a cell it reads that carries no walk point (L §5.16), or None
+        self.dday = dday           # in a cell a decision reads that carries no walk point, what decision() gives there
 
     def key(self):
         return (self.law, self.cut, self.pins, self.axes, self.wording, self.partial, self.path, self.world,
                 self.unc, self.rnd, id(self.walk) if self.walk is not None else None, self.wp, self.dday)
 
-    def decision_day(self):
-        """The day of the decision that reads here, itself or through a def, or None (L §5.16)."""
-        return self.dday if self.wp is None else datetime.date.fromordinal(self.wp[0])
+    def decision(self):
+        """The decision that reads here, itself or through a def (L §5.16): its day, and how deep the pins it is run
+        under go; a pin of a deeper layer is its own rule's. None outside one."""
+        if self.wp is None:
+            return self.dday
+        return datetime.date.fromordinal(self.wp[0]), max((p.layer for p in self.walk.tctx.pins), default=0)
 
     def tkey(self):
         """The key of the timeline this context reads: everything but the law date, partial, the walk point."""
@@ -1606,7 +1609,7 @@ class Engine:
                 ctx = ctx.but(axes=tuple((a, o) for a, o in ctx.axes if a in ra))
         if ctx.wp is not None and info.id not in getattr(self.m, 'walk_bound', ()):
             # only a walk-bound def carries the walk point (E §3.2); one that may read an outcome, its reader's day
-            ctx = ctx.but(walk=None, wp=None, dday=ctx.decision_day())
+            ctx = ctx.but(walk=None, wp=None, dday=ctx.decision())
         if ctx.dday is not None and info.id not in self.m.random_items and not any(p.kind in SAMPLES for p in ctx.pins):
             ctx = ctx.but(dday=None)
         pv = self.pin_value(info, keys, ctx)

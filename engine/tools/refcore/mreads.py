@@ -164,11 +164,6 @@ def m_mv_by_id(self, mid, ctx):
     name = mid.split('[', 1)[0]
     mi = self.m.moves.get(name)
     if mi is not None:
-        if on_course(ctx) and not mi.decision and mi.id in self.m.random_moves:
-            for _env, keys, _st, _c in self.move_tuples(mi, self.tctx(ctx)):
-                if ('%s[%s]' % (mi.id, ', '.join(key_text(k) for k in keys)) if keys else mi.id) == mid:
-                    return self.find_inst(mi, keys, ctx)
-            return None
         insts = self.decision_instances(mi, ctx) if mi.decision else self.move_instances(mi, ctx)
         for inst in insts:
             if inst.id == mid:
@@ -257,12 +252,13 @@ def m_ask_walk(self, ctx, day=None):
 
 def m_walk_at(self, ctx, d, key):
     """The main walk for a balance at the instant key of day d. On a course the start of d is the walk through the day
-    before, with d's start readings where it has any (L §5.16)."""
+    before, with d's start readings and the changes known on d, where it has any (L §5.16)."""
     from .walk import K_start
     if not on_course(ctx) or key != K_start(d):
         return self.main_walk(ctx, d)
     w = self.main_walk(ctx, d - ONE_DAY)
-    if w.running or w.done >= d or not any(a[0][1] <= 0 for a in w.sched.get(d.toordinal(), ())):
+    if w.running or w.done >= d or not any(a[0][1] <= 0 for a in w.sched.get(d.toordinal(), ())) and \
+            not any(c == d <= ctx.cut for c, _vs in self.known_dates()):
         return w
     w = self.prefix_walk(ctx, d - ONE_DAY, course=True, start=d)
     if w.failed is not None:
@@ -289,14 +285,11 @@ def m_prefix_walk(self, ctx, day, course=False, start=None):
         return best[1]
     m = self.m
     end = min(day, m.E)
-    # a course's walk leaves out only what might draw after `day`, and goes on over the days before the first of that
-    old = next((x for x in pws.items() if x[0][0] == wk and x[1].failed is None and (
-        x[1].next_day is None or day < x[1].next_day)), None) if course else None
+    # a course's walk reads a movement on its day, so it goes on from where an earlier read stopped
+    old = next((x for x in pws.items() if x[0][0] == wk and x[1].failed is None), None) if course else None
     w = Walk(self, tctx, m.S, m.E if course else end) if old is None else pws.pop(old[0])
     prev = getattr(self, '_body_upto', None)
-    if old is None:
-        w.upto = (None, day) if course else day
-    self._body_upto = w.upto
+    self._body_upto = None if course else day
     c = Coll()
     self.stack.append(c)
     w.running = True
@@ -353,6 +346,8 @@ def m_mv_field(self, n, env, ctx):
         self.cur.merge(src.day_coll)
     elif src.coll is not None:
         self.cur.merge(src.coll)
+    if isinstance(src, (Inst, AdjMv)) and not src.decision and not identity:
+        self.shown_by_now(src.day_coll if what == 'day' and isinstance(src, Inst) else src.coll, ctx)
     for r in getattr(src, 'reg', None) or ():
         # a binding that counts a pad lists it (L §8.2's `pad:` row; tally 2.2.1, #237)
         self.reg(r)
@@ -498,6 +493,18 @@ def m_mv_field(self, n, env, ctx):
             return h
         raise refuse('RUN-DOMAIN', '%s is not a field of %s' % (name, v.id))
     raise NotYet('the field %s of a movement' % name)
+
+
+def m_shown_by_now(self, coll, ctx):
+    """What a decision reads of a planned movement or a change rests on no outcome that shows after its day, but one its
+    own rule supposes: refused where it is read, whatever way leads to it (L §5.16)."""
+    dec = ctx.decision() if self.asking is None and coll is not None else None
+    if dec is None:
+        return
+    late = [e[1:3] for e in coll.reg if e[0] == 'drawn' and e[1] > dec[0] and e[3] <= dec[1]]
+    if late:
+        law, org = min(late)
+        raise refuse('RUN-FUTURE', 'a decision on %s reads the sample of %s at %s, after its day' % (dec[0], org, law))
 
 
 def m_same_others(self, o, ctx):
@@ -717,7 +724,11 @@ def m_movements_of(self, dom, ctx, owner=None, listing=None):
     for mi in self.plan_moves():
         if mi.kind not in sub:
             continue
-        for i in self.insts_on(mi, ctx, lo, hi):
+        for i in self.move_instances(mi, ctx):
+            if i.unread and not i.by_row and isinstance(i.day, datetime.date) and (
+                    lo is not None and i.day < lo or hi is not None and i.day > hi):
+                out.append(i)       # its day puts it outside the span, and nothing else of it is read (L §5.16)
+                continue
             # judging its status reads its link: those reads are a reader's only where the instance's day can fall in
             # its span (movement_members; L §8.2, tally 2.3.1 R2 item 6, G2's review finding 4)
             c_st = self.push()
@@ -732,7 +743,7 @@ def m_movements_of(self, dom, ctx, owner=None, listing=None):
             if st in ('none', 'modelled'):
                 # the binding read its day to leave it out, so the pins that day took are the binding's reads too
                 # (R7; item 9 of the follow-up: a count that finds none lists its pin)
-                ic = getattr(i, 'coll', None)
+                ic = None if i.unread else i.coll
                 pins |= {e for e in (ic.reg if ic is not None else ()) if e[0] == 'pinned'}
                 continue
             if st == 'uncertain' and not ctx.unc:
@@ -750,8 +761,9 @@ def m_movements_of(self, dom, ctx, owner=None, listing=None):
             out.append(o)
     if 'adjustments' in sub:
         prev = self.__dict__.get('_body_upto')
-        if hi is not None and prev is None:
-            self._body_upto = (None, hi)        # on a course, the changes known by the span's end
+        if on_course(ctx):
+            # the changes known by the span's end, wherever the walk that lists them stands
+            self._body_upto = None if hi is None else (None, hi)
         try:
             out.extend(self.adjustments(ctx, settled=False))
         finally:
@@ -823,6 +835,8 @@ def m_movements_of(self, dom, ctx, owner=None, listing=None):
                         isinstance(i.day, datetime.date) and w.start <= i.day <= w.end:
                     # a list read while the walk is being laid out, or run, that would miss what it hasn't run
                     raise not_run(i.id)
+                if r is not None and r.unread:
+                    continue        # its rows are there in its place
                 if r is not None and (r.exists is False or getattr(r, 'status', None) == 'none'):
                     # read to be left out: its reads' rows are the binding's where its day is in the span (the third
                     # mechanism; movement_members merges stc's by day)
@@ -917,7 +931,7 @@ def m_same_sides_reg(self, x, ctx):
         i = by_id.get(y)
         if y == x.id or i is None or getattr(i, 'obs', None):
             continue
-        if (not i.decision and i.status == 'past') or (
+        if (not i.decision and self.status(i, ctx) == 'past') or (
                 i.decision and day_lo(i.day) is not None and day_lo(i.day) < K):
             self.reg(('unfulfilled', y))
 
@@ -1053,12 +1067,21 @@ def m_span_members(self, dom, sp, ctx, owner=None, listing=None):
     for i, c_st in self.run_cache.get(('mvstat', 'mvs', b._dom, self.wkey(ctx), ctx.unc, id(ctx.walk) if
                                        ctx.walk is not None else None, ctx.wp, owner, span or (None, None),
                                        listing_tag(listing)), ()):
-        if not (isinstance(i.day, datetime.date) and not sp.contains(i.day)):
+        if not isinstance(i.order[0] if i.by_row else i.day, datetime.date) or sp.contains(
+                i.order[0] if i.by_row else i.day):
             self.cur.merge(c_st)
+            if not i.by_row:
+                # whether and when it is there, which the binding asks
+                self.shown_by_now(i.day_coll, ctx)
+                self.shown_by_now(getattr(i, 'when_coll', None), ctx)
     # a refused instance a row names stands in by that row, by the name alone (L §5.19 l.1713, l.1718; tally 2.3.1
     # P32 B2): not a refused member
     named_ids = set(self.link_targets(ctx))
     for x in xs:
+        if x.unread and isinstance(x.day, datetime.date) and not sp.contains(x.day):
+            self.day_reads(x.day_coll)
+            self.shown_by_now(x.day_coll, ctx)
+            continue
         if isinstance(x, Inst) and x.err is not None and x.id in named_ids:
             continue
         e1 = self.s1_refusal(getattr(x, 'id', None), ctx)
@@ -1603,7 +1626,7 @@ def m_proj_bal(self, n, place, unit, d, env, ctx):
         key = K_start(d)
         if not any(r[3].instant == (d, 'start') for r in self.readings(ctx)):
             d -= ONE_DAY
-    w = self.proj_walk(ctx, t, n._leftout, clauses, d)
+    w = self.proj_walk(ctx, t, n._leftout, clauses)
     if ctx.walk is not None:
         note_read(ctx.walk, place, True)
     w.run_to(d)
@@ -1685,6 +1708,12 @@ def m_modelled_account(self, w, place, unit, key, d):
             ents.append(e)
     legs = []
     for x in w.modelled:
+        if x.unread:
+            # on a course, read where it can count: dated since that reading, by the read's day, at the place (L §5.16)
+            o = x.day.toordinal() if isinstance(x.day, datetime.date) else None
+            ps = self.places_of(x, w.tctx)
+            if o is not None and (o > key[0] or since is not None and o < since[0]) or ps and place not in ps:
+                continue
         for g in x.legs:
             if not any(isinstance(p, Thing) and p.name == place for p in (g.frm, g.to)):
                 continue
@@ -1889,6 +1918,7 @@ def m_flows_post_e(self, w, place, sp, last, env, ctx, fk, totals, holes):
     of them (walk.note_post_e), and flows counts them, a plan's instance with its amount and a decision's instance as
     a hole movement, HOLE-POSTRUN, since its amount reads a walk that doesn't hold its day (L §8.1)."""
     from .evaluate import HoleSignal
+    w.read_plans(o for o in sorted(w.due) if max(sp.start, w.end + ONE_DAY).toordinal() <= o <= last.toordinal())
     for i in w.post_e:
         fp = mv_for(i) if fk is not None else None
         # a hole period reaches a `, for k` read after the run's end too: whether it counts is that hole (L §8.1;
@@ -2187,7 +2217,7 @@ def m_flows_move(self, n, sp, fk, env, ctx):
         one = self.tuple_inst(mi, keys, ctx)
         insts = [one] if one is not None else []
     else:
-        insts = self.insts_on(mi, ctx, sp.start, last)
+        insts = self.move_instances(mi, ctx)
     total = None
     holes = list(pre_holes)
     u = None
@@ -2208,6 +2238,18 @@ def m_flows_move(self, n, sp, fk, env, ctx):
     for i in insts:
         if keys and tuple(_kv(k) for k in i.keys[:len(keys)]) != tuple(keys):
             continue
+        if i.unread and isinstance(i.day, datetime.date):
+            if i.id not in named:
+                if not sp.contains(i.day):
+                    self.day_reads(i.day_coll)
+                    self.shown_by_now(i.day_coll, ctx)
+                    continue
+            elif all(sp.contains(o.day) == sp.contains(i.day) for o in named[i.id]):
+                # whether it is there decides only between its own day and its rows'
+                by_rows.add(i.id)
+                continue
+            else:
+                i.exists        # read: its row is there on its own day where it isn't (its status, once read)
         if i.id in named and (getattr(i, '_rawhole', False) or isinstance(i.day, Hole) or i.err is not None or
                               (mi.decision and getattr(i, 'status', None) == 'refused')):
             # a refused one too: the rows stand in by the name alone (tally 2.3.1 P32 B2)
@@ -2261,6 +2303,8 @@ def m_flows_move(self, n, sp, fk, env, ctx):
         if d is None and i.err is not None:
             # a movement whose day is refused may fall in any span: its refusal (L §8.4, tally 2.1.6)
             raise i.err
+        if not mi.decision and i.day_coll is not None:
+            self.shown_by_now(i.day_coll, ctx)
         if not mi.decision and st != 'modelled':
             # a movement stated same is in the span by every side's day (L §6.1 l.1797; tally 2.2.1 P36, N4)
             sh = self.same_in_span(i, sp, ctx)
@@ -2334,6 +2378,8 @@ def m_flows_move(self, n, sp, fk, env, ctx):
         if i.coll is not None:
             # a refused result lists what it read like a value (L §8.2 One read set; tally 2.2.1, #208)
             self.cur.merge(i.coll)
+        if not mi.decision:
+            self.shown_by_now(i.coll, ctx)
         if st == 'refused' or i.err is not None:
             raise i.err
         if isinstance(i.exists, Hole):
