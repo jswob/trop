@@ -7,6 +7,16 @@ or unclear it refuses `REFCORE-UNSPECIFIED <section>: <what>` (the list is `UNSP
 interpreter doesn't build refuses `REFCORE-NOT-YET <construct>`. Nothing may crash: an internal error becomes
 `REFCORE-NOT-YET an input this interpreter can't handle (...)` unless `REFCORE_DEBUG` is set.
 
+## tally 2.3.2, G5: the listings (N268.14, .18, .19, .41; issue #287; 1 893 tests)
+
+- **A `to u` under `explain`** (`eval2.m_e_to`) is a trace node of kind `to`, unless it is a def's whole expression
+  (`Engine.trace_whole`). Its `ident` is its text, the values of the names in it and the context, so the same step met
+  again in one world is a reference.
+- **`ask.with_orient`** ends every result of an ask that states `orient`, whatever its form.
+- **`check.whole_txt`** names a side of `check` and a step of `explain`: `crps`, the distributions and `cdf`, `pdf`,
+  `pmf` written out, which a refusal still says by the bare word. An aggregate is `sum(...)` everywhere, and `prorata`,
+  `covered`, a record, a calendar and `of p` print by a stand-in word.
+
 ## tally 2.3.2, mends after G4 (issue #287; 1 889 tests)
 
 - **A term ≈ 0 beside an unknown membership** stays among a `sum`'s terms (`e_agg`: `zeros` for a refused membership);

@@ -118,6 +118,30 @@ def m_step_value(self, unode, env, ctx, vu):
 
 
 def m_e_to(self, n, env, ctx):
+    """A `to u`; under explain, one inside an expression is a cause of its own (L §5.18 Explanation order)."""
+    if not (self.tracing and self.trace_stack) or n._form == 'dist' or id(n) in self.trace_whole:
+        return self.to_value(n, env, ctx)
+    from .evaluate import TraceNode
+    from .check import whole_txt
+    from .node import walk as nodes
+    tn = TraceNode('to', whole_txt(n))
+    tn._t = getattr(n, '_t', None)
+    # the same step under the same names in one world is one cause, met again
+    names = {x.id for x in nodes(n) if x.k == 'name'}
+    tn.ident = ('to', tn.label, tuple(sorted((k, fmt(v)) for k, v in env.items() if k in names)), ctx.key())
+    self.trace_stack[-1].children.append(('node', tn))
+    self.trace_stack.append(tn)
+    try:
+        tn.value = self.to_value(n, env, ctx)
+    except TallyError as e:
+        tn.value = e
+        raise
+    finally:
+        self.trace_stack.pop()
+    return tn.value
+
+
+def m_to_value(self, n, env, ctx):
     inner = strip(n.e)
     form = n._form
     if form == 'dist':

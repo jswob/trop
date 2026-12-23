@@ -1,0 +1,95 @@
+# L §5.18 Output (tally 2.3.2): `orient <way>` is the last entry of each result's register, on every form (i1 to i8), a
+# line that is a refusal included (h7). A query that is a whole expression of the line prints its horizon (h1, h3, h4,
+# h6); inside a larger one it doesn't (h2).
+=== m.tally
+model p
+  tally 2
+  on 2030-12-31
+  start 2030-01-01
+  end 2030-12-31
+source src "own"
+index ks = [a, b]
+input w[k in ks]: num
+input x: num
+def coin: dist = discrete(w[k] for k in ks)
+input ou: dist
+version v
+  cite src
+  governs always
+  known 2030-01-01
+  w[*] = 0.5
+  x = 1
+  ou = normal(0, 1) to 0.01
+ask h1: share(coin == a), share(coin == b)
+ask h2: share(coin == a) + x
+ask h3: (share(coin == a))
+ask h4: share(coin == a), x
+ask h5: mean(ou)
+ask h6: share(ou > x) to 0.01
+ask h7: crps(ou, x) to 0.01 orient lower
+ask h8: mean(ou), x paths 100 seed 1
+ask h9: crps(ou, x) paths 100 seed 1 orient lower
+ask i1: share(coin == a) with w[a] = 1 orient lower
+ask i2: x for k in ks orient higher
+ask i3: inputs-of x orient higher
+ask i4: readers-of x orient higher
+ask i5: check x == w[a] orient higher
+ask i6: diff(x) in p against p for k in ks orient higher
+ask i7: explain x orient higher
+ask i8: solve x == w[a] for x in [0, 1] to 1 orient higher
+=== expect
+h1: (0.5 (horizon none), 0.5 (horizon none))
+  cut 2030-12-31
+h2: 1.5
+  cut 2030-12-31
+h3: 0.5 (horizon none)
+  cut 2030-12-31
+h4: (0.5 (horizon none), 1)
+  cut 2030-12-31
+h5: 0 (horizon none)
+  cut 2030-12-31
+h6: ≈ 0.16 ± 0.005 (horizon none)
+  cut 2030-12-31
+h7: refused: RUN-COURSES crps: ou has no finite list of values; state paths N seed S
+  cut 2030-12-31
+  orient lower
+h8: (≈ 0.0279 ± 0.005 (standard error 0.094939; 100 paths; horizon none), 1)
+  cut 2030-12-31
+h9: ≈ 0.616445 ± 0.01 (100 paths; horizon none)
+  cut 2030-12-31
+  orient lower
+i1: 2/3 (0.666666666666667) (horizon none)
+  pinned: w[a] = 1
+  cut 2030-12-31
+  orient lower
+i2 (k = a): 1
+  cut 2030-12-31
+  orient higher
+i2 (k = b): 1
+  cut 2030-12-31
+  orient higher
+i3:
+  v:x (source src "own")
+  cut 2030-12-31
+  orient higher
+i4: h2, h4, h6, h7, h8, h9, i2, i3, i5, i6, i7, i8
+  orient higher
+i5: differs: x = 1, w[a] = 0.5, difference 0.5
+  cut 2030-12-31
+  orient higher
+i6 (k = a): diff in p against p: 0 changed, 0 added, 0 removed, 1 unchanged
+  world: p
+  cut 2030-12-31
+  orient higher
+i6 (k = b): diff in p against p: 0 changed, 0 added, 0 removed, 1 unchanged
+  world: p
+  cut 2030-12-31
+  orient higher
+i7: 1
+  [1] row v:x = 1
+      version v, source src, "own", governs always, known 2030-01-01
+  cut 2030-12-31
+  orient higher
+i8: 1
+  cut 2030-12-31
+  orient higher

@@ -196,6 +196,7 @@ class Engine:
         self.ask_pin_cells = {}     # an ask's with value pin's text -> the cell it pins, as printed (ask.print_line)
         self.pin_record = True          # off while explain derives a comparison outside the result (P42)
         self.tracing = False
+        self.trace_whole = set()
         self.trace_stack = []
         self.trace_cells = {}
 
@@ -1898,8 +1899,9 @@ class Engine:
             g = self.choose(cands, info, 'given')
             if g is not None:
                 v = self.row_value(g, info, keys, ctx, d, period)
-                self.reg(('given', '%s%s = %s (%s)' % (info.id, g.keys_text(), fmt(g.val) if not isinstance(
-                    g.val, tuple) else '?', g.version.id)))
+                # as written; a worked-out one its value, a hole `?` (L §8.2 `given:`)
+                self.reg(('given', '%s%s = %s (%s)' % (info.id, g.keys_text(), '?' if isinstance(v, Hole) else fmt_typed(
+                    v if isinstance(g.val, tuple) else g.val, info.type), g.version.id)))
                 if tn is not None:
                     tn.lines.append('given %s%s (version %s)' % (info.id, g.keys_text(), g.version.id))
                 return v
@@ -1997,6 +1999,10 @@ class Engine:
         if tn is not None:
             sub = TraceNode('value', win)
             self.trace_stack.append(sub)
+            whole = val
+            while whole.k == 'paren':
+                whole = whole.e
+            self.trace_whole.add(id(whole))     # a def's whole `to u` is the def's line (L §5.18 Explanation order)
             try:
                 v = self.ev(val, env, ctx)
             finally:

@@ -3784,6 +3784,18 @@ class _AtRange:
         self.dom = dom
 
 
+WHOLE = [False]     # whether _txt writes crps and the distributions out (whole_txt); a refusal says the bare word
+
+
+def whole_txt(n):
+    """An expression's text where a listing names it by it: a side of `check`, a step of `explain` (L §5.18)."""
+    WHOLE[0] = True
+    try:
+        return _txt(n)
+    finally:
+        WHOLE[0] = False
+
+
 def _txt(n):
     if n is None:
         return ''
@@ -3798,6 +3810,15 @@ def _txt(n):
                 rest = rest[1:]
             return '%s %%%s%s' % (n.text, '' if not rest or rest.startswith('/') else '*', rest)
         return n.text + ((' ' + U.fmt(U.from_syntax([(b, e) for b, e in n.unit])[0])) if n.unit else '')
+    if k == 'to':
+        return '%s to %s' % (_txt(n.e), _txt(n.unit))
+    if k == 'crps' and WHOLE[0]:
+        return 'crps(%s%s%s, %s)' % (_txt(n.e), (' weight ' + _txt(n.weight)) if n.weight is not None else '',
+                                     ' for ...' if n.bind is not None else '', _txt(n.y))
+    if k == 'dist' and n.term is not None and WHOLE[0]:
+        return '%s(%s for ...)' % (n.fn, _txt(n.term))
+    if k in ('dist', 'distfn') and WHOLE[0]:
+        return '%s(%s)' % (n.fn, ', '.join(_txt(a) for a in n.args))
     if k == 'key':
         return n.v
     if k == 'date':

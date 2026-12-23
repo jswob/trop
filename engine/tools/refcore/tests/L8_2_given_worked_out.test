@@ -1,0 +1,77 @@
+# L §8.2 `given:` (tally 2.3.2): a given the text states prints as written (s_lit; s_lp 19 %, which was 0.19), a worked-out one its value (s_cnt 5,
+# s_pc 95 %, s_fee 25), where `?` was printed. One that is a hole still prints `?`.
+=== m.tally
+model m
+  tally 2
+  on 2030-12-31
+  start 2030-01-01
+  end 2030-12-31
+source src "own"
+unit PLN: currency minor 0.01
+index ks = [a, b]
+input five: num
+input rate: num %
+input h: num
+def cnt: int = 1 at reader
+def pc: num % = rate at reader
+def fee[k in ks]: num = five at reader
+def lp: num % = rate at reader
+def lit: num = five at reader
+def hh: num = five at reader
+version v
+  cite src
+  governs always
+  known 2030-01-01
+  five = 5
+  rate = 19 %
+=== s.tally
+scenario sc over m
+  tally 2
+  from 2030-01-01
+source guess "a guess"
+version trial
+  cite guess
+  governs 2030-01-01..
+  known 2030-01-01
+  given cnt = m.five
+  given pc = m.rate * m.five
+  given fee[a] = 7
+  given fee[b] = m.five * m.five
+  given lit = 3
+  given lp = 19 %
+  given hh = m.h
+ask s_cnt: cnt in sc law 2030-06-30
+ask s_pc: pc in sc law 2030-06-30
+ask s_fee: fee[k] for k in ks in sc law 2030-06-30
+ask s_lit: lit in sc law 2030-06-30
+ask s_lp: lp in sc law 2030-06-30
+ask s_hh: hh in sc law 2030-06-30
+=== expect
+s_cnt: 5
+  given: cnt = 5 (trial)
+  world: sc
+  law date 2030-06-30, cut 2030-12-31
+s_fee (k = a): 7
+  given: fee[a] = 7 (trial)
+  world: sc
+  law date 2030-06-30, cut 2030-12-31
+s_fee (k = b): 25
+  given: fee[b] = 25 (trial)
+  world: sc
+  law date 2030-06-30, cut 2030-12-31
+s_hh: ?"h: no value at 2030-06-30" (h)
+  given: hh = ? (trial)
+  world: sc
+  law date 2030-06-30, cut 2030-12-31
+s_lit: 3
+  given: lit = 3 (trial)
+  world: sc
+  law date 2030-06-30, cut 2030-12-31
+s_lp: 19 %
+  given: lp = 19 % (trial)
+  world: sc
+  law date 2030-06-30, cut 2030-12-31
+s_pc: 95 %
+  given: pc = 95 % (trial)
+  world: sc
+  law date 2030-06-30, cut 2030-12-31

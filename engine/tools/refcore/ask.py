@@ -21,7 +21,7 @@ from .evaluate import (Engine, Ctx, Coll, TraceNode, HoleSignal, OutKey, ListKey
 from .model import ObsRow, key_text, set_world
 from .node import names_keys_alone, names_var
 from .values import (CURRENCIES, fmt_typed, Num, Hole, Iv, Special, Thing, Key, Lst, Text, NONE, vkey, fmt, fmt_hole, fmt_q)
-from .check import _txt
+from .check import _txt, whole_txt
 from . import ty as T
 from .eval2 import QOut, _horizon as horizon_of
 
@@ -651,7 +651,7 @@ class Asker:
         except HoleSignal as h:
             # a clause set for every line that is a hole makes the ask line that hole, and nothing inside is evaluated
             # (L §5.11)
-            return ['%s: %s' % (a.id, fmt_value(h.hole))]
+            return self.with_orient(a, ['%s: %s' % (a.id, fmt_value(h.hole))])
         finally:
             set_world(old_ws)
         # E §9 invariant 4: asks move no money; the timelines the ask walked are as they were when walked
@@ -660,7 +660,19 @@ class Asker:
             if sig is not None and getattr(w, 'failed', None) is None and w.signature() != sig:
                 return ['%s: refused: ENGINE-INVARIANT asks move no money: the timeline at cut %s changed while the '
                         'ask was answered (E §9 invariant 4)' % (a.id, w.K)]
-        return out
+        return self.with_orient(a, out)
+
+    def with_orient(self, a, out):
+        """`orient <way>`, where the ask states it, the last entry of each result's register, on every form (L §5.15,
+        §5.18 Output)."""
+        if a.orient is None:
+            return out
+        res = []
+        for l in out:
+            if res and not l.startswith(' '):
+                res.append('  orient %s' % a.orient)
+            res.append(l)
+        return res + ['  orient %s' % a.orient] if res else res
 
     # -- the world of a line (L §5.18; tally 2.3.2, R6) --------------------------------------------------
     def line_world(self, eng, a, base, env=None):
@@ -1234,7 +1246,7 @@ class Asker:
         l, r = a.check
         lv = self.one(eng, l, env, ctx)
         rv = self.one(eng, r, env, ctx)
-        lt, rt = _txt(l), _txt(r)
+        lt, rt = whole_txt(l), whole_txt(r)
 
         def side(v, e):
             # each side in its type beside a hole or a refused side too (L §2.4 Values; tally 2.3.1 R4, N256.7, P44)
@@ -1409,9 +1421,6 @@ class Asker:
         laws = getattr(vals[0], 'laws', None) if vals else None
         out.extend('  ' + r for r in self.register(coll, ln.reading, ctx, a.path is not None, laws,
                                                           hole_days(ln.each_vals if ln.each_vals is not None else vals)))
-        if a.orient is not None:
-            # "Any other ask may state it, and it is printed" (L §5.15): this interpreter's layout
-            out.append('  orient %s' % a.orient)
         return out
 
     def etype(self, a, i):
@@ -2102,7 +2111,7 @@ class Asker:
     def explain_node(self, tn, kind, depth, out, under):
         """tn under a line whose causes printed so far are under (a set of their idents)."""
         ind = '  ' * depth
-        ident = ('row', tn.label) if tn.kind in ('row', 'bandrow') else id(tn)
+        ident = ('row', tn.label) if tn.kind in ('row', 'bandrow') else getattr(tn, 'ident', None) or id(tn)
         # a cause prints in full where it is first printed and as a reference after (L §5.18 "Each cause prints
         # once; a cause met again is referenced by its line"): the print order (rules in canonical order) need not
         # be the evaluation order (beaters first), so a cell traced first may print second.  E §10 (tally 2.1.8 S8,
@@ -2165,7 +2174,9 @@ class Asker:
             for k2, ch in tn.children:
                 self.explain_step(tn, ch, k2, depth + 2, out, below)
             return
-        out.append('%s[%d] %s' % (ind, no, tn.label))
+        e = tn.value
+        out.append('%s[%d] %s%s' % (ind, no, tn.label, '' if tn.kind != 'to' else ' = refused: %s %s' % (
+            e.code, e.msg) if isinstance(e, TallyError) else ' = %s' % fmt_value(e, t=tn._t)))
         below = set()
         for k2, ch in tn.children:
             self.explain_node(ch, k2, depth + 1, out, below)

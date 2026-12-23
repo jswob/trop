@@ -1,0 +1,170 @@
+# L §5.18 Explanation order (tally 2.3.2): a `to u` inside an expression is a cause of its own, `[n] <the expression> =
+# <its value>`, with its causes under it (a_s, a_mo, nested in a_n, refused in a_rf, a hole in a_ho); met again, it is
+# referenced by its line (a_c, a_tw), and in another world it is another cause (a_ai). A def's whole expression is the
+# def's line (a_w, a_wp).
+=== m.tally
+model p
+  tally 2
+  on 2030-12-31
+  start 2030-01-01
+  end 2030-12-31
+source src "own"
+unit PLN: currency minor 0.01
+index ks = [a, b]
+input x[k in ks]: num
+input z: num
+input h: num
+input pr: money PLN
+def s: num = sum(exp(x[k]) to 0.001 for k in ks)
+def w: num = exp(z) to 0.001
+def wp: num = (exp(z) to 0.001)
+def i: num = if z > 0 then exp(z) to 0.001 else 0
+def c: num
+  rule r1 = 1 when (exp(z) to 0.001) > 1
+  rule r0 = 0 when (exp(z) to 0.001) <= 1
+def n: num = 1 + ln(exp(z) to 0.01) to 0.001
+def tw: num = (exp(z) to 0.001) + (exp(z) to 0.001)
+def ho: num = 1 + (exp(h) to 0.001)
+def rf: num = 1 + (ln(0 * z) to 0.001)
+def ex: num = 1 + (exp(0 * z) to 0.001)
+def mo: money PLN = round(pr * (exp(z) to 0.001), minor(PLN), half-up)
+def mx: num = max(exp(x[k]) to 0.001 for k in ks)
+def ai: num = 1 + ((exp(z) to 0.001) as if {z = h2})
+input h2: num
+def pc: num % = 0 % + (exp(0 - z) to 0.1 %)
+version v
+  cite src
+  governs always
+  known 2030-01-01
+  x[a] = 1
+  x[b] = 2
+  z = 1
+  h2 = 2
+  pr = 3.00 PLN
+ask a_s: explain s
+ask a_w: explain w
+ask a_wp: explain wp
+ask a_i: explain i
+ask a_c: explain c
+ask a_n: explain n
+ask a_tw: explain tw
+ask a_ho: explain ho
+ask a_rf: explain rf
+ask a_ex: explain ex
+ask a_mo: explain mo
+ask a_mx: explain mx
+ask a_ai: explain ai
+ask a_pc: explain pc
+=== expect
+a_ai: ≈ 8.389 ± 0.0005
+  [1] ai = ≈ 8.389 ± 0.0005
+      rule base: won
+        [2] as if {...}
+          [3] the pins, evaluated outside the as if
+            [4] row v:h2 = 2
+                version v, source src, "own", governs always, known 2030-01-01
+            [5] pin z = 2
+          [6] inside the as if: ≈ 7.389 ± 0.0005
+            [7] exp(z) to 0.001 = ≈ 7.389 ± 0.0005
+          [8] outside the as if: ≈ 2.718 ± 0.0005
+            [9] exp(z) to 0.001 = ≈ 2.718 ± 0.0005
+              [10] row v:z = 1
+                  version v, source src, "own", governs always, known 2030-01-01
+  pinned: z = 2
+  cut 2030-12-31
+a_c: 1
+  [1] c = 1
+      rule r0: not applicable
+        [2] exp(z) to 0.001 = ≈ 2.718 ± 0.0005
+          [3] row v:z = 1
+              version v, source src, "own", governs always, known 2030-01-01
+      rule r1: won
+        (exp(z) to 0.001: see [2])
+  cut 2030-12-31
+a_ex: 2
+  [1] ex = 2
+      rule base: won
+        [2] exp(0 * z) to 0.001 = 1
+          [3] row v:z = 1
+              version v, source src, "own", governs always, known 2030-01-01
+  cut 2030-12-31
+a_ho: ?"h: no value" (h)
+  [1] ho = ?"h: no value" (h)
+      rule base: won
+        [2] exp(h) to 0.001 = ?"h: no value" (h)
+  cut 2030-12-31
+a_i: ≈ 2.718 ± 0.0005
+  [1] i = ≈ 2.718 ± 0.0005
+      rule base: won
+        [2] row v:z = 1
+            version v, source src, "own", governs always, known 2030-01-01
+        [3] exp(z) to 0.001 = ≈ 2.718 ± 0.0005
+          (v:z: see [2])
+  cut 2030-12-31
+a_mo: 8.15 PLN
+  [1] mo = 8.15 PLN
+      rule base: won
+        [2] row v:pr = 3.00 PLN
+            version v, source src, "own", governs always, known 2030-01-01
+        [3] exp(z) to 0.001 = ≈ 2.718 ± 0.0005
+          [4] row v:z = 1
+              version v, source src, "own", governs always, known 2030-01-01
+  cut 2030-12-31
+a_mx: ≈ 7.389 ± 0.0005
+  [1] mx = ≈ 7.389 ± 0.0005
+      rule base: won
+        [2] exp(x[k]) to 0.001 = ≈ 7.389 ± 0.0005
+          [3] row v:x[b] = 2
+              version v, source src, "own", governs always, known 2030-01-01
+  cut 2030-12-31
+a_n: ≈ 2.001 ± 0.0028
+  [1] n = ≈ 2.001 ± 0.0028
+      rule base: won
+        [2] ln(exp(z) to 0.01) to 0.001 = ≈ 1.001 ± 0.0028
+          [3] exp(z) to 0.01 = ≈ 2.72 ± 0.005
+            [4] row v:z = 1
+                version v, source src, "own", governs always, known 2030-01-01
+  cut 2030-12-31
+a_pc: ≈ 36.8 % ± 0.05 %
+  [1] pc = ≈ 0.368 ± 0.0005
+      rule base: won
+        [2] exp(0 - z) to 0.1 % = ≈ 0.368 ± 0.0005
+          [3] row v:z = 1
+              version v, source src, "own", governs always, known 2030-01-01
+  cut 2030-12-31
+a_rf: refused: RUN-DOMAIN ln(0) outside its domain
+  [1] rf = refused: RUN-DOMAIN ln(0) outside its domain
+      rule base: won
+        [2] ln(0 * z) to 0.001 = refused: RUN-DOMAIN ln(0) outside its domain
+          [3] row v:z = 1
+              version v, source src, "own", governs always, known 2030-01-01
+  cut 2030-12-31
+a_s: ≈ 10.107 ± 0.001
+  [1] s = ≈ 10.107 ± 0.001
+      rule base: won
+        [2] exp(x[k]) to 0.001 = ≈ 2.718 ± 0.0005
+          [3] row v:x[a] = 1
+              version v, source src, "own", governs always, known 2030-01-01
+        [4] exp(x[k]) to 0.001 = ≈ 7.389 ± 0.0005
+          [5] row v:x[b] = 2
+              version v, source src, "own", governs always, known 2030-01-01
+  cut 2030-12-31
+a_tw: ≈ 5.436 ± 0.001
+  [1] tw = ≈ 5.436 ± 0.001
+      rule base: won
+        [2] exp(z) to 0.001 = ≈ 2.718 ± 0.0005
+          [3] row v:z = 1
+              version v, source src, "own", governs always, known 2030-01-01
+  cut 2030-12-31
+a_w: ≈ 2.718 ± 0.0005
+  [1] w = ≈ 2.718 ± 0.0005
+      rule base: won
+        [2] row v:z = 1
+            version v, source src, "own", governs always, known 2030-01-01
+  cut 2030-12-31
+a_wp: ≈ 2.718 ± 0.0005
+  [1] wp = ≈ 2.718 ± 0.0005
+      rule base: won
+        [2] row v:z = 1
+            version v, source src, "own", governs always, known 2030-01-01
+  cut 2030-12-31
