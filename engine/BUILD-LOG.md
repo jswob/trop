@@ -12316,3 +12316,75 @@ By class, 65 136 in all (the count takes the late texts too):
 **Checks:** `check commit: red at tests`, 14 of 2 015 tests, the 19 vectors (203s); the 14 steps it left out, each by `check step`: green; `check fences: green` (61s). Only this entry was written after them.
 
 **Look at:** `explain` of a def read while a day's cycle is ordered: it is read again without knowing for which rule, so a forecast inside a forecast there may show another figure than the one used. By reading; no text made.
+
+## 2026-12-23 tally 2.3.2 G6: the rest of the names' measure, and one wrong trace (ruling 84, issue #287)
+
+**It completes the entry above,** whose "Not run" and "Look at" it answers. The master took the change in (answer 16).
+
+**Mended: `explain` of a def read to order a day** (E §10; `ask/walkbound.rs`, `eval/rules.rs`, `eval/state.rs`; net 5 lines). A `when` read while an unordered day is ordered used 120.00 PLN and its trace showed 130.00: it was read again without the point it was judged at. The binary before `e0ef595b` did so under one of two names, that commit under both. A cell now keeps the point it was read at. One unit test, both names.
+
+**What moved,** `618d63cc` against `e0ef595b`, whole outputs:
+
+- The 1 240: 75 texts, 14 in an answer and 61 only in the lines under one. Of the 75, 74 turned with the names before; the other is seed 686. All 75 equal refcore now.
+- The 1 260 and the circle's 700: none.
+
+**Names turned now,** at most 24 orders a text, the lines under an answer too:
+
+- The 1 260 and the 700: none turns.
+- The 1 240: six turn. 875 in a figure (`k` 0.00 or 30.00 PLN): ruling 84's kind, since `alfa`'s `when` rests on `fee` through the later `close`, and without `close` it doesn't turn. 126, 469 and 1009 in lines only, as refcore does in every order. 310 and 386 in lines only, under a `RUN-ORDER`.
+
+**Against refcore** (`refcore-now`): `house.py`'s 196 byte-equal; my 600: 597, and three apart:
+
+- 508: `RUN-ORDER` here, 160.00 PLN in refcore, which turns in one of six orders: the component it lacks.
+- 248 and 151: a `left out` line under a `RUN-ORDER`. While a `when` is judged, refcore takes the rule's whole move as passed in the forecasts inside it; the engine takes the judged instance alone, as both do in a run. With 248's second instance on another day both agree in all 24 orders. 151 then agrees in 15, and refcore's lines turn with the names in the rest.
+
+**R7's 46:** byte-equal; 605.0 to 606.7 G instructions, at most +2.3 % an ask. **The ten households' `explain_room`:** byte-equal; 7 343 to 7 401 G, +0.8 %, at most +1.3 %. **Their other 105 asks:** 46 run, byte-equal; 59 left: `health_settlement` 9, `replay_september` 9, `taxes_paid` 9, `ike_left` 8, `konto_balance` 8, `net_worth` 8, `pit28` 8. The names and the households ran on `e0ef595b`; R7 and three households' `explain_room` on this change.
+
+**Not explained:** 310's and 386's lines differ from refcore's in 3 of 24 orders each (20 and 19 before `e0ef595b`).
+
+**Seen, older than both commits, not touched:** the trace of a walk-bound def leaves out the rows of the days of the movements its forecast counts (`beta_d`), which refcore lists. A cell read to order the day is named by the act's first run here, by the group's first move in refcore.
+
+**Red, 19 vectors in 14 tests,** all T's, unchanged. **Exceptions:** none, delta 0. **Mutants:** none run. **STOP-REPORTs:** none.
+
+**Checks:** `check commit: red at tests`, 14 of 2 016 tests, the 19 vectors (229s); the 14 steps it left out, each by `check step`: green; `check fences: green` (49s). Only this entry was written after them.
+
+## 2026-12-23 tally 2.3.2 G6: a message keeps a percentage's sign (ruling 85, issue #287)
+
+**`LOAD-UNIT -5  and money PLN` is `-5 % and money PLN` now** (L §2.4, §7.1; `load/texts.rs`, `eval/convert.rs`; net 10 lines). `%` is a scale, so the unit algebra's text leaves it out, and `convert.rs` printed the number beside that text. One function, `beside_unit`, now prints a number beside its unit for a literal, a step and this message, with the `%` wherever the text puts it in the unit (`5 kg*%` too). It also mends `5 1/year` for `5 %/year` and `5 kg` for `5 %*kg`.
+
+**The messages that name no unit** show a percentage with its sign too (`figure_text`): `5 % is not an int`, `… (a value of the wrong type)`, `a rate states its period: 5 %`, `1/4 % terminates`; by the same rule, and not run on a text, a solve's step that isn't positive, a unit that is none of a leg or a place, and one unit for keys of several units. **Refcore drops the sign in the first four,** so there the two differ until it follows.
+
+**Measured** (`pct.py`): 214 texts, ten forms of a percentage against nine kinds of input, by a pin and by a row, and 34 expressions. 39 differed from refcore before, all in the first message, and none does now; 90 differ now, all in those four.
+
+**The three vectors:** `n1_p21/p21` and `given/in_message/p21` print `-5 % and money PLN have different units`, `n1_p36/p36` `1 % and money PLN have different units`. All three are green against the bytes stored here.
+
+**For T:** `n1_p17/p17` is red now: the engine's `a rate states its period: 5 %`, the stored `5`.
+
+**Two unit tests:** one new, nine messages; one of this crate's own (`eval/pins.rs`) had pinned `5 1/year`.
+
+**The households' asks left by the entry above,** `50319d72` against `618d63cc`: 20 of 59 run, byte-equal, 10 928 to 11 019 G instructions, at most +1.3 % an ask. 39 left: `health_settlement` 7, `ike_left` 6, `konto_balance` 6, `net_worth` 5, `pit28` 5, `replay_september` 5, `taxes_paid` 5.
+
+**Red, 17 vectors in 13 tests,** all among T's 14: the three out, `n1_p17/p17` in. **Exceptions:** none, delta 0. **Mutants:** none run. **STOP-REPORTs:** none.
+
+**Checks:** `check commit: red at tests`, 13 of 2 017 tests, the 17 vectors (279s); the 14 steps it left out, each by `check step`: green; `check fences: green` (56s). Only this entry was written after them.
+
+## 2026-12-24 tally 2.3.2 G6: ruling 83's mend comes out whole (the gate's review, issue #287)
+
+**Out: `50319d72`, then `e0ef595b`.** The gate's review broke the mend (F1 to F3), and the condition set beforehand was that all of it comes out then. The entries above on a rule's name, on the names' measure and on the trace stay as records; what they call mended is as in `618d63cc` again: a forecast inside a day goes on by the moves' names, a component at load can miss a member by the names, seed 686's forecast is refused, `explain` of a def read to order a day can show another figure than the one used.
+
+**Why.** Where a forecast starts inside another on the same day, a rule the outer one leaves out was counted again: it never runs in the outer walk, so its turn never came there. `n1` 130.00 for 120.00 PLN, `p1` booked 40.00 for 30.00, `n2` was refused as a circle.
+
+**The engine's crates are `618d63cc` byte for byte,** but for the seven files of `0cbe37d8` (ruling 85), which share none with the two.
+
+**Proved,** against the binary of `618d63cc`: `gate-find`'s seven texts byte-equal (`f7782ad4` differs on six); `house.py`'s 196: the same five turn with the names, 60, 61, 81, 180 and 184; R7's 46 byte-equal, 605.0 to 605.5 G instructions.
+
+**No repair was tried.** For whoever takes it up:
+
+- The measure couldn't see this fault: the wrong figure was the same under every order of the names, and the two interpreters agreed. Of a def that forecasts, three figures must be one: asked alone, in `explain`, and as a decision used it (L §5.14.1). No text of the 600 asked such a def alone.
+- The sign was there: 248 and 151 in the entry on the names' measure. Refcore took the left-out rule as passed while a `when` was judged and not in a run; the entry calls the engine right because both do so in a run. The run was the fault.
+- "Has run", "is being judged" and "is left out by the forecast around it" are three things; one set held all three. What a nested forecast does with the third on the outer one's own day has to be stated first; on later days it counts it.
+- The component at load (`load/strata.rs`) shares no code with the walk's part. Whether it stands alone wasn't tried.
+
+**Red, 17 vectors in 13 tests,** T's, the same as at `f7782ad4`. **Exceptions:** none, delta 0. **Mutants:** none run. **STOP-REPORTs:** none.
+
+**Checks:** `check commit: red at tests`, 13 of 2 015 tests, the 17 vectors (449s); the 14 steps it left out, each by `check step`: green; `check fences: green` (88s). The first of the two commits wasn't checked alone. Only this entry was written after them.

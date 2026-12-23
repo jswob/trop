@@ -204,9 +204,8 @@ impl Engine {
                 Ok(())
             }
             Tested::Whens(act, members) => {
-                for (seq, (q, i)) in (0..).zip(members) {
-                    let own = act.judged(seq).ok_or_else(|| invariant("a cycle's rank"))?;
-                    self.trace_when_at(m, (id, own), (q, i))?;
+                for (q, i) in members {
+                    self.trace_when_at(m, (id, *act), (q, i))?;
                 }
                 Ok(())
             }

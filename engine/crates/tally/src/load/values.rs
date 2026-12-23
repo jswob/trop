@@ -11,6 +11,7 @@
 
 use super::overlap::{Stated, check_overlap};
 use super::steps::Loader;
+use super::texts::figure_text;
 use crate::base::{Code, Load, Place as At, Refusal};
 use crate::eval::{ConvertFor, Converted, convert};
 use crate::model::{KeyVal, Lone, Pat, Row, Ty, Unit, Value};
@@ -184,7 +185,7 @@ fn row_unit(input: &str, place: &str, number: &crate::syntax::Number) -> Result<
         [(base, 1)] => Ok(base.clone()),
         _ => Err(load_refusal(
             Load::Unit,
-            format!("{} is not a unit of a place", number.text),
+            format!("{} is not a unit of a place", figure_text(number)),
         )),
     }
 }

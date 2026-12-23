@@ -16,6 +16,7 @@ use super::read::keyed;
 use super::state::{invariant, num_stop, refuse, unit_stop};
 use crate::base::{Load, Refusal, Run};
 use crate::hole::Hole;
+use crate::load::{beside_unit, figure_text};
 use crate::model::{
     BindInfo, Class, Code, CodeKind, Domain, KeyVal, Lone, NameKind, Number, Pat, PeriodWord,
     Reality, Shown, Ty, Unit, Value, Window, currency_id, currency_unit, money_num, num_money,
@@ -718,7 +719,7 @@ fn convert_number(
     if n.fraction && n.value.decimal_places().map_err(num_stop)?.is_some() {
         return Err(refuse_load(
             Load::Precision,
-            format!("{} terminates; write it as a decimal", n.text),
+            format!("{} terminates; write it as a decimal", figure_text(n)),
         ));
     }
     let written = match &n.unit {
@@ -744,7 +745,7 @@ fn convert_number(
         }
         Ty::Int => {
             if written.is_some() || !n.whole || n.fraction {
-                return Err(unit_refusal(format!("{} is not an int", n.text)));
+                return Err(unit_refusal(format!("{} is not an int", figure_text(n))));
             }
             Ok(Value::Number(Number {
                 q: n.value.clone(),
@@ -756,7 +757,7 @@ fn convert_number(
             let Some((unit, f)) = written.filter(|(u, _)| u.period_of().is_some()) else {
                 return Err(unit_refusal(format!(
                     "a rate states its period: {}",
-                    n.text
+                    figure_text(n)
                 )));
             };
             Ok(Value::Number(Number {
@@ -803,7 +804,7 @@ fn convert_number(
 fn wrong_number(n: &crate::syntax::Number, ty: &Ty) -> Stop {
     unit_refusal(format!(
         "{} and {} have different units (a value of the wrong type)",
-        n.text,
+        figure_text(n),
         ty.show()
     ))
 }
@@ -812,9 +813,8 @@ fn wrong_number(n: &crate::syntax::Number, ty: &Ty) -> Stop {
 /// written (refcore's `_txt_node`, tally 2.1.6 issue #71).
 fn different_units(n: &crate::syntax::Number, written: &Unit, ty: &Ty) -> Stop {
     unit_refusal(format!(
-        "{} {} and {} have different units",
-        n.text,
-        written.text(),
+        "{} and {} have different units",
+        beside_unit(n, &written.text()),
         ty.show()
     ))
 }
@@ -867,7 +867,7 @@ fn number_in(
         if keyed(&to) {
             return Err(unit_refusal(format!(
                 "{} gives one unit for keys of several units ({})",
-                n.text,
+                figure_text(n),
                 ty.show()
             )));
         }
@@ -918,6 +918,42 @@ fn calendar_value(cal: &CalendarLit) -> Result<Value, Stop> {
 #[cfg(test)]
 mod tests {
     use crate::api::{Asks, Files, Given, Request, run};
+
+    #[test]
+    fn a_message_shows_a_percentage_with_its_sign() {
+        // L §2.4 Values, §7.1: `%` is a scale, so `-5` for a written `-(5 %)` is another number
+        // (ruling 85): in a message with units and in one with the figure alone
+        let head = "model signs\n  tally 2\n  on 2026-06-30\n  start 2026-01-01\n  end \
+                    2026-12-31\nsource s \"invented\"\nunit PLN: currency minor 0.01\nunit kg \
+                    \"kilogram\"\ninput csh: money PLN\ninput cnt: int\ninput rt: rate\n";
+        let tail = "version v\n  cite s\n  governs always\n  known 2026-01-01\n  csh = 10.00 PLN\n  \
+                    cnt = 3\n  rt = 2 %/year\n";
+        for (item, written, said) in [
+            ("csh", "5 %", "5 % and money PLN have different units"),
+            ("csh", "-(5 %)", "-5 % and money PLN have different units"),
+            (
+                "csh",
+                "-(5 %/year)",
+                "-5 %/year and money PLN have different units",
+            ),
+            ("csh", "5 %*kg", "5 %*kg and money PLN have different units"),
+            ("csh", "5 kg*%", "5 %*kg and money PLN have different units"),
+            ("csh", "5 kg", "5 kg and money PLN have different units"),
+            ("cnt", "-(5 %)", "-5 % is not an int"),
+            ("cnt", "5 kg", "5 is not an int"),
+            ("rt", "-(5 %)", "a rate states its period: -5 %"),
+        ] {
+            let text = format!("{head}ask a: {item} with {item} = {written}\n{tail}");
+            let given = vec![Given {
+                path: "signs.tally".to_owned(),
+                bytes: Some(text.into_bytes()),
+            }];
+            let answer = run(Files::new(given), &Request::new(Asks::Every)).expect("an answer");
+            let want = format!("refused: LOAD-UNIT {said} (signs.tally:12)");
+            let first = answer.lines().first().cloned();
+            assert_eq!(first, Some(want), "{item} = {written}");
+        }
+    }
 
     /// An `int` given 5, ≈ 2 ± 0.5 and 2.5 at each place an expression gives it one: an
     /// attribute, a record's field, a band's argument and row, a pin, and a scenario's row.

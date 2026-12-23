@@ -11,7 +11,7 @@
 use super::calls::arity;
 use super::check::{Checker, Scope, invariant};
 use super::random::strip;
-use super::texts::text;
+use super::texts::{figure_text, text};
 use super::types::{
     Typed, converts, key_value_kind, num, numcls, refused, uerr, unit_error, unit_of, unit_stop,
 };
@@ -149,7 +149,7 @@ impl Checker {
                 if value.is_zero() || value.is_negative() {
                     return Err(refused(
                         Load::Domain,
-                        format!("to {}: a step that is not positive", n.text),
+                        format!("to {}: a step that is not positive", figure_text(n)),
                     ));
                 }
                 return Ok(Some(value));

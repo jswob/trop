@@ -401,7 +401,8 @@ pub mod load {
     pub(crate) use srows::ask_worlds;
     pub use steps::load;
     pub(crate) use texts::{
-        Bound, bound_post_text, bound_span, bound_text, cmp_sign, text as expr_text,
+        Bound, beside_unit, bound_post_text, bound_span, bound_text, cmp_sign, figure_text,
+        text as expr_text,
     };
     pub use worlds::{Loaded, Split, Worlds, load_member, load_run, split_files};
 }

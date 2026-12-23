@@ -14,7 +14,9 @@ use std::collections::BTreeMap;
 use super::check::Scope;
 use super::random::{dist_word, fn_word};
 use crate::model::{NameKind, Reality, Unit};
-use crate::syntax::{AddOp, CmpOp, Domain, Expr, Key, Lit, MulOp, Postfix, QueryFn, Span, Step};
+use crate::syntax::{
+    AddOp, CmpOp, Domain, Expr, Key, Lit, MulOp, Number, Postfix, QueryFn, Span, Step,
+};
 
 /// A binding's domain as the text writes it: an index or kind with its member's prefix, a
 /// key list, a range with its step (refcore's `_txt`, its `dname`, `dlist`, `drange` arms;
@@ -187,14 +189,37 @@ fn step_text(step: &Step, bound: &Bound) -> String {
     let Ok((other, _)) = Unit::from_syntax(rest.collect()) else {
         return n.text.clone();
     };
-    let other = other.text();
-    if !unit.terms.iter().any(|t| t.base == "%") {
-        return format!("{} {other}", n.text);
+    beside_unit(n, &other.text())
+}
+
+/// Whether a number is written with `%`, a scale, which the unit algebra's text leaves out.
+/// L §3.2, §7.1.
+fn in_percent(n: &Number) -> bool {
+    let mut terms = n.unit.iter().flat_map(|unit| &unit.terms);
+    terms.any(|t| t.base == "%")
+}
+
+/// A number beside its unit's text, `5 PLN`, its `%` kept: `-5 %`, `5 %/year`, `5 %*kg`,
+/// since a message shows the number the text holds (refcore's `_txt`; tally 2.3.2, ruling
+/// 85). L §2.4 Values.
+pub(crate) fn beside_unit(n: &Number, unit: &str) -> String {
+    if !in_percent(n) {
+        return format!("{} {unit}", n.text);
     }
-    match other.strip_prefix("1/") {
+    match unit.strip_prefix("1/") {
         Some(per) => format!("{} %/{per}", n.text),
-        None if other.is_empty() => format!("{} %", n.text),
-        None => format!("{} %*{other}", n.text),
+        None if unit.is_empty() => format!("{} %", n.text),
+        None => format!("{} %*{unit}", n.text),
+    }
+}
+
+/// The figure a message shows that names no unit: a percentage's with its `%`, without which
+/// it is another number (tally 2.3.2, ruling 85). L §2.4 Values.
+pub(crate) fn figure_text(n: &Number) -> String {
+    if in_percent(n) {
+        lit_txt(&Lit::Num(n.clone()))
+    } else {
+        n.text.clone()
     }
 }
 
@@ -240,19 +265,7 @@ pub(super) fn lit_txt(lit: &Lit) -> String {
             .map(|t| (t.base.clone(), t.power.clone()))
             .collect();
         if let Ok((u, _)) = Unit::from_syntax(terms) {
-            let rest = u.text();
-            if unit.terms.first().is_none_or(|t| t.base != "%") {
-                return format!("{} {rest}", n.text);
-            }
-            // `%` is a scale, which the algebra's text leaves out (refcore's `_txt`; tally 2.3.2)
-            let over = rest.strip_prefix("1/").map(|under| format!("/{under}"));
-            let rest = over.unwrap_or(rest);
-            let times = if rest.is_empty() || rest.starts_with('/') {
-                ""
-            } else {
-                "*"
-            };
-            return format!("{} %{times}{rest}", n.text);
+            return beside_unit(n, &u.text());
         }
     }
     lit.text()

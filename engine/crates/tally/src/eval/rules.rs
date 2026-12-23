@@ -119,14 +119,13 @@ impl Engine {
             Err(_) => return Ok(()),
         };
         let key = (at.walk, origin(&def.id, keys));
-        // a cycle's instances are judged at sub-steps of their act's one point (`At::judged`)
-        let point = at.point.with_sub(0);
         match self.walk_cells.get_mut(&key) {
             Some(cells) => {
-                cells.insert(point, kept);
+                cells.insert(at.point, kept);
             }
             None => {
-                self.walk_cells.insert(key, BTreeMap::from([(point, kept)]));
+                self.walk_cells
+                    .insert(key, BTreeMap::from([(at.point, kept)]));
             }
         }
         Ok(())

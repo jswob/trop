@@ -12,6 +12,7 @@ use super::check::invariant;
 use super::keys::{KeyLit, lit_text, resolve_key};
 use super::places::Written;
 use super::steps::{Loader, num_stop, refuse};
+use super::texts::figure_text;
 use super::values::at_row;
 use crate::base::{Load, Place};
 use crate::eval::{FieldOf, named_fields};
@@ -522,7 +523,10 @@ impl Loader {
         let [(base, 1)] = unit.terms() else {
             return Err(at.refuse(
                 Load::Leg,
-                format!("leg {leg} of {sid}: {} is not a unit of a leg", number.text),
+                format!(
+                    "leg {leg} of {sid}: {} is not a unit of a leg",
+                    figure_text(number)
+                ),
             ));
         };
         let mut fits = if leg_unit == "any" {
