@@ -12204,11 +12204,11 @@ By class, 65 136 in all (the count takes the late texts too):
 
 **Measured against the binary before `b86e003b`**, built from its parent commit, whole outputs line for line:
 
-- 5 242 texts: the 120 with an end and the 120 with a rule that sweeps it (each with its twin), the 1 240 and the 1 260 with their twins, the review's `find/` (`nest_end`, `nest_end_3`), ask-10's (`m1`, `m2`, `latef`), answer 12's and my hand texts, and the three with ask-4's ten answers. **One differs:** `u_later`, a hand text of mine with a true circle, names `close[p2]` where it named `fee`; that is the circle's mend.
+- 5 433 texts: the 120 with an end, the 120 with a rule that sweeps it in both forms, the 1 240 and the 1 260 with their twins, the review's `find/` (`nest_end`, `nest_end_3`), ask-10's (`m1`, `m2`, `latef`), answer 12's and my hand texts, and the three with ask-4's ten answers. **One differs:** `u_later`, a hand text of mine with a true circle, names `close[p2]` where it named `fee`; that is the circle's mend.
 - `latef`: `sav` is refused again.
 - The circle's 700 texts, 57 807 answers: none wrong.
 - R7's 46 answers against `ce9db4bc`: byte-equal; 601.96 → 601.86 G instructions in all.
-- The households against `ce9db4bc`: `explain_room` in all ten, byte-equal, between −0.24 and +0.12 % of the instructions. The other 105 asks weren't run (an ask takes about 100 s). No household has a place that ends, so the lines taken out never ran there.
+- The households against `ce9db4bc`: `explain_room` in all ten, byte-equal, between −0.24 and +0.12 % of the instructions. The other 105 asks weren't run (this one takes about 75 s of CPU a run). No household has a place that ends, so the lines taken out never ran there.
 
 **What is wrong again, by the ruling** (#295): an ask's own forecast that doesn't move a place prints a figure for an end the plan refuses, the ten answers of ask-4 among them; a rule that forecasts such a place books that figure.
 
