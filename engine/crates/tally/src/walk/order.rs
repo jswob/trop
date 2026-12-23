@@ -623,8 +623,9 @@ impl Engine {
 
     /// The body of decision instance `inst` in a walk of cut `cut`, computed at `ctx`:
     /// `RUN-CYCLE` where a chain of nested projections comes back to it while it is computed,
-    /// at that cut in this timeline (refcore's `run_one_body`, its `_deciding`). E §4.3
-    /// Nesting, L §5.14.1.
+    /// at that cut in this timeline (refcore's `run_one_body`, its `_deciding`); what was kept
+    /// of the walks that met it goes as it closes ([`Engine::close_circle`]). E §4.3 Nesting,
+    /// L §5.14.1.
     fn decided_body(
         &mut self,
         m: &Reality,
@@ -634,6 +635,7 @@ impl Engine {
     ) -> Result<Body, Stop> {
         let key = (inst.id.clone(), cut);
         if !self.deciding.insert(key.clone()) {
+            self.meet_circle(key);
             return Err(Stop::Refused(refusal(
                 RunCode::Cycle,
                 format!("{} reads itself through a projection", inst.id),
@@ -641,6 +643,10 @@ impl Engine {
         }
         let body = self.inst_body(m, mv, inst, ctx, inst.exists.clone());
         self.deciding.remove(&key);
+        // cut short past the counted depth, it is still being evaluated (R-16)
+        if !matches!(body, Err(Stop::Deep)) {
+            self.close_circle(&key)?;
+        }
         body
     }
 

@@ -817,8 +817,13 @@ impl Engine {
         // a circle is a chain of projections (E §4.3 Nesting), and this walk is none: no
         // decision open outside it is open in it
         let outside = core::mem::take(&mut self.deciding);
+        let circles = self.parked.circles();
         let walked = self.advance(m, id);
         self.deciding = outside;
+        // one of them that also ran in this walk closed there, and is open again
+        for circle in circles {
+            self.meet_circle(circle);
+        }
         self.pop_alone();
         self.walking.remove(&id);
         walked?;

@@ -402,11 +402,17 @@ impl Engine {
             None => Held::New,
         };
         let id = match found {
-            Held::Kept(id) => id,
+            Held::Kept(id) => {
+                self.hand_on(id, id);
+                id
+            }
             Held::New => self.new_proj_walk(m, key, t, self.planned_through(m, through))?,
             Held::Continue(kept) => {
                 let id = self.new_proj_walk(m, key, t, self.planned_through(m, through))?;
                 self.wait_to_continue(id, *kept);
+                if let Some(old) = held {
+                    self.hand_on(old, id);
+                }
                 id
             }
         };
@@ -847,6 +853,69 @@ version v
         let fore = values(&rule, "fore");
         assert_eq!(fore.len(), 171, "a decision's: one a start");
         assert!(fore.iter().all(|v| v == ended), "a decision's: {fore:?}");
+    }
+
+    /// `HEAD` with a decision `first` on b, k's from what bro holds on c, and `late` on c, sav's
+    /// from `amount`, `before` its defs; the plan's two balances, and the forecasts' from six
+    /// days, the two of a day inside one ask.
+    fn chain(before: &str, amount: &str) -> String {
+        format!(
+            "{HEAD}{before}move first: transfers\n  on b\n  reads bro\n  leg cash from k to world \
+             amount bal(bro, PLN, c) from b\nmove late: transfers\n  on c\n  reads k\n  leg cash \
+             from world to sav amount {amount}\nask plan: bal(k, 2026-12-31), \
+             bal(sav, 2026-12-31)\nask back: bal(sav, 2026-12-31), bal(k, 2026-12-31)\nask fore: \
+             bal(k, 2026-12-31) from t, bal(sav, 2026-12-31) from t for t in \
+             [2026-01-01, 2026-01-31, 2026-02-01, 2026-06-19, 2026-06-20, 2026-06-30]\n"
+        )
+    }
+
+    #[test]
+    fn a_circle_met_while_a_decision_is_open_ends_with_it() {
+        // E §4.3 Nesting: `first`'s forecast runs `late`, whose own starts before `first`, which
+        // is being evaluated; `late` itself, a month later, reads a `first` that is done. Neither
+        // reads what itself or a later one moves, so the plan holds no circle, from any day
+        let low = "min(bal(k, d) from b for d in b .. c step 1 day)";
+        let def = |read: &str| format!("def seen: money PLN = {read}\n");
+        for (way, text) in [
+            ("from the day of first", chain("", "bal(k, c) from b")),
+            ("from a day before both", chain("", "bal(k, c) from a")),
+            ("the lowest", chain("", low)),
+            ("a def", chain(&def("bal(k, c) from b"), "seen")),
+            (
+                "a def at an earlier day",
+                chain(&def("bal(k, c) from b at a"), "seen"),
+            ),
+            (
+                "two days with first",
+                chain("", "max(bal(k, c) from b, bal(k, c) from a)"),
+            ),
+        ] {
+            let plan = ["(800.00 PLN, 900.00 PLN)"];
+            assert_eq!(values(&text, "plan"), plan, "{way}: the plan");
+            let back = ["(900.00 PLN, 800.00 PLN)"];
+            assert_eq!(values(&text, "back"), back, "{way}: read the other way");
+            let fore = values(&text, "fore");
+            assert_eq!(fore, vec![plan[0]; 6], "{way}: from each day");
+        }
+    }
+
+    #[test]
+    fn two_decisions_that_read_each_other_are_refused_each_by_a_name() {
+        // E §4.3 Nesting: at the cut of a forecast from b it is the inner one that comes back to
+        // itself first, so each line names the other, and neither takes the first one's refusal
+        let text = format!(
+            "{HEAD}move first: transfers\n  on b\n  reads sav\n  leg cash from k to world amount \
+             bal(sav, c) from b\nmove late: transfers\n  on c\n  reads k\n  leg cash from sav to \
+             world amount bal(k, c) from b\nask plan: bal(k, 2026-12-31), bal(sav, 2026-12-31)\n"
+        );
+        assert_eq!(
+            values(&text, "plan"),
+            [
+                "(refused: RUN-CYCLE late reads itself through a projection, refused: RUN-CYCLE \
+              first reads itself through a projection)"
+            ],
+            "a true circle"
+        );
     }
 
     #[test]
