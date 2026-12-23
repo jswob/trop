@@ -3784,9 +3784,6 @@ class _AtRange:
         self.dom = dom
 
 
-PER_CENT = [False]      # whether _txt writes a figure's `%`: a query's RUN-COURSES does; the older lines leave it out
-
-
 def _txt(n):
     if n is None:
         return ''
@@ -3794,8 +3791,12 @@ def _txt(n):
     if k == 'name':
         return n.id
     if k == 'num':
-        if PER_CENT[0] and n.unit and n.unit[0][0] == '%':
-            return '%s %%%s' % (n.text, U.fmt(U.from_syntax([(b, e) for b, e in n.unit])[0]))
+        if n.unit and n.unit[0][0] == '%':
+            # `%` is a scale, not a unit: a line that left it out showed another number (tally 2.3.2)
+            rest = U.fmt(U.from_syntax([(b, e) for b, e in n.unit])[0])
+            if rest.startswith('1/'):
+                rest = rest[1:]
+            return '%s %%%s%s' % (n.text, '' if not rest or rest.startswith('/') else '*', rest)
         return n.text + ((' ' + U.fmt(U.from_syntax([(b, e) for b, e in n.unit])[0])) if n.unit else '')
     if k == 'key':
         return n.v

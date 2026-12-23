@@ -162,6 +162,7 @@ class TraceNode:
 
 
 NOPIN = object()
+NO_CELL = object()      # what a pin's key that is no key of its index names
 
 
 UNIT_KIND_KEYS = {}   # key -> unit kind, of every reality loaded (keys of unit kinds are units, L §3.2)
@@ -664,6 +665,16 @@ class Engine:
         except Refusal:
             return k
         return k if isinstance(m, Hole) else m
+
+    def pin_to_key(self, v, conv, dom, kn):
+        """A pin's computed key: a value that is no key of the index (a fraction at an int, a month outside) names no
+        cell, so nothing reads the pin and it refuses nothing (L §5.11; tally 2.3.2)."""
+        try:
+            return self.to_key(v, conv, dom, kn)
+        except Refusal as e:
+            if e.code in ('RUN-KEY', 'RUN-NOT-INT'):
+                return NO_CELL
+            raise
 
     def to_key(self, v, conv, dom, kn):
         m = self.m
@@ -2938,7 +2949,10 @@ class Engine:
                             holes.append(kv)
                             keyhole = True
                             break
-                        k = self.to_key(kv, conv, b.dom, kn)
+                        k = self.pin_to_key(kv, conv, b.dom, kn)
+                        if k is NO_CELL:
+                            keyhole = True
+                            break
                     k = benv[b.var] = self.pin_key(k, b, benv, ctx, kn)
                     keys.append(_kv(k))
                     ktexts.append(key_text(k))
@@ -3446,6 +3460,7 @@ class Engine:
             # a member whose term is known 0 adds 0 whatever its `where`; otherwise a refused member refuses the sum
             # (rulings 17 A; G1's fix review: f02 sr, sr0)
             kept = []
+            zeros = []      # a term ≈ 0 decides its key on its number, and brings its interval (L §7.3)
             for e2, st in mem:
                 if isinstance(st, tuple) and st[0] == 'refused':
                     # its term read apart: its reads are the sum's only where it decides the member (known 0)
@@ -3461,6 +3476,8 @@ class Engine:
                         self.trace_stack, self.tracing = saved_tr
                     if t0 is not None and _known_zero(t0):
                         self.cur.merge(c0)
+                        if t0.enc is not None:
+                            zeros.append((e2, t0))
                         continue
                     raise st[1]
                 kept.append((e2, st))
@@ -3472,7 +3489,7 @@ class Engine:
             return Int(len(mem))
         if fn in ('any', 'all'):
             return self.agg_anyall(n, mem, ctx)
-        terms = []
+        terms = list(zeros) if fn == 'sum' else []
         holes = []
         picked = True       # every member picked by a known where (L §5.18; tally 2.1.8 R15)
         snap = self.trace_snap() if fn in ('min', 'max', 'argmin', 'argmax') and n.term is not None else None
@@ -3483,6 +3500,8 @@ class Engine:
                 t = self.ev(n.term, e2, ctx)
             if isinstance(st, Hole):
                 if fn == 'sum' and isinstance(t, Num) and t.q == 0:
+                    if t.enc is not None:
+                        terms.append((e2, t))
                     continue
                 picked = False
                 holes.append(st)
@@ -3531,6 +3550,8 @@ class Engine:
             res = self.agg_minmax(fn, [t for e2, t in terms], n)
             if snap is not None:
                 self.trace_winner(snap, res, [(lambda e2=e2: self.ev(n.term, e2, ctx), t) for e2, t in terms])
+            if isinstance(res, Num) and res.money and n._t is not None and n._t.k == 'num':
+                res = Num(res.q, res.u, enc=res.enc)        # money beside a num CUR gives a num CUR (L §3.2)
             return res
         if fn in ('argmin', 'argmax'):
             res = self.agg_arg(n, terms, ctx)

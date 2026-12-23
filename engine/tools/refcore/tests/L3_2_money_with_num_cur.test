@@ -1,0 +1,114 @@
+# L §3.2 (tally 2.3.2): money with a num CUR gives a num CUR, in +, min and max of two and in a sum's, min's and max's
+# terms alike, an `if` with a num CUR branch being one whichever branch it takes: a09 and a11 print 5 PLN and 8 PLN,
+# where a09 was 5.00 PLN. Money alone stays money (a20, a26 to a28). A lone `if` prints the value it takes (a01).
+=== m.tally
+model p
+  tally 2
+  on 2030-12-31
+  start 2030-01-01
+  end 2030-12-31
+source src "own"
+unit PLN: currency minor 0.01
+index ks = [a, b]
+input f[k in ks]: bool
+input xm: money PLN
+input yy: num PLN
+input h: money PLN
+input two: num
+input t: bool
+def dm: num PLN = xm
+version v
+  cite src
+  governs always
+  known 2030-01-01
+  f[a] = true
+  f[b] = false
+  xm = 5.00 PLN
+  yy = 3 PLN
+  t = true
+  two = 2
+ask a01_if: if t then xm else yy
+ask a02_if_else: if t then yy else xm
+ask a03_plus: xm + yy
+ask a04_min: min(xm, yy)
+ask a05_max: max(xm, yy)
+ask a06_maxif: max(if t then xm else yy, yy)
+ask a07_maxifm: max(if t then xm else yy, xm)
+ask a08_addif: (if t then xm else yy) + xm
+ask a09_aggmax: max(if f[k] then xm else yy for k in ks)
+ask a10_aggmin: min(if f[k] then yy else xm for k in ks)
+ask a11_sum: sum(if f[k] then xm else yy for k in ks)
+ask a12_sumone: sum(if f[k] then xm else yy for k in ks where f[k])
+ask a13_mean: mean(if f[k] then xm else yy for k in ks)
+ask a14_quant: quantile(if f[k] then xm else yy for k in ks, 100 %)
+ask a15_neg: -(if t then xm else yy)
+ask a16_abs: abs(if t then xm else yy)
+ask a17_times: (if t then xm else yy) * two
+ask a18_def: dm
+ask a19_first: max(dm, yy)
+ask a20_summ: sum(xm for k in ks)
+ask a21_ifif: if t then (if t then xm else yy) else yy
+ask a22_partial: (if t then xm else yy) + h partial
+ask a23_sumempty: sum(if f[k] then xm else yy for k in ks where k == a and k == b)
+ask a24_divone: (if t then xm else yy) / 1
+ask a25_maxzero: max(0, if t then xm else yy)
+ask a26_maxzerom: max(0, xm)
+ask a27_summix: sum(if t then xm else 0 for k in ks)
+ask a28_argm: max(if f[k] then xm else 0 for k in ks)
+=== expect
+a01_if: 5.00 PLN
+  cut 2030-12-31
+a02_if_else: 3 PLN
+  cut 2030-12-31
+a03_plus: 8 PLN
+  cut 2030-12-31
+a04_min: 3 PLN
+  cut 2030-12-31
+a05_max: 5 PLN
+  cut 2030-12-31
+a06_maxif: 5 PLN
+  cut 2030-12-31
+a07_maxifm: 5 PLN
+  cut 2030-12-31
+a08_addif: 10 PLN
+  cut 2030-12-31
+a09_aggmax: 5 PLN
+  cut 2030-12-31
+a10_aggmin: 3 PLN
+  cut 2030-12-31
+a11_sum: 8 PLN
+  cut 2030-12-31
+a12_sumone: 5 PLN
+  cut 2030-12-31
+a13_mean: 4 PLN
+  cut 2030-12-31
+a14_quant: 5.00 PLN
+  cut 2030-12-31
+a15_neg: -5.00 PLN
+  cut 2030-12-31
+a16_abs: 5.00 PLN
+  cut 2030-12-31
+a17_times: 10 PLN
+  cut 2030-12-31
+a18_def: 5 PLN
+  cut 2030-12-31
+a19_first: 5 PLN
+  cut 2030-12-31
+a20_summ: 10.00 PLN
+  cut 2030-12-31
+a21_ifif: 5.00 PLN
+  cut 2030-12-31
+a22_partial: 5.00 PLN + 1 × ?"h: no value" (h)
+  cut 2030-12-31
+a23_sumempty: 0 PLN
+  cut 2030-12-31
+a24_divone: 5 PLN
+  cut 2030-12-31
+a25_maxzero: 5 PLN
+  cut 2030-12-31
+a26_maxzerom: 5.00 PLN
+  cut 2030-12-31
+a27_summix: 10.00 PLN
+  cut 2030-12-31
+a28_argm: 5.00 PLN
+  cut 2030-12-31

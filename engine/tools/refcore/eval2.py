@@ -1534,7 +1534,10 @@ def m_sample_pin(self, p, env, ctx, pinsv):
                 # carrying their questions, and nothing inside is evaluated"
                 from .evaluate import HoleSignal
                 raise HoleSignal(kv)
-            k = self.to_key(kv, conv, b.dom, kn)
+            from .evaluate import NO_CELL
+            k = self.pin_to_key(kv, conv, b.dom, kn)
+            if k is NO_CELL:
+                return pinsv
         k = self.pin_key(k, b, env, ctx, kn)
         keys.append(_kv(k))
         ktexts.append(key_text(k))
@@ -2085,9 +2088,19 @@ def m_fill_compute(self, qid, fkeys, ctx):
             c.merge(rc)
             c.merge(qc)
             zero = lambda v: isinstance(v, Num) and v.q == 0
-            if zero(r) or zero(q):
-                t = Num(0, unit, money=tt.k == 'money')
+            if any(zero(v) and v.enc is None for v in (r, q)):
+                out[x['sk'] + x['dk']] = (Num(0, unit, money=tt.k == 'money'), c)
+                return
+            if (zero(r) or zero(q)) and any(isinstance(v, Hole) for v in (r, q, x['a'])):
+                # a side ≈ 0 decides the take on its number; the take has its interval, and leaves the known sides
+                # with it (L §7.3)
+                e = [_ev().enc_of(v, unit) for v in (r, q) if isinstance(v, Num)]
+                e = (None, None) if any(p[0] is None for p in e) else (min(p[0] for p in e), min(p[1] for p in e))
+                t = Num(0, unit, money=tt.k == 'money', enc=e)
                 out[x['sk'] + x['dk']] = (t, c)
+                for side, k, v in ((R, x['sk'], r), (Q, x['dk'], q)):
+                    if isinstance(v, Num):
+                        side[k] = (_ev().arith('-', v, t, None, None, None), c)
                 return
             if isinstance(r, Hole) or isinstance(q, Hole) or isinstance(x['a'], Hole):
                 h = merge(*[v for v in (r, q, x['a']) if isinstance(v, Hole)])
@@ -2105,10 +2118,19 @@ def m_fill_compute(self, qid, fkeys, ctx):
                                                ', '.join(fmt(x['de'][b.var]) for b in s.dbinds)))
             qq = q.q * f
             t = min(r.q, qq)
-            tv = Num(t, r.u, money=r.money)
+            enc = renc = qenc = None
+            if r.enc is not None or q.enc is not None:
+                # min(R_s, Q_d) and the two subtractions pass the interval on (L §7.3)
+                re_, qe = _ev().enc_of(r), _ev().enc_of(q, r.u)
+                enc = renc = qenc = (None, None)
+                if re_[0] is not None and qe[0] is not None:
+                    enc = tuple(min(a, b) for a, b in zip(re_, qe))
+                    renc = (re_[0] - enc[1], re_[1] - enc[0])
+                    qenc = ((qe[0] - enc[1]) / f, (qe[1] - enc[0]) / f)
+            tv = Num(t, r.u, money=r.money, enc=enc)
             out[x['sk'] + x['dk']] = (tv, c)
-            R[x['sk']] = (Num(r.q - t, r.u, money=r.money), c)
-            Q[x['dk']] = (Num(q.q - t / f, q.u, money=q.money), c)
+            R[x['sk']] = (Num(r.q - t, r.u, money=r.money, enc=renc), c)
+            Q[x['dk']] = (Num(q.q - t / f, q.u, money=q.money, enc=qenc), c)
         for x in seq:
             before = (R[x['sk']][0], Q[x['dk']][0])
             step(x)

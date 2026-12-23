@@ -364,12 +364,8 @@ def m_course_mean(self, kept, tot, wes):
 
 
 def _txt(n):
-    from . import check as K
-    K.PER_CENT[0] = True
-    try:
-        return K._txt(n)
-    finally:
-        K.PER_CENT[0] = False
+    from .check import _txt as f
+    return f(n)
 
 
 # -- the walk of a course -----------------------------------------------------------------------------------------------

@@ -7,6 +7,16 @@ or unclear it refuses `REFCORE-UNSPECIFIED <section>: <what>` (the list is `UNSP
 interpreter doesn't build refuses `REFCORE-NOT-YET <construct>`. Nothing may crash: an internal error becomes
 `REFCORE-NOT-YET an input this interpreter can't handle (...)` unless `REFCORE_DEBUG` is set.
 
+## tally 2.3.2, mends after G4 (issue #287; 1 889 tests)
+
+- **A term ≈ 0 beside an unknown membership** stays among a `sum`'s terms (`e_agg`: `zeros` for a refused membership);
+  an exact 0 is left out as before.
+- **A `fill`'s takes and what they leave** carry intervals (`eval2`, `simulate.step`): `min` end by end, then the two
+  subtractions as interval arithmetic, so a bound can be wider than the exact hull, as everywhere (L §7.3).
+- **`pin_to_key`** gives `NO_CELL` for a computed key that is no key of its index: the pin is dropped, and its value isn't
+  worked out. A `solve`'s own key still refuses.
+- **`check._txt`** writes a figure's `%`.
+
 ## tally 2.3.2, G4: chance by courses (R8; issue #287; 1 884 tests)
 
 - **`courses.py`** runs a query's argument once a course, on a context whose `path` is the course's tag; the sample

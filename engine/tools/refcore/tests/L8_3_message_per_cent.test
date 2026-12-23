@@ -1,0 +1,21 @@
+# L §8, §2.4 (tally 2.3.2): a message that prints an expression keeps a figure's `%`; `-5` for `-5 %` is another number.
+=== m.tally
+model n1x
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "s"
+unit PLN: currency minor 0.01
+input csh: money PLN
+
+ask p21: csh with csh = -(5 %)
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  csh = 10.00 PLN "s"
+=== expect
+refused: LOAD-UNIT -5 % and money PLN have different units (m.tally:11)

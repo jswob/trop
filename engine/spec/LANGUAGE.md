@@ -397,19 +397,19 @@ Checked at load (`LOAD-UNIT` on any violation):
 
 | Operation | Result |
 |---|---|
-| `a + b`, `a - b`, `min`, `max`, comparisons | both operands of one unit. `money CUR` with `money CUR` gives money; with `num CUR` it gives `num CUR` |
+| `a + b`, `a - b`, `min`, `max`, comparisons | both operands, or a `sum`'s, `min`'s or `max`'s terms, of one unit. `money CUR` with `money CUR` gives money; with `num CUR` it gives `num CUR`. An `if` with a `num CUR` branch is a `num CUR` here, whichever branch it takes |
 | `a * b` | units multiply. `money × int` → money. `money × num` → `num CUR`. `money × money` → `num CUR^2` |
 | `a / b` | units divide. `money / int` → `num CUR`. `money / num` → `num CUR`. `money / money` (one currency) → `num` |
 | int with int | `+ - *` give int; `/` gives num |
 | int with num | num |
 | bool in arithmetic | refused |
 
-- **Money is a subtype of `num CUR`.** A money value is accepted wherever `num CUR` is.
+- **Money is a subtype of `num CUR`,** accepted wherever `num CUR` is.
 - **A `num` that is an integer** is accepted where an `int` is expected, such as `round(months / months_per_year, 1, ceil)` used as a count of years. Any other num there is refused at that key (`RUN-NOT-INT`).
 - **Back to money.** A `money` def and a leg's money amount must be money. A `num CUR` becomes money only through `round(x, u, mode)` with u a whole number of minor units (`minor(PLN)`, §7.2), or through `prorata` on the same terms (§5.13). A fill's supply and demand share one unit, which may be any (§5.12).
 - **Inline figures** (§7.1). Rows, pins, headers and index lists hold literals of any size, with their units: read as their target's rows (§5.11).
 - **Period units.** `year`, `quarter` and `month` are one dimension, with 1 year = 4 quarters = 12 months exactly: counts of calendar periods, whatever their length in days. `day` is a dimension of its own, so `1 day / 1 year` is refused (`LOAD-UNIT`); days become a fraction of a year only through a `daycount` code (`dcf`, `accrue`, §3.3). So `annual[y] * (1 month / 1 year)` is a twelfth, and a `num 1/year` of `21 %/year` times `1 month` is 1.75 % (a `rate` meets a duration only through the built-ins of §3.3).
-- **Exchange rates** are `num A/B`: an amount of A per unit of B. `money EUR × num PLN/EUR` is `num PLN`. Converting is explicit, and adding two currencies is refused (N-202). A rate applies only from B to A (U-05): a `money A` or `num A` times `num A/B`, or a `money B` or `num B` divided by it, is refused (`LOAD-UNIT`), though the unit algebra above would give it a unit.
+- **Exchange rates** are `num A/B`: an amount of A per unit of B. `money EUR × num PLN/EUR` is `num PLN`. Converting is explicit (N-202). A rate applies only from B to A (U-05): a `money A` or `num A` times `num A/B`, or a `money B` or `num B` divided by it, is refused (`LOAD-UNIT`), though the unit algebra above would give it a unit.
 - **Per-unit prices of a unit kind** are `num CUR/u`, with u the key: `input px[u in funds]: num PLN/u reading`, so `px[fe] * bal(t_fe, d)` is `num PLN`. A row's value has its type's unit at every key it states, so a row that leaves such a key unstated or `*` gives one unit for keys of several and is refused (`LOAD-UNIT`), unless its value is a bare literal, which takes each key's unit (§5.11).
 - **A key that load can't see.** A quantity of a unit kind K whose key is known only at run (§8.3) carries K at load and its key per value (P-3; Kennedy's dimension per unit kind, and the per-value currency check of a money value object, JSR 354): the amount of a leg declared `leg units: funds`, `bal(x, u, d)` at a bound or computed u, a fill's take over such legs, a price keyed by K read at a computed key. At load K matches K and each key of K, so `px[unit(t.units.amount)] * t.units.amount` is `num CUR` and a fill's supply and demand of such legs share a unit (§5.12). The run checks the keys load couldn't see, as load checks two currencies: values in two keys of K that meet in `+`, `-`, `min`, `max`, a comparison, a `sum`'s terms or a fill's take, or in a product or quotient whose load unit cancelled K (a price read at another key than the quantity's), are refused (`RUN-DOMAIN`, §8.4). A 0 with no key (a bare `0`, a sum over no keys, a fill's `taken` of a pair it never matched) takes the key of what it meets. `unit(q)` reads the key a value carries (§5.10). A declared type names a unit, never a kind (`num PLN/funds` is `LOAD-NAME`), so a figure per unit of whichever key is read at its key where it is used.
 
@@ -2119,7 +2119,7 @@ Every other figure, **a day of the month and a date included**, is a row in a ve
 `round(x, u, mode)` is the multiple of u that the mode chooses.
 - u is a **step**: `1` with a unit (`1 PLN`, whole złoty), `minor(CUR)`, or an input or axis-keyed input whose every value is positive (§7.1). Steps that aren't powers of ten exist in law, such as 5 Rappen (N-208), and are rows. An ask may write any positive step.
 - To give money, u must be a whole number of minor units (`LOAD-UNIT`).
-- **Its type.** `round` of a `num U` gives a `num U`. It gives money when U is a currency and the step is a whole number of minor units, wherever it stands, an operand included; money is a `num CUR` too (§3.2), so a `num CUR` def still accepts it. `round(x, 1, mode)` of a dimensionless `num` is an `int`, so `premium * round(months / 12, 1, up)` is money × int, money. A step of type `money CUR` is a whole number of minor units by its type.
+- **Its type.** `round` of a `num U` gives a `num U`. It gives money when U is a currency and the step is a whole number of minor units, wherever it stands, an operand included. `round(x, 1, mode)` of a dimensionless `num` is an `int`, so `premium * round(months / 12, 1, up)` is money × int, money. A step of type `money CUR` is a whole number of minor units by its type.
 
 | Mode | Chooses |
 |---|---|
