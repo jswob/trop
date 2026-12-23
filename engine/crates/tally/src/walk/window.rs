@@ -24,6 +24,8 @@ use super::instance::{Amount, Dated, End, Exists, Inst, LegVal, Order, Status};
 use super::plan::{invariant, scenario_from};
 use super::point::{At, Step};
 use super::state::{ALL, Walk};
+use super::tuples::Law;
+use crate::base::{Code, Load};
 use crate::eval::{Collected, Engine, Entries, Entry};
 use crate::model::{KeyVal, MoveInfo, Reality, Value, World};
 use crate::syntax::Stop;
@@ -707,10 +709,11 @@ impl Engine {
     }
 
     /// The places the legs of decision instance `inst`, whose day is a hole, name, read at the
-    /// cut as its day is: each a hole from the walk's start, the others standing; a leg whose
-    /// place is itself a hole books nothing known. None where they can't be read here: a key
-    /// the hole left unbound, a place that is refused or no thing (refcore's `dec_hole`).
-    /// E §4.2 Holes in the walk, L §5.14.
+    /// cut and at its law date as its day is: each a hole from the walk's start, the others
+    /// standing; a leg whose place is itself a hole books nothing known. None where they can't
+    /// be read here: a key the hole left unbound, a place that is refused or no thing, one read
+    /// at a law date that is a hole (refcore's `dec_hole`, which reads them at no law date).
+    /// E §4.2 Holes in the walk, L §5.14, §4.3.
     fn hole_places(
         &mut self,
         m: &Reality,
@@ -721,11 +724,20 @@ impl Engine {
         if mv.decl.binds.iter().any(|b| inst.env.get(&b.var).is_none()) {
             return Ok(None);
         }
-        let ctx = self.timeline_ctx(None, cut);
+        let ctx = self.timeline_ctx(inst.law.day(), cut);
         let mut places = BTreeSet::new();
         for leg in &mv.decl.legs {
             for end in [&leg.from, &leg.to] {
-                match self.read_or_refused(m, end, &inst.env, ctx)? {
+                let read = match self.read_or_refused(m, end, &inst.env, ctx) {
+                    Err(Stop::Refused(r))
+                        if matches!(inst.law, Law::Hole(_))
+                            && r.code() == Code::Load(Load::LawDate) =>
+                    {
+                        return Ok(None);
+                    }
+                    read => read?,
+                };
+                match read {
                     Some(Value::Key(KeyVal::Thing(p))) => {
                         places.insert(p);
                     }
@@ -1447,5 +1459,101 @@ version facts";
         let anew = plan(&mut engine, &m, &[]);
         assert!(!Rc::ptr_eq(&first, &anew), "made again");
         assert_eq!(engine.cut_plans.len(), 2, "in the old one's place");
+    }
+
+    /// A sweep whose day is a hole and whose place is a def read at its law date.
+    const LAWED: &str = r#"model holeday
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index ks = [k1, k2]
+
+input top: money PLN
+
+input dd: date
+
+input next[k in ks]: key ks
+
+input lawd: date
+
+input nov: date
+
+place konto: accounts PLN lives 2026-01-01..
+
+place third: accounts PLN lives 2026-01-01..
+
+place jar[k in ks]: accounts PLN lives 2026-01-01..
+
+def nxt[k in ks]: key ks = next[k] at reader
+
+move save: transfers
+  on dd
+  at lawd
+  reads konto
+  leg cash from konto to jar[nxt[k1]] amount min(top, bal(konto))
+
+move late: transfers
+  on nov
+  at nov
+  reads konto
+  leg cash from konto to third amount min(top, bal(konto))
+
+version v
+  cite s
+  governs 2026-01-01..
+  known 2026-01-01
+  top = 5.00 PLN
+  next[k1] = k2
+  next[k2] = k1
+
+version w
+  cite s
+  governs always
+  known 2026-01-01
+  lawd = 2026-02-01
+  nov = 2026-11-01
+  dd = ? "which day"
+  opening[konto] = 100.00 PLN at 2026-01-01 start
+  opening[third] = 1.00 PLN at 2026-01-01 start
+  opening[jar[k1]] = 10.00 PLN at 2026-01-01 start
+  opening[jar[k2]] = 20.00 PLN at 2026-01-01 start
+"#;
+
+    #[test]
+    fn a_decision_of_an_unknown_day_names_its_places_at_its_law_date() {
+        // E §4.2 Holes in the walk: its places are holes from the walk's start, the others
+        // stand; they're read at its law date, and where that is a hole every place is one
+        let known = LAWED.to_owned();
+        let unknown = LAWED.replace("lawd = 2026-02-01", "lawd = ? \"which law\"");
+        for (model, q2) in [
+            (known, "q2: 10.00 PLN"),
+            (unknown, "q2: ?\"which law\" (lawd)"),
+        ] {
+            let asks = "ask q1: bal(jar[k2], 2026-06-30)\n\nask q2: bal(jar[k1], 2026-06-30)\n";
+            let given = crate::api::Given {
+                path: "lawed.tally".to_owned(),
+                bytes: Some(format!("{model}\n{asks}").into_bytes()),
+            };
+            let every = crate::api::Request::new(crate::api::Asks::Every);
+            let answer = crate::api::run(crate::api::Files::new(vec![given]), &every);
+            let answer = answer.expect("an answer");
+            let heads: Vec<&str> = answer
+                .lines()
+                .iter()
+                .map(String::as_str)
+                .filter(|l| l.starts_with('q'))
+                .collect();
+            let [first, second] = heads.as_slice() else {
+                panic!("two answers: {heads:?}");
+            };
+            assert!(first.starts_with("q1: ?"), "the place it names: {first}");
+            assert_eq!(*second, q2, "the other place");
+        }
     }
 }
