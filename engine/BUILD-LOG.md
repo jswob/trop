@@ -11723,3 +11723,49 @@ Two commits on `3eb49d72`: `23e9e882`, ruling 47; `5f351254`, the listings. Usag
 **Exceptions:** none, delta 0. **Mutants:** none run. **STOP-REPORTs:** none new.
 
 **Checks:** `check quick: green, 11 steps` (238s). `check commit: red at tests`, 11 of 1 939 tests, the 123 vectors above (283s); the 14 steps it left out, each by `check step`: green; `check fences: green` (99s). Only this entry was written after them.
+
+## 2026-12-23 tally 2.3.2 G5: its review's fixes, a key by what it is (issue #287)
+
+Three commits on `c82479bc`: `8313d7c2`, ruling 58; `e474cd88`, ruling 57, N3 and N5; `dab5e88a`, a fault of the first, below. Usage: about 0.4 % of the week.
+
+**The items:**
+
+1. **Ruling 58, one lookup.** `list_member` (`eval/ranges.rs`) finds a list's key for load and for the run: equal by value, the one written so preferred. `resolve_key`, `list_key`, `literal_key` and a binding's list all go through it. Two keys are now equal when they are one whole number, `100 %` and 1 (`KeyVal`'s `PartialEq`, `model/key.rs`). At load a number at a list's or a stepped range's key is a key literal by its place (`number_key`, `list_number`, `load/types.rs`), in brackets, negated and in an `if`'s arms too; nothing is decided from its digits. B1 gives 28, 13 and 25; B2 gives 9.
+2. **Its table** is three unit tests: 18 asks that answer, 12 that refuse, 7 lines of prints. Places: subscript, binding list, comparison, pin, `as if`, row, a scenario's row, by ask, rule, def. Keys: money, `%`, a plain number, a period count, a negative, a key held twice. Every figure was worked out by hand from the text. The 18 were run on the base first, and all but the plain subscript of a range, right before too, failed there. Of the 12, `fn[1.234]`, `m * 2.50 PLN` and the fractions guard what was right already.
+3. **N1, N2:** `fb[100 %]`, `fac[2 %]`, and a binding's `(p = 2 %)`, a row's and a message's range `1 % .. 3 % step 1 %`.
+4. **A def or a movement computes with a list's key** (`as_number`, `eval/arith.rs`): `round(t * pn, …)` over `[0.5, 1, 1.5]` stopped as not built. It turned `list_values` a4 to a7 green.
+5. **Ruling 57:** a year a rule gives to a `key yrs` is `LOAD-LITERAL`: alone, in brackets, in an `if`'s arm, in a record's field. Rows, pins and asks write it as before. A unit test of mine held such a rule; its line is gone.
+6. **N3:** `bank[r1] lacks field n`. **N5** was small: the read of a refused leg no longer marks the walk as a cause (`leg_refused`, `walk/move_flows.rs`), so it explains as a refused cell. **N4** stays (ruling 59).
+
+**A fault I made and took back:** the lookup read a fraction in an ask, `tier[1/2]`, which L §2.1 allows only in rows. The sweep showed it in five texts; they are `LOAD-PARSE` again, with a test.
+
+**What moved,** `c82479bc`'s binary against this one. **No figure turned into another figure, and none became a refusal.**
+
+- 6 992 stored texts and probes: 22 differ. 14 stopped as not built at an `explain` of a refused leg and now print; 6 were `LOAD-LITERAL` at a list's key and answer (3, 5, 61, …, checked by hand); 2 are a range's words in a refusal. 11 ran past the limit on both and are not compared. The full sweep ran before `dab5e88a`; after it the 539 texts that hold a fraction or had moved were swept again.
+- 311 folders: none. 30 ran past the limit on both and are not compared.
+- T's 373 texts of this round: 3 differ, `w1`, `w1_named` (N5) and `list_values`, all as refcore.
+- Refcore's 1 934 tests: `list_values` alone, to its expected text. G2's generators: all right.
+
+**Choices, each the narrow one:**
+
+- A comparison beside a stepped range takes any number and compares by value; one off the range isn't refused. Beside a list it must be a key of the list.
+- 0, 1 and -1 beside a list of integers stay figures: `count(g in [1, 2] where g == 0)` is 0, as before.
+- A computed value beside a list's key (`g == yr`) stays `LOAD-UNIT`: the ruling speaks of a written number.
+- A key held twice, `[12 month, 1 month, 1 year]`, prints in the spelling the read used.
+
+**Not refcore's, for the writer or an issue:**
+
+- `g + g` over an amount list prints `5.00 PLN`, refcore `5 PLN`; `max(g for …)` prints `3 PLN`, refcore `3.00 PLN`. Load types both as a plain `num`, so only a bare ask shows it. Both stopped or refused before.
+- `explain` of an **attribute** that reads a refused leg prints its own rows; refcore adds the rows of every movement its walk had read.
+- `rg[5/2 PLN]`, a fraction at a stepped range's key in an ask, answers here since before this group; L §2.1 says no. A binding list `[5/2]` in an ask too (`ENGINE-INVARIANT` before).
+- `d3.p.gen` a_8 is `RUN-PLACE` here and `RUN-ORDER` in refcore, before and after.
+
+**Sizes** against `c82479bc`: 24 files, +798 −137, tests among them. Six new tests.
+
+**Red, 104 vectors in 13 tests.** 82 are G3's, known since G2. 20 came with T's third chunk and print the same on `c82479bc`: 18 of `t232*` (`names/adjusted`, `fields/nested`, `given/in_message` p21, `adjust`, `diff` and `rules`, their `_named`) and `t231g3fix/n1` p21, p36 (a `%` lost in a unit's refusal). **2 are mine and wait for T's stamp,** N2's prints: `basic/limit-range-pct` (`0 % .. 100 % step 0.0001 %`) and `g13/r_agent_w_model_with_r_agent_w_p2` (`p[2 %]`). 41 of G5's 123 are green: T's stamp, and `list_values` a4 to a7.
+
+**Look at:** `list_member` and `KeyVal`'s `PartialEq`, since an integer key is no longer told apart by its number alone (`told_apart`, `eval/ids.rs`), so lists keyed by integers are compared once more. **Weakest:** the comparison's side (`beside_key`, `listed_literal`, `load/compare.rs`): it is the one place where the text gives the meaning in a word and refcore can't confirm it yet.
+
+**Exceptions:** none, delta 0. **Mutants:** none run. **STOP-REPORTs:** none new. One `cargo nextest` run of 11 tests was started by hand, outside `engine/tools/check`; none since.
+
+**Checks:** `check quick: green, 11 steps` (110s). `check commit: red at tests`, 13 of 1 966 tests, the 104 vectors above (198s); the 14 steps it left out, each by `check step`: green; `check fences: green` (103s). Only this entry was written after them.
