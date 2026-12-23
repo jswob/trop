@@ -736,6 +736,10 @@ def m_random_cone(self, with_proj=True):
     m = self.m
     ITEMS = ('input', 'def', 'fill', 'move', 'moveon')
     rand = set()
+
+    def holds_adjustments(r):
+        return any(t[0] == 'kind' and 'bind' in rels and 'adjustments' in m.kinds[t[1]].subtree(m)
+                   for t, rels in self.edges.get(r, {}).items())
     rplaces = set()
     rkinds = set()
 
@@ -812,6 +816,12 @@ def m_random_cone(self, with_proj=True):
                 if r in rand or r[0] not in ITEMS:
                     continue
                 if mark_hit(r):
+                    add(r)
+                    changed = True
+        # bindings over the adjustments of random moves
+        if self.adjusts_random(rand):
+            for r in list(self.edges):
+                if r not in rand and r[0] in ITEMS and holds_adjustments(r):
                     add(r)
                     changed = True
     if not with_proj:
@@ -941,9 +951,18 @@ def dist_support_max(v, m=None):
     return None
 
 
+def m_adjusts_random(self, rand):
+    """Whether a binding over `adjustments` can hold a random one: a random plan's, since a decision's movements and a
+    settlement's have none (E §5)."""
+    moves = self.m.moves
+    return any(r[0] in ('move', 'moveon') and r[1] in moves and not moves[r[1]].decision and
+               not getattr(moves[r[1]], 'fulfils_adj', False) for r in rand)
+
+
 def m_is_random(self, e):
-    """Whether an expression's value changes with the path: a sample read, a read of a random item, outside
-    the queries and path scores that take it over the paths."""
+    """Whether an expression's value changes with the path: a sample read, a read of a random item, a binding over the
+    adjustments of random moves, outside the queries and path scores that take it over the paths."""
+    adj = None
     stack = [e]
     while stack:
         x = stack.pop()
@@ -960,6 +979,12 @@ def m_is_random(self, e):
             continue
         if getattr(x, '_sample', False):
             return True
+        dom = getattr(x, '_dom', None)
+        if type(dom) is tuple and dom and dom[0] == 'event' and 'adjustments' in self.m.kinds[dom[1]].subtree(self.m):
+            if adj is None:
+                adj = self.adjusts_random(self.random_items)
+            if adj:
+                return True
         r = getattr(x, '_r', None)
         if r is not None and isinstance(r, tuple) and r and r[0] == 'read' and (r[1], r[2]) in self.random_items:
             return True

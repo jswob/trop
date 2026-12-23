@@ -2424,20 +2424,32 @@ class Checker:
 
         def seen(kn):
             return all(not (x.k == 'name' and x.get('id') in sc.vars) for x in _walk(kn))
-        sets = [p for p in pins if getattr(p, 'pkind', None) in ('input', 'def') and not getattr(p, 'sample', None)]
+
+        def part(p):
+            # a sample pin and its `.u` fix one outcome, so they are one cell, beside the distribution's (L §5.16)
+            return 'sample' if p.pkind == 'sample' else tuple(p.fields or ())
+        sets = [p for p in pins if getattr(p, 'pkind', None) in ('input', 'def', 'sample')]
         for i, p in enumerate(sets):
             for q in sets[i + 1:]:
-                if p.info.id != q.info.id or tuple(p.fields or ()) != tuple(q.fields or ()):
+                if p.info.id != q.info.id or part(p) != part(q):
                     continue
                 pk, qk = p.target.keys or [], q.target.keys or []
                 if len(pk) != len(qk) or not all(seen(x) for x in pk + qk):
                     continue
-                if [_txt(x) for x in pk] != [_txt(x) for x in qk]:
+
+                def key(x):
+                    return '*' if x.k == 'star' else _txt(x)
+                if [key(x) for x in pk] != [key(x) for x in qk]:
                     continue
-                ks = ', '.join(_txt(x) for x in pk)
-                cell = '%s%s%s' % (p.info.id, ('[%s]' % ks) if pk else '', ''.join('.' + f for f in (p.fields or ())))
-                raise LoadError('LOAD-OVERLAP', 'pins %s = %s and %s = %s of %s overlap at [%s]' % (
-                    cell, _txt(p.value), cell, _txt(q.value), p.info.id, ks), q.loc)
+                ks = ', '.join(key(x) for x in pk)
+
+                def pin(p):
+                    return '%s%s%s%s = %s' % (
+                        'sample ' if p.pkind == 'sample' else '', p.info.id, ('[%s]' % ks) if pk else '',
+                        ''.join('.' + f for f in ((p.fields or ()) if p.pkind != 'sample' else ['u'] * p.ufield)),
+                        _txt(p.value))
+                raise LoadError('LOAD-OVERLAP', 'pins %s and %s of %s overlap at [%s]' % (pin(p), pin(q), p.info.id, ks),
+                                q.loc)
 
     def is_bool(self, t):
         return t.k in ('bool', 'hole')

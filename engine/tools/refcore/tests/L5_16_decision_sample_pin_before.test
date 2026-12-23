@@ -1,0 +1,259 @@
+# L §5.16 Pins (tally 2.3.2, ruling 49, item 4 of #290): a decision knows a pinned outcome from the day it shows, as it
+# does under `where`, so the lines of one shape print one value. Here the rule runs five days before that day: it looks ahead
+# (a clause, itself or through a def), asks a query, reads what is booked, reads the outcome itself or through defs.
+=== m.tally
+model decision_sample_pin_before
+  tally 2
+  on 2026-02-20
+  start 2026-01-01
+  end 2026-02-28
+source src "own"
+unit PLN: currency minor 0.01
+place src_mean_clause: accounts PLN lives 2026-01-01..
+place got_mean_clause: accounts PLN lives 2026-01-01..
+place src_q_clause: accounts PLN lives 2026-01-01..
+place got_q_clause: accounts PLN lives 2026-01-01..
+place src_by_def: accounts PLN lives 2026-01-01..
+place got_by_def: accounts PLN lives 2026-01-01..
+place src_query: accounts PLN lives 2026-01-01..
+place got_query: accounts PLN lives 2026-01-01..
+place src_query_def: accounts PLN lives 2026-01-01..
+place got_query_def: accounts PLN lives 2026-01-01..
+place src_booked: accounts PLN lives 2026-01-01..
+place got_booked: accounts PLN lives 2026-01-01..
+place src_plain: accounts PLN lives 2026-01-01..
+place got_plain: accounts PLN lives 2026-01-01..
+place src_plain_def: accounts PLN lives 2026-01-01..
+place got_plain_def: accounts PLN lives 2026-01-01..
+place src_plain_def2: accounts PLN lives 2026-01-01..
+place got_plain_def2: accounts PLN lives 2026-01-01..
+place world: outside lives 1900-01-01..
+input chance: num
+input shown: int
+input rday: int
+input late: int
+input top: num
+input gain: money PLN
+def rain[m in months]: dist = binomial(1, chance) at day_of(m, shown)
+def wet[m in months]: money PLN = round(gain * rain[m], minor(PLN), half-up)
+def soaked[m in months]: bool = rain[m] == 1
+def avg[m in months]: money PLN = round(mean(gain * rain[m]), minor(PLN), half-up)
+def ahead[m in months]: money PLN = round(bal(src_by_def, day_of(m, late)) from day_of(m, rday) random at mean, minor(PLN), half-up)
+move in_mean_clause[m in months]: transfers
+  on day_of(m, shown)
+  leg cash from world to src_mean_clause amount round(gain * rain[m], minor(PLN), half-up)
+move r_mean_clause[m in months]: transfers
+  on day_of(m, rday)
+  reads src_mean_clause
+  leg cash from src_mean_clause to got_mean_clause amount round(bal(src_mean_clause, day_of(m, late)) from day_of(m, rday) random at mean, minor(PLN), half-up)
+move in_q_clause[m in months]: transfers
+  on day_of(m, shown)
+  leg cash from world to src_q_clause amount round(gain * rain[m], minor(PLN), half-up)
+move r_q_clause[m in months]: transfers
+  on day_of(m, rday)
+  reads src_q_clause
+  leg cash from src_q_clause to got_q_clause amount round(bal(src_q_clause, day_of(m, late)) from day_of(m, rday) random at quantile(top), minor(PLN), half-up)
+move in_by_def[m in months]: transfers
+  on day_of(m, shown)
+  leg cash from world to src_by_def amount round(gain * rain[m], minor(PLN), half-up)
+move r_by_def[m in months]: transfers
+  on day_of(m, rday)
+  reads src_by_def
+  leg cash from src_by_def to got_by_def amount ahead[m]
+move in_query[m in months]: transfers
+  on day_of(m, shown)
+  leg cash from world to src_query amount round(gain * rain[m], minor(PLN), half-up)
+move r_query[m in months]: transfers
+  on day_of(m, rday)
+  reads src_query
+  leg cash from src_query to got_query amount min(bal(src_query), round(mean(gain * rain[m]), minor(PLN), half-up))
+move in_query_def[m in months]: transfers
+  on day_of(m, shown)
+  leg cash from world to src_query_def amount round(gain * rain[m], minor(PLN), half-up)
+move r_query_def[m in months]: transfers
+  on day_of(m, rday)
+  reads src_query_def
+  leg cash from src_query_def to got_query_def amount min(bal(src_query_def), avg[m])
+move in_booked[m in months]: transfers
+  on day_of(m, shown)
+  leg cash from world to src_booked amount round(gain * rain[m], minor(PLN), half-up)
+move r_booked[m in months]: transfers
+  on day_of(m, rday)
+  reads src_booked
+  leg cash from src_booked to got_booked amount bal(src_booked)
+move in_plain[m in months]: transfers
+  on day_of(m, shown)
+  leg cash from world to src_plain amount round(gain * rain[m], minor(PLN), half-up)
+move r_plain[m in months]: transfers
+  on day_of(m, rday)
+  reads src_plain
+  leg cash from src_plain to got_plain amount min(bal(src_plain), round(gain * rain[m], minor(PLN), half-up))
+move in_plain_def[m in months]: transfers
+  on day_of(m, shown)
+  leg cash from world to src_plain_def amount round(gain * rain[m], minor(PLN), half-up)
+move r_plain_def[m in months]: transfers
+  on day_of(m, rday)
+  reads src_plain_def
+  leg cash from src_plain_def to got_plain_def amount min(bal(src_plain_def), wet[m])
+move in_plain_def2[m in months]: transfers
+  on day_of(m, shown)
+  leg cash from world to src_plain_def2 amount round(gain * rain[m], minor(PLN), half-up)
+move r_plain_def2[m in months]: transfers
+  on day_of(m, rday)
+  reads src_plain_def2
+  leg cash from src_plain_def2 to got_plain_def2 amount min(bal(src_plain_def2), if soaked[m] then gain else 0 PLN)
+ask mean_clause_pin: mean(bal(got_mean_clause, 2026-01-31)) with sample rain[2026-01] = 1
+ask mean_clause_u: mean(bal(got_mean_clause, 2026-01-31)) with sample rain[*].u = 0.9
+ask mean_clause_where: mean(bal(got_mean_clause, 2026-01-31) where rain[2026-01] == 1)
+ask q_clause_pin: mean(bal(got_q_clause, 2026-01-31)) with sample rain[2026-01] = 1
+ask q_clause_u: mean(bal(got_q_clause, 2026-01-31)) with sample rain[*].u = 0.9
+ask q_clause_where: mean(bal(got_q_clause, 2026-01-31) where rain[2026-01] == 1)
+ask by_def_pin: mean(bal(got_by_def, 2026-01-31)) with sample rain[2026-01] = 1
+ask by_def_u: mean(bal(got_by_def, 2026-01-31)) with sample rain[*].u = 0.9
+ask by_def_where: mean(bal(got_by_def, 2026-01-31) where rain[2026-01] == 1)
+ask query_pin: mean(bal(got_query, 2026-01-31)) with sample rain[2026-01] = 1
+ask query_u: mean(bal(got_query, 2026-01-31)) with sample rain[*].u = 0.9
+ask query_where: mean(bal(got_query, 2026-01-31) where rain[2026-01] == 1)
+ask query_def_pin: mean(bal(got_query_def, 2026-01-31)) with sample rain[2026-01] = 1
+ask query_def_u: mean(bal(got_query_def, 2026-01-31)) with sample rain[*].u = 0.9
+ask query_def_where: mean(bal(got_query_def, 2026-01-31) where rain[2026-01] == 1)
+ask booked_pin: mean(bal(got_booked, 2026-01-31)) with sample rain[2026-01] = 1
+ask booked_u: mean(bal(got_booked, 2026-01-31)) with sample rain[*].u = 0.9
+ask booked_where: mean(bal(got_booked, 2026-01-31) where rain[2026-01] == 1)
+ask plain_pin: mean(bal(got_plain, 2026-01-31)) with sample rain[2026-01] = 1
+ask plain_u: mean(bal(got_plain, 2026-01-31)) with sample rain[*].u = 0.9
+ask plain_where: mean(bal(got_plain, 2026-01-31) where rain[2026-01] == 1)
+ask plain_def_pin: mean(bal(got_plain_def, 2026-01-31)) with sample rain[2026-01] = 1
+ask plain_def_u: mean(bal(got_plain_def, 2026-01-31)) with sample rain[*].u = 0.9
+ask plain_def_where: mean(bal(got_plain_def, 2026-01-31) where rain[2026-01] == 1)
+ask plain_def2_pin: mean(bal(got_plain_def2, 2026-01-31)) with sample rain[2026-01] = 1
+ask plain_def2_u: mean(bal(got_plain_def2, 2026-01-31)) with sample rain[*].u = 0.9
+ask plain_def2_where: mean(bal(got_plain_def2, 2026-01-31) where rain[2026-01] == 1)
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  opening[src_mean_clause] = 100 PLN at 2026-01-01 start
+  opening[got_mean_clause] = 0 PLN at 2026-01-01 start
+  opening[src_q_clause] = 100 PLN at 2026-01-01 start
+  opening[got_q_clause] = 0 PLN at 2026-01-01 start
+  opening[src_by_def] = 100 PLN at 2026-01-01 start
+  opening[got_by_def] = 0 PLN at 2026-01-01 start
+  opening[src_query] = 100 PLN at 2026-01-01 start
+  opening[got_query] = 0 PLN at 2026-01-01 start
+  opening[src_query_def] = 100 PLN at 2026-01-01 start
+  opening[got_query_def] = 0 PLN at 2026-01-01 start
+  opening[src_booked] = 100 PLN at 2026-01-01 start
+  opening[got_booked] = 0 PLN at 2026-01-01 start
+  opening[src_plain] = 100 PLN at 2026-01-01 start
+  opening[got_plain] = 0 PLN at 2026-01-01 start
+  opening[src_plain_def] = 100 PLN at 2026-01-01 start
+  opening[got_plain_def] = 0 PLN at 2026-01-01 start
+  opening[src_plain_def2] = 100 PLN at 2026-01-01 start
+  opening[got_plain_def2] = 0 PLN at 2026-01-01 start
+  chance = 0.25
+  shown = 10
+  rday = 5
+  late = 28
+  top = 0.7
+  gain = 100 PLN
+=== expect
+booked_pin: 100 PLN (exact; 1 courses; horizon none)
+  pinned sample: rain[2026-01] = 1
+  unfulfilled: r_booked[2026-01]
+  cut 2026-02-20
+booked_u: 100 PLN (exact; 1 courses; horizon none)
+  pinned sample: rain[*].u = 0.9
+  unfulfilled: r_booked[2026-01]
+  cut 2026-02-20
+booked_where: 100 PLN (exact; 1 of 2 courses; horizon 2026-01-10)
+  unfulfilled: r_booked[2026-01]
+  cut 2026-02-20
+by_def_pin: 125 PLN (exact; 1 courses; horizon 2026-01-10)
+  pinned sample: rain[2026-01] = 1
+  unfulfilled: r_by_def[2026-01]
+  left out: r_by_def, 1 instances, first 2026-01-05
+  cut 2026-02-20
+by_def_u: 125 PLN (exact; 1 courses; horizon 2026-01-10)
+  pinned sample: rain[*].u = 0.9
+  unfulfilled: r_by_def[2026-01]
+  left out: r_by_def, 1 instances, first 2026-01-05
+  cut 2026-02-20
+by_def_where: 125 PLN (exact; 1 of 2 courses; horizon 2026-01-10)
+  unfulfilled: r_by_def[2026-01]
+  left out: r_by_def, 1 instances, first 2026-01-05
+  cut 2026-02-20
+mean_clause_pin: 125 PLN (exact; 1 courses; horizon 2026-01-10)
+  pinned sample: rain[2026-01] = 1
+  unfulfilled: r_mean_clause[2026-01]
+  left out: r_mean_clause, 1 instances, first 2026-01-05
+  cut 2026-02-20
+mean_clause_u: 125 PLN (exact; 1 courses; horizon 2026-01-10)
+  pinned sample: rain[*].u = 0.9
+  unfulfilled: r_mean_clause[2026-01]
+  left out: r_mean_clause, 1 instances, first 2026-01-05
+  cut 2026-02-20
+mean_clause_where: 125 PLN (exact; 1 of 2 courses; horizon 2026-01-10)
+  unfulfilled: r_mean_clause[2026-01]
+  left out: r_mean_clause, 1 instances, first 2026-01-05
+  cut 2026-02-20
+plain_def2_pin: refused: RUN-FUTURE a decision on 2026-01-05 reads the sample of rain[2026-01] at 2026-01-10, after its day
+  pinned sample: rain[2026-01] = 1
+  cut 2026-02-20
+plain_def2_u: refused: RUN-FUTURE a decision on 2026-01-05 reads the sample of rain[2026-01] at 2026-01-10, after its day
+  pinned sample: rain[*].u = 0.9
+  cut 2026-02-20
+plain_def2_where: refused: RUN-FUTURE a decision on 2026-01-05 reads the sample of rain[2026-01] at 2026-01-10, after its day
+  cut 2026-02-20
+plain_def_pin: refused: RUN-FUTURE a decision on 2026-01-05 reads the sample of rain[2026-01] at 2026-01-10, after its day
+  pinned sample: rain[2026-01] = 1
+  cut 2026-02-20
+plain_def_u: refused: RUN-FUTURE a decision on 2026-01-05 reads the sample of rain[2026-01] at 2026-01-10, after its day
+  pinned sample: rain[*].u = 0.9
+  cut 2026-02-20
+plain_def_where: refused: RUN-FUTURE a decision on 2026-01-05 reads the sample of rain[2026-01] at 2026-01-10, after its day
+  cut 2026-02-20
+plain_pin: refused: RUN-FUTURE a decision on 2026-01-05 reads the sample of rain[2026-01] at 2026-01-10, after its day
+  pinned sample: rain[2026-01] = 1
+  cut 2026-02-20
+plain_u: refused: RUN-FUTURE a decision on 2026-01-05 reads the sample of rain[2026-01] at 2026-01-10, after its day
+  pinned sample: rain[*].u = 0.9
+  cut 2026-02-20
+plain_where: refused: RUN-FUTURE a decision on 2026-01-05 reads the sample of rain[2026-01] at 2026-01-10, after its day
+  cut 2026-02-20
+q_clause_pin: 100 PLN (exact; 1 courses; horizon none)
+  pinned sample: rain[2026-01] = 1
+  unfulfilled: r_q_clause[2026-01]
+  left out: r_q_clause, 1 instances, first 2026-01-05
+  cut 2026-02-20
+q_clause_u: 100 PLN (exact; 1 courses; horizon none)
+  pinned sample: rain[*].u = 0.9
+  unfulfilled: r_q_clause[2026-01]
+  left out: r_q_clause, 1 instances, first 2026-01-05
+  cut 2026-02-20
+q_clause_where: 100 PLN (exact; 1 of 2 courses; horizon 2026-01-10)
+  unfulfilled: r_q_clause[2026-01]
+  left out: r_q_clause, 1 instances, first 2026-01-05
+  cut 2026-02-20
+query_def_pin: 25 PLN (exact; 1 courses; horizon 2026-01-10)
+  pinned sample: rain[2026-01] = 1
+  unfulfilled: r_query_def[2026-01]
+  cut 2026-02-20
+query_def_u: 25 PLN (exact; 1 courses; horizon 2026-01-10)
+  pinned sample: rain[*].u = 0.9
+  unfulfilled: r_query_def[2026-01]
+  cut 2026-02-20
+query_def_where: 25 PLN (exact; 1 of 2 courses; horizon 2026-01-10)
+  unfulfilled: r_query_def[2026-01]
+  cut 2026-02-20
+query_pin: 25 PLN (exact; 1 courses; horizon 2026-01-10)
+  pinned sample: rain[2026-01] = 1
+  unfulfilled: r_query[2026-01]
+  cut 2026-02-20
+query_u: 25 PLN (exact; 1 courses; horizon 2026-01-10)
+  pinned sample: rain[*].u = 0.9
+  unfulfilled: r_query[2026-01]
+  cut 2026-02-20
+query_where: 25 PLN (exact; 1 of 2 courses; horizon 2026-01-10)
+  unfulfilled: r_query[2026-01]
+  cut 2026-02-20

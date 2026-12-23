@@ -7,6 +7,16 @@ or unclear it refuses `REFCORE-UNSPECIFIED <section>: <what>` (the list is `UNSP
 interpreter doesn't build refuses `REFCORE-NOT-YET <construct>`. Nothing may crash: an internal error becomes
 `REFCORE-NOT-YET an input this interpreter can't handle (...)` unless `REFCORE_DEBUG` is set.
 
+## tally 2.3.2, chance: adjustments, sample pins as claims, a decision's view (issues #287, #290; 1 945 tests)
+
+- **The cone's third way.** `random_cone` adds each item whose binding ranges over `adjustments` once a plan is random
+  (`adjusts_random`: a decision and a settlement have none), and `is_random` sees such a binding written in a line.
+- **Sample pins** carry their layer and go through `best_pin`, as ordinary ones do (`sample_claim`); two of one set on one
+  cell are `check.pin_ties`' at load, a `sampleconflict` at run. A pin of the distribution is another cell.
+- **`ctx.dday`** is the day of the decision that reads a cell which carries no walk point; only a def that is random, or any
+  def under a sample pin, keeps it. `sample_read` takes a pin after it has settled what the reader may know: not for a
+  decision before the outcome's day, nor for a decision's projection past its start. A decision's query stays closed.
+
 ## tally 2.3.2, a field read asks for its path (issue #287; 1 934 tests)
 
 - **`_fieldof`** on a node is what is asked of it, `(path, whole)`: `e_field` sets it on its object, and each form that

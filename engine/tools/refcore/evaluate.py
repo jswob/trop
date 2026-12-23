@@ -42,10 +42,11 @@ def after_on(m, d):
 LAWGUARD = '%s read with no law date, which L §4.3 refuses at load (LOAD-LAWDATE): an interpreter guard'
 
 class Ctx:
-    __slots__ = ('law', 'cut', 'pins', 'axes', 'wording', 'partial', 'path', 'world', 'unc', 'rnd', 'walk', 'wp')
+    __slots__ = ('law', 'cut', 'pins', 'axes', 'wording', 'partial', 'path', 'world', 'unc', 'rnd', 'walk', 'wp',
+                 'dday')
 
     def __init__(self, law, cut, pins=(), axes=(), wording=(), partial=False, path=None, world=None, unc=False,
-                 rnd=None, walk=None, wp=None):
+                 rnd=None, walk=None, wp=None, dday=None):
         self.law = law
         self.cut = cut
         self.pins = pins
@@ -58,10 +59,15 @@ class Ctx:
         self.rnd = rnd             # the line's random at clause: ('mean', None) or ('quantile', q)
         self.walk = walk           # the walk a running read reads (E §4.2), or None
         self.wp = wp               # the walk point of a decision's evaluation (E §3.2), or None
+        self.dday = dday           # a decision's day, in a cell it reads that carries no walk point (L §5.16), or None
 
     def key(self):
         return (self.law, self.cut, self.pins, self.axes, self.wording, self.partial, self.path, self.world,
-                self.unc, self.rnd, id(self.walk) if self.walk is not None else None, self.wp)
+                self.unc, self.rnd, id(self.walk) if self.walk is not None else None, self.wp, self.dday)
+
+    def decision_day(self):
+        """The day of the decision that reads here, itself or through a def, or None (L §5.16)."""
+        return self.dday if self.wp is None else datetime.date.fromordinal(self.wp[0])
 
     def tkey(self):
         """The key of the timeline this context reads: everything but the law date, partial, the walk point."""
@@ -69,7 +75,7 @@ class Ctx:
 
     def but(self, **kw):
         c = Ctx(self.law, self.cut, self.pins, self.axes, self.wording, self.partial, self.path, self.world,
-                self.unc, self.rnd, self.walk, self.wp)
+                self.unc, self.rnd, self.walk, self.wp, self.dday)
         for a, b in kw.items():
             setattr(c, a, b)
         return c
@@ -112,6 +118,9 @@ class Coll:
         self.rules.update(rules)
 
 
+SAMPLES = ('sample', 'sampleu', 'sampleconflict')     # the kinds of a sample pin: its value, its uniform, two that tie
+
+
 class PinVal:
     """A pin with its value (L §5.11 as if)."""
     __slots__ = ('kind', 'item', 'keys', 'fields', 'value', 'text', 'layer')
@@ -126,7 +135,7 @@ class PinVal:
         self.layer = layer        # its scope: deeper pins are written inside (L §4.6 step 2, tally 2.1.7 R4)
 
     def key(self):
-        if self.kind == 'conflict':
+        if self.kind in ('conflict', 'sampleconflict'):
             return (self.kind, self.item, self.keys, self.fields, self.value, self.layer)
         # two pins are two entries, as two rows are, even where one hole is both values (L §5.11 A pin is a row,
         # tally 2.3.1 R3, Q2.2): each is memoised and listed as its own
@@ -906,8 +915,9 @@ class Engine:
         top = max(p.layer for p in hits)
         hits = [p for p in hits if p.layer == top]
         best = [p for p in hits if all(pin_inside(p, q) for q in hits)]
-        if len(best) != 1 or best[0].kind == 'conflict':
-            pair = best[0].value if best and best[0].kind == 'conflict' else (hits[0].text, hits[1].text)
+        if len(best) != 1 or best[0].kind in ('conflict', 'sampleconflict'):
+            pair = best[0].value if best and best[0].kind in ('conflict', 'sampleconflict') else tuple('%s%s' % (
+                'sample ' if p.kind in SAMPLES else '', p.text) for p in hits[:2])
             raise refuse('RUN-CONFLICT', 'pins %s and %s both hold for %s' % (pair[0], pair[1],
                                                                                 self.origin(info, keys)))
         return best[0]
@@ -1595,8 +1605,10 @@ class Engine:
             if ra is not None and any(a not in ra for a, o in ctx.axes):
                 ctx = ctx.but(axes=tuple((a, o) for a, o in ctx.axes if a in ra))
         if ctx.wp is not None and info.id not in getattr(self.m, 'walk_bound', ()):
-            # only a walk-bound def carries the walk point (E §3.2)
-            ctx = ctx.but(walk=None, wp=None)
+            # only a walk-bound def carries the walk point (E §3.2); one that may read an outcome, its reader's day
+            ctx = ctx.but(walk=None, wp=None, dday=ctx.decision_day())
+        if ctx.dday is not None and info.id not in self.m.random_items and not any(p.kind in SAMPLES for p in ctx.pins):
+            ctx = ctx.but(dday=None)
         pv = self.pin_value(info, keys, ctx)
         if isinstance(pv, tuple) and pv[0] == 'fields':
             return self.field_pins(info, keys, pv[1], pv[2], lambda: self.def_rules(info, keys, ctx))
@@ -3054,7 +3066,7 @@ class Engine:
                 self.reg(('pinned', '%s = %s' % (p.axis, p.option)))
             elif getattr(p, 'pkind', None) == 'sample':
                 try:
-                    pinsv = self.sample_pin(p, env, ctx, pinsv)
+                    pinsv = self.sample_pin(p, env, ctx, pinsv, layer)
                 except HoleSignal as h:
                     holes.append(h.hole)
             else:

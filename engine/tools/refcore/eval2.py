@@ -547,12 +547,18 @@ def m_sample_read(self, info, keys, ctx):
     law = self.address_law(info, keys, ctx)
     self.reg(('hz', law))
     unit = info.type.u or ()
+    r = ctx.rnd
+    proj = r is not None and r[0] == 'proj'
+    # a projection from t reads a random amount of a movement dated after t by its clause, whatever its fact's law
+    # date: the amount's day decides (L §5.16 Decisions and projections, §5.14.1; #212); another read, by the law date
+    mday = r[5] if proj and len(r) > 5 else None
+    after = proj and (mday > r[3] if mday is not None else law is not None and law > r[3])
+    dday = ctx.decision_day()
+    future = dday is not None and law is not None and law > dday
     upin = None
-    for p in ctx.pins:
-        if p.kind not in ('sample', 'sampleu') or p.item != info.id:
-            continue
-        if p.keys is not None and any(pk is not None and pk != _kv(k) for pk, k in zip(p.keys, keys)):
-            continue
+    # a decision knows a pinned outcome from the day it shows, as it knows a drawn one (L §5.16 Pins)
+    p = None if future or after and r[4] is not None else self.sample_claim(info, keys, ctx)
+    if p is not None:
         if isinstance(p.value, TallyError):
             raise p.value
         self.reg(('pinned sample', p.text))
@@ -565,23 +571,14 @@ def m_sample_read(self, info, keys, ctx):
                 v = Num(v.q, unit, enc=v.enc)
             return v
         upin = p.value.q
-        break
     d = self.dist_value(info, keys, ctx)
     if isinstance(d, Hole):
         return d
     if not isinstance(d, D.Dist):
         raise refuse('LOAD-UNIT', '%s is not a distribution' % org)
-    r = ctx.rnd
-    if ctx.wp is not None and law is not None and not (r is not None and r[0] == 'proj'):
+    if future:
         # on a path a decision reads a sample only at a law date on or before its own day (L §5.16)
-        dday = datetime.date.fromordinal(ctx.wp[0])
-        if law > dday:
-            raise refuse('RUN-FUTURE', 'a decision on %s reads the sample of %s at %s, after its day' % (dday, org,
-                                                                                                          law))
-    # a projection from t reads a random amount of a movement dated after t by its clause, whatever its fact's law
-    # date: the amount's day decides (L §5.16 Decisions and projections, §5.14.1; #212); another read, by the law date
-    mday = r[5] if r is not None and r[0] == 'proj' and len(r) > 5 else None
-    after = r is not None and r[0] == 'proj' and (mday > r[3] if mday is not None else law is not None and law > r[3])
+        raise refuse('RUN-FUTURE', 'a decision on %s reads the sample of %s at %s, after its day' % (dday, org, law))
     if upin is None and after:
         # a projection from t reads a fact after t at its random clause's value, the same on every path (L §5.16
         # Decisions and projections); without a clause it is refused
@@ -638,6 +635,15 @@ def m_sample_read(self, info, keys, ctx):
         self.reg(('sample', (law is not None, law or datetime.date.min, info.id, order_key(order)),
                   '%s = %s (u = %s)' % (org, tx, fmt_q(u))))
     return v
+
+
+def m_sample_claim(self, info, keys, ctx):
+    """The sample pin that holds for a random fact's address, or None: a claim of L §4.6 like any other."""
+    from .model import _kv
+    from .evaluate import SAMPLES
+    hits = [p for p in ctx.pins if p.kind in SAMPLES and p.item == info.id and (
+        p.keys is None or all(pk is None or pk == _kv(k) for pk, k in zip(p.keys, keys)))]
+    return self.best_pin(info, keys, hits) if hits else None
 
 
 def m_mean_num(self, d):
@@ -832,8 +838,11 @@ def m_exact_query(self, n, env, ctx, to=None):
     """A query that states no `paths`, or one inside another, a number of its own (L §5.16): from its closed form, else
     by its courses. Returns (value, how many courses `where` kept, how many there were), None, None for a form."""
     ctx = ctx.but(path=None)
-    if getattr(n, '_closed', None) is None or any(p.kind in ('sample', 'sampleu') and p.item == x._r[2]
-                                                  for p in ctx.pins for x in n._closed[1]):
+    from .evaluate import SAMPLES
+    # a decision's query asks the distribution, pinned outcome or not, as it does under `where` (L §5.16 Pins)
+    asker = ctx.decision_day() is None and not (ctx.rnd is not None and ctx.rnd[0] == 'proj' and ctx.rnd[4] is not None)
+    if getattr(n, '_closed', None) is None or asker and any(p.kind in SAMPLES and p.item == x._r[2]
+                                                            for p in ctx.pins for x in n._closed[1]):
         return self.course_stat(n, env, ctx, to)
     return self.closed_query(n, env, ctx, to)[0], None, None
 
@@ -1532,11 +1541,11 @@ def crps_normal_real(z, s):
 
 # -- sample pins (L §5.16 Pins) ----------------------------------------------------------------------------
 
-def m_sample_pin(self, p, env, ctx, pinsv):
+def m_sample_pin(self, p, env, ctx, pinsv, layer):
     """with sample x[k] = v, x[*] = e, x[k].u = 0.37: the pinned expression is evaluated unpinned and must be
     known (L §5.16)."""
     from .model import _kv, key_text
-    from .evaluate import PinVal, Coll
+    from .evaluate import PinVal, Coll, SAMPLES
     info = p.info
     keys = []
     ktexts = []
@@ -1580,28 +1589,32 @@ def m_sample_pin(self, p, env, ctx, pinsv):
         self.stack.pop()
     self.cur.merge(c)
     addr = '%s%s' % (info.id, ('[%s]' % ', '.join(ktexts)) if ktexts else '')
+    pk = tuple(keys) if p.target.keys is not None else None
+
+    def put(kind, text):
+        # two of one set on one cell, their keys given by the run (load refuses the ones it sees, check.pin_ties):
+        # refused where the outcome is read (L §4.6 step 4)
+        same = [q for q in pinsv if q.kind in SAMPLES and q.item == info.id and q.keys == pk and q.layer == layer]
+        if same:
+            pair = ('sample ' + same[0].text, 'sample ' + text)
+            return [q for q in pinsv if q not in same] + [PinVal('sampleconflict', info.id, pk, (), pair, text, layer)]
+        return pinsv + [PinVal(kind, info.id, pk, (), v, text, layer)]
     if isinstance(v, (Hole, TallyError)):
         # L §5.16 Pins: "The pinned expression is evaluated unpinned; a hole pins the hole (§5.11)"; L §5.11: "A value
         # or sample pin whose value is a hole pins that hole" (a uniform that is a hole makes the sample that hole)
         from .values import fmt_hole
         text = '%s%s = %s' % (addr, '.u' if p.ufield else '', fmt_hole(v) if isinstance(v, Hole) else v.code)
-        pv = PinVal('sample', info.id, tuple(keys) if p.target.keys is not None else None, (), v, text)
-        pinsv = [q for q in pinsv if not (q.kind in ('sample', 'sampleu') and q.item == pv.item and q.keys == pv.keys)]
-        pinsv.append(pv)
         if isinstance(v, Hole):
             self.reg(('pinned sample', text))
-        return pinsv
+        return put('sample', text)
     if p.ufield:
         text = '%s.u = %s' % (addr, fmt_q(v.q))
         kind = 'sampleu'
     else:
         text = '%s = %s' % (addr, fmt_typed(v, p.ty))
         kind = 'sample'
-    pv = PinVal(kind, info.id, tuple(keys) if p.target.keys is not None else None, (), v, text)
-    pinsv = [q for q in pinsv if not (q.kind in ('sample', 'sampleu') and q.item == pv.item and q.keys == pv.keys)]
-    pinsv.append(pv)
     self.reg(('pinned sample', text))
-    return pinsv
+    return put(kind, text)
 
 
 # -- solve (L §5.18) ------------------------------------------------------------------------------------

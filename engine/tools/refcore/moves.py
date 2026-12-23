@@ -304,7 +304,7 @@ def m_wkey(self, ctx):
 
 
 def m_tctx(self, ctx):
-    return ctx.but(law=None, partial=False, walk=None, wp=None, unc=False)
+    return ctx.but(law=None, partial=False, walk=None, wp=None, dday=None, unc=False)
 
 
 def m_kind_certainty(self, kid):
