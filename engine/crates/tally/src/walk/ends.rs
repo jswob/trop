@@ -27,6 +27,8 @@ pub(crate) struct RefusedLegs {
     legs: BTreeMap<(String, String), (At, Refusal)>,
     /// Their keys by what the movement is of: a move, an observed input, or the pads.
     by: BTreeMap<String, Vec<(String, String)>>,
+    /// What the movement of each is of, in the order they were refused.
+    order: Vec<String>,
 }
 
 /// Which legs are refused, each by its movement and its name, with what refused it: what a
@@ -44,12 +46,22 @@ impl RefusedLegs {
         }
         let by = self.by.entry(moved_by(movement).to_owned());
         by.or_insert_with(Vec::new).push(key.clone());
+        self.order.push(moved_by(movement).to_owned());
         self.legs.insert(key, (at, err.clone()));
     }
 
     /// Whether leg `key` is refused. E §4.2 step 5.
     pub(crate) fn holds(&self, key: &(String, String)) -> bool {
         self.legs.contains_key(key)
+    }
+
+    /// The refusal of leg `leg` of movement `movement`, if it is refused. E §4.2 step 5.
+    pub(super) fn of(&self, movement: &str, leg: &str) -> Option<&Refusal> {
+        // most walks refuse nothing, and this is asked of every booking
+        if self.legs.is_empty() {
+            return None;
+        }
+        self.before(&(movement.to_owned(), leg.to_owned()), None)
     }
 
     /// The refusal of leg `key`, where it was refused before point `before`, or at all with
@@ -68,6 +80,11 @@ impl RefusedLegs {
             Some((key.0.clone(), key.1.clone(), refusal.text()))
         })
         .collect()
+    }
+
+    /// What the movements are of whose legs were refused after the first `known`. E §4.2 step 5.
+    pub(super) fn since(&self, known: usize) -> BTreeSet<String> {
+        self.order.iter().skip(known).cloned().collect()
     }
 
     /// How many there are. E §4.2 step 5.

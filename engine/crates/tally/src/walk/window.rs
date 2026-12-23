@@ -784,7 +784,7 @@ impl Walk {
             Status::None => self.put_absent(plan, inst),
             Status::Modelled => self.put_open(plan, inst, entries),
             Status::Refused if !outside => self.put_refused(plan, mv, inst),
-            Status::Hole if !outside => self.put_hole(plan, mv, inst),
+            Status::Hole if !outside => self.put_hole((m, plan), mv, inst),
             Status::Past | Status::Plan if !outside => self.put_legs((m, plan), mv, inst),
             Status::Refused
             | Status::Hole
@@ -865,9 +865,14 @@ impl Walk {
     }
 
     /// A hole instance's legs: from the walk's start where its day is the hole, every place's
-    /// where it has no leg; else on its day (refcore's `sched_hole`, `sched_leg_hole`).
-    /// E §4.2 Holes in the walk.
-    fn put_hole(&mut self, plan: &CutPlan, mv: Mv, inst: &Inst) -> Result<(), Stop> {
+    /// where it has no leg; else on its day, then its attributes where any reaches a leg
+    /// (refcore's `sched_hole`, `sched_leg_hole`). E §4.2 Holes in the walk.
+    fn put_hole(
+        &mut self,
+        (m, plan): (&Reality, &CutPlan),
+        mv: Mv,
+        inst: &Inst,
+    ) -> Result<(), Stop> {
         if let Some(Dated::Hole(h)) = &inst.day {
             let at = At::before(self.start);
             for leg in 0..inst.legs.len() {
@@ -891,6 +896,10 @@ impl Walk {
                 continue;
             }
             self.at(at, Act::LegHole(mv, leg, unknown.clone()));
+        }
+        // a refusal reaches an attribute where a hole does too (L §8 What an operation decides)
+        if m.graph.leg_attrs.contains_key(&inst.move_id) {
+            self.at(at, Act::Attrs(mv));
         }
         Ok(())
     }

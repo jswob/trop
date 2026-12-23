@@ -544,6 +544,9 @@ impl Sums {
             if let Some(err) = &i.err {
                 return Err(Stop::Refused(err.clone()));
             }
+            if let Amount::Refused(r) = &lg.amount {
+                return Err(Stop::Refused(r.clone()));
+            }
             // a period that is a hole reaches a `, for k` read after the run's end too
             // (tally 2.3.1 rulings 23 (c))
             if let Some(h) = self.hole_of(&i.id) {

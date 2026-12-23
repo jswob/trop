@@ -46,6 +46,29 @@ impl TimelineKey {
     };
 }
 
+/// What a timeline has in progress: the walks being walked, the lists of instances, the
+/// decisions, the links and the adjustments being made. A cell past the counted depth waits
+/// with it, since it is computed inside it (R-16). E §3.2, §3.3, §4.3 Nesting.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) struct InProgress {
+    /// The timeline.
+    timeline: TimelineKey,
+    /// The walks being walked.
+    walking: BTreeSet<usize>,
+    /// The moves whose instances are being computed.
+    plan_active: BTreeSet<(String, Day)>,
+    /// How many plan lists are being made.
+    plans_making: usize,
+    /// The decision instances whose bodies are being computed.
+    deciding: BTreeSet<(String, Day)>,
+    /// The moves whose adjustments are being computed.
+    adjust_active: BTreeSet<(String, Day)>,
+    /// The cuts whose adjustments are being measured.
+    adjust_all_active: BTreeSet<Day>,
+    /// The links being judged.
+    link_active: BTreeSet<(Day, String)>,
+}
+
 /// One timeline's walk state, as the engine's walk fields hold it while it is in force
 /// (E §3.3, §4.1–§4.3, §5, §9 items 4 and 5).
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -263,20 +286,56 @@ impl Engine {
         Ok(())
     }
 
-    /// The timeline of a task replayed from the work stack: its context's, whatever scope it
-    /// unwound through (R-16). E §3.3.
+    /// What the timeline in force has in progress now, for a cell that waits on the work stack
+    /// (R-16). E §3.2, §3.3.
+    pub(super) fn in_progress(&self) -> InProgress {
+        InProgress {
+            timeline: self.timelines.now,
+            walking: self.walking.clone(),
+            plan_active: self.plan_active.clone(),
+            plans_making: self.plans_making,
+            deciding: self.deciding.clone(),
+            adjust_active: self.adjust_active.clone(),
+            adjust_all_active: self.adjust_all_active.clone(),
+            link_active: self.link_active.clone(),
+        }
+    }
+
+    /// Enters the timeline of a task replayed from the work stack, with what it had in progress
+    /// when the task was demanded; what it has in progress now, for `come_back` (R-16).
+    /// E §3.2, §3.3.
+    pub(super) fn go_inside(&mut self, inside: InProgress) -> InProgress {
+        self.timelines.before.push(self.timelines.now);
+        self.use_timeline(inside.timeline);
+        self.put_in_progress(inside)
+    }
+
+    /// Leaves the timeline a task was replayed in, `outside` in progress there again (R-16).
+    /// E §3.3.
     ///
     /// # Errors
     ///
-    /// `ENGINE-INVARIANT` for a freed layer.
-    pub(crate) fn replay_timeline(&mut self, m: &Reality, ctx: Ctx) -> Result<(), Stop> {
-        let key = TimelineKey {
-            world: ctx.world,
-            pins: self.walk_pins(m, ctx.layer)?,
-        };
-        self.timelines.before.push(self.timelines.now);
-        self.use_timeline(key);
-        Ok(())
+    /// As [`Engine::leave_timeline`].
+    pub(super) fn come_back(&mut self, outside: InProgress) -> Result<(), Stop> {
+        self.put_in_progress(outside);
+        self.leave_timeline()
+    }
+
+    /// Puts `next` in progress in the timeline in force; what was. E §3.2.
+    fn put_in_progress(&mut self, next: InProgress) -> InProgress {
+        InProgress {
+            timeline: self.timelines.now,
+            walking: core::mem::replace(&mut self.walking, next.walking),
+            plan_active: core::mem::replace(&mut self.plan_active, next.plan_active),
+            plans_making: core::mem::replace(&mut self.plans_making, next.plans_making),
+            deciding: core::mem::replace(&mut self.deciding, next.deciding),
+            adjust_active: core::mem::replace(&mut self.adjust_active, next.adjust_active),
+            adjust_all_active: core::mem::replace(
+                &mut self.adjust_all_active,
+                next.adjust_all_active,
+            ),
+            link_active: core::mem::replace(&mut self.link_active, next.link_active),
+        }
     }
 
     /// Leaves the timeline the innermost scope entered: the one in force before it is back.

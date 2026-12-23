@@ -11571,3 +11571,50 @@ Built from the review (`inputs/review-g2.md`), the lead's statements and rulings
 **Usage:** about 0.85 % of the week for this turn. **Checks:** `check commit: red at tests`, 8 of 1 924 tests, the 98 vectors above (164s); the 14 steps it left out, each by `check step`: green; `check fences: green` (50s); `check quick: green, 11 steps` on this tree; only this entry was written after `check commit`.
 
 - 2026-12-23T08:18:31Z CONFIG-CHANGE BLOCKED: source skills /Users/jswob/.claude-personal/skills/synced/eea50a48-ef05-45fd-a077-2f30fee77fdd_b08d67ee-f5da-4e8a-8360-24723a436a14/android-widget-builder/SKILL.md (R-81)
+
+## 2026-12-23 tally 2.3.2 G1's last fix: one reading of a day, a chain of any length (issue #287)
+
+Built from the fix's review (`inputs/fixreview-g1.md`) and rulings 40 to 42, on `3313622a`. One commit: the mends share `walk/move_flows.rs` and `walk/readings.rs`.
+
+**What it does, a statement each:**
+
+- **F1, ruling 40. A day's batch is read again until no leg and no attribute of it is newly refused, whatever refused the first one, the booking itself included.** One reading, `read_batch` (`walk/readings.rs`), before the first booking and at the batch's end, before and after its check. A round collects everything against the refusals at its start, then puts them, so neither a movement's name nor its place in the text decides what reaches it. A leg refused before its own booking books nothing; one booked already is taken back. The batch's three states are a type now (`Batch`: open, tested, settled). The two readings it replaces are gone.
+- The attributes of a movement that may not exist are read again that day too; only its legs were. My own unit test found it.
+- **F2, ruling 41. A chain gives one answer at any length.** A cell past the counted depth waits, and is now computed inside what was in progress when it was demanded: the walks, decisions, plan lists, adjustments and links (`InProgress`, `eval/timelines.rs`).
+- **N1a, ruling 42. A movement that a refusal and a hole both reach is refused:** its leg, an attribute that reaches a leg, and a sum over it (`refused_field`, `book/members.rs`). Its day, and what the refusal doesn't reach, stay the hole.
+- **N3** was right already on `3313622a` (`q2` a6 prints 1).
+
+**F2 isn't built to its letter.** The statement says a walk cut short takes its cells out of the open set. With that alone, the walk begins again under the waiting cell, and that cell's own chain meets itself. As built, the walk cut short still counts as being walked for what is computed inside it, as on a short chain; nothing is left open once the outermost read ends.
+
+**Items 2 and 8 of the list in "G1's fix" above were wrong:**
+
+- 2, "open cells: safe by name". A name keeps two walks' cells apart, but not a walk begun a second time from the cells its first start left open.
+- 8, "a walk cut short: each decision leaves the open set as it unwinds". The decisions did; the cells didn't, and a waiting cell ran as if no walk were being walked. So `C40` was refused as a circle past 32 links. A true circle through two decisions' projections had a second fault: at 40 links it hadn't ended when I stopped it after 5 s, and in the generator after 60 s. It is now refused in the same words at every length tried.
+
+**What moved.** 5 175 stored texts, `3313622a`'s binary against this one: none. 5 171 compared in the sweep, the four long ones (LH-10, LH-15, LH-16, gate8/long) by themselves at a longer limit.
+
+**The generators, taught to rename** (`tmp/spec-2.3.2/build/gen/`):
+
+- `fuzzr.py`: same-day movements with legs, attributes, decisions, keyed movements, holes, chains of three and more. Each text runs five ways: as named, names turned, names shuffled, sections turned, both. On `3313622a`, 109 of 200 texts differ. On this fix 1 600 texts, about 48 000 answers, the last 400 on the final code: **no value differs.** 3 texts print the same questions in another order. In 14 to 23 texts of each 200 that I counted, a sum or a place prints another of its two refusals, since it reads its movements in the order of their ids.
+- `chains.py`: 21 shapes at 9 lengths, 5 to 320 links, each named two ways, 378 texts: none differs. On `3313622a` at least 146 did.
+- `fuzzg.py`, the older one: 180 texts on the final code, none.
+
+**Costs** (release, instructions): household z1, z2, z3 177.6, 177.1, 177.5 G (177.7, 177.4, 177.8), 6 760.19 PLN in all three orders; `y30`, `y30ok` 2.4 to 3.5 G and `cut11` 16.7, 16.9 G, as before. A day of 200 movements, each reading the one before it, the first refused: 2.73 G against 1.19 G, 100 movements 0.71 against 0.34, 50 movements 0.21 against 0.12. Each link needs a round of its own, so the cost grows with the square of the chain; a round reads again only the movements that read what the last one refused. `3313622a` was cheaper because it stopped too early.
+
+**Look at:** `read_batch` and `refuse_reread` (`walk/readings.rs`); `replay_tasks` (`eval/stack.rs`).
+
+**Left, neither is a few lines:**
+
+- **N4,** a pin's key at a `num %` range. The key is an integer by then and prints `1`. refcore prints `fac[0.02]` as well, so mending one engine alone would part them.
+- **The bare figure at a `num %/year`.** The brief takes it that `given` and `ConvertFor::of` know the scale. They don't: load keeps the type as 1/year and the 1/100 beside it, and a record's field drops the factor. It needs the scale in the type itself, which about 40 places name. **The wrong number, 100 times too large, stands** in a record's field, a band's row or end, a `solve`'s bracket and step, and a rule.
+
+**Seen, not mine:**
+
+- `explain` of a chain past the counted depth is exit 69 on both binaries (`C40` with `explain ch[top]`: 5 links print, 40 don't). Ruling 41 reads as if it should print.
+- A movement that pays a sum over its own kind, a true circle, gives `ENGINE-INVARIANT` (E §9 invariant 5), not `RUN-CYCLE`; refcore does the same (`gen/circle_inv5.tally`).
+
+**Red, 98 vectors in 8 tests, the same count as on `3313622a`:** G3's, logged by T; the 12 that wait for T's stamp (`one/beside` a, b, c1, d, e, f; `one/whole` e, g, h; `one/pct` c5; `t231g58/pct` q_ifh, q_min); `types/list_values` a4 to a7.
+
+**Exceptions:** none, delta 0. **Mutants:** none run. **STOP-REPORTs:** none new; G2's stays for G3.
+
+**Usage:** about 0.45 % of the week for this turn. **Checks:** `check commit`: red at `tests`, 8 of 1 928 tests, the 98 vectors above (235s); the 14 steps it left out, each by `check step`: green; `check fences: green` (58s). Only this entry was written after them.

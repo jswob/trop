@@ -14,12 +14,12 @@
 
 use std::collections::BTreeSet;
 
-use super::agenda::{Act, Mv, Reading};
+use super::agenda::{Mv, Reading};
 use super::day::ends;
 use super::instance::{End, LegVal};
 use super::plan::{invariant, qty_value};
 use super::point::At;
-use super::state::{ALL, Change, Ent, Group, Taken, Walk};
+use super::state::{ALL, Batch, Change, Ent, Group, Taken, Today, Walk};
 use crate::base::{Code, Refusal, Run};
 use crate::eval::{Collected, Engine};
 use crate::model::Reality;
@@ -55,96 +55,147 @@ impl Engine {
         }
     }
 
-    /// The sign rule after the day's first batch, its legs taken together: the batch is checked
-    /// on its amounts as if none were refused, and a leg it refuses is then refused for every
-    /// read of it, the batch's own amounts included (refcore's `check_batch`). Nothing once the
-    /// batch is tested and read. L §5.10, E §4.2 step 5.
+    /// The sign rule after the day's first batch, its legs taken together: what a leg refused by
+    /// then reaches isn't booked, the rest is checked on its amounts as if none of it were
+    /// refused, and a leg the check refuses is then refused for every read of it, the batch's
+    /// own amounts included (refcore's `check_batch`). Nothing once the batch is settled. L
+    /// §5.10, §8 What a result reads; E §4.2 step 5.
     pub(super) fn check_batch(&mut self, m: &Reality, id: usize, day: Day) -> Result<(), Stop> {
-        if let Some(batch) = self.today_mut(id)?.batch.take() {
-            let refused = self.walk(id)?.refused.count();
-            self.today_mut(id)?.batch_read = Some(refused);
+        if self.today(id)?.batch == Batch::Settled {
+            return Ok(());
+        }
+        self.read_batch(m, id, day)?;
+        let held = core::mem::replace(&mut self.today_mut(id)?.batch, Batch::Tested);
+        if let Batch::Open(legs) = held {
             self.check_group(
                 m,
                 id,
-                &batch,
+                &legs,
                 At::batch_end(day),
                 Taken::Batch(day),
                 &Broke::Batch(day),
             )?;
         }
-        // each round refuses a leg more of the day's, or is the last
-        while let Some(before) = self.today(id)?.batch_read {
-            let refused = self.walk(id)?.refused.count();
-            if refused != before {
-                self.refuse_batch_reads(m, id, day)?;
-            }
-            self.today_mut(id)?.batch_read = (refused != before).then_some(refused);
-        }
+        self.read_batch(m, id, day)?;
+        self.today_mut(id)?.batch = Batch::Settled;
         Ok(())
     }
 
-    /// The attributes of planned movement `mv` that read a leg walk `id` has refused by now,
-    /// refused from its booking at `at`, as its legs are: the refused legs hold them by their
-    /// names, which no leg of it has (refcore's `Walk.attr`). L §8 What a result reads.
-    pub(super) fn refuse_attrs(
+    /// Reads the plans of the day's first batch again until no leg and no attribute of them is
+    /// newly refused, whatever refused the first one. Each round reads them all against what was
+    /// refused when it began, so neither a movement's name nor its place in the text decides
+    /// what reaches it (refcore's `settle_batch`). A day cut short past the counted depth reads
+    /// its round again (R-16). L §5 (ids never order what a rule computes), §8 What a result
+    /// reads; E §4.2 step 5.
+    pub(super) fn read_batch(&mut self, m: &Reality, id: usize, day: Day) -> Result<(), Stop> {
+        loop {
+            let refused = self.walk(id)?.refused.count();
+            if self.today(id)?.batch_read == Some(refused) {
+                return Ok(());
+            }
+            let late = match self.today(id)?.batch_read {
+                None => None,
+                Some(known) => Some(self.walk(id)?.refused.since(known)),
+            };
+            let newly = self.newly_refused(m, id, late.as_ref())?;
+            self.today_mut(id)?.batch_read = Some(refused);
+            for one in &newly {
+                self.refuse_reread(m, id, day, one)?;
+            }
+        }
+    }
+
+    /// The legs and the attributes of the first batch's plans that read a leg or an attribute
+    /// refused by now, and aren't refused yet, each with its refusal; attributes are held by
+    /// their names, which no leg of their movement has (refcore's `reread`, `attr`). Once the
+    /// batch was read, only a plan that itself reads what was refused since, `late`, can differ.
+    /// L §8 What a result reads; E §4.2 step 5.
+    fn newly_refused(
         &mut self,
         m: &Reality,
         id: usize,
-        mv: Mv,
-        at: At,
-    ) -> Result<(), Stop> {
-        let planned = self.movement(id, mv)?;
-        let movement = planned
-            .inst()
-            .ok_or_else(|| invariant("a booked movement its list lacks"))?;
-        for (attr, err) in self.refused_attrs(m, id, movement)? {
-            let refused = &mut self.walk_mut(id)?.refused;
-            if !refused.holds(&(movement.id.clone(), attr.clone())) {
-                refused.put((&movement.id, &attr), at, &err);
+        late: Option<&BTreeSet<String>>,
+    ) -> Result<Vec<Reread>, Stop> {
+        let mut plans = Vec::new();
+        for (act, (at, does)) in self.today(id)?.acts.iter().enumerate() {
+            if !at.in_first_batch() {
+                break;
+            }
+            if let Some((mv, leg)) = does.planned() {
+                plans.push((act, mv, leg));
             }
         }
-        Ok(())
+        let mut newly = Vec::new();
+        for (act, mv, leg) in plans {
+            let planned = self.movement(id, mv)?;
+            let movement = planned
+                .inst()
+                .ok_or_else(|| invariant("a booked movement its list lacks"))?;
+            if late.is_some_and(|late| !self.reads_a_leg_of(m, &movement.move_id, late)) {
+                continue;
+            }
+            let read = match leg {
+                None => self.refused_attrs(m, id, movement)?,
+                Some(leg) => {
+                    let (_, lg) = planned.leg(leg)?;
+                    let refused = &self.walk(id)?.refused;
+                    if refused.of(&movement.id, &lg.name).is_some() {
+                        continue;
+                    }
+                    let err = self.refused_by_reads(m, id, (movement, lg))?;
+                    err.map(|err| (lg.name.clone(), err)).into_iter().collect()
+                }
+            };
+            for (name, err) in read {
+                let key = (movement.id.clone(), name);
+                if !self.walk(id)?.refused.holds(&key) {
+                    newly.push(Reread {
+                        act,
+                        leg: leg.map(|leg| (mv, leg)),
+                        key,
+                        err,
+                    });
+                }
+            }
+        }
+        Ok(newly)
     }
 
-    /// The plans' legs of the day's first batch that read a leg refused by now, refused with it
-    /// and what they booked taken back, and their attributes that do (refcore's `check_batch`).
-    /// E §4.2 step 5.
-    fn refuse_batch_reads(&mut self, m: &Reality, id: usize, day: Day) -> Result<(), Stop> {
-        let acts = &self.today(id)?.acts;
-        let first = acts.iter().filter(|(at, _)| at.in_first_batch());
-        let mut with_attrs = Vec::new();
-        for (_, act) in first {
-            if let Act::Attrs(mv) = act {
-                with_attrs.push(*mv);
-            }
+    /// What reading the batch again refused: from its own booking where that is still to come,
+    /// which then books nothing; else from the batch's end, what it booked taken back and left
+    /// out of the batch's check (refcore's `settle_batch`). E §4.2 step 5.
+    fn refuse_reread(
+        &mut self,
+        m: &Reality,
+        id: usize,
+        day: Day,
+        one: &Reread,
+    ) -> Result<(), Stop> {
+        let today = self.today(id)?;
+        let key = (one.key.0.as_str(), one.key.1.as_str());
+        if one.act >= today.next {
+            let (at, _) = today
+                .acts
+                .get(one.act)
+                .ok_or_else(|| invariant("an act the day lacks"))?;
+            let at = *at;
+            self.walk_mut(id)?.refused.put(key, at, &one.err);
+            return Ok(());
         }
-        let plans: Vec<(Mv, usize)> = acts
-            .iter()
-            .filter(|(at, _)| at.in_first_batch())
-            .filter_map(|(_, act)| act.planned_leg())
-            .collect();
-        for (mv, leg) in plans {
-            let planned = self.movement(id, mv)?;
-            let (movement, lg) = planned.leg(leg)?;
-            let key = (movement.id.clone(), lg.name.clone());
-            if self.walk(id)?.refused.holds(&key) {
-                continue;
-            }
-            let Some(err) = self.refused_by_reads(m, id, (movement, lg))? else {
-                continue;
-            };
-            let unit = lg.unit.clone().unwrap_or_else(|| ALL.to_owned());
-            let walk = self.walk_mut(id)?;
-            for p in ends(lg) {
-                walk.take_back(m, p, &unit, (&movement.id, lg), Taken::Batch(day))?;
-            }
-            let read = (movement.id.as_str(), lg, &movement.coll);
-            walk.refuse_leg(m, read, &err, At::batch_end(day))?;
+        let at = At::batch_end(day);
+        let Some((mv, leg)) = one.leg else {
+            self.walk_mut(id)?.refused.put(key, at, &one.err);
+            return Ok(());
+        };
+        let planned = self.movement(id, mv)?;
+        let (movement, lg) = planned.leg(leg)?;
+        let unit = lg.unit.clone().unwrap_or_else(|| ALL.to_owned());
+        self.today_mut(id)?.leave_batch((&movement.id, lg), &unit);
+        let walk = self.walk_mut(id)?;
+        for p in ends(lg) {
+            walk.take_back(m, p, &unit, (&movement.id, lg), Taken::Batch(day))?;
         }
-        for mv in with_attrs {
-            self.refuse_attrs(m, id, mv, At::batch_end(day))?;
-        }
-        Ok(())
+        walk.refuse_leg(m, (&movement.id, lg, &movement.coll), &one.err, at)
     }
 
     /// The sign rule at one of its points: each place tested against the balance the group
@@ -270,15 +321,58 @@ impl Engine {
     }
 }
 
+/// A leg or an attribute of the day's first batch that reading the batch again refused.
+/// E §4.2 step 5; L §8 What a result reads.
+struct Reread {
+    /// Its act, by its place in the day's.
+    act: usize,
+    /// The leg; none for an attribute, which books nothing.
+    leg: Option<(Mv, usize)>,
+    /// Its movement and its name.
+    key: (String, String),
+    /// Its refusal.
+    err: Refusal,
+}
+
+impl Batch {
+    /// The legs booked so far, while it is open. E §4.2 step 5.
+    fn open(&mut self) -> Option<&mut Group> {
+        match self {
+            Batch::Open(legs) => Some(legs),
+            Batch::Tested | Batch::Settled => None,
+        }
+    }
+}
+
+impl Today {
+    /// Leg `leg` of movement `movement`, refused before the first batch is checked, left out of
+    /// the check; a place with no other leg there is checked for its anchored reading alone, or
+    /// not at all. E §4.2 step 5; L §5.10.
+    fn leave_batch(&mut self, (movement, leg): (&str, &LegVal), unit: &str) {
+        let Some(group) = self.batch.open() else {
+            return;
+        };
+        for p in ends(leg) {
+            let key = (p.to_owned(), unit.to_owned());
+            let Some(legs) = group.get_mut(&key) else {
+                continue;
+            };
+            legs.retain(|(mv, lg)| mv != movement || lg.name != leg.name);
+            if legs.is_empty() && !self.anchors.contains_key(&key) {
+                group.remove(&key);
+            }
+        }
+    }
+}
+
 impl Walk {
     /// The group of the sign rule a booking at `at` waits for: the day's first batch, the
     /// running decision's legs, or the closing readings; none when none is open (refcore's
     /// `reading_group`, `book_leg`'s groups). L §5.10, E §4.2 step 5.
     pub(crate) fn open_group(&mut self, at: At) -> Option<&mut Group> {
-        let in_batch =
-            at.in_first_batch() && self.today.as_ref().is_some_and(|t| t.batch.is_some());
-        if in_batch {
-            return self.today.as_mut().and_then(|t| t.batch.as_mut());
+        let batch = self.today.as_ref().map(|t| &t.batch);
+        if at.in_first_batch() && matches!(batch, Some(Batch::Open(_))) {
+            return self.today.as_mut().and_then(|t| t.batch.open());
         }
         if self.group.is_some() {
             return self.group.as_mut();

@@ -31,7 +31,7 @@ use super::bindings::{names_walked, reads_name};
 use super::context::{Layer, Layers};
 use super::ids::{Ids, KeyId, Keys};
 use super::memo::{CellId, Cells, Frame, Memo, Open, Reads};
-use super::timelines::{TimelineKey, Timelines};
+use super::timelines::{InProgress, TimelineKey, Timelines};
 
 /// The deepest chain of def cells computed by plain calls; past it the cell demanded waits on
 /// the work stack (R-16, BUILDER §4). U-15, measured at S: a debug build uses about 19 KB of
@@ -444,6 +444,8 @@ pub(super) struct Task {
     pub keys: Keys,
     /// The cell's context, its law date set by the def's `at`.
     pub ctx: Ctx,
+    /// What its timeline had in progress when it was demanded.
+    pub inside: InProgress,
     /// The cells in progress that unwound so it could be computed from depth 0: they stay in
     /// progress until it is, then the read waiting on it replays them.
     pub unwound: Vec<CellId>,

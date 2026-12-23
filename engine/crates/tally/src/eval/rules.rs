@@ -389,6 +389,7 @@ impl Engine {
                 def: def.id.clone(),
                 keys: keys.clone(),
                 ctx,
+                inside: self.in_progress(),
                 unwound: Vec::new(),
             });
             return Ok(Err(Err(Stop::Deep)));

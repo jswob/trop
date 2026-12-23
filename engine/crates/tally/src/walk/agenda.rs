@@ -152,13 +152,13 @@ pub enum Act {
 }
 
 impl Act {
-    /// The planned movement and leg it books, whole or as a hole; none for any other act. E §4.2
-    /// step 2.
-    pub(super) fn planned_leg(&self) -> Option<(Mv, usize)> {
+    /// The planned movement it books and which leg of it, whole or as a hole, or none for its
+    /// attributes; none for any other act. E §4.2 step 2.
+    pub(super) fn planned(&self) -> Option<(Mv, Option<usize>)> {
         match self {
-            Act::Leg(mv, leg) | Act::LegHole(mv, leg, _) => Some((*mv, *leg)),
+            Act::Leg(mv, leg) | Act::LegHole(mv, leg, _) => Some((*mv, Some(*leg))),
+            Act::Attrs(mv) => Some((*mv, None)),
             Act::Read(_)
-            | Act::Attrs(_)
             | Act::LegBad(..)
             | Act::Perm(..)
             | Act::Changed(..)

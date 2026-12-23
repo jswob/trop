@@ -254,6 +254,18 @@ pub enum Progress {
 /// (L §5.10 The sign rule; E §4.2 step 5).
 pub type Group = BTreeMap<(String, String), Vec<(String, LegVal)>>;
 
+/// How far a day's first batch has come: its readings at the start, its observations and its
+/// plans. L §5.10, E §4.2 step 5.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Batch {
+    /// Open: the legs booked so far.
+    Open(Group),
+    /// Checked by the sign rule, what it refused still to be read by the batch's own plans.
+    Tested,
+    /// Read to the end: what the day refuses later reaches none of it.
+    Settled,
+}
+
 /// The day being walked, kept so a walk that unwinds past the counted depth resumes where it
 /// stopped (R-16).
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -271,11 +283,11 @@ pub struct Today {
     /// The order of an unordered cycle's instances due that day, once judged, so a day cut
     /// short past the counted depth runs the rest of it as judged (L §5.14.2).
     pub cycle: Option<Vec<CycleItem>>,
-    /// The legs of the day's first batch, while it is open.
-    pub batch: Option<Group>,
-    /// Once the first batch's sign rule is tested, how many legs the walk had refused when the
-    /// batch's legs were last read again; none before it, and once a reading refuses no more. A
-    /// day cut short past the counted depth reads on from it (R-16; E §4.2 step 5).
+    /// How far the day's first batch has come.
+    pub batch: Batch,
+    /// How much the walk had refused when the first batch's plans were last read again; none
+    /// before the first reading. A day cut short past the counted depth reads on from it
+    /// (R-16; E §4.2 step 5).
     pub batch_read: Option<usize>,
     /// The closing readings' legs, once the day's end is reached.
     pub closing: Option<Group>,
