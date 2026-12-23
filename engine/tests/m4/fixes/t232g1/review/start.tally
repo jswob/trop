@@ -1,0 +1,57 @@
+model start
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "a range from a num PLN is one of num PLN: its keys print without minor places in ids, pins and lists, and a money key names the member it equals"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+place acct: accounts PLN lives 2026-01-01..
+
+place shop: accounts PLN lives 2026-01-01..
+
+input zero: num PLN
+
+input cap: money PLN
+
+input pm: money PLN
+
+input d1: date
+
+input nfee[g in zero .. cap step 1 PLN]: money PLN
+
+move npay[g in zero .. cap step 1 PLN]: transfers
+  on d1
+  leg cash from acct to shop amount nfee[g]
+
+ask a1: bal(shop, 2026-02-01)
+
+ask a2: nfee[pm] with nfee[pm] = 5.00 PLN
+
+ask a3: nfee[2 PLN] with nfee[2.00 PLN] = 5.00 PLN
+
+ask a4: npay[pm].cash.amount, nfee[pm]
+
+ask a5: g for g in zero .. cap step 1 PLN
+
+ask a6: explain nfee[pm]
+
+ask a7: nfee[g] for g in zero .. cap step 1 PLN where g >= pm
+
+ask a8: npay[7 PLN].cash.amount
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  zero = 0 PLN
+  cap = 3.00 PLN
+  pm = 2.00 PLN
+  d1 = 2026-01-05
+  nfee[*] = 20.00 PLN
+  nfee[2 PLN] = 22.00 PLN
+  opening[acct] = 500.00 PLN at 2026-01-01 start
+  opening[shop] = 0.00 PLN at 2026-01-01 start

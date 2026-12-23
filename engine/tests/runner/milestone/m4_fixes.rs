@@ -102,10 +102,19 @@ mod tests {
     ];
 
     /// tally 2.3.2's groups (#287), a list apart for the same reason.
-    const T232_GROUPS: [&str; 5] = [
+    const T232_GROUPS: [&str; 14] = [
+        "fixes-t232adjust",
+        "fixes-t232bound",
         "fixes-t232circle",
+        "fixes-t232clauses",
+        "fixes-t232diff",
         "fixes-t232keys",
         "fixes-t232one",
+        "fixes-t232order",
+        "fixes-t232review",
+        "fixes-t232rules",
+        "fixes-t232solve",
+        "fixes-t232types",
         "fixes-t232walk",
         "spec-t232one",
     ];
@@ -758,6 +767,89 @@ mod tests {
         group_holds(SPEC, "spec-t232one");
     }
 
+    /// G1's review (#287; L §7.1, §8 What a result reads, E §4.3): its B1 to B4 forwards,
+    /// reversed (`rev`, `turned`, `…_back`) and each ask alone (`projected`, `gap`, `worlds`,
+    /// `worlds_def`, `attr`); a leg read through another world's `as if` in a movement is as
+    /// planned (`as_if`, ruling 26); an attribute of a movement that isn't there (`absent`); a
+    /// range from a `num PLN` prints its keys so (`start`, N1); an argument passed as a bare 1 is
+    /// 1 % (`argument`, N2), and so is a bare 1 through an `if` or a pin (`whole`).
+    /// `m4/fixes/t232g1/review/`.
+    #[test]
+    fn m4_fixes_t232review() {
+        group_holds(VECTORS, "fixes-t232review");
+    }
+
+    /// R2 and R3 (#268; L §7.3, §5.12, §5.15, §5.16): every operation passes its operands'
+    /// interval on, so the printed bound holds the real value. `families`, `form` and `dist`
+    /// agree with a second method (`writer/t2/truth2.py`); an `if` a hole leaves open holds both
+    /// branches' intervals (`open_if`, `open_more`, ruling 19). Queries over random facts are
+    /// held for M7. `m4/fixes/t232g2/bound/`.
+    #[test]
+    fn m4_fixes_t232bound() {
+        group_holds(VECTORS, "fixes-t232bound");
+    }
+
+    /// R4 (#268; L §5.11, §3.2, §4.4, §2.5): what gives an item its value gives one of its type
+    /// (`pins`, `value_type`, `scenario`, `keys`, `index`), a value nothing reads refuses
+    /// nothing, `x in [a, b]` is `==` for every type (`in_list`, `in_types`, `in_more`, ruling
+    /// 18), a key past its end beside `none` is `RUN-KEY` (`past_end`, `kpast`).
+    /// `m4/fixes/t232g2/types/`.
+    #[test]
+    fn m4_fixes_t232types() {
+        group_holds(VECTORS, "fixes-t232types");
+    }
+
+    /// What is checked first (#268; L §8, §5.12): a bad weight before a hole beside it,
+    /// `RUN-WEIGHTS` for `crps` as for `prorata` (`weights`), a level outside 0 to 1 (`level`),
+    /// an interval's end past the cap. `m4/fixes/t232g2/order/`.
+    #[test]
+    fn m4_fixes_t232order() {
+        group_holds(VECTORS, "fixes-t232order");
+    }
+
+    /// Per cents (#268 items 31 and 19; L §5.18, §7.1): a `solve`'s bare bracket and step over a
+    /// `num %` are per cents, so 19 % is found by 1 % (`percent`, ruling 22), and a `check`
+    /// against a bare 1 prints its difference in per cent (`check`). `m4/fixes/t232g2/solve/`.
+    #[test]
+    fn m4_fixes_t232solve() {
+        group_holds(VECTORS, "fixes-t232solve");
+    }
+
+    /// R5 (#273, #268 items 11 and 32; E §3.2, §5; L §5.14.3): a rule is a read, by its id and
+    /// its version, as a row is: `before from:` under a scenario's `replace rule` (`before`), an
+    /// adjustment named by every version of its step (`version`, `both`), a cited rule (`cited`),
+    /// a key like a thing (`thing`, N273.14). `m4/fixes/t232g3/rules/`.
+    #[test]
+    fn m4_fixes_t232rules() {
+        group_holds(VECTORS, "fixes-t232rules");
+    }
+
+    /// R6 (#273; L §5.18 The world of an ask): `in`, then `as known` read at `on`, `law` at that
+    /// cut, then the pins (ruling 28); a clause that names a key of the line is set per tuple,
+    /// which `where` reads (`tuple`, `law_key`, `crew`, `projection`, `span`); nested `wording`
+    /// pins are tests of their own (`nested`, `wording`, N273.1); a clause on every form, by each
+    /// axis option (`axes`). `m4/fixes/t232g3/clauses/`.
+    #[test]
+    fn m4_fixes_t232clauses() {
+        group_holds(VECTORS, "fixes-t232clauses");
+    }
+
+    /// T2 (#287; L §5.18 `diff`): a line with a hole or a refusal on a side is unchanged only
+    /// where every row, rule and pin it read says the same in both worlds.
+    /// `m4/fixes/t232g3/diff/`.
+    #[test]
+    fn m4_fixes_t232diff() {
+        group_holds(VECTORS, "fixes-t232diff");
+    }
+
+    /// The adjustment of a movement that reads a refused leg (#273 item 19, ruling 17; L §5.14.3,
+    /// §8): refused where the movement's own booking had refused the leg, else as planned;
+    /// settled, projected, listed and explained. `m4/fixes/t232g3/adjust/`.
+    #[test]
+    fn m4_fixes_t232adjust() {
+        group_holds(VECTORS, "fixes-t232adjust");
+    }
+
     /// An output's asks: each first line with the lines under it, the warnings left out.
     fn asks_of(out: &str) -> Vec<Vec<String>> {
         let mut asks: Vec<Vec<String>> = Vec::new();
@@ -783,6 +875,17 @@ mod tests {
         format!("{id}: ({})", back.join(", "))
     }
 
+    /// The text whose asks this vector turns round: its `rev`, or `turned` where an ask of the
+    /// text has that name.
+    fn reversed(id: &str) -> Option<&str> {
+        let asks = [
+            "fixes/t232g1/review/projected/rev",
+            "fixes/t232g1/review/worlds/rev",
+        ];
+        id.strip_suffix("/turned")
+            .or_else(|| id.strip_suffix("/rev").filter(|_| !asks.contains(&id)))
+    }
+
     /// R7's own law on the stored answers (#279: an answer depended on what was read before it):
     /// a text's asks in reverse order, and each line's parts the other way round, change no byte
     /// of an answer. The two groups above hold the engine to the same bytes.
@@ -791,7 +894,7 @@ mod tests {
         let all = vectors(VECTORS).expect("m4/vectors.refcore reads");
         let mine: Vec<_> = all
             .iter()
-            .filter(|v| v.id.starts_with("fixes/t232g1/"))
+            .filter(|v| v.id.starts_with("fixes/t232"))
             .collect();
         let alone = |text: &str, line: &str| -> Vec<Vec<String>> {
             let id = line.split([':', ' ']).next().unwrap_or_default();
@@ -803,7 +906,7 @@ mod tests {
         let mut looked: Vec<String> = Vec::new();
         let mut broken: Vec<String> = Vec::new();
         for v in &mine {
-            let (text, back) = if let Some(text) = v.id.strip_suffix("/rev") {
+            let (text, back) = if let Some(text) = reversed(&v.id) {
                 (text, false)
             } else if let Some(text) = v.id.strip_suffix("_back/all") {
                 (text, true)

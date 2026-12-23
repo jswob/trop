@@ -1,0 +1,34 @@
+model m
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "L §7.3, §5.16 Closed forms: the quantile, the share and the mean of a · X + b carry a's and b's intervals and the quantile's own half step. Each bound is a second method's (50-digit decimals over a grid of the box)."
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input a: num
+input b: num
+input half: num
+input lvl: num
+input z: dist
+input uu: dist
+
+def e: num = ln(a) to 0.01
+
+ask q1: quantile(e * z + b, lvl), quantile(e * uu, lvl)
+ask q2: share(e * z + b > 1) to 1e-6, share(e * uu > half) to 1e-6
+ask q3: mean(e * z + b), mean(e * uu)
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  a = 3
+  b = 2
+  half = 0.5
+  lvl = 0.9
+  z = normal(0, 1) to 1e-4
+  uu = uniform(0, 1) to 1e-4

@@ -1,0 +1,52 @@
+model r1dec
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "what is decided on a rounded value is decided on its number, and carries nothing"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input one: num
+input near: num
+input x: num
+input big: num
+input lim: num
+input step: num
+input cap: num
+
+band up(x: num): num
+
+def e: num = exp(one) to 1e-3
+def pick: num = if e > near then e else 0
+def pick2: num = if e > near then big else e
+
+ask q1: e
+ask q2: pick
+ask q3: pick2
+ask q4: up(e)
+ask q5: marginal(up, e)
+ask q6: count(k in ks where k > e)
+ask q7: sum(g for g in 0 .. e step 1)
+ask q8: sum(g for g in e .. cap step 1)
+ask q9: max(e, near)
+ask q10: e > near
+ask q11: round(e, 0.01, down)
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  one = 1
+  near = 2.7182
+  x = 2
+  big = 1000
+  lim = 1
+  step = 1
+  cap = 5
+  up: (0, 2.7182] = 0.1
+  up: (2.7182, inf) = 100
+
+index ks = int 1..5

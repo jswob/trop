@@ -1,0 +1,58 @@
+model dif2
+  tally 2
+  on 2026-12-31
+  start 2026-01-01
+  end 2026-12-31
+  note "L §5.18 diff: a line with a hole or a refusal on a side is unchanged only where each row, rule and pin it read says the same in both worlds: another row (e1, e8), a counted leg's row (e3) or another rule (e4) is `changed`, though both sides print the same; the same figure restated (e5), or none read (e2, e6, e7: x pinned), is unchanged."
+
+source s "invented"
+unit PLN: currency minor 0.01
+place konto: accounts PLN lives 2026-01-01..
+place mix: accounts PLN lives 2026-01-01..
+place world: outside lives 1900-01-01..
+input h: money PLN
+input x: money PLN
+input u: money PLN
+input n: num
+input z: num
+input dd: date
+move a: transfers
+  on dd
+  at dd
+  leg cash from world to mix amount h
+move b: transfers
+  on dd
+  at dd
+  leg cash from world to mix amount x
+move c: transfers
+  on dd
+  at dd
+  leg cash from world to konto amount h
+def q1: num at reader
+  rule base = n / z
+def q2: num at reader
+  rule base = 1 / z
+def q3: money PLN at reader
+  rule base = h
+def q4: money PLN at reader
+  rule base = h + u
+
+ask e1: diff(q1) in sc against dif2 law 2026-06-30
+ask e2: diff(q2) in sc against dif2 law 2026-06-30
+ask e3: diff(bal(mix, 2026-06-30)) in sc against dif2
+ask e4: diff(q3) in sc against dif2 law 2026-06-30
+ask e5: diff(q4) in sc against dif2 law 2026-06-30
+ask e6: diff(bal(konto, 2026-06-30)) in sc against dif2
+ask e7: diff(h + x) in sc against dif2 with x = 1 PLN law 2026-06-30
+ask e8: diff(h + x) in sc against dif2 law 2026-06-30
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  h = ? "h"
+  x = 5 PLN
+  u = 6 PLN
+  n = 1
+  z = 0
+  dd = 2026-03-01

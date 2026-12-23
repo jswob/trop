@@ -1,0 +1,66 @@
+model k
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "a stepped range with a hole, a refused or an absent key in a pin"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index ks = 1..3
+
+input cap: money PLN
+
+input big: money PLN
+
+input hq: money PLN
+
+input none_q: money PLN
+
+input zero: num
+
+input n: int
+
+input fee[g in 0 PLN .. cap step 1 PLN]: num
+
+input v3[k in ks]: num
+
+def tier: key ks = n
+
+ask a1: fee[50 PLN], fee[1000 PLN]
+
+ask a2: fee[50 PLN] with big = hq
+
+ask a3: fee[50 PLN] with big = round(big / zero, 1, down)
+
+ask a4: fee[50 PLN] with fee[hq] = 3
+
+ask a5: fee[50 PLN] with fee[big] = 3
+
+ask a6: fee[50 PLN] with fee[none_q] = 3
+
+ask a7: v3[1] with v3[tier] = 9
+
+ask a8: count(g in 0 PLN .. cap step 1 PLN) with cap = 10 PLN
+
+ask b1: g for g in 0 PLN .. cap step 1 PLN with cap = 2 PLN
+
+ask b2: g for g in 0 PLN .. cap step 1 PLN where g > big with cap = 2 PLN, big = 1 PLN
+
+ask b3: fee[g] for g in 0 PLN .. cap step 1 PLN where fee[g] > 0 with cap = 2 PLN, fee[g] = 0
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  cap = 900 PLN
+  big = 1000 PLN
+  hq = ? "which key?"
+  none_q = none
+  zero = 0
+  n = 4
+  fee = 10
+  fee[1000 PLN] = 5
+  v3 = 1

@@ -1,22 +1,17 @@
-"""I:M:LH-17's whole output with the text's bounds (issue #267, pick P6; #268 item 1). Standard library only.
+"""I:M:LH-17's whole output proved by a second method (issue #267, pick P6; #268 item 1). Standard library only.
 
 LH-17 asks for ruin probabilities, `cdf(gamma(alpha, beta), x) to 1e-9`, whose alpha and beta rest on `ln(2) to 1e-30`
 under the reading `lam_round = exact`. L §7.3 gives such a line the hull of the exact values over those intervals, then
-its own half step; refcore prints the half step alone. So each of those lines prints a wider bound, and a line refcore
-merges over `lam_round` (`= *`) splits in two where the other reading's lam is a plain number.
+its own half step. Refcore dropped the intervals until tally 2.3.2's second pin (#268 item 1, #287), so its bytes were
+held beside the text's; since then it prints the text's bounds, and its lines stand apart by reading where they differ.
 
 This script works every ask of the text again, on second.py's functions and exact fractions, from the text's own rows:
+every figure and every bound of refcore's stored output (vectors.refcore), the lines merged over a reading included,
+must be the one worked. spec.tsv's answer (`spec/I:M:LH-17`, group `spec-checks`), written by this script from the
+narrow lines before that pin, must be the stored output.
 
-1. with refcore's rule (an argument's interval dropped) it must give every figure and every bound of refcore's stored
-   output (vectors.refcore), the merged lines included;
-2. with the text's rule it writes the same output with the text's bounds, each merged line whose readings now print
-   apart written once per reading, in the axis's order, with its `reading:` line.
-
-spec.tsv holds the second (`spec/I:M:LH-17`, group `spec-checks`), which milestone/m6_fixes.rs holds the engine to.
-
-    python3 -I -B engine/tests/m6/lh17.py --check   -> exit 1 if a figure isn't proven or spec.tsv's answer isn't this
-                                                       one (the same with no option)
-    python3 -I -B engine/tests/m6/lh17.py --print   -> the output with the text's bounds
+    python3 -I -B engine/tests/m6/lh17.py [--check]   -> exit 1 if a figure isn't proven or spec.tsv's answer isn't
+                                                         the stored output
 """
 import functools
 import importlib.util
@@ -117,10 +112,10 @@ def gamma_cdf(shape, scale, at):
     return S.P(shape, at / scale, W)
 
 
-def cdf_gamma(shape, scale, at, u, text):
+def cdf_gamma(shape, scale, at, u):
     """It falls as the shape or the scale grows; `at` is exact."""
     assert exact(at)
-    plain = exact(shape, scale) or not text
+    plain = exact(shape, scale)
     corner = [None, None] if plain else [gamma_cdf(shape[2], scale[2], at[0]), gamma_cdf(shape[1], scale[1], at[0])]
     return rounded(gamma_cdf(shape[0], scale[0], at[0]), corner[0], corner[1], u, plain)
 
@@ -140,10 +135,10 @@ def exp(a, u):
     return rounded(S.exp(a[0], W), None, None, u, True)
 
 
-# -- LH-17's defs, one world: gamma_form g, lam_round m, `text` the text's rule for an interval argument
+# -- LH-17's defs, one world: gamma_form g, lam_round m
 class World:
-    def __init__(self, g, m, text):
-        self.g, self.m, self.text = g, m, text
+    def __init__(self, g, m):
+        self.g, self.m = g, m
 
     def med_rem(self, l):
         return r('med_rem', l) if ('med_rem', l) in ROW else sub(r('med_death', l), r('age_at', l))
@@ -174,7 +169,7 @@ class World:
 
     def ruin_at(self, p, l, at):
         b = self.beta(p, l)
-        return cdf_gamma(self.alpha(p, l), b if self.g == 'scale_beta' else div(x(1), b), at, F(1, 10 ** 9), self.text)
+        return cdf_gamma(self.alpha(p, l), b if self.g == 'scale_beta' else div(x(1), b), at, F(1, 10 ** 9))
 
     def ruin(self, p, l, s):
         return self.ruin_at(p, l, self.inv_w(s))
@@ -182,7 +177,7 @@ class World:
     def eventual(self, p, s):
         two, var = r('eventual_2'), powi(r('sigma', p), 2)
         scale = div(var, two) if self.g == 'scale_beta' else div(two, var)
-        return cdf_gamma(sub(div(mul(two, r('mu', p)), var), x(1)), scale, self.inv_w(s), F(1, 10 ** 9), self.text)
+        return cdf_gamma(sub(div(mul(two, r('mu', p)), var), x(1)), scale, self.inv_w(s), F(1, 10 ** 9))
 
     def solved(self, p, l, lvl):
         """The multiple of 0.01 in [0, 20] nearest the root, a tie going up (L §5.18); None: no sign change."""
@@ -291,76 +286,38 @@ def shown(vs):
     return [None if v is None else (v[0], bound(v)) for v in vs]
 
 
-def with_bounds(rest, figures):
-    """`rest` with each figure's bound replaced."""
-    todo = iter(figures)
-
-    def one(m):
-        v = next(todo)
-        assert (m.group(3) is None) == (v[1] is None)
-        return m.group(0) if v[1] is None else m.group(0)[:m.start(3) - m.start(0)] + D.num(v[1])
-    return FIGURE.sub(one, rest)
-
-
-def build(out):
-    """(the output with the text's bounds, figures worked, lines the text widens, lines it splits, what differs)."""
-    lines, made, bad = out.split('\n'), [], []
-    figures = wider = split = 0
-    i = 0
-    while i < len(lines):
-        head, i = lines[i], i + 1
-        foot = []
-        while i < len(lines) and lines[i].startswith('  '):
-            foot.append(lines[i])
-            i += 1
+def prove(out):
+    """(figures worked, what differs) over a whole output."""
+    bad, figures = [], 0
+    for head in out.split('\n'):
         m = HEAD.fullmatch(head)
-        if not m or m.group(1) in NO_FIGURE or head.startswith('warning: '):
-            made += [head] + foot
+        if not m or m.group(1) in NO_FIGURE or head.startswith(('warning: ', '  ')):
             continue
         ask, key, given, rest = m.groups()
         axes = dict(a.split(' = ') for a in given.split(', ')) if given else {}
-        worlds = [(g, l) for g in AXES['gamma_form'] for l in AXES['lam_round']
-                  if axes.get('gamma_form', '*') in ('*', g) and axes.get('lam_round', '*') in ('*', l)]
         want = printed(rest)
-        for g, l in worlds:
-            got = shown(answer(ask, key, World(g, l, False)))
-            figures += len(got)
-            if got != want:
-                bad.append('%s under %s, %s: worked %s' % (head, g, l, got))
-        text = {gl: shown(answer(ask, key, World(gl[0], gl[1], True))) for gl in worlds}
-        if all(t == want for t in text.values()):
-            made += [head] + foot
-            continue
-        if axes.get('gamma_form', '*') == '*' or 'lam_round' not in axes:
-            bad.append('%s: a split this script does not write' % head)
-            continue
-        wider += 1
-        prefix = head[:len(head) - len(rest)]
-        if axes['lam_round'] != '*':
-            made += [prefix + with_bounds(rest, text[worlds[0]])] + foot
-            continue
-        assert text[worlds[0]] != text[worlds[1]]
-        split += 1
-        at = foot.index('  reading: gamma_form = %s' % axes['gamma_form']) + 1
-        for gl in worlds:
-            made += [prefix.replace('lam_round = *', 'lam_round = ' + gl[1]) + with_bounds(rest, text[gl])]
-            made += foot[:at] + ['  reading: lam_round = ' + gl[1]] + foot[at:]
-    return '\n'.join(made), figures, wider, split, bad
+        for g in AXES['gamma_form']:
+            for l in AXES['lam_round']:
+                if axes.get('gamma_form', '*') not in ('*', g) or axes.get('lam_round', '*') not in ('*', l):
+                    continue
+                got = shown(answer(ask, key, World(g, l)))
+                figures += len(got)
+                if got != want:
+                    bad.append('%s under %s, %s: worked %s' % (head, g, l, got))
+    return figures, bad
 
 
 def main(argv):
-    if argv not in ([], ['--check'], ['--print']):
-        sys.exit('m6/lh17.py takes --check or --print, not %r' % ' '.join(argv))
-    made, figures, wider, split, bad = build(D.stored('vectors.refcore')[VID])
-    if '--print' in argv:
-        sys.stdout.write(made)
-        return 0
+    if argv not in ([], ['--check']):
+        sys.exit('m6/lh17.py takes --check, not %r' % ' '.join(argv))
+    out = D.stored('vectors.refcore')[VID]
+    figures, bad = prove(out)
     for b in bad:
         print('WRONG ' + b)
     held = [v for v in SPEC.rows() if v['id'] == 'spec/' + VID]
-    same = len(held) == 1 and SPEC.S.unescape(held[0]['out']) == made
-    print("m6/lh17.py: %d figures worked, %d lines not refcore's; the text widens %d of refcore's lines and splits %d of "
-          "them in two; spec.tsv's answer is %sthis one" % (figures, len(bad), wider, split, '' if same else 'NOT '))
+    same = len(held) == 1 and SPEC.S.unescape(held[0]['out']) == out
+    print("m6/lh17.py: %d figures worked, %d not refcore's; spec.tsv's answer is %srefcore's output"
+          % (figures, len(bad), '' if same else 'NOT '))
     return 0 if same and not bad else 1
 
 

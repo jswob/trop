@@ -14,7 +14,7 @@ M6 is built before M5a. A later rules step moves it in `engine/tools/milestones.
 | 2 | the corners of M6's constructs, and the paper check | in `m6/vectors.tsv`, groups `constructs-…`: T's own texts in `m6/constructs/`, the paper check's probes in `m6/paper/` (§ Row 2). Chunk C1: `to u` for `exp`, `ln`, `sqrt`, `pow`; C2: the bound and the rates; C3: distributions and quantiles; C4: scores, iteration, `solve` in a def; 807 in all | `m6_constructs` (12 tests) | 1, 5 | 739 green on build/m6 at 2d71c043; 68 held for #268 |
 | 3 | § M6's property: every transcendental's printed digits are correct, against a second method | 72 in `m6/vectors.tsv`, groups `digits-…` (§ Row 3, chunk C5), 2 740 printed figures; `m6/real.tsv`, the same inputs for the kernel alone | `m6_digits` (8 tests), `m6_real` (8 tests) | 1 | `m6_digits`: 57 green on build/m6 at 2d71c043, 15 held for #268. `m6_real`: green since G1's fix (45a18187); on G1's kernel (47107566) the cap's test is red (row 6) |
 | 4 | where the text is clear and refcore differs: the text's answers | 296 in `m6/spec.tsv`, groups `spec-checks` 1 (row 5), `spec-to` 15, `spec-digits` 15, `spec-bound` 51, `spec-rates` 5, `spec-dists` 56, `spec-quantiles` 13, `spec-scores` 14, `spec-solve` 23, `spec-listings` 9, `spec-gate` 19 (§ Row 4), and gate 8's 75 in eight groups `spec-kill-…` (§ Row 6) | `m6_fixes` (38 tests, row 6's 18 among them) | 1, 8 | 291 green on build/m6 at 2d71c043; 5 held to M7 |
-| 5 | LH-17's whole output with the text's bounds (Q1, pick P6) | `spec/I:M:LH-17` in `m6/spec.tsv`, built by `m6/lh17.py` (§ Row 5) | `m6_fixes_spec_checks` | 1, 3 | green on build/m6 at 2d71c043 |
+| 5 | LH-17's whole output with the text's bounds (Q1, pick P6) | `spec/I:M:LH-17` in `m6/spec.tsv`, proved by `m6/lh17.py` (§ Row 5) | `m6_fixes_spec_checks` | 1, 3 | green on build/m6 at 2d71c043 |
 | 6 | the group reviews' findings; gate 8 | `m6/fixes/<group>/`, groups `fixes-…`: G1's 9, G2's 111, its fix's 32 (`fixes-g2b`), G3's 82, G4's 16, G5's 28, its fix's 15 (`fixes-g5b`), #275's 32 (`fixes-i275`), the gate review's 74 (`fixes-gate`), gate 8's 104 in six groups `fixes-kill-…`; 503 in all, and three calls declined for their size (§ Row 6) | `m6_fixes`; `m6_real` for what no text reaches | 1, 8 | On build/m6 at 2d71c043: 307 green, 196 held (181 for #268, 13 to M7, 2 to M5c); the three declined calls green |
 
 ## Row 1: the 36 checks (chunk C1)
@@ -25,7 +25,7 @@ M6 is built before M5a. A later rules step moves it in `engine/tools/milestones.
 |---|---|---|---|
 | `checks-green` (`-`) | `U:law/LAW-20~L1`, `I:M:CH-02`, `I:M:UL-07`, `I:M:UL-08` | green, whole output byte for byte | kept green |
 | `checks-to` (`to`) | `I:M:CH-06`, `I:M:LH-11`, `I:M:LH-18` | stopped "not implemented" | `exp`, `ln` `to u` (L §7.3): CH-06's `exp(-lam) to 1e-15`; LH-11's `ln(…) to 1e-12` (15 of 40); LH-18's `ln(mk_c) to 1e-18` inside `exp(…) to 1e-15` |
-| `checks-dists` (`dists`, `scores`, `quantile`) | `I:M:CH-01`, `I:M:CH-03`, `I:M:LH-17` | CH-01 and CH-03 stopped "not implemented"; LH-17 held for #268 | CH-01: exact `pmf` and `cdf` of a binomial, `quantile(normal(0, 1), …) to 1e-9` (L §5.16). CH-03: `crps` of a normal, a sample and a weighted sample, `orient` (L §5.15), `pdf(normal) to 1e-30`, `pmf` and `quantile` of `negbin`. LH-17: row 5 |
+| `checks-dists` (`dists`, `scores`, `quantile`) | `I:M:CH-01`, `I:M:CH-03`, `I:M:LH-17` | CH-01 and CH-03 stopped "not implemented"; LH-17 held for #268 until tally 2.3.2 | CH-01: exact `pmf` and `cdf` of a binomial, `quantile(normal(0, 1), …) to 1e-9` (L §5.16). CH-03: `crps` of a normal, a sample and a weighted sample, `orient` (L §5.15), `pdf(normal) to 1e-30`, `pmf` and `quantile` of `negbin`. LH-17: row 5 |
 | `light-green` (`-`) | 21 of `I:light/LH-16-light`'s 22 asks | green | kept green |
 | `light-to` (`to`) | `I:light/LH-15-light`, `I:light/LH-16-light~t6a_sd@k13` | stopped "not implemented" | `pow(1 + post_rate, 1/12) to 1e-15`; `sqrt(…) to 1e-12` |
 | `light-asks` (`to`) | `I:M:LH-10` | stopped "not implemented" | `pow(1 + rrso_x, -rrso_t) to 1e-12` in a sum under an ask's `solve` (2 of its 38 asks) |
@@ -34,7 +34,7 @@ M6 is built before M5a. A later rules step moves it in `engine/tools/milestones.
 - **LH-10 runs ask by ask** (pick P22): `m6_light_lh10_by_ask` runs its 38 asks each alone, four at a time, joins their outputs in the text's order and holds the whole to refcore's, byte for byte. That can be exact because LH-10 prints no warning, the one thing a run writes once for all its asks. On G2's build the whole takes 85 s of CPU and the slowest ask, `t8_ckk`, 17 s of it, nearly all in long exact fractions; memory stays under 100 MB an ask.
 - **Nothing runs `m6_light` until M6 gates** (pick P24: `release_only` in `milestones.toml`). By hand: `cargo nextest run --release -p tally-runner --test m6_light`, from `engine/`.
 - **`t6a_sd` against #268** (the paper check listed it as open): its 48 lines are eight holes with their questions and footers, with no `≈`, no `±` and no `%`. None of #268's items reaches it, so it is an ordinary vector.
-- **`I:M:LH-17`** prints bounds #268 item 1 calls false: refcore drops the interval of `lam` through `cdf(gamma(…))` and `cdf(normal(…))`. Its bytes stay stored and held; row 5 gives it a test of its own.
+- **`I:M:LH-17`** printed bounds #268 item 1 calls false: refcore dropped the interval of `lam` through `cdf(gamma(…))` and `cdf(normal(…))`. Mended at tally 2.3.2: its bytes are the text's and gate; row 5 proves them.
 
 ## Row 2: the constructs' corners (chunks C1 to C4)
 
@@ -101,7 +101,7 @@ BUILD-ORDER § M6's property "every transcendental's printed digits are correct 
 | `digits-scores` (`scores`) | 3, 1 held | `crps` of a normal |
 | `digits-exact` (`dists`, `quantile`) | 6 | the discrete families and `uniform`, with no `to u` |
 
-**What it found.** refcore rounds all 2 740 figures right. Of its bounds, 239 are too small, in the 15 `b` asks of the distribution functions, the quantiles and `crps`: #268 item 1, whose list of functions the corpus confirms. Those asks are held, and `spec-digits` holds the proven bounds. For the seven functions and rates its bounds are all right.
+**What it found.** refcore rounds all 2 740 figures right. Of its bounds, 239 are too small, in the 15 `b` asks of the distribution functions, the quantiles and `crps`: #268 item 1, whose list of functions the corpus confirms. Those asks were held until tally 2.3.2's second pin (769518d4), which prints the proven bounds, all 2 740 figures; `spec-digits` holds them too. For the seven functions and rates its bounds are all right.
 
 `run.py --self-test` (8x) redraws the corpus from its seed and proves every figure again.
 
@@ -110,6 +110,8 @@ BUILD-ORDER § M6's property "every transcendental's printed digits are correct 
 ## Row 4: the text's answers (`m6/spec.tsv`)
 
 Where the spec's text is clear and refcore differs, refcore's bytes stay in `m6/vectors.refcore`, held "#268" in `held.tsv`, and the text's answer is a vector here; `section` says which sentence gives it.
+
+**tally 2.3.2's second pin** (769518d4, #287): refcore prints the text's answer for all but items 14, 18 and 19 and the `given` line, so their rows are released. The answers here stay, written from the text. The table says what was held, and why, before that pin.
 
 | #268 | Held | The text's answer |
 |---|---|---|
@@ -160,28 +162,25 @@ Where the spec's text is clear and refcore differs, refcore's bytes stay in `m6/
 
 **#268's items with nothing held:** 3 (pick P4), 7, 9, 13, 16, 25, 30 (`fixes/g2b/bracket`), 34's unit of a hole's answer and 35 (`fixes/g3/weights/g_unit`, `/h_unitknown`, `/f_negative`), where the engine prints refcore's bytes; 10 and the rest of 17, a query over a random fact, M7's (pick P3); 22, a rule for the engine's own bounds that no stored digit shows; 23, a bound the engine doesn't build (pick P13); 37, a distribution pinned to an `if` or an `as if`.
 
-**The 285 held rows by item** (`tests/held.tsv`, M6's; 280 hold refcore's bytes, 5 a text answer that waits for M7):
+**The 30 held rows by item** (`tests/held.tsv`, M6's, since tally 2.3.2's second pin; 285 before it):
 
 | Held for | Rows |
 |---|---|
-| #268 item 1 | 100, and 3 with item 34 |
-| items 2, 4, 5, 6, 8 | 14, 8, 20, 3, 4 |
-| items 11, 12, 14, 15 | 3 and 1 with item 31, 4, 7, 6 |
-| items 17, 18, 19, 20, 21, 24, 26 | 6, 2, 2, 1, 2, 4, 1 |
-| items 27, 28, 29 | 15, 3, 2 |
-| items 31, 32, 33, 34, 36 | 4, 2, 15, 7, 8 |
-| items 38, 39, 40 | 1, 7, 8 |
-| no item yet: a `given` line that prints `?` | 2 |
-| **#268** | **265** |
-| #267, to M7: a query over a random fact (pick P3) | 18: 13 of refcore's bytes, 5 text answers |
+| #268 item 14: a `to u` or `crps` step an `explain` leaves out | 4 |
+| item 18: `orient` left out | 2 |
+| item 19: `check` names a side "to" | 2 |
+| a `given` line that prints `?` (`fixes/gate/int/i_scendef`) | 1 |
+| **#268** | **9** |
+| #267, to M7: a query over a random fact (pick P3) | 19: 14 of refcore's bytes, 5 text answers |
 | #267, to M5c: a joint model's run | 2 |
+
+**A row that moved outside the plan:** `fixes/gate8/held_ends/long_exactly` stays stored as `1`, which the engine prints. Refcore prints `≈ 1 ± 5.9e-39`: E §3.2 holds an interval's end exactly "while short", both interpreters take 262 144 bits for that, and this end has just that many; refcore's `hulls.py` `power` judges by the operand's bits times the exponent (263 015), the engine by the end's own. Neither is false; the spec doesn't fix the figure (§ Row 6).
 
 ## Row 5: LH-17's whole output (chunk C6)
 
-`m6/lh17.py` writes LH-17's defs and its asks again on `second.py` and exact fractions, reading only the text's rows, and works each line twice (5 s):
+`m6/lh17.py` writes LH-17's defs and its asks again on `second.py` and exact fractions, reading only the text's rows, and works each line (3 s): all 900 figures and bounds of the stored output are the ones it works, and the stored output is `spec.tsv`'s answer. The five asks that are holes have none.
 
-- **By refcore's rule** (a rounded argument's interval dropped) it gives every figure and every bound of the stored output: 900 figures, none differs. The five asks that are holes have none.
-- **By the text's rule** it builds the answer. 136 lines under `lam_round = exact` print a wider bound, from 0.51 to 1 of a step (`bal_40k`: ± 0.00000000098), and 136 lines refcore prints once with `lam_round = *` print once per reading, in the axis's order. The other lines stay refcore's.
+**Until tally 2.3.2's second pin** refcore dropped a rounded argument's interval. By the text's rule 136 lines under `lam_round = exact` print a wider bound, from 0.51 to 1 of a step (`bal_40k`: ± 0.00000000098), and 136 lines refcore printed once with `lam_round = *` print once per reading, in the axis's order. The script then built that answer from refcore's lines; now refcore prints it.
 
 No widened bound lies within 0.0002 of a digit of the next one, so the last digit rests on no enclosure's width.
 

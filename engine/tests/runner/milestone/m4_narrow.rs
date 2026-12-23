@@ -19,7 +19,8 @@
 //! and at its sixth pin (ff4249e7: `fixes-t231rv3`, `t231p1`, `t231g58`; M3's runs 229, its
 //! `--ask` with no id a usage error, S12), and at its eighth pin (8e887b4a: `fixes-t231g3fix`,
 //! `t231p1fix`); and at tally 2.3.2's first pin (#287: the `t232` groups, one part each; the one
-//! run not answered is `w1`'s `b5`, #277's).
+//! run not answered is `w1`'s `b5`, #277's), and at its second (its groups 2 and 3 and G1's review;
+//! not answered: M7's queries over random facts, and what G1's fixes and G3 build).
 //! A fence's equivalence test (R-130): it runs by default, outside `check quick`
 //! (`quick_leaves_out`).
 
@@ -593,9 +594,18 @@ mod tests {
                 "fixes-t231rv1",
                 "fixes-t231rv2",
                 "fixes-t231rv3",
+                "fixes-t232adjust",
+                "fixes-t232bound",
                 "fixes-t232circle",
+                "fixes-t232clauses",
+                "fixes-t232diff",
                 "fixes-t232keys",
                 "fixes-t232one",
+                "fixes-t232order",
+                "fixes-t232review",
+                "fixes-t232rules",
+                "fixes-t232solve",
+                "fixes-t232types",
                 "fixes-t232walk",
                 "fixes-traced",
                 "items-backlog",
@@ -2334,6 +2344,60 @@ mod tests {
     #[test]
     fn m4_narrow_m4_fixes_t232walk_part_1() {
         group_holds(M4, "fixes-t232walk", (0, 1), 122);
+    }
+
+    /// `m4`'s group `fixes-t232adjust`, part 1 of 1 (its vectors at 0 modulo 1; #287).
+    #[test]
+    fn m4_narrow_m4_fixes_t232adjust_part_1() {
+        group_holds(M4, "fixes-t232adjust", (0, 1), 17);
+    }
+
+    /// `m4`'s group `fixes-t232bound`, part 1 of 1 (its vectors at 0 modulo 1; #287).
+    #[test]
+    fn m4_narrow_m4_fixes_t232bound_part_1() {
+        group_holds(M4, "fixes-t232bound", (0, 1), 166);
+    }
+
+    /// `m4`'s group `fixes-t232clauses`, part 1 of 1 (its vectors at 0 modulo 1; #287).
+    #[test]
+    fn m4_narrow_m4_fixes_t232clauses_part_1() {
+        group_holds(M4, "fixes-t232clauses", (0, 1), 95);
+    }
+
+    /// `m4`'s group `fixes-t232diff`, part 1 of 1 (its vectors at 0 modulo 1; #287).
+    #[test]
+    fn m4_narrow_m4_fixes_t232diff_part_1() {
+        group_holds(M4, "fixes-t232diff", (0, 1), 23);
+    }
+
+    /// `m4`'s group `fixes-t232order`, part 1 of 1 (its vectors at 0 modulo 1; #287).
+    #[test]
+    fn m4_narrow_m4_fixes_t232order_part_1() {
+        group_holds(M4, "fixes-t232order", (0, 1), 25);
+    }
+
+    /// `m4`'s group `fixes-t232review`, part 1 of 1 (its vectors at 0 modulo 1; #287).
+    #[test]
+    fn m4_narrow_m4_fixes_t232review_part_1() {
+        group_holds(M4, "fixes-t232review", (0, 1), 81);
+    }
+
+    /// `m4`'s group `fixes-t232rules`, part 1 of 1 (its vectors at 0 modulo 1; #287).
+    #[test]
+    fn m4_narrow_m4_fixes_t232rules_part_1() {
+        group_holds(M4, "fixes-t232rules", (0, 1), 39);
+    }
+
+    /// `m4`'s group `fixes-t232solve`, part 1 of 1 (its vectors at 0 modulo 1; #287).
+    #[test]
+    fn m4_narrow_m4_fixes_t232solve_part_1() {
+        group_holds(M4, "fixes-t232solve", (0, 1), 16);
+    }
+
+    /// `m4`'s group `fixes-t232types`, part 1 of 1 (its vectors at 0 modulo 1; #287).
+    #[test]
+    fn m4_narrow_m4_fixes_t232types_part_1() {
+        group_holds(M4, "fixes-t232types", (0, 1), 104);
     }
 
     /// `m4_spec`'s group `spec-t232one`, part 1 of 1 (its vectors at 0 modulo 1; #287).

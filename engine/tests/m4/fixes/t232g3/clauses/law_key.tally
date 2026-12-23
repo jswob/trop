@@ -1,0 +1,53 @@
+model r6a
+  tally 2
+  on 2026-12-31
+  start 2026-01-01
+  end 2026-12-31
+  note "a pin read at the line's law date and cut, set for each tuple where they name its key"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input fee: money PLN
+input other: money PLN
+input d[k in ks]: date
+input cap: int
+input pick: key ks
+
+index ks = int 1..3
+
+ask q1: fee for k in ks with fee = other law d[k]
+ask q2: fee with fee = other law 2026-02-01
+ask q3: fee with fee = other law 2026-08-01
+ask q4: fee for k in ks where fee > 1 PLN with fee = other law d[k]
+ask q5: g for g in 1 .. cap step 1 with cap = lim law d[k2]
+ask q6: k for k in ks where k <= cap with cap = lim law d[k]
+input lim: int
+input k2: key ks
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  fee = 5 PLN
+  d[1] = 2026-02-01
+  d[2] = 2026-08-01
+  d[3] = 2026-08-01
+  cap = 1
+  pick = 1
+  k2 = 2
+
+version o1
+  cite s
+  governs 2026-01-01..2026-06-30
+  known 2026-01-01
+  other = 1 PLN
+  lim = 2
+
+version o2
+  cite s
+  governs 2026-07-01..
+  known 2026-01-01
+  other = 2 PLN
+  lim = 3

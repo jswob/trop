@@ -1,0 +1,40 @@
+model m
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "L §7.3, §5.12: a value at a price or a rate that is ≈ carries it, as the product by hand does."
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input x: num
+input p0: num PLN/gold
+input r0: num PLN/EUR
+
+unit gold "an ounce"
+unit EUR: currency minor 0.01
+def fx: num = exp(x) to 0.001
+def px: num PLN/gold = p0 * fx
+def rate: num PLN/EUR = r0 * fx
+kind vault: place gold signed
+kind chest: place gold signed priced px
+place safe: vault lives 2026-01-01..
+place box: chest lives 2026-01-01..
+place wallet: accounts EUR lives 2026-01-01..
+
+ask a: value(safe, 2026-01-15) in PLN by px, bal(safe, 2026-01-15) * px
+ask b: value(box, 2026-01-15) in PLN
+ask c: value(wallet, 2026-01-15) in PLN by rate
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  x = 1
+  p0 = 100 PLN/gold
+  r0 = 2 PLN/EUR
+  opening[safe] = 2 gold at 2026-01-01 start
+  opening[box] = 3 gold at 2026-01-01 start
+  opening[wallet] = 10.00 EUR at 2026-01-01 start

@@ -1,0 +1,25 @@
+model m
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "L §5.18, §5.11: the rule of a def gives a value of its type, a `solve` as any other."
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input x: num
+input five: num
+
+def d: date at reader
+  rule law v v = solve x + x == five for x in [0, 9] to 0.5
+
+ask q1: d law 2026-06-30
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  x = 2
+  five = 5

@@ -1,0 +1,30 @@
+model r2tie
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "a value on an edge of its rounding cell goes to the even multiple"
+
+source s "invented"
+
+input a: num
+input b: num
+input m: num
+input sd: num
+input z: num
+
+ask tie_root: sqrt(a) to 1
+ask tie_root2: sqrt(b) to 1
+ask tie_phi: cdf(normal(m, sd), m) to 1
+ask tie_median: quantile(normal(a, sd), 50 %) to 0.1
+ask tie_exp: exp(z) to 2
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  a = 2.25
+  b = 6.25
+  m = 3
+  sd = 1
+  z = 0

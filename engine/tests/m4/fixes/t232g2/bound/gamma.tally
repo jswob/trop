@@ -1,0 +1,38 @@
+model m
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "a gamma with a rounded shape, and densities with two rounded arguments (#268 item 23)"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input a: num
+input b: num
+input half: num
+input lvl: num
+input two: int
+
+def e: num = ln(a) to 0.01
+
+ask g1: cdf(gamma(e, b), b) to 1e-6
+ask g2: cdf(gamma(e, e), b) to 1e-6
+ask g3: pdf(gamma(e, b), b) to 1e-6 orient lower
+ask g4: pdf(gamma(e, e), b) to 1e-6 orient lower
+ask g5: quantile(gamma(e, b), lvl) to 1e-6
+ask g6: pdf(lognormal(e, e), b) to 1e-6 orient lower
+ask g7: pmf(negbin(e, two), two)
+ask g8: pdf(exponential(e), e) to 1e-6 orient lower
+ask g9: pdf(normal(0, e), e) to 1e-6 orient lower
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  a = 3
+  b = 2
+  half = 0.5
+  lvl = 0.9
+  two = 2

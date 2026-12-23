@@ -1,0 +1,52 @@
+model s1
+  tally 2
+  on 2027-06-01
+  start 2027-01-01
+  end 2027-12-31
+  note "L §8 What a result reads: inside a movement, a leg read through another world's as if is as planned there (r2: 25.00 PLN); the walk's own is refused (r3), and an ask reads the other world's finished walk (r1)."
+
+source s "invented"
+unit PLN: currency minor 0.01
+kind pot: place PLN min 0
+
+place acct: accounts PLN lives 2027-01-01..
+place sav: pot lives 2027-01-01..
+place shop: accounts PLN lives 2027-01-01..
+
+input q: money PLN
+input big: money PLN
+input d1: date
+input d2: date
+
+def viag: money PLN = op.cash.amount as if {q = big}
+
+move op: transfers
+  on d1
+  leg cash from sav to acct amount q
+
+move payb: transfers
+  on d2
+  leg cash from acct to shop amount viag
+
+move plain: transfers
+  on d2
+  leg cash from acct to shop amount op.cash.amount
+
+ask r1: viag
+ask r2: payb.cash.amount
+ask r3: plain.cash.amount
+ask r4: bal(shop, d2)
+ask r5: payb.cash.amount, viag
+ask r6: viag, payb.cash.amount
+
+version v
+  cite s
+  governs always
+  known 2027-01-01
+  d1 = 2027-02-10
+  d2 = 2027-03-10
+  q = 25.00 PLN
+  big = 25.00 PLN
+  opening[acct] = 500.00 PLN at 2027-01-01 start
+  opening[sav] = 20.00 PLN at 2027-01-01 start
+  opening[shop] = 0.00 PLN at 2027-01-01 start

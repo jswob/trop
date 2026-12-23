@@ -1,0 +1,73 @@
+model p
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+  note "clauses that name the tuple: the cut, the law date, a projection, a pin over a span"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+kind crew: parties
+
+input fee: money PLN
+
+input from_day[p in crew]: date
+
+input n: num
+
+input amt: money PLN
+
+input day: date
+
+place world: outside lives 1900-01-01..
+
+place c: accounts PLN lives 2026-01-01..
+
+kind pays: transfers
+
+move pay: pays
+  on day
+  leg cash from world to c amount amt
+
+ask a1: fee for p in crew on 2026-11-01 law 2026-08-01 as known from_day[p]
+
+ask a2: count(p in crew on 2026-11-01) law 2026-08-01 as known 2026-02-15
+
+ask a3: fee for p in crew on 2026-11-01 law from_day[p]
+
+ask a4: bal(c, 2026-06-30) from 2026-01-01 for m in months where m <= 2026-02 law end_of(m)
+
+ask a5: bal(c, 2026-06-30) from 2026-01-01 for m in months where m <= 2026-06 law 2026-08-01 as known start_of(m)
+
+ask a6: bal(c, 2026-06-30) from 2026-01-01 for m in months where m <= 2026-02 with amt = fee law end_of(m)
+
+ask a7: fee for m in months where m <= 2026-02 with fee = sum(e.cash.amount for e in pays over start_of(m) .. day) law end_of(m)
+
+ask a8: fee for m in months where m <= 2026-02 with fee = flows(c, start_of(m) .. day) law end_of(m)
+
+version v0
+  cite s
+  governs always
+  known 2025-12-01
+  day = 2026-05-05
+  n = 2
+  amt = 9.00 PLN
+  crew + [ola] lives 2026-01-01..
+  from_day[ola] = 2026-04-01
+  opening[c] = 0.00 PLN at 2026-01-01 start
+
+version v1
+  cite s
+  governs 2026-01-01..
+  known 2026-01-01
+  fee = 1.00 PLN
+
+version v3
+  cite s
+  governs 2026-03-01..
+  known 2026-03-01
+  replace fee = 2.00 PLN
+  crew + [jan] lives 2026-01-01..
+  from_day[jan] = 2026-02-01 governs always
