@@ -328,7 +328,7 @@ impl Env {
                 None => var.value.clone(),
             };
             let name = var.binding.name.clone();
-            out.insert(name, value.text(m).map_err(num_stop)?);
+            out.insert(name, value.typed_text(m).map_err(num_stop)?);
         }
         Ok(out)
     }

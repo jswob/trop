@@ -779,6 +779,7 @@ fn random_reads(
             ty: Ty::Unseen,
             dom: VarDom::Arg,
             keylist: Vec::new(),
+            listed: Vec::new(),
             id: 0,
             end: None,
             site: None,

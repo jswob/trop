@@ -14,15 +14,15 @@
 //! refused; every recursion is counted (R-16).
 
 use super::across::bare;
-use super::check::{AxisRead, Checker, Figure, Narrowed, Scope, Var, VarDom, invariant};
+use super::check::{Arms, AxisRead, Checker, Figure, Narrowed, Scope, Var, VarDom, invariant};
 use super::keys::{RangeKey, resolve_key};
 use super::random::DrawKey;
 use super::reads::leg_type;
 use super::srows::base_name;
 use super::texts::{fill_ref, post_text, text};
 use super::types::{
-    Typed, granularity, is_keylit_node, key_lit_of, lit_rule, name_word, num, pk_name, refused,
-    unit_error, unit_of, word_pk,
+    Typed, granularity, is_keylit_node, key_lit_of, lit_rule, name_word, num, number_key, pk_name,
+    refused, unit_error, unit_of, word_pk,
 };
 use crate::base::{Code, Load};
 use crate::eval::year_form;
@@ -400,10 +400,14 @@ impl Checker {
             }
         }
         let mut range_lit = false;
-        // a number written at a stepped range's position is a key literal of it, whatever
-        // its digits or unit (L §2.5; tally 2.1.7 B1, refcore's `key_pos`)
-        let range_number = matches!(domain, Domain::Range) && matches!(kn, Expr::Lit(Lit::Num(_)));
-        if is_keylit_node(m, scope, kn) || range_number {
+        // a number written at a list's or a stepped range's position is a key literal of it,
+        // whatever its digits or unit (L §2.5, §7.1; tally 2.1.7 B1, 2.3.2 ruling 58)
+        let numbered = matches!(domain, Domain::List(_) | Domain::Range);
+        let number = if numbered { number_key(kn)? } else { None };
+        if let (Domain::List(_), Some(lit)) = (domain, &number) {
+            return resolve_lit(m, scope, &Expr::Lit(lit.clone()), domain).map(Some);
+        }
+        if is_keylit_node(m, scope, kn) || number.is_some() {
             match domain {
                 Domain::Index(_) | Domain::Kind(_) | Domain::Axis(_) => {
                     return literal_key(m, scope, kn, domain).map(Some);
@@ -415,6 +419,11 @@ impl Checker {
         let mut inner = scope.clone();
         // a key's figure is its own to allow, whatever its pin's value may state (L §7.1 An ask)
         inner.allow_lit = matches!(kn, Expr::Sum(..)) || range_lit;
+        inner.arms = if numbered && matches!(kn, Expr::If(..)) {
+            Arms::Keys
+        } else {
+            Arms::Figures
+        };
         let expect = match domain {
             Domain::Index(ix) | Domain::Kind(ix) | Domain::Axis(ix) => Some(Ty::Key(ix.clone())),
             Domain::List(_) | Domain::Range => None,
@@ -866,9 +875,10 @@ fn literal_key(m: &Reality, scope: &Scope, kn: &Expr, domain: &Domain) -> Result
 fn arm_keys(m: &Reality, scope: &Scope, kn: &Expr, domain: &Domain) -> Result<(), Stop> {
     let period = match domain {
         Domain::Index(ix) => m.indexes.get(ix).and_then(|index| index.period),
-        Domain::Kind(_) | Domain::Axis(_) => None,
-        Domain::List(_) | Domain::Range => return Ok(()),
+        Domain::Kind(_) | Domain::Axis(_) | Domain::List(_) => None,
+        Domain::Range => return Ok(()),
     };
+    let listed = matches!(domain, Domain::List(_));
     let mut work = vec![kn];
     while let Some(node) = work.pop() {
         if let Expr::If(parts, _) = node {
@@ -887,7 +897,9 @@ fn arm_keys(m: &Reality, scope: &Scope, kn: &Expr, domain: &Domain) -> Result<()
                 continue;
             }
         }
-        if is_keylit_node(m, scope, node) {
+        if listed && let Some(lit) = number_key(node)? {
+            resolve_lit(m, scope, &Expr::Lit(lit), domain)?;
+        } else if is_keylit_node(m, scope, node) {
             literal_key(m, scope, node, domain)?;
         }
     }

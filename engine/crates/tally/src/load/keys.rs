@@ -169,31 +169,15 @@ pub(super) fn resolve_key(
                     line,
                 ));
             };
-            let text = lit_text(lit);
-            // a number, money or a day is the key a read of its value takes, `0.5` as `1`
-            // (tally 2.3.2, N273.10); a name is a key of the list
-            let named = keys.iter().find(|k| lit_text(k) == text);
-            let held = value_literal(m, lit, file, line)?;
-            // and `12 month` the list's `1 year`: the key it equals
-            let equal = || {
-                let at = crate::eval::place_in_list(m, keys, held.as_ref()?)?;
-                keys.get(at)
-            };
-            let Some(member) = named.or_else(equal) else {
-                return Err(refuse(
-                    Load::Key,
-                    format!("{text} is not a key of the list"),
-                    file,
-                    line,
-                ));
-            };
-            Ok(held.map_or_else(
-                || KeyVal::Key {
-                    index: "[list]".to_owned(),
-                    name: text.clone(),
-                },
-                |val| crate::eval::as_written(val, member),
-            ))
+            // the key it is, `12 month` the list's `1 year`, by the lookup the run makes
+            let member = crate::eval::listed_key(m, lit)
+                .and_then(|given| crate::eval::list_member(m, keys, &given))
+                .map_err(|stop| at_line(stop, file, line))?;
+            member.ok_or_else(|| {
+                let text = lit_text(lit);
+                let message = format!("{text} is not a key of the list");
+                refuse(Load::Key, message, file, line)
+            })
         }
         Domain::Range => range_key_of(m, key, file, line),
     }
@@ -291,12 +275,17 @@ pub(super) fn range_key_of(
 ///
 /// The literal's unit's refusal, at the row.
 fn value_literal(m: &Reality, lit: &Lit, file: &str, line: u32) -> Result<Option<KeyVal>, Stop> {
-    crate::eval::range_literal_key(m, lit).map_err(|stop| match stop {
+    crate::eval::range_literal_key(m, lit).map_err(|stop| at_line(stop, file, line))
+}
+
+/// A stop with its refusal placed at `file:line`. L §8.3.
+fn at_line(stop: Stop, file: &str, line: u32) -> Stop {
+    match stop {
         Stop::Refused(refusal) => {
             Stop::Refused(refusal.placed(crate::base::Place::Line(file.to_owned(), line)))
         }
         other @ (Stop::NotBuilt(_) | Stop::Deep) => other,
-    })
+    }
 }
 
 /// `LOAD-KEY <key> is not a value of a stepped range`, the key as written (refcore's

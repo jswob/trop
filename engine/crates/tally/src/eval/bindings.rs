@@ -15,7 +15,7 @@
 
 use super::ids::KeyId;
 use super::keys::{lacks_at_run, literal_key};
-use super::ranges::written_text;
+use super::ranges::listed_key;
 use super::state::{Binding, Ctx, Engine, Env, Var, a_day, invariant, refuse, wrong_type};
 use super::windows::{imprecise, one_day};
 use super::years::span_year;
@@ -279,7 +279,7 @@ fn list_values(
                     literal_key(m, lit, &Domain::Index(ix.clone()))?.ok_or_else(lacks_at_run)?;
                 Value::of_key(&key)
             }
-            None => list_value(lit),
+            None => list_value(m, lit)?,
         };
         out.push((value, None));
     }
@@ -287,10 +287,15 @@ fn list_values(
 }
 
 /// One written key's value (refcore's `bind_values` for a list): an integer of any size, read
-/// exactly. L §2.5, §7.1, §7.6.
-fn list_value(lit: &Lit) -> Value {
-    let word = Value::Word(written_text(lit));
-    match lit {
+/// exactly; any other number the key it is, printed as written. L §2.5, §7.1, §7.6.
+fn list_value(m: &Reality, lit: &Lit) -> Result<Value, Stop> {
+    let key = listed_key(m, lit)?;
+    let word = if let KeyVal::Key { name, .. } = &key {
+        Value::Word(name.clone())
+    } else {
+        Value::Key(key)
+    };
+    Ok(match lit {
         Lit::Num(n) if n.whole && n.unit.is_none() => Value::Number(Number {
             q: n.value.clone(),
             class: Class::Int,
@@ -307,7 +312,7 @@ fn list_value(lit: &Lit) -> Value {
         | Lit::Bool(_)
         | Lit::Nominal(_)
         | Lit::Inf { .. } => word,
-    }
+    })
 }
 
 /// A span's first day: a day, a period's start; a window is its `HOLE-IMPRECISE` for a span

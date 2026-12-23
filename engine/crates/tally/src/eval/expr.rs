@@ -1748,6 +1748,11 @@ pub(super) fn compare_values(
 ) -> Result<Value, Stop> {
     let eq = matches!(op, CmpOp::Eq | CmpOp::Ne);
     let holds = |same: bool| Value::Bool(same == (op == CmpOp::Eq));
+    if let Some(same) = listed_equal(m, a, b)?
+        && eq
+    {
+        return Ok(holds(same));
+    }
     if *a == Value::None || *b == Value::None {
         if !eq {
             return Err(refuse(
@@ -1804,6 +1809,26 @@ pub(super) fn compare_values(
         CmpOp::Gt => order == Ordering::Greater,
         CmpOp::Ge => order != Ordering::Less,
     }))
+}
+
+/// Whether a key of a written key list and the number beside it are one key, `12 month` the key
+/// `1 year`; none where neither is such a key. L §2.5 Keys, §7.1 (tally 2.3.2, ruling 58).
+fn listed_equal(m: &Reality, a: &Value, b: &Value) -> Result<Option<bool>, Stop> {
+    if !matches!(a, Value::Key(KeyVal::Value(_))) && !matches!(b, Value::Key(KeyVal::Value(_))) {
+        return Ok(None);
+    }
+    let (Some(one), Some(other)) = (number_as_key(m, a)?, number_as_key(m, b)?) else {
+        return Ok(None);
+    };
+    Ok(Some(one == other))
+}
+
+/// The key a list's key or a number is; none for a value that is no key. L §2.5 Keys.
+fn number_as_key(m: &Reality, v: &Value) -> Result<Option<KeyVal>, Stop> {
+    if let Value::Key(key @ KeyVal::Value(_)) = v {
+        return Ok(Some(key.clone()));
+    }
+    super::ranges::value_key(m, v)
 }
 
 /// A record's field `name`, the record `v` read by the written `object` (refcore's

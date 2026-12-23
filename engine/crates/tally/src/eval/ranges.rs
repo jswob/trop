@@ -93,7 +93,7 @@ impl Engine {
             Ok(Some(_)) | Err(Stop::Refused(_)) => Ok(None),
             Ok(None) => Ok(Some(format!(
                 "{} is not a value of {}",
-                value.text(m).map_err(num_stop)?,
+                value.typed_text(m).map_err(num_stop)?,
                 range_text(m, &ends)?
             ))),
             Err(stop) => Err(stop),
@@ -238,7 +238,7 @@ impl Engine {
         }
         let text = format!(
             "{} is not a value of {}",
-            value.text(m).map_err(num_stop)?,
+            value.typed_text(m).map_err(num_stop)?,
             range_text(m, &ends)?
         );
         let seen = written
@@ -437,6 +437,11 @@ fn values_kind((first, step): (Kind, &Kind), unit: &Unit) -> Kind {
         (Kind::Plain(Class::Int | Class::Flex), _) => {
             Kind::Plain(Class::Num(Unit::one(), Shown::Plain))
         }
+        // the `%` is kept where every operand has it (L §2.4 Values)
+        (
+            Kind::Plain(Class::Num(own, Shown::Percent)),
+            Kind::Plain(Class::Num(_, Shown::Plain)),
+        ) => Kind::Plain(Class::Num(own, Shown::Plain)),
         (Kind::Plain(class @ (Class::Num(..) | Class::Rate(_))), _) => Kind::Plain(class),
         (Kind::Money(_), Kind::Plain(Class::Num(..))) => {
             Kind::Plain(Class::Num(unit.clone(), Shown::Plain))
@@ -500,7 +505,9 @@ pub(crate) fn value_key(m: &Reality, v: &Value) -> Result<Option<KeyVal>, Stop> 
         Value::Number(n) => {
             let unit = n.unit();
             let plain = matches!(n.class, Class::Int | Class::Flex | Class::Num(..));
+            let percent = matches!(n.class, Class::Num(_, Shown::Percent)) && unit.is_one();
             if plain
+                && !percent
                 && unit.is_one()
                 && let Some(int) = n.q.to_i64().filter(|_| n.q.is_integer())
             {
@@ -508,7 +515,12 @@ pub(crate) fn value_key(m: &Reality, v: &Value) -> Result<Option<KeyVal>, Stop> 
             }
             // a rate is keyed as the number of its unit it equals, as a written `2 %/year`
             // is: a key at a stepped range is tested by its number (L §2.5, P65)
-            Value::Number(Number::plain(n.q.clone(), unit))
+            // and a `num %` prints as one, `2 %` (L §2.4 Values; ruling 58)
+            let mut number = Number::plain(n.q.clone(), unit.clone());
+            if percent {
+                number.class = Class::Num(unit, Shown::Percent);
+            }
+            Value::Number(number)
         }
         Value::Bool(_)
         | Value::MonthDay(..)
@@ -527,7 +539,7 @@ pub(crate) fn value_key(m: &Reality, v: &Value) -> Result<Option<KeyVal>, Stop> 
         | Value::Mv(_)
         | Value::Window(_) => return Ok(None),
     };
-    let text = value.text(m).map_err(num_stop)?;
+    let text = value.typed_text(m).map_err(num_stop)?;
     let held = operand(m, &value)?.ok_or_else(|| invariant("a range's value that is no number"))?;
     let (unit, factor) = held.unit(m)?.canon().map_err(num_stop)?;
     let number = held.value.q.checked_mul(&factor).map_err(num_stop)?;
@@ -561,30 +573,84 @@ fn unit_value(m: &Reality, q: Num, unit: Unit) -> Result<Value, Stop> {
     }))
 }
 
-/// The place in key list `lits` of `key`, a key [`range_literal_key`] or a name gives one of
-/// them: a number or a day by its value (`1.50` is the key 1.5), a name by its text; none
-/// where the list lacks it (refcore's `key_order`). L §2.5, §4.6 step 1.
+/// The place in key list `lits` of `key`: a number or a day by its value (`1.50` is the key
+/// 1.5, `12 month` the key `1 year`), a name by its text, and of two that are one key the one
+/// written so; none where the list lacks it. Every key of a list is found here, at load and at
+/// the run (refcore's `key_order`; tally 2.3.2, ruling 58). L §2.5 Keys, §4.6 step 1.
 pub(crate) fn place_in_list(m: &Reality, lits: &[Lit], key: &KeyVal) -> Option<usize> {
     let text = key.text();
-    lits.iter().position(|lit| match range_literal_key(m, lit) {
-        Ok(Some(held)) => held == *key,
-        Ok(None) | Err(_) => written_text(lit) == text,
+    let mut equal = None;
+    for (at, lit) in lits.iter().enumerate() {
+        let so_written = written_text(lit) == text;
+        let held = match range_literal_key(m, lit) {
+            Ok(Some(held)) => held == *key,
+            Ok(None) | Err(_) => so_written,
+        };
+        if held && so_written {
+            return Some(at);
+        }
+        if held {
+            equal = equal.or(Some(at));
+        }
+    }
+    equal
+}
+
+/// The key of key list `lits` that `key` is, as the list writes it; none where the list lacks
+/// it ([`place_in_list`]). L §2.5 Keys, §2.4 Values (tally 2.3.2, ruling 58).
+///
+/// # Errors
+///
+/// As [`listed_key`].
+pub(crate) fn list_member(m: &Reality, lits: &[Lit], key: &KeyVal) -> Result<Option<KeyVal>, Stop> {
+    let Some(lit) = place_in_list(m, lits, key).and_then(|at| lits.get(at)) else {
+        return Ok(None);
+    };
+    listed_key(m, lit).map(Some)
+}
+
+/// The index of a key list's names, which no index holds.
+pub(crate) const LISTED: &str = "[list]";
+
+/// Literal `lit` as a key of a key list: a number, money or a day by its value and printed as
+/// written, a name by its text. L §2.5 Keys, §2.4 Values.
+///
+/// # Errors
+///
+/// The literal's unit's refusal; a number error.
+pub(crate) fn listed_key(m: &Reality, lit: &Lit) -> Result<KeyVal, Stop> {
+    Ok(match range_literal_key(m, lit)? {
+        Some(key) => as_written(key, lit),
+        None => KeyVal::Key {
+            index: LISTED.to_owned(),
+            name: written_text(lit),
+        },
     })
 }
 
 /// A list's key as the list writes it, a number with its unit: `1 month` and `1 year` are two
 /// keys (refcore's `resolve_text`). L §2.5 Keys.
-pub(super) fn written_text(lit: &Lit) -> String {
+fn written_text(lit: &Lit) -> String {
     crate::load::expr_text(&lit.expr())
 }
 
-/// Key `key` of a key list, printed as the list writes it, `l1[2.50 PLN]`, `l4[1.50 %]`, in a
+/// Key `key` of a key list, printed as the list writes it, `l1[2.50 PLN]`, `l4[100 %]`, in a
 /// question, an entry and a pin alike (refcore's list keys are their written text). L §2.4
 /// Values, §2.5 Keys.
-pub(crate) fn as_written(key: KeyVal, lit: &Lit) -> KeyVal {
+fn as_written(key: KeyVal, lit: &Lit) -> KeyVal {
+    let text = written_text(lit);
     if let KeyVal::Value(held) = key {
-        let text = written_text(lit);
         return KeyVal::Value(Box::new(RangeValue { text, ..*held }));
+    }
+    if let KeyVal::Int(n) = key
+        && text != n.to_string()
+    {
+        return KeyVal::Value(Box::new(RangeValue {
+            value: Value::int(n),
+            text,
+            number: Num::int(n),
+            same: n.to_string(),
+        }));
     }
     key
 }
@@ -654,8 +720,16 @@ fn written_value(m: &Reality, lit: &Lit) -> Result<Value, Stop> {
         .iter()
         .map(|t| (t.base.clone(), t.power.clone()))
         .collect();
+    let percent = terms == [("%".to_owned(), Num::int(1))];
     let (u, factor) = Unit::from_syntax(terms).map_err(unit_stop)?;
     let q = n.value.checked_mul(&factor).map_err(num_stop)?;
+    if percent {
+        return Ok(Value::Number(Number {
+            q,
+            class: Class::Num(u, Shown::Percent),
+            bound: None,
+        }));
+    }
     unit_value(m, q, u)
 }
 
@@ -741,10 +815,10 @@ fn too_many_keys(m: &Reality, ends: &Ends) -> Result<String, Stop> {
 /// (refcore's `range_txt`; tally 2.3.2, ruling 38). L §2.3 `bind`, §2.4 Values.
 fn range_text(m: &Reality, (a, b, s): &Ends) -> Result<String, Stop> {
     let Some(s) = s else {
-        let (a, b) = (a.text(m).map_err(num_stop)?, b.text(m).map_err(num_stop)?);
-        return Ok(format!("{a} .. {b}"));
+        let shown = |v: &Value| v.typed_text(m).map_err(num_stop);
+        return Ok(format!("{} .. {}", shown(a)?, shown(b)?));
     };
-    let shown = |v: &Value| in_range_type(m, v, (a, s))?.text(m).map_err(num_stop);
+    let shown = |v: &Value| in_range_type(m, v, (a, s))?.typed_text(m).map_err(num_stop);
     Ok(format!("{} .. {} step {}", shown(a)?, shown(b)?, shown(s)?))
 }
 
@@ -756,7 +830,7 @@ fn in_range_type(m: &Reality, v: &Value, (first, step): (&Value, &Value)) -> Res
         return Ok(v.clone());
     };
     let unit = start.unit(m)?;
-    if unit.is_one() || x.unit(m)?.conv(&unit).map_err(num_stop)?.is_none() {
+    if x.unit(m)?.conv(&unit).map_err(num_stop)?.is_none() {
         return Ok(v.clone());
     }
     let kind = values_kind((start.kind, &by.kind), &unit);
@@ -1455,6 +1529,226 @@ version v
                 "  pinned: cs[1 PLN] = 9",
             ],
             "two keys"
+        );
+    }
+
+    /// Lists of amounts, periods, per cents and negatives, a key held twice, and two ranges of
+    /// per cents; a def and a rule name their keys in other digits than the lists do.
+    const LISTED_KEYS: &str = r#"model listed_keys
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+unit PLN: currency minor 0.01
+index ns = int 1..3
+
+input lm[g in [2.50 PLN, 3 PLN]]: num
+input tm[g in [1 month, 1 year]]: num
+input tw[g in [1 year, 12 month]]: num
+input lp[g in [2 %, 100 %]]: num
+input ln[g in [-1, -0.5, 2.5]]: num
+input rg[g in 0 PLN .. top step half_pln]: num
+input fb[g in half .. two step half]: num
+input fac[g in low .. high step low]: num
+input fn[n in ns]: num
+input oth[g in [5.50 PLN]]: num
+input top: money PLN
+input half_pln: money PLN
+input one: num %
+input two: num %
+input half: num %
+input low: num %
+input high: num %
+input b: bool
+input m: money PLN
+
+def dm[g in [2.50 PLN, 3 PLN]]: num = if g == 2.5 PLN then 1 else lm[g]
+def rl: num = lm[2.500 PLN] + tm[12 month] + ln[(-0.50)]
+def sq[g in [0.5, 1.5]]: num = g * g + g
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  lm[2.5 PLN] = 25
+  lm[3.00 PLN] = 3
+  tm[1 month] = 1
+  tm[12 month] = 12
+  tw[1 year] = 6
+  lp[0.02] = 2
+  lp[1] = 100
+  ln[-1] = 1
+  ln[-0.50] = 5
+  ln[2.50] = 25
+  rg[*] = 2
+  fb[50 %] = 50
+  fac[*] = 7
+  fn[*] = 1
+  top = 4 PLN
+  half_pln = 0.50 PLN
+  one = 100
+  two = 200
+  half = 50
+  low = 1
+  high = 3
+  b = true
+  m = 2.5 PLN
+"#;
+
+    /// A scenario over [`LISTED_KEYS`] whose row names a key in other digits.
+    const LISTED_OTHER: &str = r"scenario other over listed_keys
+  tally 2
+  from 2026-01-01
+
+version w
+  cite s
+  governs 2026-01-01..
+  known 2026-01-01
+  oth[5.5 PLN] = 8
+";
+
+    /// The answer's lines for `asks` added to [`LISTED_KEYS`], beside its scenario, the cuts and
+    /// warnings left out.
+    fn listed(asks: &str) -> Vec<String> {
+        let given = vec![
+            Given {
+                path: "listed.tally".to_owned(),
+                bytes: Some(format!("{LISTED_KEYS}\n{asks}\n").into_bytes()),
+            },
+            Given {
+                path: "other.tally".to_owned(),
+                bytes: Some(LISTED_OTHER.as_bytes().to_vec()),
+            },
+        ];
+        let answer = run(Files::new(given), &Request::new(Asks::Every)).expect("an answer");
+        let lines = answer.lines().iter();
+        lines
+            .filter(|line| !line.starts_with("  cut") && !line.starts_with("warning"))
+            .cloned()
+            .collect()
+    }
+
+    #[test]
+    fn a_key_is_found_by_what_it_is_in_every_place() {
+        // L §2.5 Keys, §7.1 (tally 2.3.2, ruling 58): the rows, the asks, a pin, an `as if`, a
+        // binding, a comparison, a rule and a def name one key in any digits or unit
+        for (ask, lines) in [
+            (
+                "lm[2.5 PLN], lm[2.50 PLN], lm[(2.500 PLN)], lm[m]",
+                vec!["q: (25, 25, 25, 25)"],
+            ),
+            ("tm[1 year], tm[12 month]", vec!["q: (12, 12)"]),
+            ("tw[1 year], tw[12 month]", vec!["q: (6, 6)"]),
+            (
+                "lp[2 %], lp[0.02], lp[1], lp[100 %]",
+                vec!["q: (2, 2, 100, 100)"],
+            ),
+            ("ln[-0.5], ln[(-0.50)], ln[2.50]", vec!["q: (5, 5, 25)"]),
+            ("rg[2.5 PLN], rg[(2.50 PLN)]", vec!["q: (2, 2)"]),
+            (
+                "lm[if b then 2.5 PLN else 3 PLN], rg[if b then 2.5 PLN else 1 PLN]",
+                vec!["q: (25, 2)"],
+            ),
+            ("sum(lm[g] for g in [2.5 PLN, 3 PLN])", vec!["q: 28"]),
+            ("sum(tm[g] for g in [1 month, 12 month])", vec!["q: 13"]),
+            (
+                "count(g in [2.50 PLN, 3 PLN] where g == 2.5 PLN)",
+                vec!["q: 1"],
+            ),
+            (
+                "count(g in [2.50 PLN, 3 PLN] where 2.5 PLN < g)",
+                vec!["q: 1"],
+            ),
+            (
+                "count(g in [1 month, 1 year] where g == 12 month)",
+                vec!["q: 1"],
+            ),
+            (
+                "lm[m] with lm[2.5 PLN] = 9",
+                vec!["q: 9", "  pinned: lm[2.50 PLN] = 9"],
+            ),
+            (
+                "lm[m] as if {lm[2.5 PLN] = 9}",
+                vec!["q: 9", "  pinned: lm[2.50 PLN] = 9"],
+            ),
+            ("rl", vec!["q: 42"]),
+            ("dm[2.5 PLN], dm[3 PLN]", vec!["q: (1, 3)"]),
+            ("sq[0.50], sq[1.5]", vec!["q: (0.75, 3.75)"]),
+            (
+                "oth[5.500 PLN] in other law 2026-03-01",
+                vec![
+                    "q: 8",
+                    "  world: other",
+                    "  law date 2026-03-01, cut 2026-06-30",
+                ],
+            ),
+        ] {
+            assert_eq!(listed(&format!("ask q: {ask}")), lines, "{ask}");
+        }
+    }
+
+    #[test]
+    fn a_number_a_list_lacks_is_no_key_of_it() {
+        // L §2.5 Keys, §7.1 (tally 2.3.2, ruling 58): `LOAD-KEY` wherever a list's key stands; at
+        // an index a figure is no key literal at all
+        for (ask, why) in [
+            ("lm[4 PLN]", "LOAD-KEY 4 PLN is not a key of the list"),
+            ("tm[2 month]", "LOAD-KEY 2 month is not a key of the list"),
+            ("lp[3 %]", "LOAD-KEY 3 % is not a key of the list"),
+            ("ln[-2.5]", "LOAD-KEY -2.5 is not a key of the list"),
+            (
+                "lm[if b then 2.5 PLN else 4 PLN]",
+                "LOAD-KEY 4 PLN is not a key of the list",
+            ),
+            (
+                "count(g in [2.50 PLN, 3 PLN] where g == 4 PLN)",
+                "LOAD-KEY 4 PLN is not a key of the list",
+            ),
+            (
+                "lm[m] with lm[4 PLN] = 9",
+                "LOAD-KEY 4 PLN is not a key of the list",
+            ),
+            (
+                "fn[1.234]",
+                "LOAD-LITERAL figure 1.234 in an ask; make it a row",
+            ),
+            (
+                "m * 2.50 PLN",
+                "LOAD-LITERAL figure 2.50 PLN in an ask; make it a row",
+            ),
+        ] {
+            assert_eq!(
+                listed(&format!("ask q: {ask}")),
+                [format!("refused: {why} (listed.tally:63)")],
+                "{ask}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_per_cent_key_prints_as_a_per_cent() {
+        // L §2.4 Values, §2.5 (tally 2.3.2, ruling 58): a whole per cent too, in a pin, a
+        // question, a binding and a message
+        let lines = listed(
+            "ask pa: fb[one] with fb[100 %] = 3\n\
+             ask pb: fb[one]\n\
+             ask pc: fac[g] for g in low .. high step low\n\
+             ask pd: fac[half]",
+        );
+        assert_eq!(
+            lines,
+            [
+                "pa: 3",
+                "  pinned: fb[100 %] = 3",
+                "pb: ?\"fb at 100 %: no value\" (fb[100 %])",
+                "pc (g = 1 %): 7",
+                "pc (g = 2 %): 7",
+                "pc (g = 3 %): 7",
+                "pd: refused: RUN-KEY 50 % is not a value of 1 % .. 3 % step 1 %",
+            ],
+            "each a per cent"
         );
     }
 

@@ -12,12 +12,13 @@
 //! refuses nothing; a four-digit literal's reading is decided where refcore decides it, and
 //! its literal rule waits for the checker's end as refcore's does.
 
-use super::check::{Checker, Reading, Scope};
+use super::across::bare;
+use super::check::{Arms, Checker, Reading, Scope};
 use super::defs::tested_vars;
 use super::texts::covered_spans;
 use super::types::{
     Op, Sides, Typed, converts, input_read, int_flex, is_bool, is_date, is_duration, key_pk,
-    key_value_kind, no_order, num, numcls, refused, uerr, unit_error, unit_of,
+    key_value_kind, no_order, num, number_key, numcls, refused, uerr, unit_error, unit_of,
 };
 use crate::base::{Code, Load};
 use crate::eval::{num_stop, periods_of};
@@ -442,7 +443,8 @@ impl Checker {
     ) -> Typed {
         let [c, a, b] = parts;
         // a kind test of the condition narrows throughout it and the `then` branch (L §5.7)
-        let narrowed = scope.narrowed(m, Some(c));
+        let mut narrowed = scope.narrowed(m, Some(c));
+        narrowed.arms = Arms::Figures;
         let ct = self.expr(m, &narrowed, c, None, depth)?;
         if !is_bool(&ct) {
             return Err(uerr(format!("if of {}", ct.show())));
@@ -452,6 +454,13 @@ impl Checker {
         for branch in [&mut yes, &mut no] {
             covered_spans(Some(c), &mut branch.covered);
             branch.guards.extend(tested_vars(c, &scope.keyvars));
+        }
+        for (branch, arm) in [(&mut yes, a), (&mut no, b)] {
+            // an arm at a key stands where the whole stands (L §2.5 Keys)
+            if !matches!(bare(arm), Expr::If(..)) {
+                branch.arms = Arms::Figures;
+            }
+            branch.allow_lit |= scope.arms == Arms::Keys && number_key(arm)?.is_some();
         }
         let mut at = self.expr(m, &yes, a, expect, depth)?;
         let mut bt = self.expr(m, &no, b, expect, depth)?;

@@ -216,6 +216,10 @@ impl IndexInfo {
 /// number; keys it calls equal are told apart by `==`. Only the lookup reads it: no output
 /// and no rule is ordered by it (R-47). L §4.1, §5.6.
 pub(crate) fn lookup_order(one: &KeyVal, other: &KeyVal) -> Ordering {
+    // an integer by its number, however it prints: `100 %` and 1 are one key (L §2.5)
+    if let (Some(n), Some(other_n)) = (one.whole(), other.whole()) {
+        return n.cmp(&other_n);
+    }
     match (one, other) {
         (
             KeyVal::Key { index, name },
@@ -230,9 +234,12 @@ pub(crate) fn lookup_order(one: &KeyVal, other: &KeyVal) -> Ordering {
             let ends = (period.start(), period.end());
             ends.cmp(&(other_period.start(), other_period.end()))
         }
-        (KeyVal::Int(n), KeyVal::Int(other_n)) => n.cmp(other_n),
         (KeyVal::Mv(mv), KeyVal::Mv(other_mv)) => mv.id.cmp(&other_mv.id),
-        (KeyVal::Value(v), KeyVal::Value(other_v)) => v.same.cmp(&other_v.same),
+        (KeyVal::Value(v), KeyVal::Value(other_v))
+            if one.whole().is_none() && other.whole().is_none() =>
+        {
+            v.same.cmp(&other_v.same)
+        }
         _ => kind_rank(one).cmp(&kind_rank(other)),
     }
 }
@@ -246,6 +253,7 @@ fn kind_rank(k: &KeyVal) -> u8 {
         KeyVal::Period(_) => 3,
         KeyVal::Int(_) => 4,
         KeyVal::Mv(_) => 5,
+        KeyVal::Value(_) if k.whole().is_some() => 4,
         KeyVal::Value(_) => 6,
     }
 }

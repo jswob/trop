@@ -15,6 +15,7 @@
 //! passes the type it knows there; `Dyn` is refcore's `DYN`, refused where refcore refuses it;
 //! every recursion is counted (R-16).
 
+use super::across::bare;
 use super::check::{AxisRead, Checker, Figure, Scope, Stands, Var, VarDom, deeper};
 use super::keyed::{domain_of, resolve_lit};
 use super::keys::{KeyLit, resolve_key};
@@ -368,6 +369,29 @@ pub(super) fn is_keylit_node(m: &Reality, scope: &Scope, e: &Expr) -> bool {
         Lit::Num(n) => n.whole && n.unit.is_none(),
         Lit::Quarter(..) | Lit::Bool(_) | Lit::Inf { .. } | Lit::Nominal(_) | Lit::Name(_) => false,
     }
+}
+
+/// The number `e` writes, bracketed or negated or not, as a key literal of the list or the stepped
+/// range at whose key it stands, whatever its digits or unit; none for any other expression.
+/// L §7.1, §2.5 Keys (tally 2.3.2, ruling 58).
+///
+/// # Errors
+///
+/// The number kernel's refusal of the negation.
+pub(super) fn number_key(e: &Expr) -> Result<Option<Lit>, Stop> {
+    let mut inner = bare(e);
+    let mut negated = false;
+    while let Expr::Neg(under) = inner {
+        inner = bare(under);
+        negated = !negated;
+    }
+    let Expr::Lit(lit @ Lit::Num(_)) = inner else {
+        return Ok(None);
+    };
+    if negated {
+        return crate::eval::negated_literal(lit).map(Some);
+    }
+    Ok(Some(lit.clone()))
 }
 
 /// A key written as an expression, for its resolution against a domain.

@@ -10,12 +10,13 @@
 //! Invariants: the checks run in refcore's order; `Unseen` on either side gives `Unseen` and
 //! refuses nothing; a four-digit literal's reading is decided where refcore decides it.
 
-use super::check::{Checker, Figure, Reading, Scope};
+use super::across::bare;
+use super::check::{Checker, Figure, Reading, Scope, Var, VarDom};
 use super::ops::key_digits;
 use super::texts::cmp_sign;
 use super::types::{
-    Operand, Typed, converts, is_date, key_pk, key_value_kind, lit_rule, no_order, numcls,
-    period_kind, refused, uerr, unit_of,
+    Operand, Typed, converts, is_date, key_pk, key_value_kind, lit_rule, no_order, number_key,
+    numcls, period_kind, refused, uerr, unit_of,
 };
 use crate::base::Load;
 use crate::model::{Domain, KindSpec, NameKind, PeriodWord, Reality, Ty, Unit};
@@ -57,7 +58,7 @@ impl Checker {
         r: &Expr,
         depth: u32,
     ) -> Result<(Ty, Ty), Stop> {
-        let left = self.operand(m, scope, l, None, depth)?;
+        let left = self.operand(m, &beside_key(scope, l, r)?, l, None, depth)?;
         self.sides_from(m, scope, (l, left), op, r, depth)
     }
 
@@ -72,7 +73,7 @@ impl Checker {
         r: &Expr,
         depth: u32,
     ) -> Result<(Ty, Ty), Stop> {
-        let mut right_scope = scope.clone();
+        let mut right_scope = beside_key(scope, r, l)?;
         if let Expr::Lit(Lit::Num(n)) = r
             && n.whole
             && n.unit.is_none()
@@ -87,7 +88,10 @@ impl Checker {
         let expect = (!open(&left.ty)).then(|| left.ty.clone());
         let right = self.operand(m, &right_scope, r, expect.as_ref(), depth)?;
         if open(&left.ty) && !matches!(right.ty, Ty::KeyLit(_)) {
-            left = self.operand(m, scope, l, Some(&right.ty), depth)?;
+            left = self.operand(m, &beside_key(scope, l, r)?, l, Some(&right.ty), depth)?;
+        }
+        if listed_literal(m, scope, l, r)? || listed_literal(m, scope, r, l)? {
+            return Ok((left.ty, right.ty));
         }
         let (lt, rt) = self.compare(m, scope, op, &left, &right)?;
         Ok((lt.unwrap_or(left.ty), rt.unwrap_or(right.ty)))
@@ -386,6 +390,47 @@ impl Checker {
             rt.show()
         )))
     }
+}
+
+/// The variable over a written key list or a stepped range that `e` is, bracketed or not.
+/// L §2.5 Keys.
+fn numbered_var(scope: &Scope, e: &Expr) -> Option<Var> {
+    let Expr::Name(name) = bare(e) else {
+        return None;
+    };
+    let var = scope.vars.get(name)?;
+    matches!(var.dom, VarDom::List | VarDom::Range).then(|| var.clone())
+}
+
+/// The scope side `side` of a comparison is typed in: a number beside a key of a list or a
+/// stepped range is a key literal of it, whatever its digits or unit. L §7.1, §2.5 Keys (tally
+/// 2.3.2, ruling 58).
+fn beside_key(scope: &Scope, side: &Expr, other: &Expr) -> Result<Scope, Stop> {
+    let mut typed_in = scope.clone();
+    if numbered_var(scope, other).is_some() && number_key(side)?.is_some() {
+        typed_in.allow_lit = true;
+    }
+    Ok(typed_in)
+}
+
+/// Whether `side` is a number beside `other`, a key of a written list, which must hold it:
+/// `LOAD-KEY` for one it lacks. A figure a rule may write anywhere, 0, 1 or -1, beside a list of
+/// integers stays a figure. L §2.5 Keys, §7.1 (tally 2.3.2, ruling 58).
+fn listed_literal(m: &Reality, scope: &Scope, side: &Expr, other: &Expr) -> Result<bool, Stop> {
+    let Some(var) = numbered_var(scope, other).filter(|var| !var.listed.is_empty()) else {
+        return Ok(false);
+    };
+    let Some(Lit::Num(n)) = number_key(side)? else {
+        return Ok(false);
+    };
+    let whole = |lit: &Lit| matches!(lit, Lit::Num(k) if k.whole && k.unit.is_none());
+    let figure = n.whole && n.unit.is_none() && super::types::is_inline(&n.value);
+    if figure && !var.keylist.is_empty() && var.listed.iter().all(whole) {
+        return Ok(false);
+    }
+    let domain = Domain::List(var.listed.clone());
+    super::keyed::resolve_lit(m, scope, &Expr::Lit(Lit::Num(n)), &domain)?;
+    Ok(true)
 }
 
 /// The comparison of two typed sides past the four-digit and the period-literal arms

@@ -80,10 +80,20 @@ impl Operand {
     }
 }
 
+/// A key of a written key list as the number it is, which a rule keyed by the list computes
+/// with; any other value as it is. L §2.5 Keys, §3.2.
+pub(super) fn as_number(v: &Value) -> &Value {
+    if let Value::Key(KeyVal::Value(key)) = v {
+        return &key.value;
+    }
+    v
+}
+
 /// The value of a number or money as an operand, or `None` for any other value; money with an
-/// error bound is money, and money picked beside a `num` of its currency is that `num`
-/// (L §3.2, §7.3).
+/// error bound is money, money picked beside a `num` of its currency is that `num`, and a key of
+/// a written key list the number it is (L §3.2, §7.3, §2.5 Keys).
 pub(super) fn operand(m: &Reality, v: &Value) -> Result<Option<Operand>, Stop> {
+    let v = as_number(v);
     if let Value::Money(money) = v {
         return Ok(Some(Operand {
             value: Approx::exact(money_num(m, money).map_err(num_stop)?),
@@ -224,6 +234,7 @@ pub(super) fn shown(m: &Reality, a: &Value, op: Op, b: &Value) -> Result<String,
 /// The refusal of L §8.4 the operation meets (`RUN-DIV`, `RUN-NOT-INT`, `RUN-KEY`,
 /// `RUN-DOMAIN`, `RUN-DIGITS`), or the unit refusal refcore raises (`LOAD-UNIT`).
 pub fn arith(m: &Reality, op: Op, lhs: &Value, rhs: &Value) -> Result<Value, Stop> {
+    let (lhs, rhs) = (as_number(lhs), as_number(rhs));
     if matches!(lhs, Value::Window(_)) || matches!(rhs, Value::Window(_)) {
         // the evaluator's arithmetic takes a window (`windows.rs`); a sum or a walk doesn't yet
         return Err(Stop::NotBuilt(
