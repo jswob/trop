@@ -5601,6 +5601,216 @@ u1: refused: RUN-NOT-INT 1.2 is not an integer
   cut 2026-06-30
 warning: WARN-UNREAD input amt is read by nothing
 warning: WARN-UNREAD input rec is read by nothing
+,32:spec/fixes/t232g2/fields/made/m1,15:spec-t232fields,23:run made.tally --ask m1,1036:10:made.tally,1016:model made
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "Ruling 46: a pinned field of a def whose rule another field refuses is its pin's value (m1, m2, m4 at k = 2), and only that pin is listed. Without the pin (m3), and read whole (m6), the refusal stands: a record holds no refused field (L §2.5). m5 crosses it with a lone figure in a num % field's rule."
+
+source s "invented"
+index ks = int 1..3
+input off[k in ks]: int
+input n: int
+input half: num %
+input z: int
+def bad: int = off[z]
+def made: (a int, b int, c num %) = (a: z + 1, b: off[n], c: half)
+def made_k[k in ks]: (a int, b int, c num %) = (a: k, b: off[n], c: half)
+ask m1: made.a with n = bad, made.a = 1
+ask m2: made.a + 1 with made.a = 1, n = bad
+ask m3: made.a with n = bad
+ask m4: made_k[k].a for k in ks with n = bad, made_k[2].a = 7
+ask m5: made.c, made.a with half = 1, made.a = 1
+ask m6: made with n = bad, made.a = 1
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  off[*] = 1
+  n = 2
+  half = 2.5
+  z = 0
+,,1:0,44:m1: 1
+  pinned: made.a = 1
+  cut 2026-06-30
+,32:spec/fixes/t232g2/fields/made/m2,15:spec-t232fields,23:run made.tally --ask m2,1036:10:made.tally,1016:model made
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "Ruling 46: a pinned field of a def whose rule another field refuses is its pin's value (m1, m2, m4 at k = 2), and only that pin is listed. Without the pin (m3), and read whole (m6), the refusal stands: a record holds no refused field (L §2.5). m5 crosses it with a lone figure in a num % field's rule."
+
+source s "invented"
+index ks = int 1..3
+input off[k in ks]: int
+input n: int
+input half: num %
+input z: int
+def bad: int = off[z]
+def made: (a int, b int, c num %) = (a: z + 1, b: off[n], c: half)
+def made_k[k in ks]: (a int, b int, c num %) = (a: k, b: off[n], c: half)
+ask m1: made.a with n = bad, made.a = 1
+ask m2: made.a + 1 with made.a = 1, n = bad
+ask m3: made.a with n = bad
+ask m4: made_k[k].a for k in ks with n = bad, made_k[2].a = 7
+ask m5: made.c, made.a with half = 1, made.a = 1
+ask m6: made with n = bad, made.a = 1
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  off[*] = 1
+  n = 2
+  half = 2.5
+  z = 0
+,,1:0,44:m2: 2
+  pinned: made.a = 1
+  cut 2026-06-30
+,32:spec/fixes/t232g2/fields/made/m4,15:spec-t232fields,23:run made.tally --ask m4,1036:10:made.tally,1016:model made
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "Ruling 46: a pinned field of a def whose rule another field refuses is its pin's value (m1, m2, m4 at k = 2), and only that pin is listed. Without the pin (m3), and read whole (m6), the refusal stands: a record holds no refused field (L §2.5). m5 crosses it with a lone figure in a num % field's rule."
+
+source s "invented"
+index ks = int 1..3
+input off[k in ks]: int
+input n: int
+input half: num %
+input z: int
+def bad: int = off[z]
+def made: (a int, b int, c num %) = (a: z + 1, b: off[n], c: half)
+def made_k[k in ks]: (a int, b int, c num %) = (a: k, b: off[n], c: half)
+ask m1: made.a with n = bad, made.a = 1
+ask m2: made.a + 1 with made.a = 1, n = bad
+ask m3: made.a with n = bad
+ask m4: made_k[k].a for k in ks with n = bad, made_k[2].a = 7
+ask m5: made.c, made.a with half = 1, made.a = 1
+ask m6: made with n = bad, made.a = 1
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  off[*] = 1
+  n = 2
+  half = 2.5
+  z = 0
+,,1:0,181:m4 (k = 1): refused: RUN-KEY 0 is outside ks
+  cut 2026-06-30
+m4 (k = 2): 7
+  pinned: made_k[2].a = 7
+  cut 2026-06-30
+m4 (k = 3): refused: RUN-KEY 0 is outside ks
+  cut 2026-06-30
+,33:spec/fixes/t232g2/fields/made/fwd,15:spec-t232fields,14:run made.tally,1036:10:made.tally,1016:model made
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "Ruling 46: a pinned field of a def whose rule another field refuses is its pin's value (m1, m2, m4 at k = 2), and only that pin is listed. Without the pin (m3), and read whole (m6), the refusal stands: a record holds no refused field (L §2.5). m5 crosses it with a lone figure in a num % field's rule."
+
+source s "invented"
+index ks = int 1..3
+input off[k in ks]: int
+input n: int
+input half: num %
+input z: int
+def bad: int = off[z]
+def made: (a int, b int, c num %) = (a: z + 1, b: off[n], c: half)
+def made_k[k in ks]: (a int, b int, c num %) = (a: k, b: off[n], c: half)
+ask m1: made.a with n = bad, made.a = 1
+ask m2: made.a + 1 with made.a = 1, n = bad
+ask m3: made.a with n = bad
+ask m4: made_k[k].a for k in ks with n = bad, made_k[2].a = 7
+ask m5: made.c, made.a with half = 1, made.a = 1
+ask m6: made with n = bad, made.a = 1
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  off[*] = 1
+  n = 2
+  half = 2.5
+  z = 0
+,,1:0,449:m1: 1
+  pinned: made.a = 1
+  cut 2026-06-30
+m2: 2
+  pinned: made.a = 1
+  cut 2026-06-30
+m3: refused: RUN-KEY 0 is outside ks
+  cut 2026-06-30
+m4 (k = 1): refused: RUN-KEY 0 is outside ks
+  cut 2026-06-30
+m4 (k = 2): 7
+  pinned: made_k[2].a = 7
+  cut 2026-06-30
+m4 (k = 3): refused: RUN-KEY 0 is outside ks
+  cut 2026-06-30
+m5: (1 %, 1)
+  pinned: half = 1 %
+  pinned: made.a = 1
+  cut 2026-06-30
+m6: refused: RUN-KEY 0 is outside ks
+  cut 2026-06-30
+,33:spec/fixes/t232g2/fields/made/rev,15:spec-t232fields,38:run made.tally --ask m6 m5 m4 m3 m2 m1,1036:10:made.tally,1016:model made
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "Ruling 46: a pinned field of a def whose rule another field refuses is its pin's value (m1, m2, m4 at k = 2), and only that pin is listed. Without the pin (m3), and read whole (m6), the refusal stands: a record holds no refused field (L §2.5). m5 crosses it with a lone figure in a num % field's rule."
+
+source s "invented"
+index ks = int 1..3
+input off[k in ks]: int
+input n: int
+input half: num %
+input z: int
+def bad: int = off[z]
+def made: (a int, b int, c num %) = (a: z + 1, b: off[n], c: half)
+def made_k[k in ks]: (a int, b int, c num %) = (a: k, b: off[n], c: half)
+ask m1: made.a with n = bad, made.a = 1
+ask m2: made.a + 1 with made.a = 1, n = bad
+ask m3: made.a with n = bad
+ask m4: made_k[k].a for k in ks with n = bad, made_k[2].a = 7
+ask m5: made.c, made.a with half = 1, made.a = 1
+ask m6: made with n = bad, made.a = 1
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  off[*] = 1
+  n = 2
+  half = 2.5
+  z = 0
+,,1:0,449:m6: refused: RUN-KEY 0 is outside ks
+  cut 2026-06-30
+m5: (1 %, 1)
+  pinned: half = 1 %
+  pinned: made.a = 1
+  cut 2026-06-30
+m4 (k = 1): refused: RUN-KEY 0 is outside ks
+  cut 2026-06-30
+m4 (k = 2): 7
+  pinned: made_k[2].a = 7
+  cut 2026-06-30
+m4 (k = 3): refused: RUN-KEY 0 is outside ks
+  cut 2026-06-30
+m3: refused: RUN-KEY 0 is outside ks
+  cut 2026-06-30
+m2: 2
+  pinned: made.a = 1
+  cut 2026-06-30
+m1: 1
+  pinned: made.a = 1
+  cut 2026-06-30
 ,38:spec/fixes/t232g2/fields/nested_pin/b3,15:spec-t232fields,29:run nested_pin.tally --ask b3,1788:16:nested_pin.tally,1762:model nested_pin
   tally 2
   on 2026-06-30

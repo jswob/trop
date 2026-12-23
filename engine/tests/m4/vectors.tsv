@@ -4688,6 +4688,14 @@ fixes/t232g2/fields/fp/f3	fixes-t232fields		engine/tests/m4/fixes/t232g2/fields	
 fixes/t232g2/fields/fp/f4	fixes-t232fields		engine/tests/m4/fixes/t232g2/fields	engine/tests/m4/fixes/t232g2/fields/fp.tally	f4		t232
 fixes/t232g2/fields/fp/fwd	fixes-t232fields		engine/tests/m4/fixes/t232g2/fields	engine/tests/m4/fixes/t232g2/fields/fp.tally			t232
 fixes/t232g2/fields/fp/rev	fixes-t232fields		engine/tests/m4/fixes/t232g2/fields	engine/tests/m4/fixes/t232g2/fields/fp.tally	f4 f3 f2 f1		t232
+fixes/t232g2/fields/made/m1	fixes-t232fields		engine/tests/m4/fixes/t232g2/fields	engine/tests/m4/fixes/t232g2/fields/made.tally	m1		t232
+fixes/t232g2/fields/made/m2	fixes-t232fields		engine/tests/m4/fixes/t232g2/fields	engine/tests/m4/fixes/t232g2/fields/made.tally	m2		t232
+fixes/t232g2/fields/made/m3	fixes-t232fields		engine/tests/m4/fixes/t232g2/fields	engine/tests/m4/fixes/t232g2/fields/made.tally	m3		t232
+fixes/t232g2/fields/made/m4	fixes-t232fields		engine/tests/m4/fixes/t232g2/fields	engine/tests/m4/fixes/t232g2/fields/made.tally	m4		t232
+fixes/t232g2/fields/made/m5	fixes-t232fields		engine/tests/m4/fixes/t232g2/fields	engine/tests/m4/fixes/t232g2/fields/made.tally	m5		t232
+fixes/t232g2/fields/made/m6	fixes-t232fields		engine/tests/m4/fixes/t232g2/fields	engine/tests/m4/fixes/t232g2/fields/made.tally	m6		t232
+fixes/t232g2/fields/made/fwd	fixes-t232fields		engine/tests/m4/fixes/t232g2/fields	engine/tests/m4/fixes/t232g2/fields/made.tally			t232
+fixes/t232g2/fields/made/rev	fixes-t232fields		engine/tests/m4/fixes/t232g2/fields	engine/tests/m4/fixes/t232g2/fields/made.tally	m6 m5 m4 m3 m2 m1		t232
 fixes/t232g2/fields/nested/n1	fixes-t232fields		engine/tests/m4/fixes/t232g2/fields	engine/tests/m4/fixes/t232g2/fields/nested.tally	n1		t232
 fixes/t232g2/fields/nested/n10	fixes-t232fields		engine/tests/m4/fixes/t232g2/fields	engine/tests/m4/fixes/t232g2/fields/nested.tally	n10		t232
 fixes/t232g2/fields/nested/n2	fixes-t232fields		engine/tests/m4/fixes/t232g2/fields	engine/tests/m4/fixes/t232g2/fields/nested.tally	n2		t232

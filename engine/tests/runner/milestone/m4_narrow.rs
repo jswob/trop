@@ -2421,7 +2421,7 @@ mod tests {
     /// `m4`'s group `fixes-t232fields`, part 1 of 1 (its vectors at 0 modulo 1; #287).
     #[test]
     fn m4_narrow_m4_fixes_t232fields_part_1() {
-        group_holds(M4, "fixes-t232fields", (0, 1), 111);
+        group_holds(M4, "fixes-t232fields", (0, 1), 119);
     }
 
     /// `m4`'s group `fixes-t232figure`, part 1 of 1 (its vectors at 0 modulo 1; #287).
@@ -2451,7 +2451,7 @@ mod tests {
     /// `m4_spec`'s group `spec-t232fields`, part 1 of 1 (its vectors at 0 modulo 1; #287).
     #[test]
     fn m4_narrow_m4_spec_spec_t232fields_part_1() {
-        group_holds(M4_SPEC, "spec-t232fields", (0, 1), 18);
+        group_holds(M4_SPEC, "spec-t232fields", (0, 1), 23);
     }
 
     /// `m4_spec`'s group `spec-t232figure`, part 1 of 1 (its vectors at 0 modulo 1; #287).
