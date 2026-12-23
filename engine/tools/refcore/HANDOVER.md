@@ -7,7 +7,7 @@ or unclear it refuses `REFCORE-UNSPECIFIED <section>: <what>` (the list is `UNSP
 interpreter doesn't build refuses `REFCORE-NOT-YET <construct>`. Nothing may crash: an internal error becomes
 `REFCORE-NOT-YET an input this interpreter can't handle (...)` unless `REFCORE_DEBUG` is set.
 
-## tally 2.3.2, what G3's review found (issue #287; 2 071 tests)
+## tally 2.3.2, what G3's review found (issue #287; 2 064 tests)
 
 - **`feeding`** (`check3.py`) starts from the place asked and from every place with a sign rule, or whose kind has owners:
   a decision that can move one is run by the forecast, whatever place is asked (row 2.3.2-94).
@@ -20,7 +20,7 @@ interpreter doesn't build refuses `REFCORE-NOT-YET <construct>`. Nothing may cra
 - **`not_known_yet`** (`mreads.py`): an ask at a cut before an adjustment's version finds none; the walk still does.
 - What `movements_of` keeps carries `upto_tag`: a walk up to a day knows the changes up to it alone.
 - Left: `RUN-CYCLE the adjustments read themselves` for a projection over a decision that sums adjustments; a `diff` with
-  `for` and an axis in a clause is `REFCORE-NOT-YET`.
+  `for` and an axis in a clause is `REFCORE-NOT-YET`. A forecast tests a place's end only where it moved the place (#295).
 
 ## tally 2.3.2, a query beside what is booked, the class closed (issue #287; 2 052 tests)
 
@@ -34,12 +34,6 @@ interpreter doesn't build refuses `REFCORE-NOT-YET <construct>`. Nothing may cra
   shape without a short form: the general one is printed.
 - The machine check is the reviewer's generator (`tmp/`, untracked): each refused text rewritten as its own message says,
   every reader's figure against a listing of the outcomes.
-
-## tally 2.3.2, the end of a place a forecast leaves a movement out of (issue #287; 2 035 tests)
-
-- **`Walk.leaves_out`** (`walk.py`) tells `close_day` that a projection leaves out a movement of a place, dated from its
-  start through the place's last day: the end isn't tested there (E §4.3 step 3). It asks the walks this one continues
-  too, each up to the point the next starts after. `leftout_moves` holds the instances `count_leftout` counts.
 
 ## tally 2.3.2, a number compared with a list's key (issue #287; 2 033 tests)
 
@@ -82,11 +76,6 @@ interpreter doesn't build refuses `REFCORE-NOT-YET <construct>`. Nothing may cra
   ask that reaches one is `LOAD-READS`, so it is read only at a decision's own moment, a projection's decisions included.
   Every other random balance (`bal`, `flows`, `proj`), a leg and a count stay unknown.
 - **`pow`** without `to u` says what to write after L §8.4's words, `pow needs to u: write pow(x, h) to u`.
-
-## tally 2.3.2, a forecast closes a place as the plan does (issue #287; 2 022 tests)
-
-- **`close_day`** looks for an ending place's positions in the logs of the walks a projection continues too (`chain`), not
-  in its own alone, so a place the projection moves nothing on is checked on the last day of its lifespan.
 
 ## tally 2.3.2, a per-cent key's print, a hole in a record (issue #287; 2 019 tests)
 
