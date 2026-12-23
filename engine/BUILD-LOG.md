@@ -11618,3 +11618,61 @@ Built from the fix's review (`inputs/fixreview-g1.md`) and rulings 40 to 42, on 
 **Exceptions:** none, delta 0. **Mutants:** none run. **STOP-REPORTs:** none new; G2's stays for G3.
 
 **Usage:** about 0.45 % of the week for this turn. **Checks:** `check commit`: red at `tests`, 8 of 1 928 tests, the 98 vectors above (235s); the 14 steps it left out, each by `check step`: green; `check fences: green` (58s). Only this entry was written after them.
+
+## 2026-12-23 tally 2.3.2 G2's last fix: a figure by its place, a field by its path (issue #287)
+
+Built from the fix's review (`inputs/fixreview-g2.md`) and rulings 44 to 46, on `3019dfdd`. Three commits: `b9ea23f7` the code `RUN-COURSES`, `734cb335` the scale in the type, `b755514c` the two rulings.
+
+**What it does, a statement each:**
+
+- **`RUN-COURSES`** stands in the catalogue between `RUN-TIE` and `RUN-EMPTY`, raised by nothing until M7.
+- **The scale of `num %/year` is in the type** (`Lone` in `model/ty.rs`; `Ty::Num(Unit, Lone)`). A lone 5 is 5 %/year wherever it is given: a row, a record's field, a band's row and end, a rule, a pin, an attribute, a `solve`'s bracket and step. The factor that travelled beside the type is gone. A bare 1 in a rule of such a def is 1 %/year, not refused.
+- **Ruling 45. Load marks the lone figures, by place alone,** before it types the value (`mark_lone_figures`, `load/binds.rs`): `Number` keeps the declared type it is given to. One list, `at_lone_figures`, says what is looked through; the mark and ruling 34's refusal both use it, and the typing reads the mark. The run gives a marked figure its type and no other: `lone` and `is_figure`, which guessed from the value, are gone. A figure an operation gives is a plain number, so `max(0, 1)` given to a `num %` is 100 %. A year and a key of a period index are such types too.
+- **An `if` of records types each field as an `if` of that field would,** at load (`unify_records`) and at the run (`as_branch`).
+- **Ruling 44. A field read asks for its whole path** (`pinned_field`, `fields_held`), moved into brackets, a field's field, an `as if` and an `if` (`read_inward`). An open `if` of records is the hole unless the records are equal, whichever field is read (`choice_field`); a refused field nobody takes is left out of that comparison (`fields_apart`).
+- **Ruling 46:** nothing to build.
+- **Print:** `explain`'s def, `to` and `as if` lines and the register's `given` and `held` print in the item's type (10 %, not 0.1). A figure in `%` keeps its `%` in a load refusal (`figure 5 % in a rule`).
+
+**Kept from the review's smaller form, not taken:** `sets_a_field` and `pins_field`. Without them a field read always moves into an `as if`, and `explain` then prints the field where refcore prints the whole record. No value differs.
+
+**The generators, taught what they couldn't see** (`tmp/spec-2.3.2/g2/gen2.py`), against figures worked out in Python:
+
+- a, a figure's type by its place: 3 437 texts, 14 places by 9 types by forms (an operation, a def, an `as if`, unlike branches, a year, a key). Red before the two rulings: 564.
+- b, two unlike records in an `if`: 68 texts. Red before: 52.
+- c, pins of a nested record's fields, layered, under open and decided `if`s, brackets, defs and keys: 240 texts, 1 440 asks. Red before: 130 texts.
+- `gen.py`, the older one: 339 texts.
+
+**All 4 084 are right on this commit.** Five more texts written by hand to break the statements (leg amounts, bands, nested `if`s, `[*]` pins beside a narrower one, `as if` of an input, of the item and of a field) found the `explain` difference above and nothing else.
+
+**Where the engine and refcore differ, the engine by the ruling's text:** on 120 stored texts of part c, 95 agree and 25 differ, all in one of these two ways:
+
+- An open `if` where the field taken is refused in one branch: the engine refuses (L §8), refcore gives the hole.
+- A refused pin of a field nobody takes: the engine leaves it out, refcore gives the hole.
+
+Three more, seen in single probes: a lone 2027 in a rule given to `key yrs` is that key here and `LOAD-KEY` in refcore; in a record's `key` field refcore prints `2 027`; `0.01 1/fund_b` prints as `1/$u` in refcore.
+
+**What moved,** `3019dfdd`'s binary against this one:
+
+- 6 992 stored texts and probes: 3 differ, each a load refusal that now keeps its `%` (`quantile(n, 50 %)`, not `50 `). **No value differs.** 11 ran past 6 s on both; four of them, compared at a 100 s limit, are the same, and the copies of `LH-15` and `LH-16` in `corpus/models` are not compared.
+- 311 folders: none. 31 ran past 6 s on both and are not compared.
+- The list holds none of the review's own texts. The lead's and the agent's probes (`ag`, `asif`, `yr`, `yk`, `typ` d8, `nested`, `oif`, `ma`, `fl`) answer as the rulings say.
+
+**Known and left:**
+
+- An int an operation gives to a **record's field** with a unit (`f num PLN`, `(f: max(0, 1))`) takes the unit, in both engines. At the item itself it is `LOAD-UNIT`. Ruling 45 says a plain number. Load checks no record field's unit.
+- `last(x)` of an input with a pinned field, and a nested record in an input's row: exit 69, follow-ups.
+- The scale of a `dist %` waits for M5a (ruling 39 needs it in `Ty::Dist`).
+- Two enums of the syntax tree hold a box more (`Governs::Span`, `IndexForm::Range`), since a `Number` is 16 bytes larger.
+- Two scratch files of mine (a commit message, a snippet) went to the session scratchpad, outside the repo, before the guard told me that R-79 forbids it; none since.
+- N2 and N3, the follow-ups; the projection per binding tuple, G3's.
+- `engine/ARCHITECTURE.md`'s count of codes (line 171: 101 to 102, 97 to 98) is the lead's to write: the guard refuses it to this role.
+
+**Look at:** `at_lone_figures` (`load/binds.rs`); `number` and `takes_lone` (`load/types.rs`); `choice_field` and `fields_apart` (`eval/expr.rs`). **Weakest:** `fields_apart`, the one path refcore can't confirm, since the two differ there by the ruling; only my model of it stands behind it.
+
+**Sizes** against `3019dfdd`: code +766 −478, tests +305 −6.
+
+**Red, 98 vectors in 8 tests,** the same ids and the same lines as on `3313622a`: G3's, 82; the 12 that wait for T's stamp (`one/beside` a, b, c1, d, e, f; `one/whole` e, g, h; `one/pct` c5; `t231g58/pct` q_ifh, q_min); `types/list_values` a4 to a7, exit 69 before and after.
+
+**Exceptions:** none, delta 0. **Mutants:** none run. **STOP-REPORTs:** none new; G2's stays for G3.
+
+**Usage:** about 0.9 % of the week for this turn. **Checks:** `check quick: green, 11 steps` (200s). `check commit: red at tests`, 8 of 1 932 tests, the 98 vectors above (222s); the 14 steps it left out, each by `check step`: green; `check fences: green` (81s). Only this entry was written after them.
