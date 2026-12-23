@@ -9,7 +9,7 @@
 //! the score's; `crps` of a random value over paths isn't built (M7).
 
 use super::aggregate::Brings;
-use super::dists::{Read, first_unit, hole_of_two, in_unit, stated};
+use super::dists::{Read, WeightsRead, first_unit, hole_of_two, in_unit, stated};
 use super::state::{Ctx, Engine, Env, invariant, num_stop, refuse};
 use super::trans::{RealCall, needs_step, real_value};
 use crate::base::Run;
@@ -87,7 +87,7 @@ impl Engine {
     ///
     /// # Errors
     ///
-    /// `RUN-EMPTY crps over no keys`; `RUN-DIV` for weights that sum to 0.
+    /// `RUN-EMPTY crps over no keys`; `RUN-WEIGHTS` for a weight below 0 or a sum of 0.
     fn sample(
         &mut self,
         m: &Reality,
@@ -106,23 +106,40 @@ impl Engine {
         let mut values: Vec<Read> = Vec::with_capacity(bound.len());
         let mut weights: Vec<Approx> = Vec::with_capacity(bound.len());
         let mut holes: Vec<Hole> = Vec::new();
+        let mut weighed = WeightsRead::default();
         for member in &bound {
             holes.extend(member.unknown.clone());
-            let value = self.number(m, &c.forecast, CRPS, &member.env, ctx)?;
+            let value = self.number(m, &c.forecast, CRPS, &member.env, ctx);
+            if weighed.outranks(&value) {
+                break;
+            }
+            let value = value?;
             holes.extend(value.as_ref().err().cloned());
             values.push(value);
             let Some(weight) = &c.weight else {
                 weights.push(Approx::exact(Num::int(1)));
                 continue;
             };
-            match self.number(m, weight, CRPS, &member.env, ctx)? {
-                Ok((w, _)) => weights.push(w),
-                Err(hole) => holes.push(hole),
+            let read = self.number(m, weight, CRPS, &member.env, ctx);
+            if weighed.outranks(&read) {
+                break;
+            }
+            match read? {
+                Ok((w, _)) => {
+                    weighed.add(Some(&w.q), member.unknown.as_ref());
+                    weights.push(w);
+                }
+                Err(hole) => {
+                    weighed.add(None, None);
+                    holes.push(hole);
+                }
             }
         }
-        // the sum is known once the members and every weight are, though a value is a hole
-        if weights.len() == bound.len() && bound.iter().all(|one| one.unknown.is_none()) {
-            weights_with_a_sum(&weights)?;
+        if c.weight.is_some()
+            && let Some(texts) = weighed.invalid()?
+        {
+            let why = format!("{CRPS} weights [{texts}] are negative or sum to 0");
+            return Err(refuse(Run::Weights, why));
         }
         let read: Vec<Option<&Hole>> = holes.iter().map(Some).collect();
         if let Some(hole) = spread(&read) {
@@ -136,17 +153,4 @@ impl Engine {
         }
         Ok(Ok(Sample { members, unit }))
     }
-}
-
-/// Refuses weights that sum to 0, which the score divides by. L §5.15, §8.4 (`RUN-DIV`).
-fn weights_with_a_sum(weights: &[Approx]) -> Result<(), Stop> {
-    let mut sum = Num::zero();
-    for w in weights {
-        sum = sum.checked_add(&w.q).map_err(num_stop)?;
-    }
-    if sum.is_zero() {
-        let why = "division by zero: crps weights that sum to 0";
-        return Err(refuse(Run::Div, why.to_owned()));
-    }
-    Ok(())
 }

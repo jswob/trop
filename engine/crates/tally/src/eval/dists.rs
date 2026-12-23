@@ -9,7 +9,7 @@
 //! distribution isn't a value here: one read from a random fact, or an affine form of it, is
 //! not built (M7).
 
-use super::aggregate::Brings;
+use super::aggregate::{Brings, a_terms_refusal};
 use super::arith::operand;
 use super::bindings::{bind_domain, none_here};
 use super::keys::{literal_key, to_key};
@@ -361,33 +361,33 @@ impl Engine {
         };
         let mut out = Vec::with_capacity(members.len());
         let mut holes: Vec<Hole> = Vec::new();
+        let mut weighed = WeightsRead::default();
         for member in &members {
             holes.extend(member.unknown.clone());
-            match self.number(m, term, "discrete", &member.env, ctx)? {
-                Err(hole) => holes.push(hole),
+            let read = self.number(m, term, "discrete", &member.env, ctx);
+            if weighed.outranks(&read) {
+                break;
+            }
+            match read? {
+                Err(hole) => {
+                    weighed.add(None, None);
+                    holes.push(hole);
+                }
                 Ok((w, _)) => {
+                    weighed.add(Some(&w.q), member.unknown.as_ref());
                     let bound = member.env.get(&bind.var).map(|var| &var.value);
                     let bound = bound.ok_or_else(|| invariant("a discrete's variable unbound"))?;
                     out.push((to_key(m, "discrete", bound, domain)?, w));
                 }
             }
         }
+        if let Some(texts) = weighed.invalid()? {
+            let why = format!("discrete parameter w = [{texts}] is invalid");
+            return Err(refuse(Run::Param, why));
+        }
         let read: Vec<Option<&Hole>> = holes.iter().map(Some).collect();
         if let Some(hole) = spread(&read) {
             return Ok(Err(hole));
-        }
-        let mut sum = Num::zero();
-        for (_, w) in &out {
-            sum = sum.checked_add(&w.q).map_err(num_stop)?;
-        }
-        let below = out.iter().any(|(_, w)| w.q.is_negative());
-        if below || sum.is_zero() {
-            let mut texts = Vec::with_capacity(out.len());
-            for (_, w) in &out {
-                texts.push(w.q.to_text().map_err(num_stop)?);
-            }
-            let why = format!("discrete parameter w = [{}] is invalid", texts.join(", "));
-            return Err(refuse(Run::Param, why));
         }
         Ok(Ok(out))
     }
@@ -419,6 +419,61 @@ impl Engine {
         };
         let unit = x.unit(m)?;
         Ok(Ok((x.value, unit)))
+    }
+}
+
+/// The weights of a `discrete`, a `crps` or a `prorata` as far as they are read, in binding
+/// order and one unit: one below 0 refuses them once it is known, a sum of 0 once every one
+/// is, whatever else is a hole or refused after it (refcore's `m_weights`). L §8 (What an
+/// operation decides), §5.13 step 1, §5.15, §5.16.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub(super) struct WeightsRead {
+    /// Each weight, none for a hole.
+    each: Vec<Option<Num>>,
+    /// Whether a weight known to count is below 0.
+    below: bool,
+    /// Whether a weight, or the `where` of its key, is a hole.
+    open: bool,
+}
+
+impl WeightsRead {
+    /// Adds the next key's weight, none for a hole; `unknown` is the hole of the key's `where`,
+    /// where it is one: whether the weight counts isn't known then. L §5.11.
+    pub(super) fn add(&mut self, weight: Option<&Num>, unknown: Option<&Hole>) {
+        self.below |= unknown.is_none() && weight.is_some_and(Num::is_negative);
+        self.open |= unknown.is_some() || weight.is_none();
+        self.each.push(weight.cloned());
+    }
+
+    /// Whether `read` is a refusal met after a weight below 0, whose own refusal came first.
+    /// L §8.
+    pub(super) fn outranks<T>(&self, read: &Result<T, Stop>) -> bool {
+        self.below && matches!(read, Err(Stop::Refused(r)) if a_terms_refusal(r))
+    }
+
+    /// The weights as their refusal lists them, a hole as `?`, where they are refused; else
+    /// none. L §8.4 (`RUN-WEIGHTS`, `RUN-PARAM`).
+    pub(super) fn invalid(&self) -> Result<Option<String>, Stop> {
+        if !self.below && (self.open || !self.sum()?.is_zero()) {
+            return Ok(None);
+        }
+        let mut texts = Vec::with_capacity(self.each.len());
+        for w in &self.each {
+            texts.push(match w {
+                Some(w) => w.to_text().map_err(num_stop)?,
+                None => "?".to_owned(),
+            });
+        }
+        Ok(Some(texts.join(", ")))
+    }
+
+    /// The sum of the weights known. L §5.13 step 1.
+    fn sum(&self) -> Result<Num, Stop> {
+        let mut sum = Num::zero();
+        for w in self.each.iter().flatten() {
+            sum = sum.checked_add(w).map_err(num_stop)?;
+        }
+        Ok(sum)
     }
 }
 
@@ -784,7 +839,7 @@ version v1
             ),
             (
                 "crps((if w[k] > one then lost else w[k]) weight w[k] - w[k] for k in ks, one)",
-                "refused: RUN-DIV division by zero: crps weights that sum to 0",
+                "refused: RUN-WEIGHTS crps weights [0, 0, 0] are negative or sum to 0",
             ),
             (
                 "crps(w[k] weight (if w[k] > one then lost else nought) for k in ks, one)",
@@ -853,5 +908,124 @@ version v1
             ("cdf(uniform(time - time, time), time / two)", "0.5"),
             ("cdf(uniform(neg, e), one)", "≈ 0.5 ± 0.072"),
         ]);
+    }
+
+    /// Weights with one below 0, a hole, a sum of 0, and a `none` after one below 0, each
+    /// beside a known and a hole outcome, total, key or step.
+    const WEIGHED: &str = r#"model weighed
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+unit PLN: currency minor 0.01
+index ks = int 1..3
+
+input xs[k in ks]: num
+input neg[k in ks]: num
+input hole_neg[k in ks]: num
+input hole_sum[k in ks]: num
+input none_at[k in ks]: num
+input zero[k in ks]: num
+input keep[k in ks]: bool
+input y: num
+input y_open: num
+input tot: money PLN
+input tot_open: money PLN
+input step: money PLN
+input key_open: key ks
+
+ask c_neg: crps(xs[k] weight neg[k] for k in ks, y) orient lower
+ask c_hole: crps(xs[k] weight hole_neg[k] for k in ks, y) orient lower
+ask c_later: crps(xs[k] weight none_at[k] for k in ks, y) orient lower
+ask c_open: crps(xs[k] weight hole_sum[k] for k in ks, y) orient lower
+ask c_outcome: crps(xs[k] weight neg[k] for k in ks, y_open) orient lower
+ask c_zero: crps(xs[k] weight zero[k] for k in ks, y) orient lower
+ask c_where: crps(xs[k] weight neg[k] for k in ks where keep[k], y) orient lower
+ask d_hole: pmf(discrete(hole_neg[k] for k in ks), 2)
+ask d_later: pmf(discrete(none_at[k] for k in ks), 2)
+ask d_open: pmf(discrete(hole_sum[k] for k in ks), 2)
+ask d_where: pmf(discrete(neg[k] for k in ks where keep[k]), 2)
+ask p_hole: prorata(tot, hole_neg[k] for k in ks, 2, minor(PLN), half-up, rest last)
+ask p_later: prorata(tot, none_at[k] for k in ks, 2, minor(PLN), half-up, rest last)
+ask p_open: prorata(tot, hole_sum[k] for k in ks, 2, minor(PLN), half-up, rest last)
+ask p_total: prorata(tot_open, neg[k] for k in ks, 2, minor(PLN), rest largest)
+ask p_step: prorata(tot_open, xs[k] for k in ks, key_open, step, half-up, rest last)
+ask p_first: prorata(tot_open, hole_sum[k] for k in ks, key_open, minor(PLN), half-up, rest last)
+ask p_key: prorata(tot, xs[k] for k in ks, key_open, minor(PLN), half-up, rest last)
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  xs[1] = 1
+  xs[2] = 5
+  xs[3] = 9
+  neg[1] = 1
+  neg[2] = -1
+  neg[3] = 2
+  hole_neg[1] = ? "w1"
+  hole_neg[2] = -1
+  hole_neg[3] = 3
+  hole_sum[1] = ? "w1"
+  hole_sum[2] = 0
+  hole_sum[3] = 0
+  none_at[1] = 1
+  none_at[2] = -2
+  none_at[3] = none
+  zero[*] = 0
+  keep[1] = true
+  keep[2] = ? "keep"
+  keep[3] = true
+  y = 4
+  y_open = ? "y"
+  tot = 100 PLN
+  tot_open = ? "tot"
+  step = -1 PLN
+  key_open = ? "key"
+"#;
+
+    #[test]
+    fn a_weight_below_zero_refuses_whatever_else_is_a_hole() {
+        // L §8 What an operation decides: a check of one operand is made once it is known, so a
+        // weight below 0 refuses `crps`, `discrete` and `prorata` beside any hole and before a
+        // later refusal; a sum of 0 only once every weight is known. L §5.15's crps row, §8.4
+        // (tally 2.3.2, R3)
+        let given = vec![Given {
+            path: "weighed.tally".to_owned(),
+            bytes: Some(WEIGHED.as_bytes().to_vec()),
+        }];
+        let ran = run(Files::new(given), &Request::new(Asks::Every)).expect("an answer");
+        let lines: Vec<&str> = ran
+            .lines()
+            .iter()
+            .filter(|line| !line.starts_with("  "))
+            .map(String::as_str)
+            .collect();
+        assert_eq!(
+            lines,
+            [
+                "c_hole: refused: RUN-WEIGHTS crps weights [?, -1, 3] are negative or sum to 0",
+                "c_later: refused: RUN-WEIGHTS crps weights [1, -2] are negative or sum to 0",
+                "c_neg: refused: RUN-WEIGHTS crps weights [1, -1, 2] are negative or sum to 0",
+                "c_open: ?\"w1\" (hole_sum[1])",
+                "c_outcome: refused: RUN-WEIGHTS crps weights [1, -1, 2] are negative or sum to 0",
+                "c_where: ?\"keep\" (keep[2])",
+                "c_zero: refused: RUN-WEIGHTS crps weights [0, 0, 0] are negative or sum to 0",
+                "d_hole: refused: RUN-PARAM discrete parameter w = [?, -1, 3] is invalid",
+                "d_later: refused: RUN-PARAM discrete parameter w = [1, -2] is invalid",
+                "d_open: ?\"w1\" (hole_sum[1])",
+                "d_where: ?\"keep\" (keep[2])",
+                "p_first: ?\"tot\" (tot_open)",
+                "p_hole: refused: RUN-WEIGHTS prorata weights [?, -1, 3] are negative or sum to 0",
+                "p_key: ?\"key\" (key_open)",
+                "p_later: refused: RUN-WEIGHTS prorata weights [1, -2] are negative or sum to 0",
+                "p_open: ?\"w1\" (hole_sum[1])",
+                "p_step: refused: RUN-DOMAIN prorata with a step -1.00 PLN that is not positive",
+                "p_total: refused: RUN-WEIGHTS prorata weights [1, -1, 2] are negative or sum to 0",
+            ],
+            "each by the first check its operands fail"
+        );
     }
 }

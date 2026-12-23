@@ -895,7 +895,7 @@ impl Engine {
 
 /// Whether refusal `r` of a tuple's domain, `where` or term is one a member is read as: every
 /// run refusal; a load refusal and a broken invariant stop the read (L §8, §5.11).
-fn a_terms_refusal(r: &Refusal) -> bool {
+pub(super) fn a_terms_refusal(r: &Refusal) -> bool {
     !matches!(r.code(), Code::Load(_) | Code::EngineInvariant)
 }
 
