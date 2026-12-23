@@ -2,11 +2,11 @@
 //! Spec: L §3.1 (types), §3.2 (`num %`, units in types), §3.3 (rates), §2.1 (four-digit
 //! figures), §3.2 Inline figures.
 //! Twin: engine/tools/refcore/ty.py (`Ty`, `show`, `CODE_WORDS`, `code_kind_of`).
-//! Invariants: `num %` is `num` as a type and differs only in how it prints; two types are
-//! equal when refcore's `Ty.key` is.
+//! Invariants: `num %` is `num` as a type and differs only in how it takes a lone figure and how
+//! it prints; two types are equal when refcore's `Ty.key` is.
 
 use super::unit::Unit;
-use crate::num::{Mode, Num};
+use crate::num::{Mode, Num, NumError};
 
 /// The words of a code type.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -79,11 +79,50 @@ pub enum Shown {
     Picked,
 }
 
+/// How a `num` type takes a lone figure, one written with no unit as the whole value given to
+/// something declared, and how its values print (refcore's `Ty.scale`, `Ty.bare`). L §2.4,
+/// §3.2, §7.1.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Lone {
+    /// As it is written.
+    Plain,
+    /// In per cent, and printed so: a `num %`.
+    Percent,
+    /// Times what the written unit brings beside its terms: 1/100 for a `num %/year`, whose
+    /// values print as `num 1/year` does.
+    Scaled(Box<Num>),
+}
+
+impl Lone {
+    /// What a value of the type prints as.
+    #[must_use]
+    pub fn shown(&self) -> Shown {
+        match self {
+            Lone::Percent => Shown::Percent,
+            Lone::Plain | Lone::Scaled(_) => Shown::Plain,
+        }
+    }
+
+    /// The quantity a lone `figure` is. L §3.2, §7.1.
+    ///
+    /// # Errors
+    ///
+    /// The number kernel's.
+    pub fn quantity(&self, figure: &Num) -> Result<Num, NumError> {
+        match self {
+            Lone::Plain => Ok(figure.clone()),
+            Lone::Percent => figure.checked_mul(&Num::ratio(1, 100)?),
+            Lone::Scaled(scale) => figure.checked_mul(scale),
+        }
+    }
+}
+
 /// A static type (L §3.1).
 #[derive(Debug, Clone)]
 pub enum Ty {
-    /// `num u`; `num %` is `num` shown with `%`.
-    Num(Unit, Shown),
+    /// `num u`; `num %` and `num %/year` are `num` and `num 1/year` that take a lone figure
+    /// times 1/100.
+    Num(Unit, Lone),
     /// `money CUR`.
     Money(String),
     /// `int`.
@@ -171,7 +210,7 @@ impl Ty {
     /// `num` with no unit.
     #[must_use]
     pub fn plain_num() -> Ty {
-        Ty::Num(Unit::one(), Shown::Plain)
+        Ty::Num(Unit::one(), Lone::Plain)
     }
 
     /// The type's kind as refcore names it (`Ty.k`).
@@ -222,8 +261,8 @@ impl Ty {
     #[must_use]
     pub fn show(&self) -> String {
         match self {
-            Ty::Num(_, Shown::Percent) => "num %".to_owned(),
-            Ty::Num(unit, Shown::Plain | Shown::Money | Shown::Picked) => with_unit("num", unit),
+            Ty::Num(_, Lone::Percent) => "num %".to_owned(),
+            Ty::Num(unit, Lone::Plain | Lone::Scaled(_)) => with_unit("num", unit),
             Ty::Dist(unit) => with_unit("dist", unit),
             Ty::Money(cur) => format!("money {cur}"),
             Ty::Period(PeriodWord::Month) => "month".to_owned(),
@@ -291,12 +330,12 @@ fn with_unit(word: &str, unit: &Unit) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{CodeKind, Shown, Ty};
+    use super::{CodeKind, Lone, Ty};
     use crate::model::Unit;
 
     #[test]
     fn percent_is_num_as_a_type() {
-        let pct = Ty::Num(Unit::one(), Shown::Percent);
+        let pct = Ty::Num(Unit::one(), Lone::Percent);
         assert_eq!(pct, Ty::plain_num(), "equal");
         assert_eq!(pct.show(), "num %", "shown with %");
         assert_eq!(Ty::Money("PLN".to_owned()).show(), "money PLN", "money");

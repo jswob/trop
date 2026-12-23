@@ -154,10 +154,10 @@ impl Checker {
         if priced {
             ty = num(unit_of(&ty)?);
         }
-        if let Ty::Num(unit, shown) = &ty
+        if let Ty::Num(unit, lone) = &ty
             && unit.terms().iter().any(|(base, _)| base.starts_with('$'))
         {
-            ty = Ty::Num(unit.subst(&env).map_err(unit_error)?, *shown);
+            ty = Ty::Num(unit.subst(&env).map_err(unit_error)?, lone.clone());
         }
         if let Ty::Dist(unit) = &ty
             && unit.terms().iter().any(|(base, _)| base.starts_with('$'))

@@ -23,7 +23,7 @@ use super::state::{Ctx, Engine, Env, invariant, num_stop, refuse, refuse_load, u
 use crate::base::{Code, Load, Run};
 use crate::hole::{Hole, spread};
 use crate::model::{
-    Class, KeyVal, NameKind, Number, Reality, Shown, Ty, Unit, Value, currency_unit, money_num,
+    Class, KeyVal, Lone, NameKind, Number, Reality, Ty, Unit, Value, currency_unit, money_num,
     num_money,
 };
 use crate::num::{Money, Num, NumError, Precision};
@@ -35,8 +35,8 @@ use crate::syntax::{Expr, Key, Lit, Postfix, Solve, Step, Stop};
 enum Grid {
     /// Money of this currency, its numbers in its units.
     Money(String),
-    /// A `num` of this unit, shown as its type shows it.
-    Num(Unit, Shown),
+    /// A `num` of this unit, which takes a lone figure and prints as its type does.
+    Num(Unit, Lone),
     /// An `int`.
     Int,
     /// A rate, its numbers per the step's period, this unit (`1/year`).
@@ -50,8 +50,8 @@ impl Grid {
         if let Ty::Money(cur) = ty {
             return Ok(Grid::Money(cur.clone()));
         }
-        if let Ty::Num(unit, shown) = ty {
-            return Ok(Grid::Num(unit.clone(), *shown));
+        if let Ty::Num(unit, lone) = ty {
+            return Ok(Grid::Num(unit.clone(), lone.clone()));
         }
         if *ty == Ty::Int {
             return Ok(Grid::Int);
@@ -83,9 +83,9 @@ impl Grid {
                     Err(error) => Err(num_stop(error)),
                 }
             }
-            Grid::Num(unit, shown) => Ok(Value::Number(Number {
+            Grid::Num(unit, lone) => Ok(Value::Number(Number {
                 q: q.clone(),
-                class: Class::Num(unit.clone(), *shown),
+                class: Class::Num(unit.clone(), lone.shown()),
                 bound: None,
             })),
             Grid::Int => Ok(Value::Number(Number {
@@ -120,6 +120,15 @@ impl Grid {
             return Ok(Value::Number(Number::plain(q.clone(), Unit::one())));
         }
         self.value(m, q)
+    }
+
+    /// A lone `figure` of the bracket or the step as a number of the grid's unit, taken as v's
+    /// type takes it: per cent for a `num %`. L §5.18, §7.1.
+    fn lone(&self, figure: &Num) -> Result<Num, Stop> {
+        match self {
+            Grid::Num(_, lone) => lone.quantity(figure).map_err(num_stop),
+            Grid::Money(_) | Grid::Int | Grid::Rate(_) => Ok(figure.clone()),
+        }
     }
 
     /// The unit the grid's numbers are in.
@@ -335,16 +344,9 @@ impl Engine {
             ),
             Step::Fine { places, .. } => {
                 let grid = Grid::of(ty, None)?;
-                // a step of per cent is two places finer (L §7.1)
-                let places = if let Grid::Num(_, Shown::Percent) = grid {
-                    places
-                        .checked_add(2)
-                        .ok_or_else(|| num_stop(NumError::Digits))?
-                } else {
-                    *places
-                };
-                let step = Precision::tenth(places).map_err(num_stop)?;
-                return Ok(Ok((step, grid)));
+                let one = grid.lone(&Num::int(1))?;
+                let step = Precision::tenth(*places).and_then(|step| step.times(&one));
+                return Ok(Ok((step.map_err(num_stop)?, grid)));
             }
             Step::Ref(e) => {
                 let read = self.value(m, e, env, ctx)?;
@@ -544,11 +546,7 @@ fn grid_number(m: &Reality, (v, is_bare): (&Value, bool), grid: &Grid) -> Result
         return Err(invariant("a solve's bracket load didn't type"));
     };
     if is_bare {
-        if let Grid::Num(_, Shown::Percent) = grid {
-            let hundredth = Num::ratio(1, 100).map_err(num_stop)?;
-            return q.checked_mul(&hundredth).map_err(num_stop);
-        }
-        return Ok(q);
+        return grid.lone(&q);
     }
     let to = grid.unit(m)?;
     if unit == to {

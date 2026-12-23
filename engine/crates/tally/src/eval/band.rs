@@ -415,10 +415,10 @@ fn end_value(m: &Reality, band: &BandInfo, end: &BandEnd) -> Result<Value, Stop>
         BandEnd::Period(period) => return Ok(Value::Period(*period)),
         BandEnd::Key(_, key) => return Ok(Value::Key(key.clone())),
     };
-    if let Ty::Num(unit, shown) = &band.arg_type {
+    if let Ty::Num(unit, lone) = &band.arg_type {
         return Ok(Value::Number(Number {
             q: q.clone(),
-            class: Class::Num(unit.clone(), *shown),
+            class: Class::Num(unit.clone(), lone.shown()),
             bound: None,
         }));
     }

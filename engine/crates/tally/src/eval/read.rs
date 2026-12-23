@@ -893,7 +893,7 @@ fn row_value(
             .ok_or_else(|| invariant("a balance reading load didn't type"))?,
         (None, ..) => return Err(Stop::NotBuilt("the value of an observed row")),
     };
-    let of = ConvertFor::row(&input.unit_factor, ty, &input.binds, &row.pattern);
+    let of = ConvertFor::row(ty, &input.binds, &row.pattern);
     let value = match convert_read(m, &row.value, ty, &input.id, &of)? {
         Converted::Hole(text) => Value::Hole(Hole::asked(&text, figure)),
         Converted::Value(Value::Window(mut w)) => {

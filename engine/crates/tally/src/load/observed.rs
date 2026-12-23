@@ -278,7 +278,7 @@ impl Loader {
         ty: &Type,
         at: &At,
     ) -> Result<Option<String>, Stop> {
-        let (ty, _) = self.decl_type(ty, &[], &at.file, at.line)?;
+        let ty = self.decl_type(ty, &[], &at.file, at.line)?;
         if let crate::model::Ty::Key(kind) = &ty
             && self.m.kind(kind).is_some()
             && self.m.subtree("events").contains(kind)
@@ -292,7 +292,7 @@ impl Loader {
     /// refusal with no place of its own is at the row's line (refcore's `convert_value` with
     /// the row's `loc`, `_obs_attr`). L §5.19, §3.1, §8.3.
     fn attr_value(&self, value: &FieldValue, ty: &Type, at: &At) -> Result<ModelValue, Stop> {
-        let (ty, _) = self.decl_type(ty, &[], &at.file, at.line)?;
+        let ty = self.decl_type(ty, &[], &at.file, at.line)?;
         let written = match value {
             FieldValue::Lit(lit) | FieldValue::Expr(Expr::Lit(lit)) => Value::Lit(lit.clone()),
             FieldValue::Expr(Expr::Name(word)) => Value::Lit(Lit::Name(word.clone())),

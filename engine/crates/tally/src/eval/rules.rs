@@ -733,7 +733,7 @@ impl Engine {
         }
         self.read(Read::row(def.symbol, at)?);
         let traced = self.trace_row(m, row);
-        let of = ConvertFor::row(&def.unit_factor, &def.ty, &def.binds, &row.pattern);
+        let of = ConvertFor::row(&def.ty, &def.binds, &row.pattern);
         let value = if let crate::syntax::Value::Expr(e) = &row.value {
             // a scenario's expression row, at the def's law date (L §6.4)
             self.row_expr(m, (row, e, Some((&def.ty, &def.id))), &figure, ctx)?

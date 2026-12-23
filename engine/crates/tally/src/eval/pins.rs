@@ -22,8 +22,7 @@ use super::state::{Ctx, Engine, Env, invariant, num_stop};
 use super::trace::Kind as TraceKind;
 use crate::base::Code;
 use crate::hole::{Hole, spread};
-use crate::model::{BindInfo, Class, KeyVal, NameKind, Number, Reality, Shown, Ty, Value};
-use crate::num::Num;
+use crate::model::{BindInfo, KeyVal, NameKind, Reality, Ty, Value};
 use crate::syntax::{Expr, Key, Lit, PRef, Pin, PinForm, Stop, Value as Written};
 use crate::time::Day;
 
@@ -370,17 +369,17 @@ impl Engine {
         (how, holes): (Pinning, &mut Vec<Hole>),
     ) -> Result<Option<Pinned>, Stop> {
         let id = target.id.as_str();
-        let (binds, declared, mut factor) = match m.names.kind(id) {
+        let (binds, declared) = match m.names.kind(id) {
             Some(NameKind::Input) => {
                 let input = m
                     .inputs
                     .get(id)
                     .ok_or_else(|| invariant("a pinned input"))?;
-                (&input.binds, input.ty.clone(), input.unit_factor.clone())
+                (&input.binds, input.ty.clone())
             }
             Some(NameKind::Def) => {
                 let def = m.defs.get(id).ok_or_else(|| invariant("a pinned def"))?;
-                (&def.binds, Some(def.ty.clone()), def.unit_factor.clone())
+                (&def.binds, Some(def.ty.clone()))
             }
             _ => return Err(invariant("a pin load didn't check")),
         };
@@ -415,20 +414,16 @@ impl Engine {
         let mut ty = declared;
         for field in &target.fields {
             ty = ty.and_then(|t| t.field(field).cloned());
-            if let Some(field_ty) = &ty {
-                factor = super::convert::ConvertFor::of(field_ty)?.factor;
-            }
         }
         self.push();
         let read = match ty.as_ref() {
             // a pin is a row: read by the row reader load read it by (tally 2.3.1 statement G)
             Some(row_ty) if super::convert::pin_row(written, row_ty) => {
-                self.row_pinned(m, (id, written), (row_ty, &factor), env, ctx)
+                self.row_pinned(m, (id, written), row_ty, env, ctx)
             }
             Some(ty) => self
                 .ev(m, written, env, ctx)
-                .and_then(|v| keyed_figure(super::convert::lone(written, v), (ty, &factor)))
-                .and_then(|v| super::convert::given(m, (ty, id), v)),
+                .and_then(|v| super::convert::given(m, (ty, id), super::convert::lone(written, v))),
             None => self.ev(m, written, env, ctx),
         };
         let met = self.pop_alone();
@@ -532,14 +527,13 @@ impl Engine {
 
     /// A pin's value read as its target's row at run: through brackets and signs, the arm its
     /// `if`s' conditions take, read by the row reader load read it by at the target's type
-    /// `ty`, whose unit brings `factor`; a hole condition reads both arms, the hole unless they
-    /// agree (refcore's `pin_row`, `e_if`; tally 2.3.1 statement G). L §5.11 A pin is a row,
-    /// §5.11 Logic, §8.1.
+    /// `ty`; a hole condition reads both arms, the hole unless they agree (refcore's `pin_row`,
+    /// `e_if`; tally 2.3.1 statement G). L §5.11 A pin is a row, §5.11 Logic, §8.1.
     fn row_pinned(
         &mut self,
         m: &Reality,
         (id, written): (&str, &Expr),
-        (ty, factor): (&Ty, &Num),
+        ty: &Ty,
         env: &Env,
         ctx: Ctx,
     ) -> Result<Value, Stop> {
@@ -564,10 +558,7 @@ impl Engine {
                 } else {
                     lit.clone()
                 };
-                let of = super::convert::ConvertFor {
-                    factor: factor.clone(),
-                    keys: Vec::new(),
-                };
+                let of = super::convert::ConvertFor::unkeyed();
                 return match super::convert::convert_read(m, &Written::Lit(row), ty, id, &of)? {
                     super::convert::Converted::Value(v) => Ok(v),
                     super::convert::Converted::Hole(_) => {
@@ -710,20 +701,6 @@ fn plain_literal(m: &Reality, e: &Expr) -> bool {
         return !matches!(m.names.kind(name), Some(NameKind::Input | NameKind::Def));
     }
     matches!(e, Expr::Lit(_) | Expr::Neg(_) | Expr::Str(_))
-}
-
-/// Pin value `v` before its target's type `ty` takes it: a bare figure on a unit keyed by `$v`,
-/// which the row reader doesn't read for a pin, times the `%` that unit holds, `factor`, as its
-/// row's figure is. L §5.11 A pin is a row, §3.2 Inline figures.
-fn keyed_figure(v: Value, (ty, factor): (&Ty, &Num)) -> Result<Value, Stop> {
-    if let Value::Number(n) = &v
-        && matches!(ty, Ty::Num(_, Shown::Plain))
-        && matches!(n.class, Class::Flex)
-    {
-        let q = n.q.checked_mul(factor).map_err(num_stop)?;
-        return Ok(Value::Number(Number { q, ..n.clone() }));
-    }
-    Ok(v)
 }
 
 /// A pin's value at the keys it names, every key named: a per-unit price's figure is in CUR

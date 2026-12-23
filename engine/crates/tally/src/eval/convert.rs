@@ -16,8 +16,8 @@ use super::read::keyed;
 use super::state::{invariant, num_stop, refuse, unit_stop};
 use crate::base::{Load, Refusal, Run};
 use crate::model::{
-    BindInfo, Class, Code, CodeKind, Domain, NameKind, Number, Pat, PeriodWord, Reality, Shown, Ty,
-    Unit, Value, Window, currency_id, currency_unit, money_num, num_money,
+    BindInfo, Class, Code, CodeKind, Domain, Lone, NameKind, Number, Pat, PeriodWord, Reality,
+    Shown, Ty, Unit, Value, Window, currency_id, currency_unit, money_num, num_money,
 };
 use crate::num::Num;
 use crate::syntax::{
@@ -35,41 +35,26 @@ pub(crate) enum Converted {
     Hole(String),
 }
 
-/// What a number of a row is converted with: the factor a `%` in its type's unit brings, and,
-/// for a keyed unit, the key text its pattern states for each bound variable (refcore's
-/// `convert_value`'s `factor`, and its `env` from `binds` and `pattern`).
+/// What a number of a row is converted with beside its type: for a keyed unit, the key text its
+/// pattern states for each bound variable (refcore's `convert_value`'s `env`, from `binds` and
+/// `pattern`).
 #[derive(Debug, Clone)]
 pub(crate) struct ConvertFor {
-    /// The `%` the type's unit brings.
-    pub(crate) factor: Num,
     /// `(variable, key text)` for each key the row states; left empty unless the type's
     /// unit holds a `$var`.
     pub(crate) keys: Vec<(String, String)>,
 }
 
 impl ConvertFor {
-    /// A value of type `ty` that no row of a declared item states by itself, with no keys: a
-    /// record's field, a band row's end, an observed attribute, a pinned field, a reading. A bare
-    /// figure of a `num %` is in per cent there as in a row. L §3.2, §7.1.
-    ///
-    /// # Errors
-    ///
-    /// The number kernel's.
-    pub(crate) fn of(ty: &Ty) -> Result<ConvertFor, Stop> {
-        let factor = if let Ty::Num(_, Shown::Percent) = ty {
-            Num::ratio(1, 100).map_err(num_stop)?
-        } else {
-            Num::int(1)
-        };
-        Ok(ConvertFor {
-            factor,
-            keys: Vec::new(),
-        })
+    /// A value that no row of a declared item states by itself, with no keys: a record's field, a
+    /// band row's end, an observed attribute, a pin, a reading. L §3.2, §7.1.
+    pub(crate) fn unkeyed() -> ConvertFor {
+        ConvertFor { keys: Vec::new() }
     }
 
-    /// A row of a target of type `ty` whose unit brings `factor`, its keys stated by
-    /// `pattern` at `binds` (refcore's `convert_value`'s `env`). L §3.2.
-    pub(crate) fn row(factor: &Num, ty: &Ty, binds: &[BindInfo], pattern: &[Pat]) -> ConvertFor {
+    /// A row of a target of type `ty`, its keys stated by `pattern` at `binds` (refcore's
+    /// `convert_value`'s `env`). L §3.2.
+    pub(crate) fn row(ty: &Ty, binds: &[BindInfo], pattern: &[Pat]) -> ConvertFor {
         let keys = match ty {
             Ty::Num(unit, _) if keyed(unit) => binds
                 .iter()
@@ -109,10 +94,7 @@ impl ConvertFor {
             | Ty::DistKeys(_)
             | Ty::KindName => Vec::new(),
         };
-        ConvertFor {
-            factor: factor.clone(),
-            keys,
-        }
+        ConvertFor { keys }
     }
 }
 
@@ -130,7 +112,7 @@ pub(crate) fn convert_row(
     value: &Written,
     ty: &Ty,
 ) -> Result<Result<Value, String>, Stop> {
-    match convert(m, value, ty, "a reading", &ConvertFor::of(ty)?)? {
+    match convert(m, value, ty, "a reading", &ConvertFor::unkeyed())? {
         Converted::Value(v) => Ok(Ok(v)),
         Converted::Hole(text) => Ok(Err(text)),
     }
@@ -380,13 +362,13 @@ fn number_given(m: &Reality, (ty, what): (&Ty, &str), n: Number) -> Result<Value
     if bare && let Some(figure) = super::expr::typed(m, &n.q, ty)? {
         return Ok(figure);
     }
-    if let Ty::Num(unit, shown) = ty {
+    if let Ty::Num(unit, lone) = ty {
         let n = n.unmoneyed();
         let class = match n.class {
-            Class::Int => Class::Num(unit.clone(), *shown),
+            Class::Int => Class::Num(unit.clone(), lone.shown()),
             // a declared item prints in its declared type: a `num` given a `num %` prints
             // plain, a `num %` given a plain number with its `%` (L §2.4 Values)
-            Class::Num(of, _) if of.is_one() && unit.is_one() => Class::Num(of, *shown),
+            Class::Num(of, _) if of.is_one() && unit.is_one() => Class::Num(of, lone.shown()),
             class @ (Class::Num(..) | Class::Rate(_) | Class::Flex) => class,
         };
         return Ok(Value::Number(Number { class, ..n }));
@@ -533,7 +515,7 @@ fn field_value(m: &Reality, written: &FieldValue, ty: &Ty, target: &str) -> Resu
     let lit = field_literal(written).ok_or(Stop::NotBuilt(
         "a record field that is a hole or an expression",
     ))?;
-    convert_lit(m, &lit, ty, target, &ConvertFor::of(ty)?)
+    convert_lit(m, &lit, ty, target, &ConvertFor::unkeyed())
 }
 
 /// The literal a record field states, a word read as a key included; none for `none`, a hole
@@ -736,12 +718,12 @@ fn convert_number(
         }
     };
     match ty {
-        Ty::Money(cur) => money_value(m, n, cur, written.as_ref(), of, ty),
-        Ty::Num(unit, shown) => {
-            let q = number_in(n, unit, written.as_ref(), of, ty)?;
+        Ty::Money(cur) => money_value(m, n, cur, written.as_ref(), ty),
+        Ty::Num(unit, lone) => {
+            let q = number_in(n, (unit, lone), written.as_ref(), of, ty)?;
             Ok(Value::Number(Number {
                 q,
-                class: Class::Num(unit.clone(), *shown),
+                class: Class::Num(unit.clone(), lone.shown()),
                 bound: None,
             }))
         }
@@ -829,11 +811,10 @@ fn money_value(
     n: &crate::syntax::Number,
     cur: &str,
     written: Option<&(Unit, Num)>,
-    of: &ConvertFor,
     ty: &Ty,
 ) -> Result<Value, Stop> {
     let q = match written {
-        None => n.value.checked_mul(&of.factor).map_err(num_stop)?,
+        None => n.value.clone(),
         Some((unit, f)) => {
             if unit.terms() != [(cur.to_owned(), 1)] {
                 return Err(different_units(n, unit, ty));
@@ -850,17 +831,17 @@ fn money_value(
     })
 }
 
-/// A number literal's quantity in the type's unit, a keyed unit taking the keys the row
-/// states (refcore's `convert_value`, its num arm). L §3.2.
+/// A number literal's quantity in the type's unit, a lone figure as the type takes it, a keyed
+/// unit taking the keys the row states (refcore's `convert_value`, its num arm). L §3.2, §7.1.
 fn number_in(
     n: &crate::syntax::Number,
-    unit: &Unit,
+    (unit, lone): (&Unit, &Lone),
     written: Option<&(Unit, Num)>,
     of: &ConvertFor,
     ty: &Ty,
 ) -> Result<Num, Stop> {
     let Some((from, f)) = written else {
-        return n.value.checked_mul(&of.factor).map_err(num_stop);
+        return lone.quantity(&n.value).map_err(num_stop);
     };
     let to = if keyed(unit) {
         unit.subst(&of.keys).map_err(unit_stop)?
@@ -1190,6 +1171,106 @@ version v
                 "k_stored: refused: RUN-DOMAIN a num stored as money in sums"
             ],
             "each giver"
+        );
+    }
+
+    /// A lone figure over a `num %/year`, and one over a unit whose scale is another, at each
+    /// place a figure stands: a row, a record's field, a band's row, end and argument, a rule, a
+    /// pin, an attribute, a `solve`'s bracket and step.
+    const YEARLY: &str = r#"model yearly
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+unit PLN: currency minor 0.01
+place world: outside lives 1900-01-01..
+place a: accounts PLN lives 2026-01-01..
+kind pay: transfers
+  attr rr: (r num %/year, n int)
+  attr att: num %/year
+
+input yes: bool
+input d0: date
+input m: money PLN
+input g: num %/year
+input low: num %/year
+input tiny: num %^2
+input rec: (r num %/year, n int)
+
+band bk(x: num %/year): num %/year
+band br(x: num): (r num %/year, n int)
+
+def whole: num %/year = 1
+def picked: num %/year = if yes then 1 else g
+def made: (r num %/year, n int) = (r: 1, n: 1)
+
+move m1: pay
+  on d0
+  leg cash from world to a amount m
+  attr rr = (r: if yes then 1 else g, n: 1)
+  attr att = 1
+
+ask a_rows: g, tiny, rec, rec.r
+ask b_rules: whole, picked, made
+ask c_pin: g with g = 7
+ask c_pin_if: g with g = if yes then 1 else g
+ask c_field: rec.r with rec.r = 7
+ask c_record: rec with rec = (r: 7, n: 1)
+ask c_as_if: g as if {g = 7}
+ask d_band: bk(g), bk(low), bk(1), br(0)
+ask e_attr: m1.att, m1.rr
+ask f_solve: solve g == low for g in [0, 10] to 1
+ask f_solve_half: solve g == low for g in [0, 10] to 0.5
+ask f_solve_unit: solve g == low for g in [0 %/year, 10 %/year] to 1 %/year
+ask g_beside: 1 + g, if yes then 1 else g
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  yes = true
+  d0 = 2026-02-02
+  m = 100.00 PLN
+  g = 5
+  low = 4
+  tiny = 5
+  rec = (r: 5, n: 2)
+  bk: (-inf, 5) = 1
+  bk: [5, inf) = 2
+  br: (-inf, inf) = (r: 5, n: 2)
+"#;
+
+    #[test]
+    fn a_lone_figure_takes_the_scale_its_types_unit_brings() {
+        // L §7.1, §3.2: in the declared unit wherever it stands, so 5 over a `num %/year` is
+        // 5 %/year, as its row has it; beside one, 1 is the number 1
+        let given = vec![Given {
+            path: "yearly.tally".to_owned(),
+            bytes: Some(YEARLY.as_bytes().to_vec()),
+        }];
+        let answer = run(Files::new(given), &Request::new(Asks::Every)).expect("an answer");
+        let lines = answer.lines().iter().filter(|line| !line.starts_with("  "));
+        let lines: Vec<&str> = lines.map(String::as_str).collect();
+        assert_eq!(
+            lines,
+            [
+                "a_rows: (0.05 1/year, 0.0005, (r: 0.05 1/year, n: 2), 0.05 1/year)",
+                "b_rules: (0.01 1/year, 0.01 1/year, (r: 0.01 1/year, n: 1))",
+                "c_as_if: 0.07 1/year",
+                "c_field: 0.07 1/year",
+                "c_pin: 0.07 1/year",
+                "c_pin_if: 0.01 1/year",
+                "c_record: (r: 0.07 1/year, n: 1)",
+                "d_band: (0.02 1/year, 0.01 1/year, 0.01 1/year, (r: 0.05 1/year, n: 2))",
+                "e_attr: (0.01 1/year, (r: 0.01 1/year, n: 1))",
+                "f_solve: 0.04 1/year",
+                "f_solve_half: 0.04 1/year",
+                "f_solve_unit: 0.04 1/year",
+                "g_beside: (1.05 1/year, 1 1/year)"
+            ],
+            "each place"
         );
     }
 }

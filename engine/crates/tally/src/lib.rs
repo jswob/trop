@@ -133,7 +133,7 @@ pub mod model {
         BUILTIN_INDEXES, BUILTIN_INPUTS, Joint, MemberAlone, MemberAsks, NameKind, Priced, Reality,
         SamePair, price_fields, price_id,
     };
-    pub use ty::{CodeKind, PeriodWord, Shown, Ty};
+    pub use ty::{CodeKind, Lone, PeriodWord, Shown, Ty};
     pub use unit::{PERIODS, Scaled, Unit, UnitError, is_currency_code};
     pub use value::{
         Class, Code, MvRef, MvSrc, Number, ReadOf, Value, Window, currency, currency_id,

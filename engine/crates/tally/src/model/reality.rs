@@ -535,7 +535,7 @@ impl Reality {
         } else {
             Ty::Num(
                 super::unit::Unit::make(vec![(unit.clone(), 1)])?,
-                super::ty::Shown::Plain,
+                super::ty::Lone::Plain,
             )
         };
         Ok(Some((unit, ty)))

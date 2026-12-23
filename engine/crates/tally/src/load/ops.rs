@@ -21,7 +21,7 @@ use super::types::{
 };
 use crate::base::{Code, Load};
 use crate::eval::{num_stop, periods_of};
-use crate::model::{IndexInfo, KeyVal, NameKind, PeriodWord, Reality, Rel, Shown, Ty, Unit};
+use crate::model::{IndexInfo, KeyVal, Lone, NameKind, PeriodWord, Reality, Rel, Ty, Unit};
 use crate::num::Num;
 use crate::syntax::{Agg, AggFn, Expr, Lit, Stop};
 use crate::time::{PeriodKind, Step};
@@ -90,7 +90,7 @@ fn key_duration_whole(m: &Reality, ix: &str, op: Op, sides: &Sides) -> Result<()
 
 /// Whether `t` is `num %`.
 pub(super) fn is_pct(t: &Ty) -> bool {
-    matches!(t, Ty::Num(unit, Shown::Percent) if unit.is_one())
+    matches!(t, Ty::Num(unit, Lone::Percent) if unit.is_one())
 }
 
 /// The types no arithmetic takes (refcore's `_arith`, its list).
@@ -588,7 +588,7 @@ fn additive(op: Op, lt: &Ty, rt: &Ty) -> Typed {
         return Ok(lt.clone());
     }
     if is_pct(lt) && is_pct(rt) {
-        return Ok(Ty::Num(Unit::one(), Shown::Percent));
+        return Ok(Ty::Num(Unit::one(), Lone::Percent));
     }
     if lk == "rate" || rk == "rate" {
         if lk == rk {

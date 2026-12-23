@@ -22,7 +22,7 @@ use super::types::{
     period_kind, uerr, unit_of,
 };
 use crate::base::{Code, Load, Refusal};
-use crate::model::{KindSpec, NameKind, Node, NodeKind, PeriodWord, Reality, Rel, Shown, Ty};
+use crate::model::{KindSpec, Lone, NameKind, Node, NodeKind, PeriodWord, Reality, Rel, Ty};
 use crate::num::Num;
 use crate::syntax::{Bind, Domain as Written, Expr, Field, FieldValue, Lit, Stop};
 use crate::time::PeriodKind;
@@ -458,7 +458,7 @@ impl Checker {
         unify(m, &at, &bt)?;
         let as_num = |t: &Ty| -> Result<Ty, Stop> {
             if matches!(t, Ty::Money(_)) {
-                return Ok(Ty::Num(unit_of(t)?, Shown::Plain));
+                return Ok(Ty::Num(unit_of(t)?, Lone::Plain));
             }
             Ok(t.clone())
         };

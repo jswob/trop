@@ -22,7 +22,7 @@ use super::texts::{lit_txt, text};
 use super::worlds::read_elsewhere;
 use crate::base::{Code, Load, Refusal};
 use crate::model::{
-    CodeKind, Domain, IndexForm, KeyVal, NameKind, PeriodWord, Reality, Rel, Shown, Ty, Unit,
+    CodeKind, Domain, IndexForm, KeyVal, Lone, NameKind, PeriodWord, Reality, Rel, Ty, Unit,
     UnitError,
 };
 use crate::num::{Num, NumError};
@@ -261,12 +261,12 @@ pub(super) fn converts(a: &Unit, b: &Unit) -> Result<bool, Stop> {
 
 /// `num u`.
 pub(super) fn num(unit: Unit) -> Ty {
-    Ty::Num(unit, Shown::Plain)
+    Ty::Num(unit, Lone::Plain)
 }
 
 /// `num %`, `num` printed with `%` (refcore's `pct`).
 fn pct() -> Ty {
-    Ty::Num(Unit::one(), Shown::Percent)
+    Ty::Num(Unit::one(), Lone::Percent)
 }
 
 /// Whether a bare figure is an integer (refcore's `_intflex`).

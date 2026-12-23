@@ -239,7 +239,7 @@ pub struct LoadType {
     /// The declared type of what the node is the whole value of, a def, a pin, a record's field, a
     /// band's row or argument, an attribute: a lone figure there is that type's as a row's is, so
     /// a bare 1 of a `num %` is 1 %; beside a `num %` it is 100 % (L §7.1).
-    whole: RefCell<Option<Ty>>,
+    whole: RefCell<Option<Box<Ty>>>,
 }
 
 impl PartialEq for LoadType {
@@ -268,7 +268,7 @@ impl LoadType {
     /// makes it: no later check of the node takes the mark away. L §7.1.
     pub fn mark_whole(&self, ty: &Ty) {
         if let Ok(mut slot) = self.whole.try_borrow_mut() {
-            *slot = Some(ty.clone());
+            *slot = Some(Box::new(ty.clone()));
         }
     }
 
@@ -276,7 +276,8 @@ impl LoadType {
     /// expression. L §7.1.
     #[must_use]
     pub fn whole(&self) -> Option<Ty> {
-        self.whole.try_borrow().ok().and_then(|slot| slot.clone())
+        let slot = self.whole.try_borrow().ok()?;
+        slot.as_deref().cloned()
     }
 }
 

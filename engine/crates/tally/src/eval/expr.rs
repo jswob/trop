@@ -33,8 +33,8 @@ use crate::base::{Load, Refusal, Run};
 use crate::book::inst_ref;
 use crate::hole::{Hole, spread};
 use crate::model::{
-    BindInfo, Class, Code, DefId, Domain, InputId, KeyVal, MvRef, MvSrc, Name, NameKind, Number,
-    Reality, Shown, Ty, Unit, Value, currency_id, num_money,
+    BindInfo, Class, Code, DefId, Domain, InputId, KeyVal, Lone, MvRef, MvSrc, Name, NameKind,
+    Number, Reality, Shown, Ty, Unit, Value, currency_id, num_money,
 };
 use crate::read::{Asked, member_span};
 use crate::syntax::{
@@ -1208,7 +1208,7 @@ fn flex_branch(m: &Reality, (written, v): (&Expr, Value), kept: &LoadType) -> Re
     }
     if is_percent(&v) {
         return match kept.get() {
-            Some(Ty::Num(_, Shown::Plain)) => as_num(m, v),
+            Some(Ty::Num(_, Lone::Plain | Lone::Scaled(_))) => as_num(m, v),
             _ => Ok(v),
         };
     }
@@ -1226,12 +1226,10 @@ fn flex_branch(m: &Reality, (written, v): (&Expr, Value), kept: &LoadType) -> Re
     let ty = kept.get().ok_or(Stop::NotBuilt(
         "the type of an `if` load's checker didn't give",
     ))?;
-    if let Ty::Num(unit, Shown::Percent) = &ty
-        && unit.is_one()
-    {
+    if let Ty::Num(unit, lone) = &ty {
         return Ok(Value::Number(Number {
             q: q.clone(),
-            class: Class::Num(Unit::one(), Shown::Percent),
+            class: Class::Num(unit.clone(), lone.shown()),
             bound: None,
         }));
     }
@@ -1737,17 +1735,9 @@ pub(super) fn typed(m: &Reality, q: &crate::num::Num, ty: &Ty) -> Result<Option<
             class: Class::Int,
             bound: None,
         }))),
-        Ty::Num(_, Shown::Percent) => {
-            let hundredth = crate::num::Num::ratio(1, 100).map_err(num_stop)?;
-            Ok(Some(Value::Number(Number {
-                q: q.checked_mul(&hundredth).map_err(num_stop)?,
-                class: Class::Num(Unit::one(), Shown::Percent),
-                bound: None,
-            })))
-        }
-        Ty::Num(unit, shown) => Ok(Some(Value::Number(Number {
-            q: q.clone(),
-            class: Class::Num(unit.clone(), *shown),
+        Ty::Num(unit, lone) => Ok(Some(Value::Number(Number {
+            q: lone.quantity(q).map_err(num_stop)?,
+            class: Class::Num(unit.clone(), lone.shown()),
             bound: None,
         }))),
         Ty::Bool
