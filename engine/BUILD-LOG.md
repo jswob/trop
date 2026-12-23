@@ -12193,3 +12193,25 @@ By class, 65 136 in all (the count takes the late texts too):
 **Checks:** `check commit: red at tests`, 15 of 2 009 tests, the 21 vectors above (222s); the 14 steps it left out, each by `check step`: green; `check fences: green` (56s). Only this entry was written after them.
 
 **Look at:** the size, 39 lines where the ruling says about 30.
+
+## 2026-12-23 tally 2.3.2 G6: the closed account's mend comes out (ruling 78, issues #287, #295)
+
+**Out, whole:** ruling 61's mend (`b86e003b`) and what stood on it, the end tests of rulings 65, 74 and 76 (`8e4c3d10`, `0a34b4ae`, `1c3495ec`), with their four unit tests and every helper that served them alone (`walk/day.rs`, `point.rs`, `window.rs`, `order.rs`, `projection.rs`). A forecast tests a place's end as in 2.3.1: only where it moved the place. The entries above that describe those mends no longer describe the code.
+
+**Why:** the last try was right on 2 491 generated texts, but took 39 lines for about 30, and one text broke it. In `ask10-texts/latef`, `fee` forecasts through 10 May and `late`, left out, acts on 30 May. A rule that forecasts counted as reading through the run's end, so `old` counted as resting on `late`, its end wasn't tested, and `sav` printed 25.00 where the plan refuses `old`. The entry above had named that coarseness; none of its generated texts met it. The cases and the findings are in #295.
+
+**What stays:** the circle (`154646dc`), `pow`'s message, ruling 60's walk, G3. Against `ce9db4bc` only `day.rs` and `projection.rs` differ, by removals and the three lines `b86e003b` had changed.
+
+**Measured against the binary before `b86e003b`**, built from its parent commit, whole outputs line for line:
+
+- 5 242 texts: the 120 with an end and the 120 with a rule that sweeps it (each with its twin), the 1 240 and the 1 260 with their twins, the review's `find/` (`nest_end`, `nest_end_3`), ask-10's (`m1`, `m2`, `latef`), answer 12's and my hand texts, and the three with ask-4's ten answers. **One differs:** `u_later`, a hand text of mine with a true circle, names `close[p2]` where it named `fee`; that is the circle's mend.
+- `latef`: `sav` is refused again.
+- The circle's 700 texts, 57 807 answers: none wrong.
+- R7's 46 answers against `ce9db4bc`: byte-equal; 601.96 → 601.86 G instructions in all.
+- The households against `ce9db4bc`: `explain_room` in all ten, byte-equal, between −0.24 and +0.12 % of the instructions. The other 105 asks weren't run (an ask takes about 100 s). No household has a place that ends, so the lines taken out never ran there.
+
+**What is wrong again, by the ruling** (#295): an ask's own forecast that doesn't move a place prints a figure for an end the plan refuses, the ten answers of ask-4 among them; a rule that forecasts such a place books that figure.
+
+**Red, 19 vectors in 14 tests,** all T's: the 21 of the entry above without `fixes/g9/r_lifespan_x_l_last` and `l_low_end`, green again. **Exceptions:** none, delta 0. **Mutants:** none run. **STOP-REPORTs:** none new.
+
+**Checks:** `check commit: red at tests`, 14 of 2 005 tests, the 19 vectors above (276s); the 14 steps it left out, each by `check step`: green; `check fences: green` (60s). Only this entry was written after them.

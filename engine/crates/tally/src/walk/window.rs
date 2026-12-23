@@ -100,27 +100,6 @@ struct DecisionMove {
     list: Rc<Vec<Inst>>,
 }
 
-/// The point at which the instances of decision `mv` dated `day` act in a walk of `world`: its
-/// stratum, then its place among the world's decision moves by id, a [`DecisionMove`]'s
-/// `rank`. E §4.2 step 3.
-///
-/// # Errors
-///
-/// `ENGINE-INVARIANT` for more moves than a rank counts.
-pub(super) fn acts_at(m: &Reality, world: World, mv: &MoveInfo, day: Day) -> Result<At, Stop> {
-    let moves = m.moves_in(world);
-    let before = moves
-        .iter()
-        .filter(|other| other.decision)
-        .take_while(|other| other.id != mv.id)
-        .count();
-    Ok(At {
-        stratum: mv.stratum,
-        rank: u32::try_from(before).map_err(|_| invariant("a move's rank"))?,
-        ..At::of(day, Step::Decisions)
-    })
-}
-
 /// The instances left out of the run, for the `left out:` lines (refcore's `note_leftout`).
 /// L §8.2.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
