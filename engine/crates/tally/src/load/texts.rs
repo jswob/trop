@@ -7,17 +7,14 @@
 //! and a distribution, printed as written where refcore prints its node's word (L §2.4; #268
 //! item 19); a text is made from the tree alone, never from a value,
 //! but a name node a caller's bindings give, which prints as the value's text it is handed
-//! (`bound_text`, refcore's `env_txt`); `children` gives every expression directly under a
-//! node, so a walk over them sees the whole tree.
+//! (`bound_text`, refcore's `env_txt`).
 
 use std::collections::BTreeMap;
 
 use super::check::Scope;
 use super::random::{dist_word, fn_word};
 use crate::model::{NameKind, Reality, Unit};
-use crate::syntax::{
-    AddOp, CmpOp, Domain, Expr, Field, FieldValue, Key, Lit, MulOp, Postfix, QueryFn, Span, Step,
-};
+use crate::syntax::{AddOp, CmpOp, Domain, Expr, Key, Lit, MulOp, Postfix, QueryFn, Span, Step};
 
 /// A binding's domain as the text writes it: an index or kind with its member's prefix, a
 /// key list, a range with its step (refcore's `_txt`, its `dname`, `dlist`, `drange` arms;
@@ -243,7 +240,19 @@ pub(super) fn lit_txt(lit: &Lit) -> String {
             .map(|t| (t.base.clone(), t.power.clone()))
             .collect();
         if let Ok((u, _)) = Unit::from_syntax(terms) {
-            return format!("{} {}", n.text, u.text());
+            let rest = u.text();
+            if unit.terms.first().is_none_or(|t| t.base != "%") {
+                return format!("{} {rest}", n.text);
+            }
+            // `%` is a scale, which the algebra's text leaves out (refcore's `_txt`; tally 2.3.2)
+            let over = rest.strip_prefix("1/").map(|under| format!("/{under}"));
+            let rest = over.unwrap_or(rest);
+            let times = if rest.is_empty() || rest.starts_with('/') {
+                ""
+            } else {
+                "*"
+            };
+            return format!("{} %{times}{rest}", n.text);
         }
     }
     lit.text()
@@ -373,86 +382,6 @@ pub(super) fn covered_spans(e: Option<&Expr>, out: &mut std::collections::BTreeS
         if let Expr::Covered(pair) = next {
             out.insert(span_text(&pair.1));
         }
-        stack.extend(children(next));
-    }
-}
-
-/// The expressions directly under `e`, for a walk over a whole tree.
-pub(crate) fn children(e: &Expr) -> Vec<&Expr> {
-    let mut out = Vec::new();
-    match e {
-        Expr::If(parts, _) => out.extend(parts.iter()),
-        Expr::Or(terms) | Expr::And(terms) => out.extend(terms.iter()),
-        Expr::Not(inner)
-        | Expr::Neg(inner)
-        | Expr::Paren(inner)
-        | Expr::AsIf(inner, _)
-        | Expr::LegOf(inner, _)
-        | Expr::To(inner, _) => out.push(inner),
-        Expr::Cmp(cmp) => out.extend([&cmp.0, &cmp.2]),
-        Expr::In(test) => {
-            out.extend([&test.member, &test.set]);
-            out.extend(test.on.as_ref());
-        }
-        Expr::Sum(first, rest) => {
-            out.push(first);
-            out.extend(rest.iter().map(|(_, term)| term));
-        }
-        Expr::Prod(first, rest) => {
-            out.push(first);
-            out.extend(rest.iter().map(|(_, factor)| factor));
-        }
-        Expr::Record(fields) => {
-            for field in fields {
-                match field {
-                    Field::Named(_, FieldValue::Expr(value)) => out.push(value),
-                    Field::Named(
-                        _,
-                        FieldValue::Lit(_) | FieldValue::Hole(_) | FieldValue::None,
-                    ) => {}
-                    Field::Leg(leg) => out.extend([&leg.from, &leg.to, &leg.amount]),
-                }
-            }
-        }
-        Expr::Flows(flows) => out.push(&flows.target),
-        Expr::Post(base, posts) => {
-            out.push(base);
-            for post in posts {
-                if let Postfix::Keys(keys) = post {
-                    out.extend(keys.iter().filter_map(key_expr));
-                }
-            }
-        }
-        Expr::Call(call) => out.extend(call.args.iter()),
-        Expr::Agg(agg) => out.extend(agg.term.as_ref()),
-        Expr::Last(pair) => out.extend([&pair.0, &pair.1]),
-        Expr::Bal(bal) => {
-            out.push(&bal.place);
-            out.extend(bal.args.iter());
-        }
-        Expr::Covered(pair) => out.push(&pair.0),
-        Expr::List(items) => out.extend(items.iter()),
-        Expr::Value(value) => out.extend([&value.place, &value.day]),
-        Expr::Lit(_)
-        | Expr::Str(_)
-        | Expr::Name(_)
-        | Expr::None
-        | Expr::Never
-        | Expr::Cut
-        | Expr::Calendar(_)
-        | Expr::Query(_)
-        | Expr::Crps(_)
-        | Expr::DistFn(_)
-        | Expr::Dist(_)
-        | Expr::Prorata(_) => {}
-    }
-    out
-}
-
-/// A key position's expression, unless it is `*`.
-fn key_expr(key: &Key) -> Option<&Expr> {
-    match key {
-        Key::Star => None,
-        Key::Expr(e) => Some(e),
+        stack.extend(crate::eval::expr_parts(next));
     }
 }

@@ -24,7 +24,7 @@ use super::aggregate::{Brings, Candidate, Kept, Step, Way};
 use super::arith::{
     Test, as_num, compare, compare_factor, finish, is_num, is_percent, operand, stated,
 };
-use super::bindings::{reads_name, span_reads};
+use super::bindings::{reads_var, span_reads};
 use super::expr::hole_of;
 use super::state::{Ctx, Engine, Env, a_day, invariant, num_stop, refuse};
 use super::windows::{
@@ -769,7 +769,7 @@ impl Engine {
 /// `reads_var` over the earlier bindings). L §5.11.
 fn reads_any(bind: &Bind, vars: &[&str]) -> bool {
     for var in vars {
-        let on = bind.on.as_ref().is_some_and(|e| reads_name(e, var));
+        let on = bind.on.as_ref().is_some_and(|e| reads_var(e, var));
         let over = bind.over.as_ref().is_some_and(|s| span_reads(s, var));
         if on || over {
             return true;

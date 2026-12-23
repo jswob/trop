@@ -8,7 +8,7 @@
 //! it); a keyed place inside a key is resolved one level deep, never recursively.
 
 use super::steps::{Loader, refuse};
-use super::texts::text;
+use super::texts::{lit_txt, text};
 use crate::base::Load;
 use crate::eval::How;
 use crate::model::{BindInfo, Domain, IndexForm, IndexInfo, KeyVal, NameKind, Reality};
@@ -93,9 +93,10 @@ pub(super) fn lit_of_expr(expr: &Expr) -> Option<Lit> {
     None
 }
 
-/// A literal's text, as a message names it (refcore's `_lit_text`, `resolve_text`).
+/// A literal's text, as a message names it and a list's keys are told apart, a number with its
+/// unit: `1 month`, `1 year` (refcore's `_lit_text`, `resolve_text`). L §2.5 Keys.
 pub(super) fn lit_text(lit: &Lit) -> String {
-    lit.text()
+    lit_txt(lit)
 }
 
 /// A key's source text: the text that names it in its index (refcore's `key_source_text`).
@@ -168,21 +169,15 @@ pub(super) fn resolve_key(
                     line,
                 ));
             };
-            let text = lit_text(lit);
-            if !keys.iter().any(|k| lit_text(k) == text) {
-                return Err(refuse(
-                    Load::Key,
-                    format!("{text} is not a key of the list"),
-                    file,
-                    line,
-                ));
-            }
-            // a number, money or a day is the key a read of its value takes, `0.5` as `1`
-            // (tally 2.3.2, N273.10); a name is a key of the list
-            Ok(value_literal(m, lit, file, line)?.unwrap_or(KeyVal::Key {
-                index: "[list]".to_owned(),
-                name: text,
-            }))
+            // the key it is, `12 month` the list's `1 year`, by the lookup the run makes
+            let member = crate::eval::listed_key(m, lit)
+                .and_then(|given| crate::eval::list_member(m, keys, &given))
+                .map_err(|stop| at_line(stop, file, line))?;
+            member.ok_or_else(|| {
+                let text = lit_text(lit);
+                let message = format!("{text} is not a key of the list");
+                refuse(Load::Key, message, file, line)
+            })
         }
         Domain::Range => range_key_of(m, key, file, line),
     }
@@ -280,12 +275,17 @@ pub(super) fn range_key_of(
 ///
 /// The literal's unit's refusal, at the row.
 fn value_literal(m: &Reality, lit: &Lit, file: &str, line: u32) -> Result<Option<KeyVal>, Stop> {
-    crate::eval::range_literal_key(m, lit).map_err(|stop| match stop {
+    crate::eval::range_literal_key(m, lit).map_err(|stop| at_line(stop, file, line))
+}
+
+/// A stop with its refusal placed at `file:line`. L §8.3.
+fn at_line(stop: Stop, file: &str, line: u32) -> Stop {
+    match stop {
         Stop::Refused(refusal) => {
             Stop::Refused(refusal.placed(crate::base::Place::Line(file.to_owned(), line)))
         }
         other @ (Stop::NotBuilt(_) | Stop::Deep) => other,
-    })
+    }
 }
 
 /// `LOAD-KEY <key> is not a value of a stepped range`, the key as written (refcore's

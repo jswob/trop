@@ -24,14 +24,14 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use super::bindings::names_in;
+use super::bindings::{expr_parts, names_in};
 use super::expr::Item;
 use super::ids::Keys;
 use super::state::{Ctx, Engine, invariant, refuse};
 use crate::base::{Refusal, Run};
 use crate::model::{Domain, KeyVal, KindSpec, NameKind, Node, NodeKind, Reality, Ty, Value, World};
 use crate::read::Asked;
-use crate::syntax::{Domain as Ranges, Expr, LawDate, RuleValue, Step, Stop};
+use crate::syntax::{Domain as Ranges, Expr, LawDate, Postfix, RuleValue, Step, Stop};
 use crate::time::Day;
 
 /// A context's layer above its law date and cut: an interned set of pins (E §3.2, P §3.1).
@@ -121,9 +121,13 @@ impl Pinned {
 
     /// Whether `other` is the same pin: the same target, value and scope, whatever its text
     /// (E §3.2: "keyed by the pins' values"; the scope decides which pin wins, L §4.6 step 2,
-    /// refcore's `PinVal.key`).
+    /// refcore's `PinVal.key`), and tied with the same pin or with none: a tie is refused where
+    /// it is read (step 4).
     fn same(&self, other: &Pinned) -> bool {
-        self.same_target(other) && self.value == other.value && self.layer == other.layer
+        self.same_target(other)
+            && self.value == other.value
+            && self.layer == other.layer
+            && self.tied == other.tied
     }
 
     /// Whether the pin holds at `keys` of its item: every key it names is the key read.
@@ -145,8 +149,8 @@ pub(crate) struct LayerData {
     /// The pins, in the order applied: a later pin of the same target replaces an earlier.
     /// Each set of pins goes inside those in force, so they stand by depth, ascending.
     pub(super) pins: Vec<Pinned>,
-    /// Each item a `wording D for […]` pin names, with D; the first pin naming an item holds
-    /// (refcore's `wording_ok`).
+    /// Each item a `wording D for […]` pin names, with D: every pin around the read is a test
+    /// of its own (refcore's `wording_ok`; L §4.6 step 1, tally 2.3.2).
     pub(super) wording: Vec<(String, Day)>,
     /// The option each axis takes, by the axis's id: one combination of an ask's fan-out, or
     /// an axis pin (L §5.5).
@@ -261,22 +265,22 @@ impl LayerData {
             .ok_or_else(|| invariant("a pin's layer past the integers"))
     }
 
-    /// Adds a `wording D for [ids]` pin: each item it names that no pin named before takes D
-    /// (refcore's `wording_ok`: the first pin naming an item holds).
+    /// Adds a `wording D for [ids]` pin: D for each item it names, beside the days the pins
+    /// around it name the item with (refcore's `apply_pins_`). L §4.3, §5.11.
     pub(super) fn word(&mut self, ids: &[String], day: Day) {
         for id in ids {
-            if self.wording_of(id).is_none() {
-                self.wording.push((id.clone(), day));
+            let named = (id.clone(), day);
+            if !self.wording.contains(&named) {
+                self.wording.push(named);
             }
         }
     }
 
-    /// The wording day of `item`, if a pin names it.
+    /// The day by which what `item` reads entered into force, if a pin names it: the earliest
+    /// of its pins' days, which passes the test of each. L §4.6 step 1.
     fn wording_of(&self, item: &str) -> Option<Day> {
-        self.wording
-            .iter()
-            .find(|(named, _)| named == item)
-            .map(|(_, day)| *day)
+        let named = self.wording.iter().filter(|(named, _)| named == item);
+        named.map(|(_, day)| *day).min()
     }
 }
 
@@ -461,11 +465,11 @@ impl Engine {
         Ok(hits.iter().any(|p| p.is_field()))
     }
 
-    /// `item` at `keys` where a pin of a field of it holds, its field `asked` alone or the whole
-    /// record: each field takes the pin that holds for it, a pin of the whole value holding for
-    /// all of them, else what the item is with none, read once and only where a field needs it;
-    /// nothing where no field's pin holds (refcore's `field_pins`). L §5.11, §4.6's cascade,
-    /// §8.2.
+    /// `item` at `keys` where a pin of a field of it holds, its field at path `asked` alone or,
+    /// for no path, the whole record: each field takes the pin that holds for it, a pin of the
+    /// whole value holding for all of them, else what the item is with none, read once and only
+    /// where a field needs it; nothing where no field's pin holds (refcore's `field_pins`). L §5.11,
+    /// §4.6's cascade, §8.2.
     ///
     /// # Errors
     ///
@@ -475,7 +479,7 @@ impl Engine {
         &mut self,
         m: &Reality,
         (item, keys): (&str, &Keys),
-        asked: Option<&str>,
+        asked: &[String],
         ctx: Ctx,
     ) -> Result<Option<Value>, Stop> {
         if !self.field_pinned(item, keys, ctx)? {
@@ -491,13 +495,12 @@ impl Engine {
             Item::Def(id) => Some(&m.defs.at(id)?.ty),
             Item::Input(id) => m.inputs.at(id)?.ty.as_ref(),
         };
-        let ty = match asked {
-            Some(name) => whole.and_then(|ty| ty.field(name)),
-            None => whole,
-        };
+        let mut ty = whole;
+        for name in asked {
+            ty = ty.and_then(|ty| ty.field(name));
+        }
         let ty = ty.ok_or_else(|| invariant("a pin of a field its item's type lacks"))?;
-        let path: Vec<String> = asked.map(str::to_owned).into_iter().collect();
-        let base = match (is_open(&hits, (ty, &path)), named) {
+        let base = match (is_open(&hits, (ty, asked)), named) {
             (false, _) => None,
             (true, Item::Def(id)) => Some(self.def_unpinned(m, m.defs.at(id)?, keys, ctx)?),
             (true, Item::Input(id)) => {
@@ -505,7 +508,7 @@ impl Engine {
             }
         };
         let mut used = Vec::new();
-        let value = split((item, keys), &hits, (ty, &path), base.as_ref(), &mut used)?;
+        let value = split((item, keys), &hits, (ty, asked), base.as_ref(), &mut used)?;
         for (at, pin) in hits.into_iter().enumerate() {
             if used.contains(&at) && !pin.solve {
                 self.note("pinned", pin.text, String::new())?;
@@ -516,8 +519,8 @@ impl Engine {
         Ok(Some(value))
     }
 
-    /// The day a `wording D for […]` pin of the context names `item` with, if one does
-    /// (refcore's `wording_ok`). L §4.3.
+    /// The day by which what `item` reads entered into force, by the `wording D for […]` pins
+    /// of the context that name it, if one does (refcore's `wording_ok`). L §4.3, §4.6 step 1.
     ///
     /// # Errors
     ///
@@ -875,6 +878,7 @@ impl Engine {
             .retain(|from, to| !freed.contains(from) && !freed.contains(&to.number()));
         let contexts = self.ids.free(&freed);
         self.cells.free(&contexts);
+        self.free_aside(&freed, &contexts);
         self.free_timelines(&freed)
     }
 }
@@ -905,6 +909,51 @@ fn keyed_by_movement(m: &Reality, def: &str) -> bool {
         if m.kinds.get(kind).is_some_and(|k| k.spec == KindSpec::Event) {
             return true;
         }
+    }
+    false
+}
+
+/// Whether expression `e` of an ask's line may read the item `item`: an item it names reaches
+/// it, or `e` reads the walk, a movement or a kind's members, which may read any. L §5.18;
+/// E §3.2.
+pub(crate) fn may_read(m: &Reality, e: &Expr, item: &str) -> bool {
+    let mut work = vec![e];
+    while let Some(x) = work.pop() {
+        let walked = matches!(
+            x,
+            Expr::Bal(_)
+                | Expr::Flows(_)
+                | Expr::Value(_)
+                | Expr::Covered(_)
+                | Expr::LegOf(..)
+                | Expr::AsIf(..)
+        );
+        let mut found = crate::load::expr_binds(x).into_iter().any(
+            |bind| matches!(&bind.domain, Ranges::Name { id, .. } if m.indexes.place(id).is_none()),
+        );
+        if let Expr::Name(name) = x {
+            found = match item_node(m, name) {
+                Some(node) => reaches_item(m, &node, item),
+                None => matches!(
+                    m.names.kind(name),
+                    Some(NameKind::Place | NameKind::Move | NameKind::Fill)
+                ),
+            };
+        } else if let Expr::Call(call) = x
+            && m.bands.contains(&call.name)
+        {
+            found = reaches_item(m, &Node::new(NodeKind::Band, &call.name), item);
+        } else if let Expr::Post(base, posts) = x
+            && let Expr::Name(name) = &**base
+        {
+            // a field of a variable: a movement's, or a thing's
+            let field = posts.iter().any(|p| matches!(p, Postfix::Field(_)));
+            found = field && m.names.kind(name).is_none();
+        }
+        if walked || found {
+            return true;
+        }
+        work.extend(expr_parts(x));
     }
     false
 }
@@ -983,10 +1032,10 @@ fn solved_only(m: &Reality, at: &Node, item: &str) -> Option<BTreeSet<String>> {
     }
     let mut names = BTreeSet::new();
     for e in inside {
-        names.extend(names_in(e)?.into_iter().map(str::to_owned));
+        names.extend(names_in(e).into_iter().map(str::to_owned));
     }
     for e in outside {
-        for name in names_in(e)? {
+        for name in names_in(e) {
             names.remove(name);
         }
     }
@@ -1219,6 +1268,71 @@ version v
             .read_def(&m, info, &[KeyVal::Int(link)], Ctx::new(Some(law), m.on))
             .expect("a value");
         (value, engine.layers.made, engine.layers.slots.len())
+    }
+
+    /// A fee of 1.00 PLN in force from January, 2.00 PLN from March, 3.00 PLN from May.
+    const WORDINGS: &str = r#"model wordings
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input fee: money PLN
+
+version v1
+  cite s
+  governs 2026-01-01..
+  known 2026-01-01
+  fee = 1.00 PLN
+
+version v3
+  cite s
+  governs 2026-03-01..
+  known 2026-03-01
+  replace fee = 2.00 PLN
+
+version v5
+  cite s
+  governs 2026-05-01..
+  known 2026-05-01
+  replace fee = 3.00 PLN
+"#;
+
+    #[test]
+    fn each_wording_pin_around_a_read_is_a_test_of_its_own() {
+        // L §4.6 step 1: a row counts where it entered into force by the day of every pin
+        // around the read, so the order the pins nest in decides nothing; each is listed
+        let january = "wording 2026-01-15 for [fee]";
+        let march = "wording 2026-03-15 for [fee]";
+        let both = [
+            format!("(fee as if {{{january}}}) as if {{{march}}}"),
+            format!("(fee as if {{{march}}}) as if {{{january}}}"),
+            format!("fee as if {{{january}}} with {march}"),
+            format!("fee as if {{{march}}} with {january}"),
+        ];
+        for ask in both {
+            let text = format!("{WORDINGS}\nask q: {ask} law 2026-08-01\n");
+            let given = crate::api::Given {
+                path: "wordings.tally".to_owned(),
+                bytes: Some(text.into_bytes()),
+            };
+            let every = crate::api::Request::new(crate::api::Asks::Every);
+            let answer = crate::api::run(crate::api::Files::new(vec![given]), &every);
+            assert_eq!(
+                answer.expect("an answer").lines(),
+                [
+                    "q: 1.00 PLN".to_owned(),
+                    format!("  pinned: {january}"),
+                    format!("  pinned: {march}"),
+                    "  law date 2026-08-01, cut 2026-12-01".to_owned(),
+                ],
+                "{ask}"
+            );
+        }
     }
 
     #[test]

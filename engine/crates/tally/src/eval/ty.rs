@@ -17,7 +17,7 @@ use super::expr::literal;
 use super::state::{Ctx, Env, num_stop};
 use crate::model::Target;
 use crate::model::{
-    Class, Code, IndexInfo, KeyVal, MvRef, MvSrc, Number, Reality, Shown, Ty, Unit, Value,
+    Class, Code, IndexInfo, KeyVal, Lone, MvRef, MvSrc, Number, Reality, Shown, Ty, Unit, Value,
     currency_id, currency_unit, num_money,
 };
 use crate::num::Num;
@@ -379,6 +379,28 @@ fn range_sample(
     })
 }
 
+/// Whether a stepped range's values are `num %`: its ends are, and its step, a bare figure
+/// aside, since the `%` is kept where every operand has it (refcore's `range_type`, `unify`).
+/// L §2.4 Values, §2.5 Keys, §5.6.
+///
+/// # Errors
+///
+/// As [`sample`].
+pub(super) fn percent_range(
+    m: &Reality,
+    parts: &(Expr, Expr, Option<Expr>),
+    env: &Env,
+    ctx: Ctx,
+) -> Result<bool, Stop> {
+    let percent = |v: &Value| matches!(v, Value::Number(n) if matches!(n.class, Class::Num(_, Shown::Percent)));
+    let ends = range_sample(m, parts, env, ctx)?;
+    let step = match &parts.2 {
+        Some(step) => sample(m, step, env, ctx)?,
+        None => None,
+    };
+    Ok(ends.is_some_and(|v| percent(&v)) && step.is_some_and(|v| percent(&v) || is_flex(&v)))
+}
+
 /// A movement of event kind `kind` as a sample.
 fn mv_sample(kind: &str) -> Value {
     Value::Mv(Box::new(MvRef {
@@ -449,7 +471,7 @@ fn attr_sample(
         Type::Money(cur) => Ty::Money(cur.clone()),
         Type::Key(k) if events.contains(k) => return Ok(Some(mv_sample(k))),
         Type::Key(k) => Ty::Key(k.clone()),
-        Type::Num(None) => Ty::Num(Unit::one(), Shown::Plain),
+        Type::Num(None) => Ty::Num(Unit::one(), Lone::Plain),
         Type::Num(Some(unit)) => {
             let mut terms = Vec::with_capacity(unit.terms.len());
             for t in &unit.terms {
@@ -458,7 +480,7 @@ fn attr_sample(
                 };
                 terms.push((t.base.clone(), power));
             }
-            Ty::Num(Unit::make(terms).map_err(|_| unseen())?, Shown::Plain)
+            Ty::Num(Unit::make(terms).map_err(|_| unseen())?, Lone::Plain)
         }
         Type::Word(word) => match word.as_str() {
             "int" => Ty::Int,
@@ -523,9 +545,9 @@ fn ty_sample(m: &Reality, ty: &Ty) -> Result<Option<Value>, Stop> {
     let one = Num::int(1);
     let day = Day::from_ymd(2000, 1, 1);
     Ok(match ty {
-        Ty::Num(unit, shown) => Some(Value::Number(Number {
+        Ty::Num(unit, lone) => Some(Value::Number(Number {
             q: one,
-            class: Class::Num(unit.clone(), *shown),
+            class: Class::Num(unit.clone(), lone.shown()),
             bound: None,
         })),
         Ty::Money(cur) => {

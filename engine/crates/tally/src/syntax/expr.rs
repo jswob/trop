@@ -570,6 +570,7 @@ impl P<'_> {
                 text,
                 four: false,
                 fraction: false,
+                given_to: LoadType::default(),
             }));
         }
         match tok.kind {

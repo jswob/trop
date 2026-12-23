@@ -14,10 +14,12 @@
 use core::cmp::Ordering;
 
 use super::arith::operand;
+use super::bindings::names_in;
 use super::convert::given;
 use super::expr::{hole_of, typed};
 use super::keys::Given;
 use super::memo::{LawClass, Read, may_hold, tables_class};
+use super::register::RowSeen;
 use super::state::{
     Ctx, Engine, Env, Rows, invariant, num_stop, refuse, refuse_load, unit_stop, wrong_type,
 };
@@ -340,12 +342,28 @@ impl Engine {
         if let Some(reason) = &version.assumed {
             self.note("assumed", reason.clone(), figure.to_owned())?;
         }
-        if self.keep_rows == Rows::Kept || self.tracing() {
+        // a band row is a read, a fact of its table's version (E §3.2 The memo, `rows`): an
+        // adjustment names that version (E §5 step 4), and a movement booked before a
+        // scenario's `from` lists the band (L §8.2 `before from:`)
+        self.note_version(&table.version);
+        if m.scenarios.of(&table.version).is_some() {
+            self.note_listed(&table.version, &band.id);
+        }
+        let seen = |typed, rows| RowSeen::of_band((figure, row, typed), &table.version, rows);
+        if self.keep_rows == Rows::Said {
+            // no line prints this id, so the row is named by its line: a band over days has no
+            // printed interval yet
+            let sid = format!("{}:{figure} line {}", table.version, row.line);
+            let typed = self.figure_of(m, band, row, ctx);
+            self.note_row(&sid, seen(typed, self.keep_rows));
+        } else if self.keep_rows == Rows::Kept || self.tracing() {
             // the band row as `inputs-of` lists it and `explain` prints it (refcore's
             // `BandRowRef`, `band_value`'s trace node). E §10.
             let interval = interval_text(row)?;
             let sid = format!("{}:{figure} {interval}", table.version);
-            self.note_row(&sid, &table.version, row.locator.as_ref());
+            if self.keep_rows == Rows::Kept {
+                self.note_row(&sid, seen(None, self.keep_rows));
+            }
             self.trace_band_row(figure, &interval, (&table.version, row.locator.as_ref()));
         }
         if table_held(m, table, self.clocks(ctx, &band.id)?)? {
@@ -375,6 +393,29 @@ impl Engine {
         let v = self.ev(m, expr, &Env::band(&band.arg, x), ctx);
         self.holder = outer;
         given(m, (&band.ty, &format!("band {}", band.id)), v?)
+    }
+
+    /// The value of row `row` as a figure of the band's type, where it names nothing; none for
+    /// an expression of its argument or another fact, a hole or a refused one, which a `diff`
+    /// compares as written. L §5.18, §5.9.
+    fn figure_of(
+        &mut self,
+        m: &Reality,
+        band: &BandInfo,
+        row: &BandRow,
+        ctx: Ctx,
+    ) -> Option<Value> {
+        let RuleValue::Expr(e) = &row.value else {
+            return None;
+        };
+        if !names_in(e).is_empty() {
+            return None;
+        }
+        let v = self.ev(m, e, &Env::empty(), ctx);
+        match v.and_then(|v| given(m, (&band.ty, &band.id), v)) {
+            Ok(figure) if !figure.holds_a_hole() => Some(figure),
+            Ok(_) | Err(_) => None,
+        }
     }
 }
 
@@ -415,10 +456,10 @@ fn end_value(m: &Reality, band: &BandInfo, end: &BandEnd) -> Result<Value, Stop>
         BandEnd::Period(period) => return Ok(Value::Period(*period)),
         BandEnd::Key(_, key) => return Ok(Value::Key(key.clone())),
     };
-    if let Ty::Num(unit, shown) = &band.arg_type {
+    if let Ty::Num(unit, lone) = &band.arg_type {
         return Ok(Value::Number(Number {
             q: q.clone(),
-            class: Class::Num(unit.clone(), *shown),
+            class: Class::Num(unit.clone(), lone.shown()),
             bound: None,
         }));
     }

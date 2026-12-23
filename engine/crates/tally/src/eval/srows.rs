@@ -14,7 +14,7 @@
 //! law date while it is evaluated reads itself, `RUN-CYCLE`.
 
 use super::context::world_named;
-use super::convert::{given, lone};
+use super::convert::given;
 use super::expr::Item;
 use super::state::{Ctx, Engine, Env, invariant, refuse};
 use crate::base::Run;
@@ -61,7 +61,7 @@ impl Engine {
         self.row_base = outer;
         self.rows_active.remove(&active);
         match target {
-            Some(target) => given(m, target, lone(e, value?)),
+            Some(target) => given(m, target, value?),
             None => value,
         }
     }

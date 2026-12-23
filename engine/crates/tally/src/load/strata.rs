@@ -19,7 +19,7 @@ use super::across::{
 };
 use super::check::{Files, ShiftRead, walk};
 use super::cone::{check_path_lines, finish_random};
-use super::lawdates::{check_lawdates, check_move_lawdates, dated_wheres};
+use super::lawdates::{check_lawdates, check_move_lawdates, dated_clauses, dated_wheres};
 use super::parts::{arrival_reads, parts_walk_bound};
 use super::pins::{ask_files, check_forks};
 use super::srows::check_srow_reads;
@@ -76,6 +76,7 @@ impl Loader {
         same_key_cycles(&self.m, &self.sections, &walked.graph)?;
         recurrences(&self.m, &walked.graph, &walked.shifts)?;
         let dated = check_lawdates(&self.m, &walked, &files)?;
+        (self.m.asks_dated_cut, self.m.asks_dated_where) = dated_clauses(&self.m, &walked, &dated);
         walked.graph.ask_axes = check_forks(&self.m, &walked.graph, &files)?;
         walked.graph.ask_files = ask_files(&self.m, &files)?;
         let unread_items = unread(&self.m, &walked.graph);
@@ -161,10 +162,10 @@ impl Loader {
             return Err(self.at_move(first, Load::Order, message));
         }
         self.composed_orders(&mut after, &mut written)?;
-        let groups = match order_cycles(&self.m.graph, &after, &decisions) {
-            Ok(groups) => merge(groups),
-            Err(cycle) => return Err(self.unordered(&cycle)),
-        };
+        if let Some(cycle) = known_cycle(&self.m.graph, &after) {
+            return Err(self.unordered(&cycle));
+        }
+        let groups = components(&after);
         for group in &groups {
             join(group, &mut after);
         }
@@ -1279,82 +1280,54 @@ fn section_holds(m: &Reality, section: &str, thing: &str) -> bool {
         .is_some_and(|keys| keys.place == section)
 }
 
-/// The cycles of the decision graph, each recorded where the walk orders it (a day load
-/// can't see), or the first on days load knows, which no written order breaks (refcore's
-/// `m_strata`, its `visit`). L §5.14.2.
-fn order_cycles(
-    graph: &Graph,
-    after: &BTreeMap<String, BTreeSet<String>>,
-    decisions: &[String],
-) -> Result<Vec<BTreeSet<String>>, Vec<String>> {
-    let mut state: BTreeMap<String, Visit> = BTreeMap::new();
-    let mut groups = Vec::new();
-    for start in decisions {
-        if state.contains_key(start) {
-            continue;
+/// The first cycle of the decision graph among the decisions on days load knows (their day
+/// reads nothing), which no written order breaks (refcore's `m_strata`, its `visit`).
+/// L §5.14.2 (Cycles), E §3.1 step 8.
+fn known_cycle(graph: &Graph, after: &BTreeMap<String, BTreeSet<String>>) -> Option<Vec<String>> {
+    let known = |id: &String| {
+        let day = graph.reads(&Node::new(NodeKind::MoveOn, id));
+        day.is_none_or(BTreeMap::is_empty)
+    };
+    let mut on_known_days = BTreeMap::new();
+    for (id, reads) in after.iter().filter(|(id, _)| known(id)) {
+        let there = reads.iter().filter(|other| known(other));
+        let there = there
+            .map(|other| Node::new(NodeKind::Move, other))
+            .collect();
+        on_known_days.insert(Node::new(NodeKind::Move, id), there);
+    }
+    let mut cycle = first_cycle(&on_known_days)?;
+    // its first move closes it, named once
+    cycle.pop();
+    Some(cycle.into_iter().map(|node| node.id).collect())
+}
+
+/// The decision graph's strongly connected components with more than one decision, each at
+/// its first: those that reach each other, whichever cycle joins them. E §3.1 step 8.
+fn components(after: &BTreeMap<String, BTreeSet<String>>) -> Vec<BTreeSet<String>> {
+    let mut reach: BTreeMap<&String, BTreeSet<&String>> = BTreeMap::new();
+    for start in after.keys() {
+        let mut seen = BTreeSet::new();
+        let mut stack = vec![start];
+        while let Some(next) = stack.pop() {
+            let reads = after.get(next).into_iter().flatten();
+            stack.extend(reads.filter(|read| seen.insert(*read)));
         }
-        state.insert(start.clone(), Visit::Open);
-        let mut stack = vec![(start.clone(), pending_ids(after.get(start)))];
-        while let Some((node, reads)) = stack.last_mut() {
-            let Some(next) = reads.pop() else {
-                state.insert(node.clone(), Visit::Done);
-                stack.pop();
-                continue;
-            };
-            match state.get(&next) {
-                Some(Visit::Open) => groups.push(open_cycle(graph, &stack, &next)?),
-                Some(Visit::Done) => {}
-                None => {
-                    state.insert(next.clone(), Visit::Open);
-                    let next_reads = pending_ids(after.get(&next));
-                    stack.push((next, next_reads));
-                }
+        reach.insert(start, seen);
+    }
+    let mut out = Vec::new();
+    for (start, seen) in &reach {
+        let mut ring = BTreeSet::new();
+        for other in seen {
+            if reach.get(other).is_some_and(|back| back.contains(start)) {
+                ring.insert((*other).clone());
             }
         }
-    }
-    Ok(groups)
-}
-
-/// A decision's decisions still to visit, the first last.
-fn pending_ids(after: Option<&BTreeSet<String>>) -> Vec<String> {
-    after.map_or_else(Vec::new, |set| set.iter().rev().cloned().collect())
-}
-
-/// The cycle from `again` on the path: a group the walk orders, or, where every member's
-/// day reads nothing (load knows the days), the cycle refused.
-fn open_cycle(
-    graph: &Graph,
-    stack: &[(String, Vec<String>)],
-    again: &str,
-) -> Result<BTreeSet<String>, Vec<String>> {
-    let path = stack.iter().map(|(id, _)| id);
-    let cycle: Vec<String> = path.skip_while(|id| *id != again).cloned().collect();
-    let known = cycle.iter().all(|id| {
-        graph
-            .reads(&Node::new(NodeKind::MoveOn, id))
-            .is_none_or(BTreeMap::is_empty)
-    });
-    if known {
-        return Err(cycle);
-    }
-    Ok(cycle.into_iter().collect())
-}
-
-/// The cycles that share a decision, merged into one component (refcore's `merged`).
-fn merge(groups: Vec<BTreeSet<String>>) -> Vec<BTreeSet<String>> {
-    let mut merged: Vec<BTreeSet<String>> = Vec::new();
-    for group in groups {
-        let mut joined = group;
-        let (meeting, apart): (Vec<_>, Vec<_>) = merged
-            .into_iter()
-            .partition(|held| !held.is_disjoint(&joined));
-        for held in meeting {
-            joined.extend(held);
+        if ring.first() == Some(*start) {
+            out.push(ring);
         }
-        merged = apart;
-        merged.push(joined);
     }
-    merged
+    out
 }
 
 /// A component as one stratum: its members act after what any of them acts after, outside
@@ -1384,6 +1357,11 @@ fn levels(
         }
     }
     Ok(level)
+}
+
+/// A decision's decisions still to visit, the first last.
+fn pending_ids(after: Option<&BTreeSet<String>>) -> Vec<String> {
+    after.map_or_else(Vec::new, |set| set.iter().rev().cloned().collect())
 }
 
 /// `start`'s layer, with those of the decisions under it, into `level`.
@@ -1422,7 +1400,7 @@ fn level_of(
 
 #[cfg(test)]
 mod tests {
-    use super::{first_cycle, merge, written_cycle};
+    use super::{components, first_cycle, written_cycle};
     use crate::model::{Node, NodeKind};
     use std::collections::{BTreeMap, BTreeSet};
 
@@ -1487,12 +1465,28 @@ mod tests {
     }
 
     #[test]
-    fn cycles_sharing_a_decision_merge_in_place() {
-        let merged = merge(vec![ids(&["a", "b"]), ids(&["x", "y"]), ids(&["b", "c"])]);
-        assert_eq!(
-            merged,
-            [ids(&["x", "y"]), ids(&["a", "b", "c"])],
-            "the joined group goes last, the others keep their order"
-        );
+    fn a_component_holds_every_decision_on_a_cycle_through_it_whatever_the_names() {
+        // E §3.1 step 8: a and b read each other; c reads b and is read by a, so it is on the
+        // cycle a, c, b, which a search that has left b behind doesn't close
+        for [a, b, c] in [
+            ["a", "b", "c"],
+            ["b", "a", "c"],
+            ["c", "a", "b"],
+            ["b", "c", "a"],
+        ] {
+            let after = BTreeMap::from([
+                (a.to_owned(), ids(&[b, c])),
+                (b.to_owned(), ids(&[a])),
+                (c.to_owned(), ids(&[b])),
+                ("x".to_owned(), ids(&[a])),
+                ("y".to_owned(), ids(&["z"])),
+                ("z".to_owned(), ids(&["y"])),
+            ]);
+            assert_eq!(
+                components(&after),
+                [ids(&["a", "b", "c"]), ids(&["y", "z"])],
+                "{a}, {b}, {c}"
+            );
+        }
     }
 }

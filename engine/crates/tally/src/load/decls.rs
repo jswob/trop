@@ -14,9 +14,8 @@ use super::steps::{Loader, num_stop, refuse};
 use super::worlds::no_version;
 use crate::base::{Load, Place as At};
 use crate::model::{
-    BandInfo, BindInfo, CodeKind, DefInfo, Domain, InputInfo, KindSpec, MoveInfo, NameKind,
-    PERIODS, PeriodWord, PlaceInfo, RuleVer, Shown, Span, TimePos, Ty, Unit, UnitError,
-    is_currency_code,
+    BandInfo, BindInfo, CodeKind, DefInfo, Domain, InputInfo, KindSpec, Lone, MoveInfo, NameKind,
+    PERIODS, PeriodWord, PlaceInfo, RuleVer, Span, TimePos, Ty, Unit, UnitError, is_currency_code,
 };
 use crate::num::Num;
 use crate::syntax::{
@@ -102,7 +101,7 @@ impl Loader {
             for (name, written) in &kind.attrs {
                 let ty = match written {
                     None => None,
-                    Some(t) => Some(self.decl_type(t, &[], file, decl.line)?.0),
+                    Some(t) => Some(self.decl_type(t, &[], file, decl.line)?),
                 };
                 types.push((name.clone(), ty));
             }
@@ -163,7 +162,7 @@ impl Loader {
         match &decl.form {
             InputForm::Observed => input.observed = true,
             InputForm::Typed(typed) => {
-                let (ty, factor) = self.decl_type(&typed.ty, &input.binds, file, line)?;
+                let ty = self.decl_type(&typed.ty, &input.binds, file, line)?;
                 input.reading = typed.reading;
                 input.question.clone_from(&typed.question);
                 if let Some(year) = &typed.prices {
@@ -175,7 +174,6 @@ impl Loader {
                         .transpose()?;
                 }
                 input.ty = Some(ty);
-                input.unit_factor = factor;
             }
         }
         input.time_pos = self.time_pos(&input.binds);
@@ -186,7 +184,7 @@ impl Loader {
     /// A def: its key binds, type and rules, each label once. L §5.11.
     fn declare_def(&mut self, decl: &Def, file: &str) -> Result<(), Stop> {
         let binds = self.decl_binds(&decl.binds, Declares::Def, file, decl.line)?;
-        let (ty, unit_factor) = self.decl_type(&decl.ty, &binds, file, decl.line)?;
+        let ty = self.decl_type(&decl.ty, &binds, file, decl.line)?;
         let mut rules: Vec<(String, Vec<RuleVer>)> = Vec::new();
         for rule in &decl.rules {
             if rules.iter().any(|(label, _)| *label == rule.label) {
@@ -228,7 +226,6 @@ impl Loader {
             id: decl.id.clone(),
             binds,
             ty,
-            unit_factor,
             at: decl.at.clone(),
             rules,
             givens: Vec::new(),
@@ -250,7 +247,7 @@ impl Loader {
                 decl.line,
             ));
         }
-        let (arg_type, _) = self.decl_type(&decl.arg_type, &binds, file, decl.line)?;
+        let arg_type = self.decl_type(&decl.arg_type, &binds, file, decl.line)?;
         if let Ty::Key(over) = &arg_type
             && self.m.kinds.contains(over)
         {
@@ -261,7 +258,7 @@ impl Loader {
                 decl.line,
             ));
         }
-        let (ty, unit_factor) = self.decl_type(&decl.ty, &binds, file, decl.line)?;
+        let ty = self.decl_type(&decl.ty, &binds, file, decl.line)?;
         let band = BandInfo {
             symbol: self.m.symbols.intern(&decl.id)?,
             id: decl.id.clone(),
@@ -269,7 +266,6 @@ impl Loader {
             arg: decl.arg.clone(),
             arg_type,
             ty,
-            unit_factor,
             tables: Vec::new(),
         };
         self.m.bands.push(&mut self.m.symbols, &decl.id, band)?;
@@ -484,38 +480,44 @@ impl Loader {
         Ok(())
     }
 
-    /// A written type as a type, with the factor a `%` in its unit brings (refcore's
-    /// `decl_type`). L §3.1, §3.2.
+    /// A written type as a type, a number's with what its written unit brings beside its terms
+    /// (refcore's `decl_type`). L §3.1, §3.2.
     pub(super) fn decl_type(
         &self,
         ty: &Type,
         binds: &[BindInfo],
         file: &str,
         line: u32,
-    ) -> Result<(Ty, Num), Stop> {
+    ) -> Result<Ty, Stop> {
         match ty {
             Type::Money(code) => {
                 if !self.m.currencies.contains_key(code) {
                     return Err(undeclared(code, file, line));
                 }
-                Ok((Ty::Money(code.clone()), Num::int(1)))
+                Ok(Ty::Money(code.clone()))
             }
             Type::Num(unit) => {
                 let (scaled, factor) = self.unit_of(unit.as_ref(), binds, file, line)?;
                 if is_percent(unit.as_ref()) {
-                    return Ok((Ty::Num(Unit::one(), Shown::Percent), factor));
+                    return Ok(Ty::Num(Unit::one(), Lone::Percent));
                 }
-                Ok((Ty::Num(scaled, Shown::Plain), factor))
+                let lone = if factor == Num::int(1) {
+                    Lone::Plain
+                } else {
+                    Lone::Scaled(Box::new(factor))
+                };
+                Ok(Ty::Num(scaled, lone))
             }
             Type::Dist(unit) => {
-                let (scaled, factor) = self.unit_of(unit.as_ref(), binds, file, line)?;
-                Ok((Ty::Dist(scaled), factor))
+                // its parameters are read once distributions are built (M5a)
+                let (scaled, _) = self.unit_of(unit.as_ref(), binds, file, line)?;
+                Ok(Ty::Dist(scaled))
             }
             Type::Key(name) => {
                 // A prefixed `key a.x` is no name (the merge has made each member's one): unknown.
                 match self.m.names.kind(name) {
                     Some(NameKind::Kind | NameKind::Index | NameKind::Axis) => {
-                        Ok((Ty::Key(name.clone()), Num::int(1)))
+                        Ok(Ty::Key(name.clone()))
                     }
                     Some(_) => Err(refuse(
                         Load::Key,
@@ -536,12 +538,12 @@ impl Loader {
                     if !names.insert(name.clone()) {
                         return Err(refuse(Load::Dup, format!("field {name} twice"), file, line));
                     }
-                    let (field_ty, _) = self.decl_type(field, binds, file, line)?;
+                    let field_ty = self.decl_type(field, binds, file, line)?;
                     out.push((name.clone(), field_ty));
                 }
-                Ok((Ty::Record(out), Num::int(1)))
+                Ok(Ty::Record(out))
             }
-            Type::Word(word) => word_type(word).map(|t| (t, Num::int(1))).ok_or_else(|| {
+            Type::Word(word) => word_type(word).ok_or_else(|| {
                 invariant(
                     "unreachable: the parser reads a one-word type from load's word list"
                         .to_owned(),

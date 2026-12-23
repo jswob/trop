@@ -22,7 +22,7 @@ use super::types::{
     unit_error, unit_of, unit_stop,
 };
 use crate::base::Load;
-use crate::model::{CodeKind, NameKind, Node, NodeKind, PeriodWord, Reality, Rel, Shown, Ty, Unit};
+use crate::model::{CodeKind, Lone, NameKind, Node, NodeKind, PeriodWord, Reality, Rel, Ty, Unit};
 use crate::syntax::{Call, Expr, Key, Lit, Postfix, Span, Stop};
 use crate::time::PeriodKind;
 
@@ -976,7 +976,7 @@ fn round_type(
             num(xu)
         });
     }
-    let pct = matches!(xt, Ty::Num(_, Shown::Percent));
+    let pct = matches!(xt, Ty::Num(_, Lone::Percent));
     if let Ty::Flex(n) = ut
         && *n == crate::num::Num::int(1)
         && xu.is_one()

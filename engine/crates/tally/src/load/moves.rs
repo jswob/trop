@@ -10,12 +10,13 @@
 //! and the settlements; the settlements are checked after every other check of the walk, as
 //! refcore meets them after load; a type load doesn't see refuses nothing.
 
+use super::binds::mark_lone_figures;
 use super::check::{Checker, DayRead, LegEnds, Scope};
 use super::overlap::at_obs;
 use super::reads::is_place_type;
 use super::same::instance_text;
 use super::targets::literal_place;
-use super::texts::{children, text};
+use super::texts::text;
 use super::types::{Typed, numcls, refused, uerr, unit_type};
 use crate::base::Load;
 use crate::model::{Fulfils, MoveInfo, NameKind, Reality, Ty};
@@ -112,6 +113,9 @@ impl Checker {
             && !m.currencies.contains_key(unit);
         let what = format!("the amount of leg {} of {}", leg.name, mv.id);
         let expect = (!matches!(lt, Ty::Dyn) && !unit_kind).then_some(&lt);
+        if let Some(declared) = expect {
+            mark_lone_figures(declared, &leg.amount)?;
+        }
         let t = self.expr(m, scope, &leg.amount, expect, 0)?;
         self.leg_amounts
             .insert((mv.id.clone(), leg.name.clone()), t.clone());
@@ -177,7 +181,7 @@ pub(super) fn own_day_reads(mv: &MoveInfo) -> Result<Vec<DayRead>, Stop> {
             if let Expr::Bal(bal) = x {
                 found.extend(own_day_bal(mv, bal, &on)?);
             }
-            let mut below = children(x);
+            let mut below = crate::eval::expr_parts(x);
             below.reverse();
             todo.extend(below);
         }

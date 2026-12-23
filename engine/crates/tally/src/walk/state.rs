@@ -254,6 +254,18 @@ pub enum Progress {
 /// (L §5.10 The sign rule; E §4.2 step 5).
 pub type Group = BTreeMap<(String, String), Vec<(String, LegVal)>>;
 
+/// How far a day's first batch has come: its readings at the start, its observations and its
+/// plans. L §5.10, E §4.2 step 5.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Batch {
+    /// Open: the legs booked so far.
+    Open(Group),
+    /// Checked by the sign rule, what it refused still to be read by the batch's own plans.
+    Tested,
+    /// Read to the end: what the day refuses later reaches none of it.
+    Settled,
+}
+
 /// The day being walked, kept so a walk that unwinds past the counted depth resumes where it
 /// stopped (R-16).
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -271,11 +283,11 @@ pub struct Today {
     /// The order of an unordered cycle's instances due that day, once judged, so a day cut
     /// short past the counted depth runs the rest of it as judged (L §5.14.2).
     pub cycle: Option<Vec<CycleItem>>,
-    /// The legs of the day's first batch, while it is open.
-    pub batch: Option<Group>,
-    /// Once the first batch's sign rule is tested, how many legs the walk had refused when the
-    /// batch's legs were last read again; none before it, and once a reading refuses no more. A
-    /// day cut short past the counted depth reads on from it (R-16; E §4.2 step 5).
+    /// How far the day's first batch has come.
+    pub batch: Batch,
+    /// How much the walk had refused when the first batch's plans were last read again; none
+    /// before the first reading. A day cut short past the counted depth reads on from it
+    /// (R-16; E §4.2 step 5).
     pub batch_read: Option<usize>,
     /// The closing readings' legs, once the day's end is reached.
     pub closing: Option<Group>,
@@ -328,6 +340,15 @@ pub struct Walk {
     /// The moves of an unordered cycle whose instances due each day ran together, by (move,
     /// day): the cycle's other moves' acts that day run nothing more (L §5.14.2).
     pub(crate) cycles_run: BTreeSet<(String, Day)>,
+    /// The turns of the decisions of an unordered cycle, its move and instance by the point it
+    /// ran at, or was judged at to be ordered ([`At::judged`]). E §4.2 step 3.
+    pub(crate) turns: BTreeMap<At, (String, String)>,
+    /// A projection's walk read at a decision's point: the instances whose turn that day had
+    /// come by then, which its first day runs no more (E §4.3 step 1).
+    pub(crate) passed: BTreeSet<String>,
+    /// The moves of the unordered cycle whose run it starts in, empty for none: what is left
+    /// of them runs first (E §4.3 step 1, L §5.14.2).
+    pub(crate) ring: BTreeSet<String>,
     /// The adjustments with a remainder, per place, from their day (L §8.2 `adjustment:`).
     pub(crate) adj_regs: BTreeMap<String, Vec<(Day, EntryId)>>,
     /// The legs the walk refused, with their points (E §4.2 step 5).
@@ -474,6 +495,14 @@ impl Projected {
 }
 
 impl Walk {
+    /// The adjustments' register lines `listed`, each at its place from its day. L §8.2.
+    pub(super) fn list_changes(&mut self, listed: Vec<(String, (Day, EntryId))>) {
+        for (place, line) in listed {
+            let at_place = self.adj_regs.entry(place).or_insert_with(Vec::new);
+            at_place.push(line);
+        }
+    }
+
     /// The last day the walk plans a movement on: a projection's read's last day, else its
     /// end (E §4.3 step 2, §4.1).
     #[must_use]
@@ -481,6 +510,13 @@ impl Walk {
         self.proj
             .as_ref()
             .map_or(self.end, |p| p.through.min(self.end))
+    }
+
+    /// The walk a projection's walk continues, and the point it starts after: up to that point
+    /// a day's state, its entries and its runs are that walk's, and after it this one's. None
+    /// for a main walk. E §4.3 step 1.
+    pub(super) fn continues(&self) -> Option<(usize, At)> {
+        self.proj.as_ref().map(|p| (p.base, p.point))
     }
 
     /// The walk freed when its scope ends, a projection's read: it keeps nothing, and a read
@@ -514,6 +550,23 @@ impl Walk {
         }
     }
 
+    /// What a projection read at point `at` of this walk starts in: the instances of its
+    /// unordered cycles whose turn that day has come, the one reading it and those of the walks
+    /// this one continues that day among them, and the moves of the cycle the reader is in. A
+    /// run read again (`explain`) stands just before its own point. E §4.3 step 1.
+    pub(super) fn turns_by(&self, m: &Reality, at: At) -> (BTreeSet<String>, BTreeSet<String>) {
+        let reader = self.turns.range(at..).next();
+        let reader = reader.filter(|(turn, _)| **turn == at || turn.just_before() == at);
+        let ran = self.turns.range(At::before(at.day)..=at);
+        let came = ran.filter(|(turn, _)| turn.sub == 0).chain(reader);
+        let mut passed: BTreeSet<String> = came.map(|(_, (_, inst))| inst.clone()).collect();
+        if self.start == at.day {
+            passed.extend(self.passed.iter().cloned());
+        }
+        let ring = reader.and_then(|(_, (mv, _))| m.graph.order_group(mv));
+        (passed, ring.cloned().unwrap_or_else(BTreeSet::new))
+    }
+
     /// A walk of cut `cut` from `start` to `end` in world `world`, nothing planned yet.
     /// E §4.2; L §6.4.
     #[must_use]
@@ -536,6 +589,9 @@ impl Walk {
             live: None,
             reads: None,
             cycles_run: BTreeSet::new(),
+            turns: BTreeMap::new(),
+            passed: BTreeSet::new(),
+            ring: BTreeSet::new(),
             adj_regs: BTreeMap::new(),
             refused: RefusedLegs::default(),
             warnings: Vec::new(),
@@ -884,23 +940,6 @@ impl Walk {
             }
         }
         super::ends::refusal_read(&read)
-    }
-
-    /// What the walk's refusals of movement `movement` rest on: its `bad` entries' reads, at
-    /// every place (L §8.2 One read set, a refusal's like a value's; B1 on #241).
-    #[must_use]
-    pub(crate) fn refused_reads(&self, movement: &str) -> Collected {
-        let mut out = Collected::default();
-        for log in self.logs.values() {
-            for e in &log.ents {
-                let refused =
-                    matches!(e.change, Change::Bad(_)) && e.mv.as_deref() == Some(movement);
-                if refused && let Some(c) = &e.coll {
-                    out.merge(c);
-                }
-            }
-        }
-        out
     }
 
     /// Takes back a leg the sign rule refuses: its entries at `place` that `holds` matches are

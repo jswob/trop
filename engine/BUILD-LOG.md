@@ -11571,3 +11571,748 @@ Built from the review (`inputs/review-g2.md`), the lead's statements and rulings
 **Usage:** about 0.85 % of the week for this turn. **Checks:** `check commit: red at tests`, 8 of 1 924 tests, the 98 vectors above (164s); the 14 steps it left out, each by `check step`: green; `check fences: green` (50s); `check quick: green, 11 steps` on this tree; only this entry was written after `check commit`.
 
 - 2026-12-23T08:18:31Z CONFIG-CHANGE BLOCKED: source skills /Users/jswob/.claude-personal/skills/synced/eea50a48-ef05-45fd-a077-2f30fee77fdd_b08d67ee-f5da-4e8a-8360-24723a436a14/android-widget-builder/SKILL.md (R-81)
+
+## 2026-12-23 tally 2.3.2 G1's last fix: one reading of a day, a chain of any length (issue #287)
+
+Built from the fix's review (`inputs/fixreview-g1.md`) and rulings 40 to 42, on `3313622a`. One commit: the mends share `walk/move_flows.rs` and `walk/readings.rs`.
+
+**What it does, a statement each:**
+
+- **F1, ruling 40. A day's batch is read again until no leg and no attribute of it is newly refused, whatever refused the first one, the booking itself included.** One reading, `read_batch` (`walk/readings.rs`), before the first booking and at the batch's end, before and after its check. A round collects everything against the refusals at its start, then puts them, so neither a movement's name nor its place in the text decides what reaches it. A leg refused before its own booking books nothing; one booked already is taken back. The batch's three states are a type now (`Batch`: open, tested, settled). The two readings it replaces are gone.
+- The attributes of a movement that may not exist are read again that day too; only its legs were. My own unit test found it.
+- **F2, ruling 41. A chain gives one answer at any length.** A cell past the counted depth waits, and is now computed inside what was in progress when it was demanded: the walks, decisions, plan lists, adjustments and links (`InProgress`, `eval/timelines.rs`).
+- **N1a, ruling 42. A movement that a refusal and a hole both reach is refused:** its leg, an attribute that reaches a leg, and a sum over it (`refused_field`, `book/members.rs`). Its day, and what the refusal doesn't reach, stay the hole.
+- **N3** was right already on `3313622a` (`q2` a6 prints 1).
+
+**F2 isn't built to its letter.** The statement says a walk cut short takes its cells out of the open set. With that alone, the walk begins again under the waiting cell, and that cell's own chain meets itself. As built, the walk cut short still counts as being walked for what is computed inside it, as on a short chain; nothing is left open once the outermost read ends.
+
+**Items 2 and 8 of the list in "G1's fix" above were wrong:**
+
+- 2, "open cells: safe by name". A name keeps two walks' cells apart, but not a walk begun a second time from the cells its first start left open.
+- 8, "a walk cut short: each decision leaves the open set as it unwinds". The decisions did; the cells didn't, and a waiting cell ran as if no walk were being walked. So `C40` was refused as a circle past 32 links. A true circle through two decisions' projections had a second fault: at 40 links it hadn't ended when I stopped it after 5 s, and in the generator after 60 s. It is now refused in the same words at every length tried.
+
+**What moved.** 5 175 stored texts, `3313622a`'s binary against this one: none. 5 171 compared in the sweep, the four long ones (LH-10, LH-15, LH-16, gate8/long) by themselves at a longer limit.
+
+**The generators, taught to rename** (`tmp/spec-2.3.2/build/gen/`):
+
+- `fuzzr.py`: same-day movements with legs, attributes, decisions, keyed movements, holes, chains of three and more. Each text runs five ways: as named, names turned, names shuffled, sections turned, both. On `3313622a`, 109 of 200 texts differ. On this fix 1 600 texts, about 48 000 answers, the last 400 on the final code: **no value differs.** 3 texts print the same questions in another order. In 14 to 23 texts of each 200 that I counted, a sum or a place prints another of its two refusals, since it reads its movements in the order of their ids.
+- `chains.py`: 21 shapes at 9 lengths, 5 to 320 links, each named two ways, 378 texts: none differs. On `3313622a` at least 146 did.
+- `fuzzg.py`, the older one: 180 texts on the final code, none.
+
+**Costs** (release, instructions): household z1, z2, z3 177.6, 177.1, 177.5 G (177.7, 177.4, 177.8), 6 760.19 PLN in all three orders; `y30`, `y30ok` 2.4 to 3.5 G and `cut11` 16.7, 16.9 G, as before. A day of 200 movements, each reading the one before it, the first refused: 2.73 G against 1.19 G, 100 movements 0.71 against 0.34, 50 movements 0.21 against 0.12. Each link needs a round of its own, so the cost grows with the square of the chain; a round reads again only the movements that read what the last one refused. `3313622a` was cheaper because it stopped too early.
+
+**Look at:** `read_batch` and `refuse_reread` (`walk/readings.rs`); `replay_tasks` (`eval/stack.rs`).
+
+**Left, neither is a few lines:**
+
+- **N4,** a pin's key at a `num %` range. The key is an integer by then and prints `1`. refcore prints `fac[0.02]` as well, so mending one engine alone would part them.
+- **The bare figure at a `num %/year`.** The brief takes it that `given` and `ConvertFor::of` know the scale. They don't: load keeps the type as 1/year and the 1/100 beside it, and a record's field drops the factor. It needs the scale in the type itself, which about 40 places name. **The wrong number, 100 times too large, stands** in a record's field, a band's row or end, a `solve`'s bracket and step, and a rule.
+
+**Seen, not mine:**
+
+- `explain` of a chain past the counted depth is exit 69 on both binaries (`C40` with `explain ch[top]`: 5 links print, 40 don't). Ruling 41 reads as if it should print.
+- A movement that pays a sum over its own kind, a true circle, gives `ENGINE-INVARIANT` (E §9 invariant 5), not `RUN-CYCLE`; refcore does the same (`gen/circle_inv5.tally`).
+
+**Red, 98 vectors in 8 tests, the same count as on `3313622a`:** G3's, logged by T; the 12 that wait for T's stamp (`one/beside` a, b, c1, d, e, f; `one/whole` e, g, h; `one/pct` c5; `t231g58/pct` q_ifh, q_min); `types/list_values` a4 to a7.
+
+**Exceptions:** none, delta 0. **Mutants:** none run. **STOP-REPORTs:** none new; G2's stays for G3.
+
+**Usage:** about 0.45 % of the week for this turn. **Checks:** `check commit`: red at `tests`, 8 of 1 928 tests, the 98 vectors above (235s); the 14 steps it left out, each by `check step`: green; `check fences: green` (58s). Only this entry was written after them.
+
+## 2026-12-23 tally 2.3.2 G2's last fix: a figure by its place, a field by its path (issue #287)
+
+Built from the fix's review (`inputs/fixreview-g2.md`) and rulings 44 to 46, on `3019dfdd`. Three commits: `b9ea23f7` the code `RUN-COURSES`, `734cb335` the scale in the type, `b755514c` the two rulings.
+
+**What it does, a statement each:**
+
+- **`RUN-COURSES`** stands in the catalogue between `RUN-TIE` and `RUN-EMPTY`, raised by nothing until M7.
+- **The scale of `num %/year` is in the type** (`Lone` in `model/ty.rs`; `Ty::Num(Unit, Lone)`). A lone 5 is 5 %/year wherever it is given: a row, a record's field, a band's row and end, a rule, a pin, an attribute, a `solve`'s bracket and step. The factor that travelled beside the type is gone. A bare 1 in a rule of such a def is 1 %/year, not refused.
+- **Ruling 45. Load marks the lone figures, by place alone,** before it types the value (`mark_lone_figures`, `load/binds.rs`): `Number` keeps the declared type it is given to. One list, `at_lone_figures`, says what is looked through; the mark and ruling 34's refusal both use it, and the typing reads the mark. The run gives a marked figure its type and no other: `lone` and `is_figure`, which guessed from the value, are gone. A figure an operation gives is a plain number, so `max(0, 1)` given to a `num %` is 100 %. A year and a key of a period index are such types too.
+- **An `if` of records types each field as an `if` of that field would,** at load (`unify_records`) and at the run (`as_branch`).
+- **Ruling 44. A field read asks for its whole path** (`pinned_field`, `fields_held`), moved into brackets, a field's field, an `as if` and an `if` (`read_inward`). An open `if` of records is the hole unless the records are equal, whichever field is read (`choice_field`); a refused field nobody takes is left out of that comparison (`fields_apart`).
+- **Ruling 46:** nothing to build.
+- **Print:** `explain`'s def, `to` and `as if` lines and the register's `given` and `held` print in the item's type (10 %, not 0.1). A figure in `%` keeps its `%` in a load refusal (`figure 5 % in a rule`).
+
+**Kept from the review's smaller form, not taken:** `sets_a_field` and `pins_field`. Without them a field read always moves into an `as if`, and `explain` then prints the field where refcore prints the whole record. No value differs.
+
+**The generators, taught what they couldn't see** (`tmp/spec-2.3.2/g2/gen2.py`), against figures worked out in Python:
+
+- a, a figure's type by its place: 3 437 texts, 14 places by 9 types by forms (an operation, a def, an `as if`, unlike branches, a year, a key). Red before the two rulings: 564.
+- b, two unlike records in an `if`: 68 texts. Red before: 52.
+- c, pins of a nested record's fields, layered, under open and decided `if`s, brackets, defs and keys: 240 texts, 1 440 asks. Red before: 130 texts.
+- `gen.py`, the older one: 339 texts.
+
+**All 4 084 are right on this commit.** Five more texts written by hand to break the statements (leg amounts, bands, nested `if`s, `[*]` pins beside a narrower one, `as if` of an input, of the item and of a field) found the `explain` difference above and nothing else.
+
+**Where the engine and refcore differ, the engine by the ruling's text:** on 120 stored texts of part c, 95 agree and 25 differ, all in one of these two ways:
+
+- An open `if` where the field taken is refused in one branch: the engine refuses (L §8), refcore gives the hole.
+- A refused pin of a field nobody takes: the engine leaves it out, refcore gives the hole.
+
+Three more, seen in single probes: a lone 2027 in a rule given to `key yrs` is that key here and `LOAD-KEY` in refcore; in a record's `key` field refcore prints `2 027`; `0.01 1/fund_b` prints as `1/$u` in refcore.
+
+**What moved,** `3019dfdd`'s binary against this one:
+
+- 6 992 stored texts and probes: 3 differ, each a load refusal that now keeps its `%` (`quantile(n, 50 %)`, not `50 `). **No value differs.** 11 ran past 6 s on both; four of them, compared at a 100 s limit, are the same, and the copies of `LH-15` and `LH-16` in `corpus/models` are not compared.
+- 311 folders: none. 31 ran past 6 s on both and are not compared.
+- The list holds none of the review's own texts. The lead's and the agent's probes (`ag`, `asif`, `yr`, `yk`, `typ` d8, `nested`, `oif`, `ma`, `fl`) answer as the rulings say.
+
+**Known and left:**
+
+- An int an operation gives to a **record's field** with a unit (`f num PLN`, `(f: max(0, 1))`) takes the unit, in both engines. At the item itself it is `LOAD-UNIT`. Ruling 45 says a plain number. Load checks no record field's unit.
+- `last(x)` of an input with a pinned field, and a nested record in an input's row: exit 69, follow-ups.
+- The scale of a `dist %` waits for M5a (ruling 39 needs it in `Ty::Dist`).
+- Two enums of the syntax tree hold a box more (`Governs::Span`, `IndexForm::Range`), since a `Number` is 16 bytes larger.
+- Two scratch files of mine (a commit message, a snippet) went to the session scratchpad, outside the repo, before the guard told me that R-79 forbids it; none since.
+- N2 and N3, the follow-ups; the projection per binding tuple, G3's.
+- `engine/ARCHITECTURE.md`'s count of codes (line 171: 101 to 102, 97 to 98) is the lead's to write: the guard refuses it to this role.
+
+**Look at:** `at_lone_figures` (`load/binds.rs`); `number` and `takes_lone` (`load/types.rs`); `choice_field` and `fields_apart` (`eval/expr.rs`). **Weakest:** `fields_apart`, the one path refcore can't confirm, since the two differ there by the ruling; only my model of it stands behind it.
+
+**Sizes** against `3019dfdd`: code +766 −478, tests +305 −6.
+
+**Red, 98 vectors in 8 tests,** the same ids and the same lines as on `3313622a`: G3's, 82; the 12 that wait for T's stamp (`one/beside` a, b, c1, d, e, f; `one/whole` e, g, h; `one/pct` c5; `t231g58/pct` q_ifh, q_min); `types/list_values` a4 to a7, exit 69 before and after.
+
+**Exceptions:** none, delta 0. **Mutants:** none run. **STOP-REPORTs:** none new; G2's stays for G3.
+
+**Usage:** about 0.9 % of the week for this turn. **Checks:** `check quick: green, 11 steps` (200s). `check commit: red at tests`, 8 of 1 932 tests, the 98 vectors above (222s); the 14 steps it left out, each by `check step`: green; `check fences: green` (81s). Only this entry was written after them.
+
+## 2026-12-23 tally 2.3.2 G5: the listings (issue #287)
+
+Two commits on `3eb49d72`: `23e9e882`, ruling 47; `5f351254`, the listings. Usage: about 0.6 % of the week.
+
+**Ruling 47, a circle's name** (`check_booked`, `walk/plan.rs`): an amount refused at either cut is no amount, so invariant 5 has nothing to compare and the refusal prints. It was the small change: all 33 asks of `circle_inv5` answer as refcore, those the circle doesn't reach with their figures.
+
+**The items:**
+
+1. **The plan's row was built already** (M6, G2). Measured, not changed: `L5_18_explain_to_u` 14 of 14, `L5_18_check_side_text`, `L8_2_given_worked_out`, `orient` last on every form. The 8 held rows (`paper/to__check/qb`, `to__explain/qa`, `qb`, `bound__check/qc`, `rates__views/qc`, `scores/explain/b_inline`, `crps__views/qj`, `qk`) and `i_scendef` print what refcore prints. **Not tried:** the horizon of a whole-expression query, since every chance query is exit 69 until M5a.
+2. **Ruling 43.** A refused leg or attribute keeps what its refusal rests on (`Refused`, `walk/ends.rs`), and `refusal_taken` (`walk/move_flows.rs`) gives it to every read it reaches: a leg, an attribute, a balance, an adjustment, a later movement. `refusal-register`, `f3l` and `r3` are refcore's to the byte, each ask alone and all reversed too.
+3. **The declared type.** A pin's key prints with its range's `%` (`fac[2 %]`), a range in a message in its values' type (`0 PLN .. 3 PLN step 1 PLN`), a list's key as the list writes it (`l1[2.50 PLN]`), `held:` in the item's type. A record's field stated as a hole is a hole named `h.r`, an observed row's named by the row; both stopped as not built (exit 69), an observed record attribute too. `HOLE-SAME`: nothing to build, the questions agree in every `*_same*` test of refcore; its form for an input's rows (`<x> differs: …`) is reached by no text I could find.
+4. **The small ones.** A sum of one picked term prints `5 PLN`. `with fn[1.234] = 2` and `as if {fn[1.234] = 2}` were `ENGINE-INVARIANT`, now `LOAD-LITERAL`. `[1 month, 1 year]` holds two keys.
+5. **Two loads, held against L §7.1, nothing built:**
+   - *A lone 2027 in a rule given to `key yrs`:* **refcore is right on §7.1, by my reading, and the engine is too lax.** §7.1 keeps date literals, years used as keys among them, out of rules, and both refuse `lim[2027]`, `kk == 2027` and `key ms = 2026-02` in a rule as `LOAD-LITERAL`. §2.5 has a key literal in a rule's value take the index of the declared type, which is what the engine follows; §7.1's list of key positions (a subscript, a binding list, a comparison) doesn't name a rule's value. The two sentences need one ruling. Refcore's own words differ by place (`LOAD-KEY … is year4`, in an `if` `LOAD-UNIT`), and `LOAD-LITERAL` would be the word that fits §7.1.
+   - *A record's `key` field that prints `2 027`:* **the engine is right.** §2.4 prints a record's fields each in its declared type, and a year key prints as its literal. Seen in refcore for a field a rule gives.
+
+**A value that moved, by a fault the brief names:** `sum(ls[g] for g in [1 month, 1 year])` read the first key twice (6 for 8). No stored text moved by it.
+
+**What moved,** `3eb49d72`'s binary against this one:
+
+- 6 992 stored texts and probes: 73 differ, 212 asks. 207 move in a listing or a message's words alone. The other five: two asks of the review's `v2` that stopped before and now answer as refcore, and three copies of one ask, below. 11 ran past the limit on both and are not compared.
+- 311 folders: none. 31 ran past the limit on both and are not compared.
+- T's 158 texts of this round (`t232g1` to `g3`): 13 differ, 24 asks, all in a listing or a message's words, all as refcore.
+- Refcore's 1 934 tests: 119 asks moved, every one to its expected text.
+- G2's generators, since code that makes values was touched: all 4 084 texts right.
+- The sweeps ran on the tree before three renamed variables and two doc lines; 582 texts, the 73 among them, print the same bytes on the commit.
+
+**The one that isn't refcore's figure:** `m4p/booked`'s `line` (no vector holds it) was `ENGINE-INVARIANT` and is `RUN-RECORD adjustments[mv0[2026-01].cash, l1] doesn't exist`; refcore gives 54.00 PLN. A movement keyed by an adjustment, booked before the day the adjustment is known. By ruling 47 the refusal's name is right; that it refuses at all is a fault from before this group. **For an issue.**
+
+**Seen, the same before this group, not built:**
+
+- `nb[2027-05]` of `lead/reg_11_17`: a count over movements whose day rests on other legs lists none of them, refcore lists three. It isn't a refused read, so ruling 43 doesn't reach it.
+- `t231g58/p07_same` k lists `top[2026-02]`, refcore-now doesn't.
+- `L6_1_same_read_pairs_as_booking` ob, oc: 2.00 PLN here, a `HOLE-SAME` in refcore. **A value.**
+- `L2_5_key_like_a_thing` a0, a2, a3 (G3's N273.14). One `assumed:` too many in `L8_2_pin_key_reads_nothing` a and `L8_2_kind_binding_link_reads_cuts` kg; `pinned: on_ = false` missing in `L8_2_when_after_read_day` f_cnt.
+- Refcore prints a raw `(2026, 1)` for a month key of a list.
+
+**Sizes** against `3eb49d72`: code +331 −160, tests +382 −2. Seven new tests; each text was run on `3eb49d72`'s binary first and failed there.
+
+**Red, 123 vectors in 11 tests.** 98 are the ones known since G2. **25 new, all `t232g1`, all waiting for T's stamp:** `keys/fulfil` e, `keys/movekey` d, e, `review/start` a8, rev, `start_back` (a range's words); `review/as_if` r3, r4, rev, `as_if_back`, `worlds` dif, dir, fwd, one, rev, turned, `worlds_back`, `worlds_def` p2, rev, `worlds_def_back`, `walk/f2` a2, rev, `walk/stated` a4, rev, `stated_back` (ruling 43's `unfulfilled:`). All 13 texts equal refcore-now, every line.
+
+**Look at:** `refusal_taken` and its three callers; `resolve_key`'s list arm (`load/keys.rs`), which finds a key by its text, then by its value. **Weakest:** `agreed` (`eval/timelines.rs`), which joins the read sets of a leg refused alike under each value of an axis; no text compares it with refcore.
+
+**Exceptions:** none, delta 0. **Mutants:** none run. **STOP-REPORTs:** none new.
+
+**Checks:** `check quick: green, 11 steps` (238s). `check commit: red at tests`, 11 of 1 939 tests, the 123 vectors above (283s); the 14 steps it left out, each by `check step`: green; `check fences: green` (99s). Only this entry was written after them.
+
+## 2026-12-23 tally 2.3.2 G5: its review's fixes, a key by what it is (issue #287)
+
+Three commits on `c82479bc`: `8313d7c2`, ruling 58; `e474cd88`, ruling 57, N3 and N5; `dab5e88a`, a fault of the first, below. Usage: about 0.4 % of the week.
+
+**The items:**
+
+1. **Ruling 58, one lookup.** `list_member` (`eval/ranges.rs`) finds a list's key for load and for the run: equal by value, the one written so preferred. `resolve_key`, `list_key`, `literal_key` and a binding's list all go through it. Two keys are now equal when they are one whole number, `100 %` and 1 (`KeyVal`'s `PartialEq`, `model/key.rs`). At load a number at a list's or a stepped range's key is a key literal by its place (`number_key`, `list_number`, `load/types.rs`), in brackets, negated and in an `if`'s arms too; nothing is decided from its digits. B1 gives 28, 13 and 25; B2 gives 9.
+2. **Its table** is three unit tests: 18 asks that answer, 12 that refuse, 7 lines of prints. Places: subscript, binding list, comparison, pin, `as if`, row, a scenario's row, by ask, rule, def. Keys: money, `%`, a plain number, a period count, a negative, a key held twice. Every figure was worked out by hand from the text. The 18 were run on the base first, and all but the plain subscript of a range, right before too, failed there. Of the 12, `fn[1.234]`, `m * 2.50 PLN` and the fractions guard what was right already.
+3. **N1, N2:** `fb[100 %]`, `fac[2 %]`, and a binding's `(p = 2 %)`, a row's and a message's range `1 % .. 3 % step 1 %`.
+4. **A def or a movement computes with a list's key** (`as_number`, `eval/arith.rs`): `round(t * pn, …)` over `[0.5, 1, 1.5]` stopped as not built. It turned `list_values` a4 to a7 green.
+5. **Ruling 57:** a year a rule gives to a `key yrs` is `LOAD-LITERAL`: alone, in brackets, in an `if`'s arm, in a record's field. Rows, pins and asks write it as before. A unit test of mine held such a rule; its line is gone.
+6. **N3:** `bank[r1] lacks field n`. **N5** was small: the read of a refused leg no longer marks the walk as a cause (`leg_refused`, `walk/move_flows.rs`), so it explains as a refused cell. **N4** stays (ruling 59).
+
+**A fault I made and took back:** the lookup read a fraction in an ask, `tier[1/2]`, which L §2.1 allows only in rows. The sweep showed it in five texts; they are `LOAD-PARSE` again, with a test.
+
+**What moved,** `c82479bc`'s binary against this one. **No figure turned into another figure, and none became a refusal.**
+
+- 6 992 stored texts and probes: 22 differ. 14 stopped as not built at an `explain` of a refused leg and now print; 6 were `LOAD-LITERAL` at a list's key and answer (3, 5, 61, …, checked by hand); 2 are a range's words in a refusal. 11 ran past the limit on both and are not compared. The full sweep ran before `dab5e88a`; after it the 539 texts that hold a fraction or had moved were swept again.
+- 311 folders: none. 30 ran past the limit on both and are not compared.
+- T's 373 texts of this round: 3 differ, `w1`, `w1_named` (N5) and `list_values`, all as refcore.
+- Refcore's 1 934 tests: `list_values` alone, to its expected text. G2's generators: all right.
+
+**Choices, each the narrow one:**
+
+- A comparison beside a stepped range takes any number and compares by value; one off the range isn't refused. Beside a list it must be a key of the list.
+- 0, 1 and -1 beside a list of integers stay figures: `count(g in [1, 2] where g == 0)` is 0, as before.
+- A computed value beside a list's key (`g == yr`) stays `LOAD-UNIT`: the ruling speaks of a written number.
+- A key held twice, `[12 month, 1 month, 1 year]`, prints in the spelling the read used.
+
+**Not refcore's, for the writer or an issue:**
+
+- `g + g` over an amount list prints `5.00 PLN`, refcore `5 PLN`; `max(g for …)` prints `3 PLN`, refcore `3.00 PLN`. Load types both as a plain `num`, so only a bare ask shows it. Both stopped or refused before.
+- `explain` of an **attribute** that reads a refused leg prints its own rows; refcore adds the rows of every movement its walk had read.
+- `rg[5/2 PLN]`, a fraction at a stepped range's key in an ask, answers here since before this group; L §2.1 says no. A binding list `[5/2]` in an ask too (`ENGINE-INVARIANT` before).
+- `d3.p.gen` a_8 is `RUN-PLACE` here and `RUN-ORDER` in refcore, before and after.
+
+**Sizes** against `c82479bc`: 24 files, +798 −137, tests among them. Six new tests.
+
+**Red, 104 vectors in 13 tests.** 82 are G3's, known since G2. 20 came with T's third chunk and print the same on `c82479bc`: 18 of `t232*` (`names/adjusted`, `fields/nested`, `given/in_message` p21, `adjust`, `diff` and `rules`, their `_named`) and `t231g3fix/n1` p21, p36 (a `%` lost in a unit's refusal). **2 are mine and wait for T's stamp,** N2's prints: `basic/limit-range-pct` (`0 % .. 100 % step 0.0001 %`) and `g13/r_agent_w_model_with_r_agent_w_p2` (`p[2 %]`). 41 of G5's 123 are green: T's stamp, and `list_values` a4 to a7.
+
+**Look at:** `list_member` and `KeyVal`'s `PartialEq`, since an integer key is no longer told apart by its number alone (`told_apart`, `eval/ids.rs`), so lists keyed by integers are compared once more. **Weakest:** the comparison's side (`beside_key`, `listed_literal`, `load/compare.rs`): it is the one place where the text gives the meaning in a word and refcore can't confirm it yet.
+
+**Exceptions:** none, delta 0. **Mutants:** none run. **STOP-REPORTs:** none new. One `cargo nextest` run of 11 tests was started by hand, outside `engine/tools/check`; none since.
+
+**Checks:** `check quick: green, 11 steps` (110s). `check commit: red at tests`, 13 of 1 966 tests, the 104 vectors above (198s); the 14 steps it left out, each by `check step`: green; `check fences: green` (103s). Only this entry was written after them.
+
+- 2026-12-23T14:21:58Z CONFIG-CHANGE BLOCKED: source skills /Users/jswob/.claude-personal/skills/synced/eea50a48-ef05-45fd-a077-2f30fee77fdd_b08d67ee-f5da-4e8a-8360-24723a436a14/iphone-widget-builder/SKILL.md (R-81)
+
+## 2026-12-23 tally 2.3.2 G6: a forecast reads the past from the walk it continues (#292, issue #287)
+
+Two commits on `d1d6826c`: `3bbe532a`, ruling 60; `2a18e802`, an older fault its generated texts found. Usage: about 0.5 % of the week.
+
+**Where the fault was.** In the walk's state alone; no memo key is involved, for a cell already carries its walk and its point. Three faces of one question, "which walk holds this day":
+
+1. In a projection's walk, a read of a day before its start fell through to the state the walk starts from. A fee from January's units was 20.00 PLN booked and 120.00 forecast (`past2`).
+2. `bal(x, d start) from t` was read at the end of d (`day-start`).
+3. A projection inside another, both from the day t, the outer at a decision's point: the inner one began at the outer's start and counted day t's movements twice. This was wrong in the **plan itself**, not only in a forecast: 100.00 for 50.00.
+
+**The rule as built.** A projection's walk holds every point from the one it starts after, where it stands on its starting balance; each point strictly before that is the walk's it continues, and so on up the chain. One function answers it, `walk_with` (`walk/reads.rs`), called inside `read_state`, so `bal`, `value`, the lowest, the mean and every range of days ask it without a test of their own; `proj_base` asks it for a projection from an earlier day. `Walk::continues` gives the link of the chain.
+
+- **The start of a day** d after t is the end of d − 1, since a projection's walk books no reading (L §5.14.1); F5's tree serves it too. The start of t is the start of t in the walk continued.
+- **A place of unit any** is valued by the units it held at the start too (`units_held`), not only by those the projection moved.
+- **A binding over pads, or over a decision's movements,** takes a walk behind only up to the point the next one starts after. A forecast counted the pads of readings made after its start.
+
+**How it was checked: a forecast that leaves nothing out equals the plan it continues.** No second engine: refcore has the fault too.
+
+- **240 generated texts,** 297 078 rows: the same rule in the main walk and in a forecast from every day before it. Legs and `when`s that read a balance, a value, a day's start, the lowest and the mean over days that cross t, flows; in place and in a def; decisions and plans; two levels of projections. **139 texts (37 068 rows) were wrong before; none differs now.** The same with the asks reversed. 40 of them ask by ask, each alone: none.
+- **40 more in a scenario and under an axis,** 49 572 rows: 23 texts (5 952 rows) wrong before, none now.
+- Four unit tests for #292, the first with 10 ways of reading a day, each forecast from 171 starts; one for the second commit.
+- `past2` gives `(880.00, 860.00)`. `day-start` gives a1 30, a2 0, a3 0, a4 −30, a5 30, a6 60, a7 60. **The brief says a1 60 and a3 30: those figures hold only while `dec` still moves its wrong 30.** `dec` moves 90 less March's 30, that is 60, on 03-09, so 30 is left at d1's start and 0 at d2's; a1 equals a5, the same balance in the plan.
+
+**What moved,** `d1d6826c`'s binary against this one.
+
+- 6 992 stored texts and probes: 2 differ, both `g9/f_reg` (T's and the planner's copy), asks `g_a` and `g_f`: `bal(konto, 2026-05-01 start) from 2026-01-20` is 900.00 DUK where it was `RUN-TIE`. Right: the start counts the days before, and the end of 04-30 is 900.00.
+- 311 folders and T's 373 texts of this round: none.
+- 40 of them ran past the 6 s limit on both, 20 distinct. 10 of the 20 hold no projection, so the changed code isn't reached. The other 10 are households with one such rule: **nine of them move, below**; `n279/c2` is the same whole, 39 answers.
+
+**The households' moved figures,** ask `net_worth`, which the suite places at M9. T's stored answers there have to follow:
+
+| text | 2031-12-31 | 2041-12-31 |
+|---|---|---|
+| planner's `amendments/household` | 911 451.23 → 911 449.22 | 2 669 740.55 → 2 669 697.27 |
+| `real11/c1` | 1 250 524.44 → 1 250 523.45 | 4 048 015.79 → 4 048 012.80 |
+| `real11/c2` | 911 440.41 → 911 439.39 | 2 669 635.64 → 2 669 634.61 |
+| `real11/c3` | 916 927.11 → 916 926.10 | 2 696 868.50 → 2 696 867.48 |
+| `real11/c4` | 952 442.73 → 952 442.72 | 2 875 539.70 → 2 875 539.68 |
+| `real11/c6` | 858 619.14 → 858 618.15 | 2 581 291.53 → 2 581 290.55 |
+| `real11/c7` | 576 435.16 → 576 435.17 | 1 320 727.35 → 1 320 727.36 |
+
+`real11/v3` and `v4` print the same figures; the refused answer for 2059 no longer lists marks of 2059, and v4's `ike_left` no longer lists two buys of 2028, read for a tax on the year before. Of the ten households only `n279/c2` was compared in every ask, and v4 in all 12 apart; the other eight in `net_worth` alone, since each ask takes one to two minutes.
+
+**Why these are right, by the text's own rule.** The rule invests all above a floor until its next run, so in the plan the month's lowest free balance is one constant in every month that invests. An ask over 182 months, 2026-10 to 2041-11: in each of `household` and `c1` 8 months broke it before, all of them Mays, when the tax on last year's average falls due, by 269 to 1 109 PLN, and in a ninth May, 2037, `c1` invested nothing where it had money. **Now none does, in either.**
+
+**R7's moved figures,** `returns` (separate returns) and `joint`, before → now:
+
+| ask | `returns` | `joint` |
+|---|---|---|
+| **net worth 2056-10-17** (`net_worth_2056`) | 9 944 082.23 → **9 944 130.67** | 10 093 756.45 → **10 093 811.25** |
+| the same day, second figure of `g10_net_worth` | 4 096 830.21 → 4 096 850.17 | 4 158 494.01 → 4 158 516.59 |
+| `g10_net_worth_infl5`, both figures | 5 829 662.11 → 5 829 705.60; 1 348 852.35 → 1 348 862.41 | 5 980 404.09 → 5 980 444.30; 1 383 730.64 → 1 383 739.94 |
+| `g6_net_worth` | 4 540 802.17 → 4 540 830.73 | 4 630 212.19 → 4 630 247.42 |
+| net worth 2036 (`net_worth_2036`) | 1 699 468.12 → 1 699 482.54 | 1 746 061.56 → **1 746 077.48** |
+| `h_2032` | 980 263.61 → 980 270.49 | 999 320.71 → 999 328.26 |
+| `h_2031` | 845 358.54 → 845 363.51 | 858 027.83 → 858 033.22 |
+| `pin_oki_tax_2030` | 1 682 → 1 683 | the same |
+
+**M7's independent run gives 9 944 130.67 for 2056, to the grosz.** The two joint net worths in bold are the prototype's own stored figures, so the difference T had noted beside `pins_long` was this fault. Every 2028 ask, every balance of konto, `g6_fire` and 2040's tax are as before.
+
+**Costs,** quick profile, instructions, before → now: household z1 213.55 → 214.81 G, z2 213.00 → 213.98 G; `y30` last, each, both 2.90, 2.88, 2.91 → 2.90, 2.89, 2.91 G; `y30ok` 4.27, 2.90, 4.28 → 4.29, 2.90, 4.28 G; `cut11` d05_owed 20.29 → 20.31 G, d05_quarters 20.44 → 20.50 G; R7 to 2056 37.1 → 36.9 G. The largest rise is 0.6 %: the walk behind is there already, and a read of it is one look-up.
+
+**The second commit.** Two decisions of one day whose `when` each reads the other's movement by a projection stopped on `ENGINE-INVARIANT`; they are `RUN-ORDER`, as refcore says. `when_before` (`walk/order.rs`) didn't say whose `when` it was reading.
+
+**For the master or the spec's writer:**
+
+- **A place that ends inside a forecast.** `RUN-LIFESPAN` is tested in a projection only on units the projection moved, so `bal(old, its last day) from t` gives the balance where the plan refuses. By this group's own measure it is wrong. The mend is three lines and was built, then **taken out**: it turns `g9/r_lifespan_x` l_last and l_low_end, stamped at 1 100.00, into the refusal `l_into` beside them already gives. It is the same family but not a read, and the brief doesn't name it. Refcore does the same.
+- `explain bal(x, d start) from t` still prints the derivation "to the end of d", in refcore too.
+- `gap(x, d)` and `bal(x, d) modelled` in a forecast read the main walk at its cut; not touched.
+- **Refcore has to follow** in 1, 3, the units and the pads. Its mend d1291627 covers 2, with one difference: where a reading stands at d's start it walks through d, so a refusal on day d refuses the start of d there and not here.
+
+**Choices:** for a decision's projection from its own day, `bal(x, t start) from t` is the start of the day in the walk behind (L §5.14.1's row for `bal(x, d start)`), not the point after which the decision runs. A binding that names one decision's run finds it in the walk behind only if it ran by the start point.
+
+**Not covered:** `of` a part, a holding's parts, "parts at run" and arrival rules are M5a's and not built, so ruling 60's words on them are untested here. M5a's plan should run the same generator over them.
+
+**Sizes** against `d1d6826c`: 6 files, +316 −31, about 200 of the added lines tests.
+
+**Red, 107 vectors in 16 tests.** 104 are the ones G5 left, unchanged. **3 are this group's and wait for T's stamp:** `fixes/g9/f_reg_g_a`, `fixes/g9/f_reg_g_f` and `goldens/r7_oki_2030`. Two more move in `pins_long`, which `check commit` doesn't run: `net_worth_2036` and `net_worth_2056`.
+
+**Look at:** `walk_with`, and its strict `<`: with `<=` a projection from the walk's own start moves up one walk too many and meets a walk still being walked.
+
+**Exceptions:** none, delta 0. **Mutants:** none run. **STOP-REPORTs:** none new.
+
+**Checks:** `check commit: red at tests`, 16 of 1 971 tests, the 107 vectors above (210s); its first 9 steps green; the 14 steps it left out, each by `check step`: green; `check fences: green` (69s). Only this entry was written after them.
+
+- 2026-12-23T14:21:58Z CONFIG-CHANGE BLOCKED: source skills /Users/jswob/.claude-personal/skills/synced/eea50a48-ef05-45fd-a077-2f30fee77fdd_b08d67ee-f5da-4e8a-8360-24723a436a14/iphone-widget-builder/SKILL.md (R-81)
+
+
+## 2026-12-23 tally 2.3.2 G3: rules as reads, an ask's clauses, `diff` (issue #287)
+
+Built from plan §5 and §9 (R5, R6, T2), rulings 17, 21, 28 and 40, #273, #274 and #283, on `97db0977`. Ten commits: the plan's five steps, four mends the last sweeps asked for, each with tests seen failing first, and one that moves no byte. In all +2 555 −941 lines of code, +1 491 of tests.
+
+| Commit | What it does | Code | Tests |
+|---|---|---|---|
+| `ed49664f` | R6, an ask's clauses in one order, per tuple; G2's STOP-REPORT on `holder` | +1 392 −677 | +201 |
+| `9a3f0a94` | R5, a rule and a band row are reads | +89 −27 | +241 |
+| `872ea156` | the adjustments, read again as booked | +450 −111 | +323 |
+| `213f770a` | T2, `diff` | +361 −75 | +221 |
+| `8b23e3af` | nested `wording`, a key spelled like a thing, a pin over movements | +60 −18 | +203 |
+| `e0a81dbc` | a tuple's `where` reads what its own binding may | +33 −12 | +31 |
+| `c3b5b26b` | a decision's places are read at its law date | +18 −6 | +96 |
+| `2f837d6b` | a booked plan's `where` is no part of what it booked | +10 −10 | +76 |
+| `72925559` | a cut come back to finds what it read | +140 −18 | +100 |
+| `e47e7086` | a rule no version holds is read with none; the lock's report rows | +26 −11 | 0 |
+
+**R6 is half as large again as the plan's 600 to 900 lines.** It replaces the engine-per-tuple of the old `answer.rs` (677 lines out); the rest is the per-tuple split of clauses, `where`s and domain holes (`ask/mentions.rs`), the same for `diff`, and the law-date check at load. I found no smaller form that answers §9's whole table.
+
+**What it does, a statement each:**
+
+- **R6.** `as known` first, read at `on`; `law` at that cut; each pin at both, without the others. A cut that needs a law date takes `law`'s, read first. A clause that names a key of the line, or is read at a date or cut that does, is set for each tuple; any other before the tuples are bound. One engine answers the ask and enters a world per tuple.
+- **R5.** A def's rule is read by its id and the version that holds it, a band row by its table's version. So an adjustment is named by them, `before from:` lists them, and a bank row may name any.
+- **The adjustments.** Each keeps its instance and the cut before its step. A reader of its change reads both states again under the refusals the walk had made before that booking. A settlement dated before the version it settles reads the change at the cut whose list linked it: 152.00 PLN (#273 item 19), as the text gives.
+- **No walk starts inside a list** (G1's entry 3): a plan reads the change as planned, and is read again as it is booked.
+- **T2.** A line with a hole or a refusal is unchanged only where each row, rule and pin it read says the same: rows by item, keys, instant and typed value, a band's row with its ends, an observed row with its legs, a rule by its `when` and value. Version, locator and line number don't count.
+- **N273.1.** Each `wording` around a read is a test, so the earliest day holds. All stay listed under `pinned:`.
+- **N273.14.** A name takes its position's type: at an index, a list or an axis it is the key, though a thing is spelled alike.
+- **#283.** The walk of a clause's names left out the span of an aggregate's own binding.
+
+**The four mends:**
+
+- **A cut come back to.** A cut set per tuple threw away all that was read at `on` and read it again for each tuple. One generated text (`g12fix/t2/tp_7022` a26) cost 41 G instructions for 2.6 G before R6. The engine now lays one other cut's memo and walks aside; the text costs half of what it did before the group. Only instruction counts showed it. With it, an explained tuple's movement is found before the explanation starts, so the rows it was planned from are no cause: `explain` of a bound movement now prints refcore's bytes (`g3/d/perl`, six forms, 0 lines differ; at 97db0977 five of them differ).
+- **A decision's places.** A decision whose day is a hole makes holes of the places its legs name. They were read with no law date, so a place through an `at reader` def refused the **whole file** at load, naming an ask that was right. They are read at the decision's law date; where that is a hole, every place is one.
+- **A tuple's `where`,** two faults of my own R6. It read the variables of the bindings **after** it: `lim for z in slot where r[x] > lim, x in num … law dz[z]`, where `x` is a member of `r`'s index, was `RUN-KEY` for the whole ask instead of 15 lines (`g3/d/later` q5). L §5.6 lets it read only those before. And `for m in month where m <= 2026-04, pd in payday where pos(pd) > 18 … as known end_of(m)` printed 299 refusals for months its own `where` leaves out, because the other binding's reads a fact. Each `where` of keys alone is asked by itself now: my reading of "one line per binding tuple whose `where` holds"; refcore asks it of all of them and prints the 299. **The first fault showed in one line of the whole sweep** (`m4p/review/g3/gen_1` a40), and the base stops on that file, so the sweep couldn't class it: T should hold a vector for it.
+- **A booked plan's `where`.** It is read at the ask's cut (E §4.1 step 1), but the check of E §9 item 5 compared it. A `where` that is a hole in February and known in March was `ENGINE-INVARIANT` once one run asked at both cuts. **An ordinary small model does this** (`g3/d/wherehole`, 30 lines: 95.00 PLN now); it is older than the group and refcore still does it.
+
+**The brief's `s3234` q7 and `s3259` q1 stay refused, and by the text that is right.** The brief expects a hole and 0.00 PLN. Those are the model's own figures. Both asks say `in tw`, and L §5.18 sets `in` first, so their pins are read in the scenario. There the count meets `RUN-ORDER` (`gbu` and `mv4` read each other on 2026-03-15) and the sum a leg outside `c`'s lifespan. The same count and sum print the same refusals without a pin, on both engines.
+
+**What moved,** against `97db0977`'s binary.
+
+**Stored texts,** 8 802 runs: 84 turn from red to right, one from right to red (`spec/m4p/perline/a1`, the third STOP-REPORT), no other byte moves.
+
+**Probe texts,** all 18 572 distinct ones in `inputs/`, at `72925559`: 1 542 turn. Of 64 842 answers that moved and that I compared, refcore prints 61 268 of the new ones to the byte. It sides with the old binary in 71: 60 are the three files that now stop whole (below), 9 its own `ENGINE-INVARIANT`, 2 `residuals` lines both binaries print alike when asked alone. Of the 3 503 like neither, about 2 000 differ from the old line only by the bound movement's own `unfulfilled:`, in texts refcore refuses at load or can't handle.
+
+By class, 65 136 in all (the count takes the late texts too):
+
+| What moved | Answers | Why |
+|---|---|---|
+| a line where the ask had none: it was one `ENGINE-INVARIANT`, not built, or the line had another key | 51 706; 930 `ENGINE-INVARIANT` lines gone for them | R6: each tuple in its own world |
+| `ENGINE-INVARIANT` to a value, a hole or a run-time refusal | 4 352 | the same |
+| a value or a hole gone | 735 | R6: the tuple's `where` is false in its own world (`critic/r6a` q4, k = 1), or the line gains its readings' label (`[pa = *]`) |
+| `RUN-KEY` gone | 914 in 5 texts | N273.14 |
+| another refusal gone | 142 | R6, as the values |
+| `unfulfilled:` gained, a bound movement's planning rows gone | 5 143 | R6, the last mend |
+| other lines of the register | 592 | R6: `held` and `unfulfilled:` read at the tuple's own cut; an adjustment's names |
+| a value to another value | 218 in 75 texts | N273.1, item 19, a rule named by its version, `diff` |
+| a hole, a value or a refusal to another of them | 404 | the adjustments; a clause at its own cut |
+
+- **No `ENGINE-INVARIANT` is new:** each of the 445 lines left is on the old binary too, letter for letter.
+- **Files:** 100 that were refused whole now answer (the second mend) and 82 no longer stop as not built. Four are refused whole with `LOAD-LAWDATE`, as refcore refuses them (`lead-probes/law`, `gate/hand/seam`, `paper/p2`, `p4`: N273.2). Three stop whole that didn't: `st_395`, `s3128`, `s3159` (below).
+- **A reading I had wrong for a while:** I compared only the texts that turn, and a file the old binary stops on has no old line to compare. The scope fault above hid there.
+
+**Choices, each the recommended one:**
+
+- A line's clauses are read with its `with uncertain` and `partial`.
+- In a `diff`, a tuple's refused clause is that tuple's line; refcore refuses the whole ask.
+- A domain that is a hole is the ask's line, unless a `where` that needs no clause leaves its tuple out first.
+- A `where` of keys alone is asked by itself, beside another binding's that needs a clause (above).
+- Under a hole `at`, an adjustment names only the versions that touch what the move names.
+- A refused settlement still stops the walk at its start, as before (narrow form).
+- A line that is its `where`'s or its domain's hole is compared by what that `where` or domain read.
+
+**Seen, older than the group, not mended:**
+
+- A binding over `adjustments` where the walk reads an axis the ask doesn't stops: `tally run: not implemented` (`ax1`, `ax2` q2, q5). `explain after` there prints the first option's adjustment as `[size = *]`, on both engines.
+- `explain` of a move that reads adjustments and settles none is `ENGINE-INVARIANT a booked plan amount changed` (`bk_def`, `bk_key`).
+- A settlement whose own amount is refused stops the whole walk before its first day, on both engines.
+- A settlement dated before the version that made its payment exist reads `a.adjusts.cash.to` as `RUN-NONE`, on both; E §5 step 1 says such a read gives the places of the version that made it exist, with amount 0.
+- `mv[k].day` of a decision refused `RUN-ORDER` is refused too, on both; L §8.4 says a refused movement's day is still read. Not judged.
+- **The engine doesn't end** on `bal(b, 2026-09-30) from 2026-04-05 law 2026-01-09 as known 2026-02-03` of `gate/agent/g3/s3191` (over 6 minutes; refcore 11 s), at 97db0977 too: projections inside projections. Its q4 was refused as not built before R6 and so reaches it now.
+- **`residuals` over a refused movement that a statement covers** is `ENGINE-INVARIANT an instance with no day, not refused` (`g4fix/gen/st_2092` k29, and 9 more texts in one shard of 24). `covered` is out of this group.
+- **A key list of names,** `move mv3[m in month, q in [half, 1]]` with `half` an input, is not built: any ask that reads the move stops the whole file (exit 69). `s3128` q3 and `s3159` q6 printed `ENGINE-INVARIANT` for one ask before and reach that stop now, so their files' other asks go unanswered. `explain` of a def that holds a projection is the same (`g4fix/gen/st_395` k17); its value is right.
+- `explain` of an input keyed by a **decision** lists the row of the decision's day, and leaves out what the decision's balance was `unfulfilled:` by (`g3/d/exonce`), at 97db0977 too.
+
+**refcore's faults, for the round:**
+
+- `ENGINE-INVARIANT a booked plan amount changed` for a `where` a later version answers (`g3/d/wherehole`).
+- The places of a decision whose day is a hole, read with no law date: every place becomes a hole, though L §5.14 says the others stand (`g3/d/holeday` q2, q4: 10.00 and 1.00 PLN here).
+- A tuple whose clause is refused prints although a `where` of keys alone leaves it out (`g12fix/t2/tp_7011` a44 alone).
+- A settlement booked after a leg was refused, whose amount is the `change` of a payment booked before it: refcore refuses the settlement and prints that same change as 40.00 PLN (smallest text `g3/a3/v1.tally`; also `gena` 4012, 4013, 4064, 4124).
+- `diff`: a line that is its `where`'s or domain's hole keeps no read set, and an observed row is compared without its legs, so both say `unchanged` (`g3/d/more` w1, w2; `g3/d/two` q4, q6, q7).
+- `RUN-NEG`'s figure prints without the unit's places. The extra `unfulfilled: op` of a refused walk is ruling 43's, G5.
+
+**Costs.** Instructions, release: `y30ok` `last`, `each`, `both` 3.52, 2.38, 3.52 G (3.52, 2.37, 3.50). The household (#279, its thirteen files) 15.25, 15.24, 15.26 G, 6 760.19 PLN in all three orders; on one profile (`quick`) against `97db0977` it is 18.22 G for 17.97, +1.4 %. The 176.8 G of the entries before is not what I measure on either binary; I didn't look for why. Over two samples of the probe texts (650) the sum falls by 4 % and 7 %; every text that costs 1.5 times more stopped at `ENGINE-INVARIANT` before and answers now.
+
+**Reds:** `check commit` is red at 5 of 1 953 tests, all waiting for others:
+- `tally::catalogue`: `RUN-COURSES`, G2's last fix.
+- `fixes/t231g58/pct/q_min`, `q_ifh` and ten of `fixes/t232g1/one`: a bare `1` in a `num %`, G2's last fix. Red at `97db0977`.
+- `fixes/t232g2/types/list_values/a4` to `a7`: a list's values, upstream. Red at `97db0977`.
+- `spec/m4p/perline/a1`: T's bytes, the third STOP-REPORT. **Mine: it was green.**
+
+**The review should look at:** `ask/mentions.rs` whole, above all `set`, `tuple` and `out_before`; `book/adjust.rs`'s second reading, and that nothing in a list starts a walk; `eval/timelines.rs` `move_ask_cut`, that nothing read at one cut is seen at another, and `meet_bound` beside it; `out_before`'s reading of a `where`, where I left refcore; `eval/register.rs` `rows_say_the_same`.
+
+**A rule I broke while testing:** my sweeps ran six shards of a script that itself runs six at once, so up to 36 processes for some minutes, over the six the brief allows. The later sweeps ran six.
+
+**Exceptions:** none, delta 0. **Mutants:** none run here. **STOP-REPORTs:** three, below. **Checks** on `e47e7086`: `check commit: red at tests`, the 5 above (231 s); the 14 steps it left out, each by `check step`: green; `check fences: green` (67 s); `commit-check 97db0977` exit 0. Only this entry was written after them. **Usage:** about 2.5 % of the week, over the 1.8 % planned: the four mends and three whole sweeps.
+
+**The merge with `build/2.3.2`** at `b86e003b` (G5 and its fixes, G6). The lead began it; I settled the files and left them staged.
+
+- **Conflicts:** the four code files as the STOP-REPORT below says, both statements kept. In `check_booked` a refused amount returns first, then my `exists`. This file keeps both entries, in the order of their commits.
+- **Mended in the merge, two places git joined by itself:** `eval/register.rs` calls `convert_row`, which takes the row's target since G5; `shown` in `ask/answer.rs` had lost its last callers, four to R6 and one to G2, and is gone.
+- **An adjustment read again under a refusal that carries its reads:** the two sides make one answer here. 13 stored texts of `t232g3/adjust` and `t232g1/names/adjusted` were red on both sides and are green merged: the refusal is mine, the `unfulfilled: op` under it is G5's. `t3/adj3`, `adj2` and `a2`, each ask alone too: refcore's bytes.
+- **Cuts laid aside, `walk_with`, and a clause for each tuple around a forecast from a past day:** 910 generated texts, 45 391 answers. Each tuple's line is the line of the same ask written for that key alone; the same with each ask alone and with the asks reversed. **None differs.** On 150 of the texts upstream alone fails 1 111 times, mostly `ENGINE-INVARIANT`, and mine alone 9 times, ruling 60's fault.
+- **A forecast isn't its plan in 45 of them, rightly:** a version became known between the start and the day, and a forecast books each movement as known on its start (L §5.14.1). All 45 are upstream's figures.
+- **`check_booked`:** 21 texts with a refused amount and an open `where` in one move, 1 020 answers: none is new to the merge. 28 are refcore's own `ENGINE-INVARIANT`, a booked amount compared at two cuts; the engine answers there.
+
+**The sweep of the merge,** against `43a74b29` and `b86e003b`:
+
+- 9 321 stored runs: each prints one side's bytes, but for the 13 above.
+- 18 573 probe texts: 126 hold 750 answers that are neither side's. 259 are refcore's bytes; 235 are mine under upstream's head (`vp = 2.5 %`); 6 hold both sides' lines. The other 250 are mostly forecasts under a tuple's clause, which upstream stops on, so I wrote the key into the clause and asked upstream: 244 are its bytes, 19 of them only after I wrote a decision's place out as a constant. In 5 the value is upstream's and a line under it is mine. In the last, `s3127` `q0`, a pin is read in the world of the ask's own `known`, as refcore does; there upstream prints the same 455.00 PLN.
+- 37 texts ran past 30 s on at least one build. The five where only some builds did cost the same on all four, but for `s3191`, below.
+- `rename.py 81`: 5 of 97 texts differ by the order of a hole's questions; 6 on upstream, 9 of 89 on mine. **So G1's last fix didn't end it.** `gena.py` 2376, 3007, 3028: none.
+
+**Reds of the merged tree:** 17 vectors in 11 of 2 001 tests; the build had 109 in 17.
+
+- G5's list, 11: `basic/limit-range-pct`, `g13/r_agent_w_model_with_r_agent_w_p2`, `t231g3fix/n1` p21, p36, `t232g2/given/in_message` p21, `t232g2/fields/nested` n8, fwd, rev, `nested_pin` b7, fwd, rev.
+- G6's list, 5: `g9/f_reg_g_a`, `g9/f_reg_g_f`, `g9/r_lifespan_x_l_last`, `_l_low_end`, `goldens/r7_oki_2030`.
+- Mine, 1: `spec/m4p/perline/a1`, T's.
+
+**Two finds, neither the merge's, neither mended:**
+
+- **The six `nested` ones look like a fault, not a stamp.** `ask n8: rec.c.v with rec.c.u = h` printed `pinned: rec.c.u = ?"h?" (h)`, as T stores; it doesn't since `b755514c`, G2's last fix. The value is right; a pin two fields down that no read takes is no longer listed.
+- **`s3191`** (`inputs/m4p/review/gate/agent/g3/`): a forecast in a model with many uncertain movements doesn't end in 280 s; refcore takes 6 s. Older than the round: the plain `bal(b, z[1]) from f[1]` runs past 20 s on `97db0977` too. New is only that `q4`, with a clause for each tuple, now runs where it stopped on "not implemented".
+
+**Checks** on the merged tree: `check commit: red at tests`, the 17 above (475 s); the 14 steps it left out, each by `check step`: green; `check fences: green` (81 s). **Exceptions:** delta 0. Only these lines were written after them.
+
+## STOP-REPORT 2026-12-23: the build role can't merge `build/2.3.2` into G3's branch
+
+- **Kind:** a rule blocks what the brief asks for
+- **Where:** the guard, `engine/tools/guard.py`; its test `guard_test.py:432` allows `git merge` to every role but build
+- **Rule or gate:** R-79
+- **What happens:** `git merge --no-commit --no-ff origin/build/2.3.2` is refused: "refused `git merge`, which can change any file in the tree"
+- **What I tried:** nothing else that merges. `git merge-tree` (it writes no file) shows four conflicted files against `d1d6826c`, seven hunks. I read each; none is a clash of meaning. So the merge itself is untested, and the brief's "run your probes, your sweep and `check commit` on the merge" isn't done.
+- **What I ask:** the lead merges, both statements kept:
+  - `eval/convert.rs`: the import list takes `KeyVal` and `Lone`; in `given`, my arm for `Value::Key(KeyVal::Thing(name))` stands before upstream's arm for `Value::Number(n)`, with its `Value::Number(own_figure(n))`.
+  - `lib.rs`: `pins::{after_on, axis_pinned}` as mine, the `ranges` list as upstream's.
+  - `walk/move_flows.rs`: my call `self.chain_refusal((walk, None), &wanted)`, then upstream's `refusal_taken` whole.
+  - `walk/plan.rs`: `check_booked` keeps upstream's early return for a refused amount beside my `exists`, and both sentences of its doc; the first function ends as upstream's (`Refused { refusal, read }`), then my `leg_read_again` whole, whose `read_again` gets upstream's `self.absorb` line; both new tests stay.
+  - Then `check commit`, `check fences` (`walk/lows.rs` changed), the stored sweep, and G1's `rename.py 81` and `gena.py` 2376, 3007, 3028: those three differ by a rename on `97db0977` too, and G1's last fix should end that.
+- **State:** the group's last commit, pushed; nothing uncommitted
+- **Answered 2026-12-23:** the lead began the merge, the files are settled as asked; the result stands at the end of the entry above.
+
+## STOP-REPORT 2026-12-23: `explain fee with law D` of a law-dated item is ENGINE-INVARIANT
+
+- **Kind:** the spec is silent; an engine fault older than this run
+- **Where:** `ask/explain.rs`, the part "outside the pins"; `fee` law-dated, `ask q: explain fee with law 2026-02-15`
+- **Rule or gate:** E §10 (its line on what an `explain` with pins prints outside them); L §5.18
+- **What happens:** the value outside the pins has no law date, so it is `refused: ENGINE-INVARIANT unreachable: load refuses a dated read with no law date`. The binary of `97db0977` prints the same; refcore stops at its own guard.
+- **What I tried:** nothing in the code
+- **What I ask:** a ruling on what stands outside a `with law` pin: the value at the pin's law date with the other pins off, or no such part when the law date is itself the pin
+- **State:** as above
+
+## STOP-REPORT 2026-12-23: `spec/m4p/perline/a1` holds bytes today's refcore doesn't print
+
+- **Kind:** a T vector looks out of date
+- **Where:** `engine/tests/m4/fixes/m4p/perline.tally`, `ask a1: explain mk[e] for e in transfers over 2026-02 with known e.day law 2026-03-01`
+- **Rule or gate:** L §5.18 Explanation order, §8.2 `unfulfilled`; E §10
+- **What happens:** the stored bytes list the rows the bound payment was planned from (`ver:dd`, `ver:perm`) and no `unfulfilled: pay[2026-02]`. The engine lists no such row, since the tuple holds the movement, and prints the `unfulfilled:`. It printed the rows until `72925559`, and has printed the `unfulfilled:` since `ed49664f`.
+- **What I tried:** my own text of the same form, `g3/d/perl.tally` a6 beside five more: both builds of refcore print what the engine prints, to the byte. I didn't run T's own file on refcore, since the guard keeps an interpreter from it.
+- **What I ask:** T runs the vector again on today's refcore. If it still prints the rows there, `meet_bound` in `ask/mentions.rs` is wrong for this form, and taking out its one call restores them.
+- **State:** as above
+
+## 2026-12-23 tally 2.3.2 G6: ruling 61, a forecast closes a place as the plan does (issue #287)
+
+**The mend is in** (E §4.2 step 5). At the close of a place's last day a projection's walk tests every unit the place holds, those the walk behind left it too, not only those the projection moved: `close_day` (`walk/day.rs`), +6 −3, and a unit test. `70409819` had logged it as tried and taken out, since the brief let two answers move, `g9/r_lifespan_x` `l_last` and `l_low_end`, and **eight more moved**. The master then took all ten (answer 9).
+
+- **The eight:** `zx80` to `zx87` of `g12/pp_proj_g5_agenda_agenda`, `explain bal(tin, d) from t` with t from 2026-01-28 to 02-27 and d on or after 02-27, `tin`'s last day. Each was 10.00 PLN and becomes `RUN-LIFESPAN tin ends on 2026-02-27 holding 10.00 PLN`, the case of `l_last`; `zx88` and `zx89` beside them say so already.
+- **No expected value is stored for them:** T's vector of that text asks 16 others. Only the two named wait for its stamp.
+- **What the mend does,** by the measure of a forecast that leaves nothing out: 120 new texts where a place ends inside the span (held, half emptied, emptied; accounts, holdings, unit any), 90 353 rows: 63 texts (5 734 rows) differ from the plan without it, none with it, reversed and 40 of them ask by ask too. The 280 texts of before: none differs. Its unit test held every case the brief names.
+- **Stored texts,** `7df34f7c`'s binary against the mend's: of 6 992 texts, the 311 folders and T's 373, only the two texts above differ. 39 ran past the limit, 20 distinct: 10 hold no projection and the 10 households no place that ends, so the mend can't reach them.
+
+**Refcore has the same gap** and has to follow.
+
+**Red, 109 vectors in 17 tests:** the 107 of the entry above, and `fixes/g9/r_lifespan_x_l_last` and `fixes/g9/r_lifespan_x_l_low_end`, which wait for T's stamp. **Exceptions:** none, delta 0. **Mutants:** none run. **STOP-REPORTs:** none new.
+
+**Checks:** `check commit: red at tests`, 17 of 1 972 tests, the 109 vectors above (387s); the 14 steps it left out, each by `check step`: green; `check fences: green` (64s). Only this entry was written after them.
+
+## 2026-12-23 tally 2.3.2 G6: the review's B1, a circle ends with the decision it met (ruling 64, issues #287, #292)
+
+**The cause, traced in a run** (`leak2`: `first` on b reads bro; `late`, a month later, reads k from b; neither reads what itself or a later one moves):
+
+- The plan's `first` is being evaluated. Its forecast, walk 1, runs `late`, whose own forecast from b is walk 2, and walk 2 runs `first`: refused there, rightly, since `first` is open.
+- `first` closes with 60.00, but walk 2 is kept with the refusal inside. A month later the plan's own `late` asks for the same key, (main walk, start of b, cut, without `late`), and is handed walk 2.
+- Before G6 the inner forecast continued walk 1, so the two keys differed. `walk_with` made them one key; it didn't make the fault. In `two` (O1) and where `late` reads from a day before b they were one key already.
+- So the review's reading was right: the key names what the plan pass read, never the decisions open at the time.
+
+**Why pushing the walk out didn't always help** (`evict1`): once the first walk is pushed out, a later decision's forecast, still inside the open one, asks for the key again, meets the open decision again, and a new walk with the same refusal is kept.
+
+**What can hold such a refusal:**
+
+- A kept forecast's walk: yes, the only one.
+- A memo cell: only one read in such a walk. Its key holds the walk's number, and no number is used twice, so it goes with the walk. Eight forms of a def (nested, keyed, pinned to an earlier day) hold; three were wrong before G6 too.
+- F5's trees: no, they hold no decision's outcome.
+- The lists of plans, adjustments, settlements and links: no, a plan reads no balance and no forecast (`LOAD-READS`, E §4).
+- A main walk: no, no outside decision is open in it (`main_walk`).
+- A register: only as part of the walk or the cell that holds it.
+
+**The mend, where walks are kept** (`walk/fork.rs`; about 45 lines of code, with one call each in `order.rs`, `reads.rs` and two in `projection.rs`): `Parked` notes each open decision a forecast's walk came back to, with the walks that may hold its refusal: those being walked at that moment (`meet_circle`), and each that later takes from one of them (`hand_on`). When the decision closes, those are freed (`close_circle`). A walk that met none stays kept. Where no circle is met, nothing is noted or freed. A decision cut short past the counted depth (R-16) isn't closed.
+
+**A first version was right and too dear.** It freed every walk kept since the circle was met. `evict3`, five decisions on one day that forecast over it, took 82.1 G instructions against 1.1 G for the false refusal. With the precise notes it takes 1.3 G.
+
+**Measured** (`b86e003b` against this):
+
+- `oldnew.py`'s 700 texts, 57 807 answers: 72 texts and 2 249 answers wrong before, 2 194 of them `RUN-CYCLE`; **now none**, and every figure is the plan's. Each text in the run, reversed, asks alone (every ask of each fifth text, one in seven of the others), and all of it inside one ask in three orders, from six starts, at up to three cuts. 1 300 more seeds, 108 306 answers, on the new code alone: none wrong.
+- 900 wider texts (up to four decisions, defs, whens, attributes, the lowest, a day's start, monthly rules, two forecasts in one amount), 97 164 answers: none wrong; of the first 300, 79 were before. Four (seeds 96, 669, 820, 867) run past 20 s and aren't judged.
+- `leak2`, `leak`, `two` 260.00 from any day; `cyc1` (190.00, 110.00); `cyc3`, `cyc4`, `evict0` to `evict4` clean. `evict5` ran past 100 s of CPU before and with the first version; not run on the final code.
+- True circles: 15 of the review's 16 `c_*` texts, `circle_inv5` and the four `c_*` of `inputs/` byte-equal; G1's 378 chains line for line. The sixteenth is N1, `c_other_day`: byte-equal to its answer before G6 again, each line naming another move (in the plan, the other one: a forecast's cut is its start day, and at that cut the inner decision comes back first).
+- G6's 280 texts (346 650 rows) and the 120 whose places end (90 353): none wrong.
+- Stored texts, 7 676 against the binary before G6: the same six differ as on `b86e003b` (three texts, two copies each); 39 ran past the limit.
+- R7's 23 asks, both twins: 46 of 46 byte-equal, no `RUN-CYCLE` on either binary.
+- The ten households: none can turn to `RUN-CYCLE`, by their text. One def forecasts in each (`room[m]`), read by `invest` alone, from its own 15th through the day before the next, and no other decision that forecasts falls inside. **Measured in part:** an ask takes about 100 s, so 18 of 115 ran in the time given (`explain_room` in all ten, `health_settlement` in `c1` to `c4`, `c6`, `c7`, `v3`, `v4`), on a marked build, none meeting a circle. The other 97 didn't run.
+
+**Costs** (instructions): R7 to 2056 36.89 → 37.00 G and 36.91 → 37.06 G, its 46 asks between −1.8 and +2.4 %, the highest +0.2 to +0.4 % when repeated; household z1 214.56 → 215.60 G; `y30ok` and `cut11` within 0.3 %. Eight decisions on one day forecasting from it 1.279 → 1.296 G. Where circles are met: `evict2` 0.07 → 0.18 G, `evict3` 1.12 → 1.30 G, `evict4` 322 → 30 G. No household reaches 3 %.
+
+**Red, 109 vectors in 17 tests:** the ones of the entry above, unchanged; all wait for T. **Exceptions:** none, delta 0. **Mutants:** none run. **STOP-REPORTs:** none new.
+
+**Checks:** `check commit: red at tests`, 17 of 1 977 tests, the 109 vectors above (235s); the 14 steps it left out, each by `check step`: green; `check fences: green` (85s). Only this entry was written after them.
+
+**Look at:** `hand_on` and its two calls in `proj_walk`: a new way to take a kept walk's results must call it.
+
+**Weakest:**
+
+- `main_walk` notes the open circles again after it ran, in case one of those decisions ran in it too. Of 1 528 texts, 378 met a circle and none reached that line; a unit test alone holds it.
+- Many decisions on one day, each forecasting over it, cost steeply still: 30 G at six, as before this change in kind.
+- Refcore has these false circles, and wider ones, so it can't stamp vectors of these texts until it follows.
+
+## 2026-12-23 tally 2.3.2 G6: the review's P1, a rule that empties a place by its own forecast (ruling 65, issue #287)
+
+**The mend** (`walk/day.rs`, `leaves_out_at`: one function of about 25 lines of code, asked in one place): where a forecast would refuse a place that ends holding something, it first asks whether it leaves out a movement with a leg from or to that place, dated from its start through the place's last day. If so, the place isn't tested there. The plan leaves nothing out, so it always tests. Ruling 61's mend stays. It costs nothing where nothing would be refused.
+
+**What counts as such a movement:**
+
+- Its places are the leg ends as they evaluate for that instance, so a key, an axis option or an `if` gives the place it names.
+- Places that can't be read count as any place: the end isn't tested.
+- An instance that doesn't exist, or that its scenario's `from` keeps from booking, is none.
+- One whose day is a hole isn't counted. `sweep_own` with such a day prints the hole on the binaries before G6, before this and after.
+- The day is the movement's, not a leg's own. A text where the two differ wasn't tried.
+
+**`pow` with no step:** `RUN-DOMAIN pow needs to u: write pow(x, h) to u`, as refcore since `f445706c`. `accrue` and the others keep their words.
+
+**The texts** (a unit test holds twelve forms, each in the plan and from three days; before = `154646dc`):
+
+- Refused before, answered now: `sweep_own` (60.00, 0.00), `sweep_still` (60.00, 0.00) with the sweep at 50.00, `sweep_moved` (60.00, 0.00). `sweep_start` and `sweep_run` held already and hold.
+- Also refused before and answered now: the forecast through a def, in a `when`, after another movement took a part, one rule by a key that takes its parts in turn, a place reached by a key, a place reached by an axis (its other option still refuses `old`).
+- Refused still: the left-out movement on another account; the plan with a sweep that leaves 1 grosz (0.01 now, 60.00 before); a movement of the place dated before the forecast's start.
+- Two rules that each forecast the place on its last day are `RUN-ORDER` (they read each other), on all three binaries, so only the forms above show two parts.
+
+**Measured:**
+
+- 120 texts with a place that ends and a rule that sweeps it on its last day by its own forecast (seven ways, all of it or all but 1), 90 353 rows: every forecast equals the plan. The plan against a twin whose rule reads the running balance: apart in 103 texts before, in 1 now. That one is right: 145.60 arrives after the day's start the rule reads.
+- The 120 texts with an end and no such rule, 90 353 rows, and 300 of the circle's texts, 24 615 answers: none wrong.
+- Stored texts, 7 676 against the binary before G6: the six known ones differ, byte-equal to `154646dc`, so the ten answers of ask-4 stay refused; six more differ in `pow`'s message alone; 39 ran past the limit.
+- R7 and the households weren't run again.
+
+**Red, 113 vectors in 21 tests:** the 109 of the entry above, and four that hold `pow`'s old words: `fixes/g2/stops/a_pow`, `spec/fixes/g2/stops/a_pow`, `fixes/t232g2/bound/power/p6`, `paper/to__units/qo`. All wait for T. **Exceptions:** none, delta 0. **Mutants:** none run. **STOP-REPORTs:** none new.
+
+**Checks:** `check commit: red at tests`, 21 of 1 978 tests, the 113 vectors above (181s); the 14 steps it left out, each by `check step`: green; `check fences: green` (69s). Only this entry was written after them.
+
+**Weakest:** a forecast that leaves out any movement of the place, however small, doesn't test its end at all. The plan does, so a wrong end shows there, but the forecast's own figure prints with no refusal.
+
+## 2026-12-23 tally 2.3.2 G6: the fix review's B2, a forecast inside a forecast and a place's end (ruling 74, issue #287)
+
+**The mend** (`leaves_out_at` in `walk/day.rs`, with `leaves_out_between`; `acts_at` in `walk/window.rs`, `At::act` in `walk/point.rs`; about 35 lines of code more): before a forecast refuses a place that ends holding something, it asks its own walk and each walk it continues whether that one leaves out a movement of the place. Still asked only where a refusal is due.
+
+**Whose window, exactly:** a walk's own from the point it starts at, a continued walk's up to the point where the next one starts. A movement after that point runs in the inner walk again, so it isn't missing there. Compared by point, not by day, as refcore does (`Walk.leaves_out`): two rules on one day stand in the order of their acts. This also moves one corner of ruling 65: a movement on the forecast's first day but before its point is counted already, so it no longer spares the place.
+
+**The texts** (a unit test holds five forms, each in the plan and from three days; before = `8e4c3d10`):
+
+- Refused before, answered now: `nest_end` (60.00, 10.00, 0.00), `nest_end_3` (60.00, 70.00, 0.00); in the unit test, two deep and three deep.
+- Held and hold: the inner forecast stops before the end; the outer walk leaves out another account's movement while the ended one holds 30.00, refused; the outer walk's movement of it comes after the inner one's start and leaves 29.99, refused.
+- The other eight texts of the review's `find/` are byte-equal to before.
+
+**Measured:**
+
+- New (`gen10.py`): 1 240 texts, 31 000 answers, two to four rules that forecast accounts the others move, one or two of which end; most make the review's shape. The mend moves 582 texts, 8 705 answers. Judges: an ask's own forecast from four starts equals the plan, all but one text (below); the plan equals its twin whose accounts never end, wherever that twin ends them at 0, all but one text (below).
+- Refcore (`97818451`) on 240 of them: line for line in 233. In five it says `RUN-CYCLE`: in four the engine gives the twin's figure (seeds 405, 509, 531, 541), in one `RUN-LIFESPAN` (621). In two (475, 570) it gave no answers within 20 s.
+- The 120 texts with an end and the 120 with a rule that sweeps it, 90 353 rows each: none wrong, as before.
+- The stored texts weren't swept again: G3 changed the base they are compared with. The gating suites read T's among them. R7 and the households weren't run.
+
+**Red, 21 vectors in 15 tests:** T's, as given with this task. **Exceptions:** none, delta 0. **Mutants:** none run. **STOP-REPORTs:** none new.
+
+**Checks:** `check commit: red at tests`, 15 of 2 008 tests, the 21 vectors above (250s); the 14 steps it left out, each by `check step`: green; `check fences: green` (67s). Only this entry was written after them.
+
+**Unsettled:**
+
+- **A sweep that waits for a payment** (seed 242; refcore refuses it too; 2.3.1 answered). `fee` sweeps `o1` on its last day `when` x was paid; `beta` pays x by its own forecast of `o1`. That forecast leaves `beta` out, so x isn't paid, `fee` doesn't sweep, and `o1` is refused with 30.00, though the plan ends it at 0.00. Nothing of `o1` itself is left out, so rulings 65 and 74 have it tested.
+- **An older `RUN-CYCLE`** (seed 686): `bal(k)` from three early starts says `alfa[p1] reads itself through a projection`, and the plan says 70.00. The same on `0ddfb967`, `8e4c3d10` and the binary before G6, and with no account that ends. Not traced: a false circle, or a true one the plan misses.
+
+- 2026-12-23T19:02:18Z CONFIG-CHANGE BLOCKED: source skills /Users/jswob/.claude-personal/skills/synced/eea50a48-ef05-45fd-a077-2f30fee77fdd_b08d67ee-f5da-4e8a-8360-24723a436a14/iphone-widget-builder/SKILL.md (R-81)
+
+## 2026-12-23 tally 2.3.2 G6: a place's end in a forecast, by its reason (ruling 76, issue #287)
+
+**In.** Ruling 61's mend stays; its exception is now ruling 76's, in place of those of rulings 65 and 74 (`walk/day.rs`: `rests_on_left_out`, `decisions_between`, the record `Decided`). 39 lines of code more than what stood: 70 in, 31 out. Asked only where a forecast is about to refuse a place's end.
+
+**How:** the window of each walk the forecast continues, the outermost first, then its own. In each, the decisions left out are missing. One that ran and read what a missing one moves or is counts as missing too, on and on. If a missing one moves the place, its end isn't tested. The order of the windows matters: with all of them in one pool, a rule that ran before the forecast counted as resting on what the forecast leaves out, and two asks' own forecasts printed a figure the plan refuses.
+
+**What a rule reads is what it read, not what it declares.** The item graph and `reads` weren't enough: `sum(bal(q) for q in jars over ..)` reads every jar, `reads j1` names one, and load can't see the rest (`undecl`: a right answer refused still). A walk keeps the places each decision read, for `explain`, through defs and forecasts; that is used. The moves it reads come from `reads`. The places a movement moves are its legs' ends as they evaluate, so a key is that key's place. A place that can't be read counts as every place.
+
+**Coarser than the truth, by reading the code.** In each of these the forecast prints its figure and the plan alone tests the end:
+
+- A rule that forecasts counts as resting on a missing movement of a place it read even where that one acts after the forecast's last day, or after the rule itself, whose forecast then runs it.
+- A rule that read only a past day's balance, from before the missing movement.
+- A place a reading states again after the missing movement.
+- A move named in `reads`: all its instances count, not the one read.
+
+**Measured** (before = `0a34b4ae`):
+
+- The 1 240 texts of the entry above, 31 000 answers: seed 242 answers now; seed 686 alone is left (below).
+- 1 260 new ones (`gen11.py`), 1 251 judged, 35 408 answers; nine don't load, a `reads` of my generator's never made. Two to five rules: a `when` on another place, running or by forecast; an amount from another's leg; a sum over a kind with one or both places declared; a def between; keys; up to three places that end; days no left-out movement touches. Judged by a simulation of its own that applies the ruling read by read, by the ask's own forecasts, and by the twin whose places never end. **Wrong before 65 texts, now none:** no right answer refused, no figure for an end the forecast should test. The simulation set to the exact truth instead of the ruling's words gives the same answers, so none of the coarse cases arose.
+- `m1`, `m2`, `a`, `b` of ask-10; `nest_end`, `nest_end_3`: right. The 21 texts of ruling 65 (answer 12's among them), all of the review's `find/`, and the three texts with ask-4's ten answers: byte-equal to before.
+- The two sets of 120 texts with an end, 90 353 rows each: none wrong.
+- The stored texts weren't swept again, and R7 and the households weren't run. Refcore doesn't have this form yet, so it wasn't compared.
+
+**A unit test** holds seven forms, each in the plan and from three days: a `when`, a def, a sum over a kind with one place declared, a leg's amount, three rules in a row; refused still: a rule that waits for a place no left-out movement touches, and a rule from before the forecast. The tests of rulings 65 and 74 stand unchanged.
+
+**Seed 686, a false circle, older than G6; not mended.** It needs three rules of one unordered cycle due on one day (`alfa[p1]`, `close`, `tip`) and a forecast from that day or before; with `alfa[p1]` a day earlier, or without `close`, it answers. It is the same with the ask alone, so no kept walk carries it. By hand no rule reads itself: that day `tip` reads what `alfa[p1]` pays, and nothing leads back. The rule refused is always the first by name, and a written `before` doesn't help. The cause, by reading and not traced in a run: `run_cycle` takes every instance of the group due that day from its own walk's list, so a forecast that starts in the middle of the group runs the ones before its start again, the first while it is still open. Why the plan escapes it I didn't find. More than one line.
+
+**Red, 21 vectors in 15 tests:** T's, unchanged. **Exceptions:** none, delta 0. **Mutants:** none run. **STOP-REPORTs:** none new.
+
+**Checks:** `check commit: red at tests`, 15 of 2 009 tests, the 21 vectors above (222s); the 14 steps it left out, each by `check step`: green; `check fences: green` (56s). Only this entry was written after them.
+
+**Look at:** the size, 39 lines where the ruling says about 30.
+
+## 2026-12-23 tally 2.3.2 G6: the closed account's mend comes out (ruling 78, issues #287, #295)
+
+**Out, whole:** ruling 61's mend (`b86e003b`) and what stood on it, the end tests of rulings 65, 74 and 76 (`8e4c3d10`, `0a34b4ae`, `1c3495ec`), with their four unit tests and every helper that served them alone (`walk/day.rs`, `point.rs`, `window.rs`, `order.rs`, `projection.rs`). A forecast tests a place's end as in 2.3.1: only where it moved the place. The entries above that describe those mends no longer describe the code.
+
+**Why:** the last try was right on 2 491 generated texts, but took 39 lines for about 30, and one text broke it. In `ask10-texts/latef`, `fee` forecasts through 10 May and `late`, left out, acts on 30 May. A rule that forecasts counted as reading through the run's end, so `old` counted as resting on `late`, its end wasn't tested, and `sav` printed 25.00 where the plan refuses `old`. The entry above had named that coarseness; none of its generated texts met it. The cases and the findings are in #295.
+
+**What stays:** the circle (`154646dc`), `pow`'s message, ruling 60's walk, G3. Against `ce9db4bc` only `day.rs` and `projection.rs` differ, by removals and the three lines `b86e003b` had changed.
+
+**Measured against the binary before `b86e003b`**, built from its parent commit, whole outputs line for line:
+
+- 5 433 texts: the 120 with an end, the 120 with a rule that sweeps it in both forms, the 1 240 and the 1 260 with their twins, the review's `find/` (`nest_end`, `nest_end_3`), ask-10's (`m1`, `m2`, `latef`), answer 12's and my hand texts, and the three with ask-4's ten answers. **One differs:** `u_later`, a hand text of mine with a true circle, names `close[p2]` where it named `fee`; that is the circle's mend.
+- `latef`: `sav` is refused again.
+- The circle's 700 texts, 57 807 answers: none wrong.
+- R7's 46 answers against `ce9db4bc`: byte-equal; 601.96 → 601.86 G instructions in all.
+- The households against `ce9db4bc`: `explain_room` in all ten, byte-equal, between −0.24 and +0.12 % of the instructions. The other 105 asks weren't run (this one takes about 75 s of CPU a run). No household has a place that ends, so the lines taken out never ran there.
+
+**What is wrong again, by the ruling** (#295): an ask's own forecast that doesn't move a place prints a figure for an end the plan refuses, the ten answers of ask-4 among them; a rule that forecasts such a place books that figure.
+
+**Red, 19 vectors in 14 tests,** all T's: the 21 of the entry above without `fixes/g9/r_lifespan_x_l_last` and `l_low_end`, green again. **Exceptions:** none, delta 0. **Mutants:** none run. **STOP-REPORTs:** none new.
+
+**Checks:** `check commit: red at tests`, 14 of 2 005 tests, the 19 vectors above (276s); the 14 steps it left out, each by `check step`: green; `check fences: green` (60s). Only this entry was written after them.
+
+- 2026-12-23T19:02:47Z CONFIG-CHANGE BLOCKED: source skills /Users/jswob/.claude-personal/skills/synced/eea50a48-ef05-45fd-a077-2f30fee77fdd_b08d67ee-f5da-4e8a-8360-24723a436a14/android-widget-builder/SKILL.md (R-81)
+
+## 2026-12-23 tally 2.3.2 G3: the review's fixes, rulings 70 to 73 (issue #287)
+
+**What was mended** (`ce9db4bc` to here; the engine's crates +911, −604, tests included):
+
+- **Ruling 73** (B4, B5; `1c407bab`). One walk says what an expression reads: `eval/bindings.rs`, `expr_parts`. These each had a list of forms of their own and now go through it: `names_in`, `mentions` with `extra_parts`, `reads_name`, `children` and `all_children` at load, `srows::scan` and `bind_exprs`, `across::bind_parts`, `line_cuts`, `declared_in`, `reads_outside_law`, `own_day_reads`, `reads_own_day`, `covered_spans`, `tested_vars`, `key_offsets`, `contains_x`, `is_random` with `line_random` and `reads_balances`, `seen_keys`, `solved_only`. `keys_alone` keeps its list of plain forms, over the same walk.
+- **Ruling 70** (B1; the same commit). Each `where` is asked once what it reads is bound, before the next bind's domain. A clause's hole or refusal is the tuple's that passes.
+- **Ruling 71** (B2, B6, S1; `8a13f880` and this commit). A `diff` compares what a `partial` line knows, and what each world's bindings found: keys, things and movements, with the day or cut each was found at; a membership test's thing and a read lifespan too. A band's row counts by its typed value.
+- **Ruling 72** (B3; `fd93dd35`). An adjustment is read at its reader's cut, `RUN-NONE` where that cut doesn't know it. Only the key of a movement the walk books keeps the list that gave it.
+
+**Four more texts the one walk turned** (engine before, now): a pin of its own cut inside `mean` or a range's end, `as if {known 2030-01-01}`, was a `RUN-DOMAIN` line and is `REQ-CLOCK`; two pins of one cell through `max(j for j in ks)` answered and are `LOAD-OVERLAP`; `count(p in crew on max(d[j] for j in ks))` was "not implemented" and is 1.
+
+**The generators, first binary (`ce9db4bc`) against now:**
+
+- Ruling 70's measure, an ask whose `where` leaves out key 1 against the same ask where key 1 isn't in the index, with every clause and pairs of them: 2 483 of 9 504 asks apart, now 0; 0 in the 6 336 of two further seeds.
+- Ruling 71's, both sides asked alone with `partial` against the `diff`, and a world restated in another print: 246 of 7 680 wrong, now 0; 0 in 5 120 more. The first mend left one, a thing found on two days, and the day was added.
+- Clauses that meet (400 asks) and renamed texts (26 texts, 858 asks): the same on both binaries. The renamed ones differ in 3 texts on both.
+
+**What moved in the stores:** nothing. 9 988 stored runs, R7's golden among them, none turned. The household texts are byte-equal, `alone` 6 760.19 PLN.
+
+**Costs:** the households 200.10 to 200.34 G instructions (+0.12 %).
+
+**Red, 15 tests:** 20 vectors in 14 of them, and `m0_code_load_limit`; 21 in all, as on `ce9db4bc`. All wait for T. **Exceptions:** none, delta 0; eight review-only rows joined the lock (three borrows and four closures in `ask/mentions.rs`, a borrow in `load/cone.rs`). **Mutants:** none run. **STOP-REPORTs:** none.
+
+**Choices:**
+
+- A `where` refused before any tuple refuses the whole ask, as with no clause (N1 as it was). One refused beside a bad clause leaves that clause the tuple's line, as before.
+- A `where` that reads a clause naming a later key is asked at that key's binding.
+- A key or thing found in one world alone makes a hole's line `changed` even where a later `where` drops it: the binding read it.
+
+**Left, not small:**
+
+- **Item 6, keys in two currencies.** `if g == 1.0 EUR` in a def still is `RUN-DOMAIN`. A key reaches a def's body as plain money, so the comparison can't tell it from two amounts of money, for which that refusal is right. It needs the variable's binding at the comparison.
+- **N6, N7 and N9** of G5's review weren't started.
+
+**Checks:** `check commit: red at tests`, 15 of 2 014 tests, those above (290s); the 14 steps it left out, each by `check step`: green; `check fences: green` (55s). Only this entry was written after them.
+
+**Weakest:** a def keyed by an adjustment has one cell for the walk's key and for an ask's. At a cut that doesn't know the adjustment the ask is refused before the cell; but a def that itself reads the change at an earlier cut (`a.change as if {known …}`) gives both readers the answer of whichever came first. No text of this was tried.
+
+## 2026-12-23 tally 2.3.2 G3: a def keyed by an adjustment, and N9 (issue #287)
+
+**A wrong number, mended** (`eval/ids.rs`, `ByValue`; `model/value.rs`, `MvRef::listed_at`). It is the doubt the entry above ends on, and wider than it says.
+
+- **The text:** `def early[a in adjustments]: money PLN = a.change as if {known seen}`, `seen` before the version that made the adjustment. The settlement pays `early[a]`; an ask and a decision sum `early[x]`.
+- **Before:** in one ask, the sum and then the balances gave `RUN-NONE` and two balances refused `RUN-KEY`; the balances first gave 6.00 for the sum and 11.00, 6.00 PLN. A decision summing `early[x]` paid 6.00 PLN, where the same sum written out was `RUN-NONE`.
+- **The cause:** the engine numbered a movement as a key by its id alone, and the first one numbered stood for all, with or without the walk's list (ruling 72). So even the def's keys were the first reader's, not its cells alone.
+- **Now:** an adjustment that is the key of a movement the walk books has a number of its own. The sum is `RUN-NONE` and the shop 11.00 PLN in both orders; the decision is `RUN-NONE`, as written out.
+- **Measured:** 24 texts (the settlement through three defs and written out, the decision through two, `seen` before, on and after), 12 asks each, alone, in the run and reversed, and the parts of one ask in both orders. 18 texts turned before, by the parts of one ask; none now.
+
+**N9 of G5's review was gone already:** `872ea156`, merged before `ce9db4bc`, refuses the change; 14.00 PLN is from a binary before it. `a2.tally`'s zn16 is `RUN-PLACE`. A test now holds the other forms: through a def, summed, the largest, compared, counted by it, in a `where`. `count(a in adjustments over yy)` reads no change and counts all.
+
+**Stores:** 9 988 stored runs against `827bc636`'s binary, none turned. **Red:** the same 15 tests and 21 as the entry above, all T's. **Exceptions:** none, delta 0. **STOP-REPORTs:** none.
+
+**Checks:** `check commit: red at tests`, 15 of 2 016 tests (294s); the 14 steps it left out, each by `check step`: green; `check fences: green` (71s). Only this entry was written after them.
+
+**Unsettled:** a settlement that names an earlier cut itself, `a.change as if {known seen}`, still reads the walk's list and pays 6.00 PLN, written out and through a def alike. Ruling 72 gives the walk its list and doesn't speak of a cut the movement names.
+
+## 2026-12-23 tally 2.3.2 G3: what reads no world, one whole list (issue #287)
+
+**A false hole, mended** (the fix review's F2; ruling 81 (a); `ask/mentions.rs`, `FACTLESS` and `reads_no_fact`). At a cut that is a hole, `fee for k in ks where max(k, 1) > 1, p in crew on d[k] as known d[k]` gave `?"no day"` for the whole ask; it leaves key 1 out and prints key 2, as `k > 1` does (`wh2.tally` b2).
+
+- **The list** is every built-in whose value follows from its arguments alone: 15 before, 34 now. In: `min max exp ln sqrt periodic factor accrue dcf minor unit overlap_days age age_months window is_business add_business last_business schedule`. Out: none; none of the 15 reads a fact.
+- **Not in it:** the aggregates, and what reads a table, a life, a row's day or a reading: `band_lo band_hi marginal lifespan since gap observed missing`.
+- **Three forms around a call** had the same fault and went with it: `e to u` (without it `exp`, `ln` and `sqrt` stay holes), `never`, and a unit's name (`minor(PLN)`, `unit(x) == PLN`).
+- **Never fact-free in an ask today:** `periodic`, `factor`, `accrue` (a rate can't be written there) and the four calendar ones (nor a calendar). An input in their place is a fact, so they stay the hole. They are in the list by the ruling's words.
+- **Measured:** 48 `where`s, each with one bind and with two. 14 that read no fact gave the hole before; all leave the tuple out now. The aggregates and the reads of a fact are the hole before and after.
+
+**Stores:** 9 988 stored runs against the merge's binary, none turned. **Red:** T's 14 tests, 18 vectors and `m0_code_load_limit`, as on the merge. **Exceptions:** none, delta 0. **STOP-REPORTs:** none.
+
+**Checks:** `check commit: red at tests`, 14 of 2 014 tests (164s); the 14 steps the merge left out, each by `check step` on the merge with this change: green; `check fences: green` (82s). Only this entry was written after them.
+
+- 2026-12-23T21:13:25Z CONFIG-CHANGE BLOCKED: source skills /Users/jswob/.claude-personal/skills/synced/eea50a48-ef05-45fd-a077-2f30fee77fdd_b08d67ee-f5da-4e8a-8360-24723a436a14/android-widget-builder/SKILL.md (R-81)
+
+## 2026-12-23 tally 2.3.2 G6: a rule's name and an amount (ask-11, issue #287)
+
+**Built, not pushed: the master is asked whether it joins the round.** 139 lines of code in, 89 out, net 50, without tests and comments. **Stopped at the brief's own condition:** one text shows a case the statement doesn't decide (below), so the wide runs weren't made.
+
+**The forecast inside a day** (E §4.3 step 1; `walk/agenda.rs`, `order.rs`, `state.rs`, `projection.rs`, `point.rs`). A projection read at a decision's point kept the day's acts past that point by their rank, which is the move's name, and `run_cycle` then took every instance due that day. So it ran again what had run, or missed what hadn't. Now a walk keeps the turn of each instance of an unordered cycle, by its point. A projection's first day drops those whose turn has come, in every walk it continues that day, and runs the rest at one act of their own just after the point, in the group's order. An instance whose `when` is read to order the day is judged as if its turn were first, each at a sub-step of the act.
+
+**The component at load** (E §3.1 step 8; `load/strata.rs`): the strongly connected components, in place of cycles found and merged. `LOAD-ORDER` is decided apart, on the decisions whose days load knows, since the same search could miss such a cycle by the names.
+
+**What the statement doesn't decide.** `alfa` and `beta` act on one day. Neither reads a place the other moves, but each forecasts one that a later rule fills from what the other moved. All four are one component, and no read orders the two, so the name does: `q` ends at 0.00 or 50.00 PLN. The text is `touch` in this group's scratch, `touch2` with `alfa` renamed `zeta`. The engine before this change and refcore give the same two answers. The statement says that a name can't change an amount there, and not which amount is right. Nothing was built for it.
+
+**Measured,** every order of the names, at most 24 a text:
+
+- The lead's `house.py`, 196 texts: 5 turned before, none now.
+- 600 of my own (`names.py`: two to four rules, two or three on one day): 17 turned before, none now. None of them holds the case above.
+- `twice` 70.00 PLN and `component` 100.00 PLN under both names. The lead's 14 texts against refcore: 13 byte-equal; `component_renamed` differs, where refcore lacks the second mend.
+- Seed 686: its forecast gives the plan's 70.00 PLN. It was this fault: `alfa[p1]` was run again inside its own day.
+
+**Not run:** the 1 240, the 1 260 and the circle's 700 with their names turned; the 600 against refcore; R7, the households and the costs; the stored-text sweep.
+
+**A unit test** each: a forecast inside a day under four orders of the names; a component whichever way its decisions are named.
+
+**Red, 19 vectors in 14 tests,** all T's, unchanged. **Exceptions:** none, delta 0. **Mutants:** none run. **STOP-REPORTs:** none; the case above goes to the lead.
+
+**Checks:** `check commit: red at tests`, 14 of 2 015 tests, the 19 vectors (203s); the 14 steps it left out, each by `check step`: green; `check fences: green` (61s). Only this entry was written after them.
+
+**Look at:** `explain` of a def read while a day's cycle is ordered: it is read again without knowing for which rule, so a forecast inside a forecast there may show another figure than the one used. By reading; no text made.

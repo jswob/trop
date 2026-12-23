@@ -18,20 +18,20 @@ use std::rc::Rc;
 use crate::Days;
 use crate::base::{Code, Refusal, Run, Warn};
 use crate::book::{Adjustment, Coverage, Linked, Measured, Obs};
-use crate::model::{Domain, Node, NodeKind, Reality, Thing, UnitError, Value, World};
+use crate::model::{Domain, Node, NodeKind, Reality, Row, Thing, Ty, UnitError, Value, World};
 use crate::num::NumError;
 use crate::syntax::{Ask, AskBody, Expr, Stop};
 use crate::time::Day;
 use crate::walk::{At, Inst, ProjKey, Walk, WalkAt};
 
-use super::register::{Collected, Entries, Entry, EntryId};
+use super::register::{Collected, Entries, Entry, EntryId, RowSeen};
 
 use super::arith::stated;
-use super::bindings::{names_walked, reads_name};
+use super::bindings::{names_walked, reads_var};
 use super::context::{Layer, Layers};
 use super::ids::{Ids, KeyId, Keys};
 use super::memo::{CellId, Cells, Frame, Memo, Open, Reads};
-use super::timelines::{TimelineKey, Timelines};
+use super::timelines::{InProgress, TimelineKey, Timelines};
 
 /// The deepest chain of def cells computed by plain calls; past it the cell demanded waits on
 /// the work stack (R-16, BUILDER §4). U-15, measured at S: a debug build uses about 19 KB of
@@ -58,6 +58,9 @@ pub enum Legs {
         /// In a cell's name, which of the legs the cell reaches the walk has refused, by the
         /// set's number (`Engine::refused_no`); none in a read's own context.
         refused: Option<u32>,
+        /// The point its refusals are read before; none for all it has made so far. An
+        /// adjustment is read as of the booking it adjusts (L §8 What a result reads).
+        before: Option<At>,
     },
 }
 
@@ -328,7 +331,7 @@ impl Env {
                 None => var.value.clone(),
             };
             let name = var.binding.name.clone();
-            out.insert(name, value.text(m).map_err(num_stop)?);
+            out.insert(name, value.typed_text(m).map_err(num_stop)?);
         }
         Ok(out)
     }
@@ -355,11 +358,22 @@ impl Env {
         }
     }
 
+    /// This scope as binding `name` leaves it: its variable and those bound before it, which
+    /// are what its `where` may read. L §5.6.
+    #[must_use]
+    pub(crate) fn through(&self, name: &str) -> Env {
+        let mut out = self.clone();
+        while out.vars.last().is_some_and(|v| v.binding.name != name) {
+            out.vars.pop();
+        }
+        out
+    }
+
     /// Whether expression `e` may read a variable of this scope (refcore's `_pertuple`'s
     /// test: a binding in scope whose variable the expression names).
     #[must_use]
     pub(crate) fn read_by(&self, e: &Expr) -> bool {
-        self.vars.iter().any(|v| reads_name(e, &v.binding.name))
+        self.vars.iter().any(|v| reads_var(e, &v.binding.name))
     }
 
     /// The written bindings in scope that `parts`, a pin's value then its keys, name, each
@@ -412,12 +426,14 @@ pub(crate) enum ThingRead {
     Member,
 }
 
-/// Whether the collectors keep the rows read: an engine answering `inputs-of` keeps them,
-/// any other doesn't (E §10).
+/// Whether the collectors keep the rows read: an engine answering `inputs-of` keeps them, one
+/// answering a `diff` with what each says, any other doesn't (E §10, L §5.18).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Rows {
     /// The rows read are kept with what each read met.
     Kept,
+    /// They are, each with what it says, and the rules read among them.
+    Said,
     /// They aren't.
     Unkept,
 }
@@ -444,6 +460,8 @@ pub(super) struct Task {
     pub keys: Keys,
     /// The cell's context, its law date set by the def's `at`.
     pub ctx: Ctx,
+    /// What its timeline had in progress when it was demanded.
+    pub inside: InProgress,
     /// The cells in progress that unwound so it could be computed from depth 0: they stay in
     /// progress until it is, then the read waiting on it replays them.
     pub unwound: Vec<CellId>,
@@ -494,8 +512,13 @@ pub struct Engine {
     /// The cells demanded past the counted depth, the latest last (R-16).
     pub(super) work: Vec<Task>,
     /// The ask's cut, past which a row read for a later day is `held` (L §8.2). No cell's key
-    /// names it: `move_ask_cut`, the one place it changes, lets go of all that is kept.
+    /// names it: `move_ask_cut`, the one place it changes, lays aside all that is kept.
     pub(crate) ask_cut: Day,
+    /// The cut the engine was made for: the model's `on`, at which an ask's clauses are read
+    /// (L §5.18).
+    pub(super) on: Day,
+    /// What the ask read under one other cut (`move_ask_cut`).
+    pub(super) aside: Option<super::timelines::Aside>,
     /// The walks, by their place in the list (E §3.3).
     pub(crate) walks: Vec<Walk>,
     /// The main walk of each cut's timeline, by its place in `walks`.
@@ -623,10 +646,6 @@ pub struct Engine {
     /// The ask line's context outside its `with` pins, where it has any: an `explain`'s
     /// derivation outside them (E §10; refcore's `_outside_ctx`).
     pub(crate) unpinned: Option<Ctx>,
-    /// The scope of the ask's own binding tuple, where its `as known`, `law` or a `with` pin
-    /// names a variable of its `for`: the line, its cut, its law and its pins are each formed
-    /// in it (L §5.18, §5.11); empty otherwise.
-    pub(crate) ask_env: Env,
     /// The axis whose option the last read of an axis found unset, which stopped it
     /// (`UNSET_AXIS`; refcore's guard's `axis`): an `explain` outside its pins fans out over
     /// it (E §10, L §5.5).
@@ -719,6 +738,8 @@ impl Engine {
             depth: 0,
             work: Vec::new(),
             ask_cut,
+            on: ask_cut,
+            aside: None,
             walks: Vec::new(),
             main_walks: BTreeMap::new(),
             walking: BTreeSet::new(),
@@ -769,7 +790,6 @@ impl Engine {
             keep_rows: Rows::Unkept,
             trace: None,
             unpinned: None,
-            ask_env: Env::empty(),
             unset_axis: None,
             pins_read: PinsRead::default(),
             def_shares: BTreeMap::new(),
@@ -835,19 +855,11 @@ impl Engine {
                 | AskBody::Residuals(_)
                 | AskBody::ReadersOf(_)
                 | AskBody::Check(..)
-                | AskBody::Solve(_)
-                | AskBody::Diff(_) => Rows::Unkept,
+                | AskBody::Solve(_) => Rows::Unkept,
+                // two unknowns are one only where what they read says the same (L §5.18)
+                AskBody::Diff(_) => Rows::Said,
             },
             keep_walk_cells: matches!(ask.body, AskBody::Explain(_)),
-            ..self
-        }
-    }
-
-    /// The engine with the scope `env` of the ask's own binding tuple (L §5.18, §5.11).
-    #[must_use]
-    pub fn in_tuple(self, env: &Env) -> Engine {
-        Engine {
-            ask_env: env.clone(),
             ..self
         }
     }
@@ -955,15 +967,39 @@ impl Engine {
         }
     }
 
-    /// Records that row `sid` of `version`, with its `locator`, was read, in the innermost
-    /// collector of an engine answering `inputs-of` (E §10).
-    pub(super) fn note_row(&mut self, sid: &str, version: &str, locator: Option<&String>) {
-        if self.keep_rows == Rows::Unkept {
-            return;
-        }
+    /// Records that row `sid`, `seen`, was read, in the innermost collector of an engine that
+    /// keeps its rows (E §10).
+    pub(super) fn note_row(&mut self, sid: &str, seen: RowSeen) {
         if let Some(top) = self.stack.last_mut() {
-            top.note_row(sid, version, locator);
+            top.note_row(sid, seen);
         }
+    }
+
+    /// Records what `found` names as read, where the engine answers a `diff`: a key or a thing
+    /// a binding or a membership test found, a thing's lifespan. L §5.18; E §3.2.
+    pub(super) fn note_found(&mut self, found: &[&str]) {
+        if self.keep_rows == Rows::Said {
+            let item = found.join(" ");
+            self.note_row(&item, RowSeen::of_member(&item));
+        }
+    }
+
+    /// Records that row `row` of an input or a def's givens, of type `ty`, was read, where the
+    /// engine keeps its rows (E §10).
+    ///
+    /// # Errors
+    ///
+    /// As [`RowSeen::of_row`].
+    pub(super) fn note_stated(
+        &mut self,
+        m: &Reality,
+        (row, ty): (&Row, Option<&Ty>),
+    ) -> Result<(), Stop> {
+        if self.keep_rows != Rows::Unkept {
+            let seen = RowSeen::of_row(m, (row, ty), self.keep_rows)?;
+            self.note_row(&row.sid, seen);
+        }
+        Ok(())
     }
 
     /// Marks that a `missing(…)` read in the innermost collector held (L §8.2 `missing`).

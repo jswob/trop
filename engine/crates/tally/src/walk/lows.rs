@@ -50,6 +50,7 @@ use std::cmp::Ordering;
 use std::collections::{BTreeMap, BTreeSet};
 
 use super::agenda::{left_out_day, left_out_lines, one_more_left_out};
+use super::day::before_from;
 use super::instance::{Amount, Dated, End, Exists, Inst, LegVal, Status};
 use super::plan::{invariant, qty_value};
 use super::point::At;
@@ -766,11 +767,25 @@ impl Engine {
                     let places = self.decided_places(m, mv, inst, cut)?;
                     got.decided(inst, (place, unit), &places);
                 } else {
-                    got.judge_plan(m, (place, unit), (cut, world), inst)?;
+                    let coll = self.carried_by(m, world, inst)?;
+                    got.judge_plan(m, (place, unit), (cut, world), (inst, &coll))?;
                 }
             }
         }
         got.finish(m, place, (cut, world), &mut self.entries)
+    }
+
+    /// The register instance `inst`'s legs carry in `world`: its own reads' and, where one is a
+    /// fact of a scenario whose `from` is later, its `before from:` entry, as the walk books
+    /// them ([`Engine::book_leg`]). L §8.2 `before from:`, E §9 item 3.
+    fn carried_by(&mut self, m: &Reality, world: World, inst: &Inst) -> Result<Collected, Stop> {
+        let mut coll = inst.coll.clone();
+        if let Some(day) = inst.day.as_ref().and_then(Dated::day)
+            && let Some(entry) = before_from(m, world, (&inst.move_id, day), &inst.coll)
+        {
+            coll.note(self.entry_id(entry)?);
+        }
+        Ok(coll)
     }
 
     /// What plan move `mv`'s legs at x read a leg of, kept with the tree `got`; the legs' days
@@ -830,13 +845,13 @@ impl Engine {
 impl Gathered {
     /// A plan instance of a move the projection counts, as its walk schedules it by status
     /// (refcore's `prepare`, its plans): left out, a mark, a hole or a refusal, or its legs
-    /// booked. E §4.1 step 3, §4.2, L §8.2.
+    /// booked, each with register `coll`. E §4.1 step 3, §4.2, L §8.2.
     fn judge_plan(
         &mut self,
         m: &Reality,
         (place, unit): (&str, &str),
         seen: (Day, World),
-        inst: &Inst,
+        (inst, coll): (&Inst, &Collected),
     ) -> Result<(), Stop> {
         let day = inst.day.as_ref().and_then(Dated::day);
         // every leg with a number, at any place and whatever the walk does with it, for the cap
@@ -853,7 +868,7 @@ impl Gathered {
             Status::Hole => self.hole(inst, day, place),
             Status::Past | Status::Plan => {
                 for lg in &inst.legs {
-                    self.leg(m, (place, unit), seen, lg, &inst.coll)?;
+                    self.leg(m, (place, unit), seen, lg, coll)?;
                 }
             }
             Status::Modelled

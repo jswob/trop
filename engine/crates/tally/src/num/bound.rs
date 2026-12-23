@@ -142,6 +142,16 @@ impl Precision {
         Ok(Precision(ten.power(places.min(MOST_PLACES))?.recip()?))
     }
 
+    /// The step times `by`, what one of a lone step's unit is in the value's: 1/100 for a step
+    /// of per cent. L §7.1.
+    ///
+    /// # Errors
+    ///
+    /// A number error of the kernel's own.
+    pub fn times(&self, by: &Num) -> Result<Precision, NumError> {
+        Ok(Precision(self.0.mul(&by.to_big())?))
+    }
+
     /// It as a refusal names it, `0.01`. L §8.4.
     ///
     /// # Errors

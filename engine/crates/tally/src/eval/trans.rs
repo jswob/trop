@@ -146,7 +146,14 @@ impl Engine {
             return Err(arity());
         };
         if !power.q.is_integer() {
-            return Err(inexact(&made.function, &call.name));
+            // the refusal says what to write (tally 2.3.2)
+            return Err(match made.function.real() {
+                Err(error) => outside(&made.function, error),
+                Ok(_) => refuse(
+                    Run::Domain,
+                    "pow needs to u: write pow(x, h) to u".to_owned(),
+                ),
+            });
         }
         let q = int_power(m, (&x, &base.q), &power.q)?;
         let value = made.function.unrounded(q).map_err(num_stop)?;
@@ -591,6 +598,14 @@ version v
         // L §7.3 correct rounding, exact values plain; §3.3 the rates; #256 no step
         all_print(&[
             ("pow(two, half) to 0.01", "≈ 1.41 ± 0.005"),
+            (
+                "pow(two, half)",
+                "refused: RUN-DOMAIN pow needs to u: write pow(x, h) to u",
+            ),
+            (
+                "pow(-two, half)",
+                "refused: RUN-DOMAIN pow(-2, 0.5) outside its domain",
+            ),
             (
                 "sqrt(two + two) to 0.01, sqrt(area) to 0.1 hour",
                 "(2, 3 hour)",

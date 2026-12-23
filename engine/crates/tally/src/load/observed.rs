@@ -14,6 +14,7 @@ use super::places::Written;
 use super::steps::{Loader, num_stop, refuse};
 use super::values::at_row;
 use crate::base::{Load, Place};
+use crate::eval::{FieldOf, named_fields};
 use crate::model::{
     Fulfils, KeyVal, KindSpec, MvRef, MvSrc, NameKind, ObsLeg, Observation, Unit, UnitError,
     Value as ModelValue,
@@ -278,7 +279,7 @@ impl Loader {
         ty: &Type,
         at: &At,
     ) -> Result<Option<String>, Stop> {
-        let (ty, _) = self.decl_type(ty, &[], &at.file, at.line)?;
+        let ty = self.decl_type(ty, &[], &at.file, at.line)?;
         if let crate::model::Ty::Key(kind) = &ty
             && self.m.kind(kind).is_some()
             && self.m.subtree("events").contains(kind)
@@ -292,7 +293,7 @@ impl Loader {
     /// refusal with no place of its own is at the row's line (refcore's `convert_value` with
     /// the row's `loc`, `_obs_attr`). L §5.19, §3.1, §8.3.
     fn attr_value(&self, value: &FieldValue, ty: &Type, at: &At) -> Result<ModelValue, Stop> {
-        let (ty, _) = self.decl_type(ty, &[], &at.file, at.line)?;
+        let ty = self.decl_type(ty, &[], &at.file, at.line)?;
         let written = match value {
             FieldValue::Lit(lit) | FieldValue::Expr(Expr::Lit(lit)) => Value::Lit(lit.clone()),
             FieldValue::Expr(Expr::Name(word)) => Value::Lit(Lit::Name(word.clone())),
@@ -300,6 +301,8 @@ impl Loader {
             // a text attribute, `payee: "BIEDRONKA"` (L §3.1 text)
             FieldValue::Expr(Expr::Str(text)) => Value::Str(text.clone()),
             FieldValue::None | FieldValue::Expr(Expr::None) => Value::None,
+            // a record attribute, `rr: (r: 10.4, n: 1)` (L §3.1)
+            FieldValue::Expr(Expr::Record(fields)) => Value::Record(fields.clone()),
             FieldValue::Expr(e) if no_row_value(e) => {
                 return Err(at.refuse(
                     Load::Unit,
@@ -312,10 +315,10 @@ impl Loader {
                 ));
             }
         };
-        let converted = crate::eval::convert_row(&self.m, &written, &ty)
+        let converted = crate::eval::convert_row(&self.m, &written, &ty, &at.sid)
             .map_err(|stop| at_row(stop, &at.file, at.line))?;
         match converted {
-            Ok(v) => Ok(v),
+            Ok(v) => Ok(named_fields(v, &at.sid, FieldOf::Row)),
             Err(text) => Ok(ModelValue::Hole(crate::hole::Hole::asked(&text, &at.sid))),
         }
     }

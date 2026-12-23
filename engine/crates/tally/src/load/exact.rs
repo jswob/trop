@@ -10,7 +10,6 @@
 
 use super::calls::arity;
 use super::check::{Checker, Scope, invariant};
-use super::ops::is_pct;
 use super::random::strip;
 use super::texts::text;
 use super::types::{
@@ -784,11 +783,10 @@ fn not_a_target(e: &Expr) -> Stop {
 /// The value of `figure`, a lone one in the bracket or the step of a `solve` for an item of type
 /// `vt`: in the type's unit, so per cent in a `num %` (tally 2.3.2 rulings 22). L §5.18, §7.1.
 fn lone(figure: &Num, vt: &Ty) -> Result<Num, Stop> {
-    if !is_pct(vt) {
+    let Ty::Num(_, lone) = vt else {
         return Ok(figure.clone());
-    }
-    let hundredth = Num::ratio(1, 100).map_err(unit_stop)?;
-    figure.checked_mul(&hundredth).map_err(unit_stop)
+    };
+    lone.quantity(figure).map_err(unit_stop)
 }
 
 /// A bracket literal's value and unit, when it is a number literal; a rate's needs its

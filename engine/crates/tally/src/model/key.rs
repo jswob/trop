@@ -35,8 +35,22 @@ impl PartialEq for RangeValue {
 
 impl Eq for RangeValue {}
 
+impl RangeValue {
+    /// The integer of no unit it is, one a list or a range prints another way: `100 %`, `1.0`.
+    /// L §2.5 Keys, §2.4 Values.
+    fn whole(&self) -> Option<i64> {
+        let Value::Number(n) = &self.value else {
+            return None;
+        };
+        if n.unit().is_one() && n.q.is_integer() {
+            return n.q.to_i64();
+        }
+        None
+    }
+}
+
 /// A key value (refcore's `_kv` cases).
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone)]
 pub enum KeyVal {
     /// A key of a list or open index, or an axis option: its index and its text.
     Key {
@@ -55,11 +69,48 @@ pub enum KeyVal {
     Int(i64),
     /// A movement, the key of a binding over an event kind (L §5.14.3).
     Mv(Box<super::value::MvRef>),
-    /// A value of a stepped range that is no integer of no unit (L §2.5, §5.6).
+    /// A value of a stepped range or a key list that is no integer of no unit, or is one printed
+    /// another way, `100 %` (L §2.5, §5.6).
     Value(Box<RangeValue>),
 }
 
+impl PartialEq for KeyVal {
+    fn eq(&self, other: &KeyVal) -> bool {
+        match (self, other) {
+            (
+                KeyVal::Key { index, name },
+                KeyVal::Key {
+                    index: other_index,
+                    name: other_name,
+                },
+            ) => name == other_name && index == other_index,
+            (KeyVal::Thing(name), KeyVal::Thing(other_name)) => name == other_name,
+            (KeyVal::Day(day), KeyVal::Day(other_day)) => day == other_day,
+            (KeyVal::Period(period), KeyVal::Period(other_period)) => period == other_period,
+            (KeyVal::Mv(mv), KeyVal::Mv(other_mv)) => mv == other_mv,
+            (KeyVal::Value(v), KeyVal::Value(other_v)) => v == other_v,
+            // a key is what it is, not how it is written: `100 %` is 1 (L §2.5; ruling 58)
+            _ => self.whole().is_some_and(|n| other.whole() == Some(n)),
+        }
+    }
+}
+
+impl Eq for KeyVal {}
+
 impl KeyVal {
+    /// The integer of no unit the key is, however it prints. L §2.5 Keys.
+    pub(super) fn whole(&self) -> Option<i64> {
+        match self {
+            KeyVal::Int(n) => Some(*n),
+            KeyVal::Value(v) => v.whole(),
+            KeyVal::Key { .. }
+            | KeyVal::Thing(_)
+            | KeyVal::Day(_)
+            | KeyVal::Period(_)
+            | KeyVal::Mv(_) => None,
+        }
+    }
+
     /// The key as it prints (refcore's `key_text`). L §2.4.
     #[must_use]
     pub fn text(&self) -> String {

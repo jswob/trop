@@ -188,24 +188,26 @@ impl Keys {
     }
 }
 
-/// Whether the lookup's order tells `key` from every key that isn't `==` to it. An index's key
-/// or an option, a thing, a day and an integer are all the order compares. A period is ordered
-/// by its days, not its kind and step; a movement by its id, not the day it is read at; a
-/// stepped range's value by its number and unit, not its type or its print.
+/// Whether the lookup's order tells `key` from every key that isn't `==` to it, or prints
+/// otherwise. An index's key or an option, a thing and a day are all the order compares. A period
+/// is ordered by its days, not its kind and step; a movement by its id, not the day it is read
+/// at; a stepped range's or a key list's value and an integer by its number and unit, not its
+/// type or its print (`100 %` is 1).
 fn told_apart(key: &KeyVal) -> bool {
     match key {
-        KeyVal::Key { .. } | KeyVal::Thing(_) | KeyVal::Day(_) | KeyVal::Int(_) => true,
-        KeyVal::Period(_) | KeyVal::Mv(_) | KeyVal::Value(_) => false,
+        KeyVal::Key { .. } | KeyVal::Thing(_) | KeyVal::Day(_) => true,
+        KeyVal::Int(_) | KeyVal::Period(_) | KeyVal::Mv(_) | KeyVal::Value(_) => false,
     }
 }
 
 /// Whether two keys that are one print as one: a stepped range's value prints in its own
 /// range's type (L §2.5 Keys), every other key in one form.
 fn prints_alike((one, other): (&KeyVal, &KeyVal)) -> bool {
-    if let (KeyVal::Value(v), KeyVal::Value(other_v)) = (one, other) {
-        return v.text == other_v.text;
+    match (one, other) {
+        (KeyVal::Value(v), KeyVal::Value(other_v)) => v.text == other_v.text,
+        (KeyVal::Value(v), whole) | (whole, KeyVal::Value(v)) => v.text == whole.text(),
+        _ => true,
     }
-    true
 }
 
 impl Deref for Keys {
@@ -229,13 +231,21 @@ struct TupleAt {
     read: bool,
 }
 
-/// A key found by its value, in the order an index looks its keys up (R-47: no output).
+/// A key found by its value, in the order an index looks its keys up (R-47: no output); an
+/// adjustment the walk books a movement for apart from the same one any other binding gives,
+/// for a cell that reads it at an earlier cut finds it for the walk alone (L §4.5, §5.14.3).
 #[derive(Debug, Clone)]
 struct ByValue(KeyVal);
 
 impl Ord for ByValue {
     fn cmp(&self, other: &ByValue) -> Ordering {
-        lookup_order(&self.0, &other.0)
+        let order = lookup_order(&self.0, &other.0);
+        match (&self.0, &other.0) {
+            (KeyVal::Mv(one), KeyVal::Mv(two)) => {
+                order.then_with(|| one.listed_at().cmp(&two.listed_at()))
+            }
+            _ => order,
+        }
     }
 }
 
@@ -728,6 +738,7 @@ ask qa: cap[a, c] law 2026-03-01
             (year(Step::Months(12)), year(Step::Days(364))),
             (mv(day(3, 1)), mv(day(4, 1))),
             (shown("1 PLN"), shown("1.00 PLN")),
+            (KeyVal::Int(1), shown("100 %")),
         ];
         let m = reality();
         let mut ids = Ids::new();
@@ -745,7 +756,7 @@ ask qa: cap[a, c] law 2026-03-01
             );
             assert!(!one.alone() && !other.alone(), "{one:?} isn't alone");
         }
-        for key in [KeyVal::Day(day(3, 1)), KeyVal::Int(3), key("tenant", "a")] {
+        for key in [KeyVal::Day(day(3, 1)), key("tenant", "a")] {
             let keys = ids.keys(&m, &[], vec![key]).expect("numbered");
             assert!(keys.alone(), "{keys:?} has its number alone");
         }

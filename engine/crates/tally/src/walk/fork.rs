@@ -17,7 +17,8 @@
 //! new walk, as the twin does; at most `PARKED` walks are kept past their reads in a timeline,
 //! the one kept first freed first, with the walks that continue it; a walk a read holds is
 //! never parked, continued or freed; a kept walk outlives its read under its key, so nothing
-//! else may learn from that key what an ended read did (F5's tree asks the cap instead).
+//! else may learn from that key what an ended read did (F5's tree asks the cap instead); a
+//! walk that may hold a refusal for a decision still open (E §4.3 Nesting) ends with it.
 //! PERF: P8-14 and the budget table's F6-c1 to F6-v4 and F6-X (X's repeated walks: a
 //! projection read day by day, `min(bal(konto, d) from t … for d in t .. b step 1 day)`, walks
 //! its window once, each read continued from the last, where a new walk per read walks t
@@ -36,7 +37,7 @@
 //! was made anew in between, or where anything else handed to the walk differs, the read walks
 //! anew.
 
-use std::collections::{BTreeMap, VecDeque};
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
 use super::state::{Progress, Walk};
 use crate::eval::Engine;
@@ -67,6 +68,18 @@ pub(crate) struct Parked {
     /// Each kept walk taken out of the list to be continued, by the place of the read's own
     /// walk, whose plan pass decides whether it is.
     waiting: BTreeMap<usize, Walk>,
+    /// Each decision open now that a projection's walk came back to (`RUN-CYCLE`), by its
+    /// instance and cut, with the walks that may hold that refusal, which stands only while the
+    /// decision is open: those being walked then, and each that took from one of them since
+    /// (E §4.3 Nesting; tally 2.3.2, ruling 64).
+    met: BTreeMap<(String, Day), BTreeSet<usize>>,
+}
+
+impl Parked {
+    /// The open decisions a projection's walk came back to. E §4.3 Nesting.
+    pub(super) fn circles(&self) -> Vec<(String, Day)> {
+        self.met.keys().cloned().collect()
+    }
 }
 
 /// What a read of a projection does with the walk kept under its key (P §2.5).
@@ -110,6 +123,49 @@ impl Engine {
         Ok(())
     }
 
+    /// Decision `key`, still open, met by a projection's walk: every walk being walked may hold
+    /// its refusal, the one that met it and those whose decisions read that one. E §4.3 Nesting.
+    pub(super) fn meet_circle(&mut self, key: (String, Day)) {
+        if let Some(holding) = self.parked.met.get_mut(&key) {
+            holding.extend(&self.walking);
+        } else {
+            self.parked.met.insert(key, self.walking.clone());
+        }
+    }
+
+    /// A read takes walk `to`, which is walk `from` or goes on from it: where `from` may hold an
+    /// open decision's refusal, so may `to`, and every walk being walked, whose decision reads
+    /// it. E §4.3 Nesting; P §2.5.
+    pub(crate) fn hand_on(&mut self, from: usize, to: usize) {
+        for holding in self.parked.met.values_mut() {
+            if holding.contains(&from) {
+                holding.insert(to);
+                holding.extend(&self.walking);
+            }
+        }
+    }
+
+    /// Decision `key` closed: the kept walks that may hold its refusal are freed, with those
+    /// that continue them, as the twin's are at each read's end. A circle is refused only while
+    /// the movement that closes it is being evaluated, so what was read inside it is handed to
+    /// no read outside it, which walks anew; a walk that met none stays kept. E §4.3 Nesting
+    /// (tally 2.3.2, ruling 64); P §2.5.
+    ///
+    /// # Errors
+    ///
+    /// `ENGINE-INVARIANT` for a walk the engine lacks.
+    pub(super) fn close_circle(&mut self, key: &(String, Day)) -> Result<(), Stop> {
+        let Some(holding) = self.parked.met.remove(key) else {
+            return Ok(());
+        };
+        for id in holding {
+            if self.is_parked(id) {
+                self.free_projection(id)?;
+            }
+        }
+        Ok(())
+    }
+
     /// A projection's walk freed, its key with it, and every kept walk that continues it, whose
     /// key no read can name again (P §3.5, D1-6; E §4.3 step 1).
     ///
@@ -143,7 +199,9 @@ impl Engine {
     /// Taken as it is, it is not checked with `agrees`: its key, `ProjKey` (the walk it
     /// continues, its point, its cut and the moves it leaves out), names everything its plan
     /// pass read, so within one engine, and so one timeline, the read's plan through its day
-    /// is the plan the walk already holds.
+    /// is the plan the walk already holds. What its days read beside it, the decisions open
+    /// then, the key doesn't name: a walk that may hold a refusal for one is freed as that one
+    /// closes ([`Engine::close_circle`]).
     ///
     /// # Errors
     ///
@@ -496,6 +554,75 @@ ask q: bal(konto, 2026-02-03)
             !twin.is_parked(1) && twin.proj_walks.len() == 1,
             "the twin frees at once"
         );
+    }
+
+    #[test]
+    fn a_walk_that_met_an_open_decision_goes_as_it_closes() {
+        // E §4.3 Nesting: walk 1 meets no circle; 2 is walked as a walk comes back to `late`,
+        // 3 as one comes back to `first`, 4 as its decision reads 3
+        let first = (String::from("first"), day(1));
+        let late = (String::from("late"), day(1));
+        let mut engine = engine_with(4, Forks::On);
+        engine.walking = [2].into();
+        engine.meet_circle(late.clone());
+        engine.walking = [3].into();
+        engine.meet_circle(first.clone());
+        engine.walking = [4].into();
+        engine.hand_on(1, 1);
+        engine.hand_on(3, 3);
+        engine.walking.clear();
+        for k in 1..=4 {
+            engine.park_projection(k).expect("parked");
+        }
+        let kept = |e: &Engine| -> Vec<usize> { (1..=4).filter(|k| e.is_parked(*k)).collect() };
+        engine.close_circle(&late).expect("closed");
+        assert_eq!(kept(&engine), [1, 3, 4], "late's goes");
+        assert_eq!(engine.parked.circles().len(), 1, "first is open");
+        engine.close_circle(&first).expect("closed");
+        assert_eq!(kept(&engine), [1], "first's go, the one read from it too");
+        assert!(engine.parked.circles().is_empty(), "none is open");
+    }
+
+    #[test]
+    fn a_walk_that_goes_on_from_one_that_met_a_circle_holds_it() {
+        // P §2.5: walk 2 goes on from 1's days, the refusal among them
+        let first = (String::from("first"), day(1));
+        let mut engine = engine_with(2, Forks::On);
+        engine.walking = [1].into();
+        engine.meet_circle(first.clone());
+        engine.walking.clear();
+        engine.hand_on(1, 2);
+        engine.park_projection(2).expect("parked");
+        engine.close_circle(&first).expect("closed");
+        assert!(!engine.is_parked(2), "freed as the decision closes");
+    }
+
+    #[test]
+    fn a_decision_run_again_in_a_main_walk_stays_met_outside_it() {
+        // E §4.3 Nesting: a main walk is no link of the chain outside it, so `first`, open and
+        // met there, runs in it and closes, and is open and met there still
+        let text = "model m\n  tally 2\n  on 2026-02-28\n  start 2026-02-01\n  end 2026-02-28\n\
+                    source s \"x\"\nunit DUK: currency minor 0.01\n\
+                    place konto: accounts DUK lives 2026-02-01..\n\
+                    place world: outside lives 1900-01-01..\ninput pay_day: date\n\
+                    move first: transfers\n  on pay_day\n  reads konto\n  \
+                    leg cash from konto to world amount bal(konto)\nversion v\n  cite s\n  \
+                    governs always\n  known 2026-02-01\n  \
+                    opening[konto] = 5.00 DUK at 2026-02-01 start\n  pay_day = 2026-02-10\n\
+                    ask q: bal(konto, 2026-02-28)\n";
+        let files = crate::syntax::parse_reality(&[crate::api::Source {
+            path: "m.tally".to_owned(),
+            text: text.to_owned(),
+        }]);
+        let m = crate::load::load(files.expect("parses")).expect("loads");
+        let first = (String::from("first"), day(28));
+        let mut engine = Engine::new(day(28));
+        engine.deciding.insert(first.clone());
+        engine.meet_circle(first.clone());
+        let id = engine.main_walk(&m, day(28)).expect("walked");
+        let ran = engine.walks.get(id).map(|w| w.done);
+        assert_eq!(ran, Some(Some(day(10))), "walked through its last work");
+        assert_eq!(engine.parked.circles(), [first], "met outside it still");
     }
 
     #[test]

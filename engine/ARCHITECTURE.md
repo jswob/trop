@@ -168,7 +168,7 @@ changed nothing in `read/`, `walk/` or `book/`.
   output. It also reads a joint model's members from the disk, beside the files it is given,
   round by round (INTERFACE §2): the library never touches the disk.
 
-**Foundations** (`base/`). `code.rs`: the catalogue's 101 codes (L §8's 97 and E §11's
+**Foundations** (`base/`). `code.rs`: the catalogue's 102 codes (L §8's 98 and E §11's
 four), one enum. `refusal.rs`: a refusal carries its code, message and place, and its
 *reach*: what it names that a later load rule acts on. That is an ask naming a world the run
 doesn't load, which is refused alone, or the id an `unknown id` or `ambiguous key` refusal names,

@@ -15,13 +15,16 @@
 
 use super::ids::KeyId;
 use super::keys::{lacks_at_run, literal_key};
-use super::state::{Binding, Ctx, Engine, Env, Var, a_day, invariant, refuse, wrong_type};
+use super::ranges::listed_key;
+use super::state::{
+    Binding, Ctx, Engine, Env, Rows, Var, a_day, invariant, num_stop, refuse, wrong_type,
+};
 use super::windows::{imprecise, one_day};
 use super::years::span_year;
 use crate::base::Run;
 use crate::book::Reading;
 use crate::hole::Hole;
-use crate::model::{Class, Domain, KeyVal, Number, Reality, Span, Thing, Value, World};
+use crate::model::{Class, Domain, IndexInfo, KeyVal, Number, Reality, Span, Thing, Value, World};
 use crate::syntax::{
     Bind, Domain as Over, Expr, Field, FieldValue, Key, Lit, OfQ, Pin, PinForm, Postfix, Prorata,
     RChoice, Span as SpanText, Step, Stop,
@@ -47,9 +50,51 @@ pub(super) enum Values {
 
 impl Engine {
     /// The values one binding ranges over in scope `env`, a movement whose existence is
-    /// refused a refused member where `reading` reads each (refcore's `bind_values`). L §5.11,
-    /// §2.5, §5.7.
+    /// refused a refused member where `reading` reads each (refcore's `bind_values`); each
+    /// found is a read, which an engine answering a `diff` keeps. L §5.11, §2.5, §5.7; E §3.2.
     pub(super) fn bind_values(
+        &mut self,
+        m: &Reality,
+        bind: &Bind,
+        env: &Env,
+        (ctx, reading): (Ctx, Reading),
+    ) -> Result<Values, Stop> {
+        let values = self.domain_values(m, bind, env, (ctx, reading))?;
+        if self.keep_rows == Rows::Said
+            && let Over::Name { id, .. } = &bind.domain
+        {
+            self.note_members(m, (id, ctx.cut), &values)?;
+        }
+        Ok(values)
+    }
+
+    /// Keeps what a binding over index or event kind `id` found at cut `cut` among the reads: each
+    /// movement by its id, and an index's keys where a version enters one, for its others are
+    /// in every world. L §5.18 (the `diff` row); E §3.2.
+    fn note_members(
+        &mut self,
+        m: &Reality,
+        (id, cut): (&str, Day),
+        values: &Values,
+    ) -> Result<(), Stop> {
+        let mut found: Vec<String> = Vec::new();
+        match values {
+            Values::Keyed(keys, _) if m.indexes.get(id).is_some_and(IndexInfo::grows) => {
+                for (key, _) in keys {
+                    found.push(key.text(m).map_err(num_stop)?);
+                }
+            }
+            Values::Moves(moves) => found.extend(moves.iter().map(|mv| mv.id.clone())),
+            Values::Known(_) | Values::Keyed(..) | Values::Unknown(_) => {}
+        }
+        for member in found {
+            self.note_found(&["member", id, &member, &cut.text()]);
+        }
+        Ok(())
+    }
+
+    /// The values themselves.
+    fn domain_values(
         &mut self,
         m: &Reality,
         bind: &Bind,
@@ -105,7 +150,7 @@ impl Engine {
         env: &Env,
         ctx: Ctx,
     ) -> Result<Values, Stop> {
-        let reads_own = bind.on.as_ref().is_some_and(|e| reads_name(e, &bind.var))
+        let reads_own = bind.on.as_ref().is_some_and(|e| reads_var(e, &bind.var))
             || bind.over.as_ref().is_some_and(|s| span_reads(s, &bind.var));
         if reads_own {
             return Err(Stop::NotBuilt(
@@ -147,9 +192,13 @@ impl Engine {
             }
         }
         alive.sort_by_key(|t| order_text(t));
+        let tested = (self.keep_rows == Rows::Said).then(|| when.text());
         let mut values = Vec::with_capacity(alive.len());
         let mut keys = Vec::with_capacity(alive.len());
         for thing in alive {
+            if let Some(day) = &tested {
+                self.note_found(&["member", kind, &thing.name, day]);
+            }
             let id = KeyId::of_thing(m, &thing.name)?
                 .ok_or_else(|| invariant("a thing of a kind the reality doesn't hold"))?;
             values.push((Value::Key(KeyVal::Thing(thing.name.clone())), None));
@@ -208,6 +257,17 @@ enum When {
     Day(Day),
     /// `over s`.
     Over(Span),
+}
+
+impl When {
+    /// The day, or the span's ends, as what a `diff` compares names it. L §5.7, §5.18.
+    fn text(&self) -> String {
+        let end = |day: Option<Day>| day.map_or_else(String::new, Day::text);
+        match self {
+            When::Day(day) => day.text(),
+            When::Over(span) => format!("{}..{}", end(span.start()), end(span.end())),
+        }
+    }
 }
 
 /// What binding `bind` binds: its variable, the domain it is a key of, its text (L §5.11,
@@ -278,7 +338,7 @@ fn list_values(
                     literal_key(m, lit, &Domain::Index(ix.clone()))?.ok_or_else(lacks_at_run)?;
                 Value::of_key(&key)
             }
-            None => list_value(lit),
+            None => list_value(m, lit)?,
         };
         out.push((value, None));
     }
@@ -286,10 +346,15 @@ fn list_values(
 }
 
 /// One written key's value (refcore's `bind_values` for a list): an integer of any size, read
-/// exactly. L §2.5, §7.1, §7.6.
-fn list_value(lit: &Lit) -> Value {
-    let word = Value::Word(lit.text());
-    match lit {
+/// exactly; any other number the key it is, printed as written. L §2.5, §7.1, §7.6.
+fn list_value(m: &Reality, lit: &Lit) -> Result<Value, Stop> {
+    let key = listed_key(m, lit)?;
+    let word = if let KeyVal::Key { name, .. } = &key {
+        Value::Word(name.clone())
+    } else {
+        Value::Key(key)
+    };
+    Ok(match lit {
         Lit::Num(n) if n.whole && n.unit.is_none() => Value::Number(Number {
             q: n.value.clone(),
             class: Class::Int,
@@ -306,7 +371,7 @@ fn list_value(lit: &Lit) -> Value {
         | Lit::Bool(_)
         | Lit::Nominal(_)
         | Lit::Inf { .. } => word,
-    }
+    })
 }
 
 /// A span's first day: a day, a period's start; a window is its `HOLE-IMPRECISE` for a span
@@ -450,62 +515,6 @@ pub(crate) fn order_text(t: &Thing) -> String {
     format!("{}:{}", t.base.as_deref().map_or("None", |b| b), t.name)
 }
 
-/// Whether expression `e` may read the name `name`: the parts an aggregate's day or span
-/// writes are walked; a part S doesn't build counts as a read.
-pub(crate) fn reads_name(e: &Expr, name: &str) -> bool {
-    let mut work: Vec<&Expr> = vec![e];
-    while let Some(x) = work.pop() {
-        match x {
-            Expr::Name(n) if n == name => return true,
-            Expr::Lit(_) | Expr::Str(_) | Expr::Name(_) | Expr::None | Expr::Never | Expr::Cut => {}
-            Expr::List(items) => work.extend(items.iter()),
-            Expr::If(parts, _) => work.extend(parts.iter()),
-            Expr::Or(terms) | Expr::And(terms) => work.extend(terms.iter()),
-            Expr::Not(y) | Expr::Neg(y) | Expr::Paren(y) => work.push(y),
-            Expr::Cmp(c) => work.extend([&c.0, &c.2]),
-            Expr::In(i) => {
-                work.extend([&i.member, &i.set]);
-                work.extend(i.on.iter());
-            }
-            Expr::Sum(first, rest) => {
-                work.push(first);
-                work.extend(rest.iter().map(|(_, y)| y));
-            }
-            Expr::Prod(first, rest) => {
-                work.push(first);
-                work.extend(rest.iter().map(|(_, y)| y));
-            }
-            Expr::Post(base, posts) => {
-                work.push(base);
-                work.extend(posts.iter().flat_map(post_exprs));
-            }
-            Expr::Call(call) => {
-                work.extend(call.args.iter());
-                if let Some(Key::Expr(k)) = &call.band_key {
-                    work.push(k);
-                }
-            }
-            Expr::Record(fields) => work.extend(fields.iter().filter_map(field_expr)),
-            Expr::Agg(_)
-            | Expr::LegOf(..)
-            | Expr::To(..)
-            | Expr::Last(_)
-            | Expr::Bal(_)
-            | Expr::Flows(_)
-            | Expr::Covered(_)
-            | Expr::Calendar(_)
-            | Expr::Value(_)
-            | Expr::Query(_)
-            | Expr::Crps(_)
-            | Expr::DistFn(_)
-            | Expr::Dist(_)
-            | Expr::Prorata(_)
-            | Expr::AsIf(..) => return true,
-        }
-    }
-    false
-}
-
 /// Expression `e` as written, each variable a binding of `env` gave printed as its value, so a
 /// message names a thing by its keys' values, never by a bound variable: `rent[2026-02]`, not
 /// `rent[m]` (refcore's `env_txt`). The tree's name nodes are swapped, never its text: a
@@ -530,62 +539,19 @@ pub(super) fn none_here(m: &Reality, e: &Expr, env: &Env, use_word: &str) -> Sto
     }
 }
 
-/// The names expression `e` reads, its parts walked as [`reads_name`] walks them; none for a
-/// form whose names aren't walked here (an aggregate, a walk's read, an `as if`), where
-/// `reads_name` counts a read. L §8.2 (a pin formed per binding tuple).
-pub(crate) fn names_in(e: &Expr) -> Option<Vec<&str>> {
-    let mut out: Vec<&str> = Vec::new();
+/// The names expression `e` reads, every part of every form walked ([`expr_parts`]), its own
+/// bindings' variables among them: no binding takes a name in scope (L §2.5), so a name of the
+/// scope around `e` is that name wherever it stands. L §8.2 (a pin formed per binding tuple).
+pub(crate) fn names_in(e: &Expr) -> Vec<&str> {
+    let mut names: Vec<&str> = Vec::new();
     let mut work: Vec<&Expr> = vec![e];
     while let Some(x) = work.pop() {
-        match x {
-            Expr::Name(n) => out.push(n.as_str()),
-            Expr::Lit(_) | Expr::Str(_) | Expr::None | Expr::Never | Expr::Cut => {}
-            Expr::List(items) => work.extend(items.iter()),
-            Expr::If(parts, _) => work.extend(parts.iter()),
-            Expr::Or(terms) | Expr::And(terms) => work.extend(terms.iter()),
-            Expr::Not(y) | Expr::Neg(y) | Expr::Paren(y) => work.push(y),
-            Expr::Cmp(c) => work.extend([&c.0, &c.2]),
-            Expr::In(i) => {
-                work.extend([&i.member, &i.set]);
-                work.extend(i.on.iter());
-            }
-            Expr::Sum(first, rest) => {
-                work.push(first);
-                work.extend(rest.iter().map(|(_, y)| y));
-            }
-            Expr::Prod(first, rest) => {
-                work.push(first);
-                work.extend(rest.iter().map(|(_, y)| y));
-            }
-            Expr::Post(base, posts) => {
-                work.push(base);
-                work.extend(posts.iter().flat_map(post_exprs));
-            }
-            Expr::Call(call) => {
-                work.extend(call.args.iter());
-                if let Some(Key::Expr(k)) = &call.band_key {
-                    work.push(k);
-                }
-            }
-            Expr::Record(fields) => work.extend(fields.iter().filter_map(field_expr)),
-            Expr::Agg(_)
-            | Expr::LegOf(..)
-            | Expr::To(..)
-            | Expr::Last(_)
-            | Expr::Bal(_)
-            | Expr::Flows(_)
-            | Expr::Covered(_)
-            | Expr::Calendar(_)
-            | Expr::Value(_)
-            | Expr::Query(_)
-            | Expr::Crps(_)
-            | Expr::DistFn(_)
-            | Expr::Dist(_)
-            | Expr::Prorata(_)
-            | Expr::AsIf(..) => return None,
+        if let Expr::Name(n) = x {
+            names.push(n.as_str());
         }
+        work.extend(expr_parts(x));
     }
-    Some(out)
+    names
 }
 
 /// The names expression `e` holds, in the order refcore's walk meets them (`node.walk`: a
@@ -795,18 +761,10 @@ fn post_exprs(post: &Postfix) -> Vec<&Expr> {
     }
 }
 
-/// A record field's expression, if it has one.
-fn field_expr(f: &Field) -> Option<&Expr> {
-    if let Field::Named(_, FieldValue::Expr(e)) = f {
-        return Some(e);
-    }
-    None
-}
-
-/// Whether a span as written may read the name `name`.
+/// Whether a span as written reads the variable `name`.
 pub(super) fn span_reads(sp: &SpanText, name: &str) -> bool {
-    sp.from.as_ref().is_some_and(|e| reads_name(e, name))
-        || sp.to.as_ref().is_some_and(|e| reads_name(e, name))
+    sp.from.as_ref().is_some_and(|e| reads_var(e, name))
+        || sp.to.as_ref().is_some_and(|e| reads_var(e, name))
 }
 
 /// Whether expression `e` reads the variable `var`, every part of every form walked: an
@@ -826,9 +784,10 @@ pub(crate) fn reads_var(e: &Expr, var: &str) -> bool {
     false
 }
 
-/// Every expression `e` holds directly, by an exhaustive match, so that no form's part is
-/// left unwalked. L §2.3 (the expressions), §5.6 (bindings), §5.11 (pins).
-fn expr_parts(e: &Expr) -> Vec<&Expr> {
+/// Every expression `e` holds directly, by an exhaustive match, so that no form's part is left
+/// unwalked: the one walk by which load, an ask's clauses and a run ask what an expression
+/// reads. L §2.3 (the expressions), §5.6 (bindings), §5.11 (pins).
+pub(crate) fn expr_parts(e: &Expr) -> Vec<&Expr> {
     let mut out: Vec<&Expr> = Vec::new();
     match e {
         Expr::Lit(_)
@@ -972,7 +931,7 @@ fn span_parts(span: &SpanText) -> Vec<&Expr> {
 }
 
 /// A binding's expressions: its range's ends and step, its `on`, its span and its `where`.
-fn bind_parts(bind: &Bind) -> Vec<&Expr> {
+pub(crate) fn bind_parts(bind: &Bind) -> Vec<&Expr> {
     let mut out: Vec<&Expr> = Vec::new();
     if let Over::Range(range) = &bind.domain {
         out.extend([&range.0, &range.1]);
@@ -1004,7 +963,7 @@ fn pin_exprs(pin: &Pin) -> Vec<&Expr> {
 
 #[cfg(test)]
 mod tests {
-    use super::{names_walked, order_text, reads_name};
+    use super::{names_walked, order_text, reads_var};
     use crate::model::Thing;
     use crate::syntax::{AddOp, AskBody, Expr, Key, Postfix, Section};
 
@@ -1094,8 +1053,8 @@ ask r: last(q[j], d), bal(x[k], e), flows(f[k], a .. b, for j)
     #[test]
     fn a_span_reads_its_variable() {
         let e = Expr::Name("c".to_owned());
-        assert!(reads_name(&e, "c"), "the variable");
-        assert!(!reads_name(&e, "d"), "another name");
-        assert!(!reads_name(&Expr::Cut, "c"), "cut");
+        assert!(reads_var(&e, "c"), "the variable");
+        assert!(!reads_var(&e, "d"), "another name");
+        assert!(!reads_var(&Expr::Cut, "c"), "cut");
     }
 }

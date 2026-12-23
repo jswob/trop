@@ -15,9 +15,10 @@
 use std::collections::BTreeMap;
 use std::rc::Rc;
 
+use super::register::RowSeen;
 use super::state::{
-    Binding, Cell, Ctx, DEPTH_LIMIT, DefShare, Engine, Env, Task, Var, a_day, invariant, num_stop,
-    refuse, refuse_load,
+    Binding, Cell, Ctx, DEPTH_LIMIT, DefShare, Engine, Env, Rows, Task, Var, a_day, invariant,
+    num_stop, refuse, refuse_load,
 };
 use crate::base::{Load, Run};
 use crate::hole::{Hole, spread};
@@ -28,7 +29,7 @@ use crate::read::{Clocks, Test, candidates, choose, held, origin, rule_in_force,
 use crate::syntax::{Expr, LawDate, RuleValue, Stop};
 use crate::time::Day;
 
-use super::convert::{ConvertFor, Converted, convert_read, given};
+use super::convert::{ConvertFor, Converted, FieldOf, convert_read, given, named_fields};
 use super::ids::Keys;
 use super::memo::{CellId, LawClass, Read, rows_class, rules_class};
 use super::read::{at_keys, pinned_at, row_cell, shown};
@@ -51,7 +52,7 @@ impl Engine {
         keys: &Keys,
         ctx: Ctx,
     ) -> Result<Value, Stop> {
-        let read = match self.fields_held(m, (&def.id, keys), None, ctx) {
+        let read = match self.fields_held(m, (&def.id, keys), &[], ctx) {
             Ok(None) => self.def_unpinned(m, def, keys, ctx),
             Ok(Some(value)) => Ok(value),
             Err(stop) => Err(stop),
@@ -118,13 +119,14 @@ impl Engine {
             Err(_) => return Ok(()),
         };
         let key = (at.walk, origin(&def.id, keys));
+        // a cycle's instances are judged at sub-steps of their act's one point (`At::judged`)
+        let point = at.point.with_sub(0);
         match self.walk_cells.get_mut(&key) {
             Some(cells) => {
-                cells.insert(at.point, kept);
+                cells.insert(point, kept);
             }
             None => {
-                self.walk_cells
-                    .insert(key, BTreeMap::from([(at.point, kept)]));
+                self.walk_cells.insert(key, BTreeMap::from([(point, kept)]));
             }
         }
         Ok(())
@@ -389,6 +391,7 @@ impl Engine {
                 def: def.id.clone(),
                 keys: keys.clone(),
                 ctx,
+                inside: self.in_progress(),
                 unwound: Vec::new(),
             });
             return Ok(Err(Err(Stop::Deep)));
@@ -516,6 +519,7 @@ impl Engine {
                 continue;
             };
             self.push();
+            self.read_rule(m, def, rule);
             let group = self.trace_group();
             let w = self.ev(m, when, env, ctx);
             self.trace_close(group);
@@ -579,6 +583,7 @@ impl Engine {
             ));
         };
         let rule = version_of(def, win)?;
+        self.read_rule(m, def, rule);
         self.trace_won(m, node, rule);
         self.rule_entries(m, def, rule, &missing_true, win)?;
         Ok(Ok(win))
@@ -650,6 +655,30 @@ impl Engine {
         }
     }
 
+    /// Records that rule `rule` of def `def` is read, its `when` or its value evaluated: by its
+    /// id, a fact of the version that holds it, as a row is (E §3.2 The memo, `rules`). An
+    /// adjustment names that version (E §5 step 4), and a movement booked before a scenario's
+    /// `from` lists the rule (L §8.2 `before from:`); a `diff`'s line keeps what it says (L
+    /// §5.18).
+    fn read_rule(&mut self, m: &Reality, def: &DefInfo, rule: &RuleVer) {
+        if self.keep_rows == Rows::Said {
+            let seen = RowSeen::of_rule(&def.id, rule);
+            let named = format!("rule {}.{}", def.id, rule.label);
+            let sid = match &seen.version {
+                Some(version) => format!("{named} {version}"),
+                None => named,
+            };
+            self.note_row(&sid, seen);
+        }
+        let Some(version) = rule.holder() else {
+            return;
+        };
+        self.note_version(version);
+        if m.scenarios.of(version).is_some() {
+            self.note_listed(version, &format!("{}.{}", def.id, rule.label));
+        }
+    }
+
     /// The register entries of the rule that wins: its versions' `assumed`, and `missing`, with
     /// the version it is cited by, for a rule whose `when` read a `missing(…)` that held (L
     /// §8.2, §5.11).
@@ -714,7 +743,7 @@ impl Engine {
             .ok_or_else(|| invariant("the read rule took a given the def lacks"))?;
         let figure = origin(&def.id, keys);
         self.note_version(&row.version);
-        self.note_row(&row.sid, &row.version, row.locator.as_ref());
+        self.note_stated(m, (row, Some(&def.ty)))?;
         if m.scenarios.of(&row.version).is_some() {
             self.note_listed(&row.version, &def.id);
         }
@@ -732,14 +761,14 @@ impl Engine {
         }
         self.read(Read::row(def.symbol, at)?);
         let traced = self.trace_row(m, row);
-        let of = ConvertFor::row(&def.unit_factor, &def.ty, &def.binds, &row.pattern);
+        let of = ConvertFor::row(&def.ty, &def.binds, &row.pattern);
         let value = if let crate::syntax::Value::Expr(e) = &row.value {
             // a scenario's expression row, at the def's law date (L §6.4)
             self.row_expr(m, (row, e, Some((&def.ty, &def.id))), &figure, ctx)?
         } else {
             match convert_read(m, &row.value, &def.ty, &def.id, &of)? {
                 Converted::Hole(text) => Value::Hole(Hole::asked(&text, &figure)),
-                Converted::Value(v) => v,
+                Converted::Value(v) => named_fields(v, &figure, FieldOf::Item),
             }
         };
         let shown = shown(m, &value)?;

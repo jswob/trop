@@ -316,10 +316,12 @@ impl Engine {
                     .ok_or_else(|| invariant("a lifespan ending before the first day"))?,
             ),
         };
-        Ok(Value::Record(vec![
+        let lives = Value::Record(vec![
             ("from".to_owned(), Value::Day(from)),
             ("to".to_owned(), to),
-        ]))
+        ]);
+        self.note_found(&["lifespan", &name, &lives.text(m).map_err(num_stop)?]);
+        Ok(lives)
     }
 
     /// `abs(x)` (refcore's `c_abs`). L §5.11.

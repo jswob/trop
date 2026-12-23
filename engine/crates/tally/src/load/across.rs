@@ -20,7 +20,6 @@
 //! evaluator refuses is left to the value, as refcore leaves it.
 
 use super::check::{DayRead, Files, ProjRead, Scope, Stands, Var, VarDom, invariant};
-use super::cone::all_children;
 use super::keys::literal_end;
 use super::steps::refuse;
 use super::targets::place_target;
@@ -315,33 +314,27 @@ fn literal_ranges(ask: &Ask) -> Vec<&RangeParts> {
         binds.extend(&diff.binds);
     }
     let mut stack = ask_exprs(ask);
+    stack.extend(binds.iter().copied().flat_map(crate::eval::bind_parts));
     let mut out = Vec::new();
     loop {
-        for bind in core::mem::take(&mut binds) {
-            let (range, inner) = bind_parts(bind);
-            out.extend(range);
-            stack.extend(inner);
-        }
+        let held = core::mem::take(&mut binds);
+        out.extend(held.into_iter().filter_map(literal_range));
         let Some(e) = stack.pop() else {
             return out;
         };
         binds.extend(expr_binds(e));
-        stack.extend(all_children(e));
+        stack.extend(crate::eval::expr_parts(e));
     }
 }
 
-/// A binding's range, when its ends and step are literals, and the expressions it holds for
-/// the walk: its range's, its `on`, its `where`.
-fn bind_parts(bind: &Bind) -> (Option<&RangeParts>, Vec<&Expr>) {
-    let mut inner: Vec<&Expr> = bind.on.iter().chain(bind.filter.iter()).collect();
+/// A binding's range, when its ends and step are literals. L §2.5.
+fn literal_range(bind: &Bind) -> Option<&RangeParts> {
     let Written::Range(parts) = &bind.domain else {
-        return (None, inner);
+        return None;
     };
-    inner.extend([&parts.0, &parts.1]);
-    inner.extend(parts.2.as_ref());
     let literal =
         literal_end(&parts.0) && literal_end(&parts.1) && parts.2.as_ref().is_none_or(literal_end);
-    (literal.then_some(&**parts), inner)
+    literal.then_some(&**parts)
 }
 
 /// An ask's expressions: its body's, its `law` and `as known`, its pins' values.
@@ -367,7 +360,7 @@ fn ask_exprs(ask: &Ask) -> Vec<&Expr> {
 
 /// The bindings an expression holds itself: an aggregate's, a query's, a distribution's, a
 /// `crps`'s, a `prorata`'s; and a `diff`'s, which its ask holds.
-fn expr_binds(e: &Expr) -> Vec<&Bind> {
+pub(crate) fn expr_binds(e: &Expr) -> Vec<&Bind> {
     if let Expr::Agg(agg) = e {
         return agg.binds.iter().collect();
     }
@@ -779,6 +772,7 @@ fn random_reads(
             ty: Ty::Unseen,
             dom: VarDom::Arg,
             keylist: Vec::new(),
+            listed: Vec::new(),
             id: 0,
             end: None,
             site: None,
@@ -812,7 +806,7 @@ fn random_reads(
                     stack.extend(key_exprs(x).into_iter().rev());
                     out.push(read);
                 }
-                AmountNode::Other => stack.extend(all_children(x).into_iter().rev()),
+                AmountNode::Other => stack.extend(crate::eval::expr_parts(x).into_iter().rev()),
             }
         }
     }

@@ -60,6 +60,14 @@ pub struct Adjustment {
     pub delta: Amount,
     /// The step's day c, when the version became known.
     pub day: Day,
+    /// The cut K whose list holds it.
+    pub cut: Day,
+    /// The instance as its measuring started, which a read of its states starts from again
+    /// where the walk has refused a leg one of them reads (L §8 What a result reads).
+    pub of: Rc<Inst>,
+    /// The cut of the state its step is measured against: an earlier step's, or none for the
+    /// booking's own.
+    pub since: Option<Day>,
     /// The versions of the step, those the instance read first.
     pub vids: Vec<String>,
     /// What the step's evaluation met.
@@ -436,7 +444,7 @@ impl Engine {
         // step that touches what its move names changes it is the hole too (the reviews of
         // G1, B2, and its fix, BF2)
         if matches!(inst.law, Law::Hole(_)) {
-            return Ok(law_hole_adjustments(m, mv, (inst, h), &later));
+            return Ok(law_hole_adjustments(m, mv, (inst, h), (&later, cut)));
         }
         let seed = Seed {
             env: inst.env.clone(),
@@ -489,6 +497,8 @@ impl Engine {
             unknown: None,
         };
         let mut hole0 = is_hole_booking(inst);
+        let of = Rc::new(inst.clone());
+        let mut since = None;
         for (c, vids) in steps.iter().map(|s| (s.0, &s.1)) {
             let seed = Seed {
                 env: inst.env.clone(),
@@ -508,6 +518,9 @@ impl Engine {
                 inst_day: t,
                 inst_on: t.text(),
                 day: c,
+                cut,
+                of: Rc::clone(&of),
+                since: since.replace(c),
                 vids: step_versions(&j.coll, vids),
                 coll: j.coll.clone(),
             };
@@ -766,6 +779,12 @@ struct Step {
     inst_on: String,
     /// The step's day c.
     day: Day,
+    /// The cut K measured at.
+    cut: Day,
+    /// The instance as its measuring started.
+    of: Rc<Inst>,
+    /// The cut of the state before it; none for the booking's own.
+    since: Option<Day>,
     /// Its versions.
     vids: Vec<String>,
     /// What it met.
@@ -837,18 +856,20 @@ fn leg_change(
 /// dates `steps`: nothing of the instance was read, so a step touches its read set where
 /// one of its versions states a row of what its move names ([`named_reads`]); there each leg
 /// of the move has an adjustment whose existence, places and change are the hole, named by
-/// all the step's versions, and elsewhere none (E §5 steps 1 and 2; L §5.14 `at e`, an `at`
+/// those of the step's versions that do, and elsewhere none (E §5 steps 1, 2 and 4; L §5.14 `at e`, an `at`
 /// that gives a window a hole `at`, §4.4; the reviews of G1, B2, and its fix, BF2, P10).
 fn law_hole_adjustments(
     m: &Reality,
     mv: &MoveInfo,
     (inst, h): (&Inst, &Hole),
-    steps: &[&(Day, BTreeSet<String>)],
+    (steps, cut): (&[&(Day, BTreeSet<String>)], Day),
 ) -> Vec<Adjustment> {
     let reads = named_reads(m, mv);
+    let of = Rc::new(inst.clone());
     let mut out = Vec::new();
     for (day, versions) in steps {
-        if !reads.touched_by(m, versions) {
+        let vids = reads.touched_by(m, versions);
+        if vids.is_empty() {
             continue;
         }
         let step = Step {
@@ -858,7 +879,10 @@ fn law_hole_adjustments(
             inst_day: *day,
             inst_on: h.text(),
             day: *day,
-            vids: versions.iter().cloned().collect(),
+            cut,
+            of: Rc::clone(&of),
+            since: None,
+            vids,
             coll: Collected::default(),
         };
         for leg in &mv.decl.legs {
@@ -897,31 +921,40 @@ struct NamedReads {
     inputs: BTreeSet<String>,
     /// The indexes whose keys it reads: its keys', and every index where it reaches a def.
     indexes: BTreeSet<String>,
-    /// Whether it reaches a def, which may read any index's keys.
-    defs: bool,
+    /// The defs it reaches, which may read any index's keys.
+    defs: BTreeSet<String>,
+    /// The bands it reaches.
+    bands: BTreeSet<String>,
 }
 
 impl NamedReads {
-    /// Whether one of `versions` states a row or a reading of an input it reaches, or adds a
-    /// key to an index it reads (E §5 step 2).
-    fn touched_by(&self, m: &Reality, versions: &BTreeSet<String>) -> bool {
+    /// Those of `versions` that touch it: each that states a row or a reading of an input it
+    /// reaches, a given or a rule of a def (the rule's `v`, or the version that replaces it), a
+    /// table of a band, or adds a key to an index it reads, in text order (E §5 step 2).
+    fn touched_by(&self, m: &Reality, versions: &BTreeSet<String>) -> Vec<String> {
         if self.all {
-            return true;
+            return versions.iter().cloned().collect();
         }
+        let mut state: BTreeSet<&String> = BTreeSet::new();
         for input in self.inputs.iter().filter_map(|id| m.inputs.get(id)) {
-            let rows = input.rows.iter().map(|r| &r.version);
-            let readings = input.observations.iter().map(|o| &o.version);
-            if rows.chain(readings).any(|v| versions.contains(v)) {
-                return true;
-            }
+            state.extend(input.rows.iter().map(|r| &r.version));
+            state.extend(input.observations.iter().map(|o| &o.version));
+        }
+        for def in self.defs.iter().filter_map(|id| m.defs.get(id)) {
+            state.extend(def.givens.iter().map(|r| &r.version));
+            let rules = def.rules.iter().flat_map(|(_, vers)| vers);
+            state.extend(rules.flat_map(|r| r.v.iter().chain(&r.version)));
+        }
+        for band in self.bands.iter().filter_map(|id| m.bands.get(id)) {
+            state.extend(band.tables.iter().map(|t| &t.version));
         }
         for (_, ix) in m.indexes.entries() {
-            let read = self.defs || self.indexes.contains(&ix.id);
-            if read && ix.added.iter().any(|(_, v)| versions.contains(v)) {
-                return true;
+            if !self.defs.is_empty() || self.indexes.contains(&ix.id) {
+                state.extend(ix.added.iter().map(|(_, v)| v));
             }
         }
-        false
+        let touching = versions.iter().filter(|v| state.contains(v));
+        touching.cloned().collect()
     }
 }
 
@@ -933,7 +966,8 @@ fn named_reads(m: &Reality, mv: &MoveInfo) -> NamedReads {
         all: false,
         inputs: BTreeSet::new(),
         indexes: BTreeSet::new(),
-        defs: false,
+        defs: BTreeSet::new(),
+        bands: BTreeSet::new(),
     };
     for bind in &mv.binds {
         if let Domain::Index(ix) = &bind.domain {
@@ -954,9 +988,13 @@ fn named_reads(m: &Reality, mv: &MoveInfo) -> NamedReads {
             NodeKind::Input => {
                 out.inputs.insert(node.id.clone());
             }
-            NodeKind::Def => out.defs = true,
-            NodeKind::Band
-            | NodeKind::Move
+            NodeKind::Def => {
+                out.defs.insert(node.id.clone());
+            }
+            NodeKind::Band => {
+                out.bands.insert(node.id.clone());
+            }
+            NodeKind::Move
             | NodeKind::MoveOn
             | NodeKind::Place
             | NodeKind::Ask
@@ -999,6 +1037,9 @@ fn make(
         new_ends,
         delta,
         day: step.day,
+        cut: step.cut,
+        of: Rc::clone(&step.of),
+        since: step.since,
         vids: step.vids.clone(),
         coll: step.coll.clone(),
     }
@@ -1286,6 +1327,86 @@ ask n: count(a in adjustments over ..)
 ask o: other
 "#;
 
+    /// A pay whose amount reads a rule, a row and a band's table, each changed by a version
+    /// of its own known on 20 March, and a fourth version of that day it doesn't read; its law
+    /// date is written in for `LAW`.
+    const NAMED: &str = r#"model named
+  tally 2
+  on 2026-06-01
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input amt: money PLN
+
+input extra: money PLN
+
+input dd: date
+
+input day: date
+
+place konto: accounts PLN lives 2026-01-01..
+
+place world: outside lives 1900-01-01..
+
+band fee(x: money PLN): money PLN
+
+def due: money PLN at reader
+  rule base = amt + fee(amt)
+
+def free: money PLN at reader
+  rule base = extra
+
+move pay: transfers
+  on dd
+  at day
+  leg cash from konto to world amount due
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  dd = 2026-03-10
+  day = LAW
+  amt = 100.00 PLN
+  extra = 9.00 PLN
+  fee: (-inf, inf) = 1.00 PLN
+  opening[konto] = 500.00 PLN at 2026-01-01 start
+
+version r1
+  cite s
+  governs always
+  known 2026-03-20
+  replace amt = 150.00 PLN
+
+version r2
+  cite s
+  governs always
+  known 2026-03-20
+  replace fee: (-inf, inf) = 3.00 PLN
+
+version r3
+  cite s
+  governs always
+  known 2026-03-20
+  replace rule due.base = amt + fee(amt) + extra
+
+version r4
+  cite s
+  governs always
+  known 2026-03-20
+  replace rule free.base = amt
+
+ask b: bal(konto, 2026-06-01)
+
+ask n: a.change for a in adjustments over 2026
+
+ask f: free law 2026-06-01
+"#;
+
     /// A pay on a window of March, its amount raised by a version known in February, before
     /// the walk's start.
     const BEFORE_START: &str = r#"model before_start
@@ -1326,6 +1447,234 @@ version a1
 
 ask n_all: count(a in adjustments over ..)
 "#;
+
+    /// Two pays, one booked before `op`'s leg is refused and one after, both raised to it by a
+    /// version known on 1 May: OPS holds the settlements, the asks after it.
+    const REFUSED: &str = r#"model refused
+  tally 2
+  on 2027-06-30
+  start 2027-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+kind pot: place PLN min 0
+
+kind owe: event certain
+  leg cash: PLN
+  attr due: money PLN
+
+input take: money PLN
+
+input fee: money PLN
+
+input by_op: bool
+
+input d_op: date
+
+input d_before: date
+
+input d_after: date
+
+input d_back: date
+
+input yy: year
+
+place sav: pot lives 2027-01-01..
+
+place acct: accounts PLN lives 2027-01-01..
+
+place shop: accounts PLN lives 2027-01-01..
+
+move op: transfers
+  on d_op
+  leg cash from sav to acct amount take
+
+def due: money PLN = if by_op then op.cash.amount else fee
+
+move before: transfers
+  on d_before
+  leg cash from acct to shop amount due
+
+move after: transfers
+  on d_after
+  leg cash from acct to shop amount due
+
+OPS
+
+version v
+  cite s
+  governs always
+  known 2027-01-01
+  take = 50.00 PLN
+  fee = 10.00 PLN
+  by_op = false
+  d_op = 2027-03-01
+  d_before = 2027-02-01
+  d_after = 2027-04-01
+  d_back = 2027-06-01
+  yy = 2027
+  opening[sav] = 20.00 PLN at 2027-01-01 start
+  opening[acct] = 500.00 PLN at 2027-01-01 start
+  opening[shop] = 0.00 PLN at 2027-01-01 start
+
+version later
+  cite s
+  governs always
+  known 2027-05-01
+  replace by_op = true
+
+ask changes: a.change for a in adjustments over 2027
+
+ask total: sum(a.change for a in adjustments over 2027)
+
+ask apart: sum(a.change for a in adjustments over 2027 where a.adjusts.day == 2027-02-01)
+
+ask paid: flows(after, 2027)
+
+ask april: bal(shop, 2027-04-30)
+
+ask june: bal(shop, 2027-06-30)
+
+ask told: explain after
+
+ask backs: b.cash.amount for b in owe over 2027
+
+ask dues: b.due for b in owe over 2027
+"#;
+
+    /// What the walk says of `op`'s leg in [`REFUSED`].
+    const NO_POT: &str =
+        "refused: RUN-PLACE sav is -30.00 PLN after the day's observations and plans of 2027-03-01";
+
+    /// A pay its own booking refused, changed by a version known ten days later, and a reading
+    /// after that.
+    const SELF_REFUSED: &str = r#"model own
+  tally 2
+  on 2027-05-01
+  start 2027-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+kind pot: place PLN min 0
+
+input take: money PLN
+
+input more: money PLN
+
+input day: date
+
+place sav: pot lives 2027-01-01..
+
+place acct: accounts PLN lives 2027-01-01..
+
+place shop: accounts PLN lives 2027-01-01..
+
+move op: transfers
+  on day
+  leg cash from sav to acct amount take
+
+move pay: transfers
+  on day
+  leg cash from acct to shop amount op.cash.amount + more
+
+version v
+  cite s
+  governs always
+  known 2027-01-01
+  take = 50.00 PLN
+  more = 1.00 PLN
+  day = 2027-02-10
+  opening[sav] = 20.00 PLN at 2027-01-01 start
+  opening[acct] = 500.00 PLN at 2027-01-01 start
+  opening[shop] = 0.00 PLN at 2027-01-01 start
+
+version r
+  cite s
+  governs always
+  known 2027-02-20
+  replace more = 8.00 PLN
+
+version w
+  cite s
+  governs always
+  known 2027-03-20
+  anchor shop
+  stated[shop] = 210.00 PLN at 2027-03-20 end
+
+ask change: a.change for a in adjustments over 2027
+
+ask shop_april: bal(shop, 2027-04-30)
+"#;
+
+    /// A pay that a version known on 5 June makes exist, settled on a day before that version.
+    const EARLY: &str = r#"model early
+  tally 2
+  on 2026-06-11
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input due: bool
+
+input amt: money PLN
+
+input d_pay: date
+
+input d_back: date
+
+place acct: accounts PLN lives 2026-01-01..
+
+place shop: accounts PLN lives 2026-01-01..
+
+move pay: transfers
+  on d_pay
+  when due
+  leg cash from acct to shop amount amt
+
+move back[a in adjustments over ..]: transfers
+  on d_back
+  fulfils a
+  leg cash from acct to shop amount a.change
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  due = false
+  amt = 52.00 PLN
+  d_pay = 2026-02-12
+  d_back = 2026-03-16
+  opening[acct] = 500.00 PLN at 2026-01-01 start
+  opening[shop] = 100.00 PLN at 2026-01-01 start
+
+version made
+  cite s
+  governs always
+  known 2026-06-05
+  replace due = true
+
+ask shop_end: bal(shop, 2026-07-01)
+
+ask back_paid: b.cash.amount for b in transfers over 2026-03
+"#;
+
+    /// The first lines of ask `ask` over [`REFUSED`] with `ops` as its settlements.
+    fn refused_lines(ops: &str, ask: &str) -> Vec<String> {
+        let found = lines_of(&REFUSED.replace("OPS", ops), ask);
+        found
+            .into_iter()
+            .filter(|line| line.starts_with(ask))
+            .collect()
+    }
 
     /// The lines of ask `ask` over text `text`.
     fn lines_of(text: &str, ask: &str) -> Vec<String> {
@@ -1437,6 +1786,192 @@ ask n_all: count(a in adjustments over ..)
             lines("n_k"),
             ["n_k: 0", "  cut 2026-03-19"],
             "before it is known"
+        );
+    }
+
+    #[test]
+    fn a_rule_and_a_band_row_name_an_adjustment_as_a_row_does() {
+        // E §3.2: a rule is a read by its id and the version that holds it, a band row by its
+        // table's; E §5 step 4: the step's adjustment is named by each version the pay read,
+        // and r4 replaces a rule it doesn't
+        let text = NAMED.replace("LAW", "2026-03-10");
+        assert_eq!(
+            lines_of(&text, "b"),
+            [
+                "b: ?\"pay on 2026-03-10 changed after it was paid (version r1, r2, r3); is back pay due, and when?\" (pay)",
+                "  adjustment: pay by 61.00 PLN on 2026-03-20 (version r1, r2, r3), remaining 61.00 PLN",
+                "  unfulfilled: pay",
+                "  cut 2026-06-01"
+            ],
+            "162.00 against 101.00"
+        );
+        let banded = text.replace("replace amt = 150.00 PLN", "replace extra = 9.00 PLN");
+        let ruled = banded.replace(
+            "rule due.base = amt + fee(amt) + extra",
+            "rule free.base = extra",
+        );
+        assert_eq!(
+            lines_of(&ruled, "n"),
+            [
+                "n (a = adjustments[pay.cash, r2]): 2.00 PLN",
+                "  cut 2026-06-01"
+            ],
+            "the band's version alone"
+        );
+    }
+
+    #[test]
+    fn an_unread_law_dates_adjustment_names_the_versions_that_touch_it() {
+        // E §5 steps 1, 2 and 4: under a hole `at` the reads are what the move names, a def's
+        // rules and a band's tables among them, and r4 states none of them
+        let text = NAMED.replace("LAW", "?\"when does the law date fall?\"");
+        let change = |first: &str| {
+            let adj = format!("adjustments[pay.cash, {first}]");
+            [format!(
+                "n (a = {adj}): ?\"when does the law date fall?\" (day)"
+            )]
+        };
+        assert_eq!(lines_of(&text, "n"), change("r1"), "the first of three");
+        let unrowed = text.replace("replace amt = 150.00 PLN", "note \"nothing\"");
+        assert_eq!(lines_of(&unrowed, "n"), change("r2"), "a band's table");
+        let ruled = unrowed.replace("replace fee: (-inf, inf) = 3.00 PLN", "note \"nothing\"");
+        assert_eq!(lines_of(&ruled, "n"), change("r3"), "a def's rule");
+        let unread = ruled.replace("rule due.base = amt + fee(amt) + extra", "extra = 8.00 PLN");
+        assert!(lines_of(&unread, "n").is_empty(), "nothing it names");
+    }
+
+    #[test]
+    fn a_change_is_refused_by_a_leg_refused_before_the_pay_was_booked() {
+        // L §8 What a result reads, E §5 step 5 (tally 2.3.2, ruling 17): both pays rise to
+        // op's 50.00; `after` was booked once the walk had refused that leg, `before` a month
+        // earlier, so its change is 50.00 - 10.00
+        let ask = |name: &str| refused_lines("", name);
+        let changes = [
+            format!("changes (a = adjustments[after.cash, later]): {NO_POT}"),
+            "changes (a = adjustments[before.cash, later]): 40.00 PLN".to_owned(),
+        ];
+        assert_eq!(ask("changes"), changes, "each as of its own booking");
+        assert_eq!(ask("total"), [format!("total: {NO_POT}")], "their sum");
+        assert_eq!(ask("apart"), ["apart: 40.00 PLN"], "before's alone");
+        assert_eq!(ask("paid"), [format!("paid: {NO_POT}")], "after's flows");
+        assert_eq!(ask("april"), ["april: 20.00 PLN"], "before the version");
+        assert_eq!(ask("june"), [format!("june: {NO_POT}")], "from it on");
+        let told = lines_of(&REFUSED.replace("OPS", ""), "told");
+        let change = format!(
+            "  adjustment adjustments[after.cash, later]: change {NO_POT} on 2027-05-01 (version later)"
+        );
+        assert!(told.contains(&change), "explained: {told:?}");
+    }
+
+    #[test]
+    fn a_settlement_of_a_refused_change_is_refused_with_it() {
+        // L §8 What a result reads: the settlement reads the change, itself, through a def or in
+        // an attribute, so what refuses the change refuses it, and leaves `before`'s
+        let own = "move back[a in adjustments over yy]: owe
+  on d_back
+  fulfils a
+  leg cash from acct to shop amount a.change
+  attr due = fee";
+        let backs = [
+            format!("backs (b = back[adjustments[after.cash, later]]): {NO_POT}"),
+            "backs (b = back[adjustments[before.cash, later]]): 40.00 PLN".to_owned(),
+        ];
+        assert_eq!(refused_lines(own, "backs"), backs, "itself");
+        let through = format!(
+            "def owed[a in adjustments]: money PLN = a.change\n\n{}",
+            own.replace("a.change", "owed[a]")
+        );
+        assert_eq!(refused_lines(&through, "backs"), backs, "through a def");
+        let summed = "def owed: money PLN = sum(a.change for a in adjustments over yy)
+
+move back[a in adjustments over yy where a.adjusts.day == d_before]: owe
+  on d_back
+  fulfils a
+  leg cash from acct to shop amount fee
+  attr due = owed";
+        assert_eq!(
+            refused_lines(summed, "dues"),
+            [format!(
+                "dues (b = back[adjustments[before.cash, later]]): {NO_POT}"
+            )],
+            "an attribute that sums both"
+        );
+    }
+
+    #[test]
+    fn a_change_of_a_pay_its_own_booking_refused_is_refused_past_a_reading() {
+        // E §4.2 step 5, §5 step 5: pay reads op's leg, refused in the batch that books both, so
+        // its change is refused, and the places with it, past the reading of 20 March, where a
+        // plain change would be the HOLE-CHANGED hole
+        let refusal = "refused: RUN-PLACE sav is -30.00 PLN after the day's observations and plans of 2027-02-10";
+        for (name, what) in [
+            ("change", "change (a = adjustments[pay.cash, r])"),
+            ("shop_april", "shop_april"),
+        ] {
+            let found = lines_of(SELF_REFUSED, name);
+            assert_eq!(
+                found.first(),
+                Some(&format!("{what}: {refusal}")),
+                "{name} of the refused pay"
+            );
+        }
+    }
+
+    #[test]
+    fn a_settlement_dated_before_its_version_books_the_change_it_reads() {
+        // L §5.14.3: a settlement may re-book the past in place, so its booking cut is before the
+        // version that made the change it reads: 100.00 + 52.00, where the pay itself didn't
+        // exist and books nothing
+        let first = |ask: &str| lines_of(EARLY, ask).into_iter().next();
+        assert_eq!(
+            first("shop_end").as_deref(),
+            Some("shop_end: 152.00 PLN"),
+            "the settlement booked"
+        );
+        assert_eq!(
+            first("back_paid").as_deref(),
+            Some("back_paid (b = back[adjustments[pay.cash, made]]): 52.00 PLN"),
+            "its amount"
+        );
+    }
+
+    #[test]
+    fn a_refused_change_refuses_whatever_reads_it() {
+        // L §8 What a result reads (ruling 17; G5's review, N9): read through a def, summed,
+        // counted by it, compared or in a `where`, `after`'s change is refused, never left out;
+        // counting the adjustments reads none
+        let extra = "def owed[a in adjustments]: money PLN = a.change
+
+def whole: money PLN = sum(a.change for a in adjustments over yy)
+
+ask x_each: owed[a] for a in adjustments over yy
+
+ask x_sum: sum(owed[a] for a in adjustments over yy)
+
+ask x_whole: whole
+
+ask x_most: max(a.change for a in adjustments over yy)
+
+ask x_any: all(a.change > fee for a in adjustments over yy)
+
+ask x_count: count(a in adjustments over yy where a.change > fee)
+
+ask x_where: sum(fee for a in adjustments over yy where owed[a] > fee)
+
+ask x_how: count(a in adjustments over yy)";
+        let each = [
+            format!("x_each (a = adjustments[after.cash, later]): {NO_POT}"),
+            "x_each (a = adjustments[before.cash, later]): 40.00 PLN".to_owned(),
+        ];
+        assert_eq!(refused_lines(extra, "x_each"), each, "through a def");
+        for ask in ["x_sum", "x_whole", "x_most", "x_any", "x_count", "x_where"] {
+            let refused = [format!("{ask}: {NO_POT}")];
+            assert_eq!(refused_lines(extra, ask), refused, "{ask}");
+        }
+        assert_eq!(
+            refused_lines(extra, "x_how"),
+            ["x_how: 2"],
+            "no change read"
         );
     }
 }

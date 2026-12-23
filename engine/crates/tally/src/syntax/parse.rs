@@ -9,7 +9,7 @@
 //! The expressions are in `expr.rs`, the sections in `item.rs`; both extend this parser.
 
 use super::lex::{Canon, Kind, Line, Mark, Read, Role, Tok, cannot};
-use super::tree::{LSpan, Lit, Number, Site, Unit, UnitTerm};
+use super::tree::{LSpan, Lit, LoadType, Number, Site, Unit, UnitTerm};
 use crate::base::{Code, Internal, Load, Place, Reach, Refusal};
 use crate::num::Num;
 use crate::time::Day;
@@ -722,6 +722,7 @@ impl<'a> P<'a> {
             unit,
             text: format!("{}{}", minus.text(), tok.text),
             fraction: false,
+            given_to: LoadType::default(),
         })
     }
 
@@ -833,6 +834,7 @@ impl<'a> P<'a> {
             text: format!("{}{numer_text}/{denom_text}", minus.text()),
             four: false,
             fraction: true,
+            given_to: LoadType::default(),
         }))
     }
 

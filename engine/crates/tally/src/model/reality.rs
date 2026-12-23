@@ -191,6 +191,11 @@ pub struct Reality {
     /// `LOAD-KEY ambiguous key <k>` as it is evaluated (refcore's `e_name`, its `keylit` arm;
     /// pick P39). L §2.5, §8.3.
     pub asks_unresolved: BTreeMap<String, Place>,
+    /// The asks whose `as known` needs a law date, so is read after their `law` (refcore's
+    /// `_known_dated`). L §5.18 The world of an ask, §4.3.
+    pub asks_dated_cut: BTreeSet<String>,
+    /// Each ask with a variable of its `for` whose `where` needs a law date. L §5.18, §4.3.
+    pub asks_dated_where: BTreeSet<(String, String)>,
     /// The `check` asks whose two sides are, as load types them, keys of one index: their
     /// difference is the int of positions or periods between them (refcore's `_check`, its sides'
     /// `_t`). L §5.18, §4.2.
@@ -477,6 +482,17 @@ impl Reality {
         out
     }
 
+    /// Whether `ty` is a key of an index of periods, which a year's four digits may name. L §2.5,
+    /// §4.1.
+    #[must_use]
+    pub fn is_dated_key(&self, ty: &Ty) -> bool {
+        let Ty::Key(ix) = ty else {
+            return false;
+        };
+        let index = self.indexes.get(ix);
+        index.is_some_and(|index| index.period.is_some())
+    }
+
     /// The declared type of event kind `id`'s attribute `name`; none for one declared without
     /// a type, the prelude's. L §5.7.
     #[must_use]
@@ -535,7 +551,7 @@ impl Reality {
         } else {
             Ty::Num(
                 super::unit::Unit::make(vec![(unit.clone(), 1)])?,
-                super::ty::Shown::Plain,
+                super::ty::Lone::Plain,
             )
         };
         Ok(Some((unit, ty)))

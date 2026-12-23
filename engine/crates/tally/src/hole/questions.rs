@@ -167,6 +167,22 @@ impl Hole {
         }
     }
 
+    /// A stated hole asked of `figure`: the item, its field or the observed row that states it,
+    /// which only its read knows. L §5.3, §8.1 `HOLE-STATED`.
+    #[must_use]
+    pub fn asked_of(&self, figure: &str) -> Hole {
+        let named = |q: &Rc<Asked>| {
+            Rc::new(Asked {
+                text: q.text.clone(),
+                figure: figure.to_owned(),
+            })
+        };
+        Hole {
+            questions: self.questions.iter().map(named).collect(),
+            ..self.clone()
+        }
+    }
+
     /// The hole, each of its questions carrying the unknown days `unknowns` too, after its own
     /// (refcore's `carry_hole`). L §4.4; tally 2.1.8 R13.
     #[must_use]

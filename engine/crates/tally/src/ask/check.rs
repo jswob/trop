@@ -7,6 +7,7 @@
 //! Invariants: each side is read once, as an ask line reads a value; a load refusal met at
 //! run refuses the run; a side's text is refcore's `_txt` of the expression.
 
+use super::register::Dates;
 use crate::base::{Code, Refusal, Run};
 use crate::eval::{
     Collected, Ctx, Engine, Env, Item, Op, arith, equal_sides, keys_differ, num_stop, partial_text,
@@ -18,7 +19,7 @@ use crate::syntax::{Expr, LoadType, PinForm, Stop};
 use crate::time::{Day, PeriodKind};
 
 /// What an ask's line prints after its head: its text, the lines under it, the register
-/// entries it met, and, for a `check`, each side's law date where they differ.
+/// entries it met, and, for a `check` or a `diff`, each side's dates where they aren't the line's.
 #[derive(Debug, Clone)]
 pub(super) struct Printed {
     /// The line's values, or a check's `ok`, `differs: …` or both sides.
@@ -36,8 +37,9 @@ pub(super) struct Printed {
     pub alone: bool,
     /// The register entries the line met.
     pub met: Collected,
-    /// A check's sides' law dates, where a side's own `as if {law D}` makes them differ.
-    pub laws: Option<(Option<Day>, Option<Day>)>,
+    /// Each side's law date and cut where they aren't its line's: a check's whose own `as if
+    /// {law D}` makes them differ, a `diff`'s, whose worlds each set the ask's clauses.
+    pub sides: Option<[Dates; 2]>,
     /// The unknown days the holes among the values it prints carry: what its register's
     /// `unknown day:` lines name (L §4.4, §8.2; refcore's `hole_days`).
     pub unknown: Vec<Unknown>,
@@ -110,7 +112,8 @@ pub(super) fn check_line(
         whole: false,
         alone: false,
         met,
-        laws: (laws.0 != laws.1).then_some(laws),
+        sides: (laws.0 != laws.1)
+            .then_some([laws.0, laws.1].map(|law| Dates { law, cut: ctx.cut })),
         unknown,
     })
 }

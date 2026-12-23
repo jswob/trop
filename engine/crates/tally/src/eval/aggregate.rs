@@ -30,9 +30,10 @@ use super::windows::End;
 use crate::base::{Code, Refusal, Run};
 use crate::book::Reading;
 use crate::hole::{Hole, spread};
-use crate::model::{Class, Number, Reality, Ty, Value, Window, currency_id};
+use crate::model::{Class, MvSrc, Number, ReadAt, Reality, Shown, Ty, Value, Window, currency_id};
 use crate::num::{Money, Num};
 use crate::syntax::{Agg, AggFn, Bind, Expr, Stop};
+use crate::time::Day;
 use crate::walk::lowest_shape;
 use std::rc::Rc;
 
@@ -840,7 +841,7 @@ impl Engine {
             // nothing in (an index's key, a thing)
             let inner = env.and(Var {
                 binding: Rc::clone(&binding),
-                value: stated(m, value)?,
+                value: booked_from(stated(m, value)?, ctx.cut),
                 key: keys.next(),
             });
             self.push();
@@ -961,6 +962,12 @@ fn sum_terms(m: &Reality, agg: &Agg, terms: Vec<Value>) -> Result<Value, Stop> {
     for t in it {
         acc = arith(m, Op::Add, &acc, &t)?;
     }
+    // money an `if` picked beside a `num CUR` is that `num` in a sum, of one term too
+    if let Value::Number(n) = &mut acc
+        && let Class::Num(_, shown @ Shown::Picked) = &mut n.class
+    {
+        *shown = Shown::Plain;
+    }
     Ok(acc)
 }
 
@@ -986,9 +993,9 @@ fn zero_in(m: &Reality, ty: &Ty) -> Result<Value, Stop> {
         {
             Ok(Value::int(0))
         }
-        Ty::Num(unit, shown) => Ok(Value::Number(Number {
+        Ty::Num(unit, lone) => Ok(Value::Number(Number {
             q: Num::zero(),
-            class: Class::Num(unit.clone(), *shown),
+            class: Class::Num(unit.clone(), lone.shown()),
             bound: None,
         })),
         Ty::Int | Ty::Flex(_) | Ty::Year4 | Ty::Key(_) | Ty::KeyLit(_) | Ty::Dyn => {
@@ -1021,6 +1028,18 @@ fn zero_in(m: &Reality, ty: &Ty) -> Result<Value, Stop> {
             "a sum over no keys of a type load's checker doesn't work out",
         )),
     }
+}
+
+/// Value `v` as the key of a movement the walk books: an adjustment keeps the cut `list` whose
+/// list gave it, where its movement finds it again if it is booked before the adjustment's
+/// version is known. L §5.14.3 (a settlement dated on the instance's own day), E §5 step 5.
+fn booked_from(mut v: Value, list: Day) -> Value {
+    if let Value::Mv(mv) = &mut v
+        && let MvSrc::Adj { read, .. } = &mut mv.src
+    {
+        *read = ReadAt(Some(list));
+    }
+    v
 }
 
 /// Two unknown-member holes as one.
@@ -1339,6 +1358,57 @@ version v
                 "weighed: ≈ 0 ± 0.3",
             ],
             "every member's interval"
+        );
+    }
+
+    /// Money an `if` picks beside a `num PLN`, alone and summed.
+    const PICKED: &str = r#"model picked
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+unit PLN: currency minor 0.01
+index ks = 1..2
+
+input here[k in ks]: bool
+input fee: money PLN
+input rate: num PLN
+
+ask alone: if here[1] then fee else rate
+ask one: sum(if here[k] then fee else rate for k in ks where here[k])
+ask two: sum(if here[k] then fee else rate for k in ks)
+ask money: sum(fee for k in ks where here[k])
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  here[1] = true
+  here[2] = false
+  fee = 5.00 PLN
+  rate = 3 PLN
+"#;
+
+    #[test]
+    fn a_sum_of_one_picked_term_is_of_the_sums_type() {
+        // L §3.2: the sum's type is `num PLN` whether one term is met or two
+        let given = vec![Given {
+            path: "picked.tally".to_owned(),
+            bytes: Some(PICKED.as_bytes().to_vec()),
+        }];
+        let answer = run(Files::new(given), &Request::new(Asks::Every)).expect("an answer");
+        let lines = answer.lines().iter().filter(|line| !line.starts_with("  "));
+        assert_eq!(
+            lines.collect::<Vec<_>>(),
+            [
+                "alone: 5.00 PLN",
+                "money: 5.00 PLN",
+                "one: 5 PLN",
+                "two: 8 PLN"
+            ],
+            "one term as two"
         );
     }
 }
