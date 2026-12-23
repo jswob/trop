@@ -241,17 +241,17 @@ def cross_stack_cells(aid, a, sides, sw, bw, asker0):
     """The two sides' cells of a diff over two stacks, printed as one diff."""
     from .ask import Coll
     axes = sorted(set(sides[sw][0]) | set(sides[bw][0]))
-    ctx = sides[sw][2]
     cells = {}
-    for c in asker0.diff_combos(axes):
+    for c in asker0.combos(axes):
         d = dict(c)
         # a side's cell is the one at the options of the axes that side reads
         cell = {w: sides[w][1][tuple((ax, d[ax]) for ax in sides[w][0])] for w in (sw, bw)}
         coll = Coll()
         for w in (sw, bw):
             coll.merge(cell[w][1])
-        cells[c] = ({sw: cell[sw][0][sw], bw: cell[bw][0][bw]}, coll, cell[sw][2], cell[sw][3])
-    return asker0.diff_print(a, axes, cells, ctx)
+        cells[c] = ({sw: cell[sw][0][sw], bw: cell[bw][0][bw]}, coll, {sw: cell[sw][2][sw], bw: cell[bw][2][bw]},
+                    cell[sw][3])
+    return asker0.diff_print(a, axes, cells)
 
 
 def cross_world_forks(realities):

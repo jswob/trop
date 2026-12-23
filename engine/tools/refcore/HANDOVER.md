@@ -7,6 +7,20 @@ or unclear it refuses `REFCORE-UNSPECIFIED <section>: <what>` (the list is `UNSP
 interpreter doesn't build refuses `REFCORE-NOT-YET <construct>`. Nothing may crash: an internal error becomes
 `REFCORE-NOT-YET an input this interpreter can't handle (...)` unless `REFCORE_DEBUG` is set.
 
+## tally 2.3.2, G3: rules read, an ask's clauses, `diff` (R5, R6, T2, N273.1, N273.14; issue #287; 1 830 tests)
+
+- **R5:** `Coll.rules` holds each rule whose `when` or value was evaluated, by its id and its version's
+  (`Engine.read_rule`); it merges as `rows` does. `walk.before_from` and `moves.step_versions` read both.
+- **R6** (`ask.py`): `ClausePlan` says, per ask, the order of its cut and law date and which clauses are set for each
+  tuple; `line_world` sets them, once for the domains and again for a tuple that needs it; `answer_lines` runs every
+  form but `diff`. `check` sets `_known_dated`, a cut that reads something law-dated: it alone is read after `law`.
+- **`ask_K` moves only through `at_cut`,** which drops the memo: a cell kept under another cut holds that cut's `held:`.
+- **T2:** a `diff` line is (key, value, `read_set`), each world's clauses set in it (`diff_worlds`, `diff_lines`).
+  Where the two worlds' dates differ the last line prints both; that layout is this interpreter's.
+- **An adjustment that reads a refused leg:** `AdjMv.measured` keeps the legs that each of its two states read as
+  planned; `Walk.adj_refusal` reads those states again as of the adjusted booking. Every reader of a change asks
+  `mreads.adj_refusal`; `a.err` alone is the refusal the plan pass knew.
+
 ## tally 2.3.2, G2: bounds and types (R1 to R4, N268.10, .16, .17; issue #287; 1 814 tests)
 
 - **R1, the interval** (`hulls.py`). `Num.enc` is (lo, hi), or `UNB`; every value that carries one goes through

@@ -1,0 +1,123 @@
+# E §3.2, L §8.2 `before from:` (tally 2.3.2, R5): a rule is a read, by its id and the version that holds it, as a row
+# is. A scenario's replace rule under a payment before its from is listed (a1, and a9 under a projection), and so is a
+# rule whose `when` was read and is false (c1); with the def pinned no rule is read (a4).
+=== m.tally
+model r
+  tally 2
+  on 2026-06-01
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input amt: money PLN
+
+input extra: money PLN
+
+input lim: money PLN
+
+input dd: date
+
+input day: date
+
+place konto: accounts PLN lives 2026-01-01..
+
+place shop: accounts PLN lives 2026-01-01..
+
+place world: outside lives 1900-01-01..
+
+def due: money PLN at reader
+  rule base = amt
+
+def due2: money PLN at reader
+  rule base = amt
+  rule low beats base = 0 PLN when amt < lim
+
+move pay: transfers
+  on dd
+  at day
+  leg cash from konto to world amount due
+
+move pay2: transfers
+  on dd
+  at day
+  leg cash from world to shop amount due2
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  dd = 2026-03-10
+  day = 2026-04-15
+  lim = 0.00 PLN
+  opening[konto] = 500.00 PLN at 2026-01-01 start
+
+version vb
+  cite s
+  governs 2026-01-01..
+  known 2026-01-01
+  amt = 100.00 PLN
+  extra = 50.00 PLN
+
+ask b1: bal(konto, 2026-06-01)
+=== s.tally
+scenario sc over r
+  tally 2
+  from 2026-04-01
+
+version sv1
+  cite s
+  governs 2026-04-01..
+  known 2026-02-01
+  replace rule due.base = amt + extra
+
+ask a1: bal(konto, 2026-06-01) in sc
+
+ask a2: due in sc law 2026-04-15
+
+ask a3: diff(due) in sc against r law 2026-04-15
+
+ask a4: bal(konto, 2026-06-01) in sc with due = 100 PLN
+
+ask a9: bal(konto, 2026-06-01) from 2026-02-15 in sc
+
+ask c1: bal(shop, 2026-06-01) in sc
+
+version sv2
+  cite s
+  governs 2026-04-01..
+  known 2026-02-01
+  replace rule due2.low beats base = 0 PLN when extra < lim
+=== expect
+a1: 350.00 PLN
+  world: sc
+  before from: pay on 2026-03-10 reads due.base
+  unfulfilled: pay
+  cut 2026-06-01
+a2: 150.00 PLN
+  world: sc
+  law date 2026-04-15, cut 2026-06-01
+a3: diff in sc against r: 1 changed, 0 added, 0 removed, 0 unchanged
+  changed due: 150.00 PLN against 100.00 PLN
+  world: r
+  world: sc
+  law date 2026-04-15, cut 2026-06-01
+a4: 400.00 PLN
+  pinned: due = 100.00 PLN
+  world: sc
+  unfulfilled: pay
+  cut 2026-06-01
+a9: 350.00 PLN
+  world: sc
+  before from: pay on 2026-03-10 reads due.base
+  cut 2026-06-01
+b1: 400.00 PLN
+  unfulfilled: pay
+  cut 2026-06-01
+c1: 100.00 PLN
+  world: sc
+  before from: pay2 on 2026-03-10 reads due2.low
+  unfulfilled: pay2
+  cut 2026-06-01

@@ -210,6 +210,19 @@ def m_leg_refused(self, iid, leg, ctx):
     return err
 
 
+def m_adj_refusal(self, a, ctx):
+    """The refusal of adjustment a's change for this reader, or None: its own, or a leg's that a state it is measured
+    between reads, refused by the adjusted booking (Walk.adj_refusal). A reader that sees no walk keeps the legs."""
+    if a.err is not None or not a.measured:
+        return a.err
+    w, point = self.refusals_seen(ctx)
+    if w is not None:
+        return w.adj_refusal(a, point)
+    if self.sees is AS_PLANNED:
+        self.cur.legs = (self.cur.legs or frozenset()).union(*(legs for _c, legs in a.measured))
+    return None
+
+
 def m_ask_walk(self, ctx):
     """The finished walk of an ask's timeline, or None where nothing moves. A walk that failed on a day has refused
     what it refused before it."""
@@ -293,6 +306,10 @@ def m_mv_field(self, n, env, ctx):
         # reads `a.adjusts` or `a.day` takes it or leaves it out (E §5 step 5; tally 2.1.2, issue #34, T's
         # STOP-REPORT on g11/adjust: the identity read refused, and with it every move bound over adjustments)
         raise src.err
+    if isinstance(src, AdjMv) and what == 'attr' and name == 'change':
+        err = self.adj_refusal(src, ctx)
+        if err is not None:
+            raise err
     if what == 'leg' and isinstance(src, Inst) and ctx.walk is None and ctx.wp is None and self.sees is None and \
             getattr(src, 'status', None) in ('past', 'plan'):
         # a leg the walk books is read with the axes the walk read to book it, so the read fans out over them (L §5.5
@@ -648,7 +665,7 @@ def m_movements_of(self, dom, ctx, owner=None):
                 self.stack.pop()
             if st == 'none':
                 # read to be left out: its `when`'s rows are the binding's where its day is in the span (as above)
-                c_st.rows.update(_rows_only(getattr(i, 'coll', None)).rows)
+                c_st.merge(_rows_only(getattr(i, 'coll', None)))
             stc.append((i, c_st))
             if st in ('none', 'modelled'):
                 # the binding read its day to leave it out, so the pins that day took are the binding's reads too
@@ -719,7 +736,7 @@ def m_movements_of(self, dom, ctx, owner=None):
                     # read to be left out: its reads' rows are the binding's where its day is in the span (the third
                     # mechanism; movement_members merges stc's by day)
                     rc = _rows_only(getattr(r, 'coll', None))
-                    rc.rows.update(_rows_only(getattr(r, 'exist_coll', None)).rows)
+                    rc.merge(_rows_only(getattr(r, 'exist_coll', None)))
                     stc.append((r, rc))
                 if r is None or r.exists is False or getattr(r, 'status', None) in ('modelled', 'none'):
                     continue
@@ -1114,11 +1131,12 @@ LATER_KINDS = ('pinned', 'assumed')
 
 
 def _rows_only(c):
-    """A collector holding c's rows alone (no register line), for inputs-of's read set."""
+    """A collector holding c's rows and rules alone (no register line), for the read set."""
     from .evaluate import Coll
     out = Coll()
     if c is not None:
         out.rows.update(c.rows)
+        out.rules = dict(c.rules) if c.rules else None
     return out
 
 
@@ -1131,7 +1149,10 @@ def m_day_reads(self, dc):
     if dc is not None and self.cur is not None:
         # the rows those reads read are the read set's, which inputs-of lists (L §8.2 One read set: "the reads that
         # decided a movement doesn't count"; tally 2.3.1 R2, explain's third mechanism); the register as above
+        # (in place: a line of n days meets the movements after each of them, n² reads)
         self.cur.rows.update(dc.rows)
+        if dc.rules:
+            self.cur.add_rules(dc.rules)
 
 
 def m_later_reads(self, w, place, outside):
@@ -2278,11 +2299,12 @@ def m_flows_move(self, n, sp, fk, env, ctx):
                 continue
             if keys and tuple(_kv(k) for k in a.inst.keys[:len(keys)]) != tuple(keys):
                 continue
-            if a.err is not None:
+            err = self.adj_refusal(a, ctx) if last >= a.day else a.err
+            if err is not None:
                 # tally 2.1.2 (issue #34): a refused adjustment refuses flows over a span reaching V.known, where an
                 # unsettled one is the HOLE-CHANGED hole
                 if last >= a.day:
-                    raise a.err
+                    raise err
                 continue
             if not a.settled and last >= a.day:
                 holes.append(Hole([('%s on %s changed after it was paid (version %s); is back pay due, and when?' % (

@@ -85,11 +85,13 @@ EMPTY_BIND = object()     # a binding that binds nothing (L §5.7 Bindings: a ho
 
 
 class Coll:
-    __slots__ = ('reg', 'rows', 'axes', 'missing', 'trace', 'legs')
+    __slots__ = ('reg', 'rows', 'rules', 'axes', 'missing', 'trace', 'legs')
 
     def __init__(self):
         self.reg = set()
         self.rows = {}
+        self.rules = None           # the rules whose when or value was evaluated: (<def>.<label>, the id of the
+        #                             version that holds it) -> RuleVer (E §3.2 rules; tally 2.3.2, R5)
         self.axes = set()
         self.missing = []
         self.trace = None
@@ -98,9 +100,16 @@ class Coll:
     def merge(self, o):
         self.reg |= o.reg
         self.rows.update(o.rows)
+        if o.rules:
+            self.add_rules(o.rules)
         self.axes |= o.axes
         if o.legs:
             self.legs = self.legs | o.legs if self.legs else o.legs
+
+    def add_rules(self, rules):
+        if self.rules is None:
+            self.rules = {}
+        self.rules.update(rules)
 
 
 class PinVal:
@@ -452,6 +461,7 @@ class Engine:
                     c2.reg.add(e)
             for sid, r in c.rows.items():
                 c2.rows['%s.%s' % (alias, sid)] = r
+            c2.add_rules({('%s.%s' % (alias, i), v): r for (i, v), r in (c.rules or {}).items()})
             self.cur.merge(c2)
         return v
 
@@ -489,6 +499,7 @@ class Engine:
             c2 = Coll()
             for sid, r in c.rows.items():
                 c2.rows['%s.%s' % (alias, sid)] = r
+            c2.add_rules({('%s.%s' % (alias, i), v): r for (i, v), r in (c.rules or {}).items()})
             c2.reg = set(c.reg)
             self.cur.merge(c2)
         return v
@@ -939,11 +950,9 @@ class Engine:
 
     def wording_ok(self, version, item, ctx, own=None):
         """Inside a `wording D for [...]` pin naming the item: the candidate entered into force by D (L §4.3), row
-        by row (L §5.3: from the row's own time where it states one)."""
-        for it, d in ctx.wording:
-            if it == item:
-                return version.enters_at(ctx.cut, own) <= d
-        return True
+        by row (L §5.3: from the row's own time where it states one), each pin around the read a test of its own (L §4.6
+        step 1; tally 2.3.2, N273.1)."""
+        return all(version.enters_at(ctx.cut, own) <= d for it, d in ctx.wording if it == item)
 
     def choose(self, cands, info, what):
         """Replacement and precedence among candidates (L §4.6 steps 2-4)."""
@@ -1891,6 +1900,7 @@ class Engine:
             if w is None:
                 applicable.append(lab)
                 continue
+            self.read_rule(info, lab, rv)
             if tn is not None:
                 sub = TraceNode('when', lab)
                 self.trace_stack.append(sub)
@@ -1946,14 +1956,15 @@ class Engine:
             raise refuse('RUN-NO-RULE', 'no rule applies to %s on %s' % (org, d if d is not None else 'no law date'))
         win = cands[0]
         rv = live[win]
+        self.read_rule(info, win, rv)
         if tn is not None:
             tn.rule_states[win] = 'won'
         val = rv.node.value
         for vv in (rv.v, rv.version):
             if vv is not None and vv.assumed is not None:
                 self.reg(('assumed', vv.assumed, '%s.%s' % (info.id, win)))
-        if win in missing_true and rv.v is not None:
-            self.reg(('missing', rv.v.id))
+        if win in missing_true and (rv.version or rv.v) is not None:
+            self.reg(('missing', (rv.version or rv.v).id))
         if val.k == 'hole':
             return Hole([(val.text, org)])
         if tn is not None:
@@ -1966,6 +1977,11 @@ class Engine:
                 tn.value_children = sub
             return v
         return self.ev(val, env, ctx)
+
+    def read_rule(self, info, lab, rv):
+        """A rule whose `when` or value is evaluated is a read, by its id and the version that holds it (E §3.2)."""
+        v = rv.version if rv.version is not None else rv.v
+        self.cur.add_rules({('%s.%s' % (info.id, lab), v.id if v is not None else None): rv})
 
     # -- bands (L §5.9) -------------------------------------------------------------------
     def band_table(self, info, key, ctx):
@@ -2922,9 +2938,10 @@ class Engine:
                         p.value.k == 'name' and p.value._r[0] == 'read'):
                     self.cur.merge(c)
                 text = '%s = %s' % (text, v.code if isinstance(v, TallyError) else fmt_typed(v, p.ty))
-                if getattr(p, '_pertuple', None):
+                if getattr(p, '_pertuple', None) and not ask:
                     # L §8.2 (round 11b): a pin formed per binding tuple prints once, as written, with its binding
-                    # (`pinned: gross = g for g in gross_lo .. gross_hi step minor(DUK)`), never one line per tuple
+                    # (`pinned: gross = g for g in gross_lo .. gross_hi step minor(DUK)`), never one line per tuple. A
+                    # line's own with pin has one value on it: each tuple is a line of its own (tally 2.3.2, R6)
                     text = '%s for %s' % (p._src, ', '.join(b._src for b in p._pertuple))
                 pv = PinVal('set', info.id, tuple(keys) if p.target.keys is not None else None, tuple(p.fields), v,
                             text, layer)

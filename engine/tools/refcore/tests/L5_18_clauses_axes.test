@@ -1,0 +1,91 @@
+# L §5.5, §5.18 (tally 2.3.2, R6): a clause is read once for each combination of the axis options it reads.
+=== m.tally
+model c1
+  tally 2
+  on 2026-12-31
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+axis plan
+  lo "low"
+  hi "high"
+
+index ks = int 1..3
+
+input fee: money PLN
+input other: money PLN
+input d[k in ks]: date
+input bad[k in ks]: num
+input g[k in ks]: money PLN
+input pf[p in plan]: money PLN
+input w[k in ks]: key ks
+input dbase: date
+input cc[k in ks]: money PLN
+
+def dz[k in ks]: date
+  rule base = if 1 / bad[k] > 0 then dbase else dbase
+
+ask a7: fee with fee = pf[plan] law 2026-05-01
+ask a8: fee for k in ks with fee = pf[plan] law d[k]
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  d[1] = ? "which day"
+  d[2] = 2026-02-01
+  d[3] = 2026-08-01
+  bad = 1
+  bad[1] = 0
+  g = 3.00 PLN
+  pf[lo] = 1.00 PLN
+  pf[hi] = 2.00 PLN
+  w[1] = ? "which key"
+  w[2] = 2
+  w[3] = 3
+  dbase = 2026-03-01
+  cc = 4.00 PLN
+
+version v1
+  cite s
+  governs 2026-01-01..
+  known 2026-01-01
+  fee = 1.00 PLN
+  other = 1.50 PLN
+
+version v2
+  cite s
+  governs 2026-06-01..
+  known 2026-01-02
+  replace fee = 2.00 PLN
+  replace other = 2.50 PLN
+=== expect
+a7 [plan = lo]: 1.00 PLN
+  pinned: fee = 1.00 PLN
+  reading: plan = lo
+  law date 2026-05-01, cut 2026-12-31
+a7 [plan = hi]: 2.00 PLN
+  pinned: fee = 2.00 PLN
+  reading: plan = hi
+  law date 2026-05-01, cut 2026-12-31
+a8 (k = 1): ?"which day" (d[1])
+a8 (k = 2) [plan = lo]: 1.00 PLN
+  pinned: fee = 1.00 PLN
+  reading: plan = lo
+  law date 2026-02-01, cut 2026-12-31
+a8 (k = 2) [plan = hi]: 2.00 PLN
+  pinned: fee = 2.00 PLN
+  reading: plan = hi
+  law date 2026-02-01, cut 2026-12-31
+a8 (k = 3) [plan = lo]: 1.00 PLN
+  pinned: fee = 1.00 PLN
+  reading: plan = lo
+  law date 2026-08-01, cut 2026-12-31
+a8 (k = 3) [plan = hi]: 2.00 PLN
+  pinned: fee = 2.00 PLN
+  reading: plan = hi
+  law date 2026-08-01, cut 2026-12-31

@@ -17,8 +17,9 @@ import re
 
 from .errors import TallyError, Unspecified, NotYet, Refusal
 from .evaluate import (Engine, Ctx, Coll, TraceNode, HoleSignal, OutKey, ListKey, merge, lin_of, after_on, new_ask,
-                       PinVal, imprecise_hole)
-from .model import key_text, set_world
+                       PinVal, BandRowRef, imprecise_hole, interval_text)
+from .model import ObsRow, key_text, set_world
+from .node import names_keys_alone, names_var
 from .values import (CURRENCIES, fmt_typed, Num, Hole, Iv, Special, Thing, Key, Lst, Text, NONE, vkey, fmt, fmt_hole, fmt_q)
 from .check import _txt
 from . import ty as T
@@ -191,7 +192,7 @@ def member_names_world(mm, a):
 
 class Result:
     """One evaluation of an ask line under one axis combination."""
-    __slots__ = ('vals', 'coll', 'trace')
+    __slots__ = ('vals', 'coll', 'trace', 'ctx', 'clauses')
 
     def __init__(self, vals, coll, trace=None):
         self.vals = vals
@@ -202,7 +203,7 @@ class Result:
         # options give the line's result together only where their pinned: sets are one too (L §5.5, §8.2; tally
         # 2.3.1 S8, Q2.7)
         pins = tuple(sorted(repr(e) for e in (getattr(self.coll, 'reg', None) or ()) if e[0] == 'pinned'))
-        return tuple(rkey(v) for v in self.vals) + (pins,)
+        return tuple(rkey(v) for v in self.vals) + (pins, self.ctx.law, self.ctx.cut)
 
     def carry_vals(self):
         return list(self.vals) + ([self.trace] if self.trace is not None else [])
@@ -632,57 +633,25 @@ class Asker:
         eng.cross_ask = a
         if a.paths is not None:
             eng.ask_paths = (a.paths, a.seed)
-        base = Ctx(None, m.on)
-        # as known D sets the cut K (L §4.5); law D gives the law date (L §4.3)
-        K = m.on
-        if a.known is not None:
-            v = eng.ev(a.known, {}, base)
-            if isinstance(v, Hole):
-                # L §5.11: "an ask's law or as known that is a hole make ... the ask line, a hole carrying their
-                # questions, and nothing inside is evaluated"
-                return ['%s: %s' % (a.id, fmt_value(v))]
-            try:
-                K = eng.date_of(v, 'as known')
-            except HoleSignal as h:
-                # a ranged date asks for one day: the hole (L §4.4's list; tally 2.3, C7)
-                return ['%s: %s' % (a.id, fmt_value(h.hole))]
-            after_on(m, K)
-        eng.ask_K = K
-        law = None
-        # a law that reads its ask-level for is read per tuple (L §5.18: every clause stands on every form; item 17 of
-        # the fourth turn; on every form, not only diff: tally 2.2.1, 208.R2), in diff_binds and the tuples' loop
-        self._tuple_law = a.law if (a.law is not None and law_reads_binds(a)) else None
-        if a.law is not None and self._tuple_law is None:
-            v = eng.ev(a.law, {}, Ctx(None, K))
-            if isinstance(v, Hole):
-                return ['%s: %s' % (a.id, fmt_value(v))]
-            try:
-                law = eng.date_of(v, 'the law of an ask')
-            except HoleSignal as h:
-                return ['%s: %s' % (a.id, fmt_value(h.hole))]
         # in S names the world (L §5.18, §6.4); the model's own id is the base
         w0 = a.world if (a.world is not None and a.world != m.header.id) else None
-        ctx = Ctx(law, K, partial=a.partial, unc=bool(a.uncertain), world=w0)
-        if a.random is not None:
-            # the line's random clause, for every projection it reaches (L §5.18)
-            ctx = ctx.but(rnd=eng.rnd_clause(a.random, ctx))
-        pins_coll = Coll()
-        eng.stack.append(pins_coll)
-        self._outside_ctx = ctx
+        self.plan = ClausePlan(a)
+        base = Ctx(None, m.on, partial=a.partial, unc=bool(a.uncertain), world=w0)
+        if a.path is not None:
+            # path p replays path p of the run (L §5.16)
+            base = base.but(path=(a.seed, a.path))
+        old_ws = set_world(eng.world_chain(w0))
         try:
-            if a.world is not None:
-                eng.reg(('world', a.world))
-            try:
-                ctx = eng.apply_pins(a.pins, {}, ctx, ask=True)
-            except HoleSignal as h:
-                # a pin whose key or date is a hole makes the ask line that hole (L §5.11)
-                return ['%s: %s' % (a.id, fmt_value(h.hole))]
-        finally:
-            eng.stack.pop()
-        eng.ask_K = ctx.cut
-        old_ws = set_world(eng.world_chain(ctx.world))
-        try:
-            out = self._answer_in(eng, a, ctx, pins_coll)
+            if a.form == 'diff':
+                out = self.answer_diff(eng, a, base)
+            elif a.form == 'readers-of':
+                out = self.readers_of(a)
+            else:
+                out = self.answer_lines(eng, a, base)
+        except HoleSignal as h:
+            # a clause set for every line that is a hole makes the ask line that hole, and nothing inside is evaluated
+            # (L §5.11)
+            return ['%s: %s' % (a.id, fmt_value(h.hole))]
         finally:
             set_world(old_ws)
         # E §9 invariant 4: asks move no money; the timelines the ask walked are as they were when walked
@@ -693,177 +662,211 @@ class Asker:
                         'ask was answered (E §9 invariant 4)' % (a.id, w.K)]
         return out
 
-    def _answer_in(self, eng, a, ctx, pins_coll):
-        m = self.m
-        if a.form == 'diff':
-            return self.answer_diff(eng, a, ctx, pins_coll)
-        if a.path is not None:
-            # path p replays path p of the run (L §5.16)
-            ctx = ctx.but(path=(a.seed, a.path))
-        pinned_axes = dict(ctx.axes)
-        axes = [ax for ax in getattr(a, '_axes', []) if ax not in pinned_axes]
-        combos = [()]
-        for ax in axes:
-            opts = m.axes[ax].options
-            combos = [c + ((ax, o),) for c in combos for o in opts]
-        if a.binds and axes and a.form != 'readers-of':
-            return self.binds_over_axes(eng, a, ctx, pins_coll, pinned_axes, axes, combos)
-        # binding tuples (L §5.18: one line per binding tuple)
-        tuples = []
-        tregs = {}
-        if a.binds:
-            # each tuple keeps what its members brought (an unfulfilled instance it binds, L §8.2), for its own line
-            mem = list(eng.members(a.binds, {}, ctx, regs=[]))
-            for env, st, rg in mem:
-                if isinstance(st, tuple) and st[0] == 'domainhole':
-                    return ['%s: %s' % (a.id, fmt_value(st[1]))]
-                # L §5.18: "A tuple whose where is a hole prints its line as that hole, its value unevaluated"
-                tuples.append((env, st if isinstance(st, Hole) else None))
-                tregs[id(env)] = rg
-        else:
-            tuples.append(({}, None))
-        out = []
-        if a.form == 'readers-of':
-            return self.readers_of(a)
-        for env, wh in tuples:
-            env_text = ''
-            if a.binds:
-                env_text = ' (%s)' % ', '.join('%s = %s' % (b.var, fmt_bind(b, env[b.var])) for b in a.binds)
-            if wh is not None:
-                out.append('%s%s: %s' % (a.id, env_text, fmt_value(wh)))
-                continue
-            tctx = ctx
-            if getattr(self, '_tuple_law', None) is not None:
-                # the tuple's law date (208.R2, as diff_binds): a hole makes its line that hole
-                v = eng.ev(self._tuple_law, env, Ctx(None, ctx.cut))
-                if isinstance(v, Hole):
-                    out.append('%s%s: %s' % (a.id, env_text, fmt_value(v)))
-                    continue
-                tctx = ctx.but(law=eng.date_of(v, 'the law of an ask'))
-            results = {}
-            for c in combos:
-                cctx = tctx.but(axes=tuple(sorted(list(pinned_axes.items()) + list(c))))
-                results[c] = self.evaluate(eng, a, env, cctx)
-            lines = self.group(a, axes, combos, results)
-            for ln in lines:
-                for rc in tregs.get(id(env), ()):
-                    ln.coll.merge(rc)
-                out.extend(self.print_line(a, env_text, ln, pins_coll, tctx))
-        return out
+    # -- the world of a line (L §5.18; tally 2.3.2, R6) --------------------------------------------------
+    def line_world(self, eng, a, base, env=None):
+        """The world a line is evaluated in, its clauses set in their order: its cut K, `as known`, read at the model's
+        `on`; its law date, `law`, read at K without one (first, at `on`, where K itself reads something law-dated);
+        the pins, each read at both without the others. With no env, the clauses that hold for every tuple, which the
+        domains read. Returns (ctx, what the clauses register); self._outside_ctx is the world without the pins
+        (explain). A clause that is a hole raises HoleSignal."""
+        plan = self.plan
+        every, env = env is None, env or {}
+        coll = Coll()
+        ctx = base
+        old = set_world(eng.world_chain(base.world))
+        eng.stack.append(coll)
+        at_cut(eng, self.m.on)
+        try:
+            if a.world is not None:
+                eng.reg(('world', a.world))
+            for kind, e, clause, each in plan.dates:
+                if not (every and each):
+                    ctx = self.set_clause(eng, e, kind, clause, env, ctx)
+                    at_cut(eng, ctx.cut)
+            if a.random is not None:
+                # the line's random clause, for every projection it reaches (L §5.18)
+                ctx = ctx.but(rnd=eng.rnd_clause(a.random, ctx))
+            self._outside_ctx = ctx.but(law=ctx.law if a.law is not None else None,
+                                        cut=ctx.cut if a.known is not None else self.m.on)
+            ctx = eng.apply_pins([p for p in plan.pins if not (every and id(p) in plan.each)], env, ctx, ask=True)
+        finally:
+            eng.stack.pop()
+            set_world(old)
+        return ctx, coll
 
-    def binds_over_axes(self, eng, a, ctx, pins_coll, pinned_axes, axes, combos):
-        """An ask whose evaluation, its `for … where` included, reaches axes: every combination of them is evaluated
-        (L §5.5), the binding tuples with it; one line per binding tuple and per distinct result across the
-        combinations where that tuple is bound (L §5.18 Lines)."""
-        order = []
-        per = {}
-        wholes = {}
-        for c in combos:
-            cctx = ctx.but(axes=tuple(sorted(list(pinned_axes.items()) + list(c))))
-            mem = list(eng.members(a.binds, {}, cctx, regs=[]))
-            prev = -1
-            for env, st, rg in mem:
-                if isinstance(st, tuple) and st[0] == 'domainhole':
-                    return ['%s: %s' % (a.id, fmt_value(st[1]))]
-                key = tuple(vkey(env[b.var]) for b in a.binds)
-                if isinstance(st, Hole):
-                    # L §5.18: "A tuple whose where is a hole prints its line as that hole, its value unevaluated"
-                    wholes.setdefault(key, []).append(st)
+    def set_clause(self, eng, e, kind, clause, env, ctx):
+        """A line's law date or cut: its clause, or its `with law D` or `with known D` pin."""
+        if not clause:
+            return eng.apply_pins([e], env, ctx, ask=True)
+        eng.stack.append(Coll())
+        try:
+            v = eng.ev(e, env, ctx)
+        finally:
+            eng.stack.pop()
+        if isinstance(v, Hole):
+            raise HoleSignal(v)
+        d = eng.date_of(v, 'the law of an ask' if kind == 'law' else 'as known')
+        if kind == 'law':
+            return ctx.but(law=d)
+        after_on(self.m, d)
+        return ctx.but(cut=d)
+
+    def tuples(self, eng, a, base, dctx, dcoll):
+        """The binding tuples of a line and the world each is evaluated in: (env, the members' registers, ctx, the
+        clauses' register, bad), bad the hole or refusal that is the whole line, or None. The domains are read in
+        dctx; where a clause is set for each tuple, its `where` is read in the tuple's own world."""
+        if not a.binds:
+            yield {}, (), dctx, dcoll, None
+            return
+        each = self.plan.any_each
+        for x in list(eng.members(a.binds, {}, dctx, regs=[], defer=[] if each else None)):
+            env, st, rg = x[:3]
+            wheres = x[3] if each else ()
+            if isinstance(st, tuple) and st[0] == 'domainhole':
+                if self.where_in(eng, wheres, env, None, dctx) is False:
+                    continue
+                raise HoleSignal(st[1])
+            if not each:
+                yield env, rg, dctx, dcoll, st if isinstance(st, Hole) else None
+                continue
+            try:
+                ctx, coll = self.line_world(eng, a, base, env)
+            except HoleSignal as h:
+                bad = h.hole
+            except TallyError as e:
+                if is_load(e):
+                    raise
+                bad = e
+            else:
+                st = self.where_in(eng, wheres, env, st, ctx)
+                if st is not False:
+                    yield env, rg, ctx, coll, st if isinstance(st, Hole) else None
+                continue
+            # the clause is this line's hole or refusal, unless a `where` that doesn't read it leaves the tuple out: one
+            # that names the keys alone, or, where the law date alone is missing, one that needs none
+            if self.plan.law_alone or all(names_keys_alone(w) for w in wheres):
+                try:
+                    if self.where_in(eng, wheres, env, None, dctx) is False:
+                        continue
+                except (TallyError, HoleSignal):
+                    pass
+            yield env, rg, dctx, dcoll, bad
+
+    def where_in(self, eng, wheres, env, st, ctx):
+        at_cut(eng, ctx.cut)
+        old = set_world(eng.world_chain(ctx.world))
+        try:
+            return eng.where_status(wheres, env, st, ctx)
+        finally:
+            set_world(old)
+
+    def answer_lines(self, eng, a, base):
+        """Every form but diff and readers-of: one line per binding tuple, and per distinct result across the
+        combinations of the axis options where that tuple is bound (L §5.5, §5.18 Lines). A combination's clauses, its
+        `for … where` and its body are evaluated at its options."""
+        axes = [ax for ax in getattr(a, '_axes', []) if ax not in self.plan.axes]
+        order, per = [], {}
+        for c in self.combos(axes):
+            cbase = base.but(axes=tuple(sorted(list(self.plan.axes.items()) + list(c))))
+            dctx, dcoll = self.line_world(eng, a, cbase)
+            prev, met = -1, {}
+            at_cut(eng, dctx.cut)
+            set_world(eng.world_chain(dctx.world))
+            for env, rg, ctx, coll, bad in list(self.tuples(eng, a, cbase, dctx, dcoll)):
+                key = tuple(vkey(env[b.var]) for b in a.binds or ())
+                if not axes:
+                    # a list that names a value twice binds it twice (L §5.18 `for`: one line per binding tuple); over
+                    # axis options one tuple's equal results print once
+                    met[key] = met.get(key, 0) + 1
+                    key += (met[key],)
                 if key not in per:
-                    per[key] = (env, [], {})
+                    per[key] = (env, [], {}, [])
                     order.insert(prev + 1, key)
                 prev = order.index(key)
+                if bad is not None:
+                    # L §5.18: "A tuple whose where is a hole prints its line as that hole, its value unevaluated"
+                    per[key][3].append(bad)
                 per[key][1].append(c)
                 # each combination binds its own tuple: a movement bound is that combination's (L §5.5, §5.18;
                 # tally 2.1.8 R13, #169-k)
-                per[key][2][c] = (env, rg)
+                per[key][2][c] = (env, rg, ctx, coll)
         out = []
         for key in order:
-            env, cs, envs = per[key]
-            env_text = ' (%s)' % ', '.join('%s = %s' % (b.var, fmt_bind(b, env[b.var])) for b in a.binds)
-            if key in wholes:
-                out.append('%s%s: %s' % (a.id, env_text, fmt_value(merge(*wholes[key]))))
+            env, cs, worlds, bad = per[key]
+            env_text = ''
+            if a.binds:
+                env_text = ' (%s)' % ', '.join('%s = %s' % (b.var, fmt_bind(b, env[b.var])) for b in a.binds)
+            if bad:
+                refused = [x for x in bad if isinstance(x, TallyError)]
+                out.append('%s%s: %s' % (a.id, env_text, fmt_value(refused[0] if refused else merge(*bad))))
                 continue
-            tctx = ctx
-            if getattr(self, '_tuple_law', None) is not None:
-                # the tuple's law date (208.R2, as diff_binds): a hole makes its line that hole
-                v = eng.ev(self._tuple_law, env, Ctx(None, ctx.cut))
-                if isinstance(v, Hole):
-                    out.append('%s%s: %s' % (a.id, env_text, fmt_value(v)))
-                    continue
-                tctx = ctx.but(law=eng.date_of(v, 'the law of an ask'))
             results = {}
             for c in cs:
-                cctx = tctx.but(axes=tuple(sorted(list(pinned_axes.items()) + list(c))))
-                cenv, rg = envs[c]
-                results[c] = self.evaluate(eng, a, cenv, cctx)
+                cenv, rg, ctx, coll = worlds[c]
+                at_cut(eng, ctx.cut)
+                set_world(eng.world_chain(ctx.world))
+                if a.form == 'explain' and a.pins:
+                    # the world outside the pins is this tuple's and combination's
+                    self.line_world(eng, a, ctx.but(law=None, cut=self.m.on, pins=(), wording=(), world=base.world,
+                                                    rnd=base.rnd), cenv)
+                    at_cut(eng, ctx.cut)
+                results[c] = self.evaluate(eng, a, cenv, ctx)
+                results[c].ctx, results[c].clauses = ctx, coll
                 # what the tuple's members brought in that combination (an unfulfilled instance it binds, L §8.2)
                 for rc in rg:
                     results[c].coll.merge(rc)
             for ln in self.group(a, axes, cs, results):
-                out.extend(self.print_line(a, env_text, ln, pins_coll, tctx))
+                out.extend(self.print_line(a, env_text, ln))
         return out
 
     # -- diff (L §5.18, §6.4) -------------------------------------------------------------------------
-    def diff_axes(self, a, ctx):
-        """The axes a diff fans out over (L §5.5): those its cone reaches, less its pins."""
-        return [ax for ax in getattr(a, '_axes', []) if ax not in dict(ctx.axes)]
-
-    def diff_combos(self, axes):
+    def combos(self, axes):
         combos = [()]
         for ax in axes:
             combos = [c + ((ax, o),) for c in combos for o in self.m.axes[ax].options]
         return combos
 
-    def answer_diff(self, eng, a, ctx, pins_coll):
+    def answer_diff(self, eng, a, base, env=None):
         """diff(e [for binds]) in S against B, evaluated per combination of the axes it reads (L §5.5, tally 2.1.7
         R8): each combination a cell, `diff_worlds`; the cells' results printed by `diff_print`. On a stack that holds
         one of the two worlds (cli.cross_stack_diff) the cells of that side are kept for the caller instead."""
-        if a.binds and getattr(self, '_diff_env', None) is None:
-            return self.diff_binds(eng, a, ctx, pins_coll)
-        axes = self.diff_axes(a, ctx)
-        pinned = list(ctx.axes)
+        if a.binds and env is None:
+            return self.diff_binds(eng, a, base)
+        # the axes a diff fans out over (L §5.5): those its cone reaches, less its pins
+        axes = [ax for ax in getattr(a, '_axes', []) if ax not in self.plan.axes]
         cells = {}
-        for c in self.diff_combos(axes):
-            cctx = ctx.but(axes=tuple(sorted(pinned + list(c)))) if c else ctx
-            cells[c] = self.diff_worlds(eng, a, cctx, pins_coll)
+        for c in self.combos(axes):
+            cbase = base.but(axes=tuple(sorted(list(self.plan.axes.items()) + list(c))))
+            cells[c] = self.diff_worlds(eng, a, cbase, env or {})
         if getattr(self, '_diff_only', None) is not None:
-            self._diff_side = (axes, cells, ctx)
+            self._diff_side = (axes, cells)
             return []
-        return self.diff_print(a, axes, cells, ctx)
+        return self.diff_print(a, axes, cells)
 
-    def diff_binds(self, eng, a, ctx, pins_coll):
+    def diff_binds(self, eng, a, base):
         """A diff with an ask-level `for`: the body per binding tuple (L §5.18; tally 2.1.8 R13.1, item 3 of the
         follow-up), each tuple's block under the head naming it, `h (k = b): diff in …`; a tuple whose where is a
         hole prints its line as that hole."""
         out = []
         only = getattr(self, '_diff_only', None) is not None
         tsides = []
-        for env, st in list(eng.members(a.binds, {}, ctx)):
-            if isinstance(st, tuple) and st[0] == 'domainhole':
-                out.append('%s: %s' % (a.id, fmt_value(st[1])))
-                tsides.append(('', ('line', out[-1:])))
-                continue
+        pinned = base.but(axes=tuple(sorted(self.plan.axes.items())))
+        dctx, dcoll = self.line_world(eng, a, pinned)
+        at_cut(eng, dctx.cut)
+        set_world(eng.world_chain(dctx.world))
+        for env, rg, ctx, coll, bad in list(self.tuples(eng, a, pinned, dctx, dcoll)):
             txt = ' (%s)' % ', '.join('%s = %s' % (b.var, fmt_bind(b, env[b.var])) for b in a.binds)
-            if isinstance(st, Hole):
-                out.append('%s%s: %s' % (a.id, txt, fmt_value(st)))
+            lines = None
+            self._diff_side = None
+            if bad is None:
+                try:
+                    lines = self.answer_diff(eng, a, base, env)
+                except HoleSignal as h:
+                    bad = h.hole
+            if bad is not None:
+                out.append('%s%s: %s' % (a.id, txt, fmt_value(bad)))
                 tsides.append((txt, ('line', out[-1:])))
                 continue
-            tctx = ctx
-            if getattr(self, '_tuple_law', None) is not None:
-                # the tuple's law date (item 17 of the fourth turn): a hole makes its line that hole
-                v = eng.ev(self._tuple_law, env, Ctx(None, ctx.cut))
-                if isinstance(v, Hole):
-                    out.append('%s%s: %s' % (a.id, txt, fmt_value(v)))
-                    tsides.append((txt, ('line', out[-1:])))
-                    continue
-                tctx = ctx.but(law=eng.date_of(v, 'the law of an ask'))
-            self._diff_env = env
-            self._diff_side = None
-            try:
-                lines = self.answer_diff(eng, a, tctx, pins_coll)
-            finally:
-                self._diff_env = None
             if only:
                 # one side of a diff over two stacks: each tuple's cells, for cli.cross_stack_diff
                 tsides.append((txt, self._diff_side if self._diff_side is not None else ('line', lines)))
@@ -874,57 +877,75 @@ class Asker:
             return []
         return out
 
-    def diff_worlds(self, eng, a, ctx, pins_coll):
-        """One cell of a diff: e in world S and in world B (or the one this stack holds), line by line keyed by the
-        binding tuple (the expression's text without binds). Returns ({world: [(key, value)]}, coll, ctx, type)."""
+    def diff_worlds(self, eng, a, base, env):
+        """One cell of a diff: e in world S and in world B (or the one this stack holds), its clauses set in each, line
+        by line keyed by the binding tuple (the expression's text without binds). Returns ({world: [(key, value, what
+        the line read)]}, coll, {world: ctx}, type)."""
         m = self.m
         e, bs, sw, bw = a.diff
         coll = Coll()
-        coll.merge(pins_coll)
-        res = {}
+        res, ctxs = {}, {}
         only = getattr(self, '_diff_only', None)
-        base = getattr(self, '_diff_env', None) or {}
+        holes = []
         for w in (sw, bw):
             if only is not None and w != only:
                 continue
             wv = None if w == m.header.id else w
-            wctx = ctx.but(world=wv)
+            try:
+                wctx, clauses = self.line_world(eng, a, base.but(world=wv), env)
+            except HoleSignal as h:
+                holes.append(h.hole)
+                continue
+            wctx = ctxs[w] = wctx.but(world=wv)
+            coll.merge(clauses)
+            at_cut(eng, wctx.cut)
             old = set_world(eng.world_chain(wv))
             eng.stack.append(coll)
+            lines = res[w] = []
+
+            def line(key, env2):
+                c = Coll()
+                eng.stack.append(c)
+                try:
+                    v = self.one(eng, e, env2, wctx)
+                finally:
+                    eng.stack.pop()
+                coll.merge(c)
+                lines.append((key, v, read_set(c)))
             try:
                 eng.reg(('world', w))
-                lines = []
                 if bs:
-                    mem = list(eng.members(bs, dict(base), wctx))
+                    mem = list(eng.members(bs, dict(env), wctx))
                     # a thing only another world declares is no member here: what only S declares is `added` (L §5.18's
                     # diff row, §6.4; tally 2.2.1, 231.R2)
                     from .moves import item_in_world
-                    mem = [(env, st) for env, st in mem
-                           if not any(isinstance(env.get(b.var), Thing) and env[b.var].name in m.places and
-                                      not item_in_world(m.places[env[b.var].name]) for b in bs)]
+                    mem = [(env2, st) for env2, st in mem
+                           if not any(isinstance(env2.get(b.var), Thing) and env2[b.var].name in m.places and
+                                      not item_in_world(m.places[env2[b.var].name]) for b in bs)]
                     if not self.declared_in_world(e):
                         # a line whose expression names a thing this world doesn't declare: none of its tuples has a
                         # line here, so each is `added` (L §5.18's diff row; tally 2.2.1 P37, Q6)
                         mem = []
-                    for env, st in mem:
+                    for env2, st in mem:
                         if isinstance(st, tuple) and st[0] == 'domainhole':
-                            lines.append((_txt(e), st[1]))
+                            lines.append((_txt(e), st[1], None))
                             continue
-                        key = '(%s)' % ', '.join('%s = %s' % (b.var, fmt_bind(b, env[b.var])) for b in bs)
+                        key = '(%s)' % ', '.join('%s = %s' % (b.var, fmt_bind(b, env2[b.var])) for b in bs)
                         if isinstance(st, Hole):
                             # "and so does a diff line in the world where its where is a hole" (L §5.18)
-                            lines.append((key, st))
+                            lines.append((key, st, None))
                             continue
-                        lines.append((key, self.one(eng, e, env, wctx)))
+                        line(key, env2)
                 elif self.declared_in_world(e):
                     # what only the scenario declares is `added` (L §5.18's diff row; tally 2.2.1, #231): a world
                     # that doesn't declare an item the expression reads has no line for it
-                    lines.append((_txt(e), self.one(eng, e, dict(base), wctx)))
+                    line(_txt(e), dict(env))
             finally:
                 eng.stack.pop()
                 set_world(old)
-            res[w] = lines
-        return res, coll, ctx, getattr(e, '_t', None)
+        if holes:
+            raise HoleSignal(merge(*holes))
+        return res, coll, ctxs, getattr(e, '_t', None)
 
     def declared_in_world(self, e):
         """Whether every item e names is declared in the world being evaluated (L §6.4: an item declared in a
@@ -944,45 +965,50 @@ class Asker:
                 return False
         return True
 
-    def diff_lines(self, a, res, ctx, t):
+    def diff_lines(self, a, res, t):
         """A cell's result, the set of its lines (L §5.18): `added` (only in S), `removed` (only in B), `changed` with
-        both values, the unchanged ones counted. Returns (the head's counts, the lines)."""
+        both values, the unchanged ones counted. A line with a hole or a refusal on a side is unchanged only where what
+        it read says the same in both worlds (tally 2.3.2, T2). Returns (the head's counts, the lines)."""
         e, bs, sw, bw = a.diff
-        sl = dict(res[sw])
-        bl = dict(res[bw])
+        sl = {key: (v, rs) for key, v, rs in res[sw]}
+        bl = {key: (v, rs) for key, v, rs in res[bw]}
         out_lines = []
         counts = {'changed': 0, 'added': 0, 'removed': 0, 'unchanged': 0}
-        for key, v in res[sw]:
+        for key, v, rs in res[sw]:
             if key in bl:
-                if rkey(v) == rkey(bl[key]):
+                bv, brs = bl[key]
+                unknown = isinstance(v, (Hole, TallyError)) or isinstance(bv, (Hole, TallyError))
+                if rkey(v) == rkey(bv) and not (unknown and rs != brs):
                     counts['unchanged'] += 1
                 else:
                     counts['changed'] += 1
-                    out_lines.append('  changed %s: %s against %s' % (key, fmt_value(v, ctx.partial, t),
-                                                                    fmt_value(bl[key], ctx.partial, t)))
+                    out_lines.append('  changed %s: %s against %s' % (key, fmt_value(v, a.partial, t),
+                                                                    fmt_value(bv, a.partial, t)))
             else:
                 counts['added'] += 1
-                out_lines.append('  added %s: %s' % (key, fmt_value(v, ctx.partial, t)))
-        for key, v in res[bw]:
+                out_lines.append('  added %s: %s' % (key, fmt_value(v, a.partial, t)))
+        for key, v, _rs in res[bw]:
             if key not in sl:
                 counts['removed'] += 1
-                out_lines.append('  removed %s: %s' % (key, fmt_value(v, ctx.partial, t)))
+                out_lines.append('  removed %s: %s' % (key, fmt_value(v, a.partial, t)))
         counted = 'diff in %s against %s: %d changed, %d added, %d removed, %d unchanged' % (
             sw, bw, counts['changed'], counts['added'], counts['removed'], counts['unchanged'])
         return counted, tuple(out_lines)
 
-    def diff_print(self, a, axes, cells, ctx):
+    def diff_print(self, a, axes, cells):
         """Print a diff's cells (L §5.5): one line per distinct result, the combinations giving it split into products
         and named as a value's are (`group`); no head when it reads no axis. Layout (this interpreter's): a head line
         with the counts, one line per difference, then the register of the evaluations it stands for."""
         m = self.m
-        results = {c: self.diff_lines(a, res, cctx, t) for c, (res, coll, cctx, t) in cells.items()}
+        results = {c: self.diff_lines(a, res, t) + (self.diff_dates(a, ctxs),) for c, (res, coll, ctxs, t) in
+                   cells.items()}
         if not axes:
-            counted, body = results[()]
+            counted, body, dates = results[()]
             return (['%s: %s' % (a.id, counted)] + list(body) +
-                    ['  ' + r for r in self.register(cells[()][1], [], ctx, unknown=diff_days(cells[()][0]))])
+                    ['  ' + r for r in self.register(cells[()][1], [], Ctx(*dates[:2]), dates=dates[2],
+                                                        unknown=diff_days(cells[()][0]))])
         by, order = {}, []
-        for c in self.diff_combos(axes):
+        for c in self.combos(axes):
             if results[c] not in by:
                 by[results[c]] = []
                 order.append(results[c])
@@ -990,6 +1016,7 @@ class Asker:
         out = []
         for k in order:
             cs = by[k]
+            dates = k[2]
             for prod in split(axes, [dict(c) for c in cs], m):
                 coll = Coll()
                 days = set()
@@ -1008,10 +1035,19 @@ class Asker:
                         reading.append('%s = %s' % (ax, ' | '.join(ol)))
                     sk.append(-1 if whole else allo.index(ol[0]))
                 out.append((sk, ['%s [%s]: %s' % (a.id, ', '.join(lab), k[0])] + list(k[1]) +
-                            ['  ' + r for r in self.register(coll, reading, ctx, unknown=days)]))
+                            ['  ' + r for r in self.register(coll, reading, Ctx(*dates[:2]), dates=dates[2], unknown=days)]))
         # order: by the axes' options in declaration order, axes in id order; * first (as `group`)
         out.sort(key=lambda x: x[0])
         return [l for _, ls in out for l in ls]
+
+    def diff_dates(self, a, ctxs):
+        """The law date and cut the lines of a diff print, and the whole line where its worlds give two (each side's, as a
+        check's sides, L §8.2)."""
+        s, b = ((ctxs[w].law, ctxs[w].cut) for w in a.diff[2:])
+        if s == b:
+            return s + (None,)
+        return s + ('law date %s (left), %s (right), cut %s' % (
+            s[0] or 'none', b[0] or 'none', s[1] if s[1] == b[1] else '%s (left), %s (right)' % (s[1], b[1])),)
 
     # -- residuals (E §6.3) ----------------------------------------------------------------------------
     def ledgers(self, eng, a, env, ctx):
@@ -1269,13 +1305,14 @@ class Asker:
         for k in order:
             cs = by[k]
             for prod in split(axes, [dict(c) for c in cs], self.m):
-                coll = Coll()
+                coll, clauses = Coll(), Coll()
                 first = None
                 each_vals = []
                 for c in cs:
                     d = dict(c)
                     if all(d[ax] in opts for ax, opts in prod):
                         coll.merge(results[c].coll)
+                        clauses.merge(results[c].clauses)
                         each_vals.append(results[c].vals)
                         if first is None:
                             first = results[c]
@@ -1290,6 +1327,7 @@ class Asker:
                         axes_parts.append((ax, ol))
                         reading.append('%s = %s' % (ax, ' | '.join(ol)))
                 ln = Line(None, axes_parts, first.vals, coll, reading, first.trace)
+                ln.ctx, ln.clauses = first.ctx, clauses
                 # its unknown days are the union of the combinations' it stands for, as its register is
                 # (L §8.2, §5.5; tally 2.2, pick P26)
                 ln.each_vals = each_vals
@@ -1307,7 +1345,8 @@ class Asker:
         return lines
 
     # -- printing ---------------------------------------------------------------------------------
-    def print_line(self, a, env_text, ln, pins_coll, ctx):
+    def print_line(self, a, env_text, ln):
+        ctx, pins_coll = ln.ctx, ln.clauses
         ax = ''
         if ln.axes_text:
             ax = ' [%s]' % ', '.join('%s = %s' % (x, '*' if ol is None else ' | '.join(ol)) for x, ol in ln.axes_text)
@@ -1371,7 +1410,7 @@ class Asker:
             return getattr(a.ref, '_t', None)
         return None
 
-    def register(self, coll, reading, ctx, samples=False, laws=None, unknown=()):
+    def register(self, coll, reading, ctx, samples=False, laws=None, unknown=(), dates=None):
         ent = {}
         assumed = {}
         smp = []
@@ -1430,7 +1469,9 @@ class Asker:
         for place, (d0, mids) in sorted(ent.get('_labels', {}).items()):
             out.append('WARN-LABELS labels dropped at %s from %s: %s' % (place, d0, ', '.join(sorted(mids))))
         out.extend(sorted(merge_held(ent.get('held', ()))))
-        if laws is not None:
+        if dates is not None:
+            out.append(dates)
+        elif laws is not None:
             # a check whose sides are read at different law dates lists each (L §8.2, §5.18)
             out.append('law date %s (left), %s (right), cut %s' % (laws[0] or 'none', laws[1] or 'none', ctx.cut))
         elif ctx.law is not None:
@@ -1523,10 +1564,11 @@ class Asker:
             for adj in eng.adjustments(ctx):
                 if adj.inst.id != inst.id or isinstance(adj.exists, Hole):
                     continue
-                if adj.err is not None:
+                err = eng.adj_refusal(adj, ctx)
+                if err is not None:
                     # tally 2.1.2 (issue #34): a refused re-measurement's adjustment
                     out.append('adjustment %s: change refused: %s on %s (version %s)' % (
-                        adj.id, adj.err.text(), adj.day, ', '.join(adj.vids)))
+                        adj.id, err.text(), adj.day, ', '.join(adj.vids)))
                     continue
                 rem = adj.remainder()
                 by = ', '.join(sorted(s.id for s, sign, amt in adj.settled if amt is not None)) or 'nothing'
@@ -2115,12 +2157,57 @@ class Asker:
             self.explain_node(ch, k2, depth + 1, out, below)
 
 
-def law_reads_binds(a):
-    """Whether an ask's law expression reads one of its ask-level for's variables."""
-    from .node import walk
-    vs = set(b.var for b in (a.binds or ()))
-    return bool(vs) and any(getattr(x, '_r', None) is not None and x._r[0] == 'var' and x._r[1] in vs
-                            for x in walk(a.law))
+class ClausePlan:
+    """An ask's clauses (L §5.18 The world of an ask; tally 2.3.2, R6): its cut and its law date, in the order they
+    are read, its other pins, and which are set for each tuple: one that names a key of the line, or is read at a
+    law date or cut that does."""
+
+    def __init__(self, a):
+        def clause(own, kind):
+            return own if own is not None else next((p for p in a.pins if p.kind == kind), None)
+        keys = set(b.var for b in a.binds or ())
+        law, known = clause(a.law, 'law'), clause(a.known, 'known')
+        self.pins = [p for p in a.pins if p.kind not in ('law', 'known')]
+        self.axes = {p.axis: p.option for p in self.pins if getattr(p, 'pkind', None) == 'axis'}
+        self.dates, each = [], False
+        order = [('known', known, a.known is not None), ('law', law, a.law is not None)]
+        for kind, e, own in order[::-1] if getattr(a, '_known_dated', False) else order:
+            if e is not None:
+                # a date read at another that is each tuple's is each tuple's too
+                each = names_var(e, keys) or each and not names_keys_alone(e)
+                self.dates.append((kind, e, own, each))
+        each = any(x[3] for x in self.dates)
+        self.each = set(id(p) for p in self.pins if p.kind != 'scenario' and getattr(p, 'pkind', None) != 'axis' and (
+            names_var(p, keys) or each and not names_keys_alone(p)))
+        self.any_each = bool(each or self.each)
+        self.law_alone = not self.each and not any(x[3] for x in self.dates if x[0] == 'known')
+
+
+def at_cut(eng, K):
+    """Read things at the cut K from here on (Engine.ask_K): what was remembered under another cut is dropped."""
+    if eng.ask_K != K:
+        eng.ask_K, eng.memo = K, {}
+
+
+def read_set(c):
+    """What a line read (L §5.18's diff row; tally 2.3.2, T2): each row by its item, its keys and what it says, each rule
+    by its id and what it says, and each pin."""
+    def says(r):
+        val = getattr(r, 'val', None)
+        if val is not None and not isinstance(val, tuple):
+            return repr(vkey(val))
+        return _txt(r.value if getattr(r, 'value', None) is not None else r.node)
+
+    def row(r):
+        if isinstance(r, BandRowRef):
+            return ('band', r.origin, interval_text(r.row), says(r.row))
+        if isinstance(r, ObsRow):
+            return ('observed', r.inf.id, r.key, _txt(r.node))
+        return ('row', str(getattr(r.target, 'id', r.target)), r.keys_text(), says(r))
+    return (frozenset(row(r) for r in c.rows.values()),
+            frozenset((i, _txt(r.node.when) if r.node.when is not None else '', _txt(r.node.value))
+                      for (i, _v), r in (c.rules or {}).items()),
+            frozenset(e for e in c.reg if e[0] in ('pinned', 'pinned sample')))
 
 
 def hole_days(vals):
@@ -2160,8 +2247,8 @@ def hole_days(vals):
 
 
 def diff_days(res):
-    """hole_days of a diff cell's values in its two worlds ({world: [(key, value)]})."""
-    return hole_days([v for lines in res.values() for _k, v in lines])
+    """hole_days of a diff cell's values in its two worlds ({world: [(key, value, read set)]})."""
+    return hole_days([v for lines in res.values() for _k, v, _rs in lines])
 
 
 def is_query_line(e):

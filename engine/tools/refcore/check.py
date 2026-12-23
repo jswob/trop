@@ -17,7 +17,7 @@ from .errors import LoadError, Unspecified, NotYet
 from .loader import resolve_key_literal, resolve_text
 from .model import InputInfo, DefInfo, BandInfo, key_text, row_timeless
 from .dates import Period
-from .node import Node, walk
+from .node import Node, names_var, walk
 from .parser import KEYWORDS
 from .values import CURRENCIES, Key, Thing, Code, Rec, Lst, Num, Tup
 
@@ -470,7 +470,7 @@ class Checker:
             for rv in vers:
                 r = rv.node
                 sc = self.def_scope(d)
-                sc.cited = rv.v is not None
+                sc.cited = rv.v is not None or rv.version is not None
                 sc.guards = set(guard)
                 sc.covered_spans = self.covered_spans_of(r.when)
                 # L §5.7 A kind test narrows (tally 2.1, R-17): "in a rule whose when is v in K, or a conjunction with
@@ -486,7 +486,7 @@ class Checker:
                 if val.k == 'hole':
                     val._t = T.HOLE
                 elif val.k == 'solve':
-                    if rv.v is None:
+                    if not sc.cited:
                         raise LoadError('LOAD-ASKONLY', 'solve outside an ask (allowed in a rule with v)', r.loc)
                     self.check_solve(val, sc, d.type, r.loc)
                     self.assign(d.type, val, r.loc, 'rule %s of %s' % (lab, d.id))
@@ -3554,6 +3554,14 @@ class Checker:
                      for bid, b in m.bands.items()}
         self.banddated = banddated
 
+        def dated_read(kind, x):
+            # read directly, it needs its reader's law date (an input keyed by one period index is read at its own time
+            # key, L §4.6 step 1, so it needs none)
+            if kind == 'band':
+                return banddated.get(x, True)
+            inf = m.inputs.get(x)
+            return inf is not None and not inf.observed and not inf.lawless() and inf.time_pos in (None, 'multi')
+
         # a def whose `at e` reads law-dated facts reads them at its reader's law date (L §4.3), so its
         # readers need one, as an `at reader` def's do
         at_memo = {}
@@ -3659,43 +3667,62 @@ class Checker:
         self.lawdated = lawdated
 
         for a in m.asks:
-            if a.law is not None:
+            law = a.law if a.law is not None else next((p.value for p in a.pins if p.kind == 'law'), None)
+            known = a.known if a.known is not None else next((p.value for p in a.pins if p.kind == 'known'), None)
+            # a cut that reads something law-dated is read at the line's law date, so after it (L §5.18; ask.ClausePlan);
+            # one no row states is a hole at any, and its question names the line's
+            a._known_dated = known is not None and any(
+                r[1] == 'def' and r[2] in m.defs and needs_reader_law(r[2]) or
+                r[1] in ('input', 'band') and dated_read(r[1], r[2]) or
+                r[1] == 'input' and r[2] in m.inputs and not m.inputs[r[2]].rows
+                for r in self.reads_outside_law([known]))
+            if law is not None:
                 # the ask's law expression is itself read with no law date, so a def it reaches that takes its
-                # reader's is refused at load, where load sees it (R5; #162, m2/g1/n1_law; the message run gave)
-                seen, todo = set(), [x._r[2] for x in walk(a.law) if getattr(x, '_r', None) and x._r[0] == 'read'
-                                     and x._r[1] == 'def']
-                while todo:
-                    q = todo.pop()
-                    if q in seen or q not in m.defs:
-                        continue
-                    seen.add(q)
-                    if m.defs[q].at is not None and m.defs[q].at.k == 'law_reader':
-                        raise LoadError('LOAD-LAWDATE', 'ask reaches an at reader def (%s) without law' % q)
-                    if m.defs[q].at is not None:
-                        # a def with its own written at reads at that date: the chain stops there (L §4.3; tally
-                        # 2.1.8 P42, group 4's review B3)
-                        continue
-                    todo.extend(t[1] for t in E.get(('def', q), {}) if t[0] == 'def')
+                # reader's, or a law-dated item it reads, is refused at load, where load sees it (R5; #162,
+                # m2/g1/n1_law; tally 2.3.2, R6), and so is one that a domain reads where each tuple gives the date
+                undated = [law]
+                if names_var(law, set(b.var for b in a.binds)):
+                    undated += [x for b in a.binds for x in (b.dom, b.on, b.over)]
+                for r in self.reads_outside_law(undated):
+                    if r[1] == 'def' and r[2] in m.defs and needs_reader_law(r[2]):
+                        if m.defs[r[2]].at.k == 'law_reader':
+                            raise LoadError('LOAD-LAWDATE', 'ask reaches an at reader def (%s) without law' % r[2])
+                        self.ask_undated(a, 'def', r[2])
+                    elif r[1] in ('input', 'band') and dated_read(r[1], r[2]):
+                        self.ask_undated(a, r[1], r[2])
             if a._has_law:
                 continue
             for t, rels in E.get(('ask', a.id), {}).items():
                 if not (rels - {'pin', 'calendar', 'explicit', 'lawpin'}):
                     continue
-                if t[0] == 'def' and needs_reader_law(t[1]):
-                    d = m.defs[t[1]]
-                    if d.at.k == 'law_reader':
-                        raise LoadError('LOAD-LAWDATE', 'ask %s reaches an at reader def without law' % a.id, a.loc)
-                    raise LoadError('LOAD-LAWDATE', 'ask %s reaches %s, whose at reads law-dated facts at its '
-                                    'reader\'s law date, without law (L §4.3)' % (a.id, t[1]), a.loc)
-                # L §4.3: "and so does an ask line that reads a law-dated input or band directly, not through a def
-                # that states its own at: the line is its reader (LOAD-LAWDATE)"
-                # (an input keyed by one period index is read at its own time key, L §4.6 step 1, so it needs none)
-                if (t[0] == 'band' and banddated.get(t[1], True)) or (
-                        t[0] == 'input' and t[1] in m.inputs and not m.inputs[t[1]].observed
-                                      and not m.inputs[t[1]].lawless()
-                                      and m.inputs[t[1]].time_pos in (None, 'multi')):
-                    raise LoadError('LOAD-LAWDATE', 'ask %s reads law-dated %s directly, without law' % (a.id, t[1]),
-                                    a.loc)
+                if t[0] == 'def' and needs_reader_law(t[1]) or t[0] in ('band', 'input') and dated_read(*t):
+                    self.ask_undated(a, *t)
+
+    def ask_undated(self, a, kind, x):
+        """L §4.3: an ask line that reaches an `at reader` def, or a def whose `at` reads law-dated facts, or that reads
+        a law-dated input or band directly, not through a def that states its own at, states `law`: the line is its
+        reader (LOAD-LAWDATE)."""
+        if kind != 'def':
+            raise LoadError('LOAD-LAWDATE', 'ask %s reads law-dated %s directly, without law' % (a.id, x), a.loc)
+        if self.m.defs[x].at.k == 'law_reader':
+            raise LoadError('LOAD-LAWDATE', 'ask %s reaches an at reader def without law' % a.id, a.loc)
+        raise LoadError('LOAD-LAWDATE', 'ask %s reaches %s, whose at reads law-dated facts at its reader\'s law date, '
+                        'without law (L §4.3)' % (a.id, x), a.loc)
+
+    def reads_outside_law(self, nodes):
+        """The reads of these expressions, less those inside an `as if {law D}` of their own."""
+        todo = [n for n in nodes if n is not None]
+        while todo:
+            n = todo.pop()
+            if isinstance(n, (list, tuple)):
+                todo.extend(n)
+            elif isinstance(n, Node):
+                r = getattr(n, '_r', None)
+                if r and r[0] in ('read', 'band'):
+                    yield r if r[0] == 'read' else ('read',) + tuple(r)
+                law = n.k == 'asif' and any(p.kind == 'law' for p in n.pins)
+                todo.extend([p.value for p in n.pins if getattr(p, 'value', None) is not None] if law else
+                            [x for f, x in n.__dict__.items() if f != 'loc' and not f.startswith('_')])
 
     ITEM_KINDS = ('def', 'input', 'band', 'ask', 'move', 'fill', 'place', 'kind', 'axis', 'index')
 

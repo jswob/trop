@@ -218,6 +218,7 @@ class AdjMv(Movement):
         # a step of several versions makes one adjustment, which each of them names, printed under the first in
         # ASCII order (E §5 step 4)
         self.id = 'adjustments[%s.%s, %s]' % (inst.id, leg.name, sorted(vids)[0] if vids else '')
+        self.measured = ()     # the states it is measured between that read a leg: (cut, None the booking's; the legs)
         self.made = False      # this step made the instance exist (E §5 step 1: its places are this version's)
         self.kind = 'adjustments'
         self.legs = []
@@ -2169,10 +2170,13 @@ def m_adjust_move_compute(self, mi, ctx, one=None):
                 continue
             prev_bad = None
             prev_hole = None
+            states = [(None, i)]
+            made = len(out)
             for c, vids in steps:
                 j = self.eval_inst(mi, i.env, i.keys, tctx, at_cut=c)
                 if j is None:
                     continue
+                states.append((c, j))
                 if j.err is not None:
                     # tally 2.1.7 R2 (#94): a booking that had a value re-measured and refused (its day, `when` or a
                     # place): each leg's adjustment is refused, and so is the next step's, measured against it; tally
@@ -2274,6 +2278,9 @@ def m_adjust_move_compute(self, mi, ctx, one=None):
                         i.adjs.append(adj)
                         out.append(adj)
                 prev, prev_ex = j, ex
+            for a in out[made:]:
+                at = [c for c, _j in states].index(a.day)
+                a.measured = [(c, j.coll.legs) for c, j in states[at - 1:at + 1] if j.coll is not None and j.coll.legs]
     out.sort(key=lambda a: a.order)
     return out
 
@@ -2483,6 +2490,8 @@ def m_step_versions(self, j, vids):
         v = getattr(r, 'version', None)
         if v is not None:
             read.add(v.id)
+    # a rule is a fact of the version that holds it, as a row is (E §3.2; tally 2.3.2, R5)
+    read.update(v for _i, v in j.coll.rules or ())
     hit = sorted(v for v in vids if v in read)
     return hit or sorted(vids)
 
