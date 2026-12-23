@@ -146,7 +146,7 @@ impl Moving {
                     keys: a.inst_keys.clone(),
                     leg: a.leg.name.clone(),
                     vids: a.vids.clone(),
-                    read: ReadAt(a.cut),
+                    read: ReadAt(None),
                 },
             },
             Moving::Pad(p, at) => MvRef {
@@ -754,13 +754,16 @@ impl Engine {
                 if let Some(a) = self.adjustment_at(m, &v.id, cut)? {
                     return Ok(Some(Moving::Adj(a)));
                 }
-                // a settlement dated before the version that made it reads it at its own
-                // booking cut, as it does while the settlements are linked (L §5.14.3, a
-                // settlement dated on the instance's own day; E §5 step 5)
-                if read.0 <= cut {
-                    return Ok(None);
+                // what the walk books for it, a settlement or a movement keyed by it, dated
+                // before its version is known, reads it from the list that gave the key, as it
+                // does while the settlements are linked (L §5.14.3, a settlement dated on the
+                // instance's own day; E §5 step 5); for any other reader there is none
+                match read.0 {
+                    Some(list) if list > cut => {
+                        Ok(self.adjustment_at(m, &v.id, list)?.map(Moving::Adj))
+                    }
+                    Some(_) | None => Ok(None),
                 }
-                Ok(self.adjustment_at(m, &v.id, read.0)?.map(Moving::Adj))
             }
             MvSrc::Kind(_) => Ok(None),
             MvSrc::Missing => {
@@ -897,7 +900,7 @@ impl Engine {
     ///
     /// # Errors
     ///
-    /// `RUN-NONE` for a move's instance that doesn't exist; `RUN-RECORD` for another movement
+    /// `RUN-NONE` for a move's instance or an adjustment that doesn't exist; `RUN-RECORD` for another movement
     /// the cut doesn't see; the movement's refusal; a refused leg; `LOAD-FIELD` for a field it
     /// lacks.
     pub(crate) fn mv_field(
@@ -917,12 +920,12 @@ impl Engine {
         };
         let Some(src) = found else {
             let instance = match &v.src {
-                MvSrc::Inst(..) => true,
+                MvSrc::Inst(..) | MvSrc::Adj { .. } => true,
                 MvSrc::Missing => {
                     let id = v.id.split_once('[').map_or(v.id.as_str(), |(n, _)| n);
                     m.moves.get(id).is_some()
                 }
-                MvSrc::Obs | MvSrc::Adj { .. } | MvSrc::Kind(_) | MvSrc::Pad => false,
+                MvSrc::Obs | MvSrc::Kind(_) | MvSrc::Pad => false,
             };
             if instance {
                 return Err(not_there(&v.id));
@@ -2501,6 +2504,106 @@ version v
                 ],
                 "{ask}"
             );
+        }
+    }
+
+    /// A pay on 1 March, raised by 6.00 PLN by a version known in July, a settlement of the
+    /// change, keyed by it and dated before that version is known (#287's
+    /// review of G3, B3; ruling 72).
+    const RAISED: &str = r#"model raised
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+place acct: accounts PLN lives 2026-01-01..
+
+place shop: accounts PLN lives 2026-01-01..
+
+input amt: money PLN
+
+input early: date
+
+input late: date
+
+move pay: transfers
+  on early
+  leg cash from acct to shop amount amt
+
+move redo[a in adjustments over ..]: transfers
+  on early
+  leg cash from acct to shop amount a.change
+  fulfils a
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  amt = 5.00 PLN
+  early = 2026-03-01
+  late = 2026-08-01
+  opening[acct] = 500.00 PLN at 2026-01-01 start
+  opening[shop] = 0.00 PLN at 2026-01-01 start
+
+version w
+  cite s
+  governs always
+  known 2026-07-01
+  replace amt = 11.00 PLN
+
+ask own: x.change for x in adjustments over 2026
+
+ask c_day: x.change for x in adjustments over 2026 as known x.adjusts.day
+
+ask c_pin: x.change for x in adjustments over 2026 with known early
+
+ask c_sum: sum(x.change as if {known early} for x in adjustments over 2026)
+
+ask c_date: x.day for x in adjustments over 2026 as known x.adjusts.day
+
+ask c_what: x.adjusts.cash.amount for x in adjustments over 2026 as known early
+
+ask c_late: x.change for x in adjustments over 2026 as known late
+
+ask c_none: sum(x.change for x in adjustments over 2026) as known early
+
+ask settled: bal(shop, 2026-12-01)
+
+ask legs: b.cash.amount for b in transfers over 2026-03 where b.fulfils != none
+"#;
+
+    #[test]
+    fn an_adjustment_is_read_at_its_readers_cut() {
+        // L §4.5: what a version states is "seen under a cut K only when known by K"; §5.14: a
+        // field read of an instance that doesn't exist, `.day` included, is refused. Only what
+        // the walk books for an adjustment, dated before its version is known, reads it from
+        // the list that gave its key (§5.14.3)
+        let head = |ask: &str| lines_of(RAISED, "", ask).into_iter().next();
+        let bound = "(x = adjustments[pay.cash, w])";
+        let gone = "refused: RUN-NONE adjustments[pay.cash, w] doesn't exist: a field read of it";
+        for ask in ["c_day", "c_date"] {
+            assert_eq!(head(ask), Some(format!("{ask} {bound}: {gone}")), "{ask}");
+        }
+        assert_eq!(head("c_sum"), Some(format!("c_sum: {gone}")), "each term");
+        assert_eq!(head("c_pin"), None, "no member at that cut");
+        assert_eq!(head("c_what"), None, "nor here");
+        assert_eq!(head("c_none"), Some("c_none: 0".to_owned()), "nor in a sum");
+        for ask in ["own", "c_late"] {
+            let known = Some(format!("{ask} {bound}: 6.00 PLN"));
+            assert_eq!(head(ask), known, "{ask}: its cut knows it");
+        }
+        for (ask, booked) in [
+            ("settled", "settled: 11.00 PLN"),
+            (
+                "legs",
+                "legs (b = redo[adjustments[pay.cash, w]]): 6.00 PLN",
+            ),
+        ] {
+            assert_eq!(head(ask), Some(booked.to_owned()), "{ask}");
         }
     }
 }
