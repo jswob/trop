@@ -1,0 +1,27 @@
+# L §4.3, §5.18 (tally 2.3.2, R6; N273.2): a line's law date is read without one, so an ask whose `law` reads a law-dated
+# input is refused at load; the engine met it at run.
+=== m.tally
+model p
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input fee: money PLN
+
+input dd: date
+
+ask q: fee law dd
+
+version v1
+  cite s
+  governs 2026-01-01..
+  known 2026-01-01
+  fee = 1.00 PLN
+  dd = 2026-08-01
+=== expect
+refused: LOAD-LAWDATE ask q reads law-dated dd directly, without law (m.tally:15)

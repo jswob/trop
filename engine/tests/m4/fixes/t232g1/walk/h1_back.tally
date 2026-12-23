@@ -1,0 +1,49 @@
+model x
+  tally 2
+  on 2027-01-01
+  start 2027-01-01
+  end 2027-12-31
+
+source s "invented"
+unit PLN: currency minor 0.01
+input fee: money PLN
+input floor: money PLN
+input d0: date
+input d1: date
+input d2: date
+input d3: date
+input yy: year
+place acct: accounts PLN lives 2027-01-01..
+place sav: accounts PLN lives 2027-01-01..
+place bank: outside lives 2027-01-01..
+
+def owed: money PLN = flows(rent, yy)
+
+move rent: transfers
+  on d1
+  leg cash from acct to bank amount fee
+
+move sweep: transfers
+  on d0
+  reads acct
+  leg cash from acct to sav amount max(0, min(bal(acct, d) from d0 for d in d0 .. d2 step 1 day) - floor)
+
+move settle: transfers
+  on d3
+  leg cash from acct to bank amount owed
+ask a1: bal(acct, 2027-06-30), owed
+ask a2: owed, bal(acct, 2027-06-30)
+
+version v
+  cite s
+  governs always
+  known 2027-01-01
+  fee = 100.00 PLN
+  floor = 300.00 PLN
+  d0 = 2027-02-01
+  d1 = 2027-02-10
+  d2 = 2027-02-28
+  d3 = 2027-05-01
+  yy = 2027
+  opening[acct] = 1000.00 PLN at 2027-01-01 start
+  opening[sav] = 0.00 PLN at 2027-01-01 start

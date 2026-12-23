@@ -1,0 +1,111 @@
+# L §8 What a result reads (tally 2.3.2, N279): an ask reads the finished walk, whatever stands beside it on its line.
+# sav holds 25.00 PLN and op takes 20.00 on each month's first day: 5.00 PLN after January, below zero on 2027-02-01, so
+# op[2027-02]'s leg is refused, and so is p from February on, which sums it. 2.3.1 printed p[2027-04] = 940.00 PLN after a
+# balance on the same line (a3, a4) and ENGINE-INVARIANT for that balance after p (a5). acct on 2027-01-31 is 5 000 -
+# 1 000 + 20 = 4 020.00 PLN in both orders. With q pinned to 0 PLN nothing is refused: 1 000.00 PLN (b7, b8).
+=== m.tally
+model x
+  tally 2
+  on 2027-01-01
+  start 2027-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+kind pot: place PLN min 0
+
+kind ovs: event certain
+  leg cash: PLN
+
+input q[m in months]: money PLN
+
+input base: money PLN
+
+input km: month
+
+place acct: accounts PLN lives 2027-01-01..
+
+place sav: pot lives 2027-01-01..
+
+place bank: outside lives 2027-01-01..
+
+def p[m in months]: money PLN = if pos(m) == 1 then base else p[m - 1] - sum(o.cash.amount for o in ovs over m)
+
+def pd[m in months]: money PLN = p[m]
+
+move pay[m in months]: transfers
+  on start_of(m)
+  leg cash from acct to bank amount p[m]
+
+move op[m in months]: ovs
+  on start_of(m)
+  leg cash from sav to acct amount q[m]
+
+ask a1: p[2027-04]
+
+ask a2: p[2027-02], p[2027-03]
+
+ask a3: bal(acct, 2027-01-31), p[2027-04]
+
+ask a4: bal(acct, 2027-06-30), p[2027-04]
+
+ask a5: p[2027-04], bal(acct, 2027-01-31)
+
+ask a7: p[km], p[km + 1]
+
+ask b1: sum(o.cash.amount for o in ovs over 2027-02), sum(o.cash.amount for o in ovs over 2027-03)
+
+ask b2: bal(acct, 2027-01-31), sum(o.cash.amount for o in ovs over 2027-02), op[2027-02].cash.amount
+
+ask b3: flows(sav, 2027-02), flows(op, 2027-02), flows(acct, 2027-02)
+
+ask b4: bal(acct, 2027-01-31), flows(op, 2027-02)
+
+ask b6: bal(sav, 2027-01-31), bal(sav, 2027-02-28)
+
+ask b7: p[2027-04], p[2027-04] as if {q[*] = 0 PLN}
+
+ask b8: p[2027-04] as if {q[*] = 0 PLN}, p[2027-04]
+
+version v
+  cite s
+  governs always
+  known 2027-01-01
+  base = 1000.00 PLN
+  km = 2027-03
+  q = 20.00 PLN
+  opening[acct] = 5000.00 PLN at 2027-01-01 start
+  opening[sav] = 25.00 PLN at 2027-01-01 start
+=== expect
+a1: refused: RUN-PLACE sav is -15.00 PLN after the day's observations and plans of 2027-02-01
+  cut 2027-01-01
+a2: (refused: RUN-PLACE sav is -15.00 PLN after the day's observations and plans of 2027-02-01, refused: RUN-PLACE sav is -15.00 PLN after the day's observations and plans of 2027-02-01)
+  cut 2027-01-01
+a3: (4 020.00 PLN, refused: RUN-PLACE sav is -15.00 PLN after the day's observations and plans of 2027-02-01)
+  cut 2027-01-01
+a4: (refused: RUN-PLACE sav is -15.00 PLN after the day's observations and plans of 2027-02-01, refused: RUN-PLACE sav is -15.00 PLN after the day's observations and plans of 2027-02-01)
+  cut 2027-01-01
+a5: (refused: RUN-PLACE sav is -15.00 PLN after the day's observations and plans of 2027-02-01, 4 020.00 PLN)
+  cut 2027-01-01
+a7: (refused: RUN-PLACE sav is -15.00 PLN after the day's observations and plans of 2027-02-01, refused: RUN-PLACE sav is -15.00 PLN after the day's observations and plans of 2027-02-01)
+  cut 2027-01-01
+b1: (refused: RUN-PLACE sav is -15.00 PLN after the day's observations and plans of 2027-02-01, 20.00 PLN)
+  cut 2027-01-01
+b2: (4 020.00 PLN, refused: RUN-PLACE sav is -15.00 PLN after the day's observations and plans of 2027-02-01, refused: RUN-PLACE sav is -15.00 PLN after the day's observations and plans of 2027-02-01)
+  cut 2027-01-01
+b3: (refused: RUN-PLACE sav is -15.00 PLN after the day's observations and plans of 2027-02-01, refused: RUN-PLACE sav is -15.00 PLN after the day's observations and plans of 2027-02-01, refused: RUN-PLACE sav is -15.00 PLN after the day's observations and plans of 2027-02-01)
+  cut 2027-01-01
+b4: (4 020.00 PLN, refused: RUN-PLACE sav is -15.00 PLN after the day's observations and plans of 2027-02-01)
+  cut 2027-01-01
+b6: (5.00 PLN, refused: RUN-PLACE sav is -15.00 PLN after the day's observations and plans of 2027-02-01)
+  cut 2027-01-01
+b7: (refused: RUN-PLACE sav is -15.00 PLN after the day's observations and plans of 2027-02-01, 1 000.00 PLN)
+  pinned: q[*] = 0.00 PLN
+  cut 2027-01-01
+b8: (1 000.00 PLN, refused: RUN-PLACE sav is -15.00 PLN after the day's observations and plans of 2027-02-01)
+  pinned: q[*] = 0.00 PLN
+  cut 2027-01-01
+warning: WARN-NEGATIVE acct is below zero from 2027-06-01
+warning: WARN-UNREAD def pd is read by nothing

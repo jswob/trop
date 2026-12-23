@@ -3277,3 +3277,250 @@ fixes/m4p/samemodel/booked	fixes-m4pz		engine/tests/m4/fixes/m4p	engine/tests/m4
 fixes/m4p/samemodel/after	fixes-m4pz		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/samemodel.tally	after		-
 fixes/m4p/countout/n_out	fixes-m4pz		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/countout.tally engine/tests/m4/fixes/m4p/countout_up.tally	n_out		-
 fixes/m4p/countout/n_start	fixes-m4pz		engine/tests/m4/fixes/m4p	engine/tests/m4/fixes/m4p/countout.tally engine/tests/m4/fixes/m4p/countout_start_up.tally	n_start		-
+fixes/t232g1/walk/c3/a1	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/c3.tally	a1		t232
+fixes/t232g1/walk/c3/a2	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/c3.tally	a2		t232
+fixes/t232g1/walk/c3/a3	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/c3.tally	a3		t232
+fixes/t232g1/walk/c3/a4	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/c3.tally	a4		t232
+fixes/t232g1/walk/c3/a5	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/c3.tally	a5		t232
+fixes/t232g1/walk/c3/rev	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/c3.tally	a5 a4 a3 a2 a1		t232
+fixes/t232g1/walk/c3_back/all	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/c3_back.tally			t232
+fixes/t232g1/walk/c4/a1	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/c4.tally	a1		t232
+fixes/t232g1/walk/c4/a2	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/c4.tally	a2		t232
+fixes/t232g1/walk/c4/a3	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/c4.tally	a3		t232
+fixes/t232g1/walk/c4/a4	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/c4.tally	a4		t232
+fixes/t232g1/walk/c4/a5	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/c4.tally	a5		t232
+fixes/t232g1/walk/c4/rev	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/c4.tally	a5 a4 a3 a2 a1		t232
+fixes/t232g1/walk/c4_back/all	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/c4_back.tally			t232
+fixes/t232g1/walk/c5/a1	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/c5.tally	a1		t232
+fixes/t232g1/walk/c5/a2	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/c5.tally	a2		t232
+fixes/t232g1/walk/c5/a3	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/c5.tally	a3		t232
+fixes/t232g1/walk/c5/a4	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/c5.tally	a4		t232
+fixes/t232g1/walk/c5/a5	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/c5.tally	a5		t232
+fixes/t232g1/walk/c5/rev	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/c5.tally	a5 a4 a3 a2 a1		t232
+fixes/t232g1/walk/c5_back/all	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/c5_back.tally			t232
+fixes/t232g1/walk/f1/a1	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/f1.tally	a1		t232
+fixes/t232g1/walk/f1/a2	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/f1.tally	a2		t232
+fixes/t232g1/walk/f1/a3	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/f1.tally	a3		t232
+fixes/t232g1/walk/f1/rev	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/f1.tally	a3 a2 a1		t232
+fixes/t232g1/walk/f1_back/all	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/f1_back.tally			t232
+fixes/t232g1/walk/f2/a1	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/f2.tally	a1		t232
+fixes/t232g1/walk/f2/a2	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/f2.tally	a2		t232
+fixes/t232g1/walk/f2/a3	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/f2.tally	a3		t232
+fixes/t232g1/walk/f2/rev	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/f2.tally	a3 a2 a1		t232
+fixes/t232g1/walk/f4/a1	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/f4.tally	a1		t232
+fixes/t232g1/walk/f4/a2	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/f4.tally	a2		t232
+fixes/t232g1/walk/f4/a3	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/f4.tally	a3		t232
+fixes/t232g1/walk/f4/a4	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/f4.tally	a4		t232
+fixes/t232g1/walk/f4/a5	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/f4.tally	a5		t232
+fixes/t232g1/walk/f4/rev	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/f4.tally	a5 a4 a3 a2 a1		t232
+fixes/t232g1/walk/f4_back/all	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/f4_back.tally			t232
+fixes/t232g1/walk/h1/a1	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/h1.tally	a1		t232
+fixes/t232g1/walk/h1/a2	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/h1.tally	a2		t232
+fixes/t232g1/walk/h1/rev	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/h1.tally	a2 a1		t232
+fixes/t232g1/walk/h1_back/all	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/h1_back.tally			t232
+fixes/t232g1/walk/h3/a1	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/h3.tally	a1		t232
+fixes/t232g1/walk/h3/a2	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/h3.tally	a2		t232
+fixes/t232g1/walk/h3/a3	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/h3.tally	a3		t232
+fixes/t232g1/walk/h3/rev	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/h3.tally	a3 a2 a1		t232
+fixes/t232g1/walk/h3_back/all	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/h3_back.tally			t232
+fixes/t232g1/walk/early2/e1	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/early2.tally	e1		t232
+fixes/t232g1/walk/early2/e2	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/early2.tally	e2		t232
+fixes/t232g1/walk/early2/e3	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/early2.tally	e3		t232
+fixes/t232g1/walk/early2/e4	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/early2.tally	e4		t232
+fixes/t232g1/walk/early2/e5	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/early2.tally	e5		t232
+fixes/t232g1/walk/early2/rev	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/early2.tally	e5 e4 e3 e2 e1		t232
+fixes/t232g1/walk/early2_back/all	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/early2_back.tally			t232
+fixes/t232g1/walk/attr/a1	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/attr.tally	a1		t232
+fixes/t232g1/walk/attr/a2	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/attr.tally	a2		t232
+fixes/t232g1/walk/attr/a3	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/attr.tally	a3		t232
+fixes/t232g1/walk/attr/a4	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/attr.tally	a4		t232
+fixes/t232g1/walk/attr/a5	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/attr.tally	a5		t232
+fixes/t232g1/walk/attr/rev	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/attr.tally	a5 a4 a3 a2 a1		t232
+fixes/t232g1/walk/attr_back/all	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/attr_back.tally			t232
+fixes/t232g1/walk/dayex/a1	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/dayex.tally	a1		t232
+fixes/t232g1/walk/dayex/a2	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/dayex.tally	a2		t232
+fixes/t232g1/walk/dayex/a3	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/dayex.tally	a3		t232
+fixes/t232g1/walk/dayex/a4	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/dayex.tally	a4		t232
+fixes/t232g1/walk/dayex/a5	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/dayex.tally	a5		t232
+fixes/t232g1/walk/dayex/a6	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/dayex.tally	a6		t232
+fixes/t232g1/walk/dayex/rev	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/dayex.tally	a6 a5 a4 a3 a2 a1		t232
+fixes/t232g1/walk/dayex_back/all	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/dayex_back.tally			t232
+fixes/t232g1/walk/readers/a1	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/readers.tally	a1		t232
+fixes/t232g1/walk/readers/a2	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/readers.tally	a2		t232
+fixes/t232g1/walk/readers/a3	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/readers.tally	a3		t232
+fixes/t232g1/walk/readers/a4	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/readers.tally	a4		t232
+fixes/t232g1/walk/readers/a5	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/readers.tally	a5		t232
+fixes/t232g1/walk/readers/a6	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/readers.tally	a6		t232
+fixes/t232g1/walk/readers/a7	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/readers.tally	a7		t232
+fixes/t232g1/walk/readers/rev	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/readers.tally	a7 a6 a5 a4 a3 a2 a1		t232
+fixes/t232g1/walk/readers_back/all	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/readers_back.tally			t232
+fixes/t232g1/walk/stated/a1	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/stated.tally	a1		t232
+fixes/t232g1/walk/stated/a2	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/stated.tally	a2		t232
+fixes/t232g1/walk/stated/a3	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/stated.tally	a3		t232
+fixes/t232g1/walk/stated/a4	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/stated.tally	a4		t232
+fixes/t232g1/walk/stated/a5	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/stated.tally	a5		t232
+fixes/t232g1/walk/stated/rev	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/stated.tally	a5 a4 a3 a2 a1		t232
+fixes/t232g1/walk/stated_back/all	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/stated_back.tally			t232
+fixes/t232g1/walk/clauses/a1	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/clauses.tally	a1		t232
+fixes/t232g1/walk/clauses/a2	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/clauses.tally	a2		t232
+fixes/t232g1/walk/clauses/a3	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/clauses.tally	a3		t232
+fixes/t232g1/walk/clauses/a4	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/clauses.tally	a4		t232
+fixes/t232g1/walk/clauses/a5	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/clauses.tally	a5		t232
+fixes/t232g1/walk/clauses/a6	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/clauses.tally	a6		t232
+fixes/t232g1/walk/clauses/a7	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/clauses.tally	a7		t232
+fixes/t232g1/walk/clauses/a8	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/clauses.tally	a8		t232
+fixes/t232g1/walk/clauses/rev	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/clauses.tally	a8 a7 a6 a5 a4 a3 a2 a1		t232
+fixes/t232g1/walk/clauses_back/all	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/clauses_back.tally			t232
+fixes/t232g1/walk/w1/a1	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/w1.tally	a1		t232
+fixes/t232g1/walk/w1/a2	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/w1.tally	a2		t232
+fixes/t232g1/walk/w1/a3	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/w1.tally	a3		t232
+fixes/t232g1/walk/w1/a4	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/w1.tally	a4		t232
+fixes/t232g1/walk/w1/a5	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/w1.tally	a5		t232
+fixes/t232g1/walk/w1/a6	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/w1.tally	a6		t232
+fixes/t232g1/walk/w1/a7	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/w1.tally	a7		t232
+fixes/t232g1/walk/w1/a8	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/w1.tally	a8		t232
+fixes/t232g1/walk/w1/a9	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/w1.tally	a9		t232
+fixes/t232g1/walk/w1/b1	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/w1.tally	b1		t232
+fixes/t232g1/walk/w1/b2	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/w1.tally	b2		t232
+fixes/t232g1/walk/w1/b3	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/w1.tally	b3		t232
+fixes/t232g1/walk/w1/b4	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/w1.tally	b4		t232
+fixes/t232g1/walk/w1/b5	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/w1.tally	b5		t232
+fixes/t232g1/walk/w1/b6	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/w1.tally	b6		t232
+fixes/t232g1/walk/w1/b7	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/w1.tally	b7		t232
+fixes/t232g1/walk/w1/b8	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/w1.tally	b8		t232
+fixes/t232g1/walk/w1/b9	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/w1.tally	b9		t232
+fixes/t232g1/walk/w1/rev	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/w1.tally	b9 b8 b7 b6 b4 b3 b2 b1 a9 a8 a7 a6 a5 a4 a3 a2 a1		t232
+fixes/t232g1/walk/w1_back/all	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/w1_back.tally			t232
+fixes/t232g1/walk/worlds/a1	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/worlds.tally engine/tests/m4/fixes/t232g1/walk/worlds_more.tally	a1		t232
+fixes/t232g1/walk/worlds/a2	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/worlds.tally engine/tests/m4/fixes/t232g1/walk/worlds_more.tally	a2		t232
+fixes/t232g1/walk/worlds/a3	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/worlds.tally engine/tests/m4/fixes/t232g1/walk/worlds_more.tally	a3		t232
+fixes/t232g1/walk/worlds/a4	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/worlds.tally engine/tests/m4/fixes/t232g1/walk/worlds_more.tally	a4		t232
+fixes/t232g1/walk/worlds/a5	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/worlds.tally engine/tests/m4/fixes/t232g1/walk/worlds_more.tally	a5		t232
+fixes/t232g1/walk/worlds/s1	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/worlds.tally engine/tests/m4/fixes/t232g1/walk/worlds_more.tally	s1		t232
+fixes/t232g1/walk/worlds/s2	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/worlds.tally engine/tests/m4/fixes/t232g1/walk/worlds_more.tally	s2		t232
+fixes/t232g1/walk/worlds/rev	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/worlds.tally engine/tests/m4/fixes/t232g1/walk/worlds_more.tally	s2 s1 a5 a4 a3 a2 a1		t232
+fixes/t232g1/walk/worlds_back/all	fixes-t232walk		engine/tests/m4/fixes/t232g1/walk	engine/tests/m4/fixes/t232g1/walk/worlds_back.tally engine/tests/m4/fixes/t232g1/walk/worlds_more.tally			t232
+fixes/t232g1/circle/c6/q	fixes-t232circle		engine/tests/m4/fixes/t232g1/circle	engine/tests/m4/fixes/t232g1/circle/c6.tally	q		t232
+fixes/t232g1/circle/c6/q2	fixes-t232circle		engine/tests/m4/fixes/t232g1/circle	engine/tests/m4/fixes/t232g1/circle/c6.tally	q2		t232
+fixes/t232g1/circle/c6/rev	fixes-t232circle		engine/tests/m4/fixes/t232g1/circle	engine/tests/m4/fixes/t232g1/circle/c6.tally	q2 q		t232
+fixes/t232g1/circle/n3/q1	fixes-t232circle		engine/tests/m4/fixes/t232g1/circle	engine/tests/m4/fixes/t232g1/circle/n3.tally	q1		t232
+fixes/t232g1/circle/n3/q2	fixes-t232circle		engine/tests/m4/fixes/t232g1/circle	engine/tests/m4/fixes/t232g1/circle/n3.tally	q2		t232
+fixes/t232g1/circle/n3/rev	fixes-t232circle		engine/tests/m4/fixes/t232g1/circle	engine/tests/m4/fixes/t232g1/circle/n3.tally	q2 q1		t232
+fixes/t232g1/circle/n3v/q1	fixes-t232circle		engine/tests/m4/fixes/t232g1/circle	engine/tests/m4/fixes/t232g1/circle/n3v.tally	q1		t232
+fixes/t232g1/circle/n3v/q2	fixes-t232circle		engine/tests/m4/fixes/t232g1/circle	engine/tests/m4/fixes/t232g1/circle/n3v.tally	q2		t232
+fixes/t232g1/circle/n3v/rev	fixes-t232circle		engine/tests/m4/fixes/t232g1/circle	engine/tests/m4/fixes/t232g1/circle/n3v.tally	q2 q1		t232
+fixes/t232g1/circle/n3t/q1	fixes-t232circle		engine/tests/m4/fixes/t232g1/circle	engine/tests/m4/fixes/t232g1/circle/n3t.tally	q1		t232
+fixes/t232g1/circle/n3t/q2	fixes-t232circle		engine/tests/m4/fixes/t232g1/circle	engine/tests/m4/fixes/t232g1/circle/n3t.tally	q2		t232
+fixes/t232g1/circle/n3t/rev	fixes-t232circle		engine/tests/m4/fixes/t232g1/circle	engine/tests/m4/fixes/t232g1/circle/n3t.tally	q2 q1		t232
+fixes/t232g1/circle/n3s/q1	fixes-t232circle		engine/tests/m4/fixes/t232g1/circle	engine/tests/m4/fixes/t232g1/circle/n3s.tally	q1		t232
+fixes/t232g1/circle/n3s/q2	fixes-t232circle		engine/tests/m4/fixes/t232g1/circle	engine/tests/m4/fixes/t232g1/circle/n3s.tally	q2		t232
+fixes/t232g1/circle/n3s/rev	fixes-t232circle		engine/tests/m4/fixes/t232g1/circle	engine/tests/m4/fixes/t232g1/circle/n3s.tally	q2 q1		t232
+fixes/t232g1/circle/n276a/q4	fixes-t232circle		engine/tests/m4/fixes/t232g1/circle	engine/tests/m4/fixes/t232g1/circle/n276a.tally	q4		t232
+fixes/t232g1/keys/k1/a1	fixes-t232keys		engine/tests/m4/fixes/t232g1/keys	engine/tests/m4/fixes/t232g1/keys/k1.tally	a1		t232
+fixes/t232g1/keys/k1/a2	fixes-t232keys		engine/tests/m4/fixes/t232g1/keys	engine/tests/m4/fixes/t232g1/keys/k1.tally	a2		t232
+fixes/t232g1/keys/k1/a3	fixes-t232keys		engine/tests/m4/fixes/t232g1/keys	engine/tests/m4/fixes/t232g1/keys/k1.tally	a3		t232
+fixes/t232g1/keys/k1/a4	fixes-t232keys		engine/tests/m4/fixes/t232g1/keys	engine/tests/m4/fixes/t232g1/keys/k1.tally	a4		t232
+fixes/t232g1/keys/k1/a5	fixes-t232keys		engine/tests/m4/fixes/t232g1/keys	engine/tests/m4/fixes/t232g1/keys/k1.tally	a5		t232
+fixes/t232g1/keys/k1/a6	fixes-t232keys		engine/tests/m4/fixes/t232g1/keys	engine/tests/m4/fixes/t232g1/keys/k1.tally	a6		t232
+fixes/t232g1/keys/k1/a7	fixes-t232keys		engine/tests/m4/fixes/t232g1/keys	engine/tests/m4/fixes/t232g1/keys/k1.tally	a7		t232
+fixes/t232g1/keys/k1/a8	fixes-t232keys		engine/tests/m4/fixes/t232g1/keys	engine/tests/m4/fixes/t232g1/keys/k1.tally	a8		t232
+fixes/t232g1/keys/k1/a9	fixes-t232keys		engine/tests/m4/fixes/t232g1/keys	engine/tests/m4/fixes/t232g1/keys/k1.tally	a9		t232
+fixes/t232g1/keys/k1/b1	fixes-t232keys		engine/tests/m4/fixes/t232g1/keys	engine/tests/m4/fixes/t232g1/keys/k1.tally	b1		t232
+fixes/t232g1/keys/k1/b2	fixes-t232keys		engine/tests/m4/fixes/t232g1/keys	engine/tests/m4/fixes/t232g1/keys/k1.tally	b2		t232
+fixes/t232g1/keys/k1/b3	fixes-t232keys		engine/tests/m4/fixes/t232g1/keys	engine/tests/m4/fixes/t232g1/keys/k1.tally	b3		t232
+fixes/t232g1/keys/k1/b4	fixes-t232keys		engine/tests/m4/fixes/t232g1/keys	engine/tests/m4/fixes/t232g1/keys/k1.tally	b4		t232
+fixes/t232g1/keys/k1/b5	fixes-t232keys		engine/tests/m4/fixes/t232g1/keys	engine/tests/m4/fixes/t232g1/keys/k1.tally	b5		t232
+fixes/t232g1/keys/k1/b6	fixes-t232keys		engine/tests/m4/fixes/t232g1/keys	engine/tests/m4/fixes/t232g1/keys/k1.tally	b6		t232
+fixes/t232g1/keys/k1/b7	fixes-t232keys		engine/tests/m4/fixes/t232g1/keys	engine/tests/m4/fixes/t232g1/keys/k1.tally	b7		t232
+fixes/t232g1/keys/k1/b8	fixes-t232keys		engine/tests/m4/fixes/t232g1/keys	engine/tests/m4/fixes/t232g1/keys/k1.tally	b8		t232
+fixes/t232g1/keys/k1/c1	fixes-t232keys		engine/tests/m4/fixes/t232g1/keys	engine/tests/m4/fixes/t232g1/keys/k1.tally	c1		t232
+fixes/t232g1/keys/k1/c2	fixes-t232keys		engine/tests/m4/fixes/t232g1/keys	engine/tests/m4/fixes/t232g1/keys/k1.tally	c2		t232
+fixes/t232g1/keys/k1/c3	fixes-t232keys		engine/tests/m4/fixes/t232g1/keys	engine/tests/m4/fixes/t232g1/keys/k1.tally	c3		t232
+fixes/t232g1/keys/k1/c4	fixes-t232keys		engine/tests/m4/fixes/t232g1/keys	engine/tests/m4/fixes/t232g1/keys/k1.tally	c4		t232
+fixes/t232g1/keys/k1/c5	fixes-t232keys		engine/tests/m4/fixes/t232g1/keys	engine/tests/m4/fixes/t232g1/keys/k1.tally	c5		t232
+fixes/t232g1/keys/k10h/b	fixes-t232keys		engine/tests/m4/fixes/t232g1/keys	engine/tests/m4/fixes/t232g1/keys/k10h.tally	b		t232
+fixes/t232g1/keys/k10h/c	fixes-t232keys		engine/tests/m4/fixes/t232g1/keys	engine/tests/m4/fixes/t232g1/keys/k10h.tally	c		t232
+fixes/t232g1/keys/k10h/e	fixes-t232keys		engine/tests/m4/fixes/t232g1/keys	engine/tests/m4/fixes/t232g1/keys/k10h.tally	e		t232
+fixes/t232g1/keys/k10h/f	fixes-t232keys		engine/tests/m4/fixes/t232g1/keys	engine/tests/m4/fixes/t232g1/keys/k10h.tally	f		t232
+fixes/t232g1/keys/listkey/a	fixes-t232keys		engine/tests/m4/fixes/t232g1/keys	engine/tests/m4/fixes/t232g1/keys/listkey.tally	a		t232
+fixes/t232g1/keys/listkey/b	fixes-t232keys		engine/tests/m4/fixes/t232g1/keys	engine/tests/m4/fixes/t232g1/keys/listkey.tally	b		t232
+fixes/t232g1/keys/listkey/c	fixes-t232keys		engine/tests/m4/fixes/t232g1/keys	engine/tests/m4/fixes/t232g1/keys/listkey.tally	c		t232
+fixes/t232g1/keys/listkey/d	fixes-t232keys		engine/tests/m4/fixes/t232g1/keys	engine/tests/m4/fixes/t232g1/keys/listkey.tally	d		t232
+fixes/t232g1/keys/listkey/e	fixes-t232keys		engine/tests/m4/fixes/t232g1/keys	engine/tests/m4/fixes/t232g1/keys/listkey.tally	e		t232
+fixes/t232g1/keys/movekey/a	fixes-t232keys		engine/tests/m4/fixes/t232g1/keys	engine/tests/m4/fixes/t232g1/keys/movekey.tally	a		t232
+fixes/t232g1/keys/movekey/b	fixes-t232keys		engine/tests/m4/fixes/t232g1/keys	engine/tests/m4/fixes/t232g1/keys/movekey.tally	b		t232
+fixes/t232g1/keys/movekey/c	fixes-t232keys		engine/tests/m4/fixes/t232g1/keys	engine/tests/m4/fixes/t232g1/keys/movekey.tally	c		t232
+fixes/t232g1/keys/movekey/d	fixes-t232keys		engine/tests/m4/fixes/t232g1/keys	engine/tests/m4/fixes/t232g1/keys/movekey.tally	d		t232
+fixes/t232g1/keys/movekey/e	fixes-t232keys		engine/tests/m4/fixes/t232g1/keys	engine/tests/m4/fixes/t232g1/keys/movekey.tally	e		t232
+fixes/t232g1/keys/movekey/f	fixes-t232keys		engine/tests/m4/fixes/t232g1/keys	engine/tests/m4/fixes/t232g1/keys/movekey.tally	f		t232
+fixes/t232g1/keys/rangekey/qa	fixes-t232keys		engine/tests/m4/fixes/t232g1/keys	engine/tests/m4/fixes/t232g1/keys/rangekey.tally	qa		t232
+fixes/t232g1/keys/rangekey/qb	fixes-t232keys		engine/tests/m4/fixes/t232g1/keys	engine/tests/m4/fixes/t232g1/keys/rangekey.tally	qb		t232
+fixes/t232g1/keys/rangekey/qc	fixes-t232keys		engine/tests/m4/fixes/t232g1/keys	engine/tests/m4/fixes/t232g1/keys/rangekey.tally	qc		t232
+fixes/t232g1/keys/rangekey/qd	fixes-t232keys		engine/tests/m4/fixes/t232g1/keys	engine/tests/m4/fixes/t232g1/keys/rangekey.tally	qd		t232
+fixes/t232g1/keys/rangekey/qe	fixes-t232keys		engine/tests/m4/fixes/t232g1/keys	engine/tests/m4/fixes/t232g1/keys/rangekey.tally	qe		t232
+fixes/t232g1/keys/rangekey/qf	fixes-t232keys		engine/tests/m4/fixes/t232g1/keys	engine/tests/m4/fixes/t232g1/keys/rangekey.tally	qf		t232
+fixes/t232g1/keys/rangekey/qg	fixes-t232keys		engine/tests/m4/fixes/t232g1/keys	engine/tests/m4/fixes/t232g1/keys/rangekey.tally	qg		t232
+fixes/t232g1/keys/rangekey/qh	fixes-t232keys		engine/tests/m4/fixes/t232g1/keys	engine/tests/m4/fixes/t232g1/keys/rangekey.tally	qh		t232
+fixes/t232g1/keys/rangekey/qi	fixes-t232keys		engine/tests/m4/fixes/t232g1/keys	engine/tests/m4/fixes/t232g1/keys/rangekey.tally	qi		t232
+fixes/t232g1/keys/rangekey/qj	fixes-t232keys		engine/tests/m4/fixes/t232g1/keys	engine/tests/m4/fixes/t232g1/keys/rangekey.tally	qj		t232
+fixes/t232g1/keys/fulfil/a	fixes-t232keys		engine/tests/m4/fixes/t232g1/keys	engine/tests/m4/fixes/t232g1/keys/fulfil.tally	a		t232
+fixes/t232g1/keys/fulfil/b	fixes-t232keys		engine/tests/m4/fixes/t232g1/keys	engine/tests/m4/fixes/t232g1/keys/fulfil.tally	b		t232
+fixes/t232g1/keys/fulfil/c	fixes-t232keys		engine/tests/m4/fixes/t232g1/keys	engine/tests/m4/fixes/t232g1/keys/fulfil.tally	c		t232
+fixes/t232g1/keys/fulfil/d	fixes-t232keys		engine/tests/m4/fixes/t232g1/keys	engine/tests/m4/fixes/t232g1/keys/fulfil.tally	d		t232
+fixes/t232g1/keys/fulfil/e	fixes-t232keys		engine/tests/m4/fixes/t232g1/keys	engine/tests/m4/fixes/t232g1/keys/fulfil.tally	e		t232
+fixes/t232g1/one/op1/today	fixes-t232one		engine/tests/m4/fixes/t232g1/one	engine/tests/m4/fixes/t232g1/one/op1.tally	today		t232
+fixes/t232g1/one/op1/wanted	fixes-t232one		engine/tests/m4/fixes/t232g1/one	engine/tests/m4/fixes/t232g1/one/op1.tally	wanted		t232
+fixes/t232g1/one/pct/a1	fixes-t232one		engine/tests/m4/fixes/t232g1/one	engine/tests/m4/fixes/t232g1/one/pct.tally	a1		t232
+fixes/t232g1/one/pct/a2	fixes-t232one		engine/tests/m4/fixes/t232g1/one	engine/tests/m4/fixes/t232g1/one/pct.tally	a2		t232
+fixes/t232g1/one/pct/a3	fixes-t232one		engine/tests/m4/fixes/t232g1/one	engine/tests/m4/fixes/t232g1/one/pct.tally	a3		t232
+fixes/t232g1/one/pct/a4	fixes-t232one		engine/tests/m4/fixes/t232g1/one	engine/tests/m4/fixes/t232g1/one/pct.tally	a4		t232
+fixes/t232g1/one/pct/a5	fixes-t232one		engine/tests/m4/fixes/t232g1/one	engine/tests/m4/fixes/t232g1/one/pct.tally	a5		t232
+fixes/t232g1/one/pct/a6	fixes-t232one		engine/tests/m4/fixes/t232g1/one	engine/tests/m4/fixes/t232g1/one/pct.tally	a6		t232
+fixes/t232g1/one/pct/a7	fixes-t232one		engine/tests/m4/fixes/t232g1/one	engine/tests/m4/fixes/t232g1/one/pct.tally	a7		t232
+fixes/t232g1/one/pct/a8	fixes-t232one		engine/tests/m4/fixes/t232g1/one	engine/tests/m4/fixes/t232g1/one/pct.tally	a8		t232
+fixes/t232g1/one/pct/a9	fixes-t232one		engine/tests/m4/fixes/t232g1/one	engine/tests/m4/fixes/t232g1/one/pct.tally	a9		t232
+fixes/t232g1/one/pct/b1	fixes-t232one		engine/tests/m4/fixes/t232g1/one	engine/tests/m4/fixes/t232g1/one/pct.tally	b1		t232
+fixes/t232g1/one/pct/b2	fixes-t232one		engine/tests/m4/fixes/t232g1/one	engine/tests/m4/fixes/t232g1/one/pct.tally	b2		t232
+fixes/t232g1/one/pct/b3	fixes-t232one		engine/tests/m4/fixes/t232g1/one	engine/tests/m4/fixes/t232g1/one/pct.tally	b3		t232
+fixes/t232g1/one/pct/b4	fixes-t232one		engine/tests/m4/fixes/t232g1/one	engine/tests/m4/fixes/t232g1/one/pct.tally	b4		t232
+fixes/t232g1/one/pct/b5	fixes-t232one		engine/tests/m4/fixes/t232g1/one	engine/tests/m4/fixes/t232g1/one/pct.tally	b5		t232
+fixes/t232g1/one/pct/b6	fixes-t232one		engine/tests/m4/fixes/t232g1/one	engine/tests/m4/fixes/t232g1/one/pct.tally	b6		t232
+fixes/t232g1/one/pct/b7	fixes-t232one		engine/tests/m4/fixes/t232g1/one	engine/tests/m4/fixes/t232g1/one/pct.tally	b7		t232
+fixes/t232g1/one/pct/b8	fixes-t232one		engine/tests/m4/fixes/t232g1/one	engine/tests/m4/fixes/t232g1/one/pct.tally	b8		t232
+fixes/t232g1/one/pct/b9	fixes-t232one		engine/tests/m4/fixes/t232g1/one	engine/tests/m4/fixes/t232g1/one/pct.tally	b9		t232
+fixes/t232g1/one/pct/c1	fixes-t232one		engine/tests/m4/fixes/t232g1/one	engine/tests/m4/fixes/t232g1/one/pct.tally	c1		t232
+fixes/t232g1/one/pct/c2	fixes-t232one		engine/tests/m4/fixes/t232g1/one	engine/tests/m4/fixes/t232g1/one/pct.tally	c2		t232
+fixes/t232g1/one/pct/c3	fixes-t232one		engine/tests/m4/fixes/t232g1/one	engine/tests/m4/fixes/t232g1/one/pct.tally	c3		t232
+fixes/t232g1/one/pct/c4	fixes-t232one		engine/tests/m4/fixes/t232g1/one	engine/tests/m4/fixes/t232g1/one/pct.tally	c4		t232
+fixes/t232g1/one/pct/c5	fixes-t232one		engine/tests/m4/fixes/t232g1/one	engine/tests/m4/fixes/t232g1/one/pct.tally	c5		t232
+fixes/t232g1/one/k7/q1	fixes-t232one		engine/tests/m4/fixes/t232g1/one	engine/tests/m4/fixes/t232g1/one/k7.tally	q1		t232
+fixes/t232g1/one/k7/q2	fixes-t232one		engine/tests/m4/fixes/t232g1/one	engine/tests/m4/fixes/t232g1/one/k7.tally	q2		t232
+fixes/t232g1/one/k7/q3	fixes-t232one		engine/tests/m4/fixes/t232g1/one	engine/tests/m4/fixes/t232g1/one/k7.tally	q3		t232
+fixes/t232g1/one/k7/q4	fixes-t232one		engine/tests/m4/fixes/t232g1/one	engine/tests/m4/fixes/t232g1/one/k7.tally	q4		t232
+fixes/t232g1/one/k7/q5	fixes-t232one		engine/tests/m4/fixes/t232g1/one	engine/tests/m4/fixes/t232g1/one/k7.tally	q5		t232
+fixes/t232g1/one/beside/a	fixes-t232one		engine/tests/m4/fixes/t232g1/one	engine/tests/m4/fixes/t232g1/one/beside.tally	a		t232
+fixes/t232g1/one/beside/b	fixes-t232one		engine/tests/m4/fixes/t232g1/one	engine/tests/m4/fixes/t232g1/one/beside.tally	b		t232
+fixes/t232g1/one/beside/c1	fixes-t232one		engine/tests/m4/fixes/t232g1/one	engine/tests/m4/fixes/t232g1/one/beside.tally	c1		t232
+fixes/t232g1/one/beside/d	fixes-t232one		engine/tests/m4/fixes/t232g1/one	engine/tests/m4/fixes/t232g1/one/beside.tally	d		t232
+fixes/t232g1/one/beside/e	fixes-t232one		engine/tests/m4/fixes/t232g1/one	engine/tests/m4/fixes/t232g1/one/beside.tally	e		t232
+fixes/t232g1/one/beside/f	fixes-t232one		engine/tests/m4/fixes/t232g1/one	engine/tests/m4/fixes/t232g1/one/beside.tally	f		t232
+fixes/t232g1/one/whole/e	fixes-t232one		engine/tests/m4/fixes/t232g1/one	engine/tests/m4/fixes/t232g1/one/whole.tally	e		t232
+fixes/t232g1/one/whole/g	fixes-t232one		engine/tests/m4/fixes/t232g1/one	engine/tests/m4/fixes/t232g1/one/whole.tally	g		t232
+fixes/t232g1/one/whole/h	fixes-t232one		engine/tests/m4/fixes/t232g1/one	engine/tests/m4/fixes/t232g1/one/whole.tally	h		t232
+fixes/t232g1/one/bracket/a	fixes-t232one		engine/tests/m4/fixes/t232g1/one	engine/tests/m4/fixes/t232g1/one/bracket.tally	a		t232
+fixes/t232g1/one/bracket/b	fixes-t232one		engine/tests/m4/fixes/t232g1/one	engine/tests/m4/fixes/t232g1/one/bracket.tally	b		t232
+fixes/t232g1/one/bracket/c	fixes-t232one		engine/tests/m4/fixes/t232g1/one	engine/tests/m4/fixes/t232g1/one/bracket.tally	c		t232
+fixes/t232g1/one/bracket/d	fixes-t232one		engine/tests/m4/fixes/t232g1/one	engine/tests/m4/fixes/t232g1/one/bracket.tally	d		t232
+fixes/t232g1/one/bracket/e	fixes-t232one		engine/tests/m4/fixes/t232g1/one	engine/tests/m4/fixes/t232g1/one/bracket.tally	e		t232
+fixes/t232g1/one/bracket/f	fixes-t232one		engine/tests/m4/fixes/t232g1/one	engine/tests/m4/fixes/t232g1/one/bracket.tally	f		t232
+fixes/t232g1/one/table/a1	fixes-t232one		engine/tests/m4/fixes/t232g1/one	engine/tests/m4/fixes/t232g1/one/table.tally	a1		t232
+fixes/t232g1/one/table/a2	fixes-t232one		engine/tests/m4/fixes/t232g1/one	engine/tests/m4/fixes/t232g1/one/table.tally	a2		t232
+fixes/t232g1/one/table/a3	fixes-t232one		engine/tests/m4/fixes/t232g1/one	engine/tests/m4/fixes/t232g1/one/table.tally	a3		t232
+fixes/t232g1/one/table/a4	fixes-t232one		engine/tests/m4/fixes/t232g1/one	engine/tests/m4/fixes/t232g1/one/table.tally	a4		t232
+fixes/t232g1/one/table/a5	fixes-t232one		engine/tests/m4/fixes/t232g1/one	engine/tests/m4/fixes/t232g1/one/table.tally	a5		t232
+fixes/t232g1/one/table/a6	fixes-t232one		engine/tests/m4/fixes/t232g1/one	engine/tests/m4/fixes/t232g1/one/table.tally	a6		t232
+fixes/t232g1/one/table/a7	fixes-t232one		engine/tests/m4/fixes/t232g1/one	engine/tests/m4/fixes/t232g1/one/table.tally	a7		t232
+fixes/t232g1/one/table/a8	fixes-t232one		engine/tests/m4/fixes/t232g1/one	engine/tests/m4/fixes/t232g1/one/table.tally	a8		t232
+fixes/t232g1/one/table/a9	fixes-t232one		engine/tests/m4/fixes/t232g1/one	engine/tests/m4/fixes/t232g1/one/table.tally	a9		t232
+fixes/t232g1/one/table/b1	fixes-t232one		engine/tests/m4/fixes/t232g1/one	engine/tests/m4/fixes/t232g1/one/table.tally	b1		t232
+fixes/t232g1/one/table/b2	fixes-t232one		engine/tests/m4/fixes/t232g1/one	engine/tests/m4/fixes/t232g1/one/table.tally	b2		t232

@@ -1,0 +1,51 @@
+# L §7.3 (tally 2.3.2, R2; #268 items 25, 26, 27): a value within 2^-65536 of a halfway point and not on it is undecided,
+# a known rational too (q1: 1e-100^200 - 1 lies 2^-66439 above -1); so is any that is no multiple of a step under
+# 2^-65535. A step written as a power of ten prints as it is written.
+# Before: q1 answered ≈ 0 PLN ± 1 PLN; q2 and q3 printed the step's 20 000 digits.
+=== m.tally
+model m
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input p: money PLN
+input r: rate
+input d: date
+input w: date
+input two: num
+input zero: num
+input lv: num
+input half: num
+
+
+ask q1: accrue(p, r, d, w, act365, effective) to 2 PLN
+ask q2: ln(two) to 1e-20000
+ask q3: quantile(normal(zero, two), lv) to 1e-20000
+ask q4: quantile(normal(zero, two), half) to 1e-20000, quantile(uniform(zero, two), lv) to 1e-20000
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  p = 1 PLN
+  r = -99.99999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999 %/year
+  d = 2026-01-01
+  w = 2225-11-14
+  two = 2
+  zero = 0
+  lv = 0.3
+  half = 0.5
+=== expect
+q1: refused: RUN-UNDECIDED accrue to 2 not decided within the precision cap
+  cut 2026-06-30
+q2: refused: RUN-UNDECIDED ln to 1e-20000 not decided within the precision cap
+  cut 2026-06-30
+q3: refused: RUN-UNDECIDED quantile of normal to 1e-20000 not decided within the precision cap
+  cut 2026-06-30
+q4: (0, 0.6)
+  cut 2026-06-30

@@ -1,0 +1,93 @@
+# L §8 What a result reads (tally 2.3.2, N279): a movement's day and existence stay as planned; where either reads a
+# refused leg, its legs are refused. op takes 50.00 PLN from sav's 20.00 on 2027-02-10 and is refused. pay's day reads
+# it, fee's `when` and tag's key bind's `where` too: each keeps its planned day and is still counted (pay and fee, n = 2),
+# and its leg is refused. kiosk, which only tag pays, is 0.00 PLN the day before tag's day and refused on it.
+=== m.tally
+model f4
+  tally 2
+  on 2027-01-01
+  start 2027-01-01
+  end 2027-12-31
+
+source s "invented"
+unit PLN: currency minor 0.01
+kind pot: place PLN min 0
+kind outs: event certain
+  leg cash: PLN
+
+place acct: accounts PLN lives 2027-01-01..
+place sav: pot lives 2027-01-01..
+place shop: accounts PLN lives 2027-01-01..
+place kiosk: accounts PLN lives 2027-01-01..
+
+input d1: date
+input d2: date
+input d3: date
+input d4: date
+input yy: year
+input q: money PLN
+input lo: money PLN
+
+index ks = int 1..2
+
+def dd: date = if op.cash.amount > lo then d2 else d3
+
+def n: int = count(o.day < d4 for o in outs over yy)
+
+move op: transfers
+  on d1
+  leg cash from sav to acct amount q
+
+move pay: outs
+  on dd
+  leg cash from acct to shop amount lo
+
+move fee: outs
+  on d2
+  when op.cash.amount > lo
+  leg cash from acct to shop amount lo
+
+move tag[k in ks where op.cash.amount > lo]: outs
+  on d4
+  leg cash from acct to kiosk amount lo
+
+ask a1: dd
+
+ask a2: pay.day, dd
+
+ask a3: n
+
+ask a4: bal(shop, 2027-06-30), n, pay.day, fee.cash.amount
+
+ask a5: bal(shop, 2027-06-30)
+
+ask a6: tag[1].day, tag[2].cash.amount, bal(kiosk, 2027-12-30), bal(kiosk, 2027-12-31)
+
+version v
+  cite s
+  governs always
+  known 2027-01-01
+  d1 = 2027-02-10
+  d2 = 2027-03-10
+  d3 = 2027-04-10
+  d4 = 2027-12-31
+  yy = 2027
+  q = 50.00 PLN
+  lo = 7.00 PLN
+  opening[acct] = 500.00 PLN at 2027-01-01 start
+  opening[sav] = 20.00 PLN at 2027-01-01 start
+  opening[shop] = 0.00 PLN at 2027-01-01 start
+  opening[kiosk] = 0.00 PLN at 2027-01-01 start
+=== expect
+a1: refused: RUN-PLACE sav is -30.00 PLN after the day's observations and plans of 2027-02-10
+  cut 2027-01-01
+a2: (2027-03-10, refused: RUN-PLACE sav is -30.00 PLN after the day's observations and plans of 2027-02-10)
+  cut 2027-01-01
+a3: 2
+  cut 2027-01-01
+a4: (refused: RUN-PLACE sav is -30.00 PLN after the day's observations and plans of 2027-02-10, 2, 2027-03-10, refused: RUN-PLACE sav is -30.00 PLN after the day's observations and plans of 2027-02-10)
+  cut 2027-01-01
+a5: refused: RUN-PLACE sav is -30.00 PLN after the day's observations and plans of 2027-02-10
+  cut 2027-01-01
+a6: (2027-12-31, refused: RUN-PLACE sav is -30.00 PLN after the day's observations and plans of 2027-02-10, 0.00 PLN, refused: RUN-PLACE sav is -30.00 PLN after the day's observations and plans of 2027-02-10)
+  cut 2027-01-01

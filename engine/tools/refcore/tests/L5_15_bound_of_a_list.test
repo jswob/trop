@@ -1,0 +1,64 @@
+# L §5.15, §7.3 (tally 2.3.2, R1): a normal's crps takes the hull over its parameters and its outcome; a list's passes the
+# intervals on operation by operation, x_i - x_i being 0. w1's and w2's bounds are a second method's, the hull; q1's to
+# q4's are wider than their hulls (0.00049, 0.0017, 0.0017, 0.0025), never under them.
+=== m.tally
+model m
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input xs[k in ks]: num
+input ws[k in ks]: num
+input a: num
+input b: num
+input y0: num
+
+index ks = int 1..3
+def e: num = ln(a) to 0.01
+def wa[k in ks]: num = if k == 1 then e else ws[k]
+def xa[k in ks]: num = if k == 2 then e + 1 else xs[k]
+
+ask w1: crps(normal(y0, e), 1) to 1e-6 orient lower
+ask w2: crps(normal(y0, b), e) to 1e-6 orient lower
+ask q1: crps(xs[k] weight wa[k] for k in ks, y0) orient lower
+ask q2: crps(xs[k] for k in ks, e) orient lower
+ask q3: crps(xa[k] for k in ks, y0) orient lower
+ask q4: crps(xa[k] weight ws[k] for k in ks, y0) orient lower
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  xs[1] = 1
+  xs[2] = 2
+  xs[3] = 4
+  ws[1] = 1
+  ws[2] = 2
+  ws[3] = 1
+  a = 3
+  b = 2
+  y0 = 2.5
+=== expect
+q1: ≈ 1503/3362 (0.447055324211779) ± 0.006
+  cut 2026-06-30
+  orient lower
+q2: ≈ 19/30 (0.633333333333333) ± 0.005
+  cut 2026-06-30
+  orient lower
+q3: ≈ 7/15 (0.466666666666667) ± 0.0028
+  cut 2026-06-30
+  orient lower
+q4: ≈ 0.3875 ± 0.0038
+  cut 2026-06-30
+  orient lower
+w1: ≈ 0.966743 ± 0.0013
+  cut 2026-06-30
+  orient lower
+w2: ≈ 0.843138 ± 0.0026
+  cut 2026-06-30
+  orient lower

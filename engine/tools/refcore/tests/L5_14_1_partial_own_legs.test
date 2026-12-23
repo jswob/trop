@@ -1,0 +1,57 @@
+# L §8 What a result reads (tally 2.3.2, N276): a movement's own legs aren't there when it is read again. pay[k] is a
+# decision whose amount is a hole; `partial` reads its projection again from pay's own point. 2.3.1 found pay's own leg
+# there, and read it again without end. The projection's terms are all "how much?", so the line is that hole.
+=== m.tally
+model so
+  tally 2
+  on 2026-03-01
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+place world: outside lives 1900-01-01..
+
+place p0: accounts PLN lives 2026-01-01..
+
+input a: money PLN
+
+input lo: money PLN
+
+input fin: date
+
+input days2[k in ks]: date
+
+index ks = int 1..2
+
+move pay[k in ks]: transfers
+  on days2[k]
+  reads p0
+  leg cash from p0 to world amount if a > lo then max(lo, bal(p0, fin) from days2[k]) else lo
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  lo = 0.00 PLN
+  fin = 2026-12-31
+  a = ? "how much?"
+  days2[1] = 2026-04-10
+  days2[2] = 2026-05-10
+  opening[p0] = 50.00 PLN at 2026-01-01 start
+
+ask q: bal(p0, 2026-09-30) partial
+
+ask q2: bal(p0, 2026-09-30) from 2026-04-01 partial
+
+=== expect
+q: ?"how much?" (a)
+  left out: pay, 1 instances, first 2026-05-10
+  left out: pay, 2 instances, first 2026-04-10
+  cut 2026-03-01
+q2: ?"how much?" (a)
+  left out: pay, 1 instances, first 2026-05-10
+  left out: pay, 2 instances, first 2026-04-10
+  cut 2026-03-01

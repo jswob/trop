@@ -1,0 +1,49 @@
+# L §7.3 (tally 2.3.2, R2; #268 items 7, 24): a multiple of u is itself, whatever the function and the step, so it prints
+# plain; a value halfway between two multiples goes to the even one. Perfect roots past 2^53 are found exactly.
+# Before: the roots of a square and a cube past 2^53 printed an interval, the two ties were RUN-UNDECIDED.
+=== m.tally
+model m
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input root: num
+input half: num
+input third: num
+input two: num
+input zero: num
+input quart: num
+
+
+ask q1: sqrt(root * root) to 1, pow(root * root * root, third) to 1
+ask q2: sqrt((root + half) * (root + half)) to 1
+ask q3: sqrt((root + two - half) * (root + two - half)) to 1
+ask q4: sqrt(two + quart) to 1, sqrt(two + two + two + quart) to 1
+ask q5: exp(zero) to 2, cdf(normal(zero, two), zero) to 1, quantile(normal(two + quart, two), half) to 0.1
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  root = 12345678901234567890
+  half = 0.5
+  third = 1/3
+  two = 2
+  zero = 0
+  quart = 0.25
+=== expect
+q1: (12 345 678 901 234 567 890 (12 345 678 901 234 600 000), 12 345 678 901 234 567 890 (12 345 678 901 234 600 000))
+  cut 2026-06-30
+q2: ≈ 12 345 678 901 234 567 890 (12 345 678 901 234 600 000) ± 0.5
+  cut 2026-06-30
+q3: ≈ 12 345 678 901 234 567 892 (12 345 678 901 234 600 000) ± 0.5
+  cut 2026-06-30
+q4: (≈ 2 ± 0.5, ≈ 2 ± 0.5)
+  cut 2026-06-30
+q5: (≈ 0 ± 1, ≈ 0 ± 0.5, ≈ 2.2 ± 0.05)
+  cut 2026-06-30

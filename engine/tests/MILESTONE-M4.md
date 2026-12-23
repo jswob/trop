@@ -286,6 +286,45 @@ The M4p run keeps more values under ids and changes no printed byte. Group `fixe
 - **Held for #284:** `reopened` `later`, `later_own`: a doubt before a statement comes back in a balance read `from` a later day, on refcore and in the engine's own walk, not in its shared one. No answer is claimed.
 - **Held for #273:** `shared` `both` (item 11: what a read lists depends on the one before it), `edges` `past_anchor` (item 12, after an anchor), `samemodel` `after` (refcore's, its spec answer gating). The sort's `stopped` and `edges` `flow_after` are `quirk` `month_before` and `spans` `past_absent`, held already.
 
+## tally 2.3.2, group 1: the walk, the circles, the keys, the literal 1 (#287)
+
+247 vectors of refcore's bytes and one written answer, `m4/fixes/t232g1/`, on the round's first pin (7d0cdef1). The plan's probes (`tmp/spec-2.3.2/inputs/plan.md` §13), the writer's test texts and T's own beside them, one vector per ask.
+
+| Group | Rule | Texts |
+|---|---|---|
+| `fixes-t232walk` (123) | R7: one finished walk answers every read (L §8 What a result reads, E §4.2 step 5) | the plan's `w1`, `c3` to `c5`, `f1`, `f2`, `f4`, `h1`, `h3`, `early2`; the writer's `attr`, `dayex`; T's `readers`, `stated`, `worlds`, `clauses` |
+| `fixes-t232circle` (16) | `RUN-CYCLE` for projections that come back; a finite nest answers | `c6`, `n3`, `n3v`, `n3t`, `n3s`, `n276a` |
+| `fixes-t232keys` (52) | N280, N273.7, N273.10: a key names the member it equals (L §2.5) | the plan's `k1`, `k10h`; the writer's `listkey`, `movekey`, `rangekey`; T's `fulfil` |
+| `fixes-t232one` (56), `spec-t232one` (1) | T1: beside a `num %` a bare 1 is `100 %` (L §7.1) | the plan's `op1`, `pct`, `k7`; the writer's `beside`; T's `whole`, `table`, `bracket` |
+
+**What reads a refused leg,** each reader once at least:
+
+| Reader | Held by |
+|---|---|
+| a movement's field, `sum`, `flows`, `count` in an ask | `w1`, `readers` |
+| a movement booked before the refusal; in its batch; after it | `readers`; `early2` |
+| an attribute of a later movement | `attr` |
+| a key bind's `where` | `dayex` |
+| a statement (`anchor`) after it | `stated` |
+| a `with` pin, `as if`, a scenario, `diff` | `worlds` |
+| a decision (`reads`) | `h1`, `h3` |
+| a projection, `from t` | `c3` to `c5`, `f1`, `f2`, `f4`, `h1`, `h3` |
+| `partial` and `as known`, beside a hole; `as if {known d}`, `with known d` | `clauses`; `partial` in a circle: `c6` |
+
+**The order** (#279). A text's `rev` row asks its asks in reverse order; `<text>_back.tally` has each line's parts the other way round and runs whole. `m4_fixes_t232_order_changes_no_answer` holds the stored bytes to the law: no answer differs from the same ask alone. The group tests hold the engine to those bytes.
+
+**The household** (#279; `m4_fixes_t232_household_in_any_order`): 6 760.19 PLN before the settlement, after it and alone. Refcore can't answer it within 8 GB, so no stored vector: the runner holds the engine to the plan's value. The smallest form that keeps the fault ends at 2027-12-31 with the day, month and year indexes cut to 2028 (2 s and 194 MB on the quick build, 9 s in debug); an earlier end makes the balance a hole.
+
+**Held** (`held.tsv`):
+
+- #287, for the engine's part of group 2: `keys/k1` `b6` to `b8` (a pin at a key past the range pins nothing); `one/pct` `b5` (a value printed in its item's type).
+- #287, for the next pin: `one/pct` `c5` (the bounds in `RUN-SOLVE`'s message); `one/pct` `c4`, refcore's bytes beside `spec/t232g1/pct/c4`.
+- #277: `walk/w1` `b5`, `explain` of a payment the walk computes.
+
+**Released:** `m4p/readorder` `alone` and `after` (#279: both refused, `RUN-PLACE`); `m4p/f1_forms` `a1` and `a2` (#273: one member, 250 three times).
+
+**`ask-1`** (whether a bare 1 as the whole value of a `num %` is refused) waits for the user. A yes turns `one/whole` and `one/k7` `q4` alone.
+
 ## Row 6: the performance groups' guard (chunk C5)
 
 U1 put P8-L10's fix inside M4 (`tmp/m4/perf-plan.md`: G6a `lists`, G6b `registers`, G6c `narrow` with fence F7, G6d `constant`); no printed byte may move. The plan's §5 items 1 to 4 are invented texts, one vector per ask, refcore's bytes (plain refcore on PyPy; CPython's refcore gives the same 48). Group `fixes-g6` (`m4/fixes/g6/`, `m4_fixes_g6`) and group `fixes-narrow` (`m4/narrow/`, `m4_fixes_narrow`):

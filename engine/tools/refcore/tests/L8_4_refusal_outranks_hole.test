@@ -4,6 +4,7 @@
 # sqrt(-1) is RUN-DOMAIN beside a hole (y4); pow(hole, -1) may be anything, a division by zero included, so it stays
 # the hole (y6).
 # tally 2.2.1 (233.7), L §8.4 RUN-NONE: names the read that gave none; tally 2.2 said `a value`.
+# tally 2.3.2, N268.17: q2 states its `to u`, which load now asks for (LOAD-TO): the def shows a normal.
 === m.tally
 model p12
   tally 2
@@ -29,7 +30,7 @@ def y5[k in ks]: bool = mu[k] < nn
 def y6[k in ks]: num = pow(mu[k], z) to 1e-6
 
 ask q: mean(x[k2])
-ask q2: cdf(x[k2], z)
+ask q2: cdf(x[k2], z) to 1e-6
 ask q3: y1[k2], y2[k2], y3[k2], y4[k2], y5[k2], y6[k2]
 
 version v1

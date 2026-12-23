@@ -1,7 +1,5 @@
 # Tally: the engine
 
-<!-- tally2: D-1..D-15. This file defines how tally 2 runs; each changed section names its records -->
-
 How a Tally model runs. This document and `LANGUAGE.md` are the whole definition: a modeller writes models from them, and an evaluator works a model by hand from them. `LANGUAGE.md` says what each construct means. This document says how a run puts them together:
 - in what order things are computed;
 - what the past and the plan are;
@@ -28,8 +26,6 @@ It names no technology. Costs per construct and the budgets are in `PERFORMANCE.
 ---
 
 ## 1. The run function
-
-<!-- tally2: D-2, D-6, D-8, D-10 -->
 
 ```
 run(reality, request) → result
@@ -73,8 +69,6 @@ The **modelled past** (planned movements on covered days before K, and instances
 
 ## 2. The four clocks, and the dates inside a run
 
-<!-- tally2: D-3, D-13 -->
-
 The four clocks (T-16, N-1219):
 
 | Clock | Comes from | What it does |
@@ -105,8 +99,6 @@ The four clocks (T-16, N-1219):
 ---
 
 ## 3. Loading and evaluation order
-
-<!-- tally2: D-1, D-2, D-5, D-9, D-11, D-12, D-15 -->
 
 ### 3.1 Loading
 
@@ -153,18 +145,21 @@ The **walk point** (day, stratum, movement, keys) is in the context only of a wa
 - **The context is trimmed** to what the item can depend on, which the item graph tells statically:
   - an item that no random fact reaches has no path in its context, so all paths share it;
   - an item that reaches no axis has no axis options, and one that reaches no random fact or uncertain kind has no clauses;
-  - an item that no pin reaches shares the unpinned cell. A pin set is keyed by the pins' **values**: a pin given by an expression (LANGUAGE §5.11) is evaluated first, without that `as if`, and its value enters the key, so two expressions with one value share their cells. The register of a pin's expression goes on the ask's `pinned:` entry, not on the cells (LANGUAGE §8.2);
+  - an item that no pin reaches shares the unpinned cell. A pin set is keyed by the pins' **values**: a pin given by an expression (LANGUAGE §5.11) is evaluated first, without that `as if`, and its value enters the key, an ≈ value with its interval, so two expressions with one value share their cells. The register of a pin's expression goes on the ask's `pinned:` entry, not on the cells (LANGUAGE §8.2);
   - an item that reads no scenario's versions shares the base's cell;
-  - an item's cut class is the interval between the `known` dates of the versions and rows in its cone, so a version that the item's cone doesn't read doesn't divide its cells (`PERFORMANCE.md` §3).
+  - an item's cut class is the interval between the `known` dates of the versions and rows in its cone, so a version that the item's cone doesn't read doesn't divide its cells (`PERFORMANCE.md` §3);
+  - an item that reaches no leg has one cell for every reader, any other one per movement, as of its booking, and one for the asks.
 - **The law date is a class.** It is the interval between consecutive boundaries of the governs spans of the rows and rules the item reaches and of the lifespans of the things at the keys it reads (LANGUAGE §4.6 step 5), with the spans in force at the cell's cut (after `moves` and `replace`). Every law date inside one interval gives the same value. A stretch of law dates over which the rows and rules the item reaches don't change is one class even where no row covers it, so a window `at` inside such a stretch is read once, at its first day inside the window, and gives one hole, which names that day (LANGUAGE §4.6 step 5).
 - **The memo maps cells to results.** A result is a value, a hole or a refusal, with its register and its **read set**: every read its value depends on, each named by what can change it (tally 2.1.6). The read set is what makes adjustments (§5), invalidation (`PERFORMANCE.md` §4), `inputs-of` and `readers-of` exact, so it leaves out no read:
   - **rows:** each row it read (an input's row, a reading, an observed row, by version and row id), each band row, each entry of a thing that a `lifespan` read takes (LANGUAGE §5.7), and each input read at keys where no row was chosen (the gap rule's read, LANGUAGE §4.6);
+  - **rules:** each rule whose `when` or value it evaluated, by its id and the version that holds it, as a row is;
   - **cells:** each cell it read, by its key; that cell's own reads stay in its own set;
   - **walk reads:** each balance or `flows` of a place, and each `flows` of a decision, by (place or move, unit, day or span, cut, and the walk point of a walk-bound cell), and each projection by (holder, place, t, d, clauses) (§4.2, §4.3);
   - **movement reads:** each movement instance it read, by (move, keys) and what it read of it (a leg, its day, an attribute, whether it exists), and each `flows(m[keys], span)` by (move, span) (§4.1);
   - **bindings:** each binding or aggregate over a kind, an event kind or an index, by (kind or index, day or span), which an entry, a movement or a key added there changes.
 
   What the walk, the plan pass, adjustments or links read for a movement is that movement's, whichever cell first needed it: a walk read names the walk, and the walk's own reads are those of the movements it books.
+- **An interval's end** (LANGUAGE §7.3) is held exactly while short, else rounded outward by less than 2^−32 of the width squared over the value's size (16 384 leading bits at most); nearer to 0 than 2^−65536, as 0 or ±2^−65536.
 - **Evaluation is demand-driven.** A cell is computed the first time something needs it. A recurrence is computed iteratively in key order (from the last key for reads at later keys, LANGUAGE §5.11), never by recursion on a stack, so a 12 000-day index needs no deep stack.
 
 ### 3.3 The order of a run
@@ -172,15 +167,13 @@ The **walk point** (day, stratum, movement, keys) is in the context only of a wa
 For each distinct (cut class, world, pin set, clauses, axis options) the asks need, where the axis options are those of the axes the moves reach (an axis no move reaches doesn't split the timeline, trimmed as cells are, §3.2):
 1. **The plan pass** (§4.1): every plan instance, booked, kept as modelled past, or kept as uncertain, with the adjustments later versions make to it and the movements that settle them (§5), in dependency order.
 2. **The day walk** (§4.2): readings, observations, plans and decisions, day by day, from S to E.
-3. **The asks:** each reads cells and the timeline.
+3. **The asks:** each reads cells and the finished walk; no read starts another.
 
 The plan pass and the day walk run only if something the asks need reaches a place, a move or a balance. A model with no places, such as most law cases, runs only its asks. An ask of any form fans out as LANGUAGE §5.5 says, under the cap of `LOAD-FORKS`.
 
 ---
 
 ## 4. The plan pass, the day walk and projections
-
-<!-- tally2: D-2, D-5, D-6, D-7, D-8, D-11, D-13; C-5, C-13, M-7 -->
 
 ### 4.1 The plan pass
 
@@ -198,17 +191,17 @@ Plans read other plans through `flows(m[keys], span)`, their legs and attributes
 
 ### 4.2 The day walk
 
-The walk is a fold over days, a read of day t reading its prefix through t (LANGUAGE §8, what a result reads). It starts at S from the opening readings (LANGUAGE §5.10, §5.19). For each day t from S to E:
+The walk is a fold over days. It starts at S from the opening readings (LANGUAGE §5.10, §5.19). For each day t from S to E:
 0. **Readings at the start of the day.** Each `opening` reading at `t start` that the cut sees, with t before K or t = S, anchors its place, and each `stated` reading there, with t before K, pads or anchors it (LANGUAGE §5.10, §5.19; §6.1).
 1. **Observations.** Book the observations dated t, if t is before K, each end by the rule of §6.1, except one that names a decision's tuple dated t: it is booked at that tuple's point in step 3, whether or not the tuple exists there, so the decisions before it that day see the balance without it. Every other observation is booked here, on its own day (LANGUAGE §5.19).
 2. **Plans.** Book the legs of the plan pass's movements dated t. Each leg moves its unit from its `from` to its `to`.
 3. **Decisions.** Run the decision instances due on t, stratum by stratum (§3.1 step 8): inside a stratum, the instances due on t are ordered by the places their legs give on t (LANGUAGE §5.14.2): one that reads a place another changes runs after it, and two that read what each other changes run in the `before`/`after` order or the move's `ties by` (`RUN-ORDER`, `RUN-TIE` otherwise); the others are independent, and an instance whose `when` is false orders nothing. An instance whose day is a hole doesn't run and is never waited for: a read of its legs is that hole (LANGUAGE §5.14). The rows that name a tuple due on t, dated t, are booked at its point, whether or not it exists or is refused there. Each one:
-   - evaluates its `when` and amounts with running reads at this point of the walk, its law and facts at cut min(t, K) and its projections as of day t (§4.3); a walk-bound def it reads is evaluated afresh at this point (§3.2);
+   - evaluates its `when` and amounts with running reads at this point of the walk, its law and facts at cut min(t, K) and its projections as of day t (§4.3);
    - books its legs at once, so the next decision sees them;
    - on a covered day before K, or where an observation the cut applies fulfils it (LANGUAGE §5.19), is modelled past instead. It is computed against the booked balances, which come from the observations ("did we follow the rule?", N-1221), less its own observations (one dated before t was booked on its own day, step 1), and it isn't booked. Its own observations dated t are booked at this point, after it is computed (LANGUAGE §5.19).
 4. **Close the day.** The day's readings at `t end` that the cut sees, with t before K, pad or anchor their places (§6.1). Then each place's end-of-day balance is stored as a change point. Balances are step functions, so only days with movements or readings cost anything.
 5. **Check the places.**
-   - The sign rule is checked at the points LANGUAGE §5.10 states, which fall in these steps so: the legs of steps 0–2 (pads at the start, observations, plans) together, against the balance they leave; then, in step 3, each decision's legs together (or the observations booked at its point), as they are booked; then, in step 4, the closing readings together. A balance that breaks its kind's sign rule refuses the legs at the place that brought it there (`RUN-PLACE`): in steps 0–2, each leg of that batch at the place; in step 3, that decision's legs at the place; in step 4, the closing pads at the place. A reading's own place and a thing outside its lifespan are tested as LANGUAGE §5.10 and §5.7 say. A refused leg isn't booked, so no later movement or decision that day sees it. The place's balance is refused from that point up to its next reading, whether a leg, a reading's pad or an anchor broke the rule (tally 2.1.8), and the refused leg reaches as LANGUAGE §8 says.
+   - The sign rule is checked at the points LANGUAGE §5.10 states, which fall in these steps so: the legs of steps 0–2 (pads at the start, observations, plans) together, against the balance they leave; then, in step 3, each decision's legs together (or the observations booked at its point), as they are booked; then, in step 4, the closing readings together. A balance that breaks its kind's sign rule refuses the legs at the place that brought it there (`RUN-PLACE`): in steps 0–2, each leg of that batch at the place; in step 3, that decision's legs at the place; in step 4, the closing pads at the place. A reading's own place and a thing outside its lifespan are tested as LANGUAGE §5.10 and §5.7 say. A refused leg isn't booked, so no later movement or decision that day sees it. A batch is checked on its amounts as if none were refused; a leg it refuses is then refused for every read of it, the batch's own amounts included. The place's balance is refused from that point up to its next reading, whether a leg, a reading's pad or an anchor broke the rule (tally 2.1.8), and the refused leg reaches as LANGUAGE §8 says.
    - A place whose lifespan ends on t and whose positions aren't all zero at the close is refused from t on (`RUN-LIFESPAN`).
    - Each check is made only where the balance is known; a hole balance prints its hole when asked.
 
@@ -231,15 +224,13 @@ The walk is a fold over days, a read of day t reading its prefix through t (LANG
 2. **Count** every movement dated t through d whose instance doesn't depend on P, each evaluated as known on t: its keys, `when`, day and amounts at cut min(t, K). A random amount dated after t counts at the `random` clause's value, the read's or the ask line's, or under a closed-form query around the read; else a projection a decision reaches is refused, and an ask line's own projection on a path counts that path's sample (LANGUAGE §5.16). Uncertain movements count only under `with uncertain`. Observations and readings dated after t are unused. Decisions in the window run in the projection's own walk, stratum by stratum, reading its balances.
 3. **Leave out** the movements that depend on P (§3.1 step 7), and list those dated in the window in the register (`left out:`).
 
-**Nesting is finite.** Inside P's projection no movement reaches P, so a decision in it whose own projection is held by Q has Q ≠ P, and a chain of nested projections names each holder at most once.
+**Nesting is finite.** A chain of nested projections that comes back to a movement still being evaluated at the same cut and pins is refused (`RUN-CYCLE`).
 
 **The common case is cheap.** When the window holds no decision that the projection counts, the projection is the start balance plus a prefix sum F of the plan movements as known on t, and the `min` of `bal(x, d) from t` over the days a .. b is a range minimum over F. F changes only as the cut min(t, K) rises with t, so one structure is updated in place, in walk order (`PERFORMANCE.md` §2.3). On a path, a projection that reaches random facts only through its clause is the same on every path, so F is computed once, in the shared layer (§7).
 
 ---
 
 ## 5. Booking: cuts and adjustments
-
-<!-- tally2: D-6, D-7; C-17, LC-23 -->
 
 The rule is LANGUAGE §5.14.3: a booked amount never changes, and a later version that changes a booked plan instance makes a readable difference, an adjustment per changed leg, which the writer settles (P-8). Operationally, for a plan instance under an ask with cut K:
 
@@ -260,7 +251,7 @@ The rule is LANGUAGE §5.14.3: a booked amount never changes, and a later versio
 
    The others are skipped without evaluation.
 3. **Measure each change.** For each step, re-evaluate the instance with its versions added, giving Aᵥ, and for each leg let δ = Aᵥ − A_previous. When V makes an instance exist that didn't, δ = Aᵥ; when V ends one, δ = −A_previous. A re-measurement that is refused, the instance at V's cut or a leg's amount on either side, makes that leg's δ refused, with the refusal's code and message; one whose `when` is a hole makes each leg's δ a hole, as a hole amount does (a refused leg's stays refused, LANGUAGE §8). The next step measures against that state, so its δ is refused, or a hole, too, the leg's δ = −A_previous included when V ends the instance (tally 2.1.2).
-4. **Record δ ≠ 0, or a leg whose places V changes (δ may be 0),** a δ that is a hole or refused included, as an **adjustment**: a movement of the prelude kind `adjustments`, dated V.known, with id `adjustments[<move>[keys].<leg>, <V>]` (LANGUAGE §5.14.3; a step of several versions makes one adjustment, which each of them that passed step 2 names, printed under the first in ASCII order), the attributes `adjusts` (the instance) and `change` = δ, and status `adjustment`. The leg is named in the id. It moves nothing. Bindings over `adjustments`, `flows` and the register read it (LANGUAGE §5.14.3).
+4. **Record δ ≠ 0, or a leg whose places V changes (δ may be 0),** a δ that is a hole or refused included, as an **adjustment**: a movement of the prelude kind `adjustments`, dated V.known, with id `adjustments[<move>[keys].<leg>, <V>]` (LANGUAGE §5.14.3; a step of several versions makes one adjustment, which each of them that passed step 2 names, printed with every id in ASCII order), the attributes `adjusts` (the instance) and `change` = δ, and status `adjustment`. The leg is named in the id. It moves nothing. Bindings over `adjustments`, `flows` and the register read it (LANGUAGE §5.14.3).
 5. **Settle it.** The movements, planned or observed, whose `fulfils` names the adjustment are its settlements. Each settlement leg counts by the way it runs against the adjusted leg's places before and after V; LANGUAGE §5.14.3 gives the signs, and the legs it refuses (`RUN-RECORD`). The **remainder** is δ less that sum, and 0 once a movement with no legs fulfils it (a waiver). Linking is all or nothing: a settlement leg that is refused (`RUN-RECORD`) links none of the adjustments, so every read that counts them meets the refusal, whichever is read first (§3.2; tally 2.1.2).
    - An adjustment that nothing fulfils or waives at the cut is `HOLE-CHANGED`, with the `flows` and balances LANGUAGE §5.14.3 names. A later settlement answers it only under cuts from its own `known`.
    - An adjustment whose δ is refused refuses, settled or not, its `change`, its remainder and what an unfulfilled one makes `HOLE-CHANGED` (LANGUAGE §8, what an operation decides).
@@ -278,8 +269,6 @@ An instance dated after K is planned, at cut K. It has no later versions to appl
 ---
 
 ## 6. Replay against reality and the residual ledger
-
-<!-- tally2: D-3, D-8; C-11, C-26 -->
 
 ### 6.1 The past
 
@@ -357,8 +346,6 @@ The pin's cone is the only thing recomputed:
 
 ## 7. Paths
 
-<!-- tally2: D-11; C-10, SF-21, SF-28 -->
-
 An ask with `paths N seed S` runs N paths (N ≤ 100 000, `REQ-PATHS`).
 
 1. **The shared part.** Cells that no random fact reaches are computed once and shared by every path: the brackets, the indexation, every input, every plan that no random fact reaches, and the projections that reach random facts only through their `random` clause (§4.3).
@@ -371,7 +358,7 @@ An ask with `paths N seed S` runs N paths (N ≤ 100 000, `REQ-PATHS`).
    **Law per path** is just this: law defs in the random cone are cells of the path's layer (E-R-20).
 3. **Keep the terms, drop the path.** Each path's ask terms are kept (N values per term), with the `where` of each query; its timeline is dropped. A path is recomputed alone on demand, because it is a pure function of its seed and number (`path p`, N-1406).
 4. **Statistics.** `share`, `mean` and `quantile`, the standard errors of `share`, `mean` and `quantile`, the count of paths a `where` leaves, and the horizon, are computed over the kept terms as LANGUAGE §5.16 says. There is no verdict (D-11).
-5. **Workers.** Paths are split into contiguous blocks, one per worker, and merged in path order. The number of workers changes nothing (LANGUAGE §7.5).
+5. **Workers.** Paths are split into contiguous blocks, one per worker, and merged in path order. The number of workers changes nothing (LANGUAGE §7.1).
 
 **Closed forms.** An ask without `paths` whose queries LANGUAGE §5.16's table gives in closed form runs no path: the query reads the distribution's own functions, exact or correctly rounded.
 
@@ -389,8 +376,6 @@ The address is keyed by the person, so it is the same in every scenario. The per
 ---
 
 ## 8. The evaluation layer and its scores
-
-<!-- tally2: D-11, D-15; C-10, LC-28 -->
 
 The evaluation layer judges forecasts against what happened. It is not a separate mode. It is a set of asks that evaluate a forecast inside `as if {known K}` and the outcome outside it:
 
@@ -421,8 +406,6 @@ ask crps_sep: crps(bal(wallet, 2026-09-30) as if {known 2026-03-31}, bal(wallet,
 
 ## 9. Invariants checked on every run
 
-<!-- tally2: D-1, D-6, D-8, D-10 -->
-
 These hold by construction. The engine checks them anyway, cheaply, on every run, because a failure means an engine bug. A failure refuses the whole result with `ENGINE-INVARIANT`, the invariant and the first day and place where it fails. It is never printed as an answer.
 
 1. **Conservation.** For each unit, on each day, the two ends of each leg booked whole sum to zero, outside places and pads included; a leg booked by its ends (an observation covering one end only, `WARN-LEGS`, LANGUAGE §5.19) is left out, and its unmatched end is what the warning prints; so is a leg whose place is a hole, which books its known side only (LANGUAGE §5.14; tally 2.1.2). So the balances sum to the openings plus the anchors' gaps (§6.1) wherever these are known; a place with no `opening` reading breaks nothing.
@@ -437,8 +420,6 @@ The test suite adds **determinism**: every case is run twice, with 1 and with 6 
 ---
 
 ## 10. Explanation and tracing
-
-<!-- tally2: D-5, D-6, D-11, D-15 -->
 
 **`explain ref`** prints the derivation in the order of LANGUAGE §5.18 (N-1701):
 
@@ -470,8 +451,6 @@ The test suite adds **determinism**: every case is run twice, with 1 and with 6 
 ---
 
 ## 11. What the engine refuses
-
-<!-- tally2: D-15 -->
 
 | Refusal | When | What happens |
 |---|---|---|

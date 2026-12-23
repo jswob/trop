@@ -1,0 +1,77 @@
+# L §8 What a result reads (tally 2.3.2, N279): a movement reads the walk as far as its own booking, whatever line reads
+# it. sav holds 500.00 PLN and pays 20.00 a month, so the 26th payment, 2029-02-01, is refused. bk[2027], booked on
+# 2027-12-31, sums 2027 alone: 240.00 PLN, whatever 2029 refuses. acct is 5 000 + 6 × 20 = 5 120.00 PLN on 2027-06-30
+# and 5 000 + 18 × 20 - 240 = 5 120.00 on 2028-06-30 (a4 alone was ENGINE-INVARIANT in 2.3.1); after 2029-02-01 it is
+# refused (a5), and before[2029] sums 2027 and 2028, 480.00 PLN.
+=== m.tally
+model x
+  tally 2
+  on 2027-01-01
+  start 2027-01-01
+  end 2029-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+kind pot: place PLN min 0
+
+kind ovs: event certain
+  leg cash: PLN
+
+kind back: event certain
+  leg cash: PLN
+
+input q[m in months]: money PLN
+
+place acct: accounts PLN lives 2027-01-01..
+
+place sav: pot lives 2027-01-01..
+
+place bank: outside lives 2027-01-01..
+
+def settle[y in years]: money PLN = sum(o.cash.amount for o in ovs over y)
+
+def before[y in years]: money PLN = sum(settle[z] for z in years where z < y)
+
+move op[m in months]: ovs
+  on start_of(m)
+  leg cash from sav to acct amount q[m]
+
+move bk[y in years]: back
+  on end_of(y)
+  leg cash from acct to bank amount settle[y] + before[y]
+
+ask a1: sum(settle[y] for y in years), bal(acct, 2027-06-30)
+
+ask a2: bal(acct, 2027-06-30), sum(settle[y] for y in years)
+
+ask a3: settle[2027], bal(acct, 2028-06-30)
+
+ask a4: bal(acct, 2028-06-30)
+
+ask a5: before[2029], bal(acct, 2029-06-30), bal(acct, 2027-06-30)
+
+version v
+  cite s
+  governs always
+  known 2027-01-01
+  q = 20.00 PLN
+  opening[acct] = 5000.00 PLN at 2027-01-01 start
+  opening[sav] = 500.00 PLN at 2027-01-01 start
+=== expect
+a1: (refused: RUN-PLACE sav is -20.00 PLN after the day's observations and plans of 2029-02-01, 5 120.00 PLN)
+  left out: bk, 1 instances, first 2030-01-01
+  cut 2027-01-01
+a2: (5 120.00 PLN, refused: RUN-PLACE sav is -20.00 PLN after the day's observations and plans of 2029-02-01)
+  left out: bk, 1 instances, first 2030-01-01
+  cut 2027-01-01
+a3: (240.00 PLN, 5 120.00 PLN)
+  left out: bk, 1 instances, first 2030-01-01
+  cut 2027-01-01
+a4: 5 120.00 PLN
+  left out: bk, 1 instances, first 2030-01-01
+  cut 2027-01-01
+a5: (480.00 PLN, refused: RUN-PLACE sav is -20.00 PLN after the day's observations and plans of 2029-02-01, 5 120.00 PLN)
+  left out: bk, 1 instances, first 2030-01-01
+  cut 2027-01-01

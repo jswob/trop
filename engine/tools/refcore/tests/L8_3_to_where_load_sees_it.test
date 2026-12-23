@@ -1,0 +1,29 @@
+# L §8.3 LOAD-TO (tally 2.3.2, N268.17): the rules of the fact and of the def under it give a normal and no text of the run
+# replaces them, so load sees that the cdf needs `to u`.
+=== m.tally
+model m
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input one: num
+input three: num
+
+def base: dist = normal(one, one) to 1e-3
+def fact: dist = base
+
+ask q1: cdf(fact, three)
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  one = 1
+  three = 3
+=== expect
+refused: LOAD-TO cdf needs to u (m.tally:17)

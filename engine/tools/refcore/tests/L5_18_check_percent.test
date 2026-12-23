@@ -1,0 +1,41 @@
+# L §2.4 Values, §5.18 check, §7.1 (tally 2.3.2): a bare figure aside, a difference of per cents is one (c1, c2); beside a
+# plain num it is a num (c3). A lone 1 as an argument of a num % is 1 % (b1; ruling 24).
+=== m.tally
+model ck
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+index ks = int 1..2
+input w[k in ks]: num %
+input pl: num
+band bb(x: num %): num %
+
+ask c1: check sum(w[k] for k in ks) == 1
+ask c2: check 1 == w[1] + w[2]
+ask c3: check w[1] == pl
+ask c4: check w[1] == w[2]
+ask b1: bb(1), bb(1 %), bb(100 %)
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  w[1] = 60
+  w[2] = 30
+  pl = 0.5
+  bb: [0, 50) = 1
+  bb: [50, inf) = 2
+=== expect
+b1: (1 %, 1 %, 1 %)
+  cut 2026-06-30
+c1: differs: sum(...) = 90 %, 1 = 1, difference -10 %
+  cut 2026-06-30
+c2: differs: 1 = 1, w[1] + w[2] = 90 %, difference 10 %
+  cut 2026-06-30
+c3: differs: w[1] = 60 %, pl = 0.5, difference 0.1
+  cut 2026-06-30
+c4: differs: w[1] = 60 %, w[2] = 30 %, difference 30 %
+  cut 2026-06-30

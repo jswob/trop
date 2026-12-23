@@ -394,7 +394,7 @@ def w_prefuse(self, place, unit, grp, mid, lname, err, gkey):
             lg = x
     if lg is None or (mv.id, lname) in self.bad_legs:
         return
-    self.bad_legs[(mv.id, lname)] = err
+    self.refuse_leg(mv, lg, err, gkey)
     pt = point(gkey)
     for p in (lg.frm, lg.to):
         if isinstance(p, Thing):
@@ -412,8 +412,8 @@ def w_prefuse_pad(self, e, lname, err, unit):
     lg = mv.legs[0]
     if (mv.id, lg.name) in self.bad_legs:
         return
-    self.bad_legs[(mv.id, lg.name)] = err
     k = e.key[:4] + (e.key[4] + 1,)
+    self.refuse_leg(mv, lg, err, k)
     for p in (lg.frm, lg.to):
         if isinstance(p, Thing):
             self.unbook(p.name, unit, mv, lg, lambda kk: kk[:4] == e.key[:4])

@@ -1,0 +1,47 @@
+# L §5.18, §7.1 (tally 2.3.2, ruling 22): the figures of the bracket and the step take the type of v: over a num % they
+# are per cent (q1 to q4: 19 %, not 0 % on a grid of 0 % and 100 %), over a plain num they are as written (q5: 1.19).
+=== m.tally
+model m
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input net: money PLN
+input gross: money PLN
+input rate: num %
+def got: num PLN = net * (1 + rate)
+ask q1: solve got == gross for rate in [0, 100] to 1
+ask q2: solve got == gross for rate in [0 %, 100 %] to 1 %
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  net = 100.00 PLN
+  gross = 119.00 PLN
+  rate = 5
+ask q3: solve got == gross for rate in [0, 100 %] to 1 %
+ask q4: solve got == gross for rate in [-100, 100] to 0.5
+ask q5: solve net * r2 == gross for r2 in [0, 5] to 0.01
+input r2: num
+version w
+  cite s
+  governs always
+  known 2026-01-01
+  r2 = 1
+=== expect
+q1: 19 %
+  cut 2026-06-30
+q2: 19 %
+  cut 2026-06-30
+q3: 19 %
+  cut 2026-06-30
+q4: 19 %
+  cut 2026-06-30
+q5: 1.19
+  cut 2026-06-30

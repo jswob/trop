@@ -1,0 +1,28 @@
+# L §5.18, §5.11 (tally 2.3.2, R4; #268 item 31): the rule of a def gives a value of its type, a `solve` as any other.
+=== m.tally
+model m
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input x: num
+input five: num
+
+def d: date at reader
+  rule law v v = solve x + x == five for x in [0, 9] to 0.5
+
+ask q1: d law 2026-06-30
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  x = 2
+  five = 5
+=== expect
+refused: LOAD-UNIT rule law of d is num, not date (m.tally:15)

@@ -1,0 +1,9 @@
+part zz_orders
+  tally 2
+  note "the household of issue #279 to 2028 (refcore needs more than 8 GB): a settlement of the walk's legs read before the balance it is booked in, and after it"
+
+ask settled_first: sum(health_settle[y] for y in [2026, 2027, 2028]), bal(konto, 2027-06-30) with uncertain
+
+ask balance_first: bal(konto, 2027-06-30) with uncertain, sum(health_settle[y] for y in [2026, 2027, 2028])
+
+ask alone: bal(konto, 2027-06-30) with uncertain

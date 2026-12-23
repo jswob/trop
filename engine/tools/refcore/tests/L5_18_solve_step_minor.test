@@ -1,0 +1,28 @@
+# L §5.18 (tally 2.3.2, R4; #268 item 12): the bracket and the step of a `solve` have the type of v, so a step finer than
+# the minor unit of a money is refused at load.
+=== m.tally
+model m
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input m: money PLN
+input want: num PLN
+
+def twice: num PLN = m + m
+
+ask q1: solve twice == want for m in [0, 9] to 0.001 PLN
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  m = 0 PLN
+  want = 5.01 PLN
+=== expect
+refused: LOAD-PRECISION 0.001 is finer than the minor unit (m.tally:16)

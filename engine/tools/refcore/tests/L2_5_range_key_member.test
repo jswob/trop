@@ -1,0 +1,100 @@
+# L §2.5 (tally 2.3.2, N280): "At a position keyed by a stepped range, a key names the member it equals, a money and its
+# `num CUR` alike (the range's type is that of a + s); the cell, row and pin are the member's. A key that equals none is
+# LOAD-KEY where load sees it, else RUN-KEY where it is read." fee runs over money: pn = 200 PLN, a `num PLN`, is the
+# member 200.00 PLN, so it reads the row 12 (2.3.1 read the row for every key, 10), and a pin at pn + pn is the pin at
+# 400.00 PLN. nfee runs over `num PLN` (its start is one): the money 200.00 PLN is its member 200 PLN, row 22. 50.50
+# PLN is no member: RUN-KEY. ages runs over months: 1 year is the member 12 month, row 2. The type is that of a + s:
+# money by a money step prints 0.00 PLN, money by a `num PLN` step, or a num start, 0 PLN.
+=== m.tally
+model t
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "s"
+
+unit PLN: currency minor 0.01
+
+input zero: money PLN
+input nzero: num PLN
+input cap: money PLN
+input st: money PLN
+input nst: num PLN
+input pn: num PLN
+input pm: money PLN
+input off: num PLN
+input fee[g in zero .. cap step st]: num
+input nfee[g in nzero .. cap step st]: num
+input m0: num month
+input m24: num month
+input m1: num month
+input age: num year
+input ages[g in m0 .. m24 step m1]: num
+
+def twice[g in nzero .. cap step st]: num PLN = g + g
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  zero = 0 PLN
+  nzero = 0 PLN
+  cap = 900 PLN
+  st = 100 PLN
+  nst = 450 PLN
+  pn = 200 PLN
+  pm = 200 PLN
+  off = 50.5 PLN
+  fee = 10
+  fee[200 PLN] = 12
+  nfee = 20
+  nfee[200 PLN] = 22
+  m0 = 0 month
+  m24 = 24 month
+  m1 = 1 month
+  age = 1 year
+  ages = 1
+  ages[12 month] = 2
+
+ask qa: fee[pn], fee[pm], fee[max(pn, pm)]
+ask qb: nfee[pn], nfee[pm], nfee[200 PLN]
+ask qc: twice[pm], twice[pn]
+ask qd: fee[pm + pm] with fee[pn + pn] = 0
+ask qe: nfee[pn] with nfee[pm] = 1
+ask qf: fee[off]
+ask qg: ages[age]
+ask qh: g for g in zero .. cap step nst
+ask qi: g for g in nzero .. pm step pm
+ask qj: g for g in zero .. pm step pm
+=== expect
+qa: (12, 12, 12)
+  cut 2026-06-30
+qb: (22, 22, 22)
+  cut 2026-06-30
+qc: (400 PLN, 400 PLN)
+  cut 2026-06-30
+qd: 0
+  pinned: fee[400.00 PLN] = 0
+  cut 2026-06-30
+qe: 1
+  pinned: nfee[200 PLN] = 1
+  cut 2026-06-30
+qf: refused: RUN-KEY 50.5 PLN is not a value of 0.00 PLN .. 900.00 PLN step 100.00 PLN
+  cut 2026-06-30
+qg: 2
+  cut 2026-06-30
+qh (g = 0 PLN): 0 PLN
+  cut 2026-06-30
+qh (g = 450 PLN): 450 PLN
+  cut 2026-06-30
+qh (g = 900 PLN): 900 PLN
+  cut 2026-06-30
+qi (g = 0 PLN): 0 PLN
+  cut 2026-06-30
+qi (g = 200 PLN): 200 PLN
+  cut 2026-06-30
+qj (g = 0.00 PLN): 0.00 PLN
+  cut 2026-06-30
+qj (g = 200.00 PLN): 200.00 PLN
+  cut 2026-06-30

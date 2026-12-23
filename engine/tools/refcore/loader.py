@@ -19,7 +19,7 @@ from .model import (Reality, Span, ALWAYS, lit_period, lspan_to_span, visible, V
                     set_world)
 from .node import Node
 from .parser import parse_file, prescan_units, BUILTINS, KEYWORDS, PERIOD_WORDS
-from .values import (range_key, Num, Int, Money, Text, Key, Thing, Code, Rec, Lst, Iv, Cal, Hole, NONE, NEVER, CURRENCIES,
+from .values import (Num, Int, Money, Text, Key, Thing, Code, Rec, Lst, Iv, Cal, Hole, NONE, NEVER, CURRENCIES,
                      terminating)
 
 
@@ -2879,9 +2879,15 @@ def range_literal(m, kn, loc):
             q = Fraction(kn.v) * f
             if U.is_currency(u):
                 return Num(q, u, money=True)
-            return range_key(Num(q, u))
-        return range_key(Num(Fraction(kn.v), ()))
+            return Num(q, u)
+        return Num(Fraction(kn.v), (), isint=Fraction(kn.v).denominator == 1)
     raise LoadError('LOAD-KEY', '%s is not a value of a stepped range' % key_written(kn), loc)
+
+
+def list_value(m, kn):
+    """The value of a key written in a key list, a number, a day or a period (L §2.5 Keys), or None: a name's is the
+    key itself."""
+    return range_literal(m, kn, None) if not isinstance(kn, str) and kn.k in ('num', 'date', 'month', 'quarter') else None
 
 
 def pattern_text(pattern):

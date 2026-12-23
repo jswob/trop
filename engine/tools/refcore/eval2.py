@@ -10,6 +10,8 @@ from fractions import Fraction
 from . import units as U
 from . import reals as R
 from . import dists as D
+from . import hulls as H
+from .node import walk as _walk
 from .errors import TallyError, Refusal, LoadError, Unspecified, NotYet, load_now, RandomLine, at_run
 from .values import Num, Money, Hole, Key, Code, Special, NONE, NEVER, fmt, fmt_q, CURRENCIES, Mv, Thing
 from .dates import Period, last_day
@@ -121,7 +123,7 @@ def m_e_to(self, n, env, ctx):
     if form == 'dist':
         d = self.ev(inner, env, ctx)
         if isinstance(d, Hole):
-            return d
+            return self.step_first(d, n, env, ctx)
         step = self.step_value(n.unit, env, ctx, d.unit)
         if isinstance(step, Hole):
             return step
@@ -137,23 +139,32 @@ def m_e_to(self, n, env, ctx):
     raise NotYet('to u on %s' % form, n.loc)
 
 
-def m_round_real(self, x, to, env, ctx, uo, what, encd_hull=None):
-    """A real correctly rounded to the step of `to` (L §7.3), with its enclosure.  encd_hull: the hull of
-    the exact values over the arguments' enclosures, when an argument is an interval."""
+def step_text(u):
+    """A step written as a power of ten, as it is written (L §2.4); None for another."""
+    return u.text if u.k == 'num' and getattr(u, 'step', False) else None
+
+
+def m_round_real(self, x, to, env, ctx, uo, what, over=None):
+    """A real correctly rounded to the step of `to` (L §7.3), with its interval. over: where an argument carries an
+    interval, a function that gives the points of the hull over them, None where some point has no value."""
     if to is None:
         if x.ex is None:
             raise refuse('RUN-DOMAIN', '%s needs to u' % what)
-        return Num(x.ex, uo, enc=encd_hull)
+        return Num(x.ex, uo, enc=over and hull_of(over(), None))
     step = self.step_value(to.unit, env, ctx, uo)
     if isinstance(step, Hole):
         return step
-    v, _ = R.round_to(x, step, what)
-    if encd_hull is not None:
-        lo, hi = encd_hull
-        enc = (None, None) if lo is None else (lo - step / 2, hi + step / 2)
-    else:
-        enc = widened(v, x, step)
-    return Num(v, uo, enc=enc)
+    v, _ = R.round_to(x, step, what, step_text(to.unit))
+    return Num(v, uo, enc=hull_of(over(), step) if over else widened(v, x, step))
+
+
+def hull_of(points, step):
+    return H.UNB if points is None else H.settled(points, step)
+
+
+def iv(v, u=None):
+    """The interval of a number, one point for an exact one."""
+    return _ev().enc_of(v, u)
 
 
 def m_trans_call(self, n, vals, to, ctx, env=None):
@@ -161,7 +172,7 @@ def m_trans_call(self, n, vals, to, ctx, env=None):
     name = n.name
     h = self.known_first(vals, self.builtin_checks(name, vals), n, env)
     if h:
-        return h
+        return self.step_first(h, to, env, ctx)
     from .values import Iv
     # off L §4.4's list: a ranged argument is the hole (tally 2.3)
     vals = self.off_list(name, *vals)
@@ -175,35 +186,54 @@ def m_trans_call(self, n, vals, to, ctx, env=None):
             args[i] = Num(q, v.u, money=v.money, isint=v.isint, rate=v.rate)
         return self.real_of_call(n, name, args)
     x, uo = at({i: vals[i].q for i in idx})
-    encd = [i for i in idx if vals[i].enc is not None]
-    hull = None
-    if encd:
-        hull = self.corner_hull(at, vals, encd)
-    return self.round_real(x, to, env, ctx, uo, name, hull)
+    if name == 'pow' and to is None and vals[1].q.denominator != 1:
+        # a power that isn't whole needs its step, a root that comes out exact too (L §7.3)
+        raise refuse('RUN-DOMAIN', 'pow needs to u')
+    ranged = any(vals[i].enc is not None for i in idx)
+    return self.round_real(x, to, env, ctx, uo, name, (lambda: self.call_over(n, name, vals)) if ranged else None)
 
 
-def m_corner_hull(self, at, vals, encd):
-    """The hull of a function's exact values over a box of arguments, from its corners: the built-ins of
-    L §7.3 are monotone in each argument on their domains."""
-    if any(vals[i].enc[0] is None for i in encd):
-        return (None, None)
-    corners = [{}]
-    for i in encd:
-        lo, hi = vals[i].enc
-        corners = [dict(c, **{str(i): lo}) for c in corners] + [dict(c, **{str(i): hi}) for c in corners]
-    los, his = [], []
-    for c in corners:
-        qs = {i: vals[i].q for i, v in enumerate(vals) if isinstance(v, Num)}
-        for k, q in c.items():
-            qs[int(k)] = q
-        try:
-            x, _ = at(qs)
-            a, b = real_bounds(x)
-        except Refusal:
-            return (None, None)
-        los.append(a)
-        his.append(b)
-    return (min(los), max(his))
+def m_call_over(self, n, name, vals):
+    """The points of a built-in's hull over its arguments' intervals (L §7.3), None where some point has no value.
+    exp, ln and sqrt rise; a power is at its corners (hulls.powers); a rate built-in is such a power, its base rising
+    in the rate, and an accrued amount the principal's ends times the growth's."""
+    e = iv(vals[0])
+    if e[0] is None:
+        return None
+    if name in ('exp', 'ln', 'sqrt'):
+        if name == 'ln' and e[0] <= 0 or name == 'sqrt' and e[0] < 0:
+            return None
+        return [{'exp': R.real_exp, 'ln': R.real_ln, 'sqrt': R.real_sqrt}[name](x) for x in sorted(set(e))]
+    if name == 'pow':
+        return H.powers(e, iv(vals[1]))
+    r, c = (vals[1] if name == 'accrue' else vals[0]), vals[-1]
+    re = iv(r)
+    if re[0] is None or c.word == 'discount' and re[0] <= 1 <= re[1]:
+        return None
+    if name == 'accrue':
+        t = self.dcf_q(vals[2], vals[3], vals[4])
+        m = Fraction(c.n) if c.word == 'nominal' else 1
+        parts = [('lin', x * t) if c.word == 'simple' else ('pow', 1 + x / m, m * t) for x in re]
+    else:
+        P = n.args[1 if name == 'periodic' else 2]._period
+        parts = [self.rate_parts(Num(x, r.u, rate=True), P, c, name) for x in re]
+    base = tuple(p[1] for p in parts)
+    if base[0] > base[1]:
+        base = base[::-1]
+    t = (Fraction(1), Fraction(1)) if parts[0][0] == 'lin' else (Fraction(parts[0][2]),) * 2
+    if name == 'factor':
+        ke = iv(vals[1])
+        if ke[0] is None:
+            return None
+        return H.powers(H.plus(base, (1, 1)) if parts[0][0] == 'lin' else base, H.times(t, ke))
+    grown = [R.const(x) for x in base] if parts[0][0] == 'lin' else H.powers(base, t)
+    if grown is None:
+        return None
+    if parts[0][0] == 'pow':
+        grown = [real_affine(H.real(g), 1, -1) for g in grown]
+    if name == 'periodic':
+        return grown
+    return [real_affine(g, p, 0) for g in grown for p in e]
 
 
 def m_real_of_call(self, n, name, args):
@@ -365,36 +395,12 @@ def m_e_dist(self, n, env, ctx):
     fn = n.fn
     unit = n._unit
     if fn == 'discrete':
-        mem = list(self.members([n.bind], env, ctx))
-        items = []
-        holes = []
-        for e2, st in mem:
-            if isinstance(st, tuple) and st[0] == 'domainhole':
-                return st[1]
-            if isinstance(st, Hole):
-                holes.append(st)
-            t = self.ev(n.term, e2, ctx)
-            if isinstance(t, Hole):
-                holes.append(t)
-                continue
-            self.no_none(t, fn)
-            if not isinstance(t, Num):
-                raise refuse('LOAD-UNIT', 'discrete: the weight %s is not a number' % fmt(t))
-            items.append((e2[n.bind.var], t.q))
+        rows, holes = self.weights([n.bind], n.term, env, ctx, 'discrete', lambda ws: refuse(
+            'RUN-PARAM', 'discrete parameter w = [%s] is invalid' % ', '.join(ws)))
         if holes:
             return _ev().merge(*holes)
-        if any(w < 0 for k, w in items) or sum(w for k, w in items) <= 0:
-            raise refuse('RUN-PARAM', 'discrete parameter w = [%s] is invalid' % ', '.join(
-                fmt_q(w) for k, w in items))
-        return D.Dist('discrete', (), (), None, items)
-    vals = [self.ev(a, env, ctx) for a in n.args]
-    h = self.hole_args(vals)
-    for v in vals:
-        if isinstance(v, Hole):
-            continue
-        self.no_none(v, fn)
-        if not isinstance(v, Num):
-            raise refuse('LOAD-UNIT', '%s: %s is not a number' % (fn, fmt(v)))
+        return D.Dist('discrete', (), (), None, [(e2[n.bind.var], w.q) for e2, x, w in rows],
+                      encs=tuple(iv(w) for e2, x, w in rows) if any(w.enc is not None for e2, x, w in rows) else None)
 
     def inu(v, u):
         if not v.u:
@@ -403,30 +409,86 @@ def m_e_dist(self, n, env, ctx):
         if f is None:
             raise refuse('LOAD-UNIT', '%s: %s is not of unit %s' % (fn, fmt(v), U.fmt(u) or 'num'))
         return v.q * f
-    if h:
-        # a refusal outranks a hole (L §8.4): a parameter known invalid by itself is refused although another is
-        # a hole
-        units = {'normal': (unit, unit), 'lognormal': ((), ()), 'uniform': (unit, unit), 'exponential': (U.inv(unit),),
-                 'gamma': ((), unit)}.get(fn)
-        ps = []
-        for i, v in enumerate(vals):
-            if isinstance(v, Hole):
-                ps.append(None)
-            else:
-                ps.append(inu(v, units[i] if units is not None and i < len(units) else ()))
-        D.validate_known(fn, ps)
-        return h
-    if fn in ('normal', 'uniform'):
-        ps = [inu(vals[0], unit), inu(vals[1], unit)]
-    elif fn == 'exponential':
-        ps = [inu(vals[0], U.inv(unit))]
-    elif fn == 'gamma':
-        ps = [inu(vals[0], ()), inu(vals[1], unit)]
-    else:
-        ps = [inu(v, ()) for v in vals]
-    d = D.Dist(fn, ps, unit)
-    D.validate(d)
-    return d
+    units = {'normal': (unit, unit), 'uniform': (unit, unit), 'exponential': (U.inv(unit),),
+             'gamma': ((), unit)}.get(fn, ((), ()))
+    # each parameter read and checked in the order written, whatever the others are (L §8, what an operation decides)
+    ps, holes, encs = [], [], []
+    for i, a in enumerate(n.args):
+        v = self.ev(a, env, ctx)
+        if isinstance(v, Hole):
+            ps.append(None)
+            holes.append(v)
+            continue
+        self.no_none(v, fn, a, env)
+        if not isinstance(v, Num):
+            raise refuse('LOAD-UNIT', '%s: %s is not a number' % (fn, fmt(v)))
+        ps.append(inu(v, units[i]))
+        encs.append(v.enc and iv(v, units[i] if v.u else None))
+        D.check_param(fn, i, ps)
+    if holes:
+        return _ev().merge(*holes)
+    return D.Dist(fn, ps, unit, encs=tuple(e or (p, p) for e, p in zip(encs, ps)) if any(encs) else None)
+
+
+def m_weights(self, binds, node, env, ctx, what, bad, member=None):
+    """The weights of `discrete`, `crps` and `prorata` in binding order, a member's value (crps) before its weight:
+    [(env, value, weight)] and the holes met. A weight below 0 is refused once it is known and a sum of 0 once all of
+    them are, whatever the values and the outcome are (L §8, what an operation decides); bad(texts) is that refusal,
+    of the weights as far as they are read, a hole as ?."""
+    from .evaluate import enc_of
+    rows, holes, open_, below = [], [], False, False
+
+    def read(x, e2):
+        v = self.ev(x, e2, ctx)
+        if isinstance(v, Hole):
+            holes.append(v)
+            return v
+        self.no_none(v, what, x, e2)
+        if not isinstance(v, Num):
+            raise refuse('LOAD-UNIT', '%s of %s' % (what, fmt(v)))
+        return v
+    try:
+        for e2, st in list(self.members(binds, env, ctx)):
+            if isinstance(st, tuple) and st[0] == 'domainhole':
+                return [], [st[1]]
+            if isinstance(st, Hole):
+                holes.append(st)
+            x = read(member, e2) if member is not None else None
+            w = read(node, e2) if node is not None else None
+            rows.append((e2, x, w))
+            open_ = open_ or isinstance(st, Hole) or isinstance(w, Hole)
+            below = below or isinstance(w, Num) and w.q < 0 and not isinstance(st, Hole)
+    except TallyError:
+        if not below:
+            raise
+    if node is not None and (below or not open_ and (rows or member is None) and sum(
+            enc_of(w.but(), rows[0][2].u)[0] for e2, x, w in rows) <= 0):
+        u0 = next((w.u for e2, x, w in rows if isinstance(w, Num)), ())
+        raise bad(['?' if isinstance(w, Hole) else fmt_q(enc_of(w.but(), u0)[0]) for e2, x, w in rows])
+    return rows, holes
+
+
+def m_step_first(self, h, to, env, ctx):
+    """A hole operand before a `to u`: the step is checked all the same (L §8, what an operation decides)."""
+    if to is not None and not (to.unit.k == 'num' and getattr(to.unit, '_val', None) is not None):
+        s = self.ev(to.unit, env, ctx)
+        if isinstance(s, Num) and s.q <= 0:
+            raise refuse('RUN-DOMAIN', 'to %s: a step that is not positive' % fmt(s))
+    return h
+
+
+def m_level_of(self, n, d, env, ctx):
+    """A quantile's level, checked once it is known, whatever the distribution d is (L §8): a hole one joins d's."""
+    q = self.ev(n.q, env, ctx)
+    if isinstance(q, Hole):
+        return q
+    self.level_none(q, n, env)
+    if isinstance(d, Hole):
+        x = strip(n.arg)
+        if x.k == 'to':
+            x = strip(x.e)
+        D.check_level(x.fn if x.k == 'dist' else None, q.q)
+    return q
 
 
 def m_address_law(self, info, keys, ctx):
@@ -436,7 +498,7 @@ def m_address_law(self, info, keys, ctx):
         if at is None:
             return None
         if at.k == 'law_expr':
-            env = {b.var: self.keyval(k) for b, k in zip(info.binds, keys)}
+            env = {b.var: self.keyval(k, b.dom) for b, k in zip(info.binds, keys)}
             try:
                 v = self.law_value(at.e, env, ctx, info)
             except TallyError:
@@ -467,6 +529,8 @@ def m_sample_read(self, info, keys, ctx):
             continue
         if p.keys is not None and any(pk is not None and pk != _kv(k) for pk, k in zip(p.keys, keys)):
             continue
+        if isinstance(p.value, TallyError):
+            raise p.value
         self.reg(('pinned sample', p.text))
         if p.kind == 'sample':
             v = p.value
@@ -517,15 +581,10 @@ def m_sample_read(self, info, keys, ctx):
             k, _ = D.quantile(d, r[2])
             return k
         if r[1] == 'mean':
-            mr = D.mean(d)
-            if mr.ex is not None:
-                return Num(mr.ex, d.unit)
-            if d.step is None:
+            if D.mean(d).ex is None and d.step is None:
                 raise refuse('RUN-DOMAIN', 'random at mean of %s needs its distribution\'s to u' % org)
-            v, _ = R.round_to(mr, d.step, 'mean of %s' % d.fn)
-            return Num(v, d.unit, enc=widened(v, mr, d.step))
-        v, enc = D.quantile(d, r[2], step=d.step)
-        return Num(v, d.unit) if not isinstance(v, Num) else v
+            return self.mean_num(d)
+        return self.sample_value(d, r[2])
     if upin is not None:
         u = upin
     else:
@@ -551,10 +610,23 @@ def m_sample_read(self, info, keys, ctx):
     return v
 
 
+def m_mean_num(self, d):
+    """The mean of a distribution as a value: exact, else correctly rounded to its own step, with its interval."""
+    mr = D.mean(d)
+    v = mr.ex
+    over = H.means(d.fn, d.box()) if d.encs is not None else None
+    if v is None:
+        v, _ = R.round_to(mr, d.step, 'mean of %s' % d.fn)
+        return Num(v, d.unit, enc=widened(v, mr, d.step) if d.encs is None else hull_of(over, d.step))
+    return Num(v, d.unit, enc=None if d.encs is None else hull_of(over, None))
+
+
 def m_sample_value(self, d, u):
     r, enc = D.sample(d, u)
     if d.fn == 'discrete':
         return r
+    if d.encs is not None:
+        return Num(r, d.unit, enc=H.quantiles(d.fn, d.box(), (u, u), d.step if d.fn in D.CONTINUOUS else None))
     if d.fn in D.CONTINUOUS:
         x = R.const(enc[0]) if enc is not None and enc[0] == enc[1] else None
         return Num(r, d.unit, enc=widened(r, x, d.step) if x is not None else (r - d.step / 2, r + d.step / 2))
@@ -571,7 +643,34 @@ def m_affine_coef(self, node, x, env, ctx, unit):
         if isinstance(v, Hole):
             return v, None
     a = Num(f1.q - f0.q * (U.conv(f0.u, f1.u) or 1), f1.u)
-    return a, f0
+    if f0.enc is None and f1.enc is None:
+        return a, f0
+
+    def go(e):
+        """The form's a and b with their intervals, through its own operations; X alone is 1 · X + 0."""
+        e = strip(e)
+        if e is x:
+            return Num(1, ()), None
+        if e.k == 'neg':
+            return tuple(v and Num(-v.q, v.u, enc=_ev().enc_neg(v.enc)) for v in go(e.e))
+        left = any(y is x for y in _walk(e.l))
+        p, q = go(e.l if left else e.r)
+        k = self.ev(e.r if left else e.l, env, ctx)
+        k = k if k.enc is None else Num(k.q, k.u, enc=k.enc)
+        op = lambda o, s, t: _ev().arith(o, s, t, None, None, None)
+        if e.op in '*/':
+            return (op(e.op, p, k), q and op(e.op, q, k)) if left else (op('*', k, p), q and op('*', k, q))
+        if not left and e.op == '-':
+            p, q = (v and Num(-v.q, v.u, enc=_ev().enc_neg(v.enc)) for v in (p, q))
+            return p, k if q is None else op('+', k, q)
+        if left and e.op == '-':
+            k = Num(-k.q, k.u, enc=_ev().enc_neg(k.enc))
+        return p, k if q is None else op('+', q, k)
+    p, q = go(node)
+    if p.enc is not None:
+        f = a.q / p.q if p.q else Fraction(1)
+        a = Num(a.q, a.u, enc=H.times(p.enc, (f, f)))
+    return a, f0 if q is None or q.enc is None else f0.but(iv(q, f0.u))
 
 
 def m_prob(self, d, op, t, what):
@@ -612,18 +711,22 @@ def m_e_distfn(self, n, env, ctx, to=None):
     x = n._x
     dn, yn = n.args
     d = self.ev(x, env, ctx)
-    y = self.ev(yn, env, ctx)
+    y = n._yconv[1] if n._keys is not None and n._yconv[0] == 'lit' else self.ev(yn, env, ctx)
     # both operands are evaluated: a refusal of either outranks a hole of the other (L §5.11, §8.4)
+    if not isinstance(y, Hole):
+        self.no_none(y, fn, yn, env)
     if isinstance(d, Hole) or isinstance(y, Hole):
-        return _ev().merge(*[h for h in (d, y) if isinstance(h, Hole)])
-    self.no_none(y, fn)
+        return self.step_first(_ev().merge(*[h for h in (d, y) if isinstance(h, Hole)]), to, env, ctx)
     if not isinstance(d, D.Dist):
         raise refuse('LOAD-UNIT', '%s of %s' % (fn, fmt(d)))
     if n._keys is not None:
+        if n._yconv[0] != 'lit':
+            y = self.to_key(y, n._yconv, ('index', n._keys), yn)
+            if type(y).__name__ == 'OutKey' or self.key_ord(y, ('index', n._keys)) is None:
+                raise refuse('RUN-KEY', '%s is outside %s' % (getattr(y, 'text', None) or fmt(y), n._keys))
         order = lambda k: self.key_ord(k, ('index', n._keys))
-        if fn == 'cdf':
-            return Num(D.cdf_key(d, y, order), ())
-        return Num(D.pmf_key(d, y), ())
+        in_ = (lambda k: order(k) <= order(y)) if fn == 'cdf' else (lambda k: order(k) == order(y))
+        return self.share_of(d, D.cdf_key(d, y, order) if fn == 'cdf' else D.pmf_key(d, y, order), in_)
     unit = d.unit
     if strip(dn) is strip(x):
         a, b = Num(1, ()), None
@@ -639,22 +742,49 @@ def m_e_distfn(self, n, env, ctx, to=None):
         f = U.conv(y.u, b.u) if y.u != b.u and y.u and b.u else Fraction(1)
         t = (y.q * (f or 1) - b.q) / a.q
         au = abs(a.q)
+    te = self.point_iv(y, a, b, unit)
+    over = None
+    if to is None and d.fn in {'cdf': D.NEEDS_TO_CDF, 'pdf': D.NEEDS_TO_PDF, 'pmf': D.NEEDS_TO_PMF}[fn]:
+        # load's check where a row or a text of the run gives the family (L §8.3 LOAD-TO; tally 2.3.2, N268.17)
+        raise refuse('RUN-DOMAIN', '%s needs to u' % fn)
     if fn == 'cdf':
         if a.q > 0:
             r = D.cdf(d, t)
         else:
             r = real_affine(self.prob(d, '<', t, fn), -1, 1)
         uo = ()
+        over = lambda: H.chance(d.fn, d.box(), '<=' if a.q > 0 else '>=', te)
     elif fn == 'pmf':
         r = self.pmf_real(d, t)
         uo = ()
+        over = lambda: H.chance(d.fn, d.box(), '==', te)
     else:
         r = D.pdf(d, t)
         if au != 1:
             r = real_affine(r, 1 / au, 0)
         yu = y.u if y.u else (b.u if b is not None else unit)
         uo = U.inv(yu or unit)
-    return self.round_real(r, to, env, ctx, uo, fn)
+
+        def over():
+            ps = H.density(d.fn, d.box(), te)
+            ae = H.size(iv(a))
+            if ps is None or ae[0] is None or ae[0] == 0:
+                return None
+            return ps if ae == (1, 1) else [real_affine(p, 1 / x, 0) for p in ps for x in set(ae)]
+    ranged = d.encs is not None or any(v is not None and v.enc is not None for v in (y, a, b))
+    return self.round_real(r, to, env, ctx, uo, fn, over if ranged else None)
+
+
+def m_point_iv(self, y, a, b, unit):
+    """The interval of the point t = (y - b) / a at which X is read for a · X + b at y."""
+    if b is None:
+        return iv(y, unit if y.u else None)
+    return H.over(H.plus(iv(y, b.u if y.u and b.u else None), H.neg(iv(b))), iv(a))
+
+
+def m_share_of(self, d, q, in_):
+    """The share the keys of a `discrete` for which in_ holds have, with its interval over the weights' (L §7.3)."""
+    return Num(q, (), enc=None if d.encs is None else H.shares(d.encs, [in_(k) for k, w in d.items]))
 
 
 # -- queries over random values (L §5.16) ------------------------------------------------------------
@@ -672,31 +802,31 @@ def m_e_query_random(self, n, env, ctx, to=None):
 def m_dist_value_quantile(self, n, env, ctx, to):
     """quantile(d, q) of a distribution value: type 1, the smallest x with cdf(x) >= q (L §5.16)."""
     d = self.ev(n.arg, env, ctx)
-    if isinstance(d, Hole):
-        return d
-    q = self.ev(n.q, env, ctx)
-    if isinstance(q, Hole):
-        return q
-    self.no_none(q, 'quantile')
+    q = self.level_of(n, d, env, ctx)
+    if isinstance(d, Hole) or isinstance(q, Hole):
+        return self.step_first(_ev().merge(d, q), to, env, ctx)
     if not isinstance(d, D.Dist):
         raise refuse('LOAD-UNIT', 'quantile of %s, which is not a distribution' % fmt(d))
     if d.fn == 'discrete':
         k, _ = D.quantile(d, q.q)
         return k
+    ranged = d.encs is not None or q.enc is not None
     if d.fn in D.CONTINUOUS:
         if d.fn == 'uniform' and to is None:
             D._qcheck(d, q.q)
-            return Num(d.params[0] + q.q * (d.params[1] - d.params[0]), d.unit)
+            return Num(d.params[0] + q.q * (d.params[1] - d.params[0]), d.unit,
+                       enc=H.quantiles(d.fn, d.box(), iv(q), None) if ranged else None)
         if to is None:
             raise refuse('RUN-DOMAIN', 'quantile of %s needs to u' % d.fn)
         step = self.step_value(to.unit, env, ctx, d.unit)
         if isinstance(step, Hole):
             return step
-        v, enc = D.quantile(d, q.q, step)
+        v, enc = D.quantile(d, q.q, step, step_text(to.unit))
         x0 = R.const(enc[0]) if enc is not None and enc[0] == enc[1] else None
-        return Num(v, d.unit, enc=widened(v, x0, step) if x0 is not None else (v - step / 2, v + step / 2))
+        return Num(v, d.unit, enc=H.quantiles(d.fn, d.box(), iv(q), step) if ranged else
+                   widened(v, x0, step) if x0 is not None else (v - step / 2, v + step / 2))
     v, _ = D.quantile(d, q.q)
-    Q = Num(v, d.unit)
+    Q = Num(v, d.unit, enc=H.quantiles(d.fn, d.box(), iv(q), None) if ranged else None)
     if to is not None:
         return self.round_exactish(Q, to, env, ctx, 'quantile')
     return Q
@@ -730,7 +860,8 @@ def m_closed_query(self, n, env, ctx, to=None):
     for x in xs:
         d, info = self.fact_dist(x, env, ctx)
         if isinstance(d, Hole):
-            return d, None
+            q = self.level_of(n, d, env, ctx) if kind == 'quantile' else d
+            return self.step_first(_ev().merge(d, q), to, env, ctx), None
         if not isinstance(d, D.Dist):
             raise refuse('LOAD-UNIT', 'a query of %s, which is not a distribution' % fmt(d))
         ds.append(d)
@@ -766,28 +897,30 @@ def m_closed_query(self, n, env, ctx, to=None):
             return ystep, None
         real = R.Real(fsum, None, 'mean')
         v, _ = R.round_to(real, ystep, 'mean')
+        if b0.enc is not None or any(d.encs is not None for d in ds):
+            # the form over each mean's hull, those of a mean that isn't rational on a grid 2^-64 of the step finer
+            subs, fine = {}, ystep / (1 << 64)
+            for x, d in zip(xs, ds):
+                e = H.settled(H.means(d.fn, d.box()), fine) if H.means(d.fn, d.box()) is not None else H.UNB
+                subs[id(x)] = Num(R.round_to(D.mean(d), fine, 'mean')[0], d.unit, enc=e)
+            e = iv(self.ev_sub(arg, env, ctx, subs), b0.u)
+            return Num(v, b0.u, enc=H.plus(e, (-ystep / 2, ystep / 2))), None
         return Num(v, b0.u, enc=widened(v, real, ystep)), None
     if kind == 'mean':
         subs = {}
         for x, d in zip(xs, ds):
-            mr = D.mean(d)
-            if mr.ex is not None:
-                subs[id(x)] = Num(mr.ex, d.unit)
-            else:
-                if d.step is None:
-                    raise refuse('RUN-DOMAIN', 'mean of %s needs to u' % d.fn)
-                v, _ = R.round_to(mr, d.step, 'mean of %s' % d.fn)
-                subs[id(x)] = Num(v, d.unit, enc=widened(v, mr, d.step))
+            if D.mean(d).ex is None and d.step is None:
+                raise refuse('RUN-DOMAIN', 'mean of %s needs to u' % d.fn)
+            subs[id(x)] = self.mean_num(d)
         v = self.ev_sub(arg, env, ctx, subs)
         if to is not None and isinstance(v, Num):
             return self.round_exactish(v, to, env, ctx, 'mean'), None
         return v, None
     if kind == 'quantile':
         x, d = xs[0], ds[0]
-        q = self.ev(n.q, env, ctx)
+        q = self.level_of(n, d, env, ctx)
         if isinstance(q, Hole):
-            return q, None
-        self.no_none(q, 'quantile')
+            return self.step_first(q, to, env, ctx), None
         trivial = strip(arg) is x
         if trivial:
             a = Num(1, ())
@@ -798,6 +931,10 @@ def m_closed_query(self, n, env, ctx, to=None):
             if a.q == 0:
                 raise refuse('RUN-DOMAIN', 'quantile of a * X + b with a = 0')
         qq = q.q if a.q > 0 else 1 - q.q
+        ranged = d.encs is not None or q.enc is not None
+        qe = iv(q) if a.q > 0 or q.enc is None else H.plus((1, 1), H.neg(q.enc))
+        if a.q <= 0 and q.enc is None:
+            qe = (qq, qq)
         if d.fn == 'discrete':
             if not trivial:
                 raise refuse('LOAD-UNIT', 'quantile of an affine form of a draw of keys')
@@ -813,23 +950,33 @@ def m_closed_query(self, n, env, ctx, to=None):
                     ystep = self.step_value(to.unit, env, ctx, b.u)
                     if isinstance(ystep, Hole):
                         return ystep, None
-                    v, enc = D.quantile_affine(d, q.q, ystep, a.q, b.q)
+                    v, enc = D.quantile_affine(d, q.q, ystep, a.q, b.q, step_text(to.unit))
                     x0 = R.const(enc[0]) if enc is not None and enc[0] == enc[1] else None
+                    if ranged or a.enc is not None or b.enc is not None:
+                        return Num(v, b.u, enc=H.quantiles(d.fn, d.box(), iv(q), ystep, iv(a), iv(b))), None
                     return Num(v, b.u, enc=widened(v, x0, ystep) if x0 is not None else
                                (v - ystep / 2, v + ystep / 2)), None
                 step = self.step_value(to.unit, env, ctx, d.unit)
             if d.fn == 'uniform' and to is None:
                 D._qcheck(d, qq)
-                Q = Num(d.params[0] + qq * (d.params[1] - d.params[0]), d.unit)
+                Q = Num(d.params[0] + qq * (d.params[1] - d.params[0]), d.unit,
+                        enc=H.quantiles(d.fn, d.box(), qe, None) if ranged else None)
             else:
                 if step is None:
                     raise refuse('RUN-DOMAIN', 'quantile of %s needs to u' % d.fn)
-                v, enc = D.quantile(d, qq, step)
+                v, enc = D.quantile(d, qq, step, step_text(to.unit) if to is not None else None)
                 x0 = R.const(enc[0]) if enc is not None and enc[0] == enc[1] else None
-                Q = Num(v, d.unit, enc=widened(v, x0, step) if x0 is not None else (v - step / 2, v + step / 2))
+                Q = Num(v, d.unit, enc=H.quantiles(d.fn, d.box(), qe, step) if ranged else
+                        widened(v, x0, step) if x0 is not None else (v - step / 2, v + step / 2))
         else:
-            v, _ = D.quantile(d, qq)
-            Q = Num(v, d.unit)
+            # a discrete fact times a negative number: v is the largest value with P(D >= v) >= q (L §5.16; tally
+            # 2.3.2, N268.10)
+            v, _ = D.quantile(d, qq) if a.q > 0 else D.quantile_above(d, q.q)
+            enc = None
+            if ranged:
+                s = Fraction(1 if a.q > 0 else -1)
+                enc = H.times((s, s), H.quantiles(d.fn, d.box(), iv(q), None, (s, s)))
+            Q = Num(v, d.unit, enc=enc)
             if to is not None and trivial:
                 return self.round_exactish(Q, to, env, ctx, 'quantile'), None
         if trivial:
@@ -854,13 +1001,17 @@ def m_closed_query(self, n, env, ctx, to=None):
             raise refuse('LOAD-UNIT', 'share of an affine form of a draw of keys')
         ixid = x._t.ix
         order = lambda k: self.key_ord(k, ('index', ixid))
-        pk = D.pmf_key(d, y)
+        pk = D.pmf_key(d, y, order)
         le = D.cdf_key(d, y, order)
         p = {'<=': le, '<': le - pk, '>': 1 - le, '>=': 1 - le + pk, '==': pk, '!=': 1 - pk}[op]
-        return Num(p, ()), None
+        o = order(y)
+        in_ = {'<=': lambda k: order(k) <= o, '<': lambda k: order(k) < o, '>': lambda k: order(k) > o,
+               '>=': lambda k: order(k) >= o, '==': lambda k: order(k) == o, '!=': lambda k: order(k) != o}[op]
+        return self.share_of(d, p, in_), None
     if strip(S) is x:
         f = U.conv(y.u, d.unit) if y.u and d.unit and y.u != d.unit else Fraction(1)
         t = y.q * (f or 1)
+        a = b = None
     else:
         a, b = self.affine_coef(S, x, env, ctx, d.unit)
         if isinstance(a, Hole):
@@ -871,17 +1022,18 @@ def m_closed_query(self, n, env, ctx, to=None):
         t = (y.q * (f or 1) - b.q) / a.q
         if a.q < 0:
             op = flip[op]
+    if to is None and d.fn in D.NEEDS_TO_CDF:
+        raise refuse('RUN-DOMAIN', 'share needs to u')
     r = self.prob(d, op, t, 'share')
-    if r.ex is None and to is None:
-        raise refuse('RUN-DOMAIN', 'share of %s needs to u (a cdf of %s needs to)' % (d.fn, d.fn))
-    return self.round_real(r, to, env, ctx, (), 'share'), None
+    ranged = d.encs is not None or any(v is not None and v.enc is not None for v in (y, a, b))
+    return self.round_real(r, to, env, ctx, (), 'share', (lambda: H.chance(
+        d.fn, d.box(), op, self.point_iv(y, a, b, d.unit))) if ranged else None), None
 
 
 def m_round_exactish(self, v, to, env, ctx, what):
     """`to u` on an exact value, or on one that rests on one rounded value: correctly rounded."""
-    if v.enc is not None:
-        raise NotYet('to u on a closed-form %s that rests on rounded values' % what)
-    return self.round_real(R.const(v.q), to, env, ctx, v.u, what)
+    return self.round_real(R.const(v.q), to, env, ctx, v.u, what, (lambda: None if v.enc[0] is None else [
+        R.const(x) for x in v.enc]) if v.enc is not None else None)
 
 
 # -- paths (L §5.16; E §7) -----------------------------------------------------------------------------
@@ -1166,60 +1318,48 @@ def m_query_line(self, e, env, ctx):
 
 def m_e_crps(self, n, env, ctx, to=None):
     form = n._form
-    y = self.ev(n.y, env, ctx)
-    # a hole observation doesn't stop the evaluation: the forecast is evaluated too, so a refusal there outranks the
-    # hole ("Refusals outrank holes: when both reach a result, the result is refused", L §5.11), and a hole there
-    # adds its questions (L §8.1 It carries)
-    yh = y if isinstance(y, Hole) else None
-    if yh is None:
-        self.no_none(y, 'crps')
+
+    def outcome():
+        """The outcome, read after the forecast (L §8, what an operation decides)."""
+        y = self.ev(n.y, env, ctx)
+        if not isinstance(y, Hole):
+            self.no_none(y, 'crps', n.y, env)
+        return y
     if form == 'normal':
         d = self.ev(strip(n.e), env, ctx)
-        if isinstance(d, Hole) or yh is not None:
-            return _ev().merge(*[h for h in (yh, d) if isinstance(h, Hole)])
+        y = outcome()
+        if isinstance(d, Hole) or isinstance(y, Hole):
+            return self.step_first(_ev().merge(d, y), to, env, ctx)
         m, s = d.params
         f = U.conv(y.u, d.unit) if y.u and d.unit and y.u != d.unit else Fraction(1)
         z = (y.q * (f or 1) - m) / s
         r = crps_normal_real(z, s)
-        return self.round_real(r, to, env, ctx, d.unit, 'crps')
+        over = None
+        if d.encs is not None or y.enc is not None:
+            over = lambda: H.score(*d.box(), iv(y, d.unit if y.u else None), lambda t, v: crps_normal_real(t / v, v))
+        return self.round_real(r, to, env, ctx, d.unit, 'crps', over)
     if form == 'paths':
         terms = self.path_terms(n, env, ctx)
         vals = [v for k, v in terms]
         ws = None
+        for v in vals:
+            if not isinstance(v, Hole):
+                self.no_none(v, 'crps')
+        holes = [v for v in vals if isinstance(v, Hole)]
     else:
-        mem = list(self.members([n.bind], env, ctx))
-        vals = []
-        ws = [] if form == 'weighted' else None
-        wvals = []
-        holes = []
-        for e2, st in mem:
-            if isinstance(st, tuple) and st[0] == 'domainhole':
-                return st[1]
-            if isinstance(st, Hole):
-                holes.append(st)
-            t = self.ev(n.e, e2, ctx)
-            if ws is not None:
-                w = self.ev(n.weight, e2, ctx)
-                if isinstance(w, Hole):
-                    holes.append(w)
-                    continue
-                self.no_none(w, 'crps')
-                ws.append(w.q)
-                wvals.append(w)
-            vals.append(t)
-        if holes:
-            return _ev().merge(*(holes + ([yh] if yh is not None else [])))
-    hs = [v for v in vals if isinstance(v, Hole)]
-    if yh is not None:
-        hs.append(yh)
-    if hs:
-        return _ev().merge(*hs)
-    if not vals:
+        rows, holes = self.weights([n.bind], n.weight if form == 'weighted' else None, env, ctx, 'crps', lambda ts: refuse(
+            'RUN-WEIGHTS', 'crps weights [%s] are negative or sum to 0' % ', '.join(ts)), member=n.e)
+        vals = [x for e2, x, w in rows]
+        wvals = [w for e2, x, w in rows]
+        ws = None if form != 'weighted' or holes else [w.q for w in wvals]
+    if not vals and not holes:
         raise refuse('RUN-EMPTY', 'crps over no keys')
+    y = outcome()
+    if holes or isinstance(y, Hole):
+        return self.step_first(_ev().merge(y, *holes), to, env, ctx)
     u = None
     xs = []
     for v in vals:
-        self.no_none(v, 'crps')
         if not isinstance(v, Num):
             raise refuse('LOAD-UNIT', 'crps of %s' % fmt(v))
         if u is None:
@@ -1230,8 +1370,6 @@ def m_e_crps(self, n, env, ctx, to=None):
         val = crps_sample(xs, yq)
     else:
         tot = sum(ws)
-        if tot == 0:
-            raise refuse('RUN-DIV', 'division by zero: crps weights that sum to 0')
         val = crps_weighted(xs, [w / tot for w in ws], yq)
     # the error bound (L §7.3): a crps over values or weights that rest on rounded transcendentals is computed by
     # interval arithmetic over L §5.15's formula, each rounded value widened to its enclosure
@@ -1378,30 +1516,37 @@ def m_sample_pin(self, p, env, ctx, pinsv):
                 from .evaluate import HoleSignal
                 raise HoleSignal(kv)
             k = self.to_key(kv, conv, b.dom, kn)
+        k = self.pin_key(k, b, env, ctx, kn)
         keys.append(_kv(k))
         ktexts.append(key_text(k))
     c = Coll()
     self.stack.append(c)
     try:
         v = self.ev(p.value, env, ctx)
+        if p.ufield and not isinstance(v, Hole) and not (isinstance(v, Num) and 0 < v.q < 1):
+            raise refuse('RUN-DOMAIN', 'sample %s%s.u = %s: a uniform lies strictly between 0 and 1 (L §5.16 step 3)'
+                         % (info.id, ('[%s]' % ', '.join(ktexts)) if ktexts else '', fmt(v)))
+    except TallyError as e:
+        # a refusal is pinned, as a hole is (L §5.11; tally 2.3.2, R4)
+        if isinstance(e, LoadError) or load_now(e):
+            raise
+        v = e
     finally:
         self.stack.pop()
     self.cur.merge(c)
     addr = '%s%s' % (info.id, ('[%s]' % ', '.join(ktexts)) if ktexts else '')
-    if isinstance(v, Hole):
+    if isinstance(v, (Hole, TallyError)):
         # L §5.16 Pins: "The pinned expression is evaluated unpinned; a hole pins the hole (§5.11)"; L §5.11: "A value
         # or sample pin whose value is a hole pins that hole" (a uniform that is a hole makes the sample that hole)
         from .values import fmt_hole
-        text = '%s%s = %s' % (addr, '.u' if p.ufield else '', fmt_hole(v))
+        text = '%s%s = %s' % (addr, '.u' if p.ufield else '', fmt_hole(v) if isinstance(v, Hole) else v.code)
         pv = PinVal('sample', info.id, tuple(keys) if p.target.keys is not None else None, (), v, text)
         pinsv = [q for q in pinsv if not (q.kind in ('sample', 'sampleu') and q.item == pv.item and q.keys == pv.keys)]
         pinsv.append(pv)
-        self.reg(('pinned sample', text))
+        if isinstance(v, Hole):
+            self.reg(('pinned sample', text))
         return pinsv
     if p.ufield:
-        if not isinstance(v, Num) or not 0 < v.q < 1:
-            raise refuse('RUN-DOMAIN', 'sample %s.u = %s: a uniform lies strictly between 0 and 1 (L §5.16 step 3)'
-                         % (addr, fmt(v)))
         text = '%s.u = %s' % (addr, fmt_q(v.q))
         kind = 'sampleu'
     else:
@@ -1437,6 +1582,7 @@ def m_solve_value(self, s, env, ctx):
             if isinstance(kv, Hole):
                 return kv
             k = self.to_key(kv, conv, b.dom, kn)
+        k = self.pin_key(k, b, env, ctx, kn)
         keys.append(_kv(k))
     lo = self.ev(s.lo, env, ctx)
     hi = self.ev(s.hi, env, ctx)
@@ -1522,32 +1668,25 @@ class _SolveHole(Exception):
 
 def m_e_prorata(self, n, env, ctx):
     from .evaluate import round_mode, merge
+    # the operands in the order written, each check made once its own is known (L §8, what an operation decides); the
+    # first that is a hole is the answer
     total = self.ev(n.total, env, ctx)
-    if isinstance(total, Hole):
-        return total
-    self.no_none(total, 'prorata')
+    if not isinstance(total, Hole):
+        self.no_none(total, 'prorata', n.total, env)
     b = n.binds[0]
-    mem = list(self.members([b], env, ctx))
-    keys = []
-    ws = []
-    holes = []
-    for e2, st in mem:
-        if isinstance(st, tuple) and st[0] == 'domainhole':
-            return st[1]
-        if isinstance(st, Hole):
-            holes.append(st)
-        w = self.ev(n.w, e2, ctx)
-        if isinstance(w, Hole):
-            holes.append(w)
-            continue
-        self.no_none(w, 'prorata')
-        keys.append(e2[b.var])
-        ws.append(w)
-    if holes:
-        return merge(*holes)
+    rows, holes = self.weights([b], n.w, env, ctx, 'prorata', lambda ts: refuse(
+        'RUN-WEIGHTS', 'prorata weights [%s] are negative or sum to 0' % ', '.join(ts)))
     k = self.ev(n.key, env, ctx)
-    if isinstance(k, Hole):
-        return k
+    u = self.ev(n.u, env, ctx)
+    if not isinstance(u, Hole):
+        self.no_none(u, 'prorata', n.u, env)
+        if u.q <= 0:
+            raise refuse('RUN-DOMAIN', 'prorata with a step %s that is not positive' % fmt(u))
+    for h in (total, merge(*holes) if holes else None, k, u):
+        if isinstance(h, Hole):
+            return h
+    keys = [e2[b.var] for e2, x, w in rows]
+    ws = [w for e2, x, w in rows]
     from .values import vkey
     pos = [i for i, x in enumerate(keys) if vkey(x) == vkey(k)]
     # L §5.13 step 1: "A key k that the binding leaves out (its where false) has share 0"; the split is still made, so
@@ -1562,20 +1701,13 @@ def m_e_prorata(self, n, env, ctx):
             raise refuse('LOAD-UNIT', 'prorata: weights of different units')
         wq.append(w.q * f)
     tot_w = sum(wq)
-    if any(w < 0 for w in wq) or tot_w <= 0:
-        raise refuse('RUN-WEIGHTS', 'prorata weights [%s] are negative or sum to 0' % ', '.join(fmt_q(w) for w in wq))
-    u = self.ev(n.u, env, ctx)
-    if isinstance(u, Hole):
-        return u
-    self.no_none(u, 'prorata')
     if getattr(n.u, '_stepflex', False):
         u = Num(u.q, total.u)
     f = U.conv(u.u, total.u) if u.u != total.u else Fraction(1)
     if f is None:
         raise refuse('LOAD-UNIT', 'prorata: the step %s and the total %s have different units' % (fmt(u), fmt(total)))
     step = u.q * f
-    if step <= 0:
-        raise refuse('RUN-DOMAIN', 'prorata with a step %s that is not positive' % fmt(u))
+    enc = None
     T_ = total.q
     raw = [T_ * w / tot_w for w in wq]
     if n.rest in ('none', 'last'):
@@ -1591,7 +1723,10 @@ def m_e_prorata(self, n, env, ctx):
         if n.rest == 'none' or i_k != len(raw) - 1:
             q = round_mode(raw[i_k] / step, mode.word) * step
         else:
-            q = T_ - sum(round_mode(r / step, mode.word) * step for r in raw[:-1])
+            # what the rounded shares leave of the total: it carries the total's interval (L §7.3)
+            rest = sum(round_mode(r / step, mode.word) * step for r in raw[:-1])
+            q = T_ - rest
+            enc = total.enc and H.plus(total.enc, (-rest, -rest))
     else:
         if (T_ / step).denominator != 1:
             raise refuse('RUN-PRORATA', '%s isn\'t a whole number of %s' % (fmt(total), fmt(u)))
@@ -1640,8 +1775,8 @@ def m_e_prorata(self, n, env, ctx):
     if cur is not None:
         if (q / CURRENCIES[cur]).denominator != 1:
             raise refuse('LOAD-UNIT', 'prorata to money: the step %s is not a whole number of minor units' % fmt(u))
-        return Money(q, cur)
-    return Num(q, total.u)
+        return Money(q, cur, enc)
+    return Num(q, total.u, enc=enc)
 
 
 # -- fill (L §5.12) -----------------------------------------------------------------------------------------
@@ -1689,7 +1824,7 @@ def m_fill_cell(self, qid, fkeys, ctx):
     from .evaluate import Coll
     if ctx.path is not None and qid not in getattr(self.m, 'random_fills', ()):
         ctx = ctx.but(path=None)
-    ck = ('fill', qid, tuple(_kv(k) for k in fkeys), ctx.key())
+    ck = ('fill', qid, tuple(_kv(k) for k in fkeys), ctx.key()) + self.sees_key(ctx)
     hit = self.memo.get(ck)
     if hit is not None:
         v, err, coll = hit

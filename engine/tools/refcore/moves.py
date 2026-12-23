@@ -8,6 +8,7 @@ memoised per key in the engine's run cache.
 Installed as Engine methods (`m_<name>` -> `<name>`), as eval2 is.
 """
 import datetime
+import functools
 
 from .dates import Period, ONE_DAY, END, past_days
 from .errors import TallyError, Refusal, LoadError, Unspecified, NotYet, load_now, RandomLine, at_run
@@ -19,6 +20,24 @@ from .values import Num, Money, Hole, Thing, Mv, Iv, Rec, Text, NONE, NEVER, CUR
 PADS_STRATUM = 1 << 62
 
 
+# what a plan is evaluated under: no leg is refused yet (E §4.1), whatever walks exist
+AS_PLANNED = (None, None)
+
+
+def as_planned(fn):
+    """A method whose results are kept for the whole timeline: read as planned, whichever reader asks first."""
+    @functools.wraps(fn)
+    def run(self, *a, **kw):
+        from .mreads import world_of
+        prev = self.sees, self.plan_world
+        self.sees, self.plan_world = AS_PLANNED, world_of(next(x for x in a if hasattr(x, 'wording')))
+        try:
+            return fn(self, *a, **kw)
+        finally:
+            self.sees, self.plan_world = prev
+    return run
+
+
 def install(E):
     orig = E.__init__
 
@@ -28,6 +47,9 @@ def install(E):
         self.inst_active = set()
         self.walks = {}
         self.walk_warnings = []
+        self.deciding = set()       # the decisions being evaluated (Walk.run_one_body)
+        self.sees = None            # whose refused legs this evaluation sees (mreads.m_refusals_seen)
+        self.plan_world = None      # as planned: the world whose movements are planned (mreads.m_keep_legs)
     E.__init__ = init
     for name, fn in list(globals().items()):
         if name.startswith('m_'):
@@ -113,6 +135,8 @@ class Inst(Movement):
         self.point = None
         self._mv = None
         self.day_coll = None
+        self.key_legs = None        # the legs its keys' where read (Walk.reread)
+        self.attr_legs = {}         # attribute -> the legs it read as planned (Walk.attr)
 
     def __repr__(self):
         return 'Inst(%s)' % self.id
@@ -197,6 +221,7 @@ class AdjMv(Movement):
         # a step of several versions makes one adjustment, which each of them names, printed under the first in
         # ASCII order (E §5 step 4)
         self.id = 'adjustments[%s.%s, %s]' % (inst.id, leg.name, sorted(vids)[0] if vids else '')
+        self.measured = ()     # the states it is measured between that read a leg: (cut, None the booking's; the legs)
         self.made = False      # this step made the instance exist (E §5 step 1: its places are this version's)
         self.kind = 'adjustments'
         self.legs = []
@@ -349,6 +374,7 @@ def item_in_world(item):
     return sc is None or sc in _WSET[0]
 
 
+@as_planned
 def m_coverage(self, ctx):
     """Place name -> [(span, version)] of the versions the cut sees that cover it (L §5.19)."""
     key = ('cov', self.wkey(ctx))
@@ -381,6 +407,7 @@ def m_covered_on(self, place, day, ctx):
     return bool(self.covering(place, day, ctx))
 
 
+@as_planned
 def m_observations(self, ctx):
     from .loader import row_layer
     """The observations the cut sees (L §5.19): each row id's latest restatement; `none` removes it."""
@@ -432,6 +459,7 @@ def instant_text(r):
     return '%s %s' % (ins[0].isoformat(), ins[1])
 
 
+@as_planned
 def m_readings(self, ctx):
     """The balance readings the cut sees: (input id, place, unit, row), each restated reading replaced (L §5.19,
     §4.6)."""
@@ -548,9 +576,10 @@ def hole_day(v, use):
     return imprecise_hole(v, use)
 
 
+@as_planned
 def m_move_tuples(self, mi, ctx, only=None):
     """The binding tuples of a move at the cut (E §4.1 step 1): (env, keys, status, coll), status True, a Hole (an
-    unknown member) or ('domainhole', Hole); coll what deciding that tuple read. With only (the vkeys of one tuple),
+    unknown member) or ('domainhole', Hole); coll what deciding that tuple read. With only (the keys of one tuple, _kv's),
     that tuple alone: the other members of each binding are never bound, so their wheres are never read."""
     out = []
     waits_at = getattr(mi, 'dated_wheres', ())
@@ -599,7 +628,7 @@ def m_move_tuples(self, mi, ctx, only=None):
             go(i + 1, e2, keys + [v], ('refused', err), cw)
 
         for v, s in res:
-            if only is not None and vkey(v) != only[i]:
+            if only is not None and _kv(v) != only[i]:
                 continue
             e2 = dict(env)
             e2[b.var] = v
@@ -703,6 +732,7 @@ def m_upto_tag(self):
     return () if u is None else (('upto', u),)
 
 
+@as_planned
 def m_plan_list(self, mi, ctx):
     """A plan move's instances for the walk being built: all of them, or, for a walk up to a day, those dated on or
     before it (the others' bodies unevaluated)."""
@@ -726,6 +756,7 @@ def m_plan_list(self, mi, ctx):
     return out
 
 
+@as_planned
 def m_move_instances(self, mi, ctx):
     """Every instance of a plan move in the timeline, dated at cut K and evaluated at its booking cut (E §4.1)."""
     tctx = self.tctx(ctx)
@@ -747,8 +778,9 @@ def m_move_instances(self, mi, ctx):
     return out
 
 
+@as_planned
 def m_tuple_inst(self, mi, keys, ctx):
-    """One binding tuple's instance of a plan move, keys its vkeys, or None where it has none: its existence is a cell
+    """One binding tuple's instance of a plan move, keys its keys' _kv, or None where it has none: its existence is a cell
     of its own (L §5.14; tally 2.3.1 R6), read once whichever reader asks first, so a tuple whose existence or amount
     reads another tuple of its move reads that tuple's cell, and only a tuple that reads itself is a cycle."""
     tctx = self.tctx(ctx)
@@ -759,7 +791,7 @@ def m_tuple_inst(self, mi, keys, ctx):
         return self.run_cache[key]
     full = self.run_cache.get(('inst', mi.id, wk))
     if full is not None:
-        hit = [i for i in full if tuple(vkey(k) for k in i.keys) == kk]
+        hit = [i for i in full if tuple(_kv(k) for k in i.keys) == kk]
         self.run_cache[key] = hit[0] if hit else None
         return self.run_cache[key]
     if key in self.inst_active:
@@ -839,6 +871,7 @@ def m_insts_of_tuples(self, mi, tuples, tctx, upto=None):
                 if not mi.decision and inst.err is None:
                     self.answer_booking(mi, inst, tctx, upto)
             inst.coll.merge(c)
+            inst.key_legs = c.legs
             out.append(inst)
         for inst in out:
             inst.order = self.inst_order(inst)
@@ -846,6 +879,7 @@ def m_insts_of_tuples(self, mi, tuples, tctx, upto=None):
     return out
 
 
+@as_planned
 def m_settle_candidates(self, mi, adjs, ctx):
     """The instances of a settlement move that may settle `adjs` (E §5 step 5). When its `fulfils` is the variable
     of its one binding over adjustments (`move wv[a in adjustments ...]` ... `fulfils a`), an instance fulfils the
@@ -927,7 +961,18 @@ def m_inv5(self, inst, tctx, upto=None):
                                          'and %s (E §9 invariant 5)' % (inst.id, inst.cut, old[1], tctx.cut))
 
 
-def m_eval_inst(self, mi, env, keys, tctx, exists0=True, at_cut=None, upto=None):
+def m_eval_inst(self, mi, env, keys, tctx, exists0=True, at_cut=None, upto=None, sees=AS_PLANNED):
+    """One instance: as planned, or, read again, with the refused legs that sees gives (Walk.reread)."""
+    from .mreads import world_of
+    prev = self.sees, self.plan_world
+    self.sees, self.plan_world = sees, world_of(tctx)
+    try:
+        return self.eval_inst_seen(mi, env, keys, tctx, exists0, at_cut, upto)
+    finally:
+        self.sees, self.plan_world = prev
+
+
+def m_eval_inst_seen(self, mi, env, keys, tctx, exists0, at_cut, upto):
     """One instance: its day at cut K, then its when, legs and attributes at min(t, K) (E §5 steps 0-1).  None when
     its day is never.  A decision's body is evaluated in the walk."""
     inst = Inst(mi, keys, env)
@@ -1097,8 +1142,21 @@ def m_inst_body(self, mi, env, inst, c1, exists0=True):
     forp = self.ev(mi.decl.forp, env, c1) if mi.decl.forp is not None else None
     legs = [self.eval_leg(inst, ln, d, env, c1, inst.day) for ln, d in mi.legs]
     attrs = {}
+    types = dict(self.m.kind_attrs(mi.kind)) if mi.decl.attrs else {}
     for a, e in mi.decl.attrs:
-        attrs[a] = self.ev(e, env, c1)
+        ac = _coll()
+        self.stack.append(ac)
+        try:
+            attrs[a] = self.ev(e, env, c1)
+            try:
+                attrs[a] = self.as_type(attrs[a], types.get(a), a)
+            except TallyError as err:
+                attrs[a] = err      # refused where it is read (L §5.11; tally 2.3.2, R4)
+        finally:
+            self.stack.pop()
+            self.cur.merge(ac)
+        if ac.legs:
+            inst.attr_legs[a] = ac.legs
     ful = self.ev(mi.decl.fulfils, env, c1) if mi.decl.fulfils is not None else None
     return (ex, legs, attrs, forp, ful)
 
@@ -1194,13 +1252,14 @@ def m_leg_amount(self, inst, ln, d, amt, frm, to):
 
 def m_find_inst(self, mi, keys, ctx):
     insts = self.decision_instances(mi, ctx) if mi.decision else self.move_instances(mi, ctx)
-    kk = tuple(vkey(k) for k in keys)
+    kk = tuple(_kv(k) for k in keys)
     for inst in insts:
-        if tuple(vkey(k) for k in inst.keys) == kk:
+        if tuple(_kv(k) for k in inst.keys) == kk:
             return inst
     return None
 
 
+@as_planned
 def m_decision_instances(self, mi, ctx):
     """A decision's instances with their days at cut K (its day reads no running state, L §5.14.1); its when,
     legs and attributes are evaluated in the walk."""
@@ -1240,6 +1299,7 @@ def m_decision_instances(self, mi, ctx):
 
 # -- statuses (E §4.1 step 3) -----------------------------------------------------------------------------------
 
+@as_planned
 def m_obs_links(self, ctx):
     """Instance id -> the observations whose fulfils names it (L §5.19: a link names; it reads no instance)."""
     key = ('links', self.wkey(ctx))
@@ -1262,6 +1322,7 @@ def m_obs_links(self, ctx):
     return links
 
 
+@as_planned
 def m_link_targets(self, ctx):
     """Instance id -> the observations whose fulfils names it, in the observations' order."""
     key = ('linkt', self.wkey(ctx))
@@ -1279,6 +1340,7 @@ def m_link_targets(self, ctx):
     return out
 
 
+@as_planned
 def m_obs_links_for(self, tid, ctx):
     """The observations whose fulfils names instance tid, each standing in for it by the name (L §5.19; tally 2.3.1
     rulings 22): only rows stated `same` that disagree, or unjoined rows of one transfer, are refused here."""
@@ -1617,6 +1679,7 @@ def same_obs_differ(a, others, leg=None, m=None, fact=None):
     return None
 
 
+@as_planned
 def m_s1_refusal(self, mid, ctx):
     """S1's refusal that a read of movement or instance mid rests on, or None (L §5.19 One movement on two statements,
     S1 with R11's reach; tally 2.1.8 P42): every link is judged once, so a class's two instances and its rows are all
@@ -1758,18 +1821,20 @@ class _LinkTarget:
         return getattr(self._inst, name)
 
 
+@as_planned
 def m_named_for(self, mi, keys, ctx):
     """The `for` of move mi's binding tuple at these keys, its existence unread (L §5.14 `for k`, §5.19)."""
     if mi.decl.forp is None:
         return None
     tctx = self.tctx(ctx)
-    kk = tuple(vkey(k) for k in keys)
+    kk = tuple(_kv(k) for k in keys)
     for env, ks, st, c in self.move_tuples(mi, tctx, only=kk):
-        if tuple(vkey(k) for k in ks) == kk:
+        if tuple(_kv(k) for k in ks) == kk:
             return self.ev(mi.decl.forp, env, tctx)
     return None
 
 
+@as_planned
 def m_status(self, i, ctx):
     """The status of a plan instance in the timeline (E §4.1 step 3, E §1)."""
     wk = self.wkey(ctx)
@@ -1872,6 +1937,7 @@ def m_settlement_move(self, mi):
     return bool(getattr(mi, 'fulfils_adj', False))
 
 
+@as_planned
 def m_plan_insts(self, ctx):
     """Every plan instance of the timeline with its status, in movement order (for a walk up to a day,
     mreads.m_prefix_walk, the ones dated on or before it)."""
@@ -1922,6 +1988,7 @@ def m_known_dates(self):
     return m._known_dates
 
 
+@as_planned
 def m_adjustments(self, ctx, settled=True):
     """Every adjustment of the timeline (E §5): per booked plan instance and changed leg, per later step.  With
     settled, its settlements and waivers linked (step 5); a binding over adjustments needs only the records, so a
@@ -1965,6 +2032,7 @@ def m_adjustments(self, ctx, settled=True):
     return out
 
 
+@as_planned
 def m_hole_adjustments(self, ctx):
     """C-4's adjustments (E §5 step 1, "t a hole"): those of every hole-day instance, each existing as its hole,
     measured only for a read of `adjustments` (a binding over them), never by the walk (moves.hole_day_steps)."""
@@ -1994,6 +2062,7 @@ def m_hole_adjustments(self, ctx):
     return out
 
 
+@as_planned
 def m_hole_inst_adjustments(self, i, ctx):
     """hole_adjustments' measure for one hole-day instance, for a read of its fields (tally 2.3, the lead's P12, N1):
     none where no version known after S and by the cut states an item its move reads (E §5 step 2); a move that reads
@@ -2033,6 +2102,7 @@ def m_adjust_all(self, ctx):
     return out
 
 
+@as_planned
 def m_adjust_move(self, mi, ctx, one=None):
     """The adjustments of one plan move's instances (E §5 steps 1-4), kept per move, so a plan that reads another
     plan's flows measures that plan only (E §4.1: the instance graph is acyclic); with one, that instance's alone
@@ -2105,10 +2175,13 @@ def m_adjust_move_compute(self, mi, ctx, one=None):
                 continue
             prev_bad = None
             prev_hole = None
+            states = [(None, i)]
+            made = len(out)
             for c, vids in steps:
                 j = self.eval_inst(mi, i.env, i.keys, tctx, at_cut=c)
                 if j is None:
                     continue
+                states.append((c, j))
                 if j.err is not None:
                     # tally 2.1.7 R2 (#94): a booking that had a value re-measured and refused (its day, `when` or a
                     # place): each leg's adjustment is refused, and so is the next step's, measured against it; tally
@@ -2210,6 +2283,9 @@ def m_adjust_move_compute(self, mi, ctx, one=None):
                         i.adjs.append(adj)
                         out.append(adj)
                 prev, prev_ex = j, ex
+            for a in out[made:]:
+                at = [c for c, _j in states].index(a.day)
+                a.measured = [(c, j.coll.legs) for c, j in states[at - 1:at + 1] if j.coll is not None and j.coll.legs]
     out.sort(key=lambda a: a.order)
     return out
 
@@ -2419,6 +2495,8 @@ def m_step_versions(self, j, vids):
         v = getattr(r, 'version', None)
         if v is not None:
             read.add(v.id)
+    # a rule is a fact of the version that holds it, as a row is (E §3.2; tally 2.3.2, R5)
+    read.update(v for _i, v in j.coll.rules or ())
     hit = sorted(v for v in vids if v in read)
     return hit or sorted(vids)
 

@@ -1,0 +1,54 @@
+# L §5.14.1, E §4.3 Nesting is finite (tally 2.3.2, N276): one projects from its own day over two; two projects from
+# 2026-01-01, over one, which projects again: the chain comes back to a decision still being evaluated at the same cut and
+# pins, so it is refused, RUN-CYCLE. 2.3.1 nested without end.
+=== m.tally
+model g
+  tally 2
+  on 2026-06-03
+  start 2026-01-01
+  end 2026-12-31
+
+source s "x"
+
+unit PLN: currency minor 0.01
+
+place world: outside lives 1900-01-01..
+place a: accounts PLN lives 2026-01-01..
+
+input top: money PLN
+input yz: date
+input zero: money PLN
+input d1: date
+input d2: date
+input s2: date
+
+move one: transfers
+  on d1
+  reads a
+  leg cash from a to world amount min(top, max(zero, bal(a, yz) from d1))
+
+move two: transfers
+  on d2
+  reads a
+  leg cash from world to a amount min(top, max(zero, bal(a, yz) from s2))
+
+ask q1: bal(a, 2026-05-28)
+
+ask q2: bal(a, 2026-05-28) from 2026-03-01
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  yz = 2026-12-31
+  zero = 0.00 PLN
+  opening[a] = 100.00 PLN at 2026-01-01 start
+  top = 5.00 PLN
+  d1 = 2026-01-06
+  d2 = 2026-02-09
+  s2 = 2026-01-01
+=== expect
+q1: refused: RUN-CYCLE one reads itself through a projection
+  cut 2026-06-03
+q2: refused: RUN-CYCLE one reads itself through a projection
+  cut 2026-06-03

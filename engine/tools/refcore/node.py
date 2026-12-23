@@ -32,3 +32,21 @@ def walk(node):
             for x in reversed(n):
                 if isinstance(x, (Node, list, tuple)):
                     stack.append(x)
+
+
+def names_var(n, keys):
+    """Whether an expression names one of the variables keys."""
+    return bool(keys) and any(getattr(x, '_r', None) is not None and x._r[0] == 'var' and x._r[1] in keys
+                              for x in walk(n))
+
+
+PLAIN = frozenset(('num', 'neg', 'date', 'month', 'quarter', 'year', 'str', 'bool', 'key', 'star', 'paren', 'cmp', 'and',
+                   'or', 'not', 'in', 'list'))
+
+
+def names_keys_alone(n):
+    """Whether an expression, or a pin's keys and value, holds literals and keys alone: it reads no fact, so no law date
+    and no cut."""
+    parts = [n] if n.k != 'pin' else [n.value] + list(n.target.keys or () if n.get('target') is not None else ())
+    return all(x.k in PLAIN or x.k == 'name' and x.get('_r') is not None and x._r[0] in ('var', 'key', 'keylit')
+               for e in parts for x in walk(e))

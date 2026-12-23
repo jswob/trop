@@ -1,0 +1,68 @@
+model pct
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input rise: num %
+input c: num
+input base: money PLN
+input tab[g in 0 % .. top step 1 %]: num
+input top: num %
+input w[k in ks]: num %
+input half: num
+
+index ks = int 1..2
+
+def branch_in_op: num = c * (if c > 0 then 1 else rise)
+def branch_plus: num % = rise + (if c > 0 then 1 else rise)
+def maxed: num % = max(1, rise)
+def money_branch: num PLN = base * (if c > 0 then 1 else rise)
+def neg: num % = -1 * rise
+def sumd: num % = sum(if w[k] > rise then 1 else w[k] for k in ks)
+def firstd: num % = max(w[k] for k in ks)
+
+ask a1: base * (if c > 0 then 1 else rise)
+ask a2: branch_in_op
+ask a3: branch_plus
+ask a4: maxed
+ask a5: money_branch
+ask a6: sumd
+ask a7: if c > 0 then 1 else rise
+ask a8: tab[1]
+ask a9: tab[1 %]
+ask b1: count(g in 0 % .. 1 step 10 %)
+ask b2: count(g in 0 % .. top step 1 % where g == 1)
+ask b3: tab[half]
+ask b4: rise with rise = 1
+ask b5: rise with rise = 1 * c
+ask b6: rise + 1 == 1 + rise
+ask b7: sum(1 - w[k] for k in ks)
+ask b8: rise * 1 + 1
+ask b9: 1 + 1 + rise
+ask c1: (1 + 0) + rise
+ask c2: round(1 + rise, 1, half-up)
+ask c3: abs(-1) + rise
+ask c4: check rise == 1
+ask c5: solve w[k2] + rise == 1 for rise in [0, 1] to 0.01
+input k2: key ks
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  rise = 4.1
+  c = 1
+  base = 100 PLN
+  top = 100
+  tab = 7
+  tab[1] = 1
+  tab[100] = 100
+  w[1] = 60
+  w[2] = 40
+  half = 0.5
+  k2 = 1

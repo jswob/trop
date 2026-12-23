@@ -78,7 +78,8 @@ COLUMNS = KV.COLUMNS + ['for']
 FOR = {'-', 'pins', 'accrue', 'keydiff', 'ratepin', 'tuple', 'monthcheck', 'explain', 'runnone', 'agemonths',
        'middot', 'pinwalk', 'keypin', 'oneref', 'narrow', 'backlog', 'M7', 'decides', 'existence', 'g1fix', 'g34',
        'part1', 'g58', 'askcut', 'askids',
-       'readkeys'}
+       'readkeys',
+       't232'}  # tally 2.3.2's (#287), group by group
 
 
 def rows():
