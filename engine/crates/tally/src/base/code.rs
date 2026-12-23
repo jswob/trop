@@ -190,6 +190,8 @@ pub enum Run {
     Label,
     /// `RUN-TIE`
     Tie,
+    /// `RUN-COURSES`: raised by nothing until M7 enumerates a query's courses (L §5.16)
+    Courses,
     /// `RUN-EMPTY`
     Empty,
     /// `RUN-DIGITS`
@@ -253,7 +255,7 @@ pub enum Req {
 impl Code {
     /// Every code, each once, in the order of the spec's tables: L §8.1, §8.3, §8.4, §8.5,
     /// then E §11.
-    pub const ALL: [Code; 101] = [
+    pub const ALL: [Code; 102] = [
         Code::Hole(Hole::Stated),
         Code::Hole(Hole::Ungoverned),
         Code::Hole(Hole::NoReading),
@@ -330,6 +332,7 @@ impl Code {
         Code::Run(Run::NoRule),
         Code::Run(Run::Label),
         Code::Run(Run::Tie),
+        Code::Run(Run::Courses),
         Code::Run(Run::Empty),
         Code::Run(Run::Digits),
         Code::Run(Run::Limit),
@@ -485,6 +488,7 @@ impl Run {
             Run::NoRule => "RUN-NO-RULE",
             Run::Label => "RUN-LABEL",
             Run::Tie => "RUN-TIE",
+            Run::Courses => "RUN-COURSES",
             Run::Empty => "RUN-EMPTY",
             Run::Digits => "RUN-DIGITS",
             Run::Limit => "RUN-LIMIT",
