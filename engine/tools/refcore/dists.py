@@ -53,79 +53,31 @@ class Dist:
         return s
 
 
-def validate_known(fn, p):
-    """The parameters known when another is a hole (None): each one that is invalid by itself is refused (RUN-PARAM,
-    L §5.16), since a refusal outranks a hole (L §8.4)."""
+def _over_0(v):
+    return v > 0
+
+
+def _chance(v):
+    return 0 <= v <= 1
+
+
+# each family's parameters in the order written: the name, and what it must be (L §5.16)
+PARAMS = {
+    'normal': (('m', None), ('s', _over_0)), 'lognormal': (('m', None), ('s', _over_0)),
+    'exponential': (('rate', _over_0),), 'gamma': (('shape', _over_0), ('scale', _over_0)),
+    'uniform': (('a', None), ('b', None)), 'poisson': (('mean', _over_0),),
+    'binomial': (('n', lambda v: v.denominator == 1 and v >= 0), ('p', _chance)),
+    'negbin': (('mean', _over_0), ('size', lambda v: v.denominator == 1 and v > 0))}
+
+
+def check_param(fn, i, p):
+    """Parameter i, just known, p holding it and the ones before it, a hole as None: an invalid one is refused
+    whatever the others are (RUN-PARAM, L §5.16, §8), a uniform's b against a known a."""
+    name, holds = PARAMS[fn][i]
+    if (holds is None or holds(p[i])) and not (fn == 'uniform' and i == 1 and p[0] is not None and p[0] >= p[1]):
+        return
     from .values import fmt_q
-
-    def bad(name, v):
-        return refuse('RUN-PARAM', '%s parameter %s = %s is invalid' % (fn, name, fmt_q(v)))
-
-    def at(i):
-        return p[i] if i < len(p) else None
-    if fn in ('normal', 'lognormal') and at(1) is not None and at(1) <= 0:
-        raise bad('s', at(1))
-    if fn == 'exponential' and at(0) is not None and at(0) <= 0:
-        raise bad('rate', at(0))
-    if fn == 'gamma':
-        if at(0) is not None and at(0) <= 0:
-            raise bad('shape', at(0))
-        if at(1) is not None and at(1) <= 0:
-            raise bad('scale', at(1))
-    if fn == 'poisson' and at(0) is not None and at(0) <= 0:
-        raise bad('mean', at(0))
-    if fn == 'binomial':
-        if at(0) is not None and (at(0).denominator != 1 or at(0) < 0):
-            raise bad('n', at(0))
-        if at(1) is not None and not 0 <= at(1) <= 1:
-            raise bad('p', at(1))
-    if fn == 'negbin':
-        if at(0) is not None and at(0) <= 0:
-            raise bad('mean', at(0))
-        if at(1) is not None and (at(1).denominator != 1 or at(1) <= 0):
-            raise bad('size', at(1))
-
-
-def validate(d):
-    """An invalid parameter is refused at that key (RUN-PARAM, L §5.16)."""
-    p = d.params
-    fn = d.fn
-
-    def bad(name, v):
-        from .values import fmt_q
-        return refuse('RUN-PARAM', '%s parameter %s = %s is invalid' % (fn, name, fmt_q(v)))
-    if fn in ('normal', 'lognormal'):
-        if p[1] <= 0:
-            raise bad('s', p[1])
-    elif fn == 'exponential':
-        if p[0] <= 0:
-            raise bad('rate', p[0])
-    elif fn == 'gamma':
-        if p[0] <= 0:
-            raise bad('shape', p[0])
-        if p[1] <= 0:
-            raise bad('scale', p[1])
-    elif fn == 'uniform':
-        if not p[0] < p[1]:
-            raise bad('b', p[1])
-    elif fn == 'poisson':
-        if p[0] <= 0:
-            raise bad('mean', p[0])
-    elif fn == 'binomial':
-        if p[0].denominator != 1 or p[0] < 0:
-            raise bad('n', p[0])
-        if not 0 <= p[1] <= 1:
-            raise bad('p', p[1])
-    elif fn == 'negbin':
-        if p[0] <= 0:
-            raise bad('mean', p[0])
-        if p[1].denominator != 1 or p[1] <= 0:
-            raise bad('size', p[1])
-    elif fn == 'discrete':
-        if any(w < 0 for k, w in d.items):
-            raise bad('w', min(w for k, w in d.items))
-        if sum(w for k, w in d.items) <= 0:
-            raise bad('w', sum(w for k, w in d.items))
+    raise refuse('RUN-PARAM', '%s parameter %s = %s is invalid' % (fn, name, fmt_q(p[i])))
 
 
 # -- cdf, pdf, pmf -------------------------------------------------------------------------------
@@ -222,12 +174,9 @@ def cdf_key(d, k, order):
     return acc / tot
 
 
-def pmf_key(d, k):
-    tot = sum(w for kk, w in d.items)
-    for kk, w in d.items:
-        if repr(kk) == repr(k):
-            return Fraction(w) / tot
-    return Fraction(0)
+def pmf_key(d, k, order):
+    """discrete over keys: P(X = k), k the member at its place in the index."""
+    return sum(w for kk, w in d.items if order(kk) == order(k)) / Fraction(sum(w for kk, w in d.items))
 
 
 def pdf(d, y):
@@ -354,18 +303,25 @@ def _negbin_cdf(p, y):
 
 # -- quantiles ----------------------------------------------------------------------------------
 
-def _qcheck(d, q):
+def check_level(fn, q):
     """Type 1: the smallest x with cdf(x) >= q (L §5.16).  q <= 0 has no smallest x; q >= 1 has none
-    for a support unbounded above."""
+    for a support unbounded above.  fn: the family, None where it isn't known."""
     if q <= 0 or q > 1:
         from .values import fmt_q
-        raise refuse('RUN-DOMAIN', 'quantile of %s at %s: no smallest value with cdf at least %s'
-                     % (d.fn, fmt_q(q), fmt_q(q)))
+        raise refuse('RUN-DOMAIN', 'quantile%s at %s: no smallest value with cdf at least %s'
+                     % (' of %s' % fn if fn else '', fmt_q(q), fmt_q(q)))
+    if q == 1 and fn not in (None, 'uniform', 'binomial', 'discrete'):
+        raise refuse('RUN-DOMAIN', 'quantile of %s at 1: its support is unbounded' % fn)
 
 
-def quantile(d, q, step=None, order=None):
+def _qcheck(d, q):
+    check_level(d.fn, q)
+
+
+def quantile(d, q, step=None, ut=None):
     """The q-quantile of d: exact for a discrete d, correctly rounded to the step for a continuous one.
-    Returns (value, enclosure) where the enclosure is that of the true value."""
+    Returns (value, enclosure) where the enclosure is that of the true value.  ut: the step as written
+    (reals.undecided)."""
     q = Fraction(q)
     _qcheck(d, q)
     fn, p = d.fn, d.params
@@ -386,8 +342,6 @@ def quantile(d, q, step=None, order=None):
                 return Fraction(k), None
         return Fraction(n), None
     if fn == 'negbin':
-        if q == 1:
-            raise refuse('RUN-DOMAIN', 'quantile of negbin at 1: its support is unbounded')
         acc = Fraction(0)
         k = 0
         while True:
@@ -396,8 +350,6 @@ def quantile(d, q, step=None, order=None):
                 return Fraction(k), None
             k += 1
     if fn == 'poisson':
-        if q == 1:
-            raise refuse('RUN-DOMAIN', 'quantile of poisson at 1: its support is unbounded')
         lam = p[0]
         # smallest k with cdf(k) >= q; cdf(k) is irrational, so the comparison is decided (L §7.3)
         k = max(0, int(float(lam) - 10 * math.sqrt(float(lam))) - 1) if lam > 50 else 0
@@ -412,25 +364,21 @@ def quantile(d, q, step=None, order=None):
     if fn == 'uniform':
         a, b = p
         x = a + q * (b - a)
-        return R.round_to(R.const(x), step, 'quantile of uniform')
+        return R.round_to(R.const(x), step, 'quantile of uniform', ut)
     if fn == 'exponential':
         rate = p[0]
-        if q == 1:
-            raise refuse('RUN-DOMAIN', 'quantile of exponential at 1: its support is unbounded')
 
         def f(W):
             l = R.ln_q(1 - q, W + 8)
             r = R.imulq(l, -1 / rate)
             return r[0] >> 8, -((-r[1]) >> 8)
-        return R.round_to(R.Real(f, None, 'quantile of exponential'), step, 'quantile of exponential')
-    if q == 1:
-        raise refuse('RUN-DOMAIN', 'quantile of %s at 1: its support is unbounded' % fn)
+        return R.round_to(R.Real(f, None, 'quantile of exponential'), step, 'quantile of exponential', ut)
     if q == Fraction(1, 2) and fn == 'normal':
         # the median of a symmetric distribution, detected exactly (L §7.3)
-        return R.round_to(R.const(p[0]), step, 'quantile of normal')
+        return R.round_to(R.const(p[0]), step, 'quantile of normal', ut)
     if q == Fraction(1, 2) and fn == 'lognormal':
-        return R.round_to(R.real_exp(p[0]), step, 'quantile of lognormal')
-    return _solve_quantile(d, q, step)
+        return R.round_to(R.real_exp(p[0]), step, 'quantile of lognormal', ut)
+    return _solve_quantile(d, q, step, ut=ut)
 
 
 def _guess(d, q):
@@ -496,7 +444,7 @@ def _gamma_guess(k, th, q):
     return (lo + hi) / 2 * th
 
 
-def quantile_affine(d, q, step, a, b):
+def quantile_affine(d, q, step, a, b, ut=None):
     """quantile(a * X + b, q) of a continuous d, correctly rounded to the step (L §5.16 Closed forms: "a · quantile(D,
     q) + b for a > 0; a · quantile(D, 1 - q) + b for a < 0"): the cell of Y = aX + b holding its q-quantile, each cell
     edge y taken back to X's scale, (y - b)/a, and compared there with F (F(x) against q, or 1 - F(x) against q for
@@ -512,10 +460,10 @@ def quantile_affine(d, q, step, a, b):
     qq = q if a > 0 else 1 - q
     if d.fn == 'uniform':
         x = d.params[0] + qq * (d.params[1] - d.params[0])
-        return R.round_to(R.const(a * x + b), step, 'quantile of uniform')
+        return R.round_to(R.const(a * x + b), step, 'quantile of uniform', ut)
     if qq == Fraction(1, 2) and d.fn == 'normal':
         # the median of a symmetric distribution, detected exactly (L §7.3)
-        return R.round_to(R.const(a * d.params[0] + b), step, 'quantile of normal')
+        return R.round_to(R.const(a * d.params[0] + b), step, 'quantile of normal', ut)
     gx = _guess(d, q if a > 0 else 1 - q)
     if gx is None and d.fn == 'uniform':
         gx = float(d.params[0] + (q if a > 0 else 1 - q) * (d.params[1] - d.params[0]))
@@ -526,13 +474,15 @@ def quantile_affine(d, q, step, a, b):
         if a > 0:
             return R.compare(cdf(d, x), q, 'quantile of %s' % d.fn)
         return -R.compare(cdf(d, x), 1 - q, 'quantile of %s' % d.fn)
-    return _solve_quantile(d, q, step, side=side, guess=g)
+    return _solve_quantile(d, q, step, side=side, guess=g, ut=ut)
 
 
-def _solve_quantile(d, q, step, side=None, guess=None):
+def _solve_quantile(d, q, step, side=None, guess=None, ut=None):
     """The cell of the step holding F^-1(q), F continuous and increasing: F((j - 1/2)u) < q < F((j + 1/2)u),
     each comparison decided by interval refinement; F(edge) = q exactly is a tie (half-even)."""
     u = Fraction(step)
+    if u <= 2 * R.FAR:
+        raise R.undecided('quantile of %s' % d.fn, u, ut)
     g = _guess(d, q) if side is None else guess
     if g is not None and math.isfinite(g):
         j = int(round(g / float(u))) if abs(g / float(u)) < 1e300 else 0

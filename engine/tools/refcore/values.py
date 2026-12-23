@@ -49,6 +49,10 @@ class Num:
         self.rate = rate
         self.enc = enc
 
+    def but(self, enc=None):
+        """The same value with another interval, none by default."""
+        return Num(self.q, self.u, money=self.money, isint=self.isint, rate=self.rate, enc=enc)
+
     def key(self):
         return ('num', self.q, self.u, self.money, self.isint, self.rate, self.enc)
 

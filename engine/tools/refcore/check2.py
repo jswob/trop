@@ -506,8 +506,8 @@ def m_t_distfn(self, n, sc, expect):
             raise uerr('%s of an affine form of a distribution over keys' % fn, n.loc)
         if fn == 'pdf':
             raise uerr('pdf of a discrete distribution', n.loc)
-        yt = self.tc(y, sc, expect=T.key(xt.ix))
-        self.assign(T.key(xt.ix), y, n.loc, 'the point of %s' % fn)
+        # the point is a key position (L §2.5): a four-digit figure at a year index is that year
+        n._yconv = self.key_pos(y, ('index', xt.ix), sc)
         n._x = x
         n._keys = xt.ix
         return T.NUM1

@@ -1,0 +1,65 @@
+# L §8 (what an operation decides; tally 2.3.2, R3, #268 item 33): a quantile's level and a step are operands, checked
+# once known, whatever a hole beside them is; the level is named as L §8.4's row has it.
+# Before: q1 to q6 printed the hole.
+=== m.tally
+model m
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input one: num
+input two: num
+input zero: num
+input neg: num
+input hh: num
+input hq: num
+input no: num
+input tot: money PLN
+input zs: money PLN
+
+index ks = int 1..3
+
+ask q1: exp(hh) to zero
+ask q2: cdf(normal(hh, one), one) to neg
+ask q3: quantile(normal(one, hh), one) to 0.1
+ask q4: quantile(poisson(hh), two)
+ask q5: quantile(normal(one, hh), no) to 0.1
+ask q6: prorata(tot, one for k in ks, 2, zs, half-up, rest last)
+ask q7: quantile(normal(hh, one), hq) to 0.1
+ask q8: quantile(normal(hh, one), one / two) to 0.1
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  one = 1
+  two = 2
+  zero = 0
+  neg = -1
+  hh = ? "h"
+  hq = ? "q"
+  no = none
+  tot = ? "total"
+  zs = 0 PLN
+=== expect
+q1: refused: RUN-DOMAIN to 0: a step that is not positive
+  cut 2026-06-30
+q2: refused: RUN-DOMAIN to -1: a step that is not positive
+  cut 2026-06-30
+q3: refused: RUN-DOMAIN quantile of normal at 1: its support is unbounded
+  cut 2026-06-30
+q4: refused: RUN-DOMAIN quantile of poisson at 2: no smallest value with cdf at least 2
+  cut 2026-06-30
+q5: refused: RUN-NONE no is none here: the level of quantile
+  cut 2026-06-30
+q6: refused: RUN-DOMAIN prorata with a step 0.00 PLN that is not positive
+  cut 2026-06-30
+q7: ?"h" (hh) ?"q" (hq)
+  cut 2026-06-30
+q8: ?"h" (hh)
+  cut 2026-06-30

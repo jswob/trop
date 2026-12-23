@@ -1,0 +1,52 @@
+# L §5.16, §2.1, §2.5 (tally 2.3.2, R3; #268 item 36): the point of a `discrete`'s cdf or pmf is a key position: a
+# four-digit figure at a year index is that year, a computed key outside the index is RUN-KEY.
+# Before: `LOAD-KEY the point of pmf is year4, not a key of ys`.
+=== m.tally
+model m
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input vy[y in ys]: num
+input yy: key ys
+input vj[j in js]: num
+input jj: key js
+
+index ys = year 2024..2026
+index js = int 2024..2027
+
+ask q1: pmf(discrete(vy[y] for y in ys), 2025), cdf(discrete(vy[y] for y in ys), 2025)
+ask q2: cdf(discrete(vy[y] for y in ys), yy - 1)
+ask q3: cdf(discrete(vy[y] for y in ys), yy + 1)
+ask q4: pmf(discrete(vj[j] for j in js), 2025), pmf(discrete(vj[j] for j in js), jj + 1), cdf(discrete(vj[j] for j in js), jj)
+ask q5: pmf(discrete(vj[j] for j in js), jj + 3)
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  vy[2024] = 1
+  vy[2025] = 2
+  vy[2026] = 5
+  yy = 2026
+  vj[2024] = 1
+  vj[2025] = 2
+  vj[2026] = 5
+  vj[2027] = 0
+  jj = 2025
+=== expect
+q1: (0.25, 0.375)
+  cut 2026-06-30
+q2: 0.375
+  cut 2026-06-30
+q3: refused: RUN-KEY 2027 is outside ys
+  cut 2026-06-30
+q4: (0.25, 0.625, 0.375)
+  cut 2026-06-30
+q5: refused: RUN-KEY 2028 is outside js
+  cut 2026-06-30
