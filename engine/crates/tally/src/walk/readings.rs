@@ -14,7 +14,7 @@
 
 use std::collections::BTreeSet;
 
-use super::agenda::Reading;
+use super::agenda::{Mv, Reading};
 use super::day::ends;
 use super::instance::{End, LegVal};
 use super::plan::{invariant, qty_value};
@@ -55,20 +55,63 @@ impl Engine {
         }
     }
 
-    /// The sign rule after the day's first batch, its legs taken together (refcore's
-    /// `check_batch`). L §5.10, E §4.2 step 5.
+    /// The sign rule after the day's first batch, its legs taken together: the batch is checked
+    /// on its amounts as if none were refused, and a leg it refuses is then refused for every
+    /// read of it, the batch's own amounts included (refcore's `check_batch`). Nothing once the
+    /// batch is tested and read. L §5.10, E §4.2 step 5.
     pub(super) fn check_batch(&mut self, m: &Reality, id: usize, day: Day) -> Result<(), Stop> {
-        let Some(batch) = self.today_mut(id)?.batch.take() else {
-            return Ok(());
-        };
-        self.check_group(
-            m,
-            id,
-            &batch,
-            At::batch_end(day),
-            Taken::Batch(day),
-            &Broke::Batch(day),
-        )
+        if let Some(batch) = self.today_mut(id)?.batch.take() {
+            let refused = self.walk(id)?.refused.count();
+            self.today_mut(id)?.batch_read = Some(refused);
+            self.check_group(
+                m,
+                id,
+                &batch,
+                At::batch_end(day),
+                Taken::Batch(day),
+                &Broke::Batch(day),
+            )?;
+        }
+        // each round refuses a leg more of the day's, or is the last
+        while let Some(before) = self.today(id)?.batch_read {
+            let refused = self.walk(id)?.refused.count();
+            if refused != before {
+                self.refuse_batch_reads(m, id, day)?;
+            }
+            self.today_mut(id)?.batch_read = (refused != before).then_some(refused);
+        }
+        Ok(())
+    }
+
+    /// The plans' legs of the day's first batch that read a leg refused by now, refused with it
+    /// and what they booked taken back (refcore's `check_batch`). E §4.2 step 5.
+    fn refuse_batch_reads(&mut self, m: &Reality, id: usize, day: Day) -> Result<(), Stop> {
+        let plans: Vec<(Mv, usize)> = self
+            .today(id)?
+            .acts
+            .iter()
+            .filter(|(at, _)| at.in_first_batch())
+            .filter_map(|(_, act)| act.planned_leg())
+            .collect();
+        for (mv, leg) in plans {
+            let planned = self.movement(id, mv)?;
+            let (movement, lg) = planned.leg(leg)?;
+            let key = (movement.id.clone(), lg.name.clone());
+            if self.walk(id)?.refused.holds(&key) {
+                continue;
+            }
+            let Some(err) = self.refused_by_reads(m, id, (movement, lg))? else {
+                continue;
+            };
+            let unit = lg.unit.clone().unwrap_or_else(|| ALL.to_owned());
+            let walk = self.walk_mut(id)?;
+            for p in ends(lg) {
+                walk.take_back(m, p, &unit, (&movement.id, lg), Taken::Batch(day))?;
+            }
+            let read = (movement.id.as_str(), lg, &movement.coll);
+            walk.refuse_leg(m, read, &err, At::batch_end(day))?;
+        }
+        Ok(())
     }
 
     /// The sign rule at one of its points: each place tested against the balance the group
@@ -113,10 +156,10 @@ impl Engine {
             for (mv, leg) in &legs {
                 let walk = self.walk_mut(id)?;
                 let key = (mv.clone(), leg.name.clone());
-                if walk.bad_legs.contains_key(&key) {
+                if walk.refused.holds(&key) {
                     continue;
                 }
-                walk.bad_legs.insert(key, err.clone());
+                walk.refused.put((mv, &leg.name), at, &err);
                 // the refusal rests on what booked the leg: the pins its movement took stay
                 // listed under it (L §8.2 One read set, l.2248; 208.2)
                 let mut read = tested.clone();
@@ -239,8 +282,7 @@ impl Walk {
         (movement, lg, read): (&str, &LegVal, &Collected),
         (err, like): (&Refusal, &Ent),
     ) -> Result<(), Stop> {
-        self.bad_legs
-            .insert((movement.to_owned(), lg.name.clone()), err.clone());
+        self.refused.put((movement, &lg.name), like.at, err);
         let unit = lg.unit.clone().unwrap_or_else(|| ALL.to_owned());
         let pins = super::ends::refusal_read(read);
         for p in ends(lg) {

@@ -26,6 +26,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
 
 use super::agenda::Act;
+use super::ends::RefusedLegs;
 use super::instance::{Amount, Dated, HoleSrc, Inst, LegVal, Order};
 use super::order::{CycleItem, Run};
 use super::plan::invariant;
@@ -272,6 +273,10 @@ pub struct Today {
     pub cycle: Option<Vec<CycleItem>>,
     /// The legs of the day's first batch, while it is open.
     pub batch: Option<Group>,
+    /// Once the first batch's sign rule is tested, how many legs the walk had refused when the
+    /// batch's legs were last read again; none before it, and once a reading refuses no more. A
+    /// day cut short past the counted depth reads on from it (R-16; E §4.2 step 5).
+    pub batch_read: Option<usize>,
     /// The closing readings' legs, once the day's end is reached.
     pub closing: Option<Group>,
     /// The instant of each anchored reading (an opening included) that joined a group of the
@@ -325,8 +330,8 @@ pub struct Walk {
     pub(crate) cycles_run: BTreeSet<(String, Day)>,
     /// The adjustments with a remainder, per place, from their day (L §8.2 `adjustment:`).
     pub(crate) adj_regs: BTreeMap<String, Vec<(Day, EntryId)>>,
-    /// The legs the walk refused, by (movement, leg) (E §4.2 step 5).
-    pub(crate) bad_legs: BTreeMap<(String, String), Refusal>,
+    /// The legs the walk refused, with their points (E §4.2 step 5).
+    pub(crate) refused: RefusedLegs,
     /// The warnings it met (L §8.5).
     pub(crate) warnings: Vec<(Warn, String)>,
     /// Whether each (place, unit) ended its last day below zero (`WARN-NEGATIVE`).
@@ -371,9 +376,6 @@ pub struct Walk {
     /// The pads this walk booked or refused, each at its point, in the order it met them
     /// (refcore's `pads`; E §6.1): the members of a binding over pads.
     pub(crate) pads: Vec<(crate::book::Pad, At)>,
-    /// A walk up to a day: that day, past which its plan pass listed no plan's instance
-    /// (refcore's prefix walk; E §3.2, §4.1); none for a main walk or a projection's.
-    pub(crate) upto: Option<Day>,
 }
 
 /// A stated reading's gap, as the walk met it: the reading less the booked balance at its
@@ -535,7 +537,7 @@ impl Walk {
             reads: None,
             cycles_run: BTreeSet::new(),
             adj_regs: BTreeMap::new(),
-            bad_legs: BTreeMap::new(),
+            refused: RefusedLegs::default(),
             warnings: Vec::new(),
             negative: BTreeMap::new(),
             conserved: BTreeMap::new(),
@@ -553,7 +555,6 @@ impl Walk {
             gaps: BTreeMap::new(),
             same_waiting: BTreeMap::new(),
             pads: Vec::new(),
-            upto: None,
         }
     }
 

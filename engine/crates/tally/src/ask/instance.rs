@@ -312,7 +312,6 @@ fn booked_derivation(
         keys: inst.keys.clone(),
         exists: Exists::Yes,
         at_cut: Some(cut),
-        upto: None,
     };
     let tctx = engine.timeline_ctx(None, ctx.cut);
     engine.begin_trace();

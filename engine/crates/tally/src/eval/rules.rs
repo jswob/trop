@@ -151,12 +151,13 @@ impl Engine {
         (keys, env): (&Keys, Option<&Env>),
         ctx: Ctx,
     ) -> Result<Result<Ctx, Value>, Stop> {
-        let ctx = if m.graph.walk_bound.contains(&def.id) {
-            ctx
-        } else {
-            Ctx { at: None, ..ctx }
+        let share = self.def_share(m, def);
+        let ctx = Ctx {
+            legs: self.legs_named(&share.legs, ctx)?,
+            at: ctx.at.filter(|_| m.graph.walk_bound.contains(&def.id)),
+            ..ctx
         };
-        if self.def_share(m, def).assumed {
+        if share.assumed {
             self.index_assumed(m, &def.binds)?;
         }
         // a pin wins over the def's rules and givens (L §5.11); the def's cell keeps only the
@@ -290,6 +291,7 @@ impl Engine {
             node: Rc::new(Node::new(NodeKind::Def, &def.id)),
             bindings: def.binds.iter().map(key_binding).collect(),
             assumed: def.binds.iter().any(assumed),
+            legs: crate::walk::legs_reached(m, &Node::new(NodeKind::Def, &def.id)),
         });
         self.def_shares.insert(number, Rc::clone(&share));
         share
@@ -320,7 +322,7 @@ impl Engine {
             .and_then(|v| coerce_def(m, def, v));
         let result = self.close_cell(id, (node, outer), ctx, result);
         #[cfg(feature = "counters")]
-        if result != Err(Stop::Deep) && result != Err(Stop::NotBuilt(super::GUARDED)) {
+        if result != Err(Stop::Deep) {
             self.counts.miss(&def.id);
         }
         result
@@ -358,11 +360,6 @@ impl Engine {
         if self.active.contains(&id) {
             self.narrow_open_to_days();
             self.read(Read::Cell(id));
-            if self.guarded.as_ref().is_some_and(|g| g.contains(&id)) {
-                // the walk a leg's read started inside this cell needs it: that walk's
-                // attempt is given up (refcore's `outer_hit`)
-                return Ok(Err(Err(Stop::NotBuilt(super::GUARDED))));
-            }
             return Ok(Err(Err(refuse(
                 Run::Cycle,
                 format!(
@@ -391,8 +388,7 @@ impl Engine {
 
     /// The end of cell `id`, its rules' `result` computed under trace node `node`, the
     /// holder `outer` restored: uncounted, and kept in the memo with the register entries
-    /// and reads it met, unless it waits on the work stack or a walk's attempt was given up
-    /// (refcore's `def_cell`). E §3.2.
+    /// and reads it met, unless it waits on the work stack (refcore's `def_cell`). E §3.2.
     fn close_cell(
         &mut self,
         id: CellId,
@@ -416,10 +412,6 @@ impl Engine {
             return result;
         }
         self.active.remove(&id);
-        if result == Err(Stop::NotBuilt(super::GUARDED)) {
-            // a walk's attempt given up: nothing it reached is kept (refcore's journal)
-            return result;
-        }
         self.absorb(&met);
         // a walk-bound cell is kept at its own point and law date (E §3.2)
         let class = match (ctx.at, ctx.law) {

@@ -268,7 +268,7 @@ impl Engine {
         (day, at): (Day, At),
     ) -> Result<CycleMember, Stop> {
         let cut = self.walk(id)?.cut;
-        let ctx = self.timeline_ctx(inst.law.day(), day.min(cut));
+        let ctx = self.walk_ctx(id, inst.law.day(), day.min(cut));
         self.push();
         let read = self.cycle_reads(m, mv, &inst, ctx);
         let running = Ctx {
@@ -547,7 +547,7 @@ impl Engine {
         let cut = self.walk(id)?.cut.min(day);
         let mut scored: Vec<(Vec<Value>, Inst)> = Vec::with_capacity(insts.len());
         for inst in insts {
-            let ctx = self.timeline_ctx(inst.law.day(), cut);
+            let ctx = self.walk_ctx(id, inst.law.day(), cut);
             let mut vals = Vec::with_capacity(ties.len());
             for x in ties {
                 let v = self.ev(m, x, &inst.env, ctx)?;

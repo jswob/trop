@@ -197,7 +197,7 @@ pub mod eval {
     pub(crate) use arith::{measured, stated};
     pub(crate) use bindings::{names_in, order_text, reads_name, reads_var, written_bound};
     pub use context::Layer;
-    pub(crate) use context::{GUARDED, UNSET_AXIS, world_named};
+    pub(crate) use context::{UNSET_AXIS, world_named};
     pub(crate) use convert::{
         ConvertFor, Converted, convert, convert_row, field_literal, int_given, negated_literal,
         pin_row,
@@ -211,7 +211,7 @@ pub mod eval {
     pub(crate) use ranges::{range_literal_key, value_key};
     pub use register::{Collected, Entries, Entry, EntryId, RowSeen};
     pub use stack::Item;
-    pub use state::{Ctx, Engine, Env, How, Rows};
+    pub use state::{Ctx, Engine, Env, How, Legs, Rows};
     pub(crate) use state::{a_day, num_stop, past_days};
     pub(crate) use time_arith::{keys_differ, periods_of};
     pub(crate) use timelines::combinations;
@@ -263,6 +263,7 @@ pub mod walk {
     };
     pub(crate) use lows::Trees;
     pub use lows::{Lows, RangeMinimum};
+    pub(crate) use move_flows::legs_reached;
     pub use narrow::Plans;
     pub(crate) use narrow::{Narrowed, Narrows};
     pub use order::{Run, WalkAt};

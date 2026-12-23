@@ -132,24 +132,21 @@ impl Engine {
     /// the list's order: at a past cut only those dated before it or whose day is a hole, a
     /// window or a refusal, each as the list gives it, the others' bodies never evaluated,
     /// since the measure skips every instance dated on the cut or later whatever its body
-    /// gives; else, and for a walk up to a day, `plan_list`'s (the twin). E §5 steps 1–4,
-    /// E §4.1; P8-L10.
+    /// gives; else the move's whole list (the twin). E §5 steps 1–4, E §4.1; P8-L10.
     ///
     /// # Errors
     ///
-    /// As [`Engine::plan_list`].
+    /// As [`Engine::move_instances`].
     pub(crate) fn measured_list(
         &mut self,
         m: &Reality,
         mv: &MoveInfo,
         cut: Day,
     ) -> Result<Rc<Vec<Inst>>, Stop> {
-        if self.list_upto(mv, cut).is_none()
-            && let Some(insts) = self.narrow_measured(m, mv, cut)?
-        {
+        if let Some(insts) = self.narrow_measured(m, mv, cut)? {
             return Ok(Rc::new(insts));
         }
-        self.plan_list(m, mv, cut)
+        self.move_instances(m, mv, cut)
     }
 
     /// The instances a measure takes read narrowly (see [`Engine::measured_list`]), or none
@@ -210,11 +207,11 @@ impl Engine {
         {
             return Ok(false);
         }
-        let reach = if let Some(known) = self.prefixes.narrows.get(&mv.id) {
+        let reach = if let Some(known) = self.narrow_reads.reach.get(&mv.id) {
             *known
         } else {
             let found = narrows(m, mv)?;
-            self.prefixes.narrows.insert(mv.id.clone(), found);
+            self.narrow_reads.reach.insert(mv.id.clone(), found);
             found
         };
         Ok(match reach {
@@ -286,7 +283,7 @@ impl Engine {
         self.plan_open(mv, cut)?;
         let key = (mv.id.clone(), cut);
         self.keep_tuples(m, mv, cut)?;
-        let Some(entry) = self.prefixes.narrow.get(&key) else {
+        let Some(entry) = self.narrow_reads.tuples.get(&key) else {
             return Err(invariant("a narrow read's tuples just kept"));
         };
         if entry.whole {
@@ -318,7 +315,7 @@ impl Engine {
             return Ok(KeptTuple::Own);
         }
         self.keep_tuples(m, mv, cut)?;
-        let Some(entry) = self.prefixes.narrow.get(&(mv.id.clone(), cut)) else {
+        let Some(entry) = self.narrow_reads.tuples.get(&(mv.id.clone(), cut)) else {
             return Err(invariant("a narrow read's tuples just kept"));
         };
         let places: &[usize] = entry
@@ -354,7 +351,7 @@ impl Engine {
     /// The stops of the tuples, as `move_tuples` meets them; none is kept then.
     fn keep_tuples(&mut self, m: &Reality, mv: &MoveInfo, cut: Day) -> Result<(), Stop> {
         let key = (mv.id.clone(), cut);
-        if self.prefixes.narrow.contains_key(&key) {
+        if self.narrow_reads.tuples.contains_key(&key) {
             return Ok(());
         }
         let outer = self.holding(Node::new(NodeKind::Move, &mv.id));
@@ -378,7 +375,7 @@ impl Engine {
             whole,
             ..Narrowed::default()
         };
-        self.prefixes.narrow.insert(key, entry);
+        self.narrow_reads.tuples.insert(key, entry);
         Ok(())
     }
 
@@ -413,7 +410,7 @@ impl Engine {
             .filter_map(crate::book::Obs::target_id)
             .collect();
         let mut named = BTreeSet::new();
-        if let Some(entry) = self.prefixes.narrow.get(&key) {
+        if let Some(entry) = self.narrow_reads.tuples.get(&key) {
             for tid in &targets {
                 if let Some(places) = entry.by_id.get(tid) {
                     named.extend(places.iter().copied());
@@ -426,7 +423,7 @@ impl Engine {
                 self.obs_links_for(m, &inst.id, cut)?;
             }
         }
-        if let Some(entry) = self.prefixes.narrow.get_mut(&key) {
+        if let Some(entry) = self.narrow_reads.tuples.get_mut(&key) {
             entry.judged = true;
         }
         Ok(())
@@ -449,7 +446,7 @@ impl Engine {
         at: usize,
     ) -> Result<Option<Inst>, Stop> {
         let key = (mv.id.clone(), cut);
-        let kept = self.prefixes.narrow.get(&key);
+        let kept = self.narrow_reads.tuples.get(&key);
         if let Some(made) = kept.and_then(|e| e.made.get(&at)) {
             return Ok(made.clone());
         }
@@ -463,7 +460,7 @@ impl Engine {
         // what it books stays with the instance it keeps, never a list's still being made
         let booked = self.booked_open.len();
         self.making_open(mv)?;
-        let made = self.tuple_instance(m, mv, (tuple, cut, None), tctx, None);
+        let made = self.tuple_instance(m, mv, (tuple, cut), tctx, None);
         self.making_close(mv)?;
         self.booked_kept(booked);
         self.reads_back(mark);
@@ -482,7 +479,7 @@ impl Engine {
             inst.coll.merge(&met);
             inst.status = status?;
         }
-        if let Some(entry) = self.prefixes.narrow.get_mut(&key) {
+        if let Some(entry) = self.narrow_reads.tuples.get_mut(&key) {
             entry.made.insert(at, made.clone());
         }
         Ok(made)
@@ -504,7 +501,7 @@ impl Engine {
         at: usize,
     ) -> Result<Probe, Stop> {
         let key = (mv.id.clone(), cut);
-        let kept = self.prefixes.narrow.get(&key);
+        let kept = self.narrow_reads.tuples.get(&key);
         if let Some(day) = kept.and_then(|e| e.days.get(&at)) {
             return Ok(day.clone());
         }
@@ -533,7 +530,7 @@ impl Engine {
             Ok(_) => Probe::Taken,
             Err(stop) => taken(stop)?,
         };
-        if let Some(entry) = self.prefixes.narrow.get_mut(&key) {
+        if let Some(entry) = self.narrow_reads.tuples.get_mut(&key) {
             entry.days.insert(at, day.clone());
         }
         Ok(day)
@@ -556,8 +553,8 @@ impl Engine {
         (d, day_coll): (Day, Collected),
     ) -> Result<Inst, Stop> {
         let Some(tuple) = self
-            .prefixes
-            .narrow
+            .narrow_reads
+            .tuples
             .get(&(mv.id.clone(), cut))
             .and_then(|e| e.tuples.get(at))
             .cloned()
@@ -575,7 +572,7 @@ impl Engine {
     /// The places among move `mv`'s tuples at cut `cut` whose keys start with `want`, in
     /// binding order: the instances a `flows` at those keys counts. L §5.14.3, E §4.1 step 1.
     fn tuples_from(&self, mv: &MoveInfo, cut: Day, want: &[KeyVal]) -> Vec<usize> {
-        let Some(entry) = self.prefixes.narrow.get(&(mv.id.clone(), cut)) else {
+        let Some(entry) = self.narrow_reads.tuples.get(&(mv.id.clone(), cut)) else {
             return Vec::new();
         };
         let mut out = Vec::new();
@@ -591,8 +588,8 @@ impl Engine {
     /// hole, whose day a read may take alone; with its instance's id. L §5.14 Keys, §8.4.
     fn tuple_plain(&self, mv: &MoveInfo, cut: Day, at: usize) -> Option<(bool, String)> {
         let tuple = self
-            .prefixes
-            .narrow
+            .narrow_reads
+            .tuples
             .get(&(mv.id.clone(), cut))?
             .tuples
             .get(at)?;

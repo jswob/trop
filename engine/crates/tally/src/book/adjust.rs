@@ -208,10 +208,9 @@ impl Adjustment {
 }
 
 impl Engine {
-    /// The adjustments of one plan move's booked instances at cut `cut`, kept per move, cut
-    /// and the list they measure (the whole list, or a walk up to a day's); a hole booking a
-    /// later version answers becomes, in that list, what that version gives, a settlement's
-    /// too, which has no adjustment (refcore's `adjust_move`, its key with `upto_tag`,
+    /// The adjustments of one plan move's booked instances at cut `cut`, kept per move and cut;
+    /// a hole booking a later version answers becomes, in the move's list, what that version
+    /// gives, a settlement's too, which has no adjustment (refcore's `adjust_move`,
     /// `answer_booking`). E §5 steps 1–4, §3.2 (tally 2.1.8 §4, item 28).
     ///
     /// # Errors
@@ -223,8 +222,7 @@ impl Engine {
         mv: &MoveInfo,
         cut: Day,
     ) -> Result<Vec<Adjustment>, Stop> {
-        let upto = self.list_upto(mv, cut);
-        let key = (mv.id.clone(), cut, upto);
+        let key = (mv.id.clone(), cut);
         if let Some(hit) = self.adjustments.get(&key) {
             return Ok(hit.adjustments.clone());
         }
@@ -242,7 +240,7 @@ impl Engine {
         self.reads_back(mark);
         self.adjust_active.remove(&key);
         let measured = made?;
-        self.answer_holes(&mv.id, (cut, upto), &measured.answered);
+        self.answer_holes(&key, &measured.answered);
         let out = measured.adjustments.clone();
         self.adjustments.insert(key, measured);
         Ok(out)
@@ -261,7 +259,7 @@ impl Engine {
         cut: Day,
     ) -> Result<Vec<Adjustment>, Stop> {
         self.adjust_move(m, mv, cut)?;
-        let key = (mv.id.clone(), cut, self.list_upto(mv, cut));
+        let key = (mv.id.clone(), cut);
         let measured = self
             .adjustments
             .get(&key)
@@ -285,14 +283,13 @@ impl Engine {
         mv: &MoveInfo,
         cut: Day,
     ) -> Result<(), Stop> {
-        let upto = self.list_upto(mv, cut);
-        let key = (mv.id.clone(), cut, upto);
+        let key = (mv.id.clone(), cut);
         if self.adjust_active.contains(&key) {
             return Ok(());
         }
         if let Some(hit) = self.adjustments.get(&key) {
             let answered = hit.answered.clone();
-            self.answer_holes(&mv.id, (cut, upto), &answered);
+            self.answer_holes(&key, &answered);
             return Ok(());
         }
         // the plan's own measure is no walk read of an explanation the instances are read
@@ -306,31 +303,14 @@ impl Engine {
         }
     }
 
-    /// The move's list at cut `cut` that the answers' measure took, with each hole booking a
-    /// later version answered by `answered` in its place: the whole list, and the lists up to
-    /// a day kept, or the one list up to a day `upto` (refcore's in-place `i.exists, i.legs =
-    /// j.exists, j.legs`). E §5 step 1.
-    fn answer_holes(&mut self, move_id: &str, (cut, upto): (Day, Option<Day>), answered: &[Inst]) {
-        if answered.is_empty() {
-            return;
-        }
-        if let Some(day) = upto {
-            let key = (move_id.to_owned(), cut, day);
-            if let Some(list) = self.prefixes.plans.get(&key) {
-                let patched = with_answers(list, answered);
-                self.prefixes.plans.insert(key, patched);
-            }
-            return;
-        }
-        let key = (move_id.to_owned(), cut);
-        if let Some(list) = self.plans.get(&key) {
-            let patched = with_answers(list, answered);
-            self.plans.insert(key, patched);
-        }
-        for ((id, at, _), list) in &mut self.prefixes.plans {
-            if id == move_id && *at == cut {
-                *list = with_answers(list, answered);
-            }
+    /// The list of a move at a cut, by `key`, that the answers' measure took, with each hole
+    /// booking a later version answered by `answered` in its place (refcore's in-place
+    /// `i.exists, i.legs = j.exists, j.legs`). E §5 step 1.
+    fn answer_holes(&mut self, key: &(String, Day), answered: &[Inst]) {
+        if let Some(list) = self.plans.get_mut(key)
+            && !answered.is_empty()
+        {
+            *list = with_answers(list, answered);
         }
     }
 
@@ -463,7 +443,6 @@ impl Engine {
             keys: inst.keys.clone(),
             exists: (*inst.exists0).clone(),
             at_cut: Some(start),
-            upto: None,
         };
         let Some(booked) = self.eval_inst(m, mv, &seed, self.timeline_ctx(None, cut))? else {
             return Ok(Vec::new());
@@ -518,7 +497,6 @@ impl Engine {
                 // answer (E §4.1 step 1; refcore's `exists0`, #236)
                 exists: (*inst.exists0).clone(),
                 at_cut: Some(c),
-                upto: None,
             };
             let Some(j) = self.eval_inst(m, mv, &seed, self.timeline_ctx(None, cut))? else {
                 continue;

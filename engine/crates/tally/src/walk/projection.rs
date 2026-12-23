@@ -444,14 +444,9 @@ impl Engine {
     /// A projection's read of walk `id` ended, with `stop` if it stopped: when no other read
     /// holds the walk it is freed, and its key with it, its memory released as its scope ends,
     /// or with forks on kept for the projection's next read (`fork.rs`, P §2.5); a read cut
-    /// short past the counted depth or given up for a guarded cell keeps it, to walk on when
-    /// read again (P §3.5, §1 item 9, D1-6; E §4.3; R-16).
+    /// short past the counted depth keeps it, to walk on when read again (P §3.5, §1 item 9,
+    /// D1-6; E §4.3; R-16).
     fn end_projection(&mut self, id: usize, stop: Option<&Stop>) -> Result<(), Stop> {
-        let resumes = match stop {
-            Some(Stop::Deep) => true,
-            Some(Stop::NotBuilt(why)) => *why == crate::eval::GUARDED,
-            Some(Stop::Refused(_)) | None => false,
-        };
         let walk = self.walk_mut(id)?;
         let p = walk
             .proj
@@ -463,7 +458,7 @@ impl Engine {
             .ok_or_else(|| invariant("a projection's read ended twice"))?;
         // a walk being walked has a reader still: every walk of a projection's walk is a
         // read's (`projected_bal`, explain's `projection_walk`), which holds it
-        if resumes || p.readers > 0 {
+        if stop == Some(&Stop::Deep) || p.readers > 0 {
             return Ok(());
         }
         self.park_projection(id)

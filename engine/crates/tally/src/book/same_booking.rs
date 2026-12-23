@@ -394,7 +394,7 @@ impl Engine {
         let cut = walk.cut;
         let name = x.split_once('[').map_or(x, |(n, _)| n);
         if let Some(mv) = m.moves.get(name) {
-            let insts = self.plan_list(m, mv, cut)?;
+            let insts = self.move_instances(m, mv, cut)?;
             if let Some(inst) = insts.iter().find(|i| i.id == x) {
                 let found = if mv.decision {
                     Member::Decision(inst.clone(), None)
@@ -471,7 +471,7 @@ impl Engine {
             .get(&inst.move_id)
             .ok_or_else(|| invariant("a decision of a move load didn't build"))?;
         let cut = self.walk(id)?.cut;
-        let ctx = self.timeline_ctx(inst.law.day(), day.min(cut));
+        let ctx = self.walk_ctx(id, inst.law.day(), day.min(cut));
         self.push();
         let read = self.leg_places(m, mv, inst, ctx);
         self.pop_alone();

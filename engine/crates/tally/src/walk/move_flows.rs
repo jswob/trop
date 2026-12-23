@@ -3,28 +3,33 @@
 //! its keys or one leg; a modelled instance counted by the observations that stand in for it,
 //! `open:` when none does; settlements dated in the span, `HOLE-CHANGED` where nothing
 //! settles); §8.2 (the register: `unfulfilled:`, `left out:`, `adjustment:`, `open:`);
-//! E §4.2 step 5 (a refused leg refuses every read of it), §4.3 (a projection's walk counts
-//! the runs of the walks it continues), §5 steps 5–6 (adjustments and their settlements).
+//! §8 (What a result reads: whose refusals a read of a leg meets); E §3.2 (the cells a leg's
+//! refusal names), §4.2 step 5 (a refused leg refuses every read of it), §4.3 (a projection's
+//! walk counts the runs of the walks it continues), §5 steps 5–6 (adjustments and their
+//! settlements).
 //! Twin: engine/tools/refcore/mreads.py (`flows_move`, `leg_refused`).
 //! Invariants: a refused count keeps the register it met before the refusal, as refcore
 //! registers while it counts; a leg refused by a walk a projection's walk continues is refused
-//! in it too, and a decision run there counts in its `flows`; a place's flows are `flows.rs`'s.
+//! in it too where it was refused before the projection's start, and a decision run there
+//! counts in its `flows`; a movement as planned meets no refusal of a walk, so the walk's own
+//! plan never turns on what it refuses; a place's flows are `flows.rs`'s.
 
+use super::ends::PADS;
 use super::flows::span_last;
 use super::instance::{Amount, Dated, Exists, HoleSrc, Inst, Status};
-use super::order::WalkAt;
 use super::plan::{invariant, qty_value};
+use super::point::At;
 use super::reads::refuse;
-use super::state::Progress;
 use crate::base::{Refusal, Run};
 use crate::book::{Fact, Obs, inst_side, once_obs, same_differ};
-use crate::eval::{Collected, Ctx, Engine, Entries, Entry, Env, GUARDED, TraceKeep, UNSET_AXIS};
+use crate::eval::{Collected, Ctx, Engine, Entries, Entry, Env, Legs, TraceKeep, UNSET_AXIS};
 use crate::hole::{Hole, spread};
-use crate::model::{Fulfils, KeyVal, MoveInfo, Reality, Span, Value};
+use crate::model::{Fulfils, KeyVal, MoveInfo, Node, NodeKind, Reality, Span, Target, Value};
 use crate::num::Num;
 use crate::syntax::{Expr, Key, Stop};
 use crate::time::Day;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
+use std::rc::Rc;
 
 impl Engine {
     /// A move's flows over a span: its movements dated in it, a decision's as the walk ran
@@ -46,7 +51,7 @@ impl Engine {
         let last = span_last(m, sp)?;
         self.trace_marks_forget();
         let insts = if mv.decision {
-            std::rc::Rc::new(self.decision_runs(m, mv, last, ctx)?)
+            Rc::new(self.decision_runs(m, mv, last, ctx)?)
         } else {
             // the instances at its keys, read narrowly at a past cut (fence F7)
             self.flows_instances(m, mv, (&want, sp), ctx.cut)?
@@ -305,7 +310,7 @@ impl Engine {
                 let out = if q.is_zero() {
                     None
                 } else {
-                    self.leg_refused(m, (&i.id, &lg.name), day, ctx)?
+                    self.leg_refused(m, (&i.id, &lg.name), ctx)?
                 };
                 if let Some(err) = out {
                     return Err(Stop::Refused(err));
@@ -559,91 +564,214 @@ impl Engine {
         Ok(out)
     }
 
-    /// The refusal of a leg the walk refused, the leg dated `day`: inside a decision, what its
-    /// walk and the walks it continues refused so far; at the ask's cut, the main walk's, or
-    /// where that walk reads an axis the timeline sets no option of, each combination's
-    /// walk's; where the main walk needs a cell still being computed outside it, the walk up
-    /// to the leg's day, since a leg's refusal rests on the walk up to its day only (refcore's
-    /// `leg_refused`, `guarded_walk`). A walk refused at run gives no refusal of the leg; a
-    /// load refusal met at run and `ENGINE-INVARIANT` stop the read (R-66). E §4.2 step 5,
-    /// §4.3, §3.3, §3.2.
+    /// The refusal a read in `ctx` meets of leg `leg` of movement `movement` (L §8 What a result
+    /// reads): an ask's, the finished walk's, or where that walk reads an axis the timeline sets
+    /// no option of, each combination's walk's; a decision's, what the walk it runs in and those
+    /// it continues refused so far; a movement's read again as a walk books it, that walk's so
+    /// far; none for a movement as planned. A load refusal met at run and `ENGINE-INVARIANT`
+    /// stop the read (R-66). Refcore's `leg_refused`. E §3.2, §3.3, §4.2 step 5, §4.3.
     pub(crate) fn leg_refused(
         &mut self,
         m: &Reality,
-        key: (&str, &str),
-        day: Option<Day>,
+        (movement, leg): (&str, &str),
         ctx: Ctx,
     ) -> Result<Option<Refusal>, Stop> {
-        let wanted = (key.0.to_owned(), key.1.to_owned());
-        if let Some(WalkAt { walk, .. }) = ctx.at {
-            return self.chain_refusal(walk, &wanted);
-        }
-        let mut id = self.main_walks.get(&ctx.cut).copied();
-        let busy = !self.plan_active.is_empty()
-            || !self.adjust_active.is_empty()
-            || !self.walking.is_empty();
-        let ours = !busy && ctx.cut == self.ask_cut;
-        if ours && let Some(read) = self.refused_by_each(&wanted, ctx.cut) {
-            return read;
-        }
-        let unfinished = match id {
-            None => true,
-            Some(w) => matches!(
-                self.walk(w)?.progress,
-                Progress::Planning | Progress::Walking | Progress::Walked
-            ),
-        };
-        let blocked = self
-            .prefixes
-            .blocked
-            .get(&ctx.cut)
-            .is_some_and(|cells| !cells.is_disjoint(&self.active));
-        if ours && unfinished && blocked {
-            id = self.prefix_walk(m, ctx.cut, day)?;
-        } else if ours && unfinished {
-            let outer = self.guarded.replace(self.active.clone());
-            let built = self.main_walk(m, ctx.cut);
-            self.guarded = outer;
-            id = match built {
-                Ok(w) => Some(w),
-                Err(Stop::Refused(r)) if super::order::run_time(&r) => return Ok(None),
-                // the walk needs a cell this read is inside: the walk up to the leg's day
-                Err(Stop::NotBuilt(why)) if why == GUARDED => {
-                    self.prefixes.blocked.insert(ctx.cut, self.active.clone());
-                    self.prefix_walk(m, ctx.cut, day)?
-                }
-                // the walk read an axis the timeline sets no option of (E §3.3)
+        let wanted = (movement.to_owned(), leg.to_owned());
+        let walk = if ctx.at.is_none() && ctx.legs == Legs::Finished {
+            if let Some(read) = self.refused_by_each(&wanted, ctx.cut) {
+                return read;
+            }
+            match self.walk_or_failed(m, ctx.cut) {
                 Err(Stop::NotBuilt(why)) if why == UNSET_AXIS => {
                     return self.refused_in_each(m, &wanted, ctx.cut, Stop::NotBuilt(why));
                 }
-                Err(stop) => return Err(stop),
-            };
-        }
-        let Some(w) = id else {
-            return Ok(None);
+                walked => walked?,
+            }
+        } else {
+            match self.booked_in(ctx) {
+                Some(walk) => walk,
+                None => return Ok(None),
+            }
         };
-        self.chain_refusal(w, &wanted)
+        self.chain_refusal(walk, &wanted)
+    }
+
+    /// The walk a read in `ctx` is booked in, whose refusals so far it meets: the walk a
+    /// decision runs in, or the one a movement read again is booked in; none in a scope that
+    /// changed that walk's timeline, and none for a movement as planned. E §3.2, §3.3.
+    fn booked_in(&self, ctx: Ctx) -> Option<usize> {
+        match (ctx.at, ctx.legs) {
+            (Some(at), _) => Some(at.walk),
+            (None, Legs::Booked { walk, timeline, .. }) if timeline == self.timeline_key() => {
+                Some(walk)
+            }
+            (None, Legs::Booked { .. } | Legs::Planned | Legs::Finished) => None,
+        }
+    }
+
+    /// Whose refusals the name of a cell read in `ctx` holds, the cell reading a leg of what
+    /// `reached` names: a movement's cells are shared as planned while none of those legs is
+    /// refused, and by each count of them after; the asks' are their own; one that reads no leg
+    /// is every reader's (refcore's `mv_tag`). E §3.2; L §8 What a result reads.
+    pub(crate) fn legs_named(&self, reached: &BTreeSet<String>, ctx: Ctx) -> Result<Legs, Stop> {
+        if reached.is_empty() {
+            return Ok(Legs::Planned);
+        }
+        if ctx.at.is_none() && ctx.legs == Legs::Finished {
+            return Ok(Legs::Finished);
+        }
+        let Some(walk) = self.booked_in(ctx) else {
+            return Ok(Legs::Planned);
+        };
+        Ok(match self.refused_among((walk, None), reached)? {
+            0 => Legs::Planned,
+            refused => Legs::Booked {
+                walk,
+                timeline: self.timeline_key(),
+                refused,
+            },
+        })
+    }
+
+    /// How many legs of what `of` names walk `id` refused before point `before`, or so far with
+    /// none, and the walks it continues before the point each is continued from (refcore's
+    /// `nref_at`). L §8 What a result reads; E §4.3 step 1.
+    pub(super) fn refused_among(
+        &self,
+        (id, before): (usize, Option<At>),
+        of: &BTreeSet<String>,
+    ) -> Result<usize, Stop> {
+        let mut count = 0_usize;
+        let mut next = Some((id, before));
+        while let Some((wid, until)) = next {
+            let walk = self.walk(wid)?;
+            count = count
+                .checked_add(walk.refused.among(of, until))
+                .ok_or_else(|| invariant("a walk's refused legs"))?;
+            next = walk.proj.as_ref().map(|p| (p.base, Some(p.point)));
+        }
+        Ok(count)
     }
 
     /// The refusal of leg `wanted` in walk `id` or in a walk it continues, the nearest first: a
-    /// projection's walk keeps what the walks it continues have refused so far (refcore's
-    /// `leg_refused`, its loop over `w.base`). E §4.2 step 5, §4.3 step 1.
+    /// projection's walk takes from the walk it continues only the refusals before its start,
+    /// since it books what comes after itself (refcore's `leg_refused`, its loop over
+    /// `w.base`). E §4.2 step 5, §4.3 step 1; L §8 What a result reads.
     fn chain_refusal(
         &mut self,
         id: usize,
         wanted: &(String, String),
     ) -> Result<Option<Refusal>, Stop> {
-        for wid in self.chain(id)? {
+        let mut next = Some((id, None));
+        while let Some((wid, before)) = next {
             let walk = self.walk(wid)?;
-            if let Some(refusal) = walk.bad_legs.get(wanted) {
+            if let Some(refusal) = walk.refused.before(wanted, before) {
                 // the refusal is read with what it rests on (L §8.2; B1 on #241)
                 let (refusal, read) = (refusal.clone(), walk.refused_reads(&wanted.0));
                 self.absorb(&read);
                 return Ok(Some(refusal));
             }
+            next = walk.proj.as_ref().map(|p| (p.base, Some(p.point)));
         }
         Ok(None)
     }
+
+    /// What plan move `mv` reads a leg of, itself or through what it reads, and what those moves
+    /// read a leg of in turn: a leg among them refused may refuse its own. Made at the first
+    /// read. L §8 What a result reads.
+    pub(super) fn legs_behind(&mut self, m: &Reality, mv: &str) -> Rc<BTreeSet<String>> {
+        if let Some(known) = self.legs_behind.get(mv) {
+            return Rc::clone(known);
+        }
+        let mut found = BTreeSet::new();
+        let mut moves = vec![mv.to_owned()];
+        while let Some(next) = moves.pop() {
+            for id in legs_reached(m, &Node::new(NodeKind::Move, &next)) {
+                if found.insert(id.clone()) && m.moves.get(&id).is_some() {
+                    moves.push(id);
+                }
+            }
+        }
+        let found = Rc::new(found);
+        self.legs_behind.insert(mv.to_owned(), Rc::clone(&found));
+        found
+    }
+}
+
+/// What `item` reads a leg of, itself or through the defs, bands and inputs it reads: moves,
+/// observed inputs and the pads, by their ids. A balance or a place's section is none: what it
+/// reads is the walk's. An item that reads a field of a movement its key or a row's `fulfils`
+/// names may read a leg of any. Every leg counts, whatever could refuse it. L §8 What a result
+/// reads; E §3.2.
+pub(crate) fn legs_reached(m: &Reality, item: &Node) -> BTreeSet<String> {
+    let mut found = BTreeSet::new();
+    let mut seen = BTreeSet::from([item.clone()]);
+    let mut stack = vec![item.clone()];
+    if item.kind == NodeKind::Move {
+        stack.push(Node::new(NodeKind::MoveOn, &item.id));
+    }
+    while let Some(next) = stack.pop() {
+        if names_movements(m, &next) {
+            found.extend(m.moves.entries().map(|(id, _)| id.clone()));
+            found.extend(observed(m));
+            found.insert(PADS.to_owned());
+            return found;
+        }
+        if reads_pads(m, &next) {
+            found.insert(PADS.to_owned());
+        }
+        for read in m.graph.reads(&next).into_iter().flat_map(BTreeMap::keys) {
+            match read.kind {
+                NodeKind::Move => {
+                    found.insert(read.id.clone());
+                }
+                NodeKind::Balances | NodeKind::Place | NodeKind::MoveOn => {}
+                NodeKind::Input
+                | NodeKind::Def
+                | NodeKind::Band
+                | NodeKind::Ask
+                | NodeKind::Price
+                | NodeKind::Parts
+                | NodeKind::Axis
+                | NodeKind::Fill
+                | NodeKind::Srow => {
+                    if m.inputs.get(&read.id).is_some_and(|i| i.observed) {
+                        found.insert(read.id.clone());
+                    }
+                    if seen.insert(read.clone()) {
+                        stack.push(read.clone());
+                    }
+                }
+            }
+        }
+    }
+    found
+}
+
+/// Whether `item` reads a field of a movement no edge of the graph names: its own key's, or one
+/// a row's `fulfils` names (E §3.1 step 5; L §5.19 Links).
+fn names_movements(m: &Reality, item: &Node) -> bool {
+    m.graph.fulfils_fields.contains(item)
+        || m.graph
+            .key_fields
+            .range((item.clone(), 0)..)
+            .next()
+            .is_some_and(|(by, _)| by == item)
+}
+
+/// Whether `item` binds movements of a kind the pads are of (L §5.14.1, §6.1).
+fn reads_pads(m: &Reality, item: &Node) -> bool {
+    let pads = Target::Kind(PADS.to_owned());
+    let marks = m.graph.marks.get(item);
+    marks.is_some_and(|marks| marks.iter().any(|(_, target)| *target == pads))
+}
+
+/// The observed inputs' ids (L §5.19).
+fn observed(m: &Reality) -> impl Iterator<Item = String> {
+    m.inputs
+        .entries()
+        .filter(|(_, input)| input.observed)
+        .map(|(id, _)| id.clone())
 }
 
 /// Whether instance `i` is for period `k` under `flows(…, for k)`: its period equal to `k`;
@@ -830,7 +958,273 @@ fn wanted(leg: Option<&str>, name: &str) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use crate::api::{Asks, Files, Given, Request, run};
+    use super::{PADS, legs_reached};
+    use crate::api::{Asks, Files, Given, Request, Source, run};
+    use crate::model::{Node, NodeKind, Reality};
+    use std::collections::BTreeSet;
+
+    /// The savings can't go below zero, so February's 20.00 out of its 25.00 less January's is
+    /// refused: read by a def at a movement's key, by a planned amount of the same day (through
+    /// a chain of defs past the counted depth), by one of a later day, and by that one's reader.
+    const REFUSED_LEG: &str = r#"model refused_leg
+  tally 2
+  on 2027-01-01
+  start 2022-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+kind pot: place PLN min 0
+
+kind ovs: event certain
+  leg cash: PLN
+
+input q[m in months]: money PLN
+
+input step: money PLN
+
+input mm: month
+
+input far: month
+
+input d_same: date
+
+input d_near: date
+
+input d_after: date
+
+input d_then: date
+
+place acct: accounts PLN lives 2022-01-01..
+
+place sav: pot lives 2022-01-01..
+
+place shop: accounts PLN lives 2022-01-01..
+
+place kiosk: accounts PLN lives 2022-01-01..
+
+place bank: accounts PLN lives 2022-01-01..
+
+def amt[t in ovs]: money PLN = t.cash.amount
+
+def total: money PLN = sum(amt[t] for t in ovs over mm)
+
+def chain[m in months]: money PLN = if pos(m) == 1 then total else chain[m - 1] + step
+
+move op[m in months where m >= mm - 1]: ovs
+  on start_of(m)
+  leg cash from sav to acct amount q[m]
+
+move same: transfers
+  on d_same
+  leg cash from acct to shop amount chain[far]
+
+move near: transfers
+  on d_near
+  leg cash from acct to kiosk amount same.cash.amount
+
+move after: transfers
+  on d_after
+  leg cash from acct to bank amount total
+
+move follow: transfers
+  on d_then
+  leg cash from acct to bank amount after.cash.amount
+
+ask summed: total
+
+ask at_key: amt[op[2027-02]], amt[op[2027-01]]
+
+ask order_a: bal(sav, 2027-06-30), total, after.cash.amount
+
+ask order_b: after.cash.amount, total, bal(sav, 2027-06-30)
+
+ask batch: bal(shop, 2027-02-28), bal(kiosk, 2027-02-28)
+
+ask batch_leg: same.cash.amount, near.cash.amount
+
+ask low: min(bal(acct, d) from 2027-03-01 for d in 2027-03-01 .. 2027-06-30 step 1 day)
+
+ask in_may: bal(bank, 2027-05-31) from 2027-03-01
+
+ask in_july: bal(bank, 2027-07-30) from 2027-06-15
+
+version v
+  cite s
+  governs always
+  known 2022-01-01
+  q = 20.00 PLN
+  step = 1.00 PLN
+  mm = 2027-02
+  far = 2027-12
+  d_same = 2027-02-01
+  d_near = 2027-02-01
+  d_after = 2027-06-10
+  d_then = 2027-07-10
+  opening[acct] = 5000.00 PLN at 2022-01-01 start
+  opening[shop] = 0.00 PLN at 2022-01-01 start
+  opening[kiosk] = 0.00 PLN at 2022-01-01 start
+  opening[bank] = 0.00 PLN at 2022-01-01 start
+  opening[sav] = 25.00 PLN at 2022-01-01 start
+"#;
+
+    /// A pad out of savings that can't give it, refused, and a def that sums the pads.
+    const REFUSED_PAD: &str = r#"model refused_pad
+  tally 2
+  on 2026-04-10
+  start 2026-03-01
+  end 2026-04-30
+
+source s "s"
+
+unit PLN: currency minor 0.01
+
+kind savings: place PLN min 0
+
+input pm: month
+
+place konto: accounts PLN lives 2026-01-01..
+
+place sav: savings lives 2026-01-01..
+
+def padded: money PLN = sum(p.cash.amount for p in pads over pm)
+
+ask first: padded
+
+ask later: bal(konto, 2026-03-31), padded
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  pm = 2026-03
+  opening[konto] = 100.00 PLN at 2026-03-01 start "s"
+  opening[sav] = 50.00 PLN at 2026-03-01 start "s"
+
+version rd
+  cite s
+  governs 2026-03..2026-04
+  known 2026-04-04
+  pad konto from sav
+  stated[konto] = 400.00 PLN at 2026-03-15 end "saldo"
+"#;
+
+    /// The first line ask `name` of `text` prints.
+    fn first_line(text: &str, name: &str) -> String {
+        let given = vec![Given {
+            path: "r7.tally".to_owned(),
+            bytes: Some(text.as_bytes().to_vec()),
+        }];
+        let request = Request::new(Asks::Named(vec![name.to_owned()]));
+        let answer = run(Files::new(given), &request).expect("an answer");
+        answer.lines().first().cloned().expect("a line")
+    }
+
+    /// `text` as a reality.
+    fn loaded(text: &str) -> Reality {
+        let files = crate::syntax::parse_reality(&[Source {
+            path: "r7.tally".to_owned(),
+            text: text.to_owned(),
+        }])
+        .expect("parses");
+        crate::load::load(files).expect("loads")
+    }
+
+    /// February's leg refused, as every read of it says.
+    const NO: &str =
+        "refused: RUN-PLACE sav is -15.00 PLN after the day's observations and plans of 2027-02-01";
+
+    #[test]
+    fn a_leg_the_walk_refuses_is_refused_whatever_line_reads_it_and_in_every_order() {
+        // L §8 What a result reads: a def, a def at the movement's key, a later movement's
+        // amount and the asks' own reads each meet the walk's refusal, whichever is read first
+        let line = |name| first_line(REFUSED_LEG, name);
+        assert_eq!(line("summed"), format!("summed: {NO}"), "through a def");
+        assert_eq!(
+            line("at_key"),
+            format!("at_key: ({NO}, 20.00 PLN)"),
+            "February's, not January's"
+        );
+        assert_eq!(
+            line("order_a"),
+            format!("order_a: ({NO}, {NO}, {NO})"),
+            "the balance first"
+        );
+        assert_eq!(
+            line("order_b"),
+            format!("order_b: ({NO}, {NO}, {NO})"),
+            "the movement first"
+        );
+    }
+
+    #[test]
+    fn a_batchs_own_amounts_read_the_leg_it_refuses_past_the_counted_depth_too() {
+        // E §4.2 step 5: the batch is checked as if none were refused, then its own amounts read
+        // the refusal; `chain` runs 72 defs deep, so the day is cut short and read on (R-16)
+        let line = |name| first_line(REFUSED_LEG, name);
+        assert_eq!(line("batch"), format!("batch: ({NO}, {NO})"), "both places");
+        assert_eq!(
+            line("batch_leg"),
+            format!("batch_leg: ({NO}, {NO})"),
+            "both amounts"
+        );
+    }
+
+    #[test]
+    fn a_projection_takes_the_refusals_before_its_start_and_gives_what_its_walk_books() {
+        // E §4.3 step 1: February's refusal is before March, so June's movement is refused in
+        // the projection too, and the tree of the plans' sums (fence F5) leaves the read to it
+        let line = |name| first_line(REFUSED_LEG, name);
+        assert_eq!(line("low"), format!("low: {NO}"), "June's leg");
+        assert_eq!(line("in_may"), "in_may: 0.00 PLN", "no leg of it in May");
+        assert_eq!(
+            line("in_july"),
+            format!("in_july: {NO}"),
+            "July's leg reads June's"
+        );
+    }
+
+    #[test]
+    fn a_refused_pad_is_refused_through_a_def_in_every_order() {
+        // L §6.1, §8 What a result reads: a pad is a movement of `pads`
+        let no = "refused: RUN-PLACE pads:rd:konto@2026-03-15 end takes sav below 0";
+        assert_eq!(
+            first_line(REFUSED_PAD, "first"),
+            format!("first: {no}"),
+            "the def first"
+        );
+        assert_eq!(
+            first_line(REFUSED_PAD, "later"),
+            format!("later: ({no}, {no})"),
+            "the balance first"
+        );
+    }
+
+    #[test]
+    fn what_an_item_reads_a_leg_of_follows_its_defs_and_stops_at_a_movement() {
+        let m = loaded(REFUSED_LEG);
+        let reached = |kind, id: &str| legs_reached(&m, &Node::new(kind, id));
+        let named =
+            |ids: &[&str]| -> BTreeSet<String> { ids.iter().map(|id| (*id).to_owned()).collect() };
+        assert_eq!(reached(NodeKind::Move, "op"), named(&[]), "an input alone");
+        assert_eq!(
+            reached(NodeKind::Move, "follow"),
+            named(&["after"]),
+            "a leg's own reads are its movement's"
+        );
+        assert!(
+            reached(NodeKind::Def, "total").contains("op"),
+            "through a def at the movement's key"
+        );
+        let pads = loaded(REFUSED_PAD);
+        assert_eq!(
+            legs_reached(&pads, &Node::new(NodeKind::Def, "padded")),
+            named(&[PADS]),
+            "the pads"
+        );
+    }
 
     /// A decision over three months whose day is refused in February (a division by zero),
     /// its flows read over January and over February.

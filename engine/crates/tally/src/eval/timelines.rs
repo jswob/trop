@@ -20,7 +20,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
 
 use super::context::Layer;
-use super::state::{Ctx, Engine, invariant};
+use super::state::{Ctx, Engine, Legs, invariant};
 use crate::base::{Refusal, Warn};
 use crate::book::{Adjustment, Coverage, Linked, Measured, Obs};
 use crate::model::{Reality, World};
@@ -31,7 +31,7 @@ use crate::walk::{Bookings, CutPlans, Inst, Parked, ProjKey, Trees, Walk};
 /// A timeline's key: the world its walks are walked in and the pins on items they reach
 /// (E §3.3). It has no order of its own (R-47): timelines are found by equality.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) struct TimelineKey {
+pub struct TimelineKey {
     /// The world (L §6.4).
     pub(crate) world: World,
     /// The pins and wording pins on items the walk reaches.
@@ -62,10 +62,10 @@ pub(crate) struct Timeline {
     plan_active: BTreeSet<(String, Day)>,
     /// How many plan lists are being made.
     plans_making: usize,
-    /// Each plan move's measure per cut and list.
-    adjustments: BTreeMap<(String, Day, Option<Day>), Measured>,
+    /// Each plan move's measure per cut.
+    adjustments: BTreeMap<(String, Day), Measured>,
     /// The moves whose adjustments are being computed.
-    adjust_active: BTreeSet<(String, Day, Option<Day>)>,
+    adjust_active: BTreeSet<(String, Day)>,
     /// The projections' walks.
     proj_walks: BTreeMap<ProjKey, usize>,
     /// Fence F5's trees.
@@ -96,16 +96,16 @@ pub(crate) struct Timeline {
     unsettled: BTreeMap<Day, Vec<Adjustment>>,
     /// The cuts whose adjustments are being measured.
     adjust_all_active: BTreeSet<Day>,
-    /// Each booked plan instance's amount by (instance, booking cut, a walk's limit).
+    /// Each booked plan instance's amount by (instance, booking cut).
     booked: Bookings,
     /// The keys the lists being made booked first.
-    booked_open: Vec<(String, Day, Option<Day>)>,
+    booked_open: Vec<(String, Day)>,
     /// Each main walk's signature once it is done.
     signatures: BTreeMap<usize, crate::invariant::Signature>,
     /// Each walk-bound def's cells a decision read at its point of a main walk.
     walk_cells: super::state::WalkCells,
-    /// The walks up to a day.
-    prefixes: super::state::Prefixes,
+    /// Fence F7's narrow reads.
+    narrow_reads: super::state::NarrowReads,
     /// The legs each combination's main walk of a cut refused, where the main walk read an
     /// axis the timeline sets no option of.
     each_refused: BTreeMap<Day, Vec<LegRefusals>>,
@@ -199,14 +199,29 @@ impl Default for Timelines {
 
 impl Engine {
     /// A context of the timeline in force: law date `law`, cut `cut`, its world and the pins
-    /// its walks reach (E §3.2, §3.3; L §6.4).
+    /// its walks reach, a leg read as planned (E §3.2, §3.3; L §6.4).
     #[must_use]
     pub(crate) fn timeline_ctx(&self, law: Option<Day>, cut: Day) -> Ctx {
         let key = self.timelines.now;
         Ctx {
             layer: key.pins,
             world: key.world,
+            legs: Legs::Planned,
             ..Ctx::new(law, cut)
+        }
+    }
+
+    /// The context of the timeline in force a movement is read in as walk `walk` books it: a
+    /// leg that walk has refused by then is refused (L §8 What a result reads; E §3.2).
+    #[must_use]
+    pub(crate) fn walk_ctx(&self, walk: usize, law: Option<Day>, cut: Day) -> Ctx {
+        Ctx {
+            legs: Legs::Booked {
+                walk,
+                timeline: self.timelines.now,
+                refused: 0,
+            },
+            ..self.timeline_ctx(law, cut)
         }
     }
 
@@ -292,12 +307,11 @@ impl Engine {
     /// `cut` in the timeline in force stopped at `stop`, an axis it sets no option of: the
     /// main walk of each combination of the axes the walk reaches and it sets none of, each
     /// walked once for every leg read here, their refused legs kept with the timeline. They
-    /// must agree, so the line reads no option (P48); a walk that refuses refuses none of its
-    /// legs to this read, as at the ask's own timeline (refcore's `leg_refused`). These walks
-    /// are a check, not the line's: a warning every combination's walk gives reads none of
-    /// the axes and is the run's, as refcore's walk to the leg's day meets it before its
-    /// guard (its `guarded_walk`, `prefix_walk`); one that only some give is dropped, as
-    /// refcore warns nothing past its guard. Their timelines are freed with their layers.
+    /// must agree, so the line reads no option (P48); a walk that refuses gives the legs it
+    /// refused before it stopped, as at the ask's own timeline (refcore's `leg_refused`). These
+    /// walks are a check, not the line's: a warning every combination's walk gives reads none of
+    /// the axes and is the run's; one that only some give is dropped. Their timelines are freed
+    /// with their layers.
     /// E §3.3, §4.2 step 5; L §5.5, §8.5.
     ///
     /// # Errors
@@ -342,19 +356,10 @@ impl Engine {
             }
             let inside = self.with_options(here, &named)?;
             self.open_layer(m, inside)?;
-            let outer = self.guarded.replace(self.active.clone());
-            let built = self.main_walk(m, cut);
-            self.guarded = outer;
             // a main walk continues no other walk: its own refused legs are its chain's
-            let legs = match built {
-                Ok(id) => self.walk(id).map(|w| w.bad_legs.clone()),
-                Err(Stop::Refused(_)) => Ok(BTreeMap::new()),
-                Err(Stop::NotBuilt(why)) if why == super::GUARDED => Err(Stop::NotBuilt(
-                    "a leg's refusal over the walk's axes whose walk needs a cell still being \
-                     computed",
-                )),
-                Err(other) => Err(other),
-            };
+            let legs = self
+                .walk_or_failed(m, cut)
+                .and_then(|id| Ok(self.walk(id)?.refused.by_leg()));
             self.end_layer(inside.layer, legs.as_ref().err())?;
             let met: Vec<(Warn, String)> =
                 self.walk_warnings.iter().skip(warned).cloned().collect();
@@ -503,7 +508,7 @@ impl Engine {
             booked_open: core::mem::take(&mut self.booked_open),
             signatures: core::mem::take(&mut self.signatures),
             walk_cells: core::mem::take(&mut self.walk_cells),
-            prefixes: core::mem::take(&mut self.prefixes),
+            narrow_reads: core::mem::take(&mut self.narrow_reads),
         }
     }
 
@@ -537,6 +542,6 @@ impl Engine {
         self.booked_open = t.booked_open;
         self.signatures = t.signatures;
         self.walk_cells = t.walk_cells;
-        self.prefixes = t.prefixes;
+        self.narrow_reads = t.narrow_reads;
     }
 }

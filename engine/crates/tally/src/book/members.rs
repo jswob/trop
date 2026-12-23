@@ -482,7 +482,7 @@ impl Engine {
             let Some(mv) = m.moves.get(name) else {
                 continue;
             };
-            let insts = self.plan_list(m, mv, cut)?;
+            let insts = self.move_instances(m, mv, cut)?;
             let Some(side) = insts.iter().find(|s| s.id == *x) else {
                 continue;
             };
@@ -1276,18 +1276,14 @@ impl Engine {
             Moving::Pad(p, _) => core::slice::from_ref(&p.leg),
         };
         if let Some(lg) = legs.iter().find(|lg| lg.name == name) {
-            let day = lg
-                .day
-                .day()
-                .or_else(|| src.day().as_ref().and_then(Dated::day));
             if let Amount::Refused(r) = &lg.amount {
-                self.booked_walk(m, src, (name, day), ctx)?;
+                self.booked_walk(m, src, name, ctx)?;
                 return Err(Stop::Refused(r.clone()));
             }
             // the walk is a cause an explanation prints in its own form only where it refused
             // the leg; else the leg is its instance's, traced as the instance was (E §10)
             let back = self.trace_walked();
-            if let Some(err) = self.leg_refused(m, (src.id(), name), day, ctx)? {
+            if let Some(err) = self.leg_refused(m, (src.id(), name), ctx)? {
                 return Err(Stop::Refused(err));
             }
             self.trace_walked_back(back);
@@ -1323,13 +1319,7 @@ impl Engine {
     /// # Errors
     ///
     /// `ENGINE-INVARIANT`, or a part not built yet, met building the walk.
-    fn booked_walk(
-        &mut self,
-        m: &Reality,
-        src: &Moving,
-        (name, day): (&str, Option<Day>),
-        ctx: Ctx,
-    ) -> Result<(), Stop> {
+    fn booked_walk(&mut self, m: &Reality, src: &Moving, name: &str, ctx: Ctx) -> Result<(), Stop> {
         let Moving::Plan(i) = src else {
             return Ok(());
         };
@@ -1337,7 +1327,7 @@ impl Engine {
             return Ok(());
         }
         let back = self.trace_walked();
-        let walked = self.leg_refused(m, (src.id(), name), day, ctx);
+        let walked = self.leg_refused(m, (src.id(), name), ctx);
         self.trace_walked_back(back);
         match walked {
             Ok(_) | Err(Stop::Refused(_)) => Ok(()),

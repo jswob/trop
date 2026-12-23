@@ -387,7 +387,7 @@ impl Engine {
                     .get_mut(id)
                     .ok_or_else(|| invariant("a walk the engine lacks"))?;
                 let key = (pad.id.clone(), pad.leg.name.clone());
-                let refused = padded.bad_legs.contains_key(&key);
+                let refused = padded.refused.holds(&key);
                 if let (Amount::Qty(g), false) = (&gap, refused) {
                     let sum = padded
                         .conserved

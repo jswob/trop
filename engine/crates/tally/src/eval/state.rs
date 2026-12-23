@@ -31,13 +31,46 @@ use super::bindings::{names_walked, reads_name};
 use super::context::{Layer, Layers};
 use super::ids::{Ids, KeyId, Keys};
 use super::memo::{CellId, Cells, Frame, Memo, Open, Reads};
-use super::timelines::Timelines;
+use super::timelines::{TimelineKey, Timelines};
 
 /// The deepest chain of def cells computed by plain calls; past it the cell demanded waits on
 /// the work stack (R-16, BUILDER §4). U-15, measured at S: a debug build uses about 19 KB of
 /// stack per def cell, so 32 cells take about 0.6 MB of the 2 MiB thread T's runner gives a
 /// run, leaving the rest for expressions between cells and the walk's frames.
 pub(super) const DEPTH_LIMIT: u32 = 32;
+
+/// Whose refusals a read of a leg meets (L §8 What a result reads; E §3.2). It is part of the
+/// name of a cell that reaches a leg, so a movement's cells are never the asks': a walk run
+/// while an ask's cell is open meets none of the asks' (E §3.3 step 3).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Legs {
+    /// The finished walk's: an ask's read.
+    Finished,
+    /// None: a movement's read as planned, nothing it reaches refused by then.
+    Planned,
+    /// Those of a walk so far: the read of a movement as it is booked there.
+    Booked {
+        /// The walk, by its place in its timeline's list.
+        walk: usize,
+        /// Its timeline: inside a scope that changes it, no walk books the movement, which is
+        /// as planned there.
+        timeline: TimelineKey,
+        /// In a cell's name, how many of the legs the cell reaches the walk has refused.
+        refused: usize,
+    },
+}
+
+impl Legs {
+    /// What tells it from another in a cell's name: whether it is an ask's, or the walk and
+    /// its count. The timeline is told by the context's layer and world. E §3.2.
+    pub(super) fn named(self) -> (bool, Option<(usize, usize)>) {
+        match self {
+            Legs::Finished => (true, None),
+            Legs::Planned => (false, None),
+            Legs::Booked { walk, refused, .. } => (false, Some((walk, refused))),
+        }
+    }
+}
 
 /// A read's context (refcore's `Ctx`, the parts S builds).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -61,6 +94,9 @@ pub struct Ctx {
     /// The world read in: the reality's whole stack of scenarios, or the layers under one of
     /// them (L §6.4; refcore's `Ctx.world`). A timeline's contexts take the timeline's.
     pub world: World,
+    /// Whose refusals its reads of a leg meet, but in a decision, which reads the walk it runs
+    /// in at its point (`at`). A timeline's contexts read as planned.
+    pub legs: Legs,
 }
 
 /// A walk-bound def's cells by the walk that read them and the def at its keys as a figure
@@ -68,25 +104,15 @@ pub struct Ctx {
 /// (refcore's `walk_cells`). E §10, §3.2.
 pub(crate) type WalkCells = BTreeMap<(usize, String), BTreeMap<At, Result<Value, Refusal>>>;
 
-/// The walks up to a day of one timeline (refcore's `prefix_walks`, `plan_list`'s cache and
-/// `_walk_blocked`). E §3.2, §4.1, §4.2 step 5.
+/// Fence F7's narrow reads in one timeline (P8-L10; `walk/narrow.rs`). E §4.1.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub(crate) struct Prefixes {
-    /// Each walk up to a day, by (cut, its last day), by its place in the walks.
-    pub(crate) walks: BTreeMap<(Day, Day), usize>,
-    /// Each plan move's instances dated on or before a day, by (move, cut, day).
-    pub(crate) plans: BTreeMap<(String, Day, Day), Rc<Vec<Inst>>>,
-    /// The cells in progress when each cut's main walk was last given up: while one of them
-    /// still is, a leg's read takes the walk up to its day without trying the main walk.
-    pub(crate) blocked: BTreeMap<Day, BTreeSet<CellId>>,
-    /// Fence F7's narrow reads: each plan move's binding tuples at a past booking cut, with the
-    /// instances and days read of them, by (move, cut), kept like the lists (P8-L10;
-    /// `walk/narrow.rs`).
-    pub(crate) narrow: BTreeMap<(String, Day), crate::walk::Narrowed>,
+pub(crate) struct NarrowReads {
+    /// Each plan move's binding tuples at a past booking cut, with the instances and days read
+    /// of them, by (move, cut), kept like the lists.
+    pub(crate) tuples: BTreeMap<(String, Day), crate::walk::Narrowed>,
     /// At which cuts each move's cone lets a narrow read take it: none where it reaches the
-    /// move's own plan, else those before the first link to another move in it is known
-    /// (`walk/narrow.rs`).
-    pub(crate) narrows: BTreeMap<String, crate::walk::Narrows>,
+    /// move's own plan, else those before the first link to another move in it is known.
+    pub(crate) reach: BTreeMap<String, crate::walk::Narrows>,
 }
 
 impl Ctx {
@@ -102,7 +128,15 @@ impl Ctx {
             partial: false,
             layer: Layer::BASE,
             world: World::Whole,
+            legs: Legs::Finished,
         }
+    }
+
+    /// The context at law date `law` and cut `cut`, all else as it is: what a movement's body
+    /// reads in, at its booking cut (E §5 step 1).
+    #[must_use]
+    pub(crate) fn booked_at(self, law: Option<Day>, cut: Day) -> Ctx {
+        Ctx { law, cut, ..self }
     }
 
     /// The context of a `partial` ask line (L §5.18 Partial answers).
@@ -188,6 +222,8 @@ pub(super) struct DefShare {
     pub(super) bindings: Vec<Rc<Binding>>,
     /// Whether an index of its keys is `assumed`, which every read of it notes (L §5.6).
     pub(super) assumed: bool,
+    /// What it reads a leg of: none for a def every reader shares the cells of (E §3.2).
+    pub(super) legs: BTreeSet<String>,
 }
 
 /// A bound variable: its binding, and the value it has.
@@ -467,21 +503,16 @@ pub struct Engine {
     pub(crate) plans: BTreeMap<(String, Day), Rc<Vec<Inst>>>,
     /// The moves whose instances are being computed (RUN-CYCLE).
     pub(crate) plan_active: BTreeSet<(String, Day)>,
-    /// Each plan move's measure per cut and list (the whole, or a walk up to a day's): its
-    /// adjustments and the hole bookings answered (E §5, §3.2).
-    pub(crate) adjustments: BTreeMap<(String, Day, Option<Day>), Measured>,
-    /// The moves whose adjustments are being computed, by cut and list (RUN-CYCLE).
-    pub(crate) adjust_active: BTreeSet<(String, Day, Option<Day>)>,
-    /// The cells in progress when a leg's read started its walk: a walk that needs one of them
-    /// is given up for the walk up to the leg's day (refcore's `guarded_walk`).
-    pub(crate) guarded: Option<BTreeSet<CellId>>,
-    /// The walks up to a day in the timeline in force, what their plan passes list, and the
-    /// cells that last made a cut's main walk be given up (refcore's `prefix_walks`,
-    /// `plan_list`, `_walk_blocked`; E §3.2, §4.1).
-    pub(crate) prefixes: Prefixes,
-    /// While a walk up to a day plans: that day, past which its plan pass lists no plan's
-    /// instance (refcore's `_body_upto`). E §4.1.
-    pub(crate) body_upto: Option<Day>,
+    /// Each plan move's measure per cut: its adjustments and the hole bookings answered (E §5,
+    /// §3.2).
+    pub(crate) adjustments: BTreeMap<(String, Day), Measured>,
+    /// The moves whose adjustments are being computed, by cut (RUN-CYCLE).
+    pub(crate) adjust_active: BTreeSet<(String, Day)>,
+    /// What each plan move reads a leg of, itself or through what it reads, and the moves
+    /// among those in turn (`Engine::legs_behind`).
+    pub(crate) legs_behind: BTreeMap<String, Rc<BTreeSet<String>>>,
+    /// Fence F7's narrow reads in the timeline in force (`walk/narrow.rs`).
+    pub(crate) narrow_reads: NarrowReads,
     /// The warnings of the walks done, in the order met (L §8.5).
     pub(crate) walk_warnings: Vec<(Warn, String)>,
     /// The projections' walks, by what makes each (E §4.3).
@@ -545,7 +576,7 @@ pub struct Engine {
     /// The keys among `booked` that the lists still being made booked first, in the order
     /// booked: a list that stops takes back its own, so nothing booked from a list that stopped
     /// stays in the walk (E §9 item 5, §4.1; P40).
-    pub(crate) booked_open: Vec<(String, Day, Option<Day>)>,
+    pub(crate) booked_open: Vec<(String, Day)>,
     /// Each main walk's signature once it is done, by its place in `walks` (E §9 item 4).
     pub(crate) signatures: BTreeMap<usize, crate::invariant::Signature>,
     /// Each walk-bound def's cells a decision read at its point of a main walk (E §10).
@@ -686,9 +717,8 @@ impl Engine {
             plan_active: BTreeSet::new(),
             adjustments: BTreeMap::new(),
             adjust_active: BTreeSet::new(),
-            guarded: None,
-            prefixes: Prefixes::default(),
-            body_upto: None,
+            legs_behind: BTreeMap::new(),
+            narrow_reads: NarrowReads::default(),
             walk_warnings: Vec::new(),
             proj_walks: BTreeMap::new(),
             lows: crate::walk::Lows::Tree,

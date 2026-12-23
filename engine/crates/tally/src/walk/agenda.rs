@@ -148,6 +148,27 @@ pub enum Act {
     Mark(String, String, Option<EntryId>, Collected),
 }
 
+impl Act {
+    /// The planned movement and leg it books, whole or as a hole; none for any other act. E §4.2
+    /// step 2.
+    pub(super) fn planned_leg(&self) -> Option<(Mv, usize)> {
+        match self {
+            Act::Leg(mv, leg) | Act::LegHole(mv, leg, _) => Some((*mv, *leg)),
+            Act::Read(_)
+            | Act::LegBad(..)
+            | Act::Perm(..)
+            | Act::Changed(..)
+            | Act::ChangeRefused(..)
+            | Act::PlaceHole(..)
+            | Act::GlobalHole(_)
+            | Act::GlobalBad(_)
+            | Act::Decide(..)
+            | Act::Obs(..)
+            | Act::Mark(..) => None,
+        }
+    }
+}
+
 impl Walk {
     /// Puts an act on its day's agenda. E §4.2.
     pub(crate) fn at(&mut self, at: At, act: Act) {

@@ -25,7 +25,7 @@ use super::readings::{Alone, Broke};
 use super::state::{ALL, Change, Ent, Group, HoleLeg, Progress, Taken, Today, Walk, WalkObs};
 use crate::base::{Code, Refusal, Run, Warn};
 use crate::book::Member;
-use crate::eval::{Collected, Engine, Entry, EntryId, GUARDED};
+use crate::eval::{Collected, Engine, Entry, EntryId};
 use crate::hole::{Hole, spread};
 use crate::model::{Reality, World};
 use crate::num::Num;
@@ -123,10 +123,8 @@ impl Engine {
             };
             match step {
                 Ok(()) => {}
-                // a walk cut short past the counted depth resumes where it stopped; one
-                // given up for a cell outside it (`GUARDED`) is walked on when read again
+                // a walk cut short past the counted depth resumes where it stopped
                 Err(Stop::Deep) => return Err(Stop::Deep),
-                Err(Stop::NotBuilt(why)) if why == GUARDED => return Err(Stop::NotBuilt(why)),
                 Err(stop) => {
                     let failed = self.walk_mut(id)?;
                     let on = match failed.progress {
@@ -146,16 +144,11 @@ impl Engine {
     /// A walked walk's close, once: its warnings, its signature, and a scenario's E §9 item 3
     /// (refcore's `m_main_walk`); done only once all three hold, so a close cut short past the
     /// counted depth runs again on replay (R-16), and its refusal refuses every read of the
-    /// walk. A walk up to a day keeps its warnings, since its days are the timeline's first
-    /// days and a place's warning is its walk's, whichever read reached it (E §4.2 step 5);
-    /// it has no signature and no item 3: it is no timeline's walk, only what a leg's read
-    /// needs (refcore's `prefix_walk`). E §9 items 3 and 4, L §8.5, E §3.2.
+    /// walk. E §9 items 3 and 4, L §8.5.
     fn close_walk(&mut self, m: &Reality, id: usize) -> Result<(), Stop> {
         self.gather_warnings(id)?;
-        if self.walk(id)?.upto.is_none() {
-            self.keep_signature(id)?;
-            self.scenario_unchanged(m, id)?;
-        }
+        self.keep_signature(id)?;
+        self.scenario_unchanged(m, id)?;
         self.walk_mut(id)?.progress = Progress::Done;
         Ok(())
     }
@@ -210,6 +203,7 @@ impl Engine {
                 runs: Vec::new(),
                 cycle: None,
                 batch: Some(Group::new()),
+                batch_read: None,
                 closing: None,
                 anchors: BTreeMap::new(),
                 touched: BTreeSet::new(),
@@ -230,7 +224,7 @@ impl Engine {
             let Some((at, act)) = today.acts.get(today.next).cloned() else {
                 break;
             };
-            if !at.in_first_batch() && today.batch.is_some() {
+            if !at.in_first_batch() {
                 self.check_batch(m, id, day)?;
             }
             if at.at_or_after_end() && self.today(id)?.closing.is_none() {
@@ -251,9 +245,7 @@ impl Engine {
             open.cycle = None;
         }
         let day = self.today(id)?.day;
-        if self.today(id)?.batch.is_some() {
-            self.check_batch(m, id, day)?;
-        }
+        self.check_batch(m, id, day)?;
         if let Some(closing) = self.today_mut(id)?.closing.take() {
             let at = At::closing_end(day);
             self.check_group(m, id, &closing, at, Taken::Closing(day), &Broke::Closing)?;
@@ -265,8 +257,18 @@ impl Engine {
         Ok(())
     }
 
-    /// One act of the day (refcore's `act`). E §4.2 steps 0–2, Holes in the walk, E §5 step 5.
+    /// One act of the day; a plan's leg that reads a leg refused by then is refused (refcore's
+    /// `act`, `walk_day`). E §4.2 steps 0–2 and 5, Holes in the walk, E §5 step 5; L §8 What a
+    /// result reads.
     fn act(&mut self, m: &Reality, id: usize, at: At, act: Act) -> Result<(), Stop> {
+        if let Some((mv, leg)) = act.planned_leg() {
+            let planned = self.movement(id, mv)?;
+            let (movement, lg) = planned.leg(leg)?;
+            if let Some(err) = self.refused_by_reads(m, id, (movement, lg))? {
+                let read = (movement.id.as_str(), lg, &movement.coll);
+                return self.walk_mut(id)?.refuse_leg(m, read, &err, at);
+            }
+        }
         match act {
             Act::Read(reading) => self.apply_reading(m, id, at, &reading),
             Act::Obs(ix, leg) => self.book_obs_leg(m, id, ix, leg, at),
@@ -368,7 +370,7 @@ impl Engine {
 
     /// A movement of the walk, where its plan pass's list holds it: a leg is read there, never
     /// from a copy. E §4.2.
-    fn movement(&self, id: usize, mv: Mv) -> Result<Planned, Stop> {
+    pub(super) fn movement(&self, id: usize, mv: Mv) -> Result<Planned, Stop> {
         self.walk(id)?
             .plan
             .planned(mv)

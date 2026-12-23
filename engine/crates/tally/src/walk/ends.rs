@@ -1,9 +1,14 @@
-//! A leg's ends in the walk: refused or a hole, kept at each place the leg names.
+//! A leg's ends in the walk: refused or a hole, kept at each place the leg names; and the legs a walk refused, each with its point.
 //! Spec: E §4.2 step 5 (a refused leg refuses its places to each one's next reading; holes in
-//! the walk); L §8 (Refusals outrank holes, tally 2.1.8), §5.19, §8.1.
-//! Twin: engine/tools/refcore/walk.py (`leg_bad`, `pbad`, `act`'s `legq` and `perm`).
+//! the walk); L §8 (Refusals outrank holes, tally 2.1.8; What a result reads: a movement meets
+//! the legs refused by its own booking), §5.19, §8.1.
+//! Twin: engine/tools/refcore/walk.py (`leg_bad`, `pbad`, `act`'s `legq` and `perm`; its
+//! `bad_legs`).
 //! Invariants: a refused leg is kept at its unit, else its place's, else every unit of a
-//! place of unit `any`; one whose day is a hole or refused is ended by no reading.
+//! place of unit `any`; one whose day is a hole or refused is ended by no reading; a walk's
+//! refused legs only grow, in the order of their points.
+
+use std::collections::{BTreeMap, BTreeSet};
 
 use super::day::ends;
 use super::instance::LegVal;
@@ -13,6 +18,79 @@ use crate::base::Refusal;
 use crate::eval::Collected;
 use crate::model::Reality;
 use crate::syntax::Stop;
+
+/// The legs a walk refused, by (movement, leg), each with its refusal and the point it was
+/// refused at. E §4.2 step 5; L §8 What a result reads.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub(crate) struct RefusedLegs {
+    /// Each refused leg.
+    legs: BTreeMap<(String, String), (At, Refusal)>,
+    /// Their points by what the movement is of: a move, an observed input, or the pads.
+    points: BTreeMap<String, Vec<At>>,
+}
+
+impl RefusedLegs {
+    /// Leg `leg` of movement `movement` refused at `at`; one refused before keeps the point it
+    /// was first refused at. E §4.2 step 5.
+    pub(super) fn put(&mut self, (movement, leg): (&str, &str), at: At, err: &Refusal) {
+        let key = (movement.to_owned(), leg.to_owned());
+        if let Some((_, refusal)) = self.legs.get_mut(&key) {
+            refusal.clone_from(err);
+            return;
+        }
+        let points = self.points.entry(moved_by(movement).to_owned());
+        points.or_insert_with(Vec::new).push(at);
+        self.legs.insert(key, (at, err.clone()));
+    }
+
+    /// Whether leg `key` is refused. E §4.2 step 5.
+    pub(crate) fn holds(&self, key: &(String, String)) -> bool {
+        self.legs.contains_key(key)
+    }
+
+    /// The refusal of leg `key`, where it was refused before point `before`, or at all with
+    /// none. L §8 What a result reads.
+    pub(super) fn before(&self, key: &(String, String), before: Option<At>) -> Option<&Refusal> {
+        let (at, refusal) = self.legs.get(key)?;
+        before.is_none_or(|b| *at < b).then_some(refusal)
+    }
+
+    /// How many legs of what `of` names were refused before point `before`, or at all with
+    /// none. L §8 What a result reads.
+    pub(super) fn among(&self, of: &BTreeSet<String>, before: Option<At>) -> usize {
+        self.points
+            .iter()
+            .filter(|(by, _)| of.contains(*by))
+            .flat_map(|(_, points)| points)
+            .filter(|at| before.is_none_or(|b| **at < b))
+            .count()
+    }
+
+    /// How many there are. E §4.2 step 5.
+    pub(super) fn count(&self) -> usize {
+        self.legs.len()
+    }
+
+    /// Each refused leg's refusal. E §4.2 step 5.
+    pub(crate) fn by_leg(&self) -> BTreeMap<(String, String), Refusal> {
+        self.legs
+            .iter()
+            .map(|(key, (_, refusal))| (key.clone(), refusal.clone()))
+            .collect()
+    }
+}
+
+/// What a movement is of, by its id: the move or the observed input its keys follow, or the
+/// pads ([`PADS`]). L §5.14, §5.19, §6.1.
+fn moved_by(movement: &str) -> &str {
+    movement
+        .find(['[', ':'])
+        .and_then(|end| movement.get(..end))
+        .unwrap_or(movement)
+}
+
+/// The kind of the pads, whose movements' ids it starts (L §6.1).
+pub(super) const PADS: &str = "pads";
 
 impl Walk {
     /// A refused leg: its places refused from here to each one's next reading; a leg whose
@@ -106,4 +184,52 @@ impl Walk {
 /// One read set (208.2, N2 and P35 on #241).
 pub(super) fn refusal_read(read: &Collected) -> Option<Collected> {
     read.has_entries().then(|| read.clone())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::RefusedLegs;
+    use crate::base::{Code, Refusal, Run};
+    use crate::time::Day;
+    use crate::walk::At;
+    use std::collections::BTreeSet;
+
+    #[test]
+    fn a_refused_leg_keeps_the_point_it_was_first_refused_at() {
+        let day = |d| Day::from_ymd(2027, 2, d).expect("a day");
+        let no = |text: &str| Refusal::new(Code::Run(Run::Place), text.to_owned());
+        let mut legs = RefusedLegs::default();
+        legs.put(("op[2027-02]", "cash"), At::end(day(1)), &no("first"));
+        legs.put(("pads:rd:x@y", "cash"), At::end(day(5)), &no("a pad"));
+        legs.put(("op[2027-02]", "cash"), At::end(day(9)), &no("again"));
+        let key = ("op[2027-02]".to_owned(), "cash".to_owned());
+        let named =
+            |ids: &[&str]| -> BTreeSet<String> { ids.iter().map(|id| (*id).to_owned()).collect() };
+        assert!(legs.holds(&key), "held");
+        assert_eq!(legs.count(), 2, "two legs");
+        assert_eq!(legs.before(&key, None), Some(&no("again")), "the last word");
+        assert_eq!(
+            legs.before(&key, Some(At::end(day(1)))),
+            None,
+            "at its own point"
+        );
+        assert_eq!(
+            legs.before(&key, Some(At::end(day(2)))),
+            Some(&no("again")),
+            "from the first point on"
+        );
+        assert_eq!(legs.among(&named(&["op"]), None), 1, "by the move");
+        assert_eq!(legs.among(&named(&["op", "pads"]), None), 2, "and the pads");
+        assert_eq!(
+            legs.among(&named(&["op", "pads"]), Some(At::end(day(5)))),
+            1,
+            "before the pad's point"
+        );
+        assert_eq!(legs.among(&named(&["o"]), None), 0, "a whole name only");
+        assert_eq!(
+            legs.by_leg().get(&key),
+            Some(&no("again")),
+            "as a plain map"
+        );
+    }
 }

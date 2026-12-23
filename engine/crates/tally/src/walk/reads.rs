@@ -22,7 +22,7 @@ use super::state::{ALL, GapAt, St, Walk};
 use crate::base::{Code, Load, Refusal, Run};
 use crate::eval::{Collected, Ctx, Engine, Entries, Entry, Env, Rows};
 use crate::hole::{Hole, Linear, spread};
-use crate::model::{KeyVal, Reality, Value};
+use crate::model::{KeyVal, Node, NodeKind, Reality, Value};
 use crate::num::Num;
 use crate::syntax::{Bal, Expr, Stop};
 use crate::time::Day;
@@ -384,7 +384,7 @@ impl Engine {
                 return Ok(Value::Hole(v));
             };
             for (into, src) in &read.legs {
-                let Value::Hole(h) = self.ev(m, &src.amount, &src.env, src.ctx.partial())? else {
+                let Value::Hole(h) = self.hole_again(m, src)? else {
                     return Ok(Value::Hole(v));
                 };
                 legs.push((h, *into));
@@ -406,6 +406,21 @@ impl Engine {
         Err(invariant("a projection's chain longer than its walks"))
     }
 
+    /// A hole leg's amount as a `partial` line reads it: read again as its movement read it, its
+    /// move the holder of its projections, and a decision's at the point before its own legs,
+    /// which aren't there for it (refcore's `leg_lin`, `before_point`). L §5.18 Partial
+    /// answers, §5.14.1, §8 What a result reads.
+    fn hole_again(&mut self, m: &Reality, src: &HoleSrc) -> Result<Value, Stop> {
+        let mut ctx = src.ctx.partial();
+        if let Some(at) = &mut ctx.at {
+            at.point = at.point.just_before();
+        }
+        let outer = self.holding(Node::new(NodeKind::Move, &src.move_id));
+        let read = self.ev(m, &src.amount, &src.env, ctx);
+        self.holder = outer;
+        read
+    }
+
     /// Each hole leg of `legs`, its hole, its direction at the place and where its amount was
     /// read, as a `partial` line reads it: read again under the line's clause, its linear part
     /// signed by its direction; none where one isn't linear, or is linear in other holes than
@@ -417,7 +432,7 @@ impl Engine {
     ) -> Result<Option<Vec<Linear>>, Stop> {
         let mut out = Vec::with_capacity(legs.len());
         for (hole, into, src) in legs {
-            let Value::Hole(h) = self.ev(m, &src.amount, &src.env, src.ctx.partial())? else {
+            let Value::Hole(h) = self.hole_again(m, src)? else {
                 return Ok(None);
             };
             let Some(lin) = h.linear_part().filter(|_| h.same_questions(hole)) else {
@@ -754,62 +769,21 @@ impl Engine {
         Ok(id)
     }
 
-    /// The walk of the timeline of cut `cut` from S through `day`, its plan pass listing no
-    /// plan's instance dated after it: what a leg read that day needs while the main walk
-    /// needs a cell still being computed outside it. Kept per day, a walk to a later day
-    /// serving an earlier one; none where it is refused at run (refcore's `prefix_walk`,
-    /// `plan_list`). E §3.2 (evaluation is demand-driven), §4.1, §4.2 step 5.
+    /// The main walk of cut `cut`, a walk that stopped at a run-time refusal as it stands: what
+    /// it refused before it stopped is refused, whichever read ran it (L §8 What a result
+    /// reads, §8.4). E §3.3, §4.2.
     ///
     /// # Errors
     ///
-    /// A load refusal met at run and `ENGINE-INVARIANT`, which stop the read (R-66); `Deep`
-    /// while a cell it needs waits on the work stack; `NotBuilt` for a leg whose day is a
-    /// hole, and for a read of a walk while it is walked.
-    pub(crate) fn prefix_walk(
-        &mut self,
-        m: &Reality,
-        cut: Day,
-        day: Option<Day>,
-    ) -> Result<Option<usize>, Stop> {
-        let Some(day) = day else {
-            return Err(Stop::NotBuilt(
-                "a leg's read whose walk needs a cell still being computed, its day a hole",
-            ));
-        };
-        let kept = self
-            .prefixes
-            .walks
-            .range((cut, day)..)
-            .next()
-            .filter(|((c, _), _)| *c == cut)
-            .map(|((_, upto), id)| (*upto, *id));
-        let (upto, id) = if let Some(found) = kept {
-            found
-        } else {
-            let id = self.walks.len();
-            let end = day.min(m.end);
-            let mut walk = Walk::new(cut, (m.start, end), self.timeline_world());
-            walk.upto = Some(day);
-            self.walks.push(walk);
-            #[cfg(feature = "counters")]
-            self.counts.add(crate::Unit::Walk);
-            self.prefixes.walks.insert((cut, day), id);
-            (day, id)
-        };
-        if self.walking.contains(&id) {
-            return Err(Stop::NotBuilt("a read of a walk while it is walked"));
-        }
-        let outer = self.body_upto.replace(upto);
-        self.walking.insert(id);
-        self.push();
-        let walked = self.advance(m, id);
-        self.pop_alone();
-        self.walking.remove(&id);
-        self.body_upto = outer;
-        match walked {
-            Ok(()) => Ok(Some(id)),
-            Err(Stop::Refused(r)) if super::order::run_time(&r) => Ok(None),
-            Err(stop) => Err(stop),
+    /// As [`Engine::main_walk`], but a run-time refusal.
+    pub(crate) fn walk_or_failed(&mut self, m: &Reality, cut: Day) -> Result<usize, Stop> {
+        match self.main_walk(m, cut) {
+            Err(Stop::Refused(r)) if super::order::run_time(&r) => self
+                .main_walks
+                .get(&cut)
+                .copied()
+                .ok_or_else(|| invariant("a main walk that stopped, not kept")),
+            walked => walked,
         }
     }
 

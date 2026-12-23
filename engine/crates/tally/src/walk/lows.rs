@@ -10,9 +10,9 @@
 //! the projection day by day, as projection.rs does.
 //! Invariants: a read is answered here only where the projection's walk would book nothing at
 //! x in the window but whole plan legs in x's unit, inside both ends' lifespans and sign
-//! rules, and run no decision; it then gives that walk's value and register, and every other
-//! read is the walk's; one tree per (place, unit, moves left out) in a timeline, built from the
-//! instances at the read's cut, held for reads at that cut, and gathered again at any other
+//! rules, none reading a leg some walk has refused or may refuse, and run no decision; it then
+//! gives that walk's value and register, and every other read is the walk's; one tree per
+//! (place, unit, moves left out) in a timeline, built from the instances at the read's cut, held for reads at that cut, and gathered again at any other
 //! cut, updated in place where x's days are the same; a read is the walk's wherever that walk
 //! could take a number past the cap at any place (its start balances and every leg the cut
 //! books, bounded in bits; it books no reading), since that walk then refuses it
@@ -126,6 +126,9 @@ struct Tree {
     left_out: Vec<EntryId>,
     /// The days of each left-out move's instances (L §8.2 `left out:`, E §4.3 step 3).
     counted: BTreeMap<String, Vec<Day>>,
+    /// What the counted moves with a leg at x read a leg of: a read from a walk that refused one
+    /// before its start is the walk's (L §8 What a result reads).
+    reads: BTreeSet<String>,
 }
 
 impl Tree {
@@ -147,6 +150,7 @@ impl Tree {
             runs: BTreeSet::new(),
             left_out: Vec::new(),
             counted: BTreeMap::new(),
+            reads: BTreeSet::new(),
         }
     }
 
@@ -629,7 +633,9 @@ impl Engine {
             .built
             .get(&key)
             .ok_or_else(|| invariant("a tree just built"))?;
-        if !tree.common(t, counts, last) {
+        if !tree.common(t, counts, last)
+            || self.refused_among((base, Some(point)), &tree.reads)? > 0
+        {
             return Ok(None);
         }
         // the projection's own walk refuses a read once a number passes the cap at any place
@@ -745,6 +751,9 @@ impl Engine {
         };
         for mv in m.moves_in(world) {
             let insts = self.move_instances(m, mv, cut)?;
+            if !mv.decision && !left_out.contains(&mv.id) {
+                self.doubt_reads(m, (cut, world), (&mv.id, &insts, place), &mut got)?;
+            }
             for inst in insts.iter() {
                 if left_out.contains(&mv.id) {
                     count_left_out(&mut got.tree, mv, inst);
@@ -759,6 +768,58 @@ impl Engine {
             }
         }
         got.finish(m, place, (cut, world), &mut self.entries)
+    }
+
+    /// What plan move `mv`'s legs at x read a leg of, kept with the tree `got`; the legs' days
+    /// acts the sums don't hold, where the projection's own walk may refuse one of those: the
+    /// movement that reads it is refused with it. L §8 What a result reads; E §4.3.
+    fn doubt_reads(
+        &mut self,
+        m: &Reality,
+        seen: (Day, World),
+        (mv, insts, place): (&str, &[Inst], &str),
+        got: &mut Gathered,
+    ) -> Result<(), Stop> {
+        let legs = insts.iter().flat_map(|i| &i.legs);
+        let at_x: Vec<&LegVal> = legs.filter(|lg| at_place(lg, place)).collect();
+        if at_x.is_empty() {
+            return Ok(());
+        }
+        let behind = self.legs_behind(m, mv);
+        if self.may_refuse(m, seen, &behind)? {
+            let days = at_x.iter().filter_map(|lg| lg.day.day());
+            got.tree.acts.extend(days);
+        }
+        got.tree.reads.extend(behind.iter().cloned());
+        Ok(())
+    }
+
+    /// Whether the projection's own walk may refuse a leg of the moves `of`: a decision's, or a
+    /// planned one with an end the walk doesn't book as it stands, at any place. E §4.2 step 5.
+    fn may_refuse(
+        &mut self,
+        m: &Reality,
+        (cut, world): (Day, World),
+        of: &BTreeSet<String>,
+    ) -> Result<bool, Stop> {
+        for id in of {
+            let Some(mv) = m.moves.get(id) else {
+                continue;
+            };
+            if mv.decision {
+                return Ok(true);
+            }
+            for inst in self.move_instances(m, mv, cut)?.iter() {
+                let books = |lg: &LegVal| match lg.day {
+                    Dated::Day(d) => ends_book(m, lg, d, (cut, world)),
+                    Dated::Hole(_) => true,
+                };
+                if !inst.legs.iter().all(books) {
+                    return Ok(true);
+                }
+            }
+        }
+        Ok(false)
     }
 }
 

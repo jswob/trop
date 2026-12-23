@@ -245,8 +245,16 @@ impl PartialEq for ByValue {
 impl Eq for ByValue {}
 
 /// A context's parts as numbers: the cut, the walk and its point, `with uncertain`,
-/// `partial`, the pins' layer, the world's layers (none: every one).
-type ContextParts = (Day, Option<(usize, At)>, (bool, bool), u32, Option<usize>);
+/// `partial`, whose refusals its legs meet, the pins' layer, the world's layers (none: every
+/// one).
+type ContextParts = (
+    Day,
+    Option<(usize, At)>,
+    (bool, bool),
+    (bool, Option<(usize, usize)>),
+    u32,
+    Option<usize>,
+);
 
 /// The numbers one engine has given. A trace's own memo and an ask's cut moved keep them, so
 /// a cell in progress has one name throughout.
@@ -302,6 +310,7 @@ impl Ids {
             ctx.cut,
             ctx.at.map(|at| (at.walk, at.point)),
             (ctx.unc, ctx.partial),
+            ctx.legs.named(),
             ctx.layer.number(),
             match ctx.world {
                 World::Whole => None,

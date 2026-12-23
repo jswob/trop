@@ -33,9 +33,9 @@ use crate::time::Day;
 /// (refcore's `dec_hole`). E §4.2 Holes in the walk.
 type HolePlaces = Option<BTreeSet<String>>;
 
-/// What names a plan in its timeline: its cut, the day a walk up to a day lists its plans
-/// through, and the moves its projection leaves out, none for a main walk's. E §4.1, §4.3.
-type PlanKey = (Day, Option<Day>, BTreeSet<String>);
+/// What names a plan in its timeline: its cut, and the moves its projection leaves out, none
+/// for a main walk's. E §4.1, §4.3.
+type PlanKey = (Day, BTreeSet<String>);
 
 /// The plans a timeline keeps, for as long as it keeps the lists they name: a plan holds an
 /// instance by its place in its move's list, so the lists, kept for each cut read, outweigh it.
@@ -165,7 +165,7 @@ struct Uncounted {
 }
 
 /// The walk that reads what a plan noted: its first day, and for a projection's walk the day
-/// its first plan pass planned through; none for a main walk or one up to a day. E §4.3.
+/// its first plan pass planned through; none for a main walk. E §4.3.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) struct Reader {
     /// Its first day.
@@ -575,13 +575,13 @@ impl Engine {
         seen: (Day, World),
         without: BTreeSet<String>,
     ) -> Result<Rc<CutPlan>, Stop> {
-        let key = (seen.0, self.body_upto, without);
+        let key = (seen.0, without);
         if let Some(kept) = self.cut_plans.get(&key).map(Rc::clone)
             && self.lists_stand(m, seen, &kept)?
         {
             return Ok(kept);
         }
-        let plan = Rc::new(self.make_cut_plan(m, seen, &key.2)?);
+        let plan = Rc::new(self.make_cut_plan(m, seen, &key.1)?);
         self.cut_plans.insert(key, Rc::clone(&plan));
         Ok(plan)
     }
@@ -591,7 +591,7 @@ impl Engine {
     ///
     /// # Errors
     ///
-    /// As [`Engine::plan_list`].
+    /// As [`Engine::move_instances`].
     fn lists_stand(
         &mut self,
         m: &Reality,
@@ -603,7 +603,7 @@ impl Engine {
             return Ok(false);
         }
         for (mv, list) in moves.into_iter().zip(&kept.lists) {
-            if !Rc::ptr_eq(&self.plan_list(m, mv, cut)?, list) {
+            if !Rc::ptr_eq(&self.move_instances(m, mv, cut)?, list) {
                 return Ok(false);
             }
         }
@@ -630,7 +630,7 @@ impl Engine {
         let mut rank: u32 = 0;
         for mv in m.moves_in(world) {
             // the list the plan pass keeps, shared, never copied (P §3.5)
-            let list = self.plan_list(m, mv, cut)?;
+            let list = self.move_instances(m, mv, cut)?;
             let every = (0..list.len()).map(|ix| Planned::new(&list, ix));
             if mv.decision {
                 plan.decided.extend(every);
@@ -1415,15 +1415,7 @@ version facts";
     fn a_kept_plan_serves_while_every_list_is_the_one_it_was_made_from() {
         let m = reality();
         let mut engine = Engine::new(m.on);
-        // a walk up to a day lists the plans through it, and the whole list once one is made
-        engine.body_upto = Some(day(4, 1));
-        let upto = plan(&mut engine, &m, &[]);
-        engine.body_upto = None;
         let first = plan(&mut engine, &m, &[]);
-        assert!(upto.plans.len() < first.plans.len(), "a shorter list");
-        engine.body_upto = Some(day(4, 1));
-        assert_eq!(plan(&mut engine, &m, &[]), first, "made again, whole");
-        engine.body_upto = None;
         assert!(Rc::ptr_eq(&first, &plan(&mut engine, &m, &[])), "kept");
         // other moves left out: another plan, beside it
         let apart = plan(&mut engine, &m, &["sweep"]);
@@ -1438,6 +1430,6 @@ version facts";
         engine.plans.insert(key, Rc::new(list));
         let anew = plan(&mut engine, &m, &[]);
         assert!(!Rc::ptr_eq(&first, &anew), "made again");
-        assert_eq!(engine.cut_plans.len(), 3, "in the old one's place");
+        assert_eq!(engine.cut_plans.len(), 2, "in the old one's place");
     }
 }

@@ -213,7 +213,7 @@ impl Engine {
         }
         self.plan_active.insert(key.clone());
         let before = self.adj_restrict.replace(adjs.to_vec());
-        let made = self.make_instances(m, mv, cut, None);
+        let made = self.make_instances(m, mv, cut);
         self.adj_restrict = before;
         self.plan_active.remove(&key);
         // a settlement's hole booking is answered like any instance's (E §5 step 1)

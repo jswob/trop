@@ -97,7 +97,7 @@ impl Engine {
         let made = if self.tracing() {
             self.traced_instances(m, mv, cut, &mut marks)
         } else {
-            self.make_instances(m, mv, cut, None).map(|out| (out, None))
+            self.make_instances(m, mv, cut).map(|out| (out, None))
         };
         self.plan_active.remove(&key);
         let (mut out, back) = made?;
@@ -165,7 +165,6 @@ impl Engine {
                 keys: inst.keys.clone(),
                 exists: (*inst.exists0).clone(),
                 at_cut: Some(*at),
-                upto: None,
             };
             made = self.eval_inst(m, mv, &seed, self.timeline_ctx(None, cut));
             if made.is_err() {
@@ -183,15 +182,6 @@ impl Engine {
         made?;
         closed?;
         Ok(())
-    }
-
-    /// The day a list of move `mv`'s instances at cut `cut` stops at: a walk up to a day's,
-    /// or none for the whole list, where [`Engine::plan_list`] takes it (refcore's
-    /// `upto_tag`). E §4.1, §3.2.
-    pub(crate) fn list_upto(&self, mv: &MoveInfo, cut: Day) -> Option<Day> {
-        let upto = self.body_upto?;
-        let whole = mv.decision || self.plans.contains_key(&(mv.id.clone(), cut));
-        (!whole).then_some(upto)
     }
 
     /// A move's instances computed while a read is traced, the first time the ask reaches
@@ -213,7 +203,7 @@ impl Engine {
         let outer = self.holding(Node::new(NodeKind::Move, &mv.id));
         self.trace_plan_open();
         let parts = self.trace_marks_open();
-        let made = self.make_instances_held(m, mv, (cut, None), Some(marks));
+        let made = self.make_instances_held(m, mv, cut, Some(marks));
         self.trace_marks_close((&mv.id, cut), parts);
         let back = self.trace_plan_close();
         self.holder = outer;
@@ -232,104 +222,13 @@ impl Engine {
         let outer = self.holding(Node::new(NodeKind::Move, &mv.id));
         self.trace_plan_open();
         let parts = self.trace_marks_open();
-        let made = self.make_instances_held(m, mv, (cut, None), None);
+        let made = self.make_instances_held(m, mv, cut, None);
         self.trace_marks_close((&mv.id, cut), parts);
         let closed = self.trace_plan_close();
         self.holder = outer;
         made?;
         closed?;
         Ok(())
-    }
-
-    /// A move's instances for the walk being planned: all of them, or, for a walk up to a
-    /// day, a plan's dated on or before it, the others' bodies never evaluated; a decision, or
-    /// a move whose instances are all known already, is taken whole (refcore's `plan_list`).
-    /// E §4.1, §3.2.
-    ///
-    /// # Errors
-    ///
-    /// As [`Engine::move_instances`].
-    pub(crate) fn plan_list(
-        &mut self,
-        m: &Reality,
-        mv: &MoveInfo,
-        cut: Day,
-    ) -> Result<Rc<Vec<Inst>>, Stop> {
-        let Some(upto) = self.list_upto(mv, cut) else {
-            return self.move_instances(m, mv, cut);
-        };
-        let key = (mv.id.clone(), cut, upto);
-        if let Some(hit) = self.prefixes.plans.get(&key) {
-            return Ok(Rc::clone(hit));
-        }
-        // what it books stays with it, or is taken back, as a whole list's (P40)
-        let mark = self.booked_open.len();
-        self.making_open(mv)?;
-        let made = self.make_prefix(m, mv, cut, upto);
-        self.making_close(mv)?;
-        if self.prefixes.plans.contains_key(&key) {
-            self.booked_kept(mark);
-        } else {
-            self.booked_back(mark);
-        }
-        made
-    }
-
-    /// The list [`Engine::plan_list`] makes for a walk up to day `upto`: its instances dated
-    /// on or before it, kept, then their statuses and the hole bookings a later version
-    /// answers (refcore's `plan_list`). E §4.1, §3.2, §5 step 1.
-    ///
-    /// # Errors
-    ///
-    /// As [`Engine::move_instances`].
-    fn make_prefix(
-        &mut self,
-        m: &Reality,
-        mv: &MoveInfo,
-        cut: Day,
-        upto: Day,
-    ) -> Result<Rc<Vec<Inst>>, Stop> {
-        let active = (mv.id.clone(), cut);
-        let key = (mv.id.clone(), cut, upto);
-        if self.plan_active.contains(&active) {
-            self.narrow_open_to_days();
-            return Err(Stop::Refused(Refusal::new(
-                Code::Run(Run::Cycle),
-                format!("{} reads its own instances", mv.id),
-            )));
-        }
-        self.plan_active.insert(active.clone());
-        let made = self.make_instances(m, mv, cut, Some(upto));
-        self.plan_active.remove(&active);
-        let mut out = made?;
-        // kept before their status, as the whole list is
-        self.prefixes
-            .plans
-            .insert(key.clone(), Rc::new(out.clone()));
-        let mut due = false;
-        for inst in &mut out {
-            // what judging its links meets is the instance's own, as in the whole list
-            self.push();
-            let status = self.status(m, mv, inst, cut);
-            let met = self.pop_alone();
-            inst.coll.merge(&met);
-            inst.status = status?;
-            due = due || crate::book::hole_booked_before(inst, cut);
-        }
-        let shared = Rc::new(out);
-        if !due {
-            self.prefixes.plans.insert(key, Rc::clone(&shared));
-            return Ok(shared);
-        }
-        self.prefixes.plans.insert(key.clone(), Rc::clone(&shared));
-        // a hole booking a later version answers is that version's here too, measured over
-        // this list (E §5 step 1); a stop other than a refusal leaves no list kept that it
-        // didn't answer
-        if let Err(stop) = self.answer_hole_bookings(m, mv, cut) {
-            self.prefixes.plans.remove(&key);
-            return Err(stop);
-        }
-        Ok(self.prefixes.plans.get(&key).map_or(shared, Rc::clone))
     }
 
     /// An instance's status at cut `cut`, the observations that fulfil it judged first
@@ -410,11 +309,10 @@ impl Engine {
         m: &Reality,
         mv: &MoveInfo,
         cut: Day,
-        upto: Option<Day>,
     ) -> Result<Vec<Inst>, Stop> {
         let outer = self.holding(Node::new(NodeKind::Move, &mv.id));
         let mark = self.reads_apart();
-        let made = self.make_instances_held(m, mv, (cut, upto), None);
+        let made = self.make_instances_held(m, mv, cut, None);
         self.reads_back(mark);
         self.holder = outer;
         made
@@ -429,13 +327,13 @@ impl Engine {
         &mut self,
         m: &Reality,
         mv: &MoveInfo,
-        (cut, upto): (Day, Option<Day>),
+        cut: Day,
         mut marks: Option<&mut Vec<(String, Snap)>>,
     ) -> Result<Vec<Inst>, Stop> {
         let tctx = self.timeline_ctx(None, cut);
         let mut out = Vec::new();
         for tuple in self.move_tuples(m, mv, tctx)? {
-            let made = self.tuple_instance(m, mv, (tuple, cut, upto), tctx, marks.as_deref_mut());
+            let made = self.tuple_instance(m, mv, (tuple, cut), tctx, marks.as_deref_mut());
             out.extend(made?);
         }
         for inst in &mut out {
@@ -458,12 +356,12 @@ impl Engine {
         &mut self,
         m: &Reality,
         mv: &MoveInfo,
-        (tuple, cut, upto): (Tuple, Day, Option<Day>),
+        (tuple, cut): (Tuple, Day),
         tctx: Ctx,
         marks: Option<&mut Vec<(String, Snap)>>,
     ) -> Result<Option<Inst>, Stop> {
         if let Some(err) = tuple.refused.clone() {
-            return self.refused_tuple(m, mv, (tuple, upto), err, tctx);
+            return self.refused_tuple(m, mv, tuple, err, tctx);
         }
         if let Some(hole) = tuple.domain_hole {
             let mut inst = Inst::new(mv, tuple.keys, tuple.env);
@@ -477,7 +375,6 @@ impl Engine {
             keys: tuple.keys,
             exists: tuple.exists,
             at_cut: None,
-            upto,
         };
         // where its reads begin and end, while a read traces the pass (P20)
         let id = self
@@ -497,7 +394,7 @@ impl Engine {
             && inst.err.is_none()
             && let Some(booking) = inst.cut
         {
-            self.check_booked(&inst, (booking, cut), upto)?;
+            self.check_booked(&inst, (booking, cut))?;
         }
         inst.coll.merge(&tuple.coll);
         if let Some(exist) = &mut inst.exist_coll {
@@ -523,19 +420,18 @@ impl Engine {
         &mut self,
         m: &Reality,
         mv: &MoveInfo,
-        (tuple, upto): (Tuple, Option<Day>),
+        tuple: Tuple,
         err: Refusal,
         tctx: Ctx,
     ) -> Result<Option<Inst>, Stop> {
         if tuple.keys.len() < mv.binds.len() {
-            return self.stopped_tuple(m, mv, (tuple, upto), err, tctx);
+            return self.stopped_tuple(m, mv, tuple, err, tctx);
         }
         let seed = Seed {
             env: tuple.env,
             keys: tuple.keys,
             exists: Exists::Yes,
             at_cut: None,
-            upto,
         };
         let Some(mut inst) = self.eval_inst(m, mv, &seed, tctx)? else {
             return Ok(None);
@@ -563,14 +459,14 @@ impl Engine {
         &mut self,
         m: &Reality,
         mv: &MoveInfo,
-        (tuple, upto): (Tuple, Option<Day>),
+        tuple: Tuple,
         err: Refusal,
         tctx: Ctx,
     ) -> Result<Option<Inst>, Stop> {
         let mut inst = Inst::new(mv, tuple.keys, tuple.env);
         inst.err = Some(err);
         self.push();
-        let made = self.stopped_parts(m, mv, &mut inst, (tctx, upto));
+        let made = self.stopped_parts(m, mv, &mut inst, tctx);
         let met = self.pop_alone();
         inst.coll.merge(&met);
         inst.coll.merge(&tuple.coll);
@@ -588,7 +484,7 @@ impl Engine {
         m: &Reality,
         mv: &MoveInfo,
         inst: &mut Inst,
-        (tctx, upto): (Ctx, Option<Day>),
+        tctx: Ctx,
     ) -> Result<bool, Stop> {
         let bound = inst.keys.len();
         if !reads_unbound(mv, bound, &mv.decl.on) {
@@ -620,10 +516,6 @@ impl Engine {
             return Ok(true);
         }
         if let Some(d) = day {
-            if upto.is_some_and(|u| d > u) {
-                // a walk up to a day books nothing after it (refcore's `eval_inst`, `upto`)
-                return Ok(false);
-            }
             let cut = d.min(tctx.cut);
             inst.cut = Some(cut);
             if !keys_seen(m, mv, &inst.keys, (cut, self.timeline_world()))
@@ -675,13 +567,8 @@ impl Engine {
     /// its booking cut `booking`, is the same under every cut that books it there, across the
     /// asks of a run (refcore's `inv5`). Its day, its legs' too, is read at the cut K, so it
     /// isn't part of A₀ (E §4.1 step 2). E §9 item 5.
-    fn check_booked(
-        &mut self,
-        inst: &Inst,
-        (booking, cut): (Day, Day),
-        upto: Option<Day>,
-    ) -> Result<(), Stop> {
-        let key = (inst.id.clone(), booking, upto);
+    fn check_booked(&mut self, inst: &Inst, (booking, cut): (Day, Day)) -> Result<(), Stop> {
+        let key = (inst.id.clone(), booking);
         let legs = booked_legs(&inst.legs);
         let Some(old) = self.booked.get(&key) else {
             let first = Booked {
@@ -756,6 +643,83 @@ impl Engine {
         }
     }
 
+    /// The refusal leg `leg` of planned movement `inst` takes from what it reads, as walk `id`
+    /// books it: where a leg its move reaches is refused by then, the movement is read again
+    /// under the walk's refusals, and its leg is refused where its amount, its day or its
+    /// existence reads one; its day and existence stay as planned (refcore's `reread_inst`). None
+    /// for a leg refused as planned already. L §8 What a result reads; E §4.2 step 5.
+    ///
+    /// # Errors
+    ///
+    /// A load refusal met at run.
+    pub(super) fn refused_by_reads(
+        &mut self,
+        m: &Reality,
+        id: usize,
+        (inst, leg): (&Inst, &LegVal),
+    ) -> Result<Option<Refusal>, Stop> {
+        if matches!(leg.amount, Amount::Refused(_)) {
+            return Ok(None);
+        }
+        let reached = self.legs_behind(m, &inst.move_id);
+        if reached.is_empty() || self.refused_among((id, None), &reached)? == 0 {
+            return Ok(None);
+        }
+        let mv = m
+            .moves
+            .get(&inst.move_id)
+            .ok_or_else(|| invariant("a planned movement of a move load didn't build"))?;
+        let outer = self.holding(Node::new(NodeKind::Move, &mv.id));
+        let mark = self.reads_apart();
+        self.push();
+        let read = self.read_as_booked(m, id, mv, inst);
+        self.pop_alone();
+        self.reads_back(mark);
+        self.holder = outer;
+        let legs = match read {
+            Ok(legs) => legs,
+            Err(Stop::Refused(r)) if super::order::run_time(&r) => return Ok(Some(r)),
+            Err(stop) => return Err(stop),
+        };
+        Ok(legs.into_iter().find_map(|lg| match lg.amount {
+            Amount::Refused(r) if lg.name == leg.name => Some(r),
+            Amount::Refused(_) | Amount::Hole(_) | Amount::Qty(_) => None,
+        }))
+    }
+
+    /// The legs of planned movement `inst` of move `mv` as walk `id` books it, its keys'
+    /// `where`s, its day and its body read under the legs that walk has refused by then. L §8
+    /// What a result reads; E §4.1 steps 1–2.
+    ///
+    /// # Errors
+    ///
+    /// The refusal its existence or its day meets.
+    fn read_as_booked(
+        &mut self,
+        m: &Reality,
+        id: usize,
+        mv: &MoveInfo,
+        inst: &Inst,
+    ) -> Result<Vec<LegVal>, Stop> {
+        let tctx = self.walk_ctx(id, None, self.walk(id)?.cut);
+        for bind in &mv.binds {
+            if let Some(filter) = &bind.node.filter {
+                self.ev(m, filter, &inst.env, tctx.at_law(inst.law.day()))?;
+            }
+        }
+        let seed = Seed {
+            env: inst.env.clone(),
+            keys: inst.keys.clone(),
+            exists: (*inst.exists0).clone(),
+            at_cut: inst.answered.as_ref().map(|(at, _)| *at),
+        };
+        match self.eval_inst(m, mv, &seed, tctx)? {
+            Some(Inst { err: Some(err), .. }) => Err(Stop::Refused(err)),
+            Some(again) => Ok(again.legs),
+            None => Ok(Vec::new()),
+        }
+    }
+
     /// One instance: its day at the cut K, then, for a plan, its body at its booking cut
     /// min(t, K) or at the seed's cut; none when its day is `never` or `none` (refcore's
     /// `eval_inst`). A run-time refusal stays with the instance, a refused movement, and a
@@ -817,9 +781,7 @@ impl Engine {
             (None, Some(d)) => d.min(tctx.cut),
             (None, None) => tctx.cut,
         };
-        if let Some(legs) =
-            self.refused_places(m, mv, inst, self.timeline_ctx(inst.law.day(), cut))?
-        {
+        if let Some(legs) = self.refused_places(m, mv, inst, tctx.booked_at(inst.law.day(), cut))? {
             inst.legs = legs;
         }
         Ok(())
@@ -1000,12 +962,6 @@ impl Engine {
         if mv.decision {
             return Ok(true);
         }
-        if let (Some(upto), Some(d)) = (seed.upto, day.day())
-            && d > upto
-        {
-            // a walk up to a day books nothing after it (refcore's `eval_inst`, `upto`)
-            return Ok(false);
-        }
         // the booking cut min(t, K) (E §5 step 1)
         let cut = match seed.at_cut {
             Some(c) => c,
@@ -1017,7 +973,7 @@ impl Engine {
             inst.exists = Exists::No;
             return Ok(true);
         }
-        let ctx = self.timeline_ctx(inst.law.day(), cut);
+        let ctx = tctx.booked_at(inst.law.day(), cut);
         let body = self.inst_body(m, mv, inst, ctx, inst.exists.clone())?;
         inst.exists = body.exists;
         inst.legs = body.legs;

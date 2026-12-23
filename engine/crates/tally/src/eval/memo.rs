@@ -712,7 +712,7 @@ mod tests {
     use crate::base::Interner;
     use crate::eval::Collected;
     use crate::eval::ids::{Ids, Keys, TupleId};
-    use crate::eval::state::{Cell, Ctx};
+    use crate::eval::state::{Cell, Ctx, Legs};
     use crate::model::{KeyVal, Span, Value};
     use crate::time::Day;
 
@@ -897,14 +897,19 @@ ask t: total law 2026-03-01
             .value(&m, e, &crate::eval::Env::empty(), ctx)
             .expect("a value");
         assert_eq!(v.text(&m).expect("prints"), "11.00 PLN", "fee and its tax");
-        let mut key_of = |item| {
+        let mut key_of = |item, seen| {
             let keys = engine.ids.keys(&m, &[], Vec::new()).expect("no key");
-            engine.cell_key(item, &keys, ctx).expect("its cell's key")
+            engine.cell_key(item, &keys, seen).expect("its cell's key")
         };
         let def = |name: &str| m.defs.get(name).expect("the def").symbol;
-        let (base_key, total_key) = (key_of(def("base")), key_of(def("total")));
+        // a def that reads no leg has one cell for the asks and the movements (E §3.2)
+        let named = Ctx {
+            legs: Legs::Planned,
+            ..ctx
+        };
+        let (base_key, total_key) = (key_of(def("base"), named), key_of(def("total"), named));
         let input = m.inputs.get("fee").expect("the input");
-        let fee_key = key_of(input.symbol);
+        let fee_key = key_of(input.symbol, ctx);
         let reads_of = |key: CellKey| {
             let (cell, _) = engine.cells.get(key, Some(law)).expect("a kept cell");
             cell.reads.list.clone()
@@ -998,9 +1003,13 @@ ask qb: cap[b] law 2026-03-01
         let fee_key = engine
             .cell_key(input.symbol, &no_keys, ctx)
             .expect("its cell's key");
+        let named = Ctx {
+            legs: Legs::Planned,
+            ..ctx
+        };
         let mut reads_of = |keys: &Keys| {
             let key = engine
-                .cell_key(cap.symbol, keys, ctx)
+                .cell_key(cap.symbol, keys, named)
                 .expect("its cell's key");
             let (cell, _) = engine.cells.get(key, Some(law)).expect("a kept cell");
             cell.reads.list.clone()

@@ -135,6 +135,8 @@ impl PartialEq for LegVal {
 /// `Leg.src`). L §5.18 Partial answers.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct HoleSrc {
+    /// Its move, which holds the projections the amount reads (L §5.14.1).
+    pub move_id: String,
     /// The leg's amount as written.
     pub amount: Expr,
     /// Its instance's scope.
@@ -143,11 +145,9 @@ pub struct HoleSrc {
     pub ctx: Ctx,
 }
 
-/// The booked plan amounts of one timeline, by (instance, booking cut, the day a walk up to a
-/// day stops at): a walk up to a day books its partial plan list while cells outside it are
-/// still being computed, so its A₀ are checked against its own kind only, never against the
-/// whole walk's (E §9 item 5, §3.2, §4.1; refcore's `inv5` keys by the timeline).
-pub type Bookings = BTreeMap<(String, Day, Option<Day>), Booked>;
+/// The booked plan amounts of one timeline, by (instance, booking cut) (E §9 item 5, §4.1;
+/// refcore's `inv5` keys by the timeline).
+pub type Bookings = BTreeMap<(String, Day), Booked>;
 
 /// A booked plan instance's amount A₀, its existence and legs as read at its booking cut,
 /// with the cut that first booked it: what every later cut that books it at the same booking
@@ -473,9 +473,6 @@ pub struct Seed {
     pub exists: Exists,
     /// The cut it is measured at; none for its booking cut min(t, K).
     pub at_cut: Option<Day>,
-    /// For a walk up to a day, that day: an instance dated after it is none, its body never
-    /// evaluated (refcore's `eval_inst`, `upto`). E §4.1.
-    pub upto: Option<Day>,
 }
 
 /// Existence joined with a hole: the union of the questions (L §8.1).

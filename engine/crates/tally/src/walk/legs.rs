@@ -39,6 +39,7 @@ impl Engine {
         let read = self.ev(m, &leg.amount, &inst.env, ctx);
         let src = matches!(read, Ok(Value::Hole(_))).then(|| {
             Box::new(HoleSrc {
+                move_id: inst.move_id.clone(),
                 amount: leg.amount.clone(),
                 env: inst.env.clone(),
                 ctx,
