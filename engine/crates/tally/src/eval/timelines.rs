@@ -221,7 +221,7 @@ impl Engine {
             legs: Legs::Booked {
                 walk,
                 timeline: self.timelines.now,
-                refused: 0,
+                refused: None,
             },
             ..self.timeline_ctx(law, cut)
         }

@@ -236,8 +236,9 @@ impl Expr {
 pub struct LoadType {
     /// The type.
     ty: RefCell<Option<Ty>>,
-    /// Whether the node is the whole value of a `num %` item, where a bare 1 is 1 % as a
-    /// row's is; beside a `num %` it is 100 % (L §7.1).
+    /// Whether the node is the whole value of anything declared `num %`, a def, a pin, a band's
+    /// row or argument, an attribute: a bare 1 there is 1 % as a row's is; beside a `num %` it
+    /// is 100 % (L §7.1).
     whole: Cell<bool>,
 }
 

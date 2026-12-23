@@ -266,8 +266,6 @@ pub(crate) struct Layers {
     open: Vec<Layer>,
     /// The items the moves, places, prices, parts and fills reach, once computed.
     timeline: Option<BTreeSet<Node>>,
-    /// Whether each def reads the timeline, once computed.
-    walkers: BTreeMap<Node, bool>,
     /// The axes each def reaches on the graph, once computed (L §5.5, E §3.2).
     def_axes: BTreeMap<String, BTreeSet<String>>,
     /// Whether each def's cone holds a def keyed by a movement, once computed (E §3.2).
@@ -291,7 +289,6 @@ impl Default for Layers {
             trimmed: BTreeMap::new(),
             open: Vec::new(),
             timeline: None,
-            walkers: BTreeMap::new(),
             def_axes: BTreeMap::new(),
             movement_keyed: BTreeMap::new(),
             walk_axes: None,
@@ -315,6 +312,12 @@ const WALKERS: [NodeKind; 6] = [
     NodeKind::Parts,
     NodeKind::Fill,
 ];
+
+/// Whether what a node of kind `kind` stands for is the walk's: the balances, or what the walk
+/// reads from. E §3.3.
+pub(crate) fn of_the_walk(kind: NodeKind) -> bool {
+    kind == NodeKind::Balances || WALKERS.contains(&kind)
+}
 
 impl Layers {
     /// The live layers but the base that no scope of `holders` names, by their numbers: one a
@@ -448,9 +451,9 @@ impl Engine {
 
     /// Context `ctx` trimmed for a cell of def `def`: only the pins and wording pins whose
     /// item the def reaches and the options of the axes it reaches, and where the def reads
-    /// the timeline every one the walk reaches too, so a def no pin or axis reaches shares
-    /// the unpinned cell (E §3.2: "an item that reaches no axis has no axis options", §3.3;
-    /// P §3.1). A `solve` step's pin on a whole item the def reads only inside `solve`s of its
+    /// the timeline (`walks`) every one the walk reaches too, so a def no pin or axis reaches
+    /// shares the unpinned cell (E §3.2: "an item that reaches no axis has no axis options",
+    /// §3.3; P §3.1). A `solve` step's pin on a whole item the def reads only inside `solve`s of its
     /// own for that item is dropped too: the pin read there is always that inner one (L §4.6
     /// step 2), so a chain of `solve`s computes each link once; not under a trace, which lists
     /// each step's cells (E §10). The world is kept whole: a cell of one world is never
@@ -460,7 +463,12 @@ impl Engine {
     /// # Errors
     ///
     /// `ENGINE-INVARIANT` for a freed layer.
-    pub(super) fn trimmed(&mut self, m: &Reality, def: &str, ctx: Ctx) -> Result<Ctx, Stop> {
+    pub(super) fn trimmed(
+        &mut self,
+        m: &Reality,
+        (def, walks): (&str, bool),
+        ctx: Ctx,
+    ) -> Result<Ctx, Stop> {
         if ctx.layer.is_base() || self.movement_keyed_cone(m, def) {
             return Ok(ctx);
         }
@@ -473,7 +481,6 @@ impl Engine {
             });
         }
         let from = Node::new(NodeKind::Def, def);
-        let walks = self.reads_walk(m, &from);
         let cone = self.walk_cone(m);
         let mut axes = self.def_axes(m, def);
         if walks {
@@ -655,16 +662,6 @@ impl Engine {
             Some(cone) => cone,
             None => timeline_cone(m),
         }
-    }
-
-    /// Whether `item` reads the timeline, once judged (E §3.3).
-    fn reads_walk(&mut self, m: &Reality, item: &Node) -> bool {
-        if let Some(known) = self.layers.walkers.get(item) {
-            return *known;
-        }
-        let reads = reads_timeline(m, item);
-        self.layers.walkers.insert(item.clone(), reads);
-        reads
     }
 
     /// The context of a `solve` step: `ctx` with `item` at `keys` pinned to `value`, listed
@@ -979,26 +976,6 @@ fn timeline_cone(m: &Reality) -> BTreeSet<Node> {
         }
     }
     seen
-}
-
-/// Whether `holder` reads the timeline: it reaches the balances, a move, a move's day, a
-/// place, a price, parts or a fill (E §3.3).
-fn reads_timeline(m: &Reality, holder: &Node) -> bool {
-    let mut seen = BTreeSet::new();
-    let mut stack = vec![holder];
-    while let Some(next) = stack.pop() {
-        if next.kind == NodeKind::Balances || WALKERS.contains(&next.kind) {
-            return true;
-        }
-        if let Some(reads) = m.graph.edges.get(next) {
-            for target in reads.keys() {
-                if seen.insert(target) {
-                    stack.push(target);
-                }
-            }
-        }
-    }
-    false
 }
 
 #[cfg(test)]

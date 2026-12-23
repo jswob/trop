@@ -400,8 +400,9 @@ impl Checker {
         }
     }
 
-    /// A stepped range's type: its ends of one type, ordered; a range of quantities states a
-    /// step of their unit, a range of dates a duration (refcore's `range_type`). L §5.6.
+    /// A stepped range's type, that of its start and its step: its ends of one type, ordered; a
+    /// range of quantities states a step of their unit, a range of dates a duration (refcore's
+    /// `range_type`). L §5.6, §2.5 Keys.
     pub(super) fn range_type(
         &mut self,
         m: &Reality,
@@ -452,15 +453,16 @@ impl Checker {
             }
             return Ok(Ty::Date);
         }
-        let u = unify(m, &at, &bt)?;
+        unify(m, &at, &bt)?;
         let as_num = |t: &Ty| -> Result<Ty, Stop> {
             if matches!(t, Ty::Money(_)) {
                 return Ok(Ty::Num(unit_of(t)?, Shown::Plain));
             }
             Ok(t.clone())
         };
-        unify(m, &as_num(&u)?, &as_num(&st)?)?;
-        Ok(u)
+        unify(m, &as_num(&at)?, &as_num(&st)?)?;
+        // money only where both are (tally 2.3.2, N280)
+        unify(m, &at, &st)
     }
 
     /// An expression of type `target`: typed where `target` is expected, then assigned to it.
@@ -524,9 +526,10 @@ impl Checker {
     }
 }
 
-/// Marks each `if` that stands as the whole value of a `num %` item, through brackets, a
-/// minus, an `as if` and an `if`'s branches, for the run: a bare 1 there is 1 %, as a row's is;
-/// anywhere else beside a `num %` it is 100 % (tally 2.3.2, T1). L §7.1.
+/// Marks each `if` that stands as the whole value of anything declared `num %`, through
+/// brackets, a minus, an `as if` and an `if`'s branches, for the run: a bare 1 there is 1 %, as
+/// a row's is, whatever type the `if` has; anywhere else beside a `num %` it is 100 % (tally
+/// 2.3.2, T1). L §7.1.
 fn mark_whole(value: &Expr) {
     let mut work = vec![value];
     while let Some(node) = work.pop() {

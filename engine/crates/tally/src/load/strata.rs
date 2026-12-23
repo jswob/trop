@@ -90,6 +90,8 @@ impl Loader {
         graph.walk_bound = bound;
         graph.left_out = left_out(&graph);
         self.m.graph = graph;
+        self.m.graph.leg_attrs = crate::walk::leg_attrs(&self.m);
+        self.members_fulfilled()?;
         self.strata()?;
         arrival_reads(&self.m, &self.m.graph, &files)?;
         check_seen_days(&self.m, &walked.day_reads, &files, self.how)?;

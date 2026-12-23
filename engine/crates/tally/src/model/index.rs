@@ -232,7 +232,7 @@ pub(crate) fn lookup_order(one: &KeyVal, other: &KeyVal) -> Ordering {
         }
         (KeyVal::Int(n), KeyVal::Int(other_n)) => n.cmp(other_n),
         (KeyVal::Mv(mv), KeyVal::Mv(other_mv)) => mv.id.cmp(&other_mv.id),
-        (KeyVal::Value(v), KeyVal::Value(other_v)) => v.text.cmp(&other_v.text),
+        (KeyVal::Value(v), KeyVal::Value(other_v)) => v.same.cmp(&other_v.same),
         _ => kind_rank(one).cmp(&kind_rank(other)),
     }
 }

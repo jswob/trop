@@ -635,7 +635,9 @@ impl Engine {
             .get(&key)
             .ok_or_else(|| invariant("a tree just built"))?;
         if !tree.common(t, counts, last)
-            || self.refused_among((base, Some(point)), &tree.reads)? > 0
+            || !self
+                .refused_among((base, Some(point)), &tree.reads)?
+                .is_empty()
         {
             return Ok(None);
         }

@@ -28,7 +28,7 @@ use crate::base::{Code, Load, Run};
 use crate::hole::{Hole, spread};
 use crate::load::literal_end;
 use crate::model::{
-    BindInfo, Class, KeyVal, Number, RangeValue, Reality, Shown, Unit, Value, currency,
+    BindInfo, Class, KeyVal, Number, RangeValue, Reality, Shown, Ty, Unit, Value, currency,
     currency_id, num_money,
 };
 use crate::num::{Approx, Num, NumError};
@@ -89,9 +89,9 @@ impl Engine {
             Err(stop) => return Err(stop),
         };
         let value = written_value(m, key)?;
-        match range_holds(m, &ends, &value) {
-            Ok(true) | Err(Stop::Refused(_)) => Ok(None),
-            Ok(false) => Ok(Some(format!(
+        match range_member(m, &ends, &value) {
+            Ok(Some(_)) | Err(Stop::Refused(_)) => Ok(None),
+            Ok(None) => Ok(Some(format!(
                 "{} is not a value of {}",
                 value.text(m).map_err(num_stop)?,
                 range_text(m, &ends)?
@@ -168,16 +168,16 @@ impl Engine {
         Ok(Ok((first, last, by)))
     }
 
-    /// A key given at the position of `bind`, a stepped range: the value, written or computed,
-    /// checked to be one of the range's values, its ends and step read in `ctx` with the read's
-    /// earlier keys bound (`earlier`); a window is `HOLE-IMPRECISE`, an end that is a hole
-    /// makes the read that hole (refcore's `key_values` and `range_member`). A pin's key is its
-    /// value, whatever the range holds here (refcore's `pin_key`). L §2.5, §5.6, §8.1, §4.4,
-    /// §5.11 A pin's keys.
+    /// A key given at the position of `bind`, a stepped range: the member the value, written or
+    /// computed, names, the range's ends and step read in `ctx` with the read's earlier keys
+    /// bound (`earlier`); a window is `HOLE-IMPRECISE`, an end that is a hole makes the read
+    /// that hole (refcore's `key_values` and `range_member`). A pin's key that names none here
+    /// is its value, whatever the range holds here (refcore's `pin_key`). L §2.5, §5.6, §8.1,
+    /// §4.4, §5.11 A pin's keys.
     ///
     /// # Errors
     ///
-    /// `RUN-NONE` for `none`; a read's as [`Engine::not_in_range`].
+    /// `RUN-NONE` for `none`; a read's as [`Engine::member_named`].
     pub(super) fn range_key(
         &mut self,
         m: &Reality,
@@ -195,59 +195,61 @@ impl Engine {
         if let Some(w) = as_window(&value) {
             return Ok(Err(imprecise(w, "a key")));
         }
-        match (
-            self.not_in_range(m, bind, (&value, written), (earlier, ctx)),
+        let member = match (
+            self.member_named(m, bind, (&value, written), (earlier, ctx)),
             whose,
         ) {
-            (Ok(None), KeyFor::Read) | (Ok(_), KeyFor::Pin) => {}
-            (Ok(Some(hole)), KeyFor::Read) => return Ok(Err(hole)),
-            (Err(Stop::Refused(refused)), KeyFor::Pin) if a_terms_refusal(&refused) => {}
+            (Ok(Ok(member)), KeyFor::Read | KeyFor::Pin) => member,
+            (Ok(Err(hole)), KeyFor::Read) => return Ok(Err(hole)),
+            (Ok(Err(_)), KeyFor::Pin) => value,
+            (Err(Stop::Refused(refused)), KeyFor::Pin) if a_terms_refusal(&refused) => value,
             (Err(stop), KeyFor::Read | KeyFor::Pin) => return Err(stop),
-        }
-        value_key(m, &value)?
+        };
+        value_key(m, &member)?
             .map(Ok)
             .ok_or_else(|| invariant("a range's value that is no key"))
     }
 
-    /// The hole that leaves open whether the stepped range of `bind` holds key `value`, an end
-    /// or its step; none where it holds it. L §2.5, §5.6, §8.1.
+    /// The member of the stepped range of `bind` that key `value` names, the one it equals; the
+    /// hole that leaves it open, an end or the step (refcore's `range_member`). L §2.5, §5.6,
+    /// §8.1.
     ///
     /// # Errors
     ///
     /// `<k> is not a value of <a> .. <b>[ step <s>]`, `LOAD-KEY` for a key literal, `written`,
     /// where the range's ends and step are literals, else `RUN-KEY`; a range is never counted
     /// here (tally 2.1.7 B1).
-    fn not_in_range(
+    fn member_named(
         &mut self,
         m: &Reality,
         bind: &BindInfo,
         (value, written): (&Value, bool),
         (earlier, ctx): (&Env, Ctx),
-    ) -> Result<Option<Hole>, Stop> {
+    ) -> Result<Result<Value, Hole>, Stop> {
         let Written::Range(parts) = &bind.node.domain else {
             return Err(invariant("a bind over a stepped range written otherwise"));
         };
         let ends = match self.range_ends(m, parts, earlier, ctx)? {
             Ok(ends) => ends,
-            Err(hole) => return Ok(Some(hole)),
+            Err(hole) => return Ok(Err(hole)),
         };
-        if !range_holds(m, &ends, value)? {
-            let text = format!(
-                "{} is not a value of {}",
-                value.text(m).map_err(num_stop)?,
-                range_text(m, &ends)?
-            );
-            let seen = written
-                && literal_end(&parts.0)
-                && literal_end(&parts.1)
-                && parts.2.as_ref().is_none_or(literal_end);
-            return Err(if seen {
-                refuse_load(Load::Key, text)
-            } else {
-                refuse(Run::Key, text)
-            });
+        if let Some(member) = range_member(m, &ends, value)? {
+            return Ok(Ok(member));
         }
-        Ok(None)
+        let text = format!(
+            "{} is not a value of {}",
+            value.text(m).map_err(num_stop)?,
+            range_text(m, &ends)?
+        );
+        let seen = written
+            && literal_end(&parts.0)
+            && literal_end(&parts.1)
+            && parts.2.as_ref().is_none_or(literal_end);
+        Err(if seen {
+            refuse_load(Load::Key, text)
+        } else {
+            refuse(Run::Key, text)
+        })
     }
 }
 
@@ -262,8 +264,9 @@ struct Stepped {
     step: Approx,
     /// The values' unit, the first end's (a currency's for money).
     unit: Unit,
-    /// The values' class: an int's where the ends and the step are integers of no unit,
-    /// else the first end's, a plain number's for an int or a bare figure.
+    /// The values' class, that of `a + s`: an int's where the ends and the step are integers of
+    /// no unit, else the first end's, money only where the step is money too, a plain number's
+    /// for an int or a bare figure.
     kind: Kind,
 }
 
@@ -304,7 +307,7 @@ impl Stepped {
         let kind = if [first, last, by].iter().all(|v| is_int(v)) {
             Kind::Plain(Class::Int)
         } else {
-            values_kind(a.kind)
+            values_kind((a.kind, &s.kind), &unit)
         };
         Ok(Stepped {
             lo: a.value,
@@ -390,37 +393,55 @@ impl Stepped {
         Ok(out)
     }
 
-    /// Whether `key` is one of its values: a number or money of its unit that is `lo +
-    /// i·step` up to `stop` for a whole i ≥ 0, a value of another kind never (refcore's
-    /// `range_member`; an int is a value of a range of numbers, L §2.5).
-    fn holds(&self, m: &Reality, key: &Value) -> Result<bool, Stop> {
+    /// The value of it that `key` equals, exact and of its type: a number or money that in its
+    /// unit is `lo + i·step` up to `stop` for a whole i ≥ 0, so `1 year` the 12 months, a rate
+    /// of its own period alone; none for any other key (refcore's `range_member`; an int is a
+    /// value of a range of numbers). L §2.5, §3.2, §3.3.
+    fn member(&self, m: &Reality, key: &Value) -> Result<Option<Value>, Stop> {
         let Some(k) = operand(m, key)? else {
-            return Ok(false);
+            return Ok(None);
         };
-        if k.unit(m)? != self.unit {
-            return Ok(false);
-        }
-        let offset = k.value.q.checked_sub(&self.lo.q).map_err(num_stop)?;
+        let own = k.unit(m)?;
+        let rates = matches!(
+            (&k.kind, &self.kind),
+            (Kind::Plain(Class::Rate(_)), _) | (_, Kind::Plain(Class::Rate(_)))
+        );
+        let factor = if own != self.unit && rates {
+            None
+        } else {
+            own.conv(&self.unit).map_err(num_stop)?
+        };
+        let Some(factor) = factor else {
+            return Ok(None);
+        };
+        let q = k.value.q.checked_mul(&factor).map_err(num_stop)?;
+        let offset = q.checked_sub(&self.lo.q).map_err(num_stop)?;
         if offset.is_negative()
-            || k.value.q.compare(&self.stop).map_err(num_stop)? == Ordering::Greater
+            || q.compare(&self.stop).map_err(num_stop)? == Ordering::Greater
+            || !offset
+                .checked_div(&self.step.q)
+                .map_err(num_stop)?
+                .is_integer()
         {
-            return Ok(false);
+            return Ok(None);
         }
-        Ok(offset
-            .checked_div(&self.step.q)
-            .map_err(num_stop)?
-            .is_integer())
+        finish(m, Approx::exact(q), self.kind.clone()).map(Some)
     }
 }
 
-/// The class of a stepped range's values that aren't all integers: the first end's, a plain
-/// number's for an int or a bare figure (refcore's `Num(cur, a.u, money=a.money, isint=…)`).
-/// L §5.6.
-fn values_kind(first: Kind) -> Kind {
-    match first {
-        Kind::Plain(Class::Int | Class::Flex) => Kind::Plain(Class::Num(Unit::one(), Shown::Plain)),
-        Kind::Plain(class @ (Class::Num(..) | Class::Rate(_))) => Kind::Plain(class),
-        Kind::Money(currency) => Kind::Money(currency),
+/// The class of a stepped range's values that aren't all integers, `first`'s and `step`'s
+/// together: the first end's, a plain number's for an int or a bare figure, and a `num` of its
+/// currency's unit `unit` for money stepped by one (refcore's `range_num`). L §2.5 Keys, §5.6.
+fn values_kind((first, step): (Kind, &Kind), unit: &Unit) -> Kind {
+    match (first, step) {
+        (Kind::Plain(Class::Int | Class::Flex), _) => {
+            Kind::Plain(Class::Num(Unit::one(), Shown::Plain))
+        }
+        (Kind::Plain(class @ (Class::Num(..) | Class::Rate(_))), _) => Kind::Plain(class),
+        (Kind::Money(_), Kind::Plain(Class::Num(..))) => {
+            Kind::Plain(Class::Num(unit.clone(), Shown::Plain))
+        }
+        (Kind::Money(currency), Kind::Money(_) | Kind::Plain(_)) => Kind::Money(currency),
     }
 }
 
@@ -457,9 +478,10 @@ fn in_unit(m: &Reality, o: &Operand, unit: &Unit) -> Result<Approx, Stop> {
 
 /// A value of a stepped range as a key: an integer of no unit an integer key, a day or a
 /// period itself, any other number of its unit, or money, by its value and its text, the
-/// error bound of either no part of the key; a `num CUR` whole in minor units is the money it
-/// equals, one key, so one cell, row and pin (tally 2.3.2, N280); none for a value of another
-/// kind (refcore's `range_key`, and `vkey` of a range's value). L §2.5, §5.6, §7.3.
+/// error bound of either no part of the key; a `num CUR` and the money it equals, a year and
+/// 12 months, are one key, so one cell, row and pin, each printed in its own type (tally
+/// 2.3.2, N280); none for a value of another kind (refcore's `range_key`, and `vkey` of a
+/// range's value). L §2.5, §5.6, §7.3.
 ///
 /// # Errors
 ///
@@ -486,7 +508,7 @@ pub(crate) fn value_key(m: &Reality, v: &Value) -> Result<Option<KeyVal>, Stop> 
             }
             // a rate is keyed as the number of its unit it equals, as a written `2 %/year`
             // is: a key at a stepped range is tested by its number (L §2.5, P65)
-            unit_value(m, n.q.clone(), unit)?
+            Value::Number(Number::plain(n.q.clone(), unit))
         }
         Value::Bool(_)
         | Value::MonthDay(..)
@@ -506,11 +528,22 @@ pub(crate) fn value_key(m: &Reality, v: &Value) -> Result<Option<KeyVal>, Stop> 
         | Value::Window(_) => return Ok(None),
     };
     let text = value.text(m).map_err(num_stop)?;
-    Ok(Some(KeyVal::Value(Box::new(RangeValue { value, text }))))
+    let held = operand(m, &value)?.ok_or_else(|| invariant("a range's value that is no number"))?;
+    let (unit, factor) = held.unit(m)?.canon().map_err(num_stop)?;
+    let number = held.value.q.checked_mul(&factor).map_err(num_stop)?;
+    let same = Value::Number(Number::plain(number.clone(), unit));
+    let same = same.text(m).map_err(num_stop)?;
+    Ok(Some(KeyVal::Value(Box::new(RangeValue {
+        value,
+        text,
+        number,
+        same,
+    }))))
 }
 
-/// The quantity `q` of unit `unit` as a key's value: money where it is an amount of a currency
-/// whole in minor units, else a number of its unit (refcore's `range_key`). L §2.5, §3.2.
+/// The quantity `q` of unit `unit` as a written key's value: money where it is an amount of a
+/// currency whole in minor units, else a number of its unit (refcore's `range_literal`).
+/// L §2.5, §3.2.
 fn unit_value(m: &Reality, q: Num, unit: Unit) -> Result<Value, Stop> {
     if unit.is_currency()
         && let [(name, _)] = unit.terms()
@@ -537,6 +570,25 @@ pub(crate) fn place_in_list(m: &Reality, lits: &[Lit], key: &KeyVal) -> Option<u
         Ok(Some(held)) => held == *key,
         Ok(None) | Err(_) => lit.text() == text,
     })
+}
+
+/// A key as the range of type `ty` prints it: a number or money in a range of a `num` is that
+/// number in the range's unit; every other key as it is. L §2.5 Keys, §3.2.
+///
+/// # Errors
+///
+/// A number error.
+pub(crate) fn key_typed(m: &Reality, key: &KeyVal, ty: &Ty) -> Result<KeyVal, Stop> {
+    let (KeyVal::Value(held), Ty::Num(unit, _)) = (key, ty) else {
+        return Ok(key.clone());
+    };
+    let given = operand(m, &held.value)?.ok_or_else(|| invariant("a range's key, no number"))?;
+    let Some(factor) = given.unit(m)?.conv(unit).map_err(num_stop)? else {
+        return Ok(key.clone());
+    };
+    let q = given.value.q.checked_mul(&factor).map_err(num_stop)?;
+    let member = value_key(m, &Value::Number(Number::plain(q, unit.clone())))?;
+    member.ok_or_else(|| invariant("a number no key holds"))
 }
 
 /// A key literal written at a stepped range's position, or in a key list, as the key of its
@@ -678,28 +730,26 @@ fn range_text(m: &Reality, (a, b, s): &Ends) -> Result<String, Stop> {
     Ok(format!("{a} .. {b}{step}"))
 }
 
-/// Whether a range holds `key`, by arithmetic on the value (refcore's `range_has`; tally
-/// 2.1.7 B1): a day is `a + i·s ≤ b` for a whole `i ≥ 0`, each `a + i·s` computed from a,
-/// found by bisection, a day past 9999-12-31 past every key; numbers by `a + i·s` up to `b`;
-/// a value of another kind never. L §2.5, §5.6, §4.2.
-fn range_holds(m: &Reality, (first, last, by): &Ends, key: &Value) -> Result<bool, Stop> {
+/// The value of a range that `key` equals, by arithmetic on the value (refcore's `range_has`;
+/// tally 2.1.7 B1): a day is `a + i·s ≤ b` for a whole `i ≥ 0`, each `a + i·s` computed from
+/// a, found by bisection, a day past 9999-12-31 past every key; numbers by `a + i·s` up to
+/// `b`; none for a value of another kind. L §2.5, §5.6, §4.2.
+fn range_member(m: &Reality, (first, last, by): &Ends, key: &Value) -> Result<Option<Value>, Stop> {
     if let Value::Day(start) = first {
         let Some(by) = by else {
             return Err(Stop::NotBuilt("a range of days with no step"));
         };
         let Value::Day(day) = key else {
-            return Ok(false);
+            return Ok(None);
         };
         let last = range_last(m, last)?;
         if *day < *start || *day > last {
-            return Ok(false);
+            return Ok(None);
         }
-        if *day == *start {
-            return Ok(true);
-        }
-        return holds_day(m, (*start, by), *day);
+        let held = *day == *start || holds_day(m, (*start, by), *day)?;
+        return Ok(held.then(|| key.clone()));
     }
-    Stepped::of(m, (first, last, by.as_ref()))?.holds(m, key)
+    Stepped::of(m, (first, last, by.as_ref()))?.member(m, key)
 }
 
 /// Whether `day`, after `start`, is `start + i·s` for a whole i: the step's first value must
@@ -974,11 +1024,179 @@ version v
                 "off: refused: RUN-KEY 1/3 (0.333333333333333) PLN is not a value of 0.00 PLN .. 4.00 PLN step 1.00 PLN",
                 "pinned: (5, 6)",
                 "  pinned: fee[2.00 PLN] = 5",
-                "  pinned: num_fee[2.00 PLN] = 6",
+                "  pinned: num_fee[2 PLN] = 6",
                 "range: (12, 12, 22, 22, 10)",
                 "spans: (7, 7, 8)"
             ],
             "each key by its value"
+        );
+    }
+
+    /// Ranges from a `num PLN` start, from a money start by a `num PLN` step, from a money
+    /// start by money, and one of months read, pinned and stated in years.
+    const MEMBERS: &str = r#"model members
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+unit PLN: currency minor 0.01
+
+place konto: accounts PLN lives 2026-01-01..
+place work: accounts PLN lives 2026-01-01..
+
+input zero: money PLN
+input nzero: num PLN
+input cap: money PLN
+input st: money PLN
+input nst: num PLN
+input pn: num PLN
+input pm: money PLN
+input d: date
+input amt: money PLN
+input m0: num month
+input m24: num month
+input m1: num month
+input age: num year
+input ages[g in m0 .. m24 step m1]: num
+input fee[g in zero .. cap step st]: num
+input nfee[g in nzero .. cap step st]: num
+input mfee[g in zero .. cap step nst]: num
+
+def grown[g in m0 .. m24 step m1]: num month = g
+
+move npay[g in nzero .. pm step pm]: transfers
+  on d
+  leg cash from konto to work amount amt
+
+move mpay[g in zero .. pm step pm]: transfers
+  on d
+  leg cash from konto to work amount amt
+
+ask by_step: g for g in zero .. cap step nst
+ask by_start: g for g in nzero .. pm step pm
+ask money: g for g in zero .. pm step pm
+ask pin_num: nfee[pn], nfee[pm] with nfee[pm] = 1
+ask pin_step: mfee[nst], mfee[450 PLN] with mfee[nst] = 1
+ask pin_money: fee[pn], fee[pm] with fee[pn] = 1
+ask pin_past: nfee[1000 PLN] with cap = 2000 PLN, nfee[pn + 800 PLN] = 5
+ask hole: nfee[pm], fee[pn]
+ask moved: explain npay[pm]
+ask moved_money: explain mpay[pn]
+ask by_year: ages[age], ages[age + age], ages[m24], grown[age]
+ask pin_years: ages[m24], ages[age + age] with ages[age + age] = 7
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  zero = 0 PLN
+  nzero = 0 PLN
+  cap = 900 PLN
+  st = 100 PLN
+  nst = 450 PLN
+  pn = 200 PLN
+  pm = 200 PLN
+  d = 2026-03-01
+  amt = 1.00 PLN
+  m0 = 0 month
+  m24 = 24 month
+  m1 = 1 month
+  age = 1 year
+  ages = 1
+  ages[1 year] = 2
+  ages[24 month] = 3
+  mfee = 30
+  opening[konto] = 100.00 PLN at 2026-01-01 start
+  opening[work] = 0.00 PLN at 2026-01-01 start
+"#;
+
+    /// A real payment for one instance of each of three moves.
+    const FULFILLED: &str = "
+version w
+  cite s
+  known 2026-03-01
+  bank[r0] = (on: 2026-03-01, kind: transfers, leg cash from konto to work amount 0.50 PLN, fulfils: npay[200 PLN])
+  bank[r1] = (on: 2026-03-01, kind: transfers, leg cash from konto to work amount 1.50 PLN, fulfils: mpay[200 PLN])
+  bank[r2] = (on: 2026-03-01, kind: transfers, leg cash from konto to work amount 2.50 PLN, fulfils: ypay[1 year])
+";
+
+    #[test]
+    fn a_row_fulfils_the_member_its_key_names() {
+        // L §2.5 Keys, §5.19: `npay[200 PLN]` and `mpay[200 PLN]` are a payment each whatever
+        // type the range is of, and `ypay[1 year]` is the payment of 12 months
+        let mut text = MEMBERS.replace("ask ", "ask x_").replace(
+            "input age: num year\n",
+            "input age: num year\ninput m12: num month\ninput bank: observed\n\n\
+             move ypay[g in m0 .. m24 step m12]: transfers\n  on d\n  \
+             leg cash from konto to work amount amt\n\n\
+             ask paid: observed(npay[pn]).cash.amount, observed(mpay[pn]).cash.amount, \
+             observed(ypay[age]).cash.amount\n",
+        );
+        text = text.replace("  age = 1 year\n", "  age = 1 year\n  m12 = 12 month\n");
+        text.push_str(FULFILLED);
+        let given = vec![Given {
+            path: "fulfilled.tally".to_owned(),
+            bytes: Some(text.into_bytes()),
+        }];
+        let asks = Request::new(Asks::Named(vec!["paid".to_owned()]));
+        let answer = run(Files::new(given), &asks).expect("an answer");
+        assert_eq!(
+            answer.lines().first().map(String::as_str),
+            Some("paid: (0.50 PLN, 1.50 PLN, 2.50 PLN)"),
+            "each row its payment"
+        );
+    }
+
+    #[test]
+    fn a_key_prints_as_the_member_it_names() {
+        // L §2.5 Keys: "the range's type is that of a + s; the cell, row and pin are the
+        // member's": `2 PLN` in a range from a `num PLN` or by one, `2.00 PLN` where both are
+        // money, and a year in a range of months is its 12 months, for a read, a row and a pin
+        let given = vec![Given {
+            path: "members.tally".to_owned(),
+            bytes: Some(MEMBERS.as_bytes().to_vec()),
+        }];
+        let answer = run(Files::new(given), &Request::new(Asks::Every)).expect("an answer");
+        let lines: Vec<&str> = answer
+            .lines()
+            .iter()
+            .filter(|line| !line.starts_with("  cut") && !line.starts_with("   "))
+            .filter(|line| !line.starts_with("  [") && !line.starts_with("  derivation"))
+            .map(String::as_str)
+            .collect();
+        assert_eq!(
+            lines,
+            [
+                "by_start (g = 0 PLN): 0 PLN",
+                "by_start (g = 200 PLN): 200 PLN",
+                "by_step (g = 0 PLN): 0 PLN",
+                "by_step (g = 450 PLN): 450 PLN",
+                "by_step (g = 900 PLN): 900 PLN",
+                "by_year: (2, 3, 3, 12 month)",
+                "hole: (?\"nfee at 200 PLN: no value\" (nfee[200 PLN]), ?\"fee at 200.00 PLN: no value\" (fee[200.00 PLN]))",
+                "money (g = 0.00 PLN): 0.00 PLN",
+                "money (g = 200.00 PLN): 200.00 PLN",
+                "moved: npay[200 PLN]",
+                "  plan, day 2026-03-01, booking cut 2026-03-01, status past",
+                "  leg cash from konto to work amount 1.00 PLN",
+                "moved_money: mpay[200.00 PLN]",
+                "  plan, day 2026-03-01, booking cut 2026-03-01, status past",
+                "  leg cash from konto to work amount 1.00 PLN",
+                "pin_money: (1, 1)",
+                "  pinned: fee[200.00 PLN] = 1",
+                "pin_num: (1, 1)",
+                "  pinned: nfee[200 PLN] = 1",
+                "pin_past: 5",
+                "  pinned: cap = 2 000.00 PLN",
+                "  pinned: nfee[1 000 PLN] = 5",
+                "pin_step: (1, 1)",
+                "  pinned: mfee[450 PLN] = 1",
+                "pin_years: (7, 7)",
+                "  pinned: ages[24 month] = 7"
+            ],
+            "each by its member"
         );
     }
 

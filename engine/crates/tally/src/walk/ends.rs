@@ -25,9 +25,13 @@ use crate::syntax::Stop;
 pub(crate) struct RefusedLegs {
     /// Each refused leg.
     legs: BTreeMap<(String, String), (At, Refusal)>,
-    /// Their points by what the movement is of: a move, an observed input, or the pads.
-    points: BTreeMap<String, Vec<At>>,
+    /// Their keys by what the movement is of: a move, an observed input, or the pads.
+    by: BTreeMap<String, Vec<(String, String)>>,
 }
+
+/// Which legs are refused, each by its movement and its name, with what refused it: what a
+/// movement's cell that reaches them is named by. E §3.2; L §8 What a result reads.
+pub(crate) type RefusedSet = BTreeSet<(String, String, String)>;
 
 impl RefusedLegs {
     /// Leg `leg` of movement `movement` refused at `at`; one refused before keeps the point it
@@ -38,8 +42,8 @@ impl RefusedLegs {
             refusal.clone_from(err);
             return;
         }
-        let points = self.points.entry(moved_by(movement).to_owned());
-        points.or_insert_with(Vec::new).push(at);
+        let by = self.by.entry(moved_by(movement).to_owned());
+        by.or_insert_with(Vec::new).push(key.clone());
         self.legs.insert(key, (at, err.clone()));
     }
 
@@ -55,14 +59,15 @@ impl RefusedLegs {
         before.is_none_or(|b| *at < b).then_some(refusal)
     }
 
-    /// How many legs of what `of` names were refused before point `before`, or at all with
-    /// none. L §8 What a result reads.
-    pub(super) fn among(&self, of: &BTreeSet<String>, before: Option<At>) -> usize {
-        let points = of.iter().filter_map(|by| self.points.get(by)).flatten();
-        match before {
-            Some(b) => points.filter(|at| **at < b).count(),
-            None => points.count(),
-        }
+    /// Which legs of what `of` names were refused before point `before`, or at all with none.
+    /// L §8 What a result reads.
+    pub(super) fn among(&self, of: &BTreeSet<String>, before: Option<At>) -> RefusedSet {
+        let keys = of.iter().filter_map(|by| self.by.get(by)).flatten();
+        keys.filter_map(|key| {
+            let refusal = self.before(key, before)?;
+            Some((key.0.clone(), key.1.clone(), refusal.text()))
+        })
+        .collect()
     }
 
     /// How many there are. E §4.2 step 5.
@@ -217,14 +222,24 @@ mod tests {
             Some(&no("again")),
             "from the first point on"
         );
-        assert_eq!(legs.among(&named(&["op"]), None), 1, "by the move");
-        assert_eq!(legs.among(&named(&["op", "pads"]), None), 2, "and the pads");
+        let which = |of: &[&str], before| -> Vec<(String, String)> {
+            let set = legs.among(&named(of), before);
+            set.into_iter().map(|(mv, _, why)| (mv, why)).collect()
+        };
+        let op = ("op[2027-02]".to_owned(), "RUN-PLACE again".to_owned());
+        let pad = ("pads:rd:x@y".to_owned(), "RUN-PLACE a pad".to_owned());
+        assert_eq!(which(&["op"], None), vec![op.clone()], "by the move");
         assert_eq!(
-            legs.among(&named(&["op", "pads"]), Some(At::end(day(5)))),
-            1,
+            which(&["op", "pads"], None),
+            [op.clone(), pad],
+            "and the pads"
+        );
+        assert_eq!(
+            which(&["op", "pads"], Some(At::end(day(5)))),
+            [op],
             "before the pad's point"
         );
-        assert_eq!(legs.among(&named(&["o"]), None), 0, "a whole name only");
+        assert_eq!(which(&["o"], None), [], "a whole name only");
         assert_eq!(
             legs.by_leg().get(&key),
             Some(&no("again")),

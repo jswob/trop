@@ -11449,3 +11449,53 @@ The seven items of the group, one bound mended from the list below, and one faul
 - **What I tried:** nothing in the code. A narrow form in G2, refusing the whole line again for such a pin, would go against S3.
 - **What I ask:** let G1's builder, whose files these are, answer an ask's holder with no moves left out before the graph is asked (`NodeKind::Ask` gives the empty set, as `load/strata.rs` builds it), with a unit test and T's vector from q2, q3 and q5.
 - **State:** the group's last commit; nothing uncommitted
+
+- 2026-12-23T07:16:13Z CONFIG-CHANGE BLOCKED: source skills /Users/jswob/.claude-personal/skills/synced/eea50a48-ef05-45fd-a077-2f30fee77fdd_b08d67ee-f5da-4e8a-8360-24723a436a14/iphone-widget-builder/SKILL.md (R-81)
+
+## 2026-12-23 tally 2.3.2 G1's fix: the review's findings (issue #287)
+
+Built from the review (`inputs/review-g1.md`), the lead's statements and rulings 22, 24 and 25, on the lead's merge `a490aec5`. One commit: the mends share `lib.rs`, `eval/rules.rs`, `eval/ids.rs` and `load/binds.rs`.
+
+**What it does, a statement each:**
+
+- **B1. A cell that reaches a leg, planned or observed, is named by the world it reads.** One closure, `walk_reads` (`walk/move_flows.rs`), says both whether a cell reads a timeline and which legs it reaches; the two lists it replaces parted at a kind with observed rows only. A movement's cell is named by which legs were refused (`Ids.refused`), never by how many.
+- **B2. A walk is refused as a circle only by the chain of projections it stands in.** The main walk is none: `main_walk` sets the open decisions aside while it runs. Finishing it before a projection starts would need the projection to know what its decisions will read.
+- **B3. Only a movement's day and existence stay as planned.** Load marks a planned movement's attributes that reach a leg (`leg_attrs`); at the booking they are read again (`Act::Attrs`), and a refused one is refused for every reader.
+- **B4, N2. The whole value of anything declared `num %` is in its unit:** a def, a pin given by an expression, an attribute, an argument, through an `if`'s branches. One mark, set at the declared target (`mark_whole`, `whole_value`); the refusal, if it comes, hangs on it.
+- **Ruling 22:** a lone figure in a `solve`'s bracket and its step is in v's unit. **N3:** `abs(-1)` is no bare figure.
+- **N1, `rangekey` qe, qg, qh.** A range's key is a number and a unit; its print is the member's. So `2 PLN` and `2.00 PLN`, `1 year` and `12 month` are one cell, row and pin, printed in the type of a + s (L §2.5). A pin that named the member in another unit was dropped in silence: `ages[m24] with ages[2 year] = 7` printed 3, now 7. A row's `fulfils: pay[2 PLN]` finds its payment by the instance's printed name, so load gives that key the range's type once the types are known (`members_fulfilled`); T's `keys/fulfil` and `movekey` c caught it.
+
+**B2's class: what a walk can find open or half done when it starts inside something.**
+
+1. Open decisions: the fault, mended. A circle through projections alone is still refused.
+2. Open cells: safe by name. A cell that reaches a leg is an ask's (it reads the finished walk) or a movement's; one that reaches a balance has its walk and point in its name.
+3. Plan lists, bookings, adjustments, settlements, links, `same` groups: no walk starts inside one. Load refuses a plan that reaches a balance, `gap` or pads (`LOAD-READS`), and a leg read there is as planned. **G3's second reading of adjustments must keep this.**
+4. A scenario's rows: load refuses one that reads a place or a movement, through a def too (`LOAD-SCENARIO`).
+5. A `solve`'s pin, any pin or `as if`: another timeline, with its own walks, decisions and lists.
+6. The walk's own half-done day (its group, live balances, sizes): that walk holds it; each decision's run takes it and puts it back, and a projection reads its base only before its own start.
+7. The holder, read sets, collectors: each body sets its own, pushed and dropped in pairs.
+8. A walk cut short at the counted depth: each decision leaves the open set as it unwinds, and the walk goes on where it stood.
+
+**What moved.** 5 175 stored texts, whole runs against `be406670`'s binary: 15 differ, all by G2's commits; against `a490aec5`, by this commit, none. Four long texts (LH-10, LH-15, LH-16, gate8/long) passed the sweep's limit of 6 s and were compared at 90 s before the last mend, equal. Of T's group 1 vectors, 12 of the 13 red turn green. Ids and pins at a range from a `num PLN` start or by a `num PLN` step print as `[1 PLN]`.
+
+**The generator** (`tmp/spec-2.3.2/build/gen/fuzzg.py`) writes the shapes the others lacked: a kind with observed rows only, `gap` in a decision under a projection, an attribute read by a movement. Two worlds meet only inside one ask, so comparing files forwards, backwards and ask by ask can't find B1; each pair is now asked `x, y` and `y, x` against x and y alone. On `be406670` it finds B1 in 42 of 385 texts and B2 in 8. On this commit: 576 texts, about 12 800 asks, none; 180 of them again on the last code, none. 132 more against refcore: 18 differ, by the two refcore faults below.
+
+**Costs** (release, instructions, against `be406670`): household z1, z2, z3 176.8, 176.5, 176.9 G (176.8, 176.8, 176.9), 6 760.19 PLN in all three orders; `y30`, `y30ok` 2.4 to 3.5 G and `cut11` 16.7, 16.9 G as before. No row moves by 1 %.
+
+**Look at:** `walk/readings.rs` `refuse_attrs` (B3's second reading of a day's first batch); `model/key.rs` `RangeValue`, equal by number and unit, not by print, and `eval/ids.rs` `prints_alike`, which keeps each list's own print.
+
+**Seen, not mine:**
+
+- refcore refuses `RUN-CYCLE` falsely where a decision's projection reads the main walk (B2's own fault: `f2`, `f2b`).
+- refcore lists no `unfulfilled:` of the refusing walk under a refused attribute, though it does under the leg itself; E §8.2's "the union of the registers of what it read" gives the engine's list.
+- refcore reads neither a row written `ages[1 year] = 2` at the member 12 months, nor `yages[24 month]` in a range from `1 year`; L §2.5 gives the cell, the row and the pin to the member.
+- refcore gives 100 % for `(if first then 1 else pl) as if {…}` as the whole value of a `num %` def; the statement gives 1 %.
+- refcore's `solve` step isn't in v's unit yet, and its message prints the bracket as `[0, 0.01]`, the engine's as `[0 %, 1 %]` (`one/pct` c5, held).
+- `bb(pl)` over a `num %` band prints 1.5, refcore 150 %; `explain` of a refused leg or attribute, and a decision's running read under a pin the moves reach, aren't built. All older than the round.
+- `keys/k1` b7 now prints 5, and b8 10: their `held.tsv` rows can go when T agrees.
+
+**Reds, T's:** G2's 22, and `one/bracket` a and f: they hold refcore's 1 %, and by ruling 22 the step 0.01 is 0.01 %, so the root 0.5 % is on the grid. f was green before.
+
+**Exceptions:** none, delta 0. **Mutants:** none run here. **STOP-REPORTs:** none new; G2's stays for G3.
+
+**Checks:** `check commit`: red at `tests`, 9 of 1 900 tests, 24 vectors, all named above; the 14 steps after it green by `check step`; `check fences` green before the last mend, which touches no fence.

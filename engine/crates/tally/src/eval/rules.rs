@@ -153,7 +153,7 @@ impl Engine {
     ) -> Result<Result<Ctx, Value>, Stop> {
         let share = self.def_share(m, def);
         let ctx = Ctx {
-            legs: self.legs_named(&share.legs, ctx)?,
+            legs: self.legs_named(&share.walk.legs, ctx)?,
             at: ctx.at.filter(|_| m.graph.walk_bound.contains(&def.id)),
             ..ctx
         };
@@ -166,7 +166,7 @@ impl Engine {
             let value = pinned_at(pinned, &def.binds, keys)?;
             return Ok(Err(Self::pinned_window(value, &origin(&def.id, keys))));
         }
-        let ctx = self.trimmed(m, &def.id, ctx)?;
+        let ctx = self.trimmed(m, (&def.id, share.walk.timeline), ctx)?;
         for bind in &def.binds {
             let Some(filter) = &bind.node.filter else {
                 continue;
@@ -291,7 +291,7 @@ impl Engine {
             node: Rc::new(Node::new(NodeKind::Def, &def.id)),
             bindings: def.binds.iter().map(key_binding).collect(),
             assumed: def.binds.iter().any(assumed),
-            legs: crate::walk::legs_reached(m, &Node::new(NodeKind::Def, &def.id)),
+            walk: crate::walk::walk_reads(m, &Node::new(NodeKind::Def, &def.id)),
         });
         self.def_shares.insert(number, Rc::clone(&share));
         share
@@ -903,9 +903,10 @@ fn at_cell(
     Ok(v)
 }
 
-/// A whole value takes its target's type: a bare figure becomes the def's number type, `1`
-/// in a `num %` def being 1 % (L §3.2 Inline figures; refcore's `_flexto` and `typed`).
-fn whole_value(m: &Reality, ty: &Ty, v: Value) -> Result<Value, Stop> {
+/// A whole value takes its target's type, a def's, a band's argument or an attribute: a bare
+/// figure becomes that number type, `1` in a `num %` being 1 % (L §3.2 Inline figures, §7.1;
+/// refcore's `_flexto` and `typed`).
+pub(crate) fn whole_value(m: &Reality, ty: &Ty, v: Value) -> Result<Value, Stop> {
     let Value::Number(Number {
         q,
         class: Class::Flex,

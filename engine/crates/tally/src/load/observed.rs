@@ -320,6 +320,48 @@ impl Loader {
         }
     }
 
+    /// Each row's `fulfils` at a stepped range names the member in the range's own type, as its
+    /// instance is named: `pay[2 PLN]` where the range is a `num PLN`'s, a year in a range of
+    /// months its 12 months. L §2.5 Keys, §5.19.
+    pub(super) fn members_fulfilled(&mut self) -> Result<(), Stop> {
+        let mut named = Vec::new();
+        for (id, input) in self.m.inputs.entries().filter(|(_, i)| i.observed) {
+            for (at, o) in input.observations.iter().enumerate() {
+                let member = match &o.fulfils {
+                    Some(Fulfils::Instance(mv, keys)) => {
+                        Fulfils::Instance(mv.clone(), self.members(mv, keys)?)
+                    }
+                    Some(Fulfils::Adjustment(mv, keys, leg, version)) => Fulfils::Adjustment(
+                        mv.clone(),
+                        self.members(mv, keys)?,
+                        leg.clone(),
+                        version.clone(),
+                    ),
+                    None => continue,
+                };
+                named.push((id.clone(), at, member));
+            }
+        }
+        for (id, at, member) in named {
+            let input = self.m.inputs.get_mut(&id);
+            if let Some(o) = input.and_then(|i| i.observations.get_mut(at)) {
+                o.fulfils = Some(member);
+            }
+        }
+        Ok(())
+    }
+
+    /// The keys of move `mv`, each a stepped range's in the range's type. L §2.5 Keys.
+    fn members(&self, mv: &str, keys: &[KeyVal]) -> Result<Vec<KeyVal>, Stop> {
+        let Some(types) = self.m.graph.key_types.get(mv) else {
+            return Ok(keys.to_vec());
+        };
+        let typed = keys.iter().zip(types);
+        typed
+            .map(|(key, ty)| crate::eval::key_typed(&self.m, key, ty))
+            .collect()
+    }
+
     /// Each movement an observation's attribute names is an observed row of the attribute's
     /// kind (refcore's `check_mv_refs`, after the rows): `LOAD-KEY` otherwise, at the
     /// observation's line. L §3.1, §5.7.

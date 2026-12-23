@@ -121,6 +121,9 @@ pub enum Act {
     Leg(Mv, usize),
     /// A leg of a movement whose existence is a hole, with that hole (E §4.2 Holes).
     LegHole(Mv, usize, Option<Hole>),
+    /// A booked movement's attributes that reach a leg, read as it is booked (L §8 What a
+    /// result reads).
+    Attrs(Mv),
     /// A leg of a refused instance (E §4.2 step 5).
     LegBad(Mv, usize, Refusal),
     /// A leg whose day is a hole: a hole no reading answers, from the walk's start.
@@ -155,6 +158,7 @@ impl Act {
         match self {
             Act::Leg(mv, leg) | Act::LegHole(mv, leg, _) => Some((*mv, *leg)),
             Act::Read(_)
+            | Act::Attrs(_)
             | Act::LegBad(..)
             | Act::Perm(..)
             | Act::Changed(..)
@@ -274,7 +278,7 @@ impl Engine {
         }
         schedule_readings(walk, &readings)?;
         schedule_observations(walk, observed)?;
-        walk.take_plan(&plan, entries)?;
+        walk.take_plan(m, &plan, entries)?;
         for adj in adjustments {
             schedule_adjustment(m, walk, &adj, entries)?;
         }

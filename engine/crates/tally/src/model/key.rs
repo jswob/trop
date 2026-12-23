@@ -5,20 +5,35 @@
 //! Twin: engine/tools/refcore/values.py (`Key`, `Thing`, a `Num` as a key), model.py (`_kv`,
 //! `Span`, `ALWAYS`, `Row.keys_text`, `key_text`).
 //! Invariants: two key values are equal when refcore's `_kv` is, a range's value by its
-//! number and unit; a span's end is the first day after it; `always` holds every day.
+//! number and unit, whatever its type or its print; a span's end is the first day after it;
+//! `always` holds every day.
 
 use super::value::Value;
+use crate::num::Num;
 use crate::time::{Day, Period};
 
 /// A value of a stepped range that is no integer of no unit: a fraction, a quantity or money,
-/// by its exact value, and its text as it prints (L §2.5, §5.6).
-#[derive(Debug, Clone, PartialEq, Eq)]
+/// by its exact value, and its text as it prints. A money and its `num CUR` alike, a year and
+/// 12 months, are one key (L §2.5, §3.2, §5.6).
+#[derive(Debug, Clone)]
 pub struct RangeValue {
     /// The value: a number of its unit shown plainly, or money.
     pub value: Value,
     /// The value as it prints.
     pub text: String,
+    /// Its number with its periods in months, by which such values order.
+    pub number: Num,
+    /// That number and its unit as text: the key it is.
+    pub same: String,
 }
+
+impl PartialEq for RangeValue {
+    fn eq(&self, other: &RangeValue) -> bool {
+        self.same == other.same
+    }
+}
+
+impl Eq for RangeValue {}
 
 /// A key value (refcore's `_kv` cases).
 #[derive(Debug, Clone, PartialEq, Eq)]

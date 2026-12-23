@@ -1077,7 +1077,8 @@ fn either(m: &Reality, first: Value, second: &Value) -> Result<Value, Stop> {
 /// An `if`'s branch in the type load's checker gave the `if`, `kept`: a bare figure takes it,
 /// still bare where that type takes no figure, and money beside a `num` of its currency is
 /// that `num`; beside a `num %` a bare 1 is 100 %, and 1 % where the `if` is the whole value of
-/// a `num %` item (refcore's `flex_to` of `t_if`). L §3.2, §7.1.
+/// a `num %` item, whatever its other branch's type (refcore's `flex_to` of `t_if`). L §3.2,
+/// §7.1.
 ///
 /// # Errors
 ///
@@ -1097,12 +1098,15 @@ fn flex_branch(m: &Reality, v: Value, kept: &LoadType) -> Result<Value, Stop> {
     else {
         return Ok(v);
     };
+    if kept.is_whole() {
+        let declared = Ty::Num(Unit::one(), Shown::Percent);
+        return Ok(typed(m, q, &declared)?.unwrap_or(v));
+    }
     let ty = kept.get().ok_or(Stop::NotBuilt(
         "the type of an `if` load's checker didn't give",
     ))?;
     if let Ty::Num(unit, Shown::Percent) = &ty
         && unit.is_one()
-        && !kept.is_whole()
     {
         return Ok(Value::Number(Number {
             q: q.clone(),
@@ -1761,6 +1765,134 @@ version v
                 "whole_values: (1 %, -1 %, 1 %, 1 %, 1 %)"
             ],
             "each 1 by the place it stands in"
+        );
+    }
+
+    /// A bare 1 as the whole value of everything declared `num %`, the `if` it stands in of
+    /// another type: a def, a pin, an attribute, a band's argument and its row.
+    const WHOLE: &str = r#"model whole
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+unit PLN: currency minor 0.01
+
+kind ev: event certain
+  leg cash: PLN
+  attr r1: num %
+  attr r2: num %
+
+place a: accounts PLN lives 2026-01-01..
+place b: accounts PLN lives 2026-01-01..
+
+index ks = int 1..2
+
+input rise: num %
+input share: num %
+input half: num %
+input pl: num
+input first: bool
+input amt: money PLN
+input d: date
+input keyed[k in ks]: num %
+
+band bb(x: num %): num %
+band bc(x: num %): num %
+
+def z0: num % = if first then 1 else rise
+def z1: num % = if first then 1 else rise * share
+def z2: num % = if first then 1 else pl
+def z3: num % = if first then (if first then 1 else pl) else rise
+def z4: num % = -(if first then 1 else pl)
+def z5: num % = if first then -1 else pl
+def z6: num % = (if first then 1 else pl) as if {pl = share}
+def z7[k in ks]: num % = if first then 1 else pl
+def abs1: num % = abs(-1)
+def plain: num = if first then 1 else pl
+
+move mv: ev
+  on d
+  leg cash from a to b amount amt
+  attr r1 = 1
+  attr r2 = if first then 1 else pl
+
+ask defs: z0, z1, z2, z3, z4, z5, z6, z7[1], plain
+ask pin_num: rise with rise = if first then 1 else pl
+ask pin_product: rise with rise = if first then 1 else rise * share
+ask pin_as_if: rise as if {rise = if first then 1 else pl}
+ask pin_keyed: keyed[1] with keyed[*] = if first then 1 else pl
+ask pin_def: z0 with z0 = if first then 1 else pl
+ask attributes: mv.r1, mv.r2
+ask passed: bb(1), bb(-1), bb((1)), bb(1 %), bb(if first then 1 else pl)
+ask passed_sum: bb(1 + 0), bb(abs(-1))
+ask others: marginal(bb, 1), band_hi(bb, 1)
+ask rows: bc(rise), bc(share), bc(half)
+ask sizes: abs(-1), abs(-1) + rise, rise + abs(1), max(abs(1), rise), abs1
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  rise = 4.1 %
+  share = 19 %
+  half = 50 %
+  pl = 0.5
+  first = true
+  amt = 5.00 PLN
+  d = 2026-03-01
+  keyed[1] = 3 %
+  keyed[2] = 4 %
+  opening[a] = 100.00 PLN at 2026-01-01 start
+  opening[b] = 0.00 PLN at 2026-01-01 start
+  bb: [-100 %, 0 %) = 7 %
+  bb: [0 %, 1 %) = 5 %
+  bb: [1 %, 100 %) = 1 + x
+  bb: [100 %, inf) = 9 %
+  bc: [0 %, 10 %) = if first then 1 else pl
+  bc: [10 %, 20 %) = if first then 1 else rise
+  bc: [20 %, inf) = 1
+"#;
+
+    #[test]
+    fn a_bare_one_as_a_whole_value_is_in_the_declared_unit() {
+        // L §7.1: as a row's, a pin's or a band row's; through an `if`, whatever the type of
+        // its other branch (tally 2.3.2, T1; rulings 24, an argument; 25, `abs(-1)` no bare
+        // figure)
+        let given = vec![Given {
+            path: "whole.tally".to_owned(),
+            bytes: Some(WHOLE.as_bytes().to_vec()),
+        }];
+        let answer = run(Files::new(given), &Request::new(Asks::Every)).expect("an answer");
+        let lines: Vec<&str> = answer
+            .lines()
+            .iter()
+            .filter(|line| !line.starts_with("  cut"))
+            .map(String::as_str)
+            .collect();
+        assert_eq!(
+            lines,
+            [
+                "attributes: (1 %, 1 %)",
+                "defs: (1 %, 1 %, 1 %, 1 %, -1 %, -1 %, 1 %, 1 %, 1)",
+                "others: (0.0705, 100 %)",
+                "passed: (101 %, 7 %, 101 %, 101 %, 101 %)",
+                "passed_sum: (9 %, 9 %)",
+                "pin_as_if: 1 %",
+                "  pinned: rise = 1 %",
+                "pin_def: 1 %",
+                "  pinned: z0 = 1 %",
+                "pin_keyed: 1 %",
+                "  pinned: keyed[*] = 1 %",
+                "pin_num: 1 %",
+                "  pinned: rise = 1 %",
+                "pin_product: 1 %",
+                "  pinned: rise = 1 %",
+                "rows: (1 %, 1 %, 1 %)",
+                "sizes: (1, 1.041, 1.041, 1, 100 %)"
+            ],
+            "1 % in each"
         );
     }
 

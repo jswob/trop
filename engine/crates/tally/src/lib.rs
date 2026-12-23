@@ -120,7 +120,7 @@ pub mod model {
         MoveInfo, ObsLeg, Observation, PlaceInfo, PlaceReadings, Row, RuleVer, Table as BandTable,
         TimePos,
     };
-    pub use graph::{ExistenceReads, Graph, Mark, Node, NodeKind, ReadRole, Rel, Shift, Target};
+    pub use graph::{Graph, Mark, Node, NodeKind, PartReads, ReadRole, Rel, Shift, Target};
     pub use ids::{
         AxisId, BandId, DefId, FillId, IndexId, InputId, KindId, MoveId, Name, Names, PlaceId,
         SourceId, ThingId, VersionId,
@@ -197,7 +197,7 @@ pub mod eval {
     pub(crate) use arith::{measured, stated};
     pub(crate) use bindings::{names_in, order_text, reads_name, reads_var, written_bound};
     pub use context::Layer;
-    pub(crate) use context::{UNSET_AXIS, world_named};
+    pub(crate) use context::{UNSET_AXIS, of_the_walk, world_named};
     pub(crate) use convert::{
         ConvertFor, Converted, convert, convert_row, field_literal, int_given, negated_literal,
         pin_row,
@@ -208,8 +208,9 @@ pub mod eval {
     pub use memo::Memo;
     pub(crate) use partial::{lin_balance, lin_fold, lin_negated, lin_times, partial_text};
     pub(crate) use pins::after_on;
-    pub(crate) use ranges::{place_in_list, range_literal_key, value_key};
+    pub(crate) use ranges::{key_typed, place_in_list, range_literal_key, value_key};
     pub use register::{Collected, Entries, Entry, EntryId, RowSeen};
+    pub(crate) use rules::whole_value;
     pub use stack::Item;
     pub use state::{Ctx, Engine, Env, How, Legs, Rows};
     pub(crate) use state::{a_day, num_stop, past_days};
@@ -255,6 +256,7 @@ pub mod walk {
     pub use day::Ends;
     #[cfg(feature = "fault-injection")]
     pub use day::Fault;
+    pub(crate) use ends::RefusedSet;
     pub use fork::Forks;
     pub(crate) use fork::Parked;
     pub use instance::{
@@ -263,7 +265,7 @@ pub mod walk {
     };
     pub(crate) use lows::Trees;
     pub use lows::{Lows, RangeMinimum};
-    pub(crate) use move_flows::legs_reached;
+    pub(crate) use move_flows::{WalkReads, leg_attrs, walk_reads};
     pub use narrow::Plans;
     pub(crate) use narrow::{Narrowed, Narrows};
     pub use order::{Run, WalkAt};

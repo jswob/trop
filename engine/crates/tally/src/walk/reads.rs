@@ -762,7 +762,11 @@ impl Engine {
         }
         self.walking.insert(id);
         self.push();
+        // a circle is a chain of projections (E §4.3 Nesting), and this walk is none: no
+        // decision open outside it is open in it
+        let outside = core::mem::take(&mut self.deciding);
         let walked = self.advance(m, id);
+        self.deciding = outside;
         self.pop_alone();
         self.walking.remove(&id);
         walked?;

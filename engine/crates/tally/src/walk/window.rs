@@ -748,6 +748,7 @@ impl Walk {
     /// `ENGINE-INVARIANT` for an instance its plan lacks.
     pub(super) fn take_plan(
         &mut self,
+        m: &Reality,
         plan: &Rc<CutPlan>,
         entries: &mut Entries,
     ) -> Result<(), Stop> {
@@ -759,7 +760,7 @@ impl Walk {
                 .and_then(Planned::inst)
                 .ok_or_else(|| invariant("a plan instance its list lacks"))?;
             if !plan.leaves_out(&inst.move_id) {
-                self.put_plan(plan, (Mv(ix), inst), entries)?;
+                self.put_plan((m, plan), (Mv(ix), inst), entries)?;
             }
         }
         for mv in &plan.decisions {
@@ -774,7 +775,7 @@ impl Walk {
     /// the last day it plans. E §4.1 step 3, §4.2, §4.3 step 2.
     fn put_plan(
         &mut self,
-        plan: &CutPlan,
+        (m, plan): (&Reality, &CutPlan),
         (mv, inst): (Mv, &Inst),
         entries: &mut Entries,
     ) -> Result<(), Stop> {
@@ -784,7 +785,7 @@ impl Walk {
             Status::Modelled => self.put_open(plan, inst, entries),
             Status::Refused if !outside => self.put_refused(plan, mv, inst),
             Status::Hole if !outside => self.put_hole(plan, mv, inst),
-            Status::Past | Status::Plan if !outside => self.put_legs(plan, mv, inst),
+            Status::Past | Status::Plan if !outside => self.put_legs((m, plan), mv, inst),
             Status::Refused
             | Status::Hole
             | Status::Past
@@ -894,16 +895,25 @@ impl Walk {
         Ok(())
     }
 
-    /// A booked instance's legs on its day, a known one, where the walk reaches it; before the
-    /// walk's start they are in the state a projection's walk starts from (refcore's
-    /// `sched_leg`). E §4.2 step 2, §4.3 step 1.
-    fn put_legs(&mut self, plan: &CutPlan, mv: Mv, inst: &Inst) -> Result<(), Stop> {
+    /// A booked instance's legs on its day, a known one, where the walk reaches it, then its
+    /// attributes where any reaches a leg; before the walk's start they are in the state a
+    /// projection's walk starts from (refcore's `sched_leg`). E §4.2 step 2, §4.3 step 1;
+    /// L §8 What a result reads.
+    fn put_legs(
+        &mut self,
+        (m, plan): (&Reality, &CutPlan),
+        mv: Mv,
+        inst: &Inst,
+    ) -> Result<(), Stop> {
         let Some(day) = known_day(inst).filter(|d| *d >= self.start) else {
             return Ok(());
         };
         let at = plan.point(inst, day)?;
         for leg in 0..inst.legs.len() {
             self.at(at, Act::Leg(mv, leg));
+        }
+        if m.graph.leg_attrs.contains_key(&inst.move_id) {
+            self.at(at, Act::Attrs(mv));
         }
         Ok(())
     }
@@ -1184,11 +1194,17 @@ ask q_end: bal(konto, 2026-12-31)
 
     /// `walk` with the acts of every instance of `plan`, each asked for its own, as a walk
     /// that sorts nothing out beforehand puts them.
-    fn visiting_all(mut walk: Walk, plan: &Rc<CutPlan>, entries: &mut Entries) -> Walk {
+    fn visiting_all(
+        m: &Reality,
+        mut walk: Walk,
+        plan: &Rc<CutPlan>,
+        entries: &mut Entries,
+    ) -> Walk {
         for (ix, planned) in plan.plans.iter().enumerate() {
             let inst = planned.inst().expect("an instance");
             if !plan.leaves_out(&inst.move_id) {
-                walk.put_plan(plan, (Mv(ix), inst), entries).expect("put");
+                walk.put_plan((m, plan), (Mv(ix), inst), entries)
+                    .expect("put");
             }
         }
         let (first, last) = (walk.start, walk.plans_through());
@@ -1232,9 +1248,9 @@ ask q_end: bal(konto, 2026-12-31)
             let mut entries = Entries::default();
             let mut check = |walk: Walk| {
                 let window = (walk.start, walk.plans_through());
-                let all = visiting_all(walk.clone(), &plan, &mut entries);
+                let all = visiting_all(&m, walk.clone(), &plan, &mut entries);
                 let mut sliced = walk;
-                sliced.take_plan(&plan, &mut entries).expect("taken");
+                sliced.take_plan(&m, &plan, &mut entries).expect("taken");
                 let last = window.1;
                 assert_eq!(
                     acts(&sliced, last),
@@ -1300,7 +1316,7 @@ version facts";
         let m = loaded(text.replace("  a = 10.00\n", ROWS));
         let plan = plan(&mut Engine::new(m.on), &m, &[]);
         let mut walk = Walk::new(m.on, (m.start, m.end), World::Whole);
-        walk.take_plan(&plan, &mut Entries::default())
+        walk.take_plan(&m, &plan, &mut Entries::default())
             .expect("taken");
         let june = walk.agenda.get(&day(6, 30)).expect("June's last day");
         let at_konto = |act: &Act| matches!(act, Act::Mark(place, ..) if place == "konto");

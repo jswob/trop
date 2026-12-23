@@ -417,8 +417,9 @@ fn list_key(m: &Reality, v: &Value, lits: &[Lit]) -> Result<Option<KeyVal>, Stop
     };
     for lit in lits {
         let held = super::expr::literal(m, lit, Figures::Rule)?;
-        if value_key(m, &held)?.ok_or_else(unbuilt)? == key {
-            return Ok(Some(key));
+        let held = value_key(m, &held)?.ok_or_else(unbuilt)?;
+        if held == key {
+            return Ok(Some(held));
         }
     }
     Ok(None)

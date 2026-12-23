@@ -993,7 +993,16 @@ impl Engine {
             }),
             "fulfils" => self.fulfils_of(m, &src, ctx.cut),
             _ if is_leg => self.leg_field(m, &src, name, ctx),
-            _ => attr_field(m, &src, name),
+            _ => {
+                if let Moving::Plan(i) = &src
+                    && let Some(attrs) = m.graph.leg_attrs.get(&i.move_id)
+                    && attrs.contains(name)
+                    && let Some(err) = self.leg_refused(m, (&i.id, name), ctx)?
+                {
+                    return Err(Stop::Refused(err));
+                }
+                attr_field(m, &src, name)
+            }
         }
     }
 

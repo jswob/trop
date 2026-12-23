@@ -55,15 +55,17 @@ pub enum Legs {
         /// Its timeline: inside a scope that changes it, no walk books the movement, which is
         /// as planned there.
         timeline: TimelineKey,
-        /// In a cell's name, how many of the legs the cell reaches the walk has refused.
-        refused: usize,
+        /// In a cell's name, which of the legs the cell reaches the walk has refused, by the
+        /// set's number (`Engine::refused_no`); none in a read's own context.
+        refused: Option<u32>,
     },
 }
 
 impl Legs {
     /// What tells it from another in a cell's name: whether it is an ask's, or the walk and
-    /// its count. The timeline is told by the context's layer and world. E §3.2.
-    pub(super) fn named(self) -> (bool, Option<(usize, usize)>) {
+    /// which legs it refused. The timeline is told by the context's layer and world, whose pins
+    /// a cell that reaches a leg keeps ([`crate::walk::walk_reads`]). E §3.2.
+    pub(super) fn named(self) -> LegsName {
         match self {
             Legs::Finished => (true, None),
             Legs::Planned => (false, None),
@@ -71,6 +73,10 @@ impl Legs {
         }
     }
 }
+
+/// Whose refusals a cell's legs meet, in its name: whether an ask's; a walk's, by its place in
+/// its timeline's list, and which legs it refused, by their set's number. E §3.2.
+pub(super) type LegsName = (bool, Option<(usize, Option<u32>)>);
 
 /// A read's context (refcore's `Ctx`, the parts S builds).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -222,8 +228,8 @@ pub(super) struct DefShare {
     pub(super) bindings: Vec<Rc<Binding>>,
     /// Whether an index of its keys is `assumed`, which every read of it notes (L §5.6).
     pub(super) assumed: bool,
-    /// What it reads a leg of: none for a def every reader shares the cells of (E §3.2).
-    pub(super) legs: BTreeSet<String>,
+    /// What it reads of the walk: no leg for a def every reader shares the cells of (E §3.2).
+    pub(super) walk: crate::walk::WalkReads,
 }
 
 /// A bound variable: its binding, and the value it has.
@@ -503,8 +509,9 @@ pub struct Engine {
     pub(crate) plans: BTreeMap<(String, Day), Rc<Vec<Inst>>>,
     /// The moves whose instances are being computed (RUN-CYCLE).
     pub(crate) plan_active: BTreeSet<(String, Day)>,
-    /// The decision instances whose bodies are being computed, by their walk's cut: a chain of
-    /// projections that comes back to one is a circle (RUN-CYCLE; E §4.3 Nesting).
+    /// The decision instances whose bodies are being computed in the main walk or the chain of
+    /// projections being walked, by their walk's cut: a projection that comes back to one is a
+    /// circle (RUN-CYCLE; E §4.3 Nesting).
     pub(crate) deciding: BTreeSet<(String, Day)>,
     /// Each plan move's measure per cut: its adjustments and the hole bookings answered (E §5,
     /// §3.2).

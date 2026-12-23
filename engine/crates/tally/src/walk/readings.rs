@@ -14,7 +14,7 @@
 
 use std::collections::BTreeSet;
 
-use super::agenda::{Mv, Reading};
+use super::agenda::{Act, Mv, Reading};
 use super::day::ends;
 use super::instance::{End, LegVal};
 use super::plan::{invariant, qty_value};
@@ -83,10 +83,41 @@ impl Engine {
         Ok(())
     }
 
+    /// The attributes of planned movement `mv` that read a leg walk `id` has refused by now,
+    /// refused from its booking at `at`, as its legs are: the refused legs hold them by their
+    /// names, which no leg of it has (refcore's `Walk.attr`). L §8 What a result reads.
+    pub(super) fn refuse_attrs(
+        &mut self,
+        m: &Reality,
+        id: usize,
+        mv: Mv,
+        at: At,
+    ) -> Result<(), Stop> {
+        let planned = self.movement(id, mv)?;
+        let movement = planned
+            .inst()
+            .ok_or_else(|| invariant("a booked movement its list lacks"))?;
+        for (attr, err) in self.refused_attrs(m, id, movement)? {
+            let refused = &mut self.walk_mut(id)?.refused;
+            if !refused.holds(&(movement.id.clone(), attr.clone())) {
+                refused.put((&movement.id, &attr), at, &err);
+            }
+        }
+        Ok(())
+    }
+
     /// The plans' legs of the day's first batch that read a leg refused by now, refused with it
-    /// and what they booked taken back (refcore's `check_batch`). E §4.2 step 5.
+    /// and what they booked taken back, and their attributes that do (refcore's `check_batch`).
+    /// E §4.2 step 5.
     fn refuse_batch_reads(&mut self, m: &Reality, id: usize, day: Day) -> Result<(), Stop> {
         let acts = &self.today(id)?.acts;
+        let first = acts.iter().filter(|(at, _)| at.in_first_batch());
+        let mut with_attrs = Vec::new();
+        for (_, act) in first {
+            if let Act::Attrs(mv) = act {
+                with_attrs.push(*mv);
+            }
+        }
         let plans: Vec<(Mv, usize)> = acts
             .iter()
             .filter(|(at, _)| at.in_first_batch())
@@ -109,6 +140,9 @@ impl Engine {
             }
             let read = (movement.id.as_str(), lg, &movement.coll);
             walk.refuse_leg(m, read, &err, At::batch_end(day))?;
+        }
+        for mv in with_attrs {
+            self.refuse_attrs(m, id, mv, At::batch_end(day))?;
         }
         Ok(())
     }

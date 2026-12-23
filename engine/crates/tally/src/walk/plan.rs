@@ -662,7 +662,7 @@ impl Engine {
             return Ok(None);
         }
         let reached = self.legs_behind(m, &inst.move_id);
-        if reached.is_empty() || self.refused_among((id, None), &reached)? == 0 {
+        if reached.is_empty() || self.refused_among((id, None), &reached)?.is_empty() {
             return Ok(None);
         }
         let mv = m
@@ -685,6 +685,69 @@ impl Engine {
             Amount::Refused(r) if lg.name == leg.name => Some(r),
             Amount::Refused(_) | Amount::Hole(_) | Amount::Qty(_) => None,
         }))
+    }
+
+    /// The attributes of planned movement `inst` that a leg refused by then refuses, as walk
+    /// `id` books it, each with its own refusal: only its day and existence stay as planned
+    /// (refcore's `Walk.attr`). L §8 What a result reads; E §4.2 step 5.
+    ///
+    /// # Errors
+    ///
+    /// A load refusal met at run.
+    pub(super) fn refused_attrs(
+        &mut self,
+        m: &Reality,
+        id: usize,
+        inst: &Inst,
+    ) -> Result<Vec<(String, Refusal)>, Stop> {
+        let reached = self.legs_behind(m, &inst.move_id);
+        if self.refused_among((id, None), &reached)?.is_empty() {
+            return Ok(Vec::new());
+        }
+        let outer = self.holding(Node::new(NodeKind::Move, &inst.move_id));
+        let mark = self.reads_apart();
+        self.push();
+        let read = self.attrs_as_booked(m, id, inst);
+        self.pop_alone();
+        self.reads_back(mark);
+        self.holder = outer;
+        read
+    }
+
+    /// The refusals of the attributes of planned movement `inst` that reach a leg, each read
+    /// under the legs walk `id` has refused by now, at the movement's booking cut. L §8 What a
+    /// result reads; E §4.1 step 2.
+    fn attrs_as_booked(
+        &mut self,
+        m: &Reality,
+        id: usize,
+        inst: &Inst,
+    ) -> Result<Vec<(String, Refusal)>, Stop> {
+        let (Some(mv), Some(attrs)) = (
+            m.moves.get(&inst.move_id),
+            m.graph.leg_attrs.get(&inst.move_id),
+        ) else {
+            return Err(invariant("attributes of a move load didn't build"));
+        };
+        let answered = inst.answered.as_ref().map(|(at, _)| *at);
+        let cut = answered
+            .or(inst.cut)
+            .ok_or_else(|| invariant("a booked movement with no booking cut"))?;
+        let ctx = self.walk_ctx(id, inst.law.day(), cut);
+        let mut refused = Vec::new();
+        for (name, e) in &mv.decl.attrs {
+            if !attrs.contains(name) {
+                continue;
+            }
+            match self.ev(m, e, &inst.env, ctx) {
+                Ok(_) => {}
+                Err(Stop::Refused(r)) if super::order::run_time(&r) => {
+                    refused.push((name.clone(), r));
+                }
+                Err(stop) => return Err(stop),
+            }
+        }
+        Ok(refused)
     }
 
     /// The legs of planned movement `inst` of move `mv` as walk `id` books it, its keys'

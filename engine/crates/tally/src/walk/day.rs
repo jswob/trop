@@ -271,6 +271,7 @@ impl Engine {
         }
         match act {
             Act::Read(reading) => self.apply_reading(m, id, at, &reading),
+            Act::Attrs(mv) => self.refuse_attrs(m, id, mv, at),
             Act::Obs(ix, leg) => self.book_obs_leg(m, id, ix, leg, at),
             Act::Mark(place, unit, entry, coll) => {
                 let mut ent = Ent::new(at, Change::Mark);

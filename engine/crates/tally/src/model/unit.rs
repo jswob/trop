@@ -312,8 +312,8 @@ impl Unit {
     }
 
     /// The unit with its periods of the one dimension as months, and the factor (refcore's
-    /// `canon`).
-    fn canon(&self) -> Result<Scaled, NumError> {
+    /// `canon`). L §3.2.
+    pub(crate) fn canon(&self) -> Result<Scaled, NumError> {
         let mut factor = Num::int(1);
         let mut out = Vec::new();
         for (base, power) in &self.terms {

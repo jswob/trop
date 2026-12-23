@@ -256,8 +256,8 @@ fn rank(m: &Reality, domain: &Domain, key: &KeyVal) -> Option<Rank> {
         Domain::Range => match key {
             KeyVal::Int(n) => Some(Rank::Num(Num::int(*n))),
             KeyVal::Value(v) => {
-                if let Value::Number(n) = &v.value {
-                    Some(Rank::Num(n.q.clone()))
+                if let Value::Number(_) = &v.value {
+                    Some(Rank::Num(v.number.clone()))
                 } else {
                     None
                 }

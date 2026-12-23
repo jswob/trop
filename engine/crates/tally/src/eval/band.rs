@@ -248,7 +248,9 @@ impl Engine {
             // an argument gives no item its value: no row holds a key past the index (L §5.9)
             x
         } else {
-            // an `int` argument takes a whole number, any other is refused (L §3.2)
+            // an `int` argument takes a whole number, any other is refused (L §3.2); a bare
+            // figure is in the argument's unit (L §7.1)
+            let x = super::rules::whole_value(m, &band.arg_type, x)?;
             int_given(m, &band.arg_type, x)?
         };
         let made: Vec<KeyVal> = key.iter().cloned().collect();
