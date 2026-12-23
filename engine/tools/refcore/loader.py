@@ -425,7 +425,6 @@ class Loader:
             inf.binds = [BindInfo(var, dom, _BN())]
             inf.type = ty
             inf.reading = reading
-            inf.unit_factor = Fraction(1)
             m.inputs[b] = inf
             m.names[b] = ('input', inf)
         for k in PRELUDE_KINDS:
@@ -808,7 +807,7 @@ class Loader:
                 if t is None:
                     k.attr_types[name] = None
                     continue
-                k.attr_types[name], _ = self.decl_type(t, [], k.regime, k.decl.loc if k.decl else None)
+                k.attr_types[name] = self.decl_type(t, [], k.regime, k.decl.loc if k.decl else None)
             if k.spec == 'event':
                 for name, u in k.legs:
                     if u == 'any':
@@ -847,7 +846,7 @@ class Loader:
                 if s.observed:
                     inf.type = None
                 else:
-                    inf.type, inf.unit_factor = self.decl_type(s.type, inf.binds, rid, s.loc)
+                    inf.type = self.decl_type(s.type, inf.binds, rid, s.loc)
                     if inf.type.k == 'dist' and False:
                         pass
                 inf.time_pos = self.time_pos(inf.binds)
@@ -868,7 +867,7 @@ class Loader:
             elif s.k == 'def':
                 d = DefInfo(qid, s, rid)
                 d.binds = self.decl_binds(s.binds, rid, s.loc, 'def')
-                d.type, d.unit_factor = self.decl_type(s.type, d.binds, rid, s.loc)
+                d.type = self.decl_type(s.type, d.binds, rid, s.loc)
                 d.time_pos = self.time_pos(d.binds)
                 for r in s.rules:
                     if r.label in d.rules:
@@ -893,12 +892,12 @@ class Loader:
                 b.binds = self.decl_binds(s.binds, rid, s.loc, 'band')
                 if len(b.binds) > 1:
                     raise LoadError('LOAD-PARSE', 'cannot parse: a keyed band has one key', s.loc)
-                b.argtype, _ = self.decl_type(s.argtype, b.binds, rid, s.loc)
+                b.argtype = self.decl_type(s.argtype, b.binds, rid, s.loc)
                 if b.argtype.k == 'key' and b.argtype.ix in m.kinds:
                     # L §5.9 (round 12): "The argument is a number, a date, a period or a key of an index, never a
                     # thing (LOAD-UNIT): things order by entry, which the cut changes"
                     raise LoadError('LOAD-UNIT', 'band %s over things of %s' % (qid, b.argtype.ix), s.loc)
-                b.type, b.unit_factor = self.decl_type(s.type, b.binds, rid, s.loc)
+                b.type = self.decl_type(s.type, b.binds, rid, s.loc)
                 m.bands[qid] = b
                 if rid is None:
                     m.names[qid] = ('band', b)
@@ -986,19 +985,19 @@ class Loader:
         return out
 
     def decl_type(self, t, binds, rid, loc):
-        """Parser type tuple -> (Ty, factor of a % in its unit)."""
+        """Parser type tuple -> Ty; a num carries its unit's scale (`%` is 1/100, T.bare)."""
         m = self.m
         k = t[0]
         if k == 'money':
             if t[1] not in CURRENCIES:
                 raise LoadError('LOAD-UNIT', 'money in an undeclared currency %s' % t[1], loc)
-            return T.money(t[1]), Fraction(1)
+            return T.money(t[1])
         if k in ('num', 'dist'):
             u, f = self.unit_of(t[1], binds, loc)
             if k == 'num' and t[1] == (('%', 1),):
                 # `num %` differs from `num` only in how it prints (L §3.2)
-                return T.pct(), f
-            return (T.num(u) if k == 'num' else T.Ty('dist', u=u)), f
+                return T.pct()
+            return T.num(u, f) if k == 'num' else T.Ty('dist', u=u)
         if k == 'key':
             name = t[1]
             if '.' in name:
@@ -1010,9 +1009,9 @@ class Loader:
                 raise LoadError('LOAD-NAME', 'unknown id %s' % name, loc)
             kind, info = hit
             if kind == 'kind':
-                return T.key(info.id), Fraction(1)
+                return T.key(info.id)
             if kind in ('index', 'axis'):
-                return T.key(name if info is None else info.id), Fraction(1)
+                return T.key(name if info is None else info.id)
             raise LoadError('LOAD-KEY', '%s is not an index or a kind' % name, loc)
         if k == 'record':
             fs = []
@@ -1021,14 +1020,14 @@ class Loader:
                 if f in names:
                     raise LoadError('LOAD-DUP', 'field %s twice' % f, loc)
                 names.add(f)
-                fty, _ = self.decl_type(ft, binds, rid, loc)
+                fty = self.decl_type(ft, binds, rid, loc)
                 fs.append((f, fty))
-            return T.record(fs), Fraction(1)
+            return T.record(fs)
         simple = {'int': T.INT, 'bool': T.BOOL, 'text': T.TEXT, 'date': T.DATE, 'dates': T.DATES,
                   'month': T.period('month'), 'quarter': T.period('quarter'), 'year': T.period('year'),
                   'monthday': T.MD, 'rate': T.RATE, 'calendar': T.CAL, 'rounding': T.code('rounding'),
                   'daycount': T.code('daycount'), 'roll': T.code('roll'), 'compounding': T.code('compounding')}
-        return simple[k], Fraction(1)
+        return simple[k]
 
     def unit_of(self, syn, binds, loc):
         if syn is None:
@@ -1436,7 +1435,7 @@ class Loader:
         t.rows.append(BandRow(lo, iv.lo_closed, hi, iv.hi_closed, it.value, it.locator, it.replace, it.loc, it))
 
     def band_end(self, node, b, loc):
-        val = convert_value(self.m, node, b.argtype, loc, Fraction(1), 'band %s' % b.id)
+        val = convert_value(self.m, node, b.argtype, loc, 'band %s' % b.id)
         return order_key(val, self.m)
 
     def pattern_key(self, kn, bind, loc, version=None):
@@ -1565,7 +1564,7 @@ class Loader:
                 raise LoadError('LOAD-LEG', 'attribute %s is missing or unknown (%s)' % (a, o.sid), loc)
             if t is None:
                 raise AssertionError((a, k.id))   # only adjustments has untyped attributes, refused above
-            o.attrs[a] = convert_value(m, fields[a], t, loc, Fraction(1), o.sid)
+            o.attrs[a] = convert_value(m, fields[a], t, loc, o.sid)
 
     def obs_amount(self, node, d, frm, to, o):
         """An observed leg's amount, in its leg's unit and its places' (LOAD-LEG otherwise, L §5.19)."""
@@ -2030,8 +2029,7 @@ class Loader:
                     # a dist row is an expression; a stated hole stays a hole row (L §5.16, §8.1)
                     r.val = ('hole', r.value.text) if r.value.k == 'hole' else ('node', r.value)
                     continue
-                r.val = convert_value(m, r.value, tyv, r.loc, getattr(inf, 'unit_factor', Fraction(1)),
-                                      inf.id, binds=inf.binds, pattern=r.pattern)
+                r.val = convert_value(m, r.value, tyv, r.loc, inf.id, binds=inf.binds, pattern=r.pattern)
             self.check_overlap(inf, rows)
             if isinstance(inf, InputInfo) and inf.builtin and inf.id in ('opening', 'stated'):
                 self.check_part_rows(inf)
@@ -2202,7 +2200,7 @@ class Loader:
             ty = T.money(pu)
         else:
             ty = T.num(((pu, 1),))
-        return convert_value(m, node, ty, r.loc, Fraction(1), inf.id)
+        return convert_value(m, node, ty, r.loc, inf.id)
 
     def check_obs(self):
         """Observation rows: one id is one movement, restated only with replace (L §5.19, §4.6); a covered place's
@@ -2974,7 +2972,7 @@ def order_key(v, m=None):
     raise LoadError('LOAD-UNIT', 'a band over values that are not numbers or dates')
 
 
-def convert_value(m, node, ty, loc, factor, target, binds=None, pattern=None, allow_frac=True):
+def convert_value(m, node, ty, loc, target, binds=None, pattern=None, allow_frac=True):
     """A row's literal value as a runtime value of the target's declared type (L §5.8 Values).
     Holes and none are kept as markers; the read builds the hole with its keys."""
     k = node.k
@@ -2995,7 +2993,7 @@ def convert_value(m, node, ty, loc, factor, target, binds=None, pattern=None, al
         uu, f = U.at(loc, U.from_syntax, node.unit) if node.unit else (None, Fraction(1))
         if tk == 'money':
             if uu is None:
-                q = node.v * factor
+                q = T.bare(node.v, ty)
             else:
                 if uu != ty.u:
                     # L §8.3 `<a> and <b> have different units`, the literal with its unit. tally 2.1.6 (issue #71):
@@ -3017,7 +3015,7 @@ def convert_value(m, node, ty, loc, factor, target, binds=None, pattern=None, al
             else:
                 tu2 = tu
             if uu is None:
-                return Num(node.v * factor, tu)
+                return Num(T.bare(node.v, ty), tu)
             c = U.conv(uu, tu2)
             if c is None:
                 if any(b.startswith('$') for b, e in tu2):
@@ -3082,8 +3080,7 @@ def convert_value(m, node, ty, loc, factor, target, binds=None, pattern=None, al
         raise LoadError('LOAD-UNIT', 'a value of the wrong type: a month-day for %s' % T.show(ty), loc)
     if k == 'call' and node.name == 'window' and len(node.args) == 2 and all(a.k == 'date' for a in node.args):
         # an observed row's field is written as a call: a window belongs in an attribute (L §5.19; #221, 221.R2)
-        return convert_value(m, Node('window', a=node.args[0].v, b=node.args[1].v, loc=node.loc), ty, loc, factor,
-                             target)
+        return convert_value(m, Node('window', a=node.args[0].v, b=node.args[1].v, loc=node.loc), ty, loc, target)
     if k == 'window':
         if tk != 'date':
             raise LoadError('LOAD-UNIT', 'a window is a date; %s is %s' % (target, T.show(ty)), loc)
@@ -3111,7 +3108,7 @@ def convert_value(m, node, ty, loc, factor, target, binds=None, pattern=None, al
                 raise LoadError('LOAD-FIELD', '%s is not a field of %s' % (f, T.show(ty)), loc)
             if f in vals:
                 raise LoadError('LOAD-FIELD', 'field %s twice' % f, loc)
-            vals[f] = convert_value(m, fv, ft, loc, Fraction(1), target)
+            vals[f] = convert_value(m, fv, ft, loc, target)
         missing = [f for f, _ in ty.fields if f not in vals]
         if missing:
             # L §3.1 (round 12): "A literal states every field of its type (LOAD-FIELD), so a field not known yet is a

@@ -126,8 +126,11 @@ def power(x, k):
     k = int(k)
     if x == 0 or k == 0:
         return x ** k
-    if max(abs(x.numerator).bit_length(), x.denominator.bit_length()) * abs(k) <= LONG:
-        return x ** k
+    n = max(abs(x.numerator).bit_length(), x.denominator.bit_length())
+    if (n - 1) * abs(k) < LONG:
+        q = x ** k              # its larger part has more than (n - 1)|k| bits and at most n|k|: measured
+        if max(abs(q.numerator).bit_length(), q.denominator.bit_length()) <= LONG:
+            return q
     return Power(x, k)
 
 

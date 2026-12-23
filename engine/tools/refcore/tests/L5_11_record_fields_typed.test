@@ -32,17 +32,17 @@ version v
   pct = 0.104
   ri = (n: 1, share: 1, r: 1)
 === expect
-a: (n: 5, share: 2.5, r: 0.104)
+a: (n: 5, share: 2.5, r: 10.4 %)
   cut 2026-06-30
 b: (500.00 PLN, 2.5, 10.4 %, 0.1)
   cut 2026-06-30
 c: (10.4 %, 5)
-  pinned: ri = (n: 5, share: 2, r: 0.104)
+  pinned: ri = (n: 5, share: 2, r: 10.4 %)
   cut 2026-06-30
 d: 5
   pinned: rec.r = 10.4 %
   cut 2026-06-30
-e: (n: 5, share: 2.5, r: 2.5)
+e: (n: 5, share: 2.5, r: 250 %)
   pinned: rec.r = 250 %
   cut 2026-06-30
 f: refused: RUN-NOT-INT 2.5 is not an integer

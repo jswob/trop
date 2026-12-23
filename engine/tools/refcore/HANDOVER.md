@@ -7,6 +7,19 @@ or unclear it refuses `REFCORE-UNSPECIFIED <section>: <what>` (the list is `UNSP
 interpreter doesn't build refuses `REFCORE-NOT-YET <construct>`. Nothing may crash: an internal error becomes
 `REFCORE-NOT-YET an input this interpreter can't handle (...)` unless `REFCORE_DEBUG` is set.
 
+## tally 2.3.2, lone figures in their declared unit (issue #287; 1 914 tests)
+
+- **`ty.bare`** is the one reading of a figure written without a unit that gives a value to something declared. The type
+  carries its unit's `scale` (1/100 for `num %` and `num %/year`; `decl_type` sets it). Literals the loader reads come
+  through `convert_value`, a `solve`'s bracket and step through `check2`, all others through `flex_to(whole=True)`, which
+  goes into brackets, an `if`'s branches and a record's fields, and `evaluate.typed`. A figure beside an operand has no
+  scale.
+- **`fmt_typed`** prints a record's fields each by its type; `explain`'s def lines, `held:` and `HOLE-SAME` go through it.
+- **`field_holes`** makes a field stated as a hole one; **`hulls.power`** measures the power it would hold.
+- Left: an `if` in a pin whose branches are plain figures and whose target is money, or has a unit, is refused (`with fee =
+  if c then 20 else 1`), as is an `if` between a record of bare figures and another record; `normal(4, 9)` over a `dist %`
+  has a mean of 400 %.
+
 ## tally 2.3.2, mends from G2's review (issue #287; 1 908 tests)
 
 - **Pins of a record's fields** (`Engine.field_pins`): each field takes the pin that holds for it (`best_pin`: the innermost
@@ -16,8 +29,7 @@ interpreter doesn't build refuses `REFCORE-NOT-YET <construct>`. Nothing may cra
 - **`range_open`**: a stepped range's end, start or step that reads an earlier key a pin leaves open (`*`) or a hole one.
 - **`in_dates`** reads the days first; **`m_e_prorata`** reads its mode before it returns a hole.
 - **`check.unify`** keeps `%` only where both sides have it.
-- Left: a false `assumed:` line for a range's end that a pin's key read (N2 of the review); a whole record prints a `num %`
-  field as a plain number, `r: 0.104`, though `rec.r` prints 10.4 %.
+- Left: a false `assumed:` line for a range's end that a pin's key read (N2 of the review).
 
 ## tally 2.3.2, the refusal of a bare 1 (T1, the user's yes; issue #287; 1 900 tests)
 

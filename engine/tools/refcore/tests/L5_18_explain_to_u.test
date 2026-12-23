@@ -126,7 +126,7 @@ a_n: ≈ 2.001 ± 0.0028
                 version v, source src, "own", governs always, known 2030-01-01
   cut 2030-12-31
 a_pc: ≈ 36.8 % ± 0.05 %
-  [1] pc = ≈ 0.368 ± 0.0005
+  [1] pc = ≈ 36.8 % ± 0.05 %
       rule base: won
         [2] exp(0 - z) to 0.1 % = ≈ 0.368 ± 0.0005
           [3] row v:z = 1

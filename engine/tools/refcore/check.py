@@ -855,8 +855,7 @@ class Checker:
         keys = p.target.keys or []
         if keys and all(c is not None and c[0] == 'lit' for c in p.keyconv):
             pattern = [('k', c[1]) for c in p.keyconv]
-        factor = getattr(info, 'unit_factor', Fraction(1)) if not p.fields else Fraction(1)
-        v = convert_value(self.m, lit, ty, p.loc, factor, info.id, binds=info.binds, pattern=pattern)
+        v = convert_value(self.m, lit, ty, p.loc, info.id, binds=info.binds, pattern=pattern)
         if pattern is not None and getattr(v, 'u', None) and any(b.startswith('$') for b, e in v.u):
             # each key's unit, as a row at those keys has it (L §3.2 Per-unit prices)
             env = {b.var: key_text(c[1]) for b, c in zip(info.binds, pattern)}
@@ -1820,17 +1819,29 @@ class Checker:
     def flex_to(self, node, target, whole=False):
         """Give a bare figure (through brackets, a minus and an if's branches) the type it takes (L §7.1; an if of
         bare figures is one, tally 2.3.1 R4, P36: `if c then x else if d then 0 else 0` prints `0.00 PLN`). `%` is a
-        scale, so beside a `num %` a bare 1 is 100 %; only a whole value (a def's, a pin's) and a round's step are in
-        per cent (whole; tally 2.3.2, T1)."""
-        if T.is_pct(target) and not whole:
-            return
+        scale, so beside a `num %` a bare 1 is 100 %; only a whole value (a def's, a pin's, a record's field) and a
+        round's step are in per cent (whole; tally 2.3.2, T1 and ruling 37)."""
+        if not whole and target.scale != 1:
+            if T.is_pct(target):
+                return
+            target = T.num(target.u)
         while node.k in ('paren', 'neg'):
             node = node.e
         if node.k == 'if':
             self.flex_to(node.a, target, whole)
             self.flex_to(node.b, target, whole)
+        elif target.k == 'record':
+            for f, v in node.fields if node.k == 'record' else ():
+                if target.field(f) is not None:
+                    self.flex_to(v, target.field(f), whole)
         elif node.k == 'num' and not node.unit:
             node._flexto = target
+            if whole and target.k in ('num', 'money') and node._t is not None and node._t.k in ('int', 'year4', 'num'):
+                # a pin's 20 in a record or an if's branch, as its 1
+                if target.k == 'money' and (Fraction(node.v) / CURRENCIES[target.cur]).denominator != 1:
+                    raise LoadError('LOAD-PRECISION', '%s is finer than the minor unit' % _txt(node), node.loc)
+                node._t = T.flex(node.v)
+                node._val, node._u = node.v, ()
 
     def fx_check(self, xu, ru, loc, op):
         """An exchange rate A/B applies only from B to A (L §3.2, U-05)."""
@@ -2060,6 +2071,8 @@ class Checker:
             return a
         if a == b:
             # `%` is kept where every operand has it (L §2.4): a `num %` beside a `num` is a plain num
+            if a.k == 'record':
+                return T.record([(f, self.unify(x, b.field(f), loc)) for f, x in a.fields])
             return a if T.is_pct(a) == T.is_pct(b) else T.num(a.u)
         ka, kb = self.numcls(a), self.numcls(b)
         if ka and kb:
@@ -2446,7 +2459,7 @@ class Checker:
                     what, U.fmt(t.u)), loc)
             raise uerr('%s is %s, not %s' % (what, T.show(t), T.show(target)), loc)
         if tk == 'num':
-            if T.is_pct(target) and k in ('flex', 'num'):
+            if target.scale != 1 and k in ('flex', 'num', 'int'):
                 # a bare figure that is the whole value, through an if's branches too, is in per cent, as a row's is
                 self.flex_to(node, target, whole=True)
             if k == 'flex':
@@ -2540,6 +2553,7 @@ class Checker:
                 g = t.field(f)
                 if g is None:
                     raise LoadError('LOAD-FIELD', '%s lacks field %s' % (what, f), loc)
+            self.flex_to(node, target, whole=True)      # each lone figure in its field's unit
             return
         if tk == 'dist':
             if k == 'dist' and U.conv(t.u or (), target.u or ()) is not None:

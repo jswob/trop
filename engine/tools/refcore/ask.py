@@ -1659,7 +1659,7 @@ class Asker:
             # the axes the value reads (L §5.18 fan-out), in the order of their ids (tally 2.2.1, 231.R1; P48 F-E)
             fixed = tuple(sorted(fixed))
             tag = (' [%s]' % ', '.join('%s = %s' % f for f in fixed)) if fixed else ''
-            node = TraceNode('group', 'outside the pins%s: %s' % (tag, _tfmt(vo)))
+            node = TraceNode('group', 'outside the pins%s: %s' % (tag, _tfmt(vo, getattr(a.ref, '_t', None))))
             node.carry_v = vo
             node.children = oroot.children
             node.fixed = tuple((ax, self.m.axes[ax].options.index(o)) for ax, o in fixed)
@@ -1669,7 +1669,7 @@ class Asker:
         pn = TraceNode('group', 'the pins, evaluated outside them')
         for line in eng.pin_lines(octx, ctx):
             pn.children.append(('node', TraceNode('group', 'pin ' + line)))
-        inside = TraceNode('group', 'inside the pins: %s' % _tfmt(v))
+        inside = TraceNode('group', 'inside the pins: %s' % _tfmt(v, getattr(a.ref, '_t', None)))
         inside.children = root.children
         out.children = [('node', pn), ('node', inside)] + [('node', o) for o in outs]
         out.value = v
@@ -2144,7 +2144,7 @@ class Asker:
             return
         if tn.kind == 'def':
             law = getattr(tn, 'law', None)
-            out.append('%s[%d] %s = %s%s' % (ind, no, tn.label, fmt_value(tn.value),
+            out.append('%s[%d] %s = %s%s' % (ind, no, tn.label, fmt_value(tn.value, t=tn._t),
                                             (', law date %s' % law) if law is not None else ''))
             for l in tn.lines:
                 out.append('%s    %s' % (ind, l))

@@ -159,7 +159,7 @@ The **walk point** (day, stratum, movement, keys) is in the context only of a wa
   - **bindings:** each binding or aggregate over a kind, an event kind or an index, by (kind or index, day or span), which an entry, a movement or a key added there changes.
 
   What the walk, the plan pass, adjustments or links read for a movement is that movement's, whichever cell first needed it: a walk read names the walk, and the walk's own reads are those of the movements it books.
-- **An interval's end** (LANGUAGE §7.3) is held exactly while short, else rounded outward by less than 2^−32 of the width squared over the value's size (16 384 leading bits at most); nearer to 0 than 2^−65536, as 0 or ±2^−65536.
+- **An interval's end** (LANGUAGE §7.3) is held exactly while neither part of its fraction passes 262 144 bits, else rounded outward by less than 2^−32 of the width squared over the value's size (16 384 leading bits at most); nearer to 0 than 2^−65536, as 0 or ±2^−65536.
 - **Evaluation is demand-driven.** A cell is computed the first time something needs it. A recurrence is computed iteratively in key order (from the last key for reads at later keys, LANGUAGE §5.11), never by recursion on a stack, so a 12 000-day index needs no deep stack.
 
 ### 3.3 The order of a run

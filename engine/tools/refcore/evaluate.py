@@ -286,14 +286,13 @@ class Engine:
         return Num(n._val, n._u)
 
     def typed(self, q, target):
+        """A lone figure as the value of what it is given to (T.bare)."""
         if target.k == 'money':
             return Money(q, target.cur)
         if target.k == 'int':
             return Int(q)
-        if T.is_pct(target):
-            return Num(q / 100, ())
         if target.k == 'num':
-            return Num(q, target.u)
+            return Num(T.bare(q, target), target.u)
         if target.k == 'rate':
             raise refuse('LOAD-UNIT', 'a bare figure as a rate: a rate states its period (L §3.3)')
         return Num(q, ())
@@ -1050,7 +1049,7 @@ class Engine:
                 wins = sorted(wins, key=lambda w: id_order(self.m, w.sid or ''))
                 q = '%s are one, but %s differs: %s' % (
                     and_list(shown(w.sid or '') for w in wins), shown(info.id),
-                    and_list('%s (%s)' % (fmt_rowval(w), shown(w.sid or '')) for w in wins))
+                    and_list('%s (%s)' % (fmt_rowval(w, info.type), shown(w.sid or '')) for w in wins))
                 r = copy.copy(wins[0])
                 r.val = ('hole', q)
                 return r
@@ -1146,6 +1145,8 @@ class Engine:
             # 2.1.8 P54)
             v = Hole([(v[1], org)])
             row_hole = True
+        elif isinstance(v, Rec):
+            v = field_holes(v, org)
         elif isinstance(v, tuple) and v and v[0] == 'node':
             # a dist row gives the distribution by an expression (L §5.16)
             v = self.ev(v[1], {}, ctx)
@@ -1168,8 +1169,8 @@ class Engine:
             sp = r.span(ctx.cut)
             if not sp.always and sp.start is not None and sp.end is None and d > self.ask_K:
                 per = fmt(period) if period is not None else d.isoformat()
-                self.reg(('held', '%s = %s (%s), read for %s' % (org, fmt_hole(v) if row_hole else '?' if isinstance(v, Hole) else fmt(v),
-                                                                  r.version.id, per)))
+                self.reg(('held', '%s = %s (%s), read for %s' % (org, fmt_hole(v) if row_hole else '?' if isinstance(v, Hole) else fmt_typed(
+                    v, info.type), r.version.id, per)))
         if isinstance(v, Hole):
             # a computed value that comes out a hole names what its read met, never one value: `?` (P32)
             return v
@@ -1418,7 +1419,8 @@ class Engine:
         past = (d > self.reading_on(row, info, ctx)) if info.reading else (
             not sp.always and sp.end is not None and d >= sp.end)
         if past:
-            self.reg(('held', '%s = %s (%s), read for %s' % (self.origin(info, keys), fmt(v), row.version.id, d)))
+            self.reg(('held', '%s = %s (%s), read for %s' % (self.origin(info, keys), fmt_typed(v, info.type),
+                                                              row.version.id, d)))
         return v
 
     def carry_began(self, c, inf, ctx):
@@ -1747,6 +1749,7 @@ class Engine:
                     return v
             tn = TraceNode('def', self.origin(info, keys))
             tn.law = ctx.law
+            tn._t = info.type
             tn.def_id = info.id     # the fold of a chain of one def's cells (E §10; tally 2.1.7 S4, #131)
             tn.keys = keys
             if self.trace_stack:
@@ -2872,7 +2875,7 @@ class Engine:
             v = self.eval_in(n.e, env, ctx, ctx2)
         finally:
             self.trace_stack.pop()
-        inside.label = 'inside the as if: %s' % _tfmt(v)
+        inside.label = 'inside the as if: %s' % _tfmt(v, getattr(n.e, '_t', None))
         outside = TraceNode('group', 'outside the as if')
         tn.children.append(('node', outside))
         self.trace_stack.append(outside)
@@ -2892,7 +2895,7 @@ class Engine:
             self.pin_record = record
             self.stack.pop()
             self.trace_stack.pop()
-        outside.label = 'outside the as if: %s' % _tfmt(vo)
+        outside.label = 'outside the as if: %s' % _tfmt(vo, getattr(n.e, '_t', None))
         return v
 
     def e_asif(self, n, env, ctx):
@@ -4872,7 +4875,9 @@ class Engine:
         bits.append('known %s' % r.known)
         tn.lines.append(', '.join(bits))
         val = r.val
-        tn.value = Hole([(val[1], self.origin(info, keys))]) if isinstance(val, tuple) and val[0] == 'hole' else val
+        org = self.origin(info, keys)
+        tn.value = Hole([(val[1], org)]) if isinstance(val, tuple) and val[0] == 'hole' else \
+            field_holes(val, org) if isinstance(val, Rec) else val
         # a declared item's row prints in its declared type (L §2.4 Values; tally 2.3.1 R4, Q2.16)
         tn._t = getattr(info, 'type', None)
         self.trace_stack[-1].children.append(('node', tn))
@@ -5011,12 +5016,12 @@ def imprecise_hole(v, use, label=None):
     return carry_hole(Hole([('date within %s not precise enough for %s' % (v.window_text(), use), lab)]), v)
 
 
-def _tfmt(v):
+def _tfmt(v, t):
     if isinstance(v, TallyError):
         return 'refused: %s %s' % (v.code, v.msg)
     if isinstance(v, Hole):
         return fmt_hole(v)
-    return fmt(v)
+    return fmt_typed(v, t)
 
 
 def vkey_row(r):
@@ -5027,11 +5032,21 @@ def vkey_row(r):
     return vkey(v)
 
 
-def fmt_rowval(r):
+def field_holes(v, org, by_field=True):
+    """A row's record, a field stated as a hole read as one, named by the field, or in an observed row by the row
+    (L §5.3: "or a field of it")."""
+    def of(f):
+        return '%s.%s' % (org, f) if by_field else org
+    out = [(f, field_holes(x, of(f), by_field) if isinstance(x, Rec) else
+            Hole([(x[1], of(f))]) if isinstance(x, tuple) and x and x[0] == 'hole' else x) for f, x in v.fields]
+    return Rec(out) if any(y is not x for (_, y), (_, x) in zip(out, v.fields)) else v
+
+
+def fmt_rowval(r, t):
     v = r.val
     if isinstance(v, tuple):
         return '?'
-    return fmt(v)
+    return fmt_typed(field_holes(v, '') if isinstance(v, Rec) else v, t)
 
 
 def thing_owners(m, t):

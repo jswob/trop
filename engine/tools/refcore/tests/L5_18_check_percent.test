@@ -1,5 +1,6 @@
 # L §2.4 Values, §5.18 check, §7.1 (tally 2.3.2): a bare figure aside, a difference of per cents is one (c1, c2); beside a
-# plain num it is a num (c3). A lone 1 as an argument of a num % is 1 % (b1; ruling 24).
+# plain num it is a num (c3). A lone 1 as an argument of a num % is 1 %, and
+# a band row's bare end over one is in per cent: 100 % is in [50, inf) (b1; rulings 24 and 35).
 === m.tally
 model ck
   tally 2
@@ -29,7 +30,7 @@ version v
   bb: [0, 50) = 1
   bb: [50, inf) = 2
 === expect
-b1: (1 %, 1 %, 1 %)
+b1: (1 %, 1 %, 2 %)
   cut 2026-06-30
 c1: differs: sum(...) = 90 %, 1 = 1, difference -10 %
   cut 2026-06-30

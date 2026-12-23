@@ -151,7 +151,7 @@ def _obs_attr(v, o):
             return Hole([(v[1], o.sid)])
         if v[0] == 'mvref':
             return Mv(v[1])
-    return v
+    return field_holes(v, o.sid, by_field=False) if isinstance(v, Rec) else v
 
 
 class ObsMv(Movement):
@@ -2646,4 +2646,4 @@ def settle_sign(lg, a, s):
 
 # last, so that walk, which evaluate imports, finds this module whole when moves is imported first (a joint
 # model's member load reaches it through loader.check_part_rows; STOP-REPORT 1 of T's re-run, pick P37)
-from .evaluate import carry_hole  # noqa: E402
+from .evaluate import carry_hole, field_holes  # noqa: E402
