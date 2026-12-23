@@ -7,6 +7,18 @@ or unclear it refuses `REFCORE-UNSPECIFIED <section>: <what>` (the list is `UNSP
 interpreter doesn't build refuses `REFCORE-NOT-YET <construct>`. Nothing may crash: an internal error becomes
 `REFCORE-NOT-YET an input this interpreter can't handle (...)` unless `REFCORE_DEBUG` is set.
 
+## tally 2.3.2, a distribution over a percentage, members in years, refused reads' registers (issue #287; 1 922 tests)
+
+- **A `dist` carries its unit's scale** as a `num` does; `m_t_dist` gives it to the parameters `PARAM_UNITS` names, a rate
+  inversely, and `sample_type` to samples and queries.
+- **`whole_figures`** marks the lone figures of a pin's value (an `if`'s branch, a record's field) before they are typed,
+  so `t_num` types them as it does a 1. `unify` joins two records field by field where one holds a lone figure.
+- **`_kv`** keys a quantity of time in months, so `1 year` is the member `12 month`; the pin's key already was.
+- **`Walk.reread`** keeps what a refusal rests on in `bad_reads`, for the leg and its places; `Walk.attr` and
+  `adj_refusal` merge it. `attr` holds for an instance with no status too: one read at a past booking's own cut.
+- Left: a distribution prints its parameters as plain numbers (`pinned: a = normal(-0.01, 0.07)` over a `dist %`), and a
+  mean over paths its standard error, over any unit.
+
 ## tally 2.3.2, the reader's findings (issue #287; 1 916 tests)
 
 - **`m_check_dist_rows`** types a def's `given` of a distribution as it does an input's row.
@@ -23,9 +35,8 @@ interpreter doesn't build refuses `REFCORE-NOT-YET <construct>`. Nothing may cra
   scale.
 - **`fmt_typed`** prints a record's fields each by its type; `explain`'s def lines, `held:` and `HOLE-SAME` go through it.
 - **`field_holes`** makes a field stated as a hole one; **`hulls.power`** measures the power it would hold.
-- Left: an `if` in a pin whose branches are plain figures and whose target is money, or has a unit, is refused (`with fee =
-  if c then 20 else 1`), as is an `if` between a record of bare figures and another record; `normal(4, 9)` over a `dist %`
-  has a mean of 400 %.
+- Left then, and mended since: an `if` in a pin between plain figures over money, or between two records; `normal(4, 9)`
+  over a `dist %`.
 
 ## tally 2.3.2, mends from G2's review (issue #287; 1 908 tests)
 

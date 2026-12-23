@@ -997,7 +997,7 @@ class Loader:
             if k == 'num' and t[1] == (('%', 1),):
                 # `num %` differs from `num` only in how it prints (L §3.2)
                 return T.pct()
-            return T.num(u, f) if k == 'num' else T.Ty('dist', u=u)
+            return T.num(u, f) if k == 'num' else T.Ty('dist', u=u, n='pct' if t[1] == (('%', 1),) else None, scale=f)
         if k == 'key':
             name = t[1]
             if '.' in name:

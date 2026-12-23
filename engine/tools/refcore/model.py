@@ -495,7 +495,10 @@ def _kv(k):
     if type(k).__name__ == 'Num':
         # a key is the member it equals (L §2.5): an int as a number, a money as its num CUR (tally 2.3.2, N280); which
         # one is decided on its number (L §7.3)
-        return ('v', k.q, k.u) if k.u or k.q.denominator != 1 else ('v', int(k.q))
+        if not k.u:
+            return ('v', k.q, k.u) if k.q.denominator != 1 else ('v', int(k.q))
+        u, f = U.canon(k.u)      # 1 year is the member 12 months
+        return ('v', k.q * f, u)
     return ('v', k)
 
 

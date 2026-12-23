@@ -61,9 +61,11 @@ r2: 25.00 PLN
   pinned: q = 25.00 PLN
   cut 2027-06-01
 r3: refused: RUN-PLACE sav is -5.00 PLN after the day's observations and plans of 2027-02-10
+  unfulfilled: op
   cut 2027-06-01
 r4: refused: RUN-PLACE sav is -5.00 PLN after the day's observations and plans of 2027-02-10
   pinned: q = 25.00 PLN
+  unfulfilled: op
   unfulfilled: payb
   cut 2027-06-01
 r5: (refused: RUN-PLACE sav is -5.00 PLN after the day's observations and plans of 2027-02-10, 25.00 PLN)

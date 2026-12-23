@@ -81,7 +81,7 @@ def m_sample_type(self, kind, info, ty):
     ix = self.discrete_index(kind, info)
     if ix is not None:
         return T.key(ix)
-    return T.num(ty.u or ())
+    return T.pct() if ty.n == 'pct' else T.num(ty.u or (), ty.scale)
 
 
 def m_discrete_index(self, kind, info):
@@ -351,6 +351,11 @@ def m_c_accrue(self, n, sc, expect):
 
 # -- distributions (L §5.16) --------------------------------------------------------------------
 
+# the power of the unit each parameter is a quantity of; one of no unit (a chance, a count, a shape, lognormal's of the
+# log) is a plain number (L §5.16)
+PARAM_UNITS = {'normal': (1, 1), 'uniform': (1, 1), 'exponential': (-1,), 'gamma': (0, 1)}
+
+
 def m_t_dist(self, n, sc, expect):
     fn = n.fn
     want = expect.u if expect is not None and expect.k == 'dist' else None
@@ -416,6 +421,11 @@ def m_t_dist(self, n, sc, expect):
         u = ()
         if want:
             raise uerr('%s gives counts, not a dist %s' % (fn, U.fmt(want)), n.loc)
+    if want is not None and expect.scale != 1:
+        # over `dist %` a lone figure of a quantity is in it, as a value's is, and a rate's per it (L §7.1; ruling 39)
+        for a, p in zip(n.args, PARAM_UNITS.get(fn, ())):
+            if p:
+                self.flex_to(a, T.num(want if p > 0 else U.inv(want), expect.scale ** p), whole=True)
     if want is not None and U.conv(u, want) is None:
         raise uerr('%s of %s for a dist %s' % (fn, U.fmt(u) or 'num', U.fmt(want) or 'num'), n.loc)
     n._unit = want if want is not None else u

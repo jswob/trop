@@ -76,6 +76,7 @@ version later
   replace by_op = true
 === expect
 chg_after: refused: RUN-PLACE sav is -30.00 PLN after the day's observations and plans of 2027-03-01
+  unfulfilled: op
   cut 2027-06-30
 chg_before: 40.00 PLN
   cut 2027-06-30

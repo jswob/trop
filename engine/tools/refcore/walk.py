@@ -1204,13 +1204,16 @@ class Walk:
             return None
         for mid, x in sorted(i.key_legs or ()):
             # its keys' where, which decided that it exists, isn't read again: a leg it read refuses it
-            err = self.refusal(mid, x, point)[0]
+            err, c = self.refusal(mid, x, point)
             if err is not None:
+                self.bad_reads[(i.id, lg.name)] = c
                 return err
         j = self.read_again(i, point)
-        if j.err is not None:
-            return j.err
-        return next((x.amount for x in j.legs if x.name == lg.name and isinstance(x.amount, TallyError)), None)
+        err = j.err if j.err is not None else next(
+            (x.amount for x in j.legs if x.name == lg.name and isinstance(x.amount, TallyError)), None)
+        if err is not None:
+            self.bad_reads[(i.id, lg.name)] = j.coll        # what it rests on, for a read of the leg (E §8.2)
+        return err
 
     def read_again(self, i, point, cut=None):
         """Plan i evaluated with the refusals before point, at its booking cut, or at a later version's (adj_refusal)."""
@@ -1225,14 +1228,16 @@ class Walk:
 
     def attr(self, i, name, point):
         """An attribute of plan i, which read a leg, for a reader that sees the refusals before point (None: all): as
-        planned until i is booked, from then on read as of its booking."""
-        if not isinstance(i.day, datetime.date) or i.status not in ('past', 'plan') or i.day > self.end:
+        planned until i is booked, from then on read as of its booking. At a past booking's own cut i has no status yet."""
+        if not isinstance(i.day, datetime.date) or i.status not in (None, 'past', 'plan') or i.day > self.end:
             return i.attrs[name]
         at = booked_by(K_start(i.day))
         if (point is not None and point < at) or \
                 not any(self.refusal(mid, x, at)[0] is not None for mid, x in i.attr_legs[name]):
             return i.attrs[name]
         j = self.read_again(i, at)
+        if j.coll is not None:
+            self.eng.cur.merge(j.coll)      # what the refusal it met read, too (E §8.2; as a refused leg's read)
         if name not in j.attrs:
             raise j.err
         return j.attrs[name]
@@ -1248,19 +1253,22 @@ class Walk:
         if point is not None and point < at:
             return None
         for mid, x in sorted(i.key_legs or ()):
-            err = self.refusal(mid, x, at)[0]
+            err, c = self.refusal(mid, x, at)
             if err is not None:
+                if c is not None:
+                    self.eng.cur.merge(c)
                 return err
         for cut, legs in a.measured:
             if any(self.refusal(mid, x, at)[0] is not None for mid, x in legs):
                 j = self.read_again(i, at, cut)
                 if j is None:
                     continue
-                if j.err is not None:
-                    return j.err
-                for x in j.legs:
-                    if x.name == a.leg.name and isinstance(x.amount, TallyError):
-                        return x.amount
+                err = j.err if j.err is not None else next(
+                    (x.amount for x in j.legs if x.name == a.leg.name and isinstance(x.amount, TallyError)), None)
+                if err is not None:
+                    if j.coll is not None:
+                        self.eng.cur.merge(j.coll)
+                    return err
         return None
 
     def settle_batch(self, plans, key):
@@ -1287,7 +1295,7 @@ class Walk:
         for p in (lg.frm, lg.to):
             if isinstance(p, Thing):
                 u = lg.unit or (self.m.place_unit(self.m.things[p.name]) if p.name in self.m.things else None)
-                self.add(p.name, u or '*', Ent(key, kind, err=err, mv=mv))
+                self.add(p.name, u or '*', Ent(key, kind, err=err, mv=mv, coll=self.bad_reads.get((mv.id, lg.name))))
 
     # -- same lines and consolidation (L §6.1, §5.19 SF-25) -----------------------------------------------------
     def same_pairs(self):

@@ -816,6 +816,8 @@ class Checker:
             self.tc_dist(p.value, sc, expect=ty)
             self.dist_whole(p.value, p.loc, 'the pin of %s' % info.id)
         else:
+            if ty is not None:
+                self.whole_figures(p.value, ty)
             self.tc(p.value, sc, expect=ty)
         self.assign(ty, p.value, p.loc, 'the pin of %s' % info.id, pin=True)
         self.edge(sc, (kind, info.id), 'pin')
@@ -995,6 +997,12 @@ class Checker:
             return expect
         if sc.where == 'band' and not (n.isint and n.get('four') and expect is not None and expect.k == 'period'):
             # a bare literal in a band row takes its unit as a bare 0 does in a def (L §7.1, §5.9)
+            return T.flex(n.v)
+        whole = getattr(n, '_whole', None)
+        if whole is not None:
+            self.lit_rule(sc, n, 'num', n.v)
+            if whole.k == 'money' and (Fraction(n.v) / CURRENCIES[whole.cur]).denominator != 1:
+                raise LoadError('LOAD-PRECISION', '%s is finer than the minor unit' % _txt(n), n.loc)
             return T.flex(n.v)
         if n.isint and n.v in (0, 1, -1):
             return T.flex(int(n.v))
@@ -1802,9 +1810,9 @@ class Checker:
         return T.num(u)
 
     def no_bare_one(self, node, sign=1):
-        """A bare 1 or -1 as the whole value of a rule of a `num %` def, through brackets, a minus and an if's branches,
-        is refused: it may mean 100 % or 1 % (L §7.1; the user, 2026-12-23). A row, a pin and an argument keep 1 %."""
-        while node.k in ('paren', 'neg'):
+        """A bare 1 or -1 as the whole value of a rule of a `num %` def, through brackets, a minus, an `as if` and an
+        if's branches, is refused: it may mean 100 % or 1 % (L §7.1; the user, 2026-12-23). A row, a pin and an argument keep 1 %."""
+        while node.k in ('paren', 'neg', 'asif'):
             if node.k == 'neg':
                 sign = -sign
             node = node.e
@@ -1825,7 +1833,7 @@ class Checker:
             if T.is_pct(target):
                 return
             target = T.num(target.u)
-        while node.k in ('paren', 'neg'):
+        while node.k in ('paren', 'neg', 'asif'):
             node = node.e
         if node.k == 'if':
             self.flex_to(node.a, target, whole)
@@ -1842,6 +1850,22 @@ class Checker:
                     raise LoadError('LOAD-PRECISION', '%s is finer than the minor unit' % _txt(node), node.loc)
                 node._t = T.flex(node.v)
                 node._val, node._u = node.v, ()
+
+    def whole_figures(self, node, ty):
+        """Mark each lone figure of a value given to something declared of ty (through brackets, a minus, an `as if`,
+        an if's branches and a record's fields) before it is typed: it is in ty's unit (L §7.1; tally 2.3.2, ruling 37)."""
+        while node.k in ('paren', 'neg', 'asif'):
+            node = node.e
+        if node.k == 'if':
+            self.whole_figures(node.a, ty)
+            self.whole_figures(node.b, ty)
+        elif node.k == 'record' and ty.k == 'record':
+            for f, v in node.fields:
+                if ty.field(f) is not None:
+                    self.whole_figures(v, ty.field(f))
+        elif node.k == 'num' and not node.unit and not node.get('frac') and (
+                ty.k == 'money' or ty.k == 'num' and ty.u and not any(b.startswith('$') for b, e in ty.u)):
+            node._whole = ty
 
     def fx_check(self, xu, ru, loc, op):
         """An exchange rate A/B applies only from B to A (L §3.2, U-05)."""
@@ -2058,9 +2082,9 @@ class Checker:
                 bt = self.tc(n.b, sc3, at)
         out = self.unify(at, bt, n.loc)
         # a bare figure as an if branch takes the type of the whole (L §2.5, §7.1)
-        if out.k in ('num', 'money', 'int'):
+        if out.k in ('num', 'money', 'int', 'record'):
             for br in (n.a, n.b):
-                if br._t is not None and br._t.k == 'flex':
+                if br._t is not None and br._t.k in ('flex', 'record'):
                     self.flex_to(br, out)
         return out
 
@@ -2106,6 +2130,10 @@ class Checker:
             # branch is a date ...), a key of a day index may stand, and means start_of(k)": a day index's keys are
             # dates here (key_value_kind); a month's, a year's or a day range's by n aren't, and stay LOAD-UNIT
             return T.DATE
+        if a.k == 'record' and b.k == 'record' and [f for f, x in a.fields] == [f for f, x in b.fields] and \
+                any(x.k == 'flex' for t in (a, b) for f, x in t.fields):
+            # a lone figure in a record takes its field's type from the other branch, as one alone does (L §7.1)
+            return T.record([(f, self.unify(x, b.field(f), loc)) for f, x in a.fields])
         raise uerr('%s and %s have different types' % (T.show(a), T.show(b)), loc)
 
     def t_cmp(self, n, sc, expect):
