@@ -191,6 +191,11 @@ pub struct Reality {
     /// `LOAD-KEY ambiguous key <k>` as it is evaluated (refcore's `e_name`, its `keylit` arm;
     /// pick P39). L §2.5, §8.3.
     pub asks_unresolved: BTreeMap<String, Place>,
+    /// The asks whose `as known` needs a law date, so is read after their `law` (refcore's
+    /// `_known_dated`). L §5.18 The world of an ask, §4.3.
+    pub asks_dated_cut: BTreeSet<String>,
+    /// The asks with a `where` that needs a law date. L §5.18, §4.3.
+    pub asks_dated_where: BTreeSet<String>,
     /// The `check` asks whose two sides are, as load types them, keys of one index: their
     /// difference is the int of positions or periods between them (refcore's `_check`, its sides'
     /// `_t`). L §5.18, §4.2.

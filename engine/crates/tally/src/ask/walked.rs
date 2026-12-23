@@ -78,7 +78,7 @@ pub(super) fn balance_line(
         whole: false,
         alone: false,
         met,
-        laws: None,
+        sides: None,
         unknown: super::check::hole_days(&[&item]),
     })
 }

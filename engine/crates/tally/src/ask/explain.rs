@@ -85,7 +85,7 @@ pub(super) fn explain_line(
         whole: false,
         alone: false,
         met,
-        laws: None,
+        sides: None,
         unknown,
     })
 }
@@ -257,7 +257,7 @@ pub(super) fn inputs_line(
         whole: false,
         alone: false,
         met,
-        laws: None,
+        sides: None,
         // the rows rest on the value read: its holes' unknown days (refcore's `RowSet.read`)
         unknown: super::check::hole_days(&items.iter().collect::<Vec<_>>()),
     })

@@ -206,12 +206,12 @@ pub mod eval {
     pub(crate) use keys::{Given, thing_seen, to_key};
     pub use memo::Memo;
     pub(crate) use partial::{lin_balance, lin_fold, lin_negated, lin_times, partial_text};
-    pub(crate) use pins::after_on;
+    pub(crate) use pins::{after_on, axis_pinned};
     pub(crate) use ranges::{key_typed, place_in_list, range_literal_key, value_key};
     pub use register::{Collected, Entries, Entry, EntryId, RowSeen};
     pub use stack::Item;
     pub use state::{Ctx, Engine, Env, How, Legs, Rows};
-    pub(crate) use state::{a_day, num_stop, past_days};
+    pub(crate) use state::{PinsRead, a_day, num_stop, past_days};
     pub(crate) use time_arith::{keys_differ, periods_of};
     pub(crate) use timelines::combinations;
     pub(crate) use trace::{
@@ -331,6 +331,7 @@ pub mod ask {
 
     pub use crate::eval::How;
     pub use answer::{Answered, answer};
+    pub(crate) use mentions::{extra_parts, names_a_for, pin_parts};
     pub use register::{register_lines, warning_lines};
     pub(crate) use walked::plain_lines;
     pub use worlds::{answer_worlds, check_lines, report_lines};

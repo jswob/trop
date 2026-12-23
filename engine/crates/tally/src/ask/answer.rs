@@ -20,22 +20,20 @@
 //! it, never a guessed line; a joint model's member's ask, `a.q`, is answered by the member
 //! alone at its place in the run's order (`members.rs`).
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 
 use super::axes::{Axes, fanned_lines};
 use super::check::{Printed, check_line, hole_days};
 use super::diff::{Cells, cells_lines, crossed, diff_cells, diff_result};
 use super::explain::{explain_line, inputs_line, readers_line};
 use super::members;
-use super::mentions::{extra_parts, names_a_for, pin_parts, pins_name_for};
-use super::register::{check_register_lines, name_unknown_days, register_lines, warning_lines};
+use super::mentions::{Clauses, LineWorld, extra_parts, pin_parts};
+use super::register::{dated_lines, name_unknown_days, warning_lines};
 use super::residuals::residual_result;
 use super::worlds::refused_line;
 use crate::base::{Code, Load, Place, Reach, Refusal, Req, Run, Warn};
-use crate::eval::{
-    Collected, Ctx, Engine, Entries, Entry, Env, How, Item, Member, Memo, after_on, num_stop,
-    one_day, past_days, world_named,
-};
+use crate::eval::{Collected, Ctx, Engine, Entries, Env, How, Item, Memo, num_stop, past_days};
+use crate::hole::{Hole, Unknown};
 use crate::model::{Reality, Value};
 use crate::syntax::{Ask, AskBody, Bind, Diff, Domain, Expr, Lit, Orient, PinForm, Stop};
 use crate::time::Day;
@@ -91,10 +89,6 @@ struct Side {
     world: String,
     /// The cells per binding tuple, once answered.
     cells: Option<SideCells>,
-    /// The binding part of the tuple answered now, ` (k = a)`, where the ask's law date, cut
-    /// or pins are formed per tuple and each tuple is answered as an ask of its own
-    /// (`tuple_asks`); empty otherwise.
-    part: String,
 }
 
 /// One side of a diff over two stacks: per binding tuple of the ask's `for`, its binding
@@ -397,7 +391,6 @@ fn side_cells(
         gathered.seen.side = Some(Side {
             world: world.clone(),
             cells: None,
-            part: String::new(),
         });
         let lines = gathered.answer(m, (*at, days), entries);
         let side = gathered.seen.side.take();
@@ -458,10 +451,10 @@ fn crossed_tuples(
     Ok(out)
 }
 
-/// One side of a diff whose worlds sit on two stacks, in context `ctx` with the ask's pins
-/// `pinned`: its cells in world `world` per binding tuple of the ask's `for`, each with what
-/// its tuple brought; a tuple whose `where` is a hole that hole; or the one line of a domain
-/// that is a hole (L §5.18, tally 2.1.8 R13; §6.4).
+/// One side of a diff whose worlds sit on two stacks: its cells in world `world` per binding
+/// tuple of the ask's `for`, each with what its tuple brought; a tuple whose `where` or a clause
+/// of whose own is a hole, or a clause refused, that text; or the one line of a domain or a
+/// clause for all of them that is a hole (L §5.18, tally 2.1.8 R13; §6.4).
 ///
 /// # Errors
 ///
@@ -470,31 +463,59 @@ fn side_tuples(
     m: &Reality,
     (ask, diff): (&Ask, &Diff),
     engine: &mut Engine,
-    (ctx, pinned): (Ctx, &Collected),
+    clauses: &Clauses<'_>,
     world: &str,
 ) -> Result<Result<SideCells, String>, Stop> {
-    if ask.binds.is_empty() {
-        // the tuple's scope where it is answered as an ask of its own (`tuple_asks`)
-        let env = engine.ask_env.clone();
-        let cells = diff_cells(m, (ask, diff), engine, (&env, ctx, pinned), world)?;
-        return Ok(Ok(vec![(String::new(), Ok(cells))]));
-    }
-    let tuples = match engine.tuples(m, &ask.binds, (&Env::empty(), ctx))? {
-        Err(hole) => return Ok(Err(format!("{}: {}", ask.id, hole.text()))),
+    let base = clauses.base(m, (ask, engine), &[])?;
+    let outer = match clauses.outer(m, (ask, engine), base)? {
+        Err(hole) => return Ok(Err(hole_line(ask, &hole))),
+        Ok(outer) => outer,
+    };
+    let tuples = match clauses.tuples(m, (ask, engine), &outer)? {
+        Err(hole) => return Ok(Err(hole_line(ask, &hole))),
         Ok(tuples) => tuples,
     };
     let mut out = Vec::with_capacity(tuples.len());
     for tuple in tuples {
         let part = env_text(m, &ask.binds, &tuple.env)?;
-        if let Some(hole) = tuple.unknown {
-            out.push((part, Err(hole.text())));
-            continue;
-        }
-        let mut cells = diff_cells(m, (ask, diff), engine, (&tuple.env, ctx, pinned), world)?;
-        cells.bring(&tuple.brought);
-        out.push((part, Ok(cells)));
+        let setting = Setting {
+            clauses,
+            world: &outer,
+            env: &tuple.env,
+        };
+        let made = match tuple.bad {
+            Some(bad) => Err(bad),
+            None => diff_cells(m, (ask, diff), engine, &setting, world)?,
+        };
+        out.push((
+            part,
+            match made {
+                Err(bad) => Err(bad_text(&bad)),
+                Ok(mut cells) => {
+                    cells.bring(&tuple.brought);
+                    Ok(cells)
+                }
+            },
+        ));
     }
+    Clauses::leave(engine, &outer, None)?;
     Ok(Ok(out))
+}
+
+/// The line of ask `ask` where a clause set for all its tuples, or a domain, is `hole`.
+/// L §5.11, §5.18.
+pub(super) fn hole_line(ask: &Ask, hole: &Hole) -> String {
+    format!("{}: {}", ask.id, hole.text())
+}
+
+/// The text of a line that is the hole or the refusal of its `where` or of a clause of its own.
+/// L §5.18, §8.4.
+pub(super) fn bad_text(bad: &Item) -> String {
+    match bad {
+        Item::Refused(r) => format!("refused: {}", r.text()),
+        Item::Value(Value::Hole(hole)) => hole.text(),
+        Item::Value(_) => String::new(),
+    }
 }
 
 /// What a world's asks' engines gather, and what its reality holds that the run doesn't take
@@ -599,21 +620,7 @@ pub(super) fn no_turn() -> Stop {
 /// `LoadAtRun`: a load refusal load can't see, such as a rate per year times days read
 /// through rows, L §3.3); a request's refusal is the run's one result (E §11). L §8.3, §8.4.
 fn answer_one(m: &Reality, ask: &Ask, days: Days, seen: &mut Seen) -> Result<Vec<String>, Stop> {
-    if formed_per_tuple(ask) {
-        return tuple_asks(m, ask, days, seen);
-    }
-    answer_in(m, ask, &Env::empty(), days, seen)
-}
-
-/// [`answer_one`] of ask `ask` in scope `env`, its own binding tuple's where it has one.
-fn answer_in(
-    m: &Reality,
-    ask: &Ask,
-    env: &Env,
-    days: Days,
-    seen: &mut Seen,
-) -> Result<Vec<String>, Stop> {
-    refusal_line(ask, ask_lines(m, ask, env, days, seen))
+    refusal_line(ask, ask_lines(m, ask, days, seen))
 }
 
 /// Ask `ask`'s lines with `orient lower|higher` last under each of its results, where it states
@@ -649,42 +656,15 @@ fn refusal_line(ask: &Ask, lines: Result<Vec<String>, Stop>) -> Result<Vec<Strin
     }
 }
 
-/// One ask's lines: its cut by `as known`, its law date by `law`, then one line per binding
-/// tuple with the register under it; once answered, the timelines its engines walked are
-/// checked unchanged (refcore's `_answer`, `_answer_in`). L §5.18, E §9 item 4.
-fn ask_lines(
-    m: &Reality,
-    ask: &Ask,
-    env: &Env,
-    days: Days,
-    seen: &mut Seen,
-) -> Result<Vec<String>, Stop> {
-    let mut cut = m.on;
-    let mut known_engine = None;
-    if let Some(known) = &ask.known {
-        let mut engine = ask_engine(m.on, (ask, env), days, seen);
-        let v =
-            model_ctx(m, &mut engine, (None, cut)).and_then(|ctx| engine.value(m, known, env, ctx));
-        gather(seen, &mut engine);
-        let v = v?;
-        if let Value::Hole(_) = v {
-            return Ok(vec![format!("{}: {}", ask.id, shown(m, &v)?)]);
-        }
-        cut = match one_day(m, &v, "as known")? {
-            Ok(known_day) => known_day,
-            Err(h) => return Ok(vec![format!("{}: {}", ask.id, shown(m, &Value::Hole(h))?)]),
-        };
-        cut = after_on(m, cut)?;
-        known_engine = Some(engine);
-    }
-    let mut engine = ask_engine(cut, (ask, env), days, seen);
-    let out = ask_body(m, ask, &mut engine, (cut, seen.side.as_mut()));
+/// One ask's lines: one line per binding tuple with the register under it, each in the world
+/// the ask's clauses set for it; once answered, the timelines its engine walked are checked
+/// unchanged (refcore's `_answer`). L §5.18, E §9 item 4.
+fn ask_lines(m: &Reality, ask: &Ask, days: Days, seen: &mut Seen) -> Result<Vec<String>, Stop> {
+    let mut engine = ask_engine((ask, m.on), days, seen);
+    let out = ask_body(m, ask, &mut engine, seen.side.as_mut());
     gather(seen, &mut engine);
     let lines = out?;
     // E §9 item 4: asks move no money; the walks the ask made are as they were when walked
-    if let Some(first) = &known_engine {
-        first.asks_moved_no_money()?;
-    }
     engine.asks_moved_no_money()?;
     Ok(lines)
 }
@@ -783,127 +763,52 @@ fn gather(seen: &mut Seen, engine: &mut Engine) {
     seen.counts.merge(engine.counters());
 }
 
-/// One ask's lines from its cut on: its law date, then a line per binding tuple with the
-/// register under it, or the residual ledger; for a diff's `side` on one stack, no line, its
-/// cells kept there (refcore's `_answer`, `_answer_in`). L §5.18, E §6.3.
+/// One ask's lines, whatever its form: a line per binding tuple with the register under it,
+/// fanned out over the axes the ask reaches; for a diff's `side` on one stack, no line, its
+/// cells kept there (refcore's `_answer`). L §5.18 (every clause stands on every form), §5.5,
+/// E §6.3.
 fn ask_body(
     m: &Reality,
     ask: &Ask,
     engine: &mut Engine,
-    (cut, side): (Day, Option<&mut Side>),
+    side: Option<&mut Side>,
 ) -> Result<Vec<String>, Stop> {
-    let mut law = None;
-    if let Some(e) = &ask.law {
-        let in_model = model_ctx(m, engine, (None, cut))?;
-        let env = engine.ask_env.clone();
-        let v = engine.value(m, e, &env, in_model)?;
-        if let Value::Hole(_) = v {
-            return Ok(vec![format!("{}: {}", ask.id, shown(m, &v)?)]);
-        }
-        law = match one_day(m, &v, "the law of an ask")? {
-            Ok(day) => Some(day),
-            Err(h) => return Ok(vec![format!("{}: {}", ask.id, shown(m, &Value::Hole(h))?)]),
-        };
-    }
-    let mut pinned = Collected::default();
-    // `in s` names the line's world, the model's when it names none; a world under the
-    // reality's own hides the layers over it (L §5.18, §6.4)
-    let world = match &ask.world {
-        Some(id) => {
-            pinned.note(engine.entry_id(Entry {
-                word: "world",
-                text: id.clone(),
-                figure: String::new(),
-            })?);
-            world_named(m, id)?
-        }
-        None => m.scenarios.model_world(),
-    };
-    // the line's own reads take its `with uncertain`; `as known` and `law` don't (L §5.18)
-    let plain = Ctx::new(law, cut).in_world(world);
-    let ctx = if ask.uncertain {
-        plain.with_uncertain()
-    } else {
-        plain
-    };
-    // and its `partial` (L §5.18 Partial answers)
-    let ctx = if ask.partial { ctx.partial() } else { ctx };
-    engine.enter_timeline(m, ctx)?;
-    let ctx = if ask.pins.is_empty() {
-        ctx
-    } else {
-        // the ask's `with` pins: evaluated once, outside the line, their register under every
-        // line (refcore's `apply_pins` with `ask=True`); a pin whose key or date is a hole makes
-        // the ask line that hole (L §5.11)
-        engine.push();
-        let read = engine.with_pins(m, &ask.pins, ctx);
-        pinned.merge(&engine.pop_alone());
-        let inside = match read? {
-            Err(hole) => return Ok(vec![format!("{}: {}", ask.id, hole.text())]),
-            Ok(inside) => inside,
-        };
-        // a `known` pin moves the ask's cut, which nothing read so far was read under (L §8.2)
-        engine.move_ask_cut(inside.cut)?;
-        engine.unpinned = Some(ctx);
-        engine.pins_read.keeping = true;
-        let mut asked = BTreeSet::new();
-        for id in pinned.ids() {
-            let entry = engine.entries.entry(*id)?;
-            if entry.word == "pinned" {
-                asked.insert(entry.text.clone());
-            }
-        }
-        engine.pins_read.ask = asked;
-        engine.open_layer(m, inside)?;
-        inside
-    };
+    let clauses = Clauses::of(m, ask)?;
     match (&ask.body, side) {
-        // `readers-of` is static: its tuples are read for a domain that is a hole, and it
-        // fans out over no axis (refcore's `_answer_in`, its readers-of return)
+        // `readers-of` is static: its clauses and tuples are read for one that is a hole, and
+        // it fans out over no axis
         (AskBody::ReadersOf(reference), _) => {
-            if !ask.binds.is_empty()
-                && let Err(hole) = engine.tuples(m, &ask.binds, (&Env::empty(), ctx))?
-            {
-                return Ok(vec![format!("{}: {}", ask.id, hole.text())]);
-            }
-            Ok(vec![readers_line(m, ask, reference)?])
+            let base = clauses.base(m, (ask, engine), &[])?;
+            let hole = match clauses.outer(m, (ask, engine), base)? {
+                Err(hole) => Some(hole),
+                Ok(outer) => clauses.tuples(m, (ask, engine), &outer)?.err(),
+            };
+            Ok(vec![match hole {
+                Some(hole) => hole_line(ask, &hole),
+                None => readers_line(m, ask, reference)?,
+            }])
         }
         // one side of a diff whose worlds sit on two stacks: its cells, kept for the turn
         // that prints both (refcore's `_diff_only`, `_diff_side`; tally 2.1.8 R13, #186)
         (AskBody::Diff(diff), Some(side)) => {
-            // a tuple answered as an ask of its own adds its cells to the side's
-            match side_tuples(m, (ask, diff), engine, (ctx, &pinned), &side.world)? {
-                Ok(cells) => side.cells.get_or_insert_with(Vec::new).extend(
-                    cells
-                        .into_iter()
-                        .map(|(part, cell)| (format!("{}{part}", side.part), cell)),
-                ),
+            match side_tuples(m, (ask, diff), engine, &clauses, &side.world)? {
+                Ok(cells) => side.cells = Some(cells),
                 Err(line) => return Ok(vec![line]),
             }
             Ok(Vec::new())
         }
         // every other form: per binding tuple and axis combination, its result what the
         // form prints (L §5.18, tally 2.1.8 R13)
-        _ => tuple_lines(m, ask, engine, (ctx, &pinned)),
+        _ => match Axes::of(m, ask)? {
+            Some(axes) => fanned_lines(m, ask, engine, &clauses, &axes),
+            None => tuple_lines(m, ask, engine, &clauses),
+        },
     }
 }
 
-/// A context of the model's world, its timeline entered: where an ask's `law` and `as known`
-/// are evaluated (refcore's `Ctx(None, K)` in the base's world). L §5.18, §6.4.
-fn model_ctx(
-    m: &Reality,
-    engine: &mut Engine,
-    (law, cut): (Option<Day>, Day),
-) -> Result<Ctx, Stop> {
-    let ctx = Ctx::new(law, cut).in_world(m.scenarios.model_world());
-    engine.enter_timeline(m, ctx)?;
-    Ok(ctx)
-}
-
-/// An ask's lines: a line per binding tuple with the register under it, or fanned out over
-/// the axes the ask reaches, each line the result its form prints: values, a check, a solve,
-/// an `explain`, an `inputs-of`, a residual ledger or a diff (refcore's `_answer_in`,
-/// `print_line`). L §5.18 (tally 2.1.8 R13: every clause stands on every form), §5.5.
+/// The lines of an ask that reaches no axis: a line per binding tuple with the register under
+/// it, each the result its form prints: values, a check, a solve, an `explain`, an `inputs-of`,
+/// a residual ledger or a diff (refcore's `answer_lines`, `print_line`). L §5.18.
 ///
 /// # Errors
 ///
@@ -912,135 +817,121 @@ fn tuple_lines(
     m: &Reality,
     ask: &Ask,
     engine: &mut Engine,
-    (ctx, pinned): (Ctx, &Collected),
+    clauses: &Clauses<'_>,
 ) -> Result<Vec<String>, Stop> {
-    if let Some(axes) = Axes::of(m, ask)? {
-        return fanned_lines(m, ask, engine, (ctx, pinned), &axes);
-    }
-    let tuples = if ask.binds.is_empty() {
-        vec![Member {
-            env: engine.ask_env.clone(),
-            unknown: None,
-            brought: Collected::default(),
-        }]
-    } else {
-        match engine.tuples(m, &ask.binds, (&Env::empty(), ctx))? {
-            Err(hole) => return Ok(vec![format!("{}: {}", ask.id, hole.text())]),
-            Ok(tuples) => tuples,
-        }
+    let base = clauses.base(m, (ask, engine), &[])?;
+    let outer = match clauses.outer(m, (ask, engine), base)? {
+        Err(hole) => return Ok(vec![hole_line(ask, &hole)]),
+        Ok(outer) => outer,
+    };
+    let tuples = match clauses.tuples(m, (ask, engine), &outer)? {
+        Err(hole) => return Ok(vec![hole_line(ask, &hole)]),
+        Ok(tuples) => tuples,
     };
     let mut out = Vec::new();
     for tuple in tuples {
         let head = format!("{}{}", ask.id, env_text(m, &ask.binds, &tuple.env)?);
-        if let Some(hole) = tuple.unknown {
-            out.push(format!("{head}: {}", hole.text()));
-            continue;
-        }
-        let mut line = form_line(m, ask, engine, (&tuple.env, ctx, pinned))?;
+        let read = (&tuple.env, &tuple.brought);
+        let lined = match tuple.bad {
+            Some(bad) => Err(bad),
+            None => clauses.line(m, (ask, engine), &outer, read)?,
+        };
+        let (mut line, dates) = match lined {
+            Err(bad) => {
+                out.push(format!("{head}: {}", bad_text(&bad)));
+                continue;
+            }
+            Ok(lined) => lined,
+        };
         out.extend(line.lines(&head));
         if line.alone {
             continue;
         }
-        line.met.merge(&tuple.brought);
-        line.met
-            .merge(&ask_pins_listed((pinned, &line.met), &engine.entries)?);
         name_unknown_days((&mut line.met, &mut engine.entries), &line.unknown)?;
-        let printed = (&line.met, &engine.entries);
-        let register = match line.laws {
-            Some(laws) => check_register_lines(printed, ctx, laws)?,
-            None => register_lines(printed, ctx)?,
-        };
+        let register = dated_lines((&line.met, &engine.entries), dates)?;
         out.extend(register.into_iter().map(|l| format!("  {l}")));
     }
+    Clauses::leave(engine, &outer, None)?;
     Ok(out)
 }
 
-/// The ask's `with` pins and what they read, as a line with read set `line` lists them: an
-/// entry is listed exactly when a read in its set gives it, so an ask's pin of a cell (noted
-/// `pin cell`) that no read of the line took isn't listed; a pin of an axis or a clock stays
-/// listed (L §8.2 One read set; tally 2.1.7 R7, P45; tally 2.1.8 §4, #161; refcore's
-/// `print_line`, `pin_value`).
-///
-/// # Errors
-///
-/// `ENGINE-INVARIANT` for an entry the run's table `entries` lacks.
-pub(super) fn ask_pins_listed(
-    (pinned, line): (&Collected, &Collected),
-    entries: &Entries,
-) -> Result<Collected, Stop> {
-    let mut unread = Vec::new();
-    for id in pinned.ids() {
-        let e = entries.entry(*id)?;
-        let of_cell = entries.find(&pin_entry("pin cell", &e.text));
-        if e.word == "pinned" && of_cell.is_some_and(|c| pinned.holds(c)) && !line.holds(*id) {
-            unread.push(*id);
-        }
-    }
-    Ok(pinned.without(&unread))
+/// What one line is answered in: the ask's clauses, which a `diff` sets in each of its worlds,
+/// the world they set for the line, in force, and its scope. L §5.18.
+#[derive(Clone, Copy)]
+pub(super) struct Setting<'a> {
+    /// The ask's clauses.
+    pub(super) clauses: &'a Clauses<'a>,
+    /// The line's world; for a `diff`, the one its own worlds are entered in.
+    pub(super) world: &'a LineWorld,
+    /// The line's scope.
+    pub(super) env: &'a Env,
 }
 
-/// The register entry `word` of pin `text`, as a read set notes it (L §8.2).
-fn pin_entry(word: &'static str, text: &str) -> Entry {
-    Entry {
-        word,
-        text: text.to_owned(),
-        figure: String::new(),
-    }
-}
-
-/// One tuple's line after its head in scope `env` and context `ctx`, with the register
-/// entries it met: the result its form prints, the values of `e, f, …`, a `check`'s, a
-/// `solve`'s, an `explain`'s, an `inputs-of`'s, a residual ledger or a diff, whose register
-/// holds the ask's pins `pinned` (refcore's `evaluate`, `answer_residuals`, `answer_diff`). A
-/// line holding a bare key literal meets its `LOAD-KEY ambiguous key` where it is evaluated
-/// (L §2.5, §8.3; P39). L §5.18 (tally 2.1.8 R13).
+/// One tuple's line after its head in `setting`, with the register entries it met: the result
+/// its form prints, the values of `e, f, …`, a `check`'s, a `solve`'s, an `explain`'s, an
+/// `inputs-of`'s, a residual ledger or a diff, whose register holds the ask's pins; or, for a
+/// diff, the hole or the refusal of a clause in one of its worlds (refcore's `evaluate`,
+/// `answer_diff`). A line holding a bare key literal meets its `LOAD-KEY ambiguous key` where it
+/// is evaluated (L §2.5, §8.3; P39). L §5.18 (tally 2.1.8 R13).
 pub(super) fn form_line(
     m: &Reality,
     ask: &Ask,
     engine: &mut Engine,
-    (env, ctx, pinned): (&Env, Ctx, &Collected),
-) -> Result<Printed, Stop> {
-    match &ask.body {
-        AskBody::Exprs(exprs) => {
-            // a refused line lists what it read like a value: a pin nothing read isn't listed
-            // (L §8.2 l.2248, One read set; 208.2 on #241)
-            let (items, met) = engine.line(m, exprs, env, ctx)?;
-            if let Some(place) = m.asks_unresolved.get(&ask.id) {
-                unresolved_word(&items, place)?;
-            }
-            let unknown = hole_days(&items.iter().collect::<Vec<_>>());
-            Ok(Printed {
-                text: line_values(m, &items)?,
-                body: Vec::new(),
-                bare: false,
-                whole: false,
-                alone: false,
-                met,
-                laws: None,
-                unknown,
-            })
-        }
+    setting: &Setting<'_>,
+) -> Result<Result<Printed, Item>, Stop> {
+    let (env, ctx) = (setting.env, setting.world.ctx);
+    let printed = match &ask.body {
+        AskBody::Exprs(exprs) => values_line(m, (ask, exprs), engine, env, ctx),
         AskBody::Check(left, right, beside) => {
             check_line(m, engine, (left, right, beside), &ask.id, env, ctx)
         }
         AskBody::Solve(solve) => {
             let (item, met) = engine.solve_line(m, solve, env, ctx)?;
-            Ok(Printed {
-                text: item_text(m, &item)?,
-                body: Vec::new(),
-                bare: false,
-                whole: false,
-                alone: false,
+            Ok(value_printed(
+                item_text(m, &item)?,
+                hole_days(&[&item]),
                 met,
-                laws: None,
-                unknown: hole_days(&[&item]),
-            })
+            ))
         }
         AskBody::Explain(reference) => explain_line(m, (ask, reference), engine, env, ctx),
         AskBody::InputsOf(reference) => inputs_line(m, (ask, reference), engine, env, ctx),
-        AskBody::Residuals(r) => residual_result(m, r, engine, (env, ctx, pinned)),
-        AskBody::Diff(diff) => diff_result(m, diff, engine, (env, ctx, pinned)),
+        AskBody::Residuals(r) => residual_result(m, r, engine, (env, ctx, &setting.world.clauses)),
+        AskBody::Diff(diff) => return diff_result(m, (ask, diff), engine, setting),
         AskBody::ReadersOf(_) => Err(invariant("readers-of read as a tuple's line")),
+    };
+    printed.map(Ok)
+}
+
+/// The line of the values of `exprs`, `e, f, …`, of ask `ask`. A refused line lists what it
+/// read like a value: a pin nothing read isn't listed (L §8.2 One read set; 208.2 on #241).
+/// L §5.18.
+fn values_line(
+    m: &Reality,
+    (ask, exprs): (&Ask, &[Expr]),
+    engine: &mut Engine,
+    env: &Env,
+    ctx: Ctx,
+) -> Result<Printed, Stop> {
+    let (items, met) = engine.line(m, exprs, env, ctx)?;
+    if let Some(place) = m.asks_unresolved.get(&ask.id) {
+        unresolved_word(&items, place)?;
+    }
+    let unknown = hole_days(&items.iter().collect::<Vec<_>>());
+    Ok(value_printed(line_values(m, &items)?, unknown, met))
+}
+
+/// A line that is its values' text `text` alone, with the unknown days `unknown` its holes
+/// carry and what it met. L §5.18.
+fn value_printed(text: String, unknown: Vec<Unknown>, met: Collected) -> Printed {
+    Printed {
+        text,
+        body: Vec::new(),
+        bare: false,
+        whole: false,
+        alone: false,
+        met,
+        sides: None,
+        unknown,
     }
 }
 
@@ -1154,78 +1045,18 @@ fn bound_text(m: &Reality, bind: &Bind, v: &Value) -> Result<String, Stop> {
     shown(m, &crate::eval::stated(m, v.clone())?)
 }
 
-/// Whether ask `ask`'s `as known`, `law` or a `with` pin names a variable of its own `for`:
-/// each is then formed per binding tuple, so each tuple is a line of its own, with its own
-/// cut, law date and pins (L §5.18, §5.11 A pin's keys).
-fn formed_per_tuple(ask: &Ask) -> bool {
-    if ask.binds.is_empty() {
-        return false;
-    }
-    for e in [&ask.known, &ask.law].into_iter().flatten() {
-        if names_a_for(ask, e) {
-            return true;
-        }
-    }
-    pins_name_for(ask)
-}
-
-/// An engine answering ask `ask` at cut `cut` in scope `env`, the world's memo, lows, forks
-/// and the bookings the asks before it made taken from `seen` (refcore's `Asker`, its engine per
-/// ask). L §5.18.
-fn ask_engine(cut: Day, (ask, env): (&Ask, &Env), days: Days, seen: &mut Seen) -> Engine {
-    let mut engine = Engine::new(cut)
+/// An engine answering ask `ask` from the model's `on`, the world's memo, lows, forks and the
+/// bookings the asks before it made taken from `seen` (refcore's `Asker`, its engine per ask).
+/// L §5.18.
+fn ask_engine((ask, on): (&Ask, Day), days: Days, seen: &mut Seen) -> Engine {
+    let mut engine = Engine::new(on)
         .with_days(days)
         .with_how((seen.memo, seen.lows, seen.forks))
-        .for_ask(ask)
-        .in_tuple(env);
+        .for_ask(ask);
     engine.plan_reads = seen.plans;
     engine.booked = core::mem::take(&mut seen.booked);
     engine.entries = core::mem::take(&mut seen.entries);
     #[cfg(feature = "fault-injection")]
     engine.plant.clone_from(&seen.plant);
     engine
-}
-
-/// The lines of ask `ask` whose cut, law date or pins are formed per its own binding tuple:
-/// the binding's tuples read in the model's world at its `on`, then each tuple's line as an
-/// ask of its own, its head the tuple's (`q (k = a)`), in the tuple's scope; a tuple whose
-/// membership is a hole prints that hole (L §5.18, §5.11, §2.5).
-fn tuple_asks(m: &Reality, ask: &Ask, days: Days, seen: &mut Seen) -> Result<Vec<String>, Stop> {
-    let mut engine = ask_engine(m.on, (ask, &Env::empty()), days, seen);
-    let read = model_ctx(m, &mut engine, (None, m.on))
-        .and_then(|ctx| engine.tuples(m, &ask.binds, (&Env::empty(), ctx)));
-    gather(seen, &mut engine);
-    let members = match read {
-        Ok(Ok(members)) => members,
-        Ok(Err(hole)) => return Ok(vec![format!("{}: {}", ask.id, hole.text())]),
-        Err(Stop::Refused(r)) if !matches!(r.code(), Code::Load(_) | Code::Req(_)) => {
-            return Ok(vec![refused_line(&ask.id, &r)]);
-        }
-        Err(stop) => return Err(stop),
-    };
-    engine.asks_moved_no_money()?;
-    let mut out = Vec::new();
-    for member in members {
-        let head = env_text(m, &ask.binds, &member.env)?;
-        // one side of a diff over two stacks: each tuple's cells under its part (`cross_lines`)
-        if let Some(side) = seen.side.as_mut() {
-            side.part.clone_from(&head);
-            if let Some(hole) = &member.unknown {
-                let cells = side.cells.get_or_insert_with(Vec::new);
-                cells.push((head.clone(), Err(hole.text())));
-                continue;
-            }
-        }
-        if let Some(hole) = member.unknown {
-            out.push(format!("{}{head}: {}", ask.id, hole.text()));
-            continue;
-        }
-        let one = Ask {
-            id: format!("{}{head}", ask.id),
-            binds: Vec::new(),
-            ..ask.clone()
-        };
-        out.extend(answer_in(m, &one, &member.env, days, seen)?);
-    }
-    Ok(out)
 }

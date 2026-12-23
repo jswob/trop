@@ -22,17 +22,26 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use super::answer::{item_text, tuple_key};
-use super::axes::{Axes, result_lines};
+use super::answer::{Setting, item_text, tuple_key};
+use super::axes::{Axes, Dated, result_lines};
 use super::check::Printed;
-use super::register::{name_unknown_days, register_lines};
+use super::mentions::{Clauses, clause_read};
+use super::register::{Dates, dated_lines, name_unknown_days};
 use crate::eval::{Collected, Ctx, Engine, Entries, Entry, Env, Item, world_named};
+use crate::hole::{Hole, spread};
 use crate::model::{Reality, Value};
 use crate::syntax::{Ask, Diff, Expr, Stop};
 use crate::walk::invariant;
 
-/// A world's lines of a diff: each key with its value, in the order evaluated.
-type Side = Vec<(String, Item)>;
+/// A world's side of a diff: its lines, each key with its value, in the order evaluated, and
+/// the law date and cut the ask's clauses set there.
+#[derive(Debug, Clone)]
+struct Side {
+    /// The lines.
+    lines: Vec<(String, Item)>,
+    /// The dates they are read at.
+    dates: Dates,
+}
 
 /// The keys a diff counts by outcome.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -57,44 +66,45 @@ struct Cell {
     ours: Option<Side>,
     /// The lines of the world compared against, where this cell evaluated it.
     theirs: Option<Side>,
-    /// The register entries its evaluations met, the ask's pins' first.
+    /// The register entries its evaluations met, the ask's clauses' in each world among them.
     met: Collected,
 }
 
-/// A diff's cells: the axes they fan out over, one cell per combination in refcore's order,
-/// and the line's context, whose law date and cut its register prints (refcore's
-/// `answer_diff`, its `cells`). L §5.5.
+/// A diff's cells: the axes they fan out over and one cell per combination in refcore's order
+/// (refcore's `answer_diff`, its `cells`). L §5.5.
 #[derive(Debug)]
 pub(super) struct Cells {
     /// The axes the cells fan out over; none when the diff reads none.
     axes: Option<Axes>,
     /// The cells, one per combination.
     each: Vec<Cell>,
-    /// The line's context.
-    ctx: Ctx,
 }
 
-/// A `diff` ask's result in context `ctx` (refcore's `answer_diff`, `diff_print`): the
-/// counts, a line per key changed, added or removed, the register of both worlds with the
-/// ask's pins `pinned`; the ask's loop fans it out over the axes it reads, one combination's
-/// cell each. L §5.18, §5.5, §6.4.
+/// A `diff` ask's result in `setting` (refcore's `answer_diff`, `diff_print`): the counts, a
+/// line per key changed, added or removed, the register of both worlds, each with the ask's
+/// clauses set in it; or the hole or the refusal of a clause there; the ask's loop fans it out
+/// over the axes it reads, one combination's cell each. L §5.18, §5.5, §6.4.
 ///
 /// # Errors
 ///
 /// A refusal met at run; `NotBuilt` past what the engine builds.
 pub(super) fn diff_result(
     m: &Reality,
-    diff: &Diff,
+    (ask, diff): (&Ask, &Diff),
     engine: &mut Engine,
-    (env, ctx, pinned): (&Env, Ctx, &Collected),
-) -> Result<Printed, Stop> {
-    let made = cell(m, diff, engine, (env, ctx, pinned), (Vec::new(), None))?;
-    result(m, diff, &made)
+    setting: &Setting<'_>,
+) -> Result<Result<Printed, Item>, Stop> {
+    let base = setting.world.base;
+    match cell(m, (ask, diff), engine, (setting, base), (Vec::new(), None))? {
+        Ok(made) => result(m, diff, &made).map(Ok),
+        Err(bad) => Ok(Err(bad)),
+    }
 }
 
 /// A diff's cells, one per combination of the axes the ask fans out over: in each, the
-/// diff's value in world `only` alone, the side this reality's stack holds (refcore's
-/// `answer_diff`, `diff_worlds`, `_diff_only`). L §5.5, §5.18, §6.4.
+/// diff's value in world `only` alone, the side this reality's stack holds; or the hole or the
+/// refusal of a clause in one (refcore's `answer_diff`, `diff_worlds`, `_diff_only`). L §5.5,
+/// §5.18, §6.4.
 ///
 /// # Errors
 ///
@@ -103,41 +113,36 @@ pub(super) fn diff_cells(
     m: &Reality,
     (ask, diff): (&Ask, &Diff),
     engine: &mut Engine,
-    (env, ctx, pinned): (&Env, Ctx, &Collected),
+    setting: &Setting<'_>,
     only: &str,
-) -> Result<Cells, Stop> {
+) -> Result<Result<Cells, Item>, Stop> {
     let axes = Axes::of(m, ask)?;
-    let Some(fanned) = &axes else {
-        let cell = cell(
-            m,
-            diff,
-            engine,
-            (env, ctx, pinned),
-            (Vec::new(), Some(only)),
-        )?;
-        return Ok(Cells {
-            axes,
-            each: vec![cell],
-            ctx,
-        });
+    let combos = match &axes {
+        None => vec![Vec::new()],
+        Some(fanned) => fanned.combinations()?,
     };
-    let combos = fanned.combinations()?;
     let mut each = Vec::with_capacity(combos.len());
     for combo in &combos {
-        let options = fanned.options_of(combo)?;
-        let inside = engine.with_options(ctx, &options)?;
-        engine.open_layer(m, inside)?;
+        let options = match &axes {
+            None => Vec::new(),
+            Some(fanned) => fanned.options_of(combo)?,
+        };
+        let base = setting.clauses.base(m, (ask, engine), &options)?;
+        engine.open_layer(m, base)?;
         let made = cell(
             m,
-            diff,
+            (ask, diff),
             engine,
-            (env, inside, pinned),
+            (setting, base),
             (options, Some(only)),
         );
-        engine.end_layer(inside.layer, made.as_ref().err())?;
-        each.push(made?);
+        engine.end_layer(base.layer, made.as_ref().err())?;
+        match made? {
+            Ok(made) => each.push(made),
+            Err(bad) => return Ok(Err(bad)),
+        }
     }
-    Ok(Cells { axes, each, ctx })
+    Ok(Ok(Cells { axes, each }))
 }
 
 /// The cells of a diff whose two worlds sit on two stacks of scenarios, from `ours`, the side
@@ -179,11 +184,7 @@ pub(super) fn crossed(m: &Reality, (ours, theirs): (&Cells, &Cells)) -> Result<C
             met,
         });
     }
-    Ok(Cells {
-        axes,
-        each,
-        ctx: ours.ctx,
-    })
+    Ok(Cells { axes, each })
 }
 
 impl Cells {
@@ -224,17 +225,19 @@ pub(super) fn cells_lines(
     cells: &Cells,
     entries: &mut Entries,
 ) -> Result<Vec<String>, Stop> {
-    let mut results = Vec::with_capacity(cells.each.len());
+    let mut results: Vec<(usize, Dated)> = Vec::with_capacity(cells.each.len());
     for (at, cell) in cells.each.iter().enumerate() {
-        results.push((at, result(m, diff, cell)?));
+        let printed = result(m, diff, cell)?;
+        let dates = printed
+            .sides
+            .ok_or_else(|| invariant("a diff's result with no dates"))?;
+        results.push((at, (printed, dates)));
     }
     if let Some(axes) = &cells.axes {
         let combos = axes.combinations()?;
-        // the ask's pins are in each cell's register already
-        let pins = Collected::default();
-        return result_lines((axes, &combos), head, &results, (cells.ctx, &pins, entries));
+        return result_lines((axes, &combos), head, &results, entries);
     }
-    let [(_, only)] = results.as_slice() else {
+    let [(_, (only, dates))] = results.as_slice() else {
         return Err(invariant(
             "a diff that reads no axis with other than one cell",
         ));
@@ -242,42 +245,73 @@ pub(super) fn cells_lines(
     let mut out = only.lines(head);
     let mut met = only.met.clone();
     name_unknown_days((&mut met, entries), &only.unknown)?;
-    let register = register_lines((&met, entries), cells.ctx)?;
+    let register = dated_lines((&met, entries), *dates)?;
     out.extend(register.into_iter().map(|l| format!("  {l}")));
     Ok(out)
 }
 
 /// One cell: the diff's value in each world it compares, or in `only` alone, with the
-/// combination `options` it is evaluated in (refcore's `diff_worlds`). L §5.18, §6.4.
+/// combination `options` it is evaluated in, whose clauses are read from `base`; or what a
+/// clause is where it is no value in a world, a refusal before a hole (refcore's
+/// `diff_worlds`). L §5.18, §6.4.
 fn cell(
     m: &Reality,
-    diff: &Diff,
+    (ask, diff): (&Ask, &Diff),
     engine: &mut Engine,
-    (env, ctx, pinned): (&Env, Ctx, &Collected),
+    (setting, base): (&Setting<'_>, Ctx),
     (options, only): (Vec<(String, String)>, Option<&str>),
-) -> Result<Cell, Stop> {
-    let mut met = pinned.clone();
+) -> Result<Result<Cell, Item>, Stop> {
+    let mut met = Collected::default();
     let mut sides = [None, None];
+    let mut holes: Vec<Hole> = Vec::new();
     for (slot, world) in sides.iter_mut().zip([&diff.world, &diff.against]) {
-        if only.is_none_or(|w| w == world.as_str()) {
-            *slot = Some(side(m, (diff, world), engine, (env, ctx, &mut met))?);
+        if only.is_some_and(|w| w != world.as_str()) {
+            continue;
         }
+        let inside = base.in_world(world_named(m, world)?);
+        let entered = setting
+            .clauses
+            .enter(m, (ask, engine), inside, Some(setting.env));
+        let line = match clause_read(entered)? {
+            Ok(line) => line,
+            Err(Item::Value(Value::Hole(hole))) => {
+                holes.push(hole);
+                continue;
+            }
+            Err(refused) => return Ok(Err(refused)),
+        };
+        met.merge(&line.clauses);
+        met.note(engine.entry_id(Entry {
+            word: "world",
+            text: world.to_owned(),
+            figure: String::new(),
+        })?);
+        let lines = side_lines(m, diff, engine, (setting.env, line.ctx, &mut met))?;
+        Clauses::leave(engine, &line, None)?;
+        *slot = Some(Side {
+            lines,
+            dates: Dates::of(line.ctx),
+        });
+    }
+    if let Some(hole) = spread(&holes.iter().map(Some).collect::<Vec<_>>()) {
+        return Ok(Err(Item::Value(Value::Hole(hole))));
     }
     let [ours, theirs] = sides;
-    Ok(Cell {
+    Ok(Ok(Cell {
         options,
         ours,
         theirs,
         met,
-    })
+    }))
 }
 
 /// A cell's result: its set of lines, the counts as its text and the lines `changed`,
 /// `added` and `removed` under it (refcore's `diff_lines`). L §5.18, §5.5.
 fn result(m: &Reality, diff: &Diff, cell: &Cell) -> Result<Printed, Stop> {
-    let (Some(ours), Some(theirs)) = (&cell.ours, &cell.theirs) else {
+    let (Some(our_side), Some(their_side)) = (&cell.ours, &cell.theirs) else {
         return Err(invariant("a diff's cell with a world unevaluated"));
     };
+    let (ours, theirs) = (&our_side.lines, &their_side.lines);
     // a key met twice in a world keeps its last value, as a dict of the lines does
     let ours_by: BTreeMap<&str, &Item> = ours.iter().map(|(k, v)| (k.as_str(), v)).collect();
     let theirs_by: BTreeMap<&str, &Item> = theirs.iter().map(|(k, v)| (k.as_str(), v)).collect();
@@ -317,7 +351,7 @@ fn result(m: &Reality, diff: &Diff, cell: &Cell) -> Result<Printed, Stop> {
         whole: true,
         alone: false,
         met: cell.met.clone(),
-        laws: None,
+        sides: Some([our_side.dates, their_side.dates]),
         // the unknown days of the holes in both worlds' values (refcore's `diff_days`)
         unknown: super::check::hole_days(
             &ours
@@ -329,26 +363,6 @@ fn result(m: &Reality, diff: &Diff, cell: &Cell) -> Result<Printed, Stop> {
     })
 }
 
-/// The diff's value in world `world`, a line per binding tuple, in that world's timeline; what
-/// it met, `world: <world>` first, into `met` (refcore's `answer_diff`, one world). L §5.18, §6.4.
-fn side(
-    m: &Reality,
-    (diff, world): (&Diff, &str),
-    engine: &mut Engine,
-    (env, ctx, met): (&Env, Ctx, &mut Collected),
-) -> Result<Side, Stop> {
-    met.note(engine.entry_id(Entry {
-        word: "world",
-        text: world.to_owned(),
-        figure: String::new(),
-    })?);
-    let inside = ctx.in_world(world_named(m, world)?);
-    engine.enter_timeline(m, inside)?;
-    let lines = side_lines(m, diff, engine, (env, inside, met));
-    engine.leave_timeline()?;
-    lines
-}
-
 /// The lines of one world's side: the expression's text and its value with no bindings, else
 /// a key per binding tuple, a tuple whose `where` is a hole printed as that hole, a domain that
 /// is a hole one line of it (refcore's `answer_diff`, its loop). L §5.18.
@@ -357,7 +371,7 @@ fn side_lines(
     diff: &Diff,
     engine: &mut Engine,
     (env, ctx, met): (&Env, Ctx, &mut Collected),
-) -> Result<Side, Stop> {
+) -> Result<Vec<(String, Item)>, Stop> {
     let text = crate::load::expr_text(&diff.expr);
     // a world that doesn't declare a thing the expression names has no line for it, nor for
     // any tuple of its binding: those lines are `added` (231.R2, B4 and Q6, P37 on #241)

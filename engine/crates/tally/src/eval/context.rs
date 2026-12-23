@@ -121,9 +121,13 @@ impl Pinned {
 
     /// Whether `other` is the same pin: the same target, value and scope, whatever its text
     /// (E §3.2: "keyed by the pins' values"; the scope decides which pin wins, L §4.6 step 2,
-    /// refcore's `PinVal.key`).
+    /// refcore's `PinVal.key`), and tied with the same pin or with none: a tie is refused where
+    /// it is read (step 4).
     fn same(&self, other: &Pinned) -> bool {
-        self.same_target(other) && self.value == other.value && self.layer == other.layer
+        self.same_target(other)
+            && self.value == other.value
+            && self.layer == other.layer
+            && self.tied == other.tied
     }
 
     /// Whether the pin holds at `keys` of its item: every key it names is the key read.

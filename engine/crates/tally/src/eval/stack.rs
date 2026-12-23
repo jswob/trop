@@ -9,7 +9,7 @@
 //! to the memo, so the replay ends; a read inside another read never replays, the outermost
 //! does, and ends with no cell in progress.
 
-use super::aggregate::{Brings, Member};
+use super::aggregate::{Brings, Kept, Member};
 use super::keys::Given;
 use super::memo::CellId;
 use super::pins::Pinning;
@@ -116,9 +116,9 @@ impl Engine {
         }
     }
 
-    /// The context inside an ask's `with` pins, read from outside the evaluator: as
-    /// [`Engine::value`], for the pins' dates, keys and values; or the hole of a pin whose key
-    /// or date is one (L §5.11, §5.18).
+    /// The context inside an ask's `with` pins, read in scope `env` from outside the evaluator:
+    /// as [`Engine::value`], for the pins' dates, keys and values; or the hole of a pin whose
+    /// key or date is one (L §5.11, §5.18).
     ///
     /// # Errors
     ///
@@ -127,12 +127,12 @@ impl Engine {
         &mut self,
         m: &Reality,
         pins: &[Pin],
+        env: &Env,
         ctx: Ctx,
     ) -> Result<Result<Ctx, Hole>, Stop> {
         let mark = self.mark();
-        let env = self.ask_env.clone();
         loop {
-            match self.pinned(m, pins, &env, ctx, Pinning::Ask) {
+            match self.pinned(m, pins, env, ctx, Pinning::Ask) {
                 Err(Stop::Deep) if mark.outermost => self.replay(m, &mark)?,
                 result => {
                     self.read_ended(&mark);
@@ -160,6 +160,32 @@ impl Engine {
         let mark = self.mark();
         loop {
             match self.members(m, binds, env, ctx, Brings::ToTuple) {
+                Err(Stop::Deep) if mark.outermost => self.replay(m, &mark)?,
+                result => {
+                    self.read_ended(&mark);
+                    return result;
+                }
+            }
+        }
+    }
+
+    /// Whether binding `bind`'s `where` keeps the tuple of scope `env`, read from outside the
+    /// evaluator: as [`Engine::value`], for an ask's `where` read in its tuple's own world.
+    /// L §5.18, §5.11.
+    ///
+    /// # Errors
+    ///
+    /// The refusals the `where` meets.
+    pub(crate) fn where_holds(
+        &mut self,
+        m: &Reality,
+        bind: &Bind,
+        env: &Env,
+        ctx: Ctx,
+    ) -> Result<Kept, Stop> {
+        let mark = self.mark();
+        loop {
+            match self.where_keeps(m, bind, env, ctx) {
                 Err(Stop::Deep) if mark.outermost => self.replay(m, &mark)?,
                 result => {
                     self.read_ended(&mark);
