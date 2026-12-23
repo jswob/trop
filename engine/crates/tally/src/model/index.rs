@@ -86,6 +86,13 @@ impl IndexInfo {
         &self.keys
     }
 
+    /// Whether a version enters a key in it, so a cut or a world may see fewer of its keys than
+    /// another. L §5.3, §4.5.
+    #[must_use]
+    pub fn grows(&self) -> bool {
+        !self.added.is_empty()
+    }
+
     /// Sets its keys, given in its order, an open index's then put in the text order of their
     /// names (refcore's `IndexInfo.finish`), and sorts their positions for `pos`. L §2.5,
     /// §4.1, §5.6.

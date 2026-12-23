@@ -63,19 +63,23 @@ impl Engine {
         if self.keep_rows == Rows::Said
             && let Over::Name { id, .. } = &bind.domain
         {
-            self.note_members(m, id, &values)?;
+            self.note_members(m, (id, ctx.cut), &values)?;
         }
         Ok(values)
     }
 
-    /// Keeps what a binding over index or kind `id` found among the reads: each thing and
+    /// Keeps what a binding over index or event kind `id` found at cut `cut` among the reads: each
     /// movement by its id, and an index's keys where a version enters one, for its others are
     /// in every world. L §5.18 (the `diff` row); E §3.2.
-    fn note_members(&mut self, m: &Reality, id: &str, values: &Values) -> Result<(), Stop> {
-        let fixed = |ix: &IndexInfo| ix.keys().iter().all(|k| ix.added_by(k).is_none());
+    fn note_members(
+        &mut self,
+        m: &Reality,
+        (id, cut): (&str, Day),
+        values: &Values,
+    ) -> Result<(), Stop> {
         let mut found: Vec<String> = Vec::new();
         match values {
-            Values::Keyed(keys, _) if !m.indexes.get(id).is_some_and(fixed) => {
+            Values::Keyed(keys, _) if m.indexes.get(id).is_some_and(IndexInfo::grows) => {
                 for (key, _) in keys {
                     found.push(key.text(m).map_err(num_stop)?);
                 }
@@ -84,7 +88,7 @@ impl Engine {
             Values::Known(_) | Values::Keyed(..) | Values::Unknown(_) => {}
         }
         for member in found {
-            self.note_found(&["member", id, &member]);
+            self.note_found(&["member", id, &member, &cut.text()]);
         }
         Ok(())
     }
@@ -188,9 +192,13 @@ impl Engine {
             }
         }
         alive.sort_by_key(|t| order_text(t));
+        let tested = (self.keep_rows == Rows::Said).then(|| when.text());
         let mut values = Vec::with_capacity(alive.len());
         let mut keys = Vec::with_capacity(alive.len());
         for thing in alive {
+            if let Some(day) = &tested {
+                self.note_found(&["member", kind, &thing.name, day]);
+            }
             let id = KeyId::of_thing(m, &thing.name)?
                 .ok_or_else(|| invariant("a thing of a kind the reality doesn't hold"))?;
             values.push((Value::Key(KeyVal::Thing(thing.name.clone())), None));
@@ -249,6 +257,17 @@ enum When {
     Day(Day),
     /// `over s`.
     Over(Span),
+}
+
+impl When {
+    /// The day, or the span's ends, as what a `diff` compares names it. L §5.7, §5.18.
+    fn text(&self) -> String {
+        let end = |day: Option<Day>| day.map_or_else(String::new, Day::text);
+        match self {
+            When::Day(day) => day.text(),
+            When::Over(span) => format!("{}..{}", end(span.start()), end(span.end())),
+        }
+    }
 }
 
 /// What binding `bind` binds: its variable, the domain it is a key of, its text (L §5.11,

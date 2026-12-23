@@ -770,6 +770,11 @@ version v
             ("h + sum(low for t in tags)", tag, "changed"),
             ("h + sum(low for p in crew on 2026-06-01)", tag, "unchanged"),
             ("h + sum(low for k in ks)", tag, "unchanged"),
+            (
+                "h + sum(low for p in crew on 2026-06-01) + sum(low for p in crew on 2026-02-01)",
+                later,
+                "changed",
+            ),
             (within, later, "changed"),
             (within, jan, "unchanged"),
         ] {

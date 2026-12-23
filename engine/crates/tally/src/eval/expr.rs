@@ -1059,7 +1059,7 @@ impl Engine {
             let alive =
                 member_span(m, thing, kind, (ctx.cut, ctx.world)).is_some_and(|s| s.contains(day));
             if alive {
-                self.note_found(&["member", kind, name]);
+                self.note_found(&["member", kind, name, &day.text()]);
             }
             return Ok(Value::Bool(alive));
         }

@@ -12130,3 +12130,43 @@ By class, 65 136 in all (the count takes the late texts too):
 **Checks:** `check commit: red at tests`, 21 of 1 978 tests, the 113 vectors above (181s); the 14 steps it left out, each by `check step`: green; `check fences: green` (69s). Only this entry was written after them.
 
 **Weakest:** a forecast that leaves out any movement of the place, however small, doesn't test its end at all. The plan does, so a wrong end shows there, but the forecast's own figure prints with no refusal.
+
+- 2026-12-23T19:02:47Z CONFIG-CHANGE BLOCKED: source skills /Users/jswob/.claude-personal/skills/synced/eea50a48-ef05-45fd-a077-2f30fee77fdd_b08d67ee-f5da-4e8a-8360-24723a436a14/android-widget-builder/SKILL.md (R-81)
+
+## 2026-12-23 tally 2.3.2 G3: the review's fixes, rulings 70 to 73 (issue #287)
+
+**What was mended** (`ce9db4bc` to here; the engine's crates +911, −604, tests included):
+
+- **Ruling 73** (B4, B5; `1c407bab`). One walk says what an expression reads: `eval/bindings.rs`, `expr_parts`. These each had a list of forms of their own and now go through it: `names_in`, `mentions` with `extra_parts`, `reads_name`, `children` and `all_children` at load, `srows::scan` and `bind_exprs`, `across::bind_parts`, `line_cuts`, `declared_in`, `reads_outside_law`, `own_day_reads`, `reads_own_day`, `covered_spans`, `tested_vars`, `key_offsets`, `contains_x`, `is_random` with `line_random` and `reads_balances`, `seen_keys`, `solved_only`. `keys_alone` keeps its list of plain forms, over the same walk.
+- **Ruling 70** (B1; the same commit). Each `where` is asked once what it reads is bound, before the next bind's domain. A clause's hole or refusal is the tuple's that passes.
+- **Ruling 71** (B2, B6, S1; `8a13f880` and this commit). A `diff` compares what a `partial` line knows, and what each world's bindings found: keys, things and movements, with the day or cut each was found at; a membership test's thing and a read lifespan too. A band's row counts by its typed value.
+- **Ruling 72** (B3; `fd93dd35`). An adjustment is read at its reader's cut, `RUN-NONE` where that cut doesn't know it. Only the key of a movement the walk books keeps the list that gave it.
+
+**Four more texts the one walk turned** (engine before, now): a pin of its own cut inside `mean` or a range's end, `as if {known 2030-01-01}`, was a `RUN-DOMAIN` line and is `REQ-CLOCK`; two pins of one cell through `max(j for j in ks)` answered and are `LOAD-OVERLAP`; `count(p in crew on max(d[j] for j in ks))` was "not implemented" and is 1.
+
+**The generators, first binary (`ce9db4bc`) against now:**
+
+- Ruling 70's measure, an ask whose `where` leaves out key 1 against the same ask where key 1 isn't in the index, with every clause and pairs of them: 2 483 of 9 504 asks apart, now 0; 0 in the 6 336 of two further seeds.
+- Ruling 71's, both sides asked alone with `partial` against the `diff`, and a world restated in another print: 246 of 7 680 wrong, now 0; 0 in 5 120 more. The first mend left one, a thing found on two days, and the day was added.
+- Clauses that meet (400 asks) and renamed texts (26 texts, 858 asks): the same on both binaries. The renamed ones differ in 3 texts on both.
+
+**What moved in the stores:** nothing. 9 988 stored runs, R7's golden among them, none turned. The household texts are byte-equal, `alone` 6 760.19 PLN.
+
+**Costs:** the households 200.10 to 200.34 G instructions (+0.12 %).
+
+**Red, 15 tests:** 20 vectors in 14 of them, and `m0_code_load_limit`; 21 in all, as on `ce9db4bc`. All wait for T. **Exceptions:** none, delta 0; eight review-only rows joined the lock (three borrows and four closures in `ask/mentions.rs`, a borrow in `load/cone.rs`). **Mutants:** none run. **STOP-REPORTs:** none.
+
+**Choices:**
+
+- A `where` refused before any tuple refuses the whole ask, as with no clause (N1 as it was). One refused beside a bad clause leaves that clause the tuple's line, as before.
+- A `where` that reads a clause naming a later key is asked at that key's binding.
+- A key or thing found in one world alone makes a hole's line `changed` even where a later `where` drops it: the binding read it.
+
+**Left, not small:**
+
+- **Item 6, keys in two currencies.** `if g == 1.0 EUR` in a def still is `RUN-DOMAIN`. A key reaches a def's body as plain money, so the comparison can't tell it from two amounts of money, for which that refusal is right. It needs the variable's binding at the comparison.
+- **N6, N7 and N9** of G5's review weren't started.
+
+**Checks:** `check commit: red at tests`, 15 of 2 014 tests, those above (290s); the 14 steps it left out, each by `check step`: green; `check fences: green` (55s). Only this entry was written after them.
+
+**Weakest:** a def keyed by an adjustment has one cell for the walk's key and for an ask's. At a cut that doesn't know the adjustment the ask is refused before the cell; but a def that itself reads the change at an earlier cut (`a.change as if {known …}`) gives both readers the answer of whichever came first. No text of this was tried.
