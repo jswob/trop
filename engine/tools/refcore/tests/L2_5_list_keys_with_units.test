@@ -1,0 +1,57 @@
+# L §2.5 Keys, §2.4 (tally 2.3.2): a key of a list is its figure and its unit: 1 month and 1 year are two keys, 12 month is
+# the second, 1 PLN and 1 EUR two more, and a pin prints the key with its unit (a4, a6). A row's `a .. b` over a stepped
+# range of months (b1) holds the members between.
+=== m.tally
+model list_keys_with_units
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+source s "invented"
+unit PLN: currency minor 0.01
+unit EUR: currency minor 0.01
+input one: num month
+input y: num year
+input pm: money PLN
+input ls[g in [1 month, 1 year]]: num
+input cs[g in [1 PLN, 1 EUR, 2.50 PLN]]: num
+input ages[g in one .. y step one]: num
+ask a1: ls[one], ls[y]
+ask a2: cs[pm]
+ask a3: ls[g] for g in [1 month, 1 year]
+ask a4: ls[y] with ls[1 year] = 9
+ask a5: ls[one] with ls[1 year] = 9
+ask a6: cs[pm] with cs[1.00 PLN] = 9
+ask b1: ages[one], ages[one + one], ages[y]
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  one = 1 month
+  y = 1 year
+  pm = 1.00 PLN
+  ls[1 month] = 11
+  ls[12 month] = 12
+  cs[1 PLN] = 1
+  cs[1 EUR] = 2
+  ages = 1
+  ages[2 month .. 1 year] = 5
+=== expect
+a1: (11, 12)
+  cut 2026-06-30
+a2: 1
+  cut 2026-06-30
+a3 (g = 1 month): 11
+  cut 2026-06-30
+a3 (g = 1 year): 12
+  cut 2026-06-30
+a4: 9
+  pinned: ls[1 year] = 9
+  cut 2026-06-30
+a5: 11
+  cut 2026-06-30
+a6: 9
+  pinned: cs[1 PLN] = 9
+  cut 2026-06-30
+b1: (1, 5, 5)
+  cut 2026-06-30

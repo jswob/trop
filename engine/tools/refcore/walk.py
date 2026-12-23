@@ -19,6 +19,7 @@ from .errors import TallyError, Refusal, LoadError, Unspecified, NotYet, load_no
 from .model import key_text, SameDiffers, in_world
 from .values import Num, Money, Hole, Thing, Mv, Iv, Rec, Text, NONE, CURRENCIES, fmt, fmt_hole, vkey, nkey, day_text
 from .evaluate import carry_hole, imprecise_hole
+from .courses import on_course
 from .moves import Leg, Inst, ObsMv, AdjMv, PadMv, qty, unit_of_value, day_lo, day_hi, instant_text, merge
 
 EMPTY = frozenset()
@@ -239,6 +240,8 @@ class Walk:
         self.unc = unc
         self.logs = {}
         self.joint_lo = {}          # place -> [(key, register entry)]: the joint model's own unlinked movements there
+        self.failed = None
+        self.next_day = None        # on a course, the first day of a movement prepare left out
         self.done = start - ONE_DAY
         self.sched = {}
         self.decs = {}              # decision instance id -> its run in this walk
@@ -466,6 +469,7 @@ class Walk:
         self.sched.setdefault(key[0], []).append((key, kind, obj))
 
     @seeing
+
     def prepare(self):
         eng = self.eng
         m = self.m
@@ -578,6 +582,14 @@ class Walk:
             if st == 'leftout':
                 self.note_leftout(i)
                 self.note_post_e(i, day_lo(i.day))
+                continue
+            if st == 'later':
+                # a course's movement after the last day read: only what placed its day is read (L §8.2)
+                self.next_day = i.day if self.next_day is None else min(self.next_day, i.day)
+                if any(r[0] == 'pinned' or r[0] == 'assumed' for r in i.day_coll.reg):
+                    for lg in eng.refused_places(i.move, i.env, i, ctx):
+                        for p in (lg.frm, lg.to):
+                            self.later_by_place.setdefault(p.name, []).append((i.day, i.day_coll))
                 continue
             if st in ('none', 'modelled'):
                 if st == 'none':
@@ -1192,13 +1204,16 @@ class Walk:
             return None
         for mid, x in sorted(i.key_legs or ()):
             # its keys' where, which decided that it exists, isn't read again: a leg it read refuses it
-            err = self.refusal(mid, x, point)[0]
+            err, c = self.refusal(mid, x, point)
             if err is not None:
+                self.bad_reads[(i.id, lg.name)] = c
                 return err
         j = self.read_again(i, point)
-        if j.err is not None:
-            return j.err
-        return next((x.amount for x in j.legs if x.name == lg.name and isinstance(x.amount, TallyError)), None)
+        err = j.err if j.err is not None else next(
+            (x.amount for x in j.legs if x.name == lg.name and isinstance(x.amount, TallyError)), None)
+        if err is not None:
+            self.bad_reads[(i.id, lg.name)] = j.coll        # what it rests on, for a read of the leg (E §8.2)
+        return err
 
     def read_again(self, i, point, cut=None):
         """Plan i evaluated with the refusals before point, at its booking cut, or at a later version's (adj_refusal)."""
@@ -1213,14 +1228,16 @@ class Walk:
 
     def attr(self, i, name, point):
         """An attribute of plan i, which read a leg, for a reader that sees the refusals before point (None: all): as
-        planned until i is booked, from then on read as of its booking."""
-        if not isinstance(i.day, datetime.date) or i.status not in ('past', 'plan') or i.day > self.end:
+        planned until i is booked, from then on read as of its booking. At a past booking's own cut i has no status yet."""
+        if not isinstance(i.day, datetime.date) or i.status not in (None, 'past', 'plan') or i.day > self.end:
             return i.attrs[name]
         at = booked_by(K_start(i.day))
         if (point is not None and point < at) or \
                 not any(self.refusal(mid, x, at)[0] is not None for mid, x in i.attr_legs[name]):
             return i.attrs[name]
         j = self.read_again(i, at)
+        if j.coll is not None:
+            self.eng.cur.merge(j.coll)      # what the refusal it met read, too (E §8.2; as a refused leg's read)
         if name not in j.attrs:
             raise j.err
         return j.attrs[name]
@@ -1236,19 +1253,22 @@ class Walk:
         if point is not None and point < at:
             return None
         for mid, x in sorted(i.key_legs or ()):
-            err = self.refusal(mid, x, at)[0]
+            err, c = self.refusal(mid, x, at)
             if err is not None:
+                if c is not None:
+                    self.eng.cur.merge(c)
                 return err
         for cut, legs in a.measured:
             if any(self.refusal(mid, x, at)[0] is not None for mid, x in legs):
                 j = self.read_again(i, at, cut)
                 if j is None:
                     continue
-                if j.err is not None:
-                    return j.err
-                for x in j.legs:
-                    if x.name == a.leg.name and isinstance(x.amount, TallyError):
-                        return x.amount
+                err = j.err if j.err is not None else next(
+                    (x.amount for x in j.legs if x.name == a.leg.name and isinstance(x.amount, TallyError)), None)
+                if err is not None:
+                    if j.coll is not None:
+                        self.eng.cur.merge(j.coll)
+                    return err
         return None
 
     def settle_batch(self, plans, key):
@@ -1275,7 +1295,7 @@ class Walk:
         for p in (lg.frm, lg.to):
             if isinstance(p, Thing):
                 u = lg.unit or (self.m.place_unit(self.m.things[p.name]) if p.name in self.m.things else None)
-                self.add(p.name, u or '*', Ent(key, kind, err=err, mv=mv))
+                self.add(p.name, u or '*', Ent(key, kind, err=err, mv=mv, coll=self.bad_reads.get((mv.id, lg.name))))
 
     # -- same lines and consolidation (L §6.1, §5.19 SF-25) -----------------------------------------------------
     def same_pairs(self):
@@ -2519,8 +2539,11 @@ def gtext(gap):
 
 # -- engine side: timelines and walks ---------------------------------------------------------------------------------
 
-def m_main_walk(self, ctx):
-    """The main walk of a context's timeline, from S to E (E §3.3, §4.2)."""
+def m_main_walk(self, ctx, day=None):
+    """The main walk of a context's timeline, from S to E (E §3.3, §4.2); on a course, as far as `day`, the last day
+    its reader reads (L §5.16)."""
+    if on_course(ctx):
+        return self.course_walk(ctx, day)
     tctx = self.tctx(ctx)
     wk = ('walk',) + self.wkey(tctx)
     w = self.walks.get(wk)
@@ -2545,6 +2568,7 @@ def m_main_walk(self, ctx):
     w.running = True
     # the main walk is no projection: what is open where it is first read isn't open for it (E §4.3 Nesting is finite)
     deciding, self.deciding = self.deciding, set()
+    upto, self._body_upto = getattr(self, '_body_upto', None), None
     try:
         w.prepare()
         w.run_to(m.E)
@@ -2553,7 +2577,7 @@ def m_main_walk(self, ctx):
         w.failed = e
         raise
     finally:
-        self.deciding = deciding
+        self.deciding, self._body_upto = deciding, upto
         w.running = False
         self.stack.pop()
     for x in w.warnings:
@@ -2625,7 +2649,7 @@ def m_inv3(self, w, tctx):
             sc, place, fmt(a), last, fmt(b)))
 
 
-def m_proj_walk(self, ctx, t, leftout, clauses):
+def m_proj_walk(self, ctx, t, leftout, clauses, day=None):
     """The walk of a projection from day t (E §4.3): from the main walk's state at the start of t, or at the reading
     decision's point on t; every movement as known on t, those that depend on the holder left out."""
     K0 = ctx.walk.K if ctx.walk is not None else ctx.cut
@@ -2645,7 +2669,7 @@ def m_proj_walk(self, ctx, t, leftout, clauses):
             base = base.base
         point = K_start(t)
     else:
-        base = self.main_walk(ctx.but(cut=K0))
+        base = self.main_walk(ctx.but(cut=K0), t)
         point = K_start(t)
     if t < self.m.S:
         # L §5.14.1 (round 12): "a t before S is a hole, HOLE-PRERUN: nothing before S is walked"
@@ -2661,17 +2685,20 @@ def m_proj_walk(self, ctx, t, leftout, clauses):
     dec = kday(ctx.wp) if (ctx.walk is not None and ctx.wp is not None) else None
     prnd = ('proj', rnd[0] if rnd else None, rnd[1] if rnd else None, t, dec)
     tctx = self.tctx(ctx).but(cut=c, rnd=prnd)
-    wk = ('proj', id(base), point, c, leftout, rnd, unc) + self.wkey(tctx)
+    # on a course, an ask line's own projection goes as far as the day read, as the course's walk does (L §5.16)
+    end = min(day, self.m.E) if day is not None and dec is None and on_course(ctx) else None
+    wk = ('proj', id(base), point, c, leftout, rnd, unc, end) + self.wkey(tctx)
     w = self.walks.get(wk)
     if w is not None and getattr(w, 'failed', None) is not None and getattr(w, 'failed_day', None) is None:
         # its plan pass failed: every read of it is refused; a failure on a day refuses only the reads from that day
         # (Walk.run_to)
         raise w.failed
     if w is None:
-        w = Walk(self, tctx, t, self.m.E, base=base, point=point, leftout=leftout, proj=True, unc=unc)
+        w = Walk(self, tctx, t, end or self.m.E, base=base, point=point, leftout=leftout, proj=True, unc=unc)
         self.walks[wk] = w
         cc = _coll()
         self.stack.append(cc)
+        upto, self._body_upto = getattr(self, '_body_upto', None), None if end is None else (None, end)
         try:
             w.prepare()
             if point is not None and point[1] >= 1:
@@ -2684,6 +2711,7 @@ def m_proj_walk(self, ctx, t, leftout, clauses):
             raise
         finally:
             self.stack.pop()
+            self._body_upto = upto
     return w
 
 

@@ -1,9 +1,5 @@
-# L §5.16 Closed forms: a query "that reaches a fact whose sample is pinned ... states paths N seed S"; without it
-# the query is "refused otherwise (LOAD-RANDOM: the ask states paths N seed S)". (Writer 6: was REFCORE-UNSPECIFIED
-# §5.16.)
-# (Writer 8: empirical is gone (L §2.3); emp is now discrete(eq[k] for k in ks), eq = 1 at both keys, and its
-# value is read as ev = vals[emp], the form L §5.16 gives for "one of n known values drawn with equal weight",
-# e[discrete(1 for k in IDX)]: the same uniforms, and the samples 0 and 2 as before, emp itself now ka or kb.)
+# L §5.16 Closed forms: a query "of a fact whose sample is pinned, is answered by its courses": emp is fixed at kb,
+# so one course, ev = vals[kb] = 2 (tally 2.3.2; until then refused without paths).
 === m.tally
 model t
   tally 2
@@ -40,4 +36,6 @@ version v
 
 ask p: mean(ev) with sample emp = kb law 2026-06-30
 === expect
-refused: LOAD-RANDOM ...
+p: 2 (exact; 1 courses; horizon 2026-06-30)
+  pinned sample: emp = kb
+  law date 2026-06-30, cut 2026-12-31

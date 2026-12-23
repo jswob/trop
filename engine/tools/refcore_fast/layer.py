@@ -164,7 +164,7 @@ def notes(c):
 def read_input(self, info, keys, ctx, calendar=False, probe=False):
     orig = ORIG['read_input']
     st = state(self)
-    if SLOW[0] or self.tracing or ctx.pins or not st['model_ok'] or not plain(st, info):
+    if SLOW[0] or self.tracing or ctx.pins or self.course is not None or not st['model_ok'] or not plain(st, info):
         return orig(self, info, keys, ctx, calendar, probe)
     d, period = self.time_point(info, keys, ctx)
     try:

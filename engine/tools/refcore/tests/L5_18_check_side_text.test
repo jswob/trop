@@ -1,0 +1,32 @@
+# L §5.18 `check` (tally 2.3.2): each side is named by its text, a `to u` too: `exp(x) to 0.01 = …`, where `to = …` was
+# printed.
+=== m.tally
+model p
+  tally 2
+  on 2030-12-31
+  start 2030-01-01
+  end 2030-12-31
+source src "own"
+unit PLN: currency minor 0.01
+index ks = [a, b]
+input m: money PLN
+input x: num
+input w[k in ks]: num
+version v
+  cite src
+  governs always
+  known 2030-01-01
+  m = 5.00 PLN
+  x = 1
+  w[*] = 2
+ask c1: check crps(normal(x, x), x) to 0.01 == cdf(normal(x, x), x) to 0.1 % orient lower
+ask c2: check ln(x) to 1e-3 == ln(x - x) to 1e-3
+ask c4: check exp(x) to 0.01 == exp(x) to 0.001
+=== expect
+c1: differs: crps(normal(x, x), x) to 0.01 = ≈ 0.23 ± 0.005, cdf(normal(x, x), x) to 0.1 % = 0.5, difference ≈ -0.27 ± 0.005
+  cut 2030-12-31
+  orient lower
+c2: ln(x) to 1e-3 = 0, ln(x - x) to 1e-3 = refused: RUN-DOMAIN ln(0) outside its domain
+  cut 2030-12-31
+c4: differs: exp(x) to 0.01 = ≈ 2.72 ± 0.005, exp(x) to 0.001 = ≈ 2.718 ± 0.0005, difference ≈ 0.002 ± 0.0055
+  cut 2030-12-31

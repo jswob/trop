@@ -1,0 +1,91 @@
+# L §2.4 (tally 2.3.2, ruling 38): a whole record prints each field in its declared type, in an answer, a pin's line and
+# explain; `%` stays where every operand's field has it (qa). explain prints a def's line in its declared type too (qd).
+=== m.tally
+model ww
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+source s "invented"
+index ys = year 2025..2027
+input rec: (r num %, n int)
+input rp: (r num, n int)
+input c: num
+input path[y in ys]: num %
+input pr[y in ys]: (r num %, n int)
+def ea: (r num %, n int) = if c > 0 then rec else rp at reader
+def f: (r num %, n int) at reader
+  rule one = rec when c > 0
+def tot: num % = f.r * c at reader
+ask qa: if c > 0 then rec else rp, if c > 0 then rp else rec, if c > 0 then rec else rec law 2026-06-30
+ask qb: ea, (r: rec.r, n: 1), (r: rec.r + 1, n: 1) law 2026-06-30
+ask qc: explain f law 2026-06-30
+ask qd: explain tot law 2026-06-30
+ask qe: explain rec law 2026-06-30
+ask qf0: path[2026], pr[2026] law 2026-06-30
+ask qf1: path[2027], pr[2027] law 2026-06-30
+ask qg: check rec.r == rp.r law 2026-06-30
+ask qi: rec, rec.r with rec = rp law 2026-06-30
+ask qj: explain ea law 2026-06-30
+version v
+  cite s
+  governs ..2026-12-31
+  known 2026-01-01
+  rec = (r: 10.4, n: 5) assumed "guess"
+  rp = (r: 10.4, n: 5)
+  c = 1
+  path[2026] = 4
+  pr[2026] = (r: 4, n: 1) assumed "g"
+=== expect
+qa: ((r: 0.104, n: 5), (r: 10.4, n: 5), (r: 10.4 %, n: 5))
+  assumed: guess (rec)
+  law date 2026-06-30, cut 2026-06-30
+qb: ((r: 10.4 %, n: 5), (r: 10.4 %, n: 1), (r: 110.4 %, n: 1))
+  assumed: guess (rec)
+  law date 2026-06-30, cut 2026-06-30
+qc: (r: 10.4 %, n: 5)
+  [1] f = (r: 10.4 %, n: 5), law date 2026-06-30
+      rule one: won
+        [2] row v:c = 1
+            version v, source s, "invented", governs ..2026-12-31, known 2026-01-01
+        [3] row v:rec = (r: 10.4 %, n: 5)
+            version v, source s, "invented", governs ..2026-12-31, known 2026-01-01
+  assumed: guess (rec)
+  law date 2026-06-30, cut 2026-06-30
+qd: 10.4 %
+  [1] tot = 10.4 %, law date 2026-06-30
+      rule base: won
+        [2] f = (r: 10.4 %, n: 5), law date 2026-06-30
+            rule one: won
+              [3] row v:c = 1
+                  version v, source s, "invented", governs ..2026-12-31, known 2026-01-01
+              [4] row v:rec = (r: 10.4 %, n: 5)
+                  version v, source s, "invented", governs ..2026-12-31, known 2026-01-01
+        (v:c: see [3])
+  assumed: guess (rec)
+  law date 2026-06-30, cut 2026-06-30
+qe: (r: 10.4 %, n: 5)
+  [1] row v:rec = (r: 10.4 %, n: 5)
+      version v, source s, "invented", governs ..2026-12-31, known 2026-01-01
+  assumed: guess (rec)
+  law date 2026-06-30, cut 2026-06-30
+qf0: (4 %, (r: 4 %, n: 1))
+  assumed: g (pr[2026])
+  law date 2026-06-30, cut 2026-06-30
+qf1: (?"path at 2027: no value for 2027" (path[2027]), ?"pr at 2027: no value for 2027" (pr[2027]))
+  law date 2026-06-30, cut 2026-06-30
+qg: differs: rec.r = 10.4 %, rp.r = 10.4, difference -10.296
+  assumed: guess (rec)
+  law date 2026-06-30, cut 2026-06-30
+qi: ((r: 1 040 %, n: 5), 1 040 %)
+  pinned: rec = (r: 1 040 %, n: 5)
+  law date 2026-06-30, cut 2026-06-30
+qj: (r: 10.4 %, n: 5)
+  [1] ea = (r: 10.4 %, n: 5), law date 2026-06-30
+      rule base: won
+        [2] row v:c = 1
+            version v, source s, "invented", governs ..2026-12-31, known 2026-01-01
+        [3] row v:rec = (r: 10.4 %, n: 5)
+            version v, source s, "invented", governs ..2026-12-31, known 2026-01-01
+  assumed: guess (rec)
+  law date 2026-06-30, cut 2026-06-30

@@ -13,6 +13,7 @@ import functools
 from .dates import Period, ONE_DAY, END, past_days
 from .errors import TallyError, Refusal, LoadError, Unspecified, NotYet, load_now, RandomLine, at_run
 from .model import visible, PlaceThing, _kv, key_text, in_world, _WSET, same_seen, same_key
+from .courses import on_course
 from .values import Num, Money, Hole, Thing, Mv, Iv, Rec, Text, NONE, NEVER, CURRENCIES, fmt, vkey
 
 # the stratum a pad takes in the movement order: above every decision's, as observations and adjustments take -1,
@@ -150,7 +151,7 @@ def _obs_attr(v, o):
             return Hole([(v[1], o.sid)])
         if v[0] == 'mvref':
             return Mv(v[1])
-    return v
+    return field_holes(v, o.sid, by_field=False) if isinstance(v, Rec) else v
 
 
 class ObsMv(Movement):
@@ -732,6 +733,18 @@ def m_upto_tag(self):
     return () if u is None else (('upto', u),)
 
 
+def m_insts_on(self, mi, ctx, lo, hi):
+    """A plan move's instances for a read of the days lo to hi (None: no bound). On a course those outside them are
+    there by their days alone, so none of their draws is made (L §5.16)."""
+    if not on_course(ctx) or lo is None and hi is None:
+        return self.move_instances(mi, ctx)
+    prev, self._body_upto = getattr(self, '_body_upto', None), (lo, hi)
+    try:
+        return self.plan_list(mi, ctx)
+    finally:
+        self._body_upto = prev
+
+
 @as_planned
 def m_plan_list(self, mi, ctx):
     """A plan move's instances for the walk being built: all of them, or, for a walk up to a day, those dated on or
@@ -868,7 +881,7 @@ def m_insts_of_tuples(self, mi, tuples, tctx, upto=None):
                     continue
                 if not mi.decision and inst.cut is not None and inst.err is None:
                     self.inv5(inst, tctx, upto)
-                if not mi.decision and inst.err is None:
+                if not mi.decision and inst.err is None and inst.status != 'later':
                     self.answer_booking(mi, inst, tctx, upto)
             inst.coll.merge(c)
             inst.key_legs = c.legs
@@ -945,7 +958,7 @@ def m_inv5(self, inst, tctx, upto=None):
     across the asks of a run, per timeline apart from its cut, and per walk limit: a walk up to a day (m_prefix_walk)
     is the whole walk's prefix, not a second walk of the cut, so its bookings meet only its own (tally 2.1.7 R1: a
     read of day d reads the walk's prefix through d; G10, G16)."""
-    reg = self.m.__dict__.setdefault('_inv5', {})
+    reg = self.m.__dict__.setdefault('_inv5', {}) if self.course is None else self.course.inv5
     wk = self.wkey(tctx)
     # a windowed instance's body joins every booking cut of its window up to K, so it is compared under that set of
     # cuts, not its first alone: asks at two cuts in one run give what each gives alone (L §8 order never changes a
@@ -1038,7 +1051,14 @@ def m_eval_inst_seen(self, mi, env, keys, tctx, exists0, at_cut, upto):
             inst.exists = exists0
             if mi.decision:
                 return inst
-            if upto is not None and isinstance(day, datetime.date) and day > upto:
+            if isinstance(upto, tuple):
+                if mi.id in self.m.random_moves and isinstance(day, datetime.date) and (
+                        upto[0] is not None and day < upto[0] or upto[1] is not None and day > upto[1]):
+                    # on a course, a movement outside the days read: its day was read to know, and nothing else of it is
+                    # (L §5.16 Courses); one that reaches no draw makes none, and stays
+                    inst.status, inst._skey = 'later', self.wkey(tctx)
+                    return inst
+            elif upto is not None and isinstance(day, datetime.date) and day > upto:
                 # a walk up to a day books nothing after it (mreads.m_prefix_walk; MC-X-F11: its body was evaluated,
                 # and an amount that reads the cell being evaluated made the answer depend on the order of the terms)
                 return None
@@ -1114,7 +1134,16 @@ def body_key(b):
 
 
 def m_inst_body(self, mi, env, inst, c1, exists0=True):
-    """(exists, legs, attrs, for, fulfils) of an instance at the context's cut."""
+    """(exists, legs, attrs, for, fulfils) of an instance at the context's cut. A walk up to a day leaves out the later
+    movements it would book, never those a body reads."""
+    prev, self._body_upto = getattr(self, '_body_upto', None), None
+    try:
+        return self.inst_body_of(mi, env, inst, c1, exists0)
+    finally:
+        self._body_upto = prev
+
+
+def m_inst_body_of(self, mi, env, inst, c1, exists0):
     ex = exists0
     if mi.decl.when is not None:
         # a decision's `when` read at its point: those reads decided its existence, the set its link stands for (L
@@ -2617,4 +2646,4 @@ def settle_sign(lg, a, s):
 
 # last, so that walk, which evaluate imports, finds this module whole when moves is imported first (a joint
 # model's member load reaches it through loader.check_part_rows; STOP-REPORT 1 of T's re-run, pick P37)
-from .evaluate import carry_hole  # noqa: E402
+from .evaluate import carry_hole, field_holes  # noqa: E402

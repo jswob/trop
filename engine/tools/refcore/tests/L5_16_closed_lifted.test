@@ -1,8 +1,5 @@
-# L §5.16 Closed forms: "X is one random fact, read directly"; y reads emp through a def, so mean(y) has no
-# closed form (LOAD-RANDOM: the ask states paths N seed S).
-# (Writer 8: empirical is gone (L §2.3); emp is now discrete(eq[k] for k in ks), eq = 1 at both keys, and its
-# value is read as ev = vals[emp], the form L §5.16 gives for "one of n known values drawn with equal weight",
-# e[discrete(1 for k in IDX)]: the same uniforms, and the samples 0 and 2 as before, emp itself now ka or kb.)
+# L §5.16 Courses: y = 2 × ev reads emp through a def, no closed form: two courses, 0 and 4, each 1/2, so 2 (tally 2.3.2;
+# until then refused without paths).
 === m.tally
 model t
   tally 2
@@ -44,4 +41,5 @@ version v
 
 ask a: mean(y) law 2026-06-30
 === expect
-refused: LOAD-RANDOM ...
+a: 2 (exact; 2 courses; horizon 2026-06-30)
+  law date 2026-06-30, cut 2026-12-31

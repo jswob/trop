@@ -497,6 +497,8 @@ class Checker:
                 else:
                     t = self.tc(val, sc, expect=d.type)
                     self.assign(d.type, val, r.loc, 'rule %s of %s' % (lab, d.id))
+                    if T.is_pct(d.type):
+                        self.no_bare_one(val)
                 self.narrow_mark(r.when, nw)
         for g in d.givens:
             pass
@@ -814,6 +816,8 @@ class Checker:
             self.tc_dist(p.value, sc, expect=ty)
             self.dist_whole(p.value, p.loc, 'the pin of %s' % info.id)
         else:
+            if ty is not None:
+                self.whole_figures(p.value, ty)
             self.tc(p.value, sc, expect=ty)
         self.assign(ty, p.value, p.loc, 'the pin of %s' % info.id, pin=True)
         self.edge(sc, (kind, info.id), 'pin')
@@ -853,8 +857,7 @@ class Checker:
         keys = p.target.keys or []
         if keys and all(c is not None and c[0] == 'lit' for c in p.keyconv):
             pattern = [('k', c[1]) for c in p.keyconv]
-        factor = getattr(info, 'unit_factor', Fraction(1)) if not p.fields else Fraction(1)
-        v = convert_value(self.m, lit, ty, p.loc, factor, info.id, binds=info.binds, pattern=pattern)
+        v = convert_value(self.m, lit, ty, p.loc, info.id, binds=info.binds, pattern=pattern)
         if pattern is not None and getattr(v, 'u', None) and any(b.startswith('$') for b, e in v.u):
             # each key's unit, as a row at those keys has it (L §3.2 Per-unit prices)
             env = {b.var: key_text(c[1]) for b, c in zip(info.binds, pattern)}
@@ -994,6 +997,12 @@ class Checker:
             return expect
         if sc.where == 'band' and not (n.isint and n.get('four') and expect is not None and expect.k == 'period'):
             # a bare literal in a band row takes its unit as a bare 0 does in a def (L §7.1, §5.9)
+            return T.flex(n.v)
+        whole = getattr(n, '_whole', None)
+        if whole is not None:
+            self.lit_rule(sc, n, 'num', n.v)
+            if whole.k == 'money' and (Fraction(n.v) / CURRENCIES[whole.cur]).denominator != 1:
+                raise LoadError('LOAD-PRECISION', '%s is finer than the minor unit' % _txt(n), n.loc)
             return T.flex(n.v)
         if n.isint and n.v in (0, 1, -1):
             return T.flex(int(n.v))
@@ -1800,20 +1809,63 @@ class Checker:
         u, f = U.div(lu, ru)
         return T.num(u)
 
+    def no_bare_one(self, node, sign=1):
+        """A bare 1 or -1 as the whole value of a rule of a `num %` def, through brackets, a minus, an `as if` and an
+        if's branches, is refused: it may mean 100 % or 1 % (L §7.1; the user, 2026-12-23). A row, a pin and an argument keep 1 %."""
+        while node.k in ('paren', 'neg', 'asif'):
+            if node.k == 'neg':
+                sign = -sign
+            node = node.e
+        if node.k == 'if':
+            self.no_bare_one(node.a, sign)
+            self.no_bare_one(node.b, sign)
+        elif node.k == 'num' and not node.unit and node.v in (1, -1):
+            s = '-' if node.v * sign < 0 else ''
+            raise LoadError('LOAD-LITERAL', 'a bare %s1 in a num %% rule; write %s100 %% or %s1 %%' % (s, s, s),
+                            node.loc)
+
     def flex_to(self, node, target, whole=False):
         """Give a bare figure (through brackets, a minus and an if's branches) the type it takes (L §7.1; an if of
         bare figures is one, tally 2.3.1 R4, P36: `if c then x else if d then 0 else 0` prints `0.00 PLN`). `%` is a
-        scale, so beside a `num %` a bare 1 is 100 %; only a whole value (a def's, a pin's) and a round's step are in
-        per cent (whole; tally 2.3.2, T1)."""
-        if T.is_pct(target) and not whole:
-            return
-        while node.k in ('paren', 'neg'):
+        scale, so beside a `num %` a bare 1 is 100 %; only a whole value (a def's, a pin's, a record's field) and a
+        round's step are in per cent (whole; tally 2.3.2, T1 and ruling 37)."""
+        if not whole and target.scale != 1:
+            if T.is_pct(target):
+                return
+            target = T.num(target.u)
+        while node.k in ('paren', 'neg', 'asif'):
             node = node.e
         if node.k == 'if':
             self.flex_to(node.a, target, whole)
             self.flex_to(node.b, target, whole)
+        elif target.k == 'record':
+            for f, v in node.fields if node.k == 'record' else ():
+                if target.field(f) is not None:
+                    self.flex_to(v, target.field(f), whole)
         elif node.k == 'num' and not node.unit:
             node._flexto = target
+            if whole and target.k in ('num', 'money') and node._t is not None and node._t.k in ('int', 'year4', 'num'):
+                # a pin's 20 in a record or an if's branch, as its 1
+                if target.k == 'money' and (Fraction(node.v) / CURRENCIES[target.cur]).denominator != 1:
+                    raise LoadError('LOAD-PRECISION', '%s is finer than the minor unit' % _txt(node), node.loc)
+                node._t = T.flex(node.v)
+                node._val, node._u = node.v, ()
+
+    def whole_figures(self, node, ty):
+        """Mark each lone figure of a value given to something declared of ty (through brackets, a minus, an `as if`,
+        an if's branches and a record's fields) before it is typed: it is in ty's unit (L §7.1; tally 2.3.2, ruling 37)."""
+        while node.k in ('paren', 'neg', 'asif'):
+            node = node.e
+        if node.k == 'if':
+            self.whole_figures(node.a, ty)
+            self.whole_figures(node.b, ty)
+        elif node.k == 'record' and ty.k == 'record':
+            for f, v in node.fields:
+                if ty.field(f) is not None:
+                    self.whole_figures(v, ty.field(f))
+        elif node.k == 'num' and not node.unit and not node.get('frac') and (
+                ty.k == 'money' or ty.k == 'num' and ty.u and not any(b.startswith('$') for b, e in ty.u)):
+            node._whole = ty
 
     def fx_check(self, xu, ru, loc, op):
         """An exchange rate A/B applies only from B to A (L §3.2, U-05)."""
@@ -2030,9 +2082,9 @@ class Checker:
                 bt = self.tc(n.b, sc3, at)
         out = self.unify(at, bt, n.loc)
         # a bare figure as an if branch takes the type of the whole (L §2.5, §7.1)
-        if out.k in ('num', 'money', 'int'):
+        if out.k in ('num', 'money', 'int', 'record'):
             for br in (n.a, n.b):
-                if br._t is not None and br._t.k == 'flex':
+                if br._t is not None and br._t.k in ('flex', 'record'):
                     self.flex_to(br, out)
         return out
 
@@ -2042,7 +2094,10 @@ class Checker:
         if b.k in ('none', 'hole'):
             return a
         if a == b:
-            return a
+            # `%` is kept where every operand has it (L §2.4): a `num %` beside a `num` is a plain num
+            if a.k == 'record':
+                return T.record([(f, self.unify(x, b.field(f), loc)) for f, x in a.fields])
+            return a if T.is_pct(a) == T.is_pct(b) else T.num(a.u)
         ka, kb = self.numcls(a), self.numcls(b)
         if ka and kb:
             if 'dyn' in (ka, kb):
@@ -2075,6 +2130,10 @@ class Checker:
             # branch is a date ...), a key of a day index may stand, and means start_of(k)": a day index's keys are
             # dates here (key_value_kind); a month's, a year's or a day range's by n aren't, and stay LOAD-UNIT
             return T.DATE
+        if a.k == 'record' and b.k == 'record' and [f for f, x in a.fields] == [f for f, x in b.fields] and \
+                any(x.k == 'flex' for t in (a, b) for f, x in t.fields):
+            # a lone figure in a record takes its field's type from the other branch, as one alone does (L §7.1)
+            return T.record([(f, self.unify(x, b.field(f), loc)) for f, x in a.fields])
         raise uerr('%s and %s have different types' % (T.show(a), T.show(b)), loc)
 
     def t_cmp(self, n, sc, expect):
@@ -2428,7 +2487,7 @@ class Checker:
                     what, U.fmt(t.u)), loc)
             raise uerr('%s is %s, not %s' % (what, T.show(t), T.show(target)), loc)
         if tk == 'num':
-            if T.is_pct(target) and k in ('flex', 'num'):
+            if target.scale != 1 and k in ('flex', 'num', 'int'):
                 # a bare figure that is the whole value, through an if's branches too, is in per cent, as a row's is
                 self.flex_to(node, target, whole=True)
             if k == 'flex':
@@ -2522,6 +2581,7 @@ class Checker:
                 g = t.field(f)
                 if g is None:
                     raise LoadError('LOAD-FIELD', '%s lacks field %s' % (what, f), loc)
+            self.flex_to(node, target, whole=True)      # each lone figure in its field's unit
             return
         if tk == 'dist':
             if k == 'dist' and U.conv(t.u or (), target.u or ()) is not None:
@@ -3784,6 +3844,18 @@ class _AtRange:
         self.dom = dom
 
 
+WHOLE = [False]     # whether _txt writes crps and the distributions out (whole_txt); a refusal says the bare word
+
+
+def whole_txt(n):
+    """An expression's text where a listing names it by it: a side of `check`, a step of `explain` (L §5.18)."""
+    WHOLE[0] = True
+    try:
+        return _txt(n)
+    finally:
+        WHOLE[0] = False
+
+
 def _txt(n):
     if n is None:
         return ''
@@ -3791,7 +3863,22 @@ def _txt(n):
     if k == 'name':
         return n.id
     if k == 'num':
+        if n.unit and n.unit[0][0] == '%':
+            # `%` is a scale, not a unit: a line that left it out showed another number (tally 2.3.2)
+            rest = U.fmt(U.from_syntax([(b, e) for b, e in n.unit])[0])
+            if rest.startswith('1/'):
+                rest = rest[1:]
+            return '%s %%%s%s' % (n.text, '' if not rest or rest.startswith('/') else '*', rest)
         return n.text + ((' ' + U.fmt(U.from_syntax([(b, e) for b, e in n.unit])[0])) if n.unit else '')
+    if k == 'to':
+        return '%s to %s' % (_txt(n.e), _txt(n.unit))
+    if k == 'crps' and WHOLE[0]:
+        return 'crps(%s%s%s, %s)' % (_txt(n.e), (' weight ' + _txt(n.weight)) if n.weight is not None else '',
+                                     ' for ...' if n.bind is not None else '', _txt(n.y))
+    if k == 'dist' and n.term is not None and WHOLE[0]:
+        return '%s(%s for ...)' % (n.fn, _txt(n.term))
+    if k in ('dist', 'distfn') and WHOLE[0]:
+        return '%s(%s)' % (n.fn, ', '.join(_txt(a) for a in n.args))
     if k == 'key':
         return n.v
     if k == 'date':

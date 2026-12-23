@@ -1,5 +1,5 @@
-# L §5.16 Closed forms: "X is one random fact, read directly; a and b are known": a fact whose distribution has a
-# random parameter (theta, drawn once per path) has no known distribution, so no closed form (LOAD-RANDOM).
+# L §5.16: g's distribution has a random parameter, so mean(g) has no closed form; its courses first read th, a uniform,
+# without a finite list of values: RUN-COURSES names th (tally 2.3.2; until then LOAD-RANDOM).
 === m.tally
 model t
   tally 2
@@ -35,4 +35,5 @@ version v
 
 ask a: mean(g) law 2026-06-30
 === expect
-refused: LOAD-RANDOM ...
+a: refused: RUN-COURSES mean(g): th has no finite list of values; state paths N seed S
+  law date 2026-06-30, cut 2026-12-31

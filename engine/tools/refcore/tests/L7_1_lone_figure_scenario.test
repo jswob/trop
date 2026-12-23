@@ -1,0 +1,54 @@
+# L §7.1, §6.4 (tally 2.3.2, ruling 37): a scenario's row, a field in it, its band row's end and its `given` of a record.
+=== m.tally
+model sm
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+source s "invented"
+input item: num %
+input rec: (r num %, n int)
+input src: num %
+input srec: (r num %, n int)
+def gv: num % = src at reader
+def gr: (r num %, n int) = srec at reader
+band bd(x: num %): num %
+band br(x: num): (r num %, n int)
+ask base: gv, gr, bd(src) law 2026-06-30
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  src = 3
+  srec = (r: 3, n: 3)
+  bd: [0, 50) = 1
+  bd: [50, inf) = 2
+  br: [0, 5) = (r: 1, n: 1)
+  br: [5, inf) = (r: 2, n: 1)
+=== s.tally
+scenario sc over sm
+  tally 2
+  from 2026-03-01
+source guess "a guess"
+version trial
+  cite guess
+  governs 2026-03-01..
+  known 2026-03-01
+  item = 20
+  rec = (r: 20, n: 1)
+  replace bd: [0, 50) = 30
+  given gv = 20
+  given gr = (r: 20, n: 2)
+ask s1: item, rec, rec.r, bd(src) in sc law 2026-06-30
+ask s2: gv, gr, gr.r in sc law 2026-06-30
+=== expect
+base: (3 %, (r: 3 %, n: 3), 1 %)
+  law date 2026-06-30, cut 2026-06-30
+s1: (20 %, (r: 20 %, n: 1), 20 %, 30 %)
+  world: sc
+  law date 2026-06-30, cut 2026-06-30
+s2: (20 %, (r: 20 %, n: 2), 20 %)
+  given: gr = (r: 20 %, n: 2) (trial)
+  given: gv = 20 % (trial)
+  world: sc
+  law date 2026-06-30, cut 2026-06-30

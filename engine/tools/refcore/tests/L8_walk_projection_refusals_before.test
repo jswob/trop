@@ -60,6 +60,7 @@ version w
 a1: 95.00 PLN
   cut 2027-06-01
 a2: refused: RUN-PLACE sav is -30.00 PLN after the day's observations and plans of 2027-02-10
+  unfulfilled: op
   cut 2027-06-01
 a3: 15.00 PLN
   cut 2027-06-01

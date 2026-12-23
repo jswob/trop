@@ -22,6 +22,7 @@ from fractions import Fraction
 from .errors import TallyError, Refusal, NotYet, Unspecified, load_now
 from .values import Num, Money, Hole, Thing, Mv, Rec, NONE, CURRENCIES, fmt, Key
 from .parts import thing_parts, labels_of
+from .courses import last_of
 
 ANY = '*'
 EMPTY = frozenset()
@@ -2275,7 +2276,7 @@ def eng_e_legof(self, n, env, ctx):
     pk = thing_parts(m, m.things.get(frm.name))
     unit = amt.u[0][0] if isinstance(amt, Num) and amt.u else None
     check_sort(m, pk, frm.name, q)
-    w = ctx.walk if ctx.walk is not None else self.main_walk(ctx)
+    w = ctx.walk if ctx.walk is not None else self.main_walk(ctx, last_of(getattr(mvv.src, 'day', None)))
     # writer 12 (T-1): a decision's instance holds no legs until the walk runs it; its run does (mreads.mv_record),
     # as for the leg's record above
     src = self.mv_record(mvv, ctx)
@@ -2349,7 +2350,7 @@ def eng_bal_of_day(self, place, unit, d, key, ctx, q):
         if getattr(w, 'less_obs', None):
             raise NotYet('a modelled-past decision\'s read of parts (bal(x, d) of q)')
         return self.bal_of(w, place, unit, key, q)
-    w = self.main_walk(ctx)
+    w = self.main_walk(ctx, d)
     return self.bal_of(w, place, unit, key, q)
 
 

@@ -1,0 +1,52 @@
+# L §5.16 (tally 2.3.2): the forms the section names. `any` and `all` stop once decided: 25 courses for 24 draws (any_, all_).
+# A sum over draws without a finite list, or of too many, is asked term by term (byterm, byterm_b); one written with `+` is
+# a closed form (plus). "This much or more, with 90 %" is -quantile(-e, 90 %), 100 (tie2); quantile(e, 10 %) is 0 (tie1).
+=== m.tally
+model c
+  tally 2
+  on 2026-12-31
+  start 2026-01-01
+  end 2026-12-31
+source s "invented"
+index ks = int 1..24
+index few = int 1..10
+input b[k in ks]: dist
+input u[k in ks]: dist
+input ten: dist
+input goal: num
+input hund: num
+def low: num = hund * ten
+ask any_: share(any(b[k] == 1 for k in ks))
+ask all_: share(all(b[k] == 1 for k in ks))
+ask plus: mean(u[1] + u[2] * hund - 1)
+ask byterm: sum(mean(u[k]) for k in ks)
+ask byterm_b: sum(mean(b[k]) for k in ks)
+ask thr: share(ten == 1 and ten < goal)
+ask tie1: quantile(low, 10 %)
+ask tie2: -quantile(-low, 90 %)
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  b[*] = binomial(1, 0.3)
+  u[*] = normal(1, 2) to 1e-6
+  ten = binomial(1, 0.9)
+  goal = 5
+  hund = 100
+=== expect
+all_: 0.000000000000282429536481 (exact; 25 courses; horizon none)
+  cut 2026-12-31
+any_: 0.999808418768619433585599 (0.999808418768619) (exact; 25 courses; horizon none)
+  cut 2026-12-31
+byterm: 24
+  cut 2026-12-31
+byterm_b: 7.2
+  cut 2026-12-31
+plus: 100 (horizon none)
+  cut 2026-12-31
+thr: 0.9 (exact; 2 courses; horizon none)
+  cut 2026-12-31
+tie1: 0 (exact; 2 courses; horizon none)
+  cut 2026-12-31
+tie2: 100
+  cut 2026-12-31

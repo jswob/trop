@@ -73,9 +73,9 @@ b: (5.00 PLN, 5.00 PLN)
   cut 2026-06-30
 c: 35.00 PLN
   cut 2026-06-30
-d: refused: RUN-KEY 0.50 PLN is not a value of 0 PLN .. 2.00 PLN step 1.00 PLN
+d: refused: RUN-KEY 0.50 PLN is not a value of 0 PLN .. 2 PLN step 1 PLN
   cut 2026-06-30
-e: refused: RUN-KEY 0.50 PLN is not a value of 0 PLN .. 2.00 PLN step 1.00 PLN
+e: refused: RUN-KEY 0.50 PLN is not a value of 0 PLN .. 2 PLN step 1 PLN
   cut 2026-06-30
 f: (5.00 PLN, 5.00 PLN)
   cut 2026-06-30

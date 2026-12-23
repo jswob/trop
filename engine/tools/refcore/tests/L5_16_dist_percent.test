@@ -1,0 +1,104 @@
+# L §7.1, §5.16 (tally 2.3.2, ruling 39): over a `dist %` a parameter that is a quantity of the unit takes a lone figure
+# in it, as over a `dist PLN`: normal(4, 9) is 4 % and 9 % (q01, q17), uniform(2, 4) 2 % to 4 % (q02), a gamma's scale 3 %
+# (q05), an exponential's rate 2 per 1 % (q04), over `dist %/year` 4 %/year (q06), through a def, an if's branch and a
+# pin (q11 to q13), a pinned sample too (q15). A count, a shape and lognormal's of the log are plain (q05, q07, q08).
+# Samples and queries print in %.
+=== m.tally
+model dist_percent
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+source s "invented"
+unit PLN: currency minor 0.01
+input a: dist %
+input a2: dist %
+input b: dist %
+input c: dist PLN
+input e: dist %
+input g: dist %
+input h: dist %/year
+input l: dist %
+input o: dist %
+input r: dist PLN
+input nn: dist
+input x: num %
+input y: num
+input x3: num %
+input c1: int
+def d1: dist % = normal(x, 1) to 1e-6
+def d2: dist % = normal(0, if c1 > 0 then 1 else x) to 1e-6
+def dbl: num % = a
+ask q01: mean(a)
+ask q02: mean(b), quantile(b, 50 %), share(b < x3), cdf(b, x3)
+ask q03: mean(c)
+ask q04: mean(e)
+ask q05: mean(g)
+ask q06: mean(h)
+ask q07: mean(l) to 1e-6
+ask q08: mean(o)
+ask q09: mean(r), quantile(r, 50 %) to 0.01
+ask q10: quantile(a, 50 %) to 1e-6
+ask q11: mean(d1)
+ask q12: mean(d2), quantile(d2, 50 %) to 1e-6
+ask q13: mean(a) with a = normal(-1, x) to 1e-6
+ask q15: mean(b) with sample b = 3
+ask q17: mean(a2)
+ask q19: mean(dbl) paths 200 seed 7
+ask q20: mean(b * y)
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  a = normal(4, 9) to 1e-6
+  a2 = normal(4 %, 9 %) to 1e-6
+  b = uniform(2, 4) to 1e-6
+  c = normal(100, 10) to 0.01
+  e = exponential(2) to 1e-6
+  g = gamma(2, 3) to 1e-6
+  h = normal(4, 9) to 1e-6
+  l = lognormal(0, 1) to 1e-6
+  o = poisson(3)
+  r = exponential(2) to 0.01
+  nn = normal(4, 9) to 1e-6
+  x = 7
+  y = 2
+  x3 = 3
+  c1 = 1
+=== expect
+q01: 4 % (horizon none)
+  cut 2026-06-30
+q02: (3 % (horizon none), 3 % (horizon none), 0.5 (horizon none), 0.5)
+  cut 2026-06-30
+q03: 100 PLN (horizon none)
+  cut 2026-06-30
+q04: 0.5 % (horizon none)
+  cut 2026-06-30
+q05: 6 % (horizon none)
+  cut 2026-06-30
+q06: 0.04 1/year (horizon none)
+  cut 2026-06-30
+q07: ≈ 164.8721 % ± 0.00005 % (horizon none)
+  cut 2026-06-30
+q08: 300 % (horizon none)
+  cut 2026-06-30
+q09: (0.5 PLN (horizon none), ≈ 0.35 PLN ± 0.005 PLN (horizon none))
+  cut 2026-06-30
+q10: 4 % (horizon none)
+  cut 2026-06-30
+q11: 7 % (horizon none)
+  cut 2026-06-30
+q12: (0 % (horizon none), 0 % (horizon none))
+  cut 2026-06-30
+q13: -1 % (horizon none)
+  pinned: a = normal(-0.01, 0.07) to 0.000001
+  cut 2026-06-30
+q15: 3 % (exact; 1 courses; horizon none)
+  pinned sample: b = 3 %
+  cut 2026-06-30
+q17: 4 % (horizon none)
+  cut 2026-06-30
+q19: ≈ 3.918974 % ± 0.00005 % (standard error 0.007103; 200 paths; horizon none)
+  cut 2026-06-30
+q20: 0.06 (horizon none)
+  cut 2026-06-30

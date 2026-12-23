@@ -1,0 +1,121 @@
+# L §5.16 A query inside a query is a number of its own (tally 2.3.2), n1 to n6 and n9; what isn't read isn't drawn, c1 to c6:
+# c2 reads the walk through 1 March, two of the three movements, so 4 courses, not 2 and not 8; c5 stops at the first true.
+=== m.tally
+model p
+  tally 2
+  on 2030-12-31
+  start 2030-01-01
+  end 2030-12-31
+
+source s "own"
+
+unit PLN: currency minor 0.01
+
+index is = [a, b]
+index faces = [f1, f2, f3]
+
+place konto: accounts PLN lives 2030-01-01..
+place inne: accounts PLN lives 2030-01-01..
+place world: outside lives 1900-01-01..
+
+input coin[i in is]: dist
+input late: dist
+input other: dist
+input early: dist
+input lot: dist
+input worth[i in faces]: num
+input h: num
+input z: num
+input five: money PLN
+input g: dist
+input lvl: num
+input d1: date
+input d2: date
+input d3: date
+
+def total: num = coin[a] + coin[b] + worth[lot]
+def base_only: num = coin[a] + coin[b]
+def later: num = if coin[a] == 1 then coin[b] else 0
+def bad: num = 1 / coin[a]
+def holed: num = if coin[a] == 1 then h else 0
+
+move m_early: transfers
+  on d1
+  leg cash from world to konto amount round(five * early, minor(PLN), half-up)
+move m_other: transfers
+  on d2
+  leg cash from world to inne amount round(five * other, minor(PLN), half-up)
+move m_late: transfers
+  on d3
+  leg cash from world to konto amount round(five * late, minor(PLN), half-up)
+
+ask n1: share(total == quantile(total, 100 %))
+ask n2: mean(total where total > mean(total))
+ask n3: share(total > mean(total))
+ask n4: share(total > mean(total)) paths 200 seed 1
+ask n5: mean(total where total >= quantile(total where coin[a] == 1, 50 %))
+ask n6: share(coin[a] > mean(coin[a]))
+ask n9: mean(total) - mean(base_only)
+ask c1: mean(later)
+ask c2: mean(bal(konto, d2))
+ask c3: mean(bal(konto, 2030-12-31))
+ask c4: mean(total)
+ask c5: share(coin[a] == 1 or coin[b] == 1)
+ask c6: share(coin[b] == 1 or coin[a] == 1)
+ask k1: quantile(lot, 50 %)
+ask k2: mean(total) as known 2030-06-30
+
+version v
+  cite s
+  governs always
+  known 2030-01-01
+  coin[*] = binomial(1, 0.3)
+  late = binomial(1, 0.5)
+  early = binomial(1, 0.5)
+  other = binomial(1, 0.5)
+  lot = discrete(1 for k in faces)
+  worth[f1] = 1
+  worth[f2] = 2
+  worth[f3] = 3
+  h = ? "how much?"
+  z = 0
+  five = 5 PLN
+  g = normal(0, 1) to 1e-9
+  lvl = 0.5
+  d1 = 2030-02-01
+  d2 = 2030-03-01
+  d3 = 2030-04-01
+=== expect
+c1: 0.09 (exact; 3 courses; horizon none)
+  cut 2030-12-31
+c2: 2.5 PLN (exact; 4 courses; horizon none)
+  unfulfilled: m_early
+  cut 2030-12-31
+c3: 5 PLN (exact; 8 courses; horizon none)
+  unfulfilled: m_early
+  unfulfilled: m_late
+  cut 2030-12-31
+c4: 2.6 (exact; 12 courses; horizon none)
+  cut 2030-12-31
+c5: 0.51 (exact; 3 courses; horizon none)
+  cut 2030-12-31
+c6: 0.51 (exact; 3 courses; horizon none)
+  cut 2030-12-31
+k1: f2 (horizon none)
+  cut 2030-12-31
+k2: 2.6 (exact; 12 courses; horizon none)
+  cut 2030-06-30
+n1: 0.03 (exact; 12 courses; horizon none)
+  cut 2030-12-31
+n2: 3.43125 (exact; 8 of 12 courses; horizon none)
+  cut 2030-12-31
+n3: 8/15 (0.533333333333333) (exact; 12 courses; horizon none)
+  cut 2030-12-31
+n4: 101 of 200, 0.505 (standard error 0.035354; 200 paths; horizon none)
+  cut 2030-12-31
+n5: 3.43125 (exact; 8 of 12 courses; horizon none)
+  cut 2030-12-31
+n6: 0.3 (horizon none)
+  cut 2030-12-31
+n9: 2
+  cut 2030-12-31

@@ -1,0 +1,59 @@
+# L §6.4, §5.16 (tally 2.3.2): a scenario may give a def a distribution, `given nd = binomial(4, 0.5)`: 5/16 of its values
+# are at most 1 (qc, qd), 11/16 at most 2 (qb). Outside it nd is a normal with no to for its cdf.
+=== m.tally
+model m6g5bgivendiff
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+
+source s "invented"
+
+input x: num
+
+input t: num
+
+def nd: dist = normal(x, t) to 1e-3 at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  x = 1 "s"
+  t = 2 "s"
+
+ask qa: x law 2026-06-30
+
+ask qb: diff(cdf(nd, t)) in sc against m6g5bgivendiff law 2026-06-30
+
+ask qc: cdf(nd, x) as if {scenario sc} law 2026-06-30
+ask qd: cdf(nd, x) in sc law 2026-06-30
+=== s.tally
+scenario sc over m6g5bgivendiff
+  tally 2
+  from 2026-03-01
+
+source s2 "guess"
+
+version sv2
+  cite s2
+  governs 2026-03-01..
+  known 2026-03-01
+  given nd = binomial(4, 0.5) "s"
+=== expect
+qa: 1
+  law date 2026-06-30, cut 2026-10-25
+qb: diff in sc against m6g5bgivendiff: 1 changed, 0 added, 0 removed, 0 unchanged
+  changed distfn: 0.6875 against refused: RUN-DOMAIN cdf needs to u
+  given: nd = binomial(4, 0.5) (sv2)
+  world: m6g5bgivendiff
+  world: sc
+  law date 2026-06-30, cut 2026-10-25
+qc: 0.3125
+  given: nd = binomial(4, 0.5) (sv2)
+  world: sc
+  law date 2026-06-30, cut 2026-10-25
+qd: 0.3125
+  given: nd = binomial(4, 0.5) (sv2)
+  world: sc
+  law date 2026-06-30, cut 2026-10-25
