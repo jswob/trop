@@ -20,7 +20,7 @@ from .loader import resolve_key_literal
 from .errors import TallyError, LoadError, Refusal, Unspecified, NotYet, load_now, at_run
 from .model import (in_world, set_world, Span, visible, InputInfo, DefInfo, BandInfo, key_text, _kv,
                     Undecided)
-from .values import MonthDay, range_num  # noqa: E402 (GD-2; B1)
+from .values import MonthDay, range_num, nkey  # noqa: E402 (GD-2; B1)
 from .values import (fmt_typed, Num, Int, Money, Text, Key, Thing, Code, Rec, Lst, Tup, Iv, Cal, Hole, NONE, NEVER,
                      Special, CURRENCIES, vkey, fmt, fmt_q, Mv, fmt_hole)
 
@@ -623,6 +623,8 @@ class Engine:
         if hs:
             return merge(*hs)
         kk = Int(k) if isinstance(k, int) and not isinstance(k, bool) else k
+        if isinstance(kk, Num) and kk.enc is not None:
+            kk = kk.but()       # which member it names is decided on its number (L §7.3)
         if not self.range_has(kk, a, z, s):
             code = 'LOAD-KEY' if getattr(kn, '_rangelit', False) and range_is_literal(d) else 'RUN-KEY'
             raise refuse(code, '%s is not a value of %s .. %s%s' % (fmt(kk), fmt(a), fmt(z),
@@ -835,6 +837,8 @@ class Engine:
                     self.reg(('pin met', q.text))
         if p.fields:
             return ('fields', p)
+        if isinstance(p.value, TallyError):
+            raise p.value
         if p.kind == 'set':
             self.reg(('pinned', p.text))
         return p.value
@@ -848,6 +852,8 @@ class Engine:
                 continue
             if not isinstance(v, Rec):
                 continue
+            if isinstance(p.value, TallyError):
+                raise p.value
             v = set_field(v, p.fields, p.value)
             self.reg(('pinned', p.text))
         return v
@@ -1074,6 +1080,7 @@ class Engine:
                 act.discard(ak)
             if isinstance(v, TallyError):
                 raise v
+            v = self.as_type(v, info.type, org)
         # held (L §8.2): a row whose span has a start and no end, read at a law date after K
         if r.instant is None and d is not None:
             sp = r.span(ctx.cut)
@@ -1655,8 +1662,7 @@ class Engine:
         err = None
         v = None
         try:
-            v = self.eval_rules(info, keys, env, ctx, tn)
-            v = self.coerce_def(info, v)
+            v = self.as_type(self.eval_rules(info, keys, env, ctx, tn), info.type, info.id)
         except TallyError as e:
             err = e
         finally:
@@ -1723,20 +1729,29 @@ class Engine:
         cache[qid] = out
         return out
 
-    def coerce_def(self, info, v):
-        t = info.type
-        if isinstance(v, (Hole, Special)):
+    def as_type(self, v, t, what):
+        """A value as the type t of what it is given to has it, whatever gives it: a rule, a pin, a scenario's row, a
+        band's row or argument, an attribute, a record's field (L §5.11; tally 2.3.2, R4)."""
+        if isinstance(v, OutKey):
+            raise refuse('RUN-KEY', '%s is outside %s' % (v.text, v.index))
+        if t is None or isinstance(v, (Hole, Special)):
+            return v
+        if t.k == 'record' and isinstance(v, Rec):
+            for f, x in v.fields:
+                y = self.as_type(x, t.field(f), what)
+                if y is not x:
+                    v = set_field(v, [f], y)
             return v
         if t.k == 'int' and isinstance(v, Num):
             if v.q.denominator != 1:
                 raise refuse('RUN-NOT-INT', '%s is not an integer' % fmt(v))
-            return Int(v.q)
+            return v if v.isint else Num(v.q, (), isint=True, enc=v.enc)
         if t.k == 'num' and isinstance(v, Num) and (v.money or v.isint):
-            return Num(v.q, v.u)
+            return Num(v.q, v.u or (t.u if v.isint else ()), enc=v.enc)
         if t.k == 'money' and isinstance(v, Num) and not v.money:
             if v.isint and (v.q == 0):
                 return Money(0, t.cur)
-            raise refuse('LOAD-UNIT', 'a num stored as money in %s' % info.id)
+            raise refuse('LOAD-UNIT', 'a num stored as money in %s' % what)
         if t.k == 'key' and isinstance(v, (Period, datetime.date)):
             ix = self.m.indexes.get(t.ix)
             if ix is not None and not ix.has(v):
@@ -2062,6 +2077,8 @@ class Engine:
         if isinstance(x, Hole):
             return Hole(x.qs)
         self.no_none(x, 'a band argument')
+        if info.argtype.k == 'int':
+            x = self.as_type(x, info.argtype, info.id)
         rows, hole = self.band_rows(info, key, ctx)
         if hole is not None:
             return hole
@@ -2096,15 +2113,7 @@ class Engine:
         if r.value.k == 'hole':
             return Hole([(r.value.text, org)])
         env = {info.decl.arg: x}
-        v = self.ev(r.value, env, ctx)
-        t_ = info.type
-        if isinstance(v, Num) and t_.k == 'money' and not v.money:
-            if v.isint and v.q == 0:
-                return Money(0, t_.cur)
-            raise refuse('LOAD-UNIT', 'a num stored as money in band %s' % info.id)
-        if isinstance(v, Num) and t_.k == 'num' and v.money:
-            return Num(v.q, v.u)
-        return v
+        return self.as_type(self.ev(r.value, env, ctx), info.type, 'band %s' % info.id)
 
     def band_ref_key(self, n, env, ctx):
         bid, kn, conv = n._band
@@ -2462,10 +2471,13 @@ class Engine:
                 if not eq:
                     raise refuse('RUN-NONE', 'a value is %s here: an ordering' % x.name)
                 same = (a is b)
-                if isinstance(a, Hole) or isinstance(b, Hole):
-                    other = b if x is a else a
-                    if isinstance(other, Hole):
-                        return Hole(other.qs)
+                other = b if x is a else a
+                t = (n.r if x is a else n.l)._t if getattr(n, 'op', None) in ('==', '!=') else None
+                if isinstance(other, OutKey) or t is not None and t.k == 'key':
+                    # past the index's end there is no key: `nx + 1 == none` isn't false (L §4.2; tally 2.3.2, R4)
+                    self.as_type(other, t, 'a key')
+                if isinstance(other, Hole):
+                    return Hole(other.qs)
                 return same if op == '==' else not same
         if isinstance(a, Hole) or isinstance(b, Hole):
             return merge(a, b)
@@ -2636,7 +2648,7 @@ class Engine:
         if isinstance(coll, Hole):
             return Hole(coll.qs)
         if isinstance(coll, Lst):
-            return any(vkey(x) == vkey(y) for y in coll.items)
+            return any(nkey(x) == nkey(y) for y in coll.items)
         raise refuse('LOAD-UNIT', 'membership in %s' % fmt(coll))
 
     def date_of(self, v, what):
@@ -2872,18 +2884,21 @@ class Engine:
                 self.stack.append(c)
                 try:
                     # a literal pin is a row of its target, read at load (L §5.11 A pin is a row, check.pin_row)
-                    v = p._rowval if getattr(p, '_rowval', None) is not None else self.ev(p.value, env, ctx)
+                    v = p._rowval if getattr(p, '_rowval', None) is not None else self.as_type(
+                        self.ev(p.value, env, ctx), p.ty, info.id)
+                except TallyError as e:
+                    # a refusal is pinned, as a hole is, and refuses what reads it (L §5.11; tally 2.3.2, R4)
+                    if isinstance(e, LoadError) or load_now(e):
+                        raise
+                    v = e
                 finally:
                     self.stack.pop()
-                v = coerce_to(v, p.ty)
                 text = '%s%s%s' % (info.id, ('[%s]' % ', '.join(ktexts)) if ktexts else '',
                                    ''.join('.' + f for f in p.fields))
                 if p.value.k not in ('num', 'neg', 'date', 'month', 'str', 'bool', 'key', 'name') or (
                         p.value.k == 'name' and p.value._r[0] == 'read'):
-                    text = '%s = %s' % (text, fmt_typed(v, p.ty))
                     self.cur.merge(c)
-                else:
-                    text = '%s = %s' % (text, fmt_typed(v, p.ty))
+                text = '%s = %s' % (text, v.code if isinstance(v, TallyError) else fmt_typed(v, p.ty))
                 if getattr(p, '_pertuple', None):
                     # L §8.2 (round 11b): a pin formed per binding tuple prints once, as written, with its binding
                     # (`pinned: gross = g for g in gross_lo .. gross_hi step minor(DUK)`), never one line per tuple
@@ -2897,7 +2912,7 @@ class Engine:
                     pv = PinVal('conflict', info.id, pv.keys, pv.fields, (same[0].text, text), text, layer)
                 pinsv = [q for q in pinsv if q.key()[:4] != pv.key()[:4] or q.layer != layer]
                 pinsv.append(pv)
-                if ask:
+                if ask and not isinstance(v, TallyError):
                     # an ask's with pins are listed with its lines (L §5.18, §8.2), but not where every read of the
                     # cell an ask's reads met took an inner or narrower claim (R7, R4; ask.print_line, pin_value)
                     self.reg(('pinned', text))
@@ -3321,6 +3336,16 @@ class Engine:
             return [x.mv() for x in out]
         return None
 
+    def sum_terms(self, n, terms):
+        rest = terms
+        if n._t.k == 'rate' and terms:
+            acc, rest = terms[0][1], terms[1:]      # no 0 of a rate stands without a period
+        else:
+            acc = self.zero_of(n._t)
+        for e2, t in rest:
+            acc = arith('+', acc, t, n._t, n._t, n.term._t)
+        return acc
+
     def zero_of(self, t):
         if t.k == 'dyn':
             # 0 of a unit known only at run: it takes its unit from the terms, or its target's (L §7.1 bare 0)
@@ -3414,9 +3439,7 @@ class Engine:
         if fn == 'sum' and holes and ctx.partial:
             # L §5.18 (tally 2.1.8 R15): a sum is linear in its terms; a member's where that is a hole makes the plain
             # hole
-            acc = self.zero_of(n._t)
-            for e2, t in terms:
-                acc = arith('+', acc, t, n._t, n._t, n.term._t)
+            acc = self.sum_terms(n, terms)
             lin = (acc, ())
             ok = picked
             for h in holes:
@@ -3430,9 +3453,7 @@ class Engine:
         if fn == 'sum':
             if holes:
                 return merge(*holes)
-            acc = self.zero_of(n._t)
-            for e2, t in terms:
-                acc = arith('+', acc, t, n._t, n._t, n.term._t)
+            acc = self.sum_terms(n, terms)
             if n._t.k == 'money' and not acc.money:
                 acc = Money(acc.q, n._t.cur)
             return acc
@@ -4308,6 +4329,9 @@ class Engine:
         if snap is not None:
             # L §5.18: explained by its first winning term, the arguments in the order written
             self.trace_winner(snap, res, [(lambda a=a: self.ev(a, env, ctx), v) for a, v in zip(n.args, vals)])
+        if isinstance(res, Num) and res.money and n._t is not None and n._t.k == 'num':
+            # money beside a num CUR gives a num CUR (L §3.2)
+            res = Num(res.q, res.u, enc=res.enc)
         return res
 
     c_max = c_min
@@ -5035,17 +5059,6 @@ def check_digits(q):
     if abs(q.numerator) >= DIGIT_LIMIT or q.denominator >= DIGIT_LIMIT:
         raise refuse('RUN-DIGITS', 'a value passes 4 096 digits; round where the law rounds')
 
-
-def coerce_to(v, ty):
-    """A pin's value takes its target's type (money, int, num)."""
-    if not isinstance(v, Num) or ty is None:
-        return v
-    if ty.k == 'money' and not v.money and v.enc is None:
-        if v.isint or v.q.denominator == 1 or (v.q / CURRENCIES[ty.cur]).denominator == 1:
-            return Money(v.q, ty.cur)
-    if ty.k == 'num' and (v.money or v.isint):
-        return Num(v.q, ty.u if not v.u else v.u, enc=v.enc)
-    return v
 
 
 def coerce_flex(v, t, vals, n):

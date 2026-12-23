@@ -318,6 +318,26 @@ def _qcheck(d, q):
     check_level(d.fn, q)
 
 
+def quantile_above(d, q):
+    """The largest value v of a counting D with P(D >= v) >= q: the smallest k with cdf(k) > 1 - q (L §5.16)."""
+    from .values import fmt_q
+    if q <= 0 or q > 1:
+        check_level(d.fn, q)
+    r = 1 - Fraction(q)
+    if r == 0:
+        # the lower end of the support
+        return Fraction(int(d.params[0]) if d.fn == 'binomial' and d.params[1] == 1 else 0), None
+    k = quantile(d, r)[0]
+    if d.fn == 'poisson':
+        return k, None      # its cdf is irrational: it never equals 1 - q
+    f = _binom_cdf if d.fn == 'binomial' else _negbin_cdf
+    if f(d.params, k) == r:
+        k += 1
+        while f(d.params, k) == r:
+            k += 1
+    return k, None
+
+
 def quantile(d, q, step=None, ut=None):
     """The q-quantile of d: exact for a discrete d, correctly rounded to the step for a continuous one.
     Returns (value, enclosure) where the enclosure is that of the true value.  ut: the step as written

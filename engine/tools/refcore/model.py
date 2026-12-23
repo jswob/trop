@@ -476,9 +476,8 @@ def _kv(k):
     if isinstance(k, datetime.date):
         return ('d', k)
     if type(k).__name__ == 'Num':
-        # a key is the member it equals (L §2.5): an int as a number, a money as its num CUR (tally 2.3.2, N280)
-        if k.enc is not None:
-            return ('v', k.key())
+        # a key is the member it equals (L §2.5): an int as a number, a money as its num CUR (tally 2.3.2, N280); which
+        # one is decided on its number (L §7.3)
         return ('v', k.q, k.u) if k.u or k.q.denominator != 1 else ('v', int(k.q))
     return ('v', k)
 

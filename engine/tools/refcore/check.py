@@ -125,6 +125,8 @@ class Checker:
         self.at_reads = {}         # def id -> {item: relations} read by its `at e` (L §4.3)
         self.rand_edges = {}       # reader -> {item: roles}: dist, sample, value, query (L §5.16)
         self.queries = []          # (query or crps node, item, where) over random values
+        self.need_to = []          # (node, function, distribution node) with no `to u` (L §8.3 LOAD-TO)
+        self.pinned_defs = set()   # defs some pin of the run replaces
         self.draw_keys = []        # (key node, range end node, index id): a slot key a range up to a draw gives
         self.orient_items = set()  # items that hold crps or pdf (L §5.15)
         self.random_items = set()
@@ -221,6 +223,7 @@ class Checker:
         self.check_schedules()
         self.check_move_lawdates()
         self.finish_random()
+        self.check_need_to()
         self.check_proj_seen()
         if getattr(m, 'scenario_over', None):
             self.check_srow_reads()
@@ -486,6 +489,7 @@ class Checker:
                     if rv.v is None:
                         raise LoadError('LOAD-ASKONLY', 'solve outside an ask (allowed in a rule with v)', r.loc)
                     self.check_solve(val, sc, d.type, r.loc)
+                    self.assign(d.type, val, r.loc, 'rule %s of %s' % (lab, d.id))
                 elif d.type is not None and d.type.k == 'dist':
                     t = self.tc_dist(val, sc, expect=d.type)
                     self.assign(d.type, val, r.loc, 'rule %s of %s' % (lab, d.id))
@@ -765,6 +769,7 @@ class Checker:
             raise LoadError('LOAD-INSTANT', 'a pin of balance reading %s states no instant' % info.id, p.loc)
         p.pkind = kind
         p.info = info
+        self.pinned_defs.add(info.id)
         binds = info.binds
         keys = tgt.keys
         if keys is not None and len(keys) != len(binds):
@@ -2014,6 +2019,7 @@ class Checker:
         sc3.guards |= self.tested_vars(n.c, set(sc.keyvars))
         sc3.covered_spans |= self.covered_spans_of(n.c)
         sc3.allow_lit = sc.allow_lit
+        sc2.dist_role = sc3.dist_role = sc.dist_role
         at = self.tc(n.a, sc2, expect)
         bt = self.tc(n.b, sc3, expect)
         self.narrow_mark(n.c, nw)
@@ -2321,6 +2327,7 @@ class Checker:
 
     def t_asif(self, n, sc, expect):
         sc2 = sc.child()
+        sc2.dist_role = sc.dist_role
         for p in n.pins:
             self.pin(p, sc)
             if p.kind == 'law':

@@ -321,6 +321,10 @@ def run_worlds(heads, ids=None, loader=None, srcs=None, check=False):
     for sid in sorted(scen, reverse=True):
         for name in declared_ids(scen[sid][1] if srcs is None else srcs[scen[sid][0]]):
             elsewhere[name] = sid
+    # and the defs they give or replace a rule of: what such a def is, the run says (L §8.3 LOAD-TO)
+    replaced = {('replaced', name): sid for sid in scen
+                for name in replaced_ids(scen[sid][1] if srcs is None else srcs[scen[sid][0]])}
+    elsewhere.update(replaced)
     m0, err = guarded(lambda: loader(base, worlds, elsewhere=elsewhere))
     if err is not None:
         # a base item or ask that names an item declared only in a scenario file (L §6.4, LOAD-SCENARIO)
@@ -361,7 +365,7 @@ def run_worlds(heads, ids=None, loader=None, srcs=None, check=False):
                           scen[sid][3])
         if e is None:
             files = base + [(scen[c][0], scen[c][1]) for c in reversed(chain)]
-            r, e = guarded(lambda: loader(files, worlds))
+            r, e = guarded(lambda: loader(files, worlds, elsewhere=replaced))
             if e is None:
                 realities[sid] = r
                 chains[sid] = chain
@@ -721,6 +725,13 @@ def declared_ids(src):
                 'version'):
             out.add(ws[1].split('[')[0].split(':')[0].split('(')[0])
     return out
+
+
+def replaced_ids(src):
+    """The names in a scenario file's `replace rule d.r` and `given d`, read from its text."""
+    import re
+    hits = re.findall(r'^\s+(?:replace\s+rule|given)\s+([a-z]\w*(?:\.\w+)*)', src, re.M)
+    return set(x for h in hits for x in h.split('.'))
 
 
 def declared_asks(src):

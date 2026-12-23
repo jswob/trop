@@ -379,7 +379,7 @@ def m_t_dist(self, n, sc, expect):
              'binomial': 2, 'negbin': 2}[fn]
     if len(n.args) != arity:
         raise LoadError('LOAD-PARSE', 'cannot parse: %s takes %d parameters' % (fn, arity), n.loc)
-    ts = [self.tc(a, sc.child()) for a in n.args]
+    ts = [self.figure(a, self.tc(a, sc.child()), sc) for a in n.args]
 
     def unit_of(t, what):
         c = self.numcls(t)
@@ -422,6 +422,16 @@ def m_t_dist(self, n, sc, expect):
     if getattr(n, '_affx', False):
         return T.num(n._unit)
     return Ty('dist', u=n._unit)
+
+
+def m_figure(self, node, t, sc):
+    """A four-digit figure where a number is expected is that number, no year (L §2.1)."""
+    if t is None or t.k != 'year4':
+        return t
+    x = strip(node)
+    self.lit_rule(sc, x, 'num', x.v)
+    x._t = node._t = T.flex(x.v)
+    return node._t
 
 
 def m_dist_whole(self, node, loc, where):
@@ -532,6 +542,8 @@ def m_t_distfn(self, n, sc, expect):
             raise uerr('%s at %s for a value of unit %s' % (fn, T.show(yt), U.fmt(u) or 'num'), n.loc)
     n._x = x
     n._keys = None
+    if strip(x).k != 'dist' and not getattr(n, '_under_to', False):
+        self.need_to.append((n, fn, strip(x)))
     xs = strip(x)
     if xs.k == 'to':
         xs = strip(xs.e)
@@ -1009,6 +1021,8 @@ def m_closed_form(self, n):
             raise LoadError('LOAD-RANDOM', '%s has no closed form (one random fact, read directly, in an affine '
                             'form, is needed); state paths N seed S' % q, n.loc)
         n._closed = ('share', xs, 'l' if lr else 'r')
+        if not getattr(n, '_under_to', False):
+            self.need_to.append((n, 'share', xs[0]))
     else:
         xs = self.affine(arg)
         if xs is None or not xs:
@@ -1154,6 +1168,48 @@ def m_check_dist_rows(self):
             self.dist_whole(node, r.loc, 'a row of %s' % qid)
 
 
+def m_check_need_to(self):
+    """L §8.3 LOAD-TO: a `share`, cdf, pdf or pmf of a fact with no `to u`, refused at load where the rules of the fact
+    and of the defs between it and its distribution all give a family that needs one and no text of the run (a pin,
+    an `as if`, a `given`, a `replace rule`) replaces any of them; else the read decides (tally 2.3.2, N268.17)."""
+    from . import dists as D
+    needs = {'cdf': D.NEEDS_TO_CDF, 'share': D.NEEDS_TO_CDF, 'pdf': D.NEEDS_TO_PDF, 'pmf': D.NEEDS_TO_PMF}
+    for n, fn, x in self.need_to:
+        fams = self.families(x, set())
+        if fams and all(f in needs[fn] for f in fams):
+            raise LoadError('LOAD-TO', '%s needs to u' % fn, n.loc)
+
+
+def m_families(self, x, seen):
+    """The families the distribution x can have, as the text of the defs shows; None where a row or a text of the run
+    gives one."""
+    x = strip(x)
+    if x.k in ('to', 'asif'):
+        return self.families(x.e, seen)
+    if x.k == 'dist':
+        return {x.fn}
+    if x.k == 'if':
+        a, b = self.families(x.a, seen), self.families(x.b, seen)
+        return None if a is None or b is None else a | b
+    r = getattr(x, '_r', None)
+    if r is None or r[0] != 'read' or r[1] != 'def' or r[2] in self.pinned_defs:
+        return None
+    d = self.m.defs[r[2]]
+    if d.givens or any(('replaced', x) in self.m.elsewhere for x in d.id.split('.')):
+        return None
+    out = set()
+    if d.id in seen:
+        return out
+    seen.add(d.id)
+    for vers in d.rules.values():
+        for rv in vers:
+            f = None if rv.replace or rv.node.value.k == 'hole' else self.families(rv.node.value, seen)
+            if f is None:
+                return None
+            out |= f
+    return out
+
+
 # -- scenario expression rows (L §6.4) -----------------------------------------------------------------
 
 def m_check_scen_rows(self):
@@ -1197,7 +1253,7 @@ def m_check_scen_rows(self):
             sc = check.Scope(self, item, inf.regime, 'row')
             sc.allow_lit = True
             self.edge(check.Scope(self, (kind, qid), inf.regime, 'row'), item)
-            self.tc(node, sc, expect=inf.type)
+            (self.tc_dist if inf.type.k == 'dist' else self.tc)(node, sc, expect=inf.type)
             self.assign(inf.type, node, r.loc, 'a row of %s' % qid)
 
 
@@ -1258,6 +1314,7 @@ def m_sample_pin(self, p, sc):
             p.keyconv.append(self.key_pos(kn, b.dom, sc))
     p.pkind = 'sample'
     p.info = info
+    self.pinned_defs.add(info.id)
     p.kindname = kind
     p.ufield = bool(fields)
     sc2 = sc.child()
@@ -1323,6 +1380,12 @@ def m_check_solve(self, s, sc, deftype, loc):
     vals = []
     for b in (s.lo, s.hi):
         if not self.pin_literal(b, vt, sc2):
+            x = strip(b)
+            while x.k == 'neg':
+                x = strip(x.e)
+            if x.k in ('name', 'index', 'field'):
+                # the bracket holds literals (L §2.3 slit), and a bare name is one as a key only
+                raise LoadError('LOAD-KEY', 'ambiguous key %s for the bracket of solve' % _c()._txt(x), loc)
             t = self.tc(b, sc2, expect=vt)
             self.assign(vt, b, loc, 'the bracket of solve')
         vals.append(_lit_value(b, vt))
@@ -1339,6 +1402,12 @@ def m_check_solve(self, s, sc, deftype, loc):
     else:
         vu = vt.u if vt.k in ('num', 'money') else ()
         self.step_check(u, vu, sc2, s)
+        sv = getattr(u, '_val', None)
+        if sv is not None and vt.k == 'money' and (sv / CURRENCIES[vt.cur]).denominator != 1:
+            # u takes v's type, as the bracket does (L §5.18)
+            raise LoadError('LOAD-PRECISION', '%s is finer than the minor unit' % u.text, loc)
+        if sv is not None and vt.k == 'int' and sv.denominator != 1:
+            raise uerr('%s is not an int' % u.text, loc)
     # the grid lo + i u holds lo and hi (L §5.18)
     lo, hi = vals
     step = getattr(u, '_val', None)

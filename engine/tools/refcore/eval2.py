@@ -502,6 +502,8 @@ def m_sample_read(self, info, keys, ctx):
             continue
         if p.keys is not None and any(pk is not None and pk != _kv(k) for pk, k in zip(p.keys, keys)):
             continue
+        if isinstance(p.value, TallyError):
+            raise p.value
         self.reg(('pinned sample', p.text))
         if p.kind == 'sample':
             v = p.value
@@ -679,6 +681,9 @@ def m_e_distfn(self, n, env, ctx, to=None):
         f = U.conv(y.u, b.u) if y.u != b.u and y.u and b.u else Fraction(1)
         t = (y.q * (f or 1) - b.q) / a.q
         au = abs(a.q)
+    if to is None and d.fn in {'cdf': D.NEEDS_TO_CDF, 'pdf': D.NEEDS_TO_PDF, 'pmf': D.NEEDS_TO_PMF}[fn]:
+        # load's check where a row or a text of the run gives the family (L §8.3 LOAD-TO; tally 2.3.2, N268.17)
+        raise refuse('RUN-DOMAIN', '%s needs to u' % fn)
     if fn == 'cdf':
         if a.q > 0:
             r = D.cdf(d, t)
@@ -865,7 +870,9 @@ def m_closed_query(self, n, env, ctx, to=None):
                 x0 = R.const(enc[0]) if enc is not None and enc[0] == enc[1] else None
                 Q = Num(v, d.unit, enc=widened(v, x0, step) if x0 is not None else (v - step / 2, v + step / 2))
         else:
-            v, _ = D.quantile(d, qq)
+            # a discrete fact times a negative number: v is the largest value with P(D >= v) >= q (L §5.16; tally
+            # 2.3.2, N268.10)
+            v, _ = D.quantile(d, qq) if a.q > 0 else D.quantile_above(d, q.q)
             Q = Num(v, d.unit)
             if to is not None and trivial:
                 return self.round_exactish(Q, to, env, ctx, 'quantile'), None
@@ -908,9 +915,9 @@ def m_closed_query(self, n, env, ctx, to=None):
         t = (y.q * (f or 1) - b.q) / a.q
         if a.q < 0:
             op = flip[op]
+    if to is None and d.fn in D.NEEDS_TO_CDF:
+        raise refuse('RUN-DOMAIN', 'share needs to u')
     r = self.prob(d, op, t, 'share')
-    if r.ex is None and to is None:
-        raise refuse('RUN-DOMAIN', 'share of %s needs to u (a cdf of %s needs to)' % (d.fn, d.fn))
     return self.round_real(r, to, env, ctx, (), 'share'), None
 
 
@@ -1405,24 +1412,30 @@ def m_sample_pin(self, p, env, ctx, pinsv):
     self.stack.append(c)
     try:
         v = self.ev(p.value, env, ctx)
+        if p.ufield and not isinstance(v, Hole) and not (isinstance(v, Num) and 0 < v.q < 1):
+            raise refuse('RUN-DOMAIN', 'sample %s%s.u = %s: a uniform lies strictly between 0 and 1 (L §5.16 step 3)'
+                         % (info.id, ('[%s]' % ', '.join(ktexts)) if ktexts else '', fmt(v)))
+    except TallyError as e:
+        # a refusal is pinned, as a hole is (L §5.11; tally 2.3.2, R4)
+        if isinstance(e, LoadError) or load_now(e):
+            raise
+        v = e
     finally:
         self.stack.pop()
     self.cur.merge(c)
     addr = '%s%s' % (info.id, ('[%s]' % ', '.join(ktexts)) if ktexts else '')
-    if isinstance(v, Hole):
+    if isinstance(v, (Hole, TallyError)):
         # L §5.16 Pins: "The pinned expression is evaluated unpinned; a hole pins the hole (§5.11)"; L §5.11: "A value
         # or sample pin whose value is a hole pins that hole" (a uniform that is a hole makes the sample that hole)
         from .values import fmt_hole
-        text = '%s%s = %s' % (addr, '.u' if p.ufield else '', fmt_hole(v))
+        text = '%s%s = %s' % (addr, '.u' if p.ufield else '', fmt_hole(v) if isinstance(v, Hole) else v.code)
         pv = PinVal('sample', info.id, tuple(keys) if p.target.keys is not None else None, (), v, text)
         pinsv = [q for q in pinsv if not (q.kind in ('sample', 'sampleu') and q.item == pv.item and q.keys == pv.keys)]
         pinsv.append(pv)
-        self.reg(('pinned sample', text))
+        if isinstance(v, Hole):
+            self.reg(('pinned sample', text))
         return pinsv
     if p.ufield:
-        if not isinstance(v, Num) or not 0 < v.q < 1:
-            raise refuse('RUN-DOMAIN', 'sample %s.u = %s: a uniform lies strictly between 0 and 1 (L §5.16 step 3)'
-                         % (addr, fmt(v)))
         text = '%s.u = %s' % (addr, fmt_q(v.q))
         kind = 'sampleu'
     else:

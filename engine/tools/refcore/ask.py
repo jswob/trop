@@ -1212,6 +1212,8 @@ class Asker:
                 d = arith('-', lv, rv, l._t, l._t, r._t)
                 # `%` kept by `-` where both sides have it (L §2.4 Values; tally 2.3.1 N256.7, P44)
                 pct = T.is_pct(getattr(l, '_t', None)) and T.is_pct(getattr(r, '_t', None))
+                if d.money and 'num' in (l._t.k, r._t.k):
+                    d = Num(d.q, d.u, enc=d.enc)        # money and a num CUR differ by a num CUR (L §3.2)
                 diff = ', difference %s' % (fmt_typed(d, l._t) if pct else fmt(d))
             except TallyError as err:
                 if is_load(err):

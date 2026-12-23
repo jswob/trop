@@ -17,7 +17,7 @@ from .dates import ONE_DAY, next_day
 from .moves import item_in_world, order_key, same_groups
 from .errors import TallyError, Refusal, LoadError, Unspecified, NotYet, load_now, RandomLine
 from .model import key_text, SameDiffers, in_world
-from .values import Num, Money, Hole, Thing, Mv, Iv, Rec, Text, NONE, CURRENCIES, fmt, fmt_hole, vkey, day_text
+from .values import Num, Money, Hole, Thing, Mv, Iv, Rec, Text, NONE, CURRENCIES, fmt, fmt_hole, vkey, nkey, day_text
 from .evaluate import carry_hole, imprecise_hole
 from .moves import Leg, Inst, ObsMv, AdjMv, PadMv, qty, unit_of_value, day_lo, day_hi, instant_text, merge
 
@@ -2229,7 +2229,7 @@ class Walk:
             for v in x[0]:
                 if isinstance(v, Hole):
                     raise refuse('RUN-TIE', '%s: its ties by is a hole' % mi.id)
-                ks.append(vkey(v))
+                ks.append(nkey(v))
             return ks
         out.sort(key=cmpkey)
         for a, b in zip(out, out[1:]):

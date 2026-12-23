@@ -287,6 +287,11 @@ def vkey(v):
     return v.key()
 
 
+def nkey(v):
+    """vkey of what a decision takes: a number without its interval (L §7.3)."""
+    return vkey(v.but() if isinstance(v, Num) and v.enc is not None else v)
+
+
 def is_hole(v):
     return isinstance(v, Hole)
 

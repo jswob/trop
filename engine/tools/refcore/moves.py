@@ -1136,11 +1136,16 @@ def m_inst_body(self, mi, env, inst, c1, exists0=True):
     forp = self.ev(mi.decl.forp, env, c1) if mi.decl.forp is not None else None
     legs = [self.eval_leg(inst, ln, d, env, c1, inst.day) for ln, d in mi.legs]
     attrs = {}
+    types = dict(self.m.kind_attrs(mi.kind)) if mi.decl.attrs else {}
     for a, e in mi.decl.attrs:
         ac = _coll()
         self.stack.append(ac)
         try:
             attrs[a] = self.ev(e, env, c1)
+            try:
+                attrs[a] = self.as_type(attrs[a], types.get(a), a)
+            except TallyError as err:
+                attrs[a] = err      # refused where it is read (L §5.11; tally 2.3.2, R4)
         finally:
             self.stack.pop()
             self.cur.merge(ac)
