@@ -11871,3 +11871,52 @@ Two commits on `d1d6826c`: `3bbe532a`, ruling 60; `2a18e802`, an older fault its
 **Red, 109 vectors in 17 tests:** the 107 of the entry above, and `fixes/g9/r_lifespan_x_l_last` and `fixes/g9/r_lifespan_x_l_low_end`, which wait for T's stamp. **Exceptions:** none, delta 0. **Mutants:** none run. **STOP-REPORTs:** none new.
 
 **Checks:** `check commit: red at tests`, 17 of 1 972 tests, the 109 vectors above (387s); the 14 steps it left out, each by `check step`: green; `check fences: green` (64s). Only this entry was written after them.
+
+## 2026-12-23 tally 2.3.2 G6: the review's B1, a circle ends with the decision it met (ruling 64, issues #287, #292)
+
+**The cause, traced in a run** (`leak2`: `first` on b reads bro; `late`, a month later, reads k from b; neither reads what itself or a later one moves):
+
+- The plan's `first` is being evaluated. Its forecast, walk 1, runs `late`, whose own forecast from b is walk 2, and walk 2 runs `first`: refused there, rightly, since `first` is open.
+- `first` closes with 60.00, but walk 2 is kept with the refusal inside. A month later the plan's own `late` asks for the same key, (main walk, start of b, cut, without `late`), and is handed walk 2.
+- Before G6 the inner forecast continued walk 1, so the two keys differed. `walk_with` made them one key; it didn't make the fault. In `two` (O1) and where `late` reads from a day before b they were one key already.
+- So the review's reading was right: the key names what the plan pass read, never the decisions open at the time.
+
+**Why pushing the walk out didn't always help** (`evict1`): once the first walk is pushed out, a later decision's forecast, still inside the open one, asks for the key again, meets the open decision again, and a new walk with the same refusal is kept.
+
+**What can hold such a refusal:**
+
+- A kept forecast's walk: yes, the only one.
+- A memo cell: only one read in such a walk. Its key holds the walk's number, and no number is used twice, so it goes with the walk. Eight forms of a def (nested, keyed, pinned to an earlier day) hold; three were wrong before G6 too.
+- F5's trees: no, they hold no decision's outcome.
+- The lists of plans, adjustments, settlements and links: no, a plan reads no balance and no forecast (`LOAD-READS`, E §4).
+- A main walk: no, no outside decision is open in it (`main_walk`).
+- A register: only as part of the walk or the cell that holds it.
+
+**The mend, where walks are kept** (`walk/fork.rs`; about 45 lines of code, with one call each in `order.rs`, `reads.rs` and two in `projection.rs`): `Parked` notes each open decision a forecast's walk came back to, with the walks that may hold its refusal: those being walked at that moment (`meet_circle`), and each that later takes from one of them (`hand_on`). When the decision closes, those are freed (`close_circle`). A walk that met none stays kept. Where no circle is met, nothing is noted or freed. A decision cut short past the counted depth (R-16) isn't closed.
+
+**A first version was right and too dear.** It freed every walk kept since the circle was met. `evict3`, five decisions on one day that forecast over it, took 82.1 G instructions against 1.1 G for the false refusal. With the precise notes it takes 1.3 G.
+
+**Measured** (`b86e003b` against this):
+
+- `oldnew.py`'s 700 texts, 57 807 answers: 72 texts and 2 249 answers wrong before, 2 194 of them `RUN-CYCLE`; **now none**, and every figure is the plan's. Each text in the run, reversed, asks alone (every ask of each fifth text, one in seven of the others), and all of it inside one ask in three orders, from six starts, at up to three cuts. 1 300 more seeds, 108 306 answers, on the new code alone: none wrong.
+- 900 wider texts (up to four decisions, defs, whens, attributes, the lowest, a day's start, monthly rules, two forecasts in one amount), 97 164 answers: none wrong; of the first 300, 79 were before. Four (seeds 96, 669, 820, 867) run past 20 s and aren't judged.
+- `leak2`, `leak`, `two` 260.00 from any day; `cyc1` (190.00, 110.00); `cyc3`, `cyc4`, `evict0` to `evict4` clean. `evict5` ran past 100 s of CPU before and with the first version; not run on the final code.
+- True circles: 15 of the review's 16 `c_*` texts, `circle_inv5` and the four `c_*` of `inputs/` byte-equal; G1's 378 chains line for line. The sixteenth is N1, `c_other_day`: byte-equal to its answer before G6 again, each line naming another move (in the plan, the other one: a forecast's cut is its start day, and at that cut the inner decision comes back first).
+- G6's 280 texts (346 650 rows) and the 120 whose places end (90 353): none wrong.
+- Stored texts, 7 676 against the binary before G6: the same six differ as on `b86e003b` (three texts, two copies each); 39 ran past the limit.
+- R7's 23 asks, both twins: 46 of 46 byte-equal, no `RUN-CYCLE` on either binary.
+- The ten households: none can turn to `RUN-CYCLE`, by their text. One def forecasts in each (`room[m]`), read by `invest` alone, from its own 15th through the day before the next, and no other decision that forecasts falls inside. **Measured in part:** an ask takes about 100 s, so 18 of 115 ran in the time given (`explain_room` in all ten, `health_settlement` in `c1` to `c4`, `c6`, `c7`, `v3`, `v4`), on a marked build, none meeting a circle. The other 97 didn't run.
+
+**Costs** (instructions): R7 to 2056 36.89 → 37.00 G and 36.91 → 37.06 G, its 46 asks between −1.8 and +2.4 %, the highest +0.2 to +0.4 % when repeated; household z1 214.56 → 215.60 G; `y30ok` and `cut11` within 0.3 %. Eight decisions on one day forecasting from it 1.279 → 1.296 G. Where circles are met: `evict2` 0.07 → 0.18 G, `evict3` 1.12 → 1.30 G, `evict4` 322 → 30 G. No household reaches 3 %.
+
+**Red, 109 vectors in 17 tests:** the ones of the entry above, unchanged; all wait for T. **Exceptions:** none, delta 0. **Mutants:** none run. **STOP-REPORTs:** none new.
+
+**Checks:** `check commit: red at tests`, 17 of 1 977 tests, the 109 vectors above (235s); the 14 steps it left out, each by `check step`: green; `check fences: green` (85s). Only this entry was written after them.
+
+**Look at:** `hand_on` and its two calls in `proj_walk`: a new way to take a kept walk's results must call it.
+
+**Weakest:**
+
+- `main_walk` notes the open circles again after it ran, in case one of those decisions ran in it too. Of 1 528 texts, 378 met a circle and none reached that line; a unit test alone holds it.
+- Many decisions on one day, each forecasting over it, cost steeply still: 30 G at six, as before this change in kind.
+- Refcore has these false circles, and wider ones, so it can't stamp vectors of these texts until it follows.
