@@ -53,4 +53,4 @@ version v
 ask a: mean(bal(pot[by_def], 2026-03-31))
 ask b: odds
 === expect
-refused: LOAD-ASKONLY share(bal(konto, da) + gain * w1 > goal) has no closed form outside an ask (m.tally:25)
+refused: LOAD-ASKONLY share(bal(konto, da) + gain * w1 > goal) has no closed form outside an ask, and ask b reads odds: write 1 - cdf(bal(konto, da) + gain * w1, goal) (m.tally:25)

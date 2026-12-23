@@ -129,6 +129,7 @@ class Checker:
         self.queries = []          # (query or crps node, item, where) over random values
         self.query_held = False    # whether the query load is deciding is read by the walk alone (check2.unknown)
         self._walk_only = None
+        self._drawn = None          # check2.drawn_items
         self.need_to = []          # (node, function, distribution node) with no `to u` (L §8.3 LOAD-TO)
         self.pinned_defs = set()   # defs some pin of the run replaces
         self.draw_keys = []        # (key node, range end node, index id): a slot key a range up to a draw gives
@@ -3989,6 +3990,15 @@ def whole_txt(n):
         WHOLE[0] = False
 
 
+def form_txt(n):
+    """An expression a refusal tells the writer to write: what it leaves out shows as `...` (outside.py)."""
+    WHOLE[0] = 'form'
+    try:
+        return _txt(n)
+    finally:
+        WHOLE[0] = False
+
+
 def _txt(n):
     if n is None:
         return ''
@@ -4078,11 +4088,21 @@ def _txt(n):
             s += ' modelled'
         if n.proj and 'frm' in n.proj:
             s += ' from ' + _txt(n.proj['frm'])
+        if WHOLE[0] == 'form' and n.proj and 'random' in n.proj:
+            how, q = n.proj['random']
+            s += ' random at mean' if how == 'mean' else ' random at quantile(%s)' % _txt(q)
+        if WHOLE[0] == 'form' and n.of is not None:
+            s += ' of ...'
         return s
     if k == 'flows':
         return 'flows(%s, %s%s)' % (_txt(n.ref), _txt(n.span), (', for ' + _txt(n.forkey)) if n.forkey is not None else '')
     if k == 'value':
-        return 'value(%s, %s) in %s' % (_txt(n.ref), _txt(n.d), n.cur)
+        s = 'value(%s, %s) in %s' % (_txt(n.ref), _txt(n.d), n.cur)
+        if WHOLE[0] == 'form' and n.by is not None:
+            s += ' by last(%s)' % _txt(n.by) if n.bylast else ' by ' + _txt(n.by)
+        if WHOLE[0] == 'form' and n.of is not None:
+            s += ' of ...'
+        return s
     if k == 'query':
         s = _txt(n.arg)
         if n.binds is not None:
@@ -4092,7 +4112,7 @@ def _txt(n):
         if n.q is not None:
             s += ', ' + _txt(n.q)
         return '%s(%s)' % (n.fn, s)
-    return k
+    return '(...)' if WHOLE[0] == 'form' else k
 
 
 from . import check2 as _check2  # noqa: E402

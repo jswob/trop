@@ -777,7 +777,10 @@ def m_e_distfn(self, n, env, ctx, to=None):
         in_ = (lambda k: order(k) <= order(y)) if fn == 'cdf' else (lambda k: order(k) == order(y))
         return self.share_of(d, D.cdf_key(d, y, order) if fn == 'cdf' else D.pmf_key(d, y, order), in_)
     unit = d.unit
+    keys = d.fn == 'discrete' and refuse('LOAD-UNIT', '%s of a draw of keys: its values are keys, not numbers (L §5.16)' % fn)
     if strip(dn) is strip(x):
+        if keys:
+            raise keys
         a, b = Num(1, ()), None
         yq = y.q * (U.conv(y.u, unit) if y.u and unit and y.u != unit else 1)
         t = yq
@@ -796,6 +799,8 @@ def m_e_distfn(self, n, env, ctx, to=None):
             hit = self.compare('<=' if fn == 'cdf' else '==', b, y, n, ctx)
             v = hit if isinstance(hit, Hole) else Num(1 if hit else 0, ())
             return self.round_exactish(v, to, env, ctx, fn) if to is not None and isinstance(v, Num) else v
+        if keys:
+            raise keys
         f = U.conv(y.u, b.u) if y.u != b.u and y.u and b.u else Fraction(1)
         t = (y.q * (f or 1) - b.q) / a.q
         au = abs(a.q)

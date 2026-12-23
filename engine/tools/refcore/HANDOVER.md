@@ -7,6 +7,19 @@ or unclear it refuses `REFCORE-UNSPECIFIED <section>: <what>` (the list is `UNSP
 interpreter doesn't build refuses `REFCORE-NOT-YET <construct>`. Nothing may crash: an internal error becomes
 `REFCORE-NOT-YET an input this interpreter can't handle (...)` unless `REFCORE_DEBUG` is set.
 
+## tally 2.3.2, a query beside what is booked, the class closed (issue #287; 2 052 tests)
+
+- **`walk_only`** (`check2.py`) starts from every movement, plan or decision, and the arrival rules; a def nothing reads is
+  in it too. A query there is held (`query_held`): `unknown` asks `is_random(e, booked=False)`, which passes over what a
+  random movement books, `adjustments` included, and takes for random only the defs of **`drawn_items`**, those that
+  reach a sample themselves. `random_cone` follows a held query's reads of the others, so a def that holds one is worked
+  out per path.
+- **`outside.py`** writes the tail of `LOAD-ASKONLY`: the ask that reads the def (`reader`) and the form with what is
+  booked outside the query (`form`), printed by `check.form_txt`, which writes `random at` and `by` out. `Long` is a
+  shape without a short form: the general one is printed.
+- The machine check is the reviewer's generator (`tmp/`, untracked): each refused text rewritten as its own message says,
+  every reader's figure against a listing of the outcomes.
+
 ## tally 2.3.2, the end of a place a forecast leaves a movement out of (issue #287; 2 035 tests)
 
 - **`Walk.leaves_out`** (`walk.py`) tells `close_day` that a projection leaves out a movement of a place, dated from its
