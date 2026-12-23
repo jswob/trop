@@ -27,6 +27,7 @@ def install(E):
             setattr(E, name[2:], fn)
     E.course = None         # the course being run
     E.course_cache = None
+    E.asking = False        # on the courses of a decision's own query (eval2.m_exact_query)
     E.day_span = None       # on a course, the days a binding over movements takes (mreads.span_members)
 
 

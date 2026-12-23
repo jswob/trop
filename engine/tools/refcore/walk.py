@@ -681,7 +681,12 @@ class Walk:
                     self.at(K_before(S), 'global_bad', i.err)
         # adjustments: HOLE-CHANGED and remainders (E §5 step 5)
         if not self.proj:
-            for a in eng.adjustments(ctx):
+            adjs = eng.adjustments(ctx)
+            later = eng.run_cache.get(('adjnext', eng.wkey(ctx)) + eng.upto_tag())
+            if later is not None:
+                # on a course, a change known after the last day read (moves.m_adjust_move_compute)
+                self.next_day = later if self.next_day is None else min(self.next_day, later)
+            for a in adjs:
                 if isinstance(a.exists, Hole):
                     # a hole-day instance's adjustment (E §5 step 1, C-4): its places are the hole on every day
                     # already; only a binding over adjustments reads it
@@ -915,6 +920,14 @@ class Walk:
             self.failed = e
             self.failed_day = d
             raise
+
+    def start_day(self, d):
+        """What stands at the start of d, its start readings, and nothing d books (mreads.m_walk_at)."""
+        self.touched, self.batch_legs = set(), {}
+        for key, kind, obj in sorted(self.sched.pop(d.toordinal(), []), key=lambda a: a[0]):
+            if key[1] <= 0:
+                self.act(key, kind, obj)
+        self.parts_flush((d.toordinal(), 0, 999))
 
     def walk_day(self, d):
         acts = self.sched.pop(d.toordinal(), [])

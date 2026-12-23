@@ -163,6 +163,11 @@ def m_mv_by_id(self, mid, ctx):
     name = mid.split('[', 1)[0]
     mi = self.m.moves.get(name)
     if mi is not None:
+        if on_course(ctx) and not mi.decision and mi.id in self.m.random_moves:
+            for _env, keys, _st, _c in self.move_tuples(mi, self.tctx(ctx)):
+                if ('%s[%s]' % (mi.id, ', '.join(key_text(k) for k in keys)) if keys else mi.id) == mid:
+                    return self.find_inst(mi, keys, ctx)
+            return None
         insts = self.decision_instances(mi, ctx) if mi.decision else self.move_instances(mi, ctx)
         for inst in insts:
             if inst.id == mid:
@@ -249,14 +254,31 @@ def m_ask_walk(self, ctx, day=None):
         return self.walks.get(('walk',) + self.wkey(self.tctx(ctx)))
 
 
-def m_prefix_walk(self, ctx, day, course=False):
+def m_walk_at(self, ctx, d, key):
+    """The main walk for a balance at the instant key of day d. On a course the start of d is the walk through the day
+    before, with d's start readings where it has any (L §5.16)."""
+    from .walk import K_start
+    if not on_course(ctx) or key != K_start(d):
+        return self.main_walk(ctx, d)
+    w = self.main_walk(ctx, d - ONE_DAY)
+    if w.running or w.done >= d or not any(a[0][1] <= 0 for a in w.sched.get(d.toordinal(), ())):
+        return w
+    w = self.prefix_walk(ctx, d - ONE_DAY, course=True, start=d)
+    if w.failed is not None:
+        raise w.failed
+    return w
+
+
+def m_prefix_walk(self, ctx, day, course=False, start=None):
     """The walk of a timeline from S up to `day`, booking only the plans dated on or before it (E §4.1, §4.2): what
     invariant 3 compares (walk.m_inv3), and a course's walk (courses.m_course_walk). Kept per day; a walk to a later
-    day serves an earlier one."""
+    day serves an earlier one. start: the next day, whose start readings alone it takes too, a walk of its own."""
     from .walk import Walk
     from .evaluate import Coll
     tctx = self.tctx(ctx)
-    wk = ('walk',) + self.wkey(tctx)
+    wk = own = ('walk',) + self.wkey(tctx)
+    if start is not None:
+        wk += ('start', start)
     pws = self.__dict__.setdefault('prefix_walks', {})
     best = None
     for (k, upto), pw in pws.items():
@@ -278,12 +300,14 @@ def m_prefix_walk(self, ctx, day, course=False):
     self.stack.append(c)
     w.running = True
     if course:
-        self.walks[wk] = w      # a plan's body that reads the walk reads this one, as it does the main walk
+        self.walks[own] = w     # a plan's body that reads the walk reads this one, as it does the main walk
     deciding, self.deciding = self.deciding, set()
     try:
         if old is None:
             w.prepare()
         w.run_to(end)
+        if start is not None:
+            w.start_day(start)
     except TallyError as e:
         w.failed = e
     finally:
@@ -291,7 +315,7 @@ def m_prefix_walk(self, ctx, day, course=False):
         self.stack.pop()
         self._body_upto, self.deciding = prev, deciding
         if course:
-            del self.walks[wk]
+            del self.walks[own]
     pws[(wk, day)] = w
     return w
 
@@ -454,6 +478,8 @@ def m_mv_field(self, n, env, ctx):
                 # a refused adjustment's change (tally 2.1.2, issue #34)
                 raise src.attrs[name]
             legs = getattr(src, 'attr_legs', {}).get(name)
+            if on_course(ctx) and not legs and isinstance(src, (ObsMv, Inst)):
+                self.refusals_seen(ctx, last_of(src.day))       # as a leg's read, so the two count alike (L §5.16)
             if legs:
                 w, point = self.refusals_seen(ctx, last_of(src.day))
                 if w is not None:
@@ -718,7 +744,13 @@ def m_movements_of(self, dom, ctx, owner=None):
         if o.kind in sub:
             out.append(o)
     if 'adjustments' in sub:
-        out.extend(self.adjustments(ctx, settled=False))
+        prev = self.__dict__.get('_body_upto')
+        if hi is not None and prev is None:
+            self._body_upto = (None, hi)        # on a course, the changes known by the span's end
+        try:
+            out.extend(self.adjustments(ctx, settled=False))
+        finally:
+            self._body_upto = prev
         out.extend(self.hole_adjustments(ctx))
     decs = [q for q in sorted(m.moves) if m.moves[q].decision and m.moves[q].kind in sub and
             item_in_world(m.moves[q])]
@@ -1367,7 +1399,7 @@ def m_bal_day(self, place, unit, d, key, ctx):
             raise refuse('RUN-CYCLE', '%s reads itself through bal(%s, %s): a decision\'s plain read of its own day'
                          % (dec_move(ctx.wp[3]), place, d))
         return less_own_obs(w, place, unit, key, self.read_state(w, place, unit, key))
-    w = self.main_walk(ctx, d)
+    w = self.walk_at(ctx, d, key)
     v = self.read_state(w, place, unit, key)
     if ctx.partial and isinstance(v, Hole):
         v = self.partial_bal(w, place, unit, key, v)
@@ -1522,15 +1554,24 @@ def m_proj_bal(self, n, place, unit, d, env, ctx):
     if t < self.m.S:
         # L §5.14.1 (round 12): "a t before S is a hole, HOLE-PRERUN: nothing before S is walked"
         return Hole([('before the run\'s start', place)])
+    if getattr(n, 'start', False) and d == t:
+        return self.bal_day(place, unit, d, K_start(d), ctx)        # before the projection counts anything
     clauses = self.proj_clauses(n.proj, ctx)
+    key = K_end(d)
+    if getattr(n, 'start', False):
+        # at the start of d: through the day before, with what stands at that instant (L §5.14.1, §5.16)
+        key = K_start(d)
+        if not any(r[3].instant == (d, 'start') for r in self.readings(ctx)):
+            d -= ONE_DAY
     w = self.proj_walk(ctx, t, n._leftout, clauses, d)
     if ctx.walk is not None:
         note_read(ctx.walk, place, True)
     w.run_to(d)
-    v = self.read_state(w, place, unit, K_end(d))
+    v = self.read_state(w, place, unit, key)
     if ctx.partial and isinstance(v, Hole):
         # a projection's balance is a sum as the plain one is (L §5.18; tally 2.1.8 R15)
-        v = self.partial_bal(w, place, unit, K_end(d), v)
+        v = self.partial_bal(w, place, unit, key, v)
+    d = kday(key) if key == K_end(d) else kday(key) - ONE_DAY
     self.proj_regs(w, t, d)
     if clauses[1] and (not isinstance(v, Hole) or ctx.partial):
         # with uncertain partial: the uncertain amounts join the known part of a hole's linear form (L §5.18, §5.14;
@@ -1624,8 +1665,8 @@ def m_modelled_account(self, w, place, unit, key, d):
 def m_bal_modelled(self, place, unit, d, ctx, start=False):
     """`bal(x, d) modelled` (L §5.19; tally 2.1.8 R16): the account modelled_account gives, at the plain read's
     instant (`start` included), with its holes and refusals."""
-    w = self.main_walk(ctx, d)
     key = K_start(d) if start else K_end(d)
+    w = self.walk_at(ctx, d, key)
     lg, r0, ents, legs = self.modelled_account(w, place, unit, key, d)
     if lg is None or r0 < 0:
         v = w.default(place, unit).val

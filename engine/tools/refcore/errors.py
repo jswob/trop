@@ -51,6 +51,10 @@ class NotYet(TallyError):
         TallyError.__init__(self, 'REFCORE-NOT-YET', construct, loc)
 
 
+class ZeroFactor(Exception):
+    """a = 0 in a query's a * X + b: no closed form applies (L §5.16), so the query goes by its courses."""
+
+
 class RandomLine(Refusal):
     """LOAD-RANDOM that refcore finds only at a read (a random value with no query and no path, reached through a
     balance or a projection: E §3.1 step 10, L §5.16). Inside a walk it is a value's refusal, like any other, so a

@@ -852,8 +852,13 @@ def m_line_random(self, e, a):
             return True
     finally:
         self.random_items = saved
+    return self.walk_random(e, self.random_items if a.random is None else self._cone_base[0], rplaces, rkinds,
+                            ('bal', 'balnow', 'flows') + (('proj',) if a.random is None else ()))
+
+
+def m_walk_random(self, e, rand, rplaces, rkinds, reads):
+    """Whether an expression reads, by one of the running reads named, what a random movement books, outside a query."""
     m = self.m
-    rand = self.random_items if a.random is None else self._cone_base[0]
 
     def hit(tgt):
         if tgt[0] == 'move':
@@ -880,9 +885,8 @@ def m_line_random(self, e, a):
         ct = getattr(x, '_ctgt', None)
         if ct is not None:
             what, tgt = ct
-            if what in ('bal', 'balnow', 'flows') or (what == 'proj' and a.random is None):
-                if hit(tgt):
-                    return True
+            if what in reads and hit(tgt):
+                return True
         for k2, b in x.__dict__.items():
             if k2 in ('loc',) or k2.startswith('_'):
                 continue
@@ -999,6 +1003,29 @@ def m_is_random(self, e):
     return False
 
 
+def m_unknown(self, e):
+    """Whether a query's term is no known number (L §5.16 Closed forms): random itself, or read from what a random
+    movement books: a balance, `flows`, a leg, a binding over movements that can hold one."""
+    if self.is_random(e) or self.walk_random(e, self.random_items, *self.random_places,
+                                             ('bal', 'balnow', 'flows', 'proj')):
+        return True
+    kinds = self.random_places[1]
+    stack = [e]
+    while stack:
+        x = stack.pop()
+        if isinstance(x, (list, tuple)):
+            stack.extend(x)
+        if not isinstance(x, Node) or x.k == 'query' and x.binds is None:
+            continue
+        r, dom = getattr(x, '_r', None), getattr(x, '_dom', None)
+        if type(r) is tuple and r and r[0] == 'moveref' and ('move', r[1]) in self.random_items or \
+                type(dom) is tuple and dom and dom[0] == 'event' and kinds & set(self.m.kinds[dom[1]].subtree(self.m)):
+            return True
+        stack.extend(b for a, b in x.__dict__.items() if a != 'loc' and not a.startswith('_') and
+                     isinstance(b, (Node, list, tuple)))
+    return False
+
+
 def m_affine(self, e):
     """The random facts read directly in an affine form (sum of known multiples of them plus a known
     constant), as a list of their read nodes; None when e isn't one (L §5.16 Closed forms)."""
@@ -1011,7 +1038,7 @@ def m_affine(self, e):
         x = strip(x)
         if is_fact(x):
             return [x]
-        if not self.is_random(x):
+        if not self.unknown(x):
             return []
         if x.k == 'neg':
             return go(x.e)
@@ -1022,13 +1049,13 @@ def m_affine(self, e):
                 return None
             return l + r
         if x.k == 'bin' and x.op == '*':
-            if not self.is_random(x.l):
+            if not self.unknown(x.l):
                 return go(x.r)
-            if not self.is_random(x.r):
+            if not self.unknown(x.r):
                 return go(x.l)
             return None
         if x.k == 'bin' and x.op == '/':
-            if self.is_random(x.r):
+            if self.unknown(x.r):
                 return None
             return go(x.l)
         return None
@@ -1048,7 +1075,7 @@ def m_closed_form(self, n):
     if fn == 'share':
         if arg.k != 'cmp' or arg.op not in ('<', '<=', '>', '>=', '==', '!='):
             raise LoadError('LOAD-RANDOM', '%s has no closed form; state paths N seed S' % q, n.loc)
-        lr, rr = self.is_random(arg.l), self.is_random(arg.r)
+        lr, rr = self.unknown(arg.l), self.unknown(arg.r)
         if lr and rr:
             raise LoadError('LOAD-RANDOM', '%s has no closed form (random values on both sides); state paths N '
                             'seed S' % q, n.loc)

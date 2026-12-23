@@ -751,6 +751,8 @@ def m_plan_list(self, mi, ctx):
     before it (the others' bodies unevaluated)."""
     upto = getattr(self, '_body_upto', None)
     tctx = self.tctx(ctx)
+    if upto is None and on_course(ctx) and mi.id in self.m.random_moves:
+        upto = None, None       # read as part of a list: one a row stands in for isn't drawn (eval_inst)
     full = self.run_cache.get(('inst', mi.id, self.wkey(tctx)))
     if upto is None or full is not None:
         return self.move_instances(mi, ctx)
@@ -881,7 +883,7 @@ def m_insts_of_tuples(self, mi, tuples, tctx, upto=None):
                     continue
                 if not mi.decision and inst.cut is not None and inst.err is None:
                     self.inv5(inst, tctx, upto)
-                if not mi.decision and inst.err is None and inst.status != 'later':
+                if not mi.decision and inst.err is None and inst.status not in ('later', 'modelled'):
                     self.answer_booking(mi, inst, tctx, upto)
             inst.coll.merge(c)
             inst.key_legs = c.legs
@@ -993,6 +995,15 @@ def m_eval_inst_seen(self, mi, env, keys, tctx, exists0, at_cut, upto):
     inst = Inst(mi, keys, env)
     inst.coll = _coll()
     inst.exists0 = exists0
+    if isinstance(upto, tuple) and not mi.decision and mi.id in self.m.random_moves:
+        rows = [o for o in self.link_targets(tctx).get(inst.id, ()) if not (
+            isinstance(o.day, datetime.date) and o.day >= tctx.cut)]
+        if rows:
+            # on a course, an instance a row stands in for, by the name alone (status: modelled): nothing of it is read
+            inst.obs = self.obs_links_for(inst.id, tctx)
+            inst.day, inst.day_coll, inst.exists = rows[0].day, _coll(), True
+            inst.status, inst._skey = 'modelled', self.wkey(tctx)
+            return inst
     self.stack.append(inst.coll)
     try:
         try:
@@ -1282,8 +1293,10 @@ def m_leg_amount(self, inst, ln, d, amt, frm, to):
 
 
 def m_find_inst(self, mi, keys, ctx):
-    insts = self.decision_instances(mi, ctx) if mi.decision else self.move_instances(mi, ctx)
     kk = tuple(_kv(k) for k in keys)
+    if on_course(ctx) and not mi.decision and mi.id in self.m.random_moves:
+        return self.tuple_inst(mi, kk, ctx)     # the others aren't read, so they aren't drawn (L §5.16)
+    insts = self.decision_instances(mi, ctx) if mi.decision else self.move_instances(mi, ctx)
     for inst in insts:
         if tuple(_kv(k) for k in inst.keys) == kk:
             return inst
@@ -2082,7 +2095,14 @@ def m_hole_adjustments(self, ctx):
         for mi in self.plan_moves():
             if self.settlement_move(mi):
                 continue
-            for i in self.plan_list(mi, ctx):
+            prev = self.__dict__.get('_body_upto')
+            if on_course(ctx) and mi.id in self.m.random_moves:
+                self._body_upto = (None, datetime.date.min)     # of one with a day, its day alone
+            try:
+                insts = self.plan_list(mi, ctx)
+            finally:
+                self._body_upto = prev
+            for i in insts:
                 if isinstance(i.day, Hole) and self.status(i, ctx) == 'hole':
                     self.hole_day_steps(mi, i, tctx, kds, ctx.cut, out)
         out.sort(key=lambda a: a.order)
@@ -2166,8 +2186,23 @@ def m_adjust_move_compute(self, mi, ctx, one=None):
     tctx = self.tctx(ctx)
     out = []
     kds = self.known_dates()
+    prev = self.__dict__.get('_body_upto')
+    if on_course(ctx) and mi.id in self.m.random_moves:
+        # what isn't read isn't drawn (L §5.16): neither a change known after the last day read, nor a movement that no
+        # version by then can have changed. A walk taken on past such a change is another walk (Walk.prepare)
+        last = K if prev is None or prev[1] is None else min(K, prev[1])
+        later = [c for c, _vs in kds if last < c <= K]
+        if later:
+            nk = ('adjnext', self.wkey(ctx)) + self.upto_tag()
+            self.run_cache[nk] = min(later + [self.run_cache.get(nk, END)])
+        kds = [(c, vs) for c, vs in kds if c <= last]
+        self._body_upto = (None, max(c for c, _vs in kds) - ONE_DAY if kds else datetime.date.min)
+    try:
+        insts = self.plan_list(mi, ctx) if one is None else [one]
+    finally:
+        self._body_upto = prev
     if True:
-        for i in (self.plan_list(mi, ctx) if one is None else [one]):
+        for i in insts:
             st = self.status(i, ctx)
             if st not in ('past', 'hole', 'none'):
                 continue

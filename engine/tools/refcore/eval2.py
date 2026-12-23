@@ -12,7 +12,7 @@ from . import reals as R
 from . import dists as D
 from . import hulls as H
 from .node import walk as _walk
-from .errors import TallyError, Refusal, LoadError, Unspecified, NotYet, load_now, RandomLine, at_run
+from .errors import TallyError, Refusal, LoadError, Unspecified, NotYet, load_now, RandomLine, ZeroFactor, at_run
 from .values import Num, Money, Hole, Key, Code, Special, NONE, NEVER, fmt, fmt_q, fmt_typed, CURRENCIES, Mv, Thing
 from .dates import Period, last_day
 
@@ -553,11 +553,12 @@ def m_sample_read(self, info, keys, ctx):
     # date: the amount's day decides (L §5.16 Decisions and projections, §5.14.1; #212); another read, by the law date
     mday = r[5] if proj and len(r) > 5 else None
     after = proj and (mday > r[3] if mday is not None else law is not None and law > r[3])
-    dday = ctx.decision_day()
+    # on the courses of a decision's own query nothing is the decision's to know: it asks the distribution
+    dday = None if self.asking else ctx.decision_day()
     future = dday is not None and law is not None and law > dday
     upin = None
     # a decision knows a pinned outcome from the day it shows, as it knows a drawn one (L §5.16 Pins)
-    p = None if future or after and r[4] is not None else self.sample_claim(info, keys, ctx)
+    p = None if future or after and r[4] is not None or self.asking else self.sample_claim(info, keys, ctx)
     if p is not None:
         if isinstance(p.value, TallyError):
             raise p.value
@@ -844,7 +845,15 @@ def m_exact_query(self, n, env, ctx, to=None):
     if getattr(n, '_closed', None) is None or asker and any(p.kind in SAMPLES and p.item == x._r[2]
                                                             for p in ctx.pins for x in n._closed[1]):
         return self.course_stat(n, env, ctx, to)
-    return self.closed_query(n, env, ctx, to)[0], None, None
+    try:
+        return self.closed_query(n, env, ctx, to)[0], None, None
+    except (ZeroFactor, RandomLine):
+        # no form: a factor of 0, or a term load took for known (a projection's start) that reads a draw
+        self.asking, old = not asker, self.asking
+        try:
+            return self.course_stat(n, env, ctx, to)
+        finally:
+            self.asking = old
 
 
 def m_dist_value_quantile(self, n, env, ctx, to):
@@ -971,7 +980,7 @@ def m_closed_query(self, n, env, ctx, to=None):
             if isinstance(a, Hole):
                 return a, None
             if a.q == 0:
-                raise refuse('RUN-DOMAIN', 'quantile of a * X + b with a = 0')
+                raise ZeroFactor()
         qq = q.q if a.q > 0 else 1 - q.q
         ranged = d.encs is not None or q.enc is not None
         qe = iv(q) if a.q > 0 or q.enc is None else H.plus((1, 1), H.neg(q.enc))
@@ -1059,7 +1068,7 @@ def m_closed_query(self, n, env, ctx, to=None):
         if isinstance(a, Hole):
             return a, None
         if a.q == 0:
-            raise refuse('RUN-DOMAIN', 'share of a * X + b op y with a = 0')
+            raise ZeroFactor()
         f = U.conv(y.u, b.u) if y.u and b.u and y.u != b.u else Fraction(1)
         t = (y.q * (f or 1) - b.q) / a.q
         if a.q < 0:

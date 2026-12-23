@@ -48,11 +48,11 @@ version seen
   rain[2026-01] = binomial(1, 1) "seen in January"
   replace fee = 20 PLN
 === expect
-a1: 125 PLN (exact; 128 courses; horizon none)
+a1: 125 PLN (exact; 4 courses; horizon none)
   cut 2026-02-20
-a2: 75 PLN (exact; 64 courses; horizon none)
+a2: 75 PLN (exact; 2 courses; horizon none)
   cut 2026-02-20
-a3: 125 PLN (exact; 128 courses; horizon none)
+a3: 125 PLN (exact; 4 courses; horizon none)
   cut 2026-02-20
 a4: (100.00 PLN, 1)
   sample: rain[2026-01] = 1 (u = 0.65895652806829003932348291783238636298847268335521221160888671875 (0.65895652806829))
@@ -60,8 +60,8 @@ a4: (100.00 PLN, 1)
 a5: 100.00 PLN
   sample: rain[2026-01] = 1 (u = 0.65895652806829003932348291783238636298847268335521221160888671875 (0.65895652806829))
   cut 2026-02-20
-a6: 0 PLN (exact; 32 courses; horizon none)
+a6: 0 PLN (exact; 1 courses; horizon none)
   pinned sample: rain[2026-01] = 0
   cut 2026-02-20
-a7: 0.75 (exact; 64 courses; horizon none)
+a7: 0.75 (exact; 2 courses; horizon none)
   cut 2026-02-20

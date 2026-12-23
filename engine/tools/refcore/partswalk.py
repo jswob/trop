@@ -2350,8 +2350,7 @@ def eng_bal_of_day(self, place, unit, d, key, ctx, q):
         if getattr(w, 'less_obs', None):
             raise NotYet('a modelled-past decision\'s read of parts (bal(x, d) of q)')
         return self.bal_of(w, place, unit, key, q)
-    w = self.main_walk(ctx, d)
-    return self.bal_of(w, place, unit, key, q)
+    return self.bal_of(self.walk_at(ctx, d, key), place, unit, key, q)
 
 
 def w_labels_drop(self, lg):

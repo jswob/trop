@@ -7,6 +7,18 @@ or unclear it refuses `REFCORE-UNSPECIFIED <section>: <what>` (the list is `UNSP
 interpreter doesn't build refuses `REFCORE-NOT-YET <construct>`. Nothing may crash: an internal error becomes
 `REFCORE-NOT-YET an input this interpreter can't handle (...)` unless `REFCORE_DEBUG` is set.
 
+## tally 2.3.2, what a course doesn't draw; a closed form's other terms (issues #287, #290; 1 952 tests)
+
+- **A course reads one instance** where one is named (`find_inst`, `mv_by_id` through `tuple_inst`), and a list with
+  `_body_upto` set, so an instance a row stands in for has no body (`m_eval_inst_seen`: `modelled`, no legs).
+- **`walk_at`** is the main walk for a balance at an instant: the start of d is the walk through the day before, with d's
+  start readings (`Walk.start_day`) on a walk of its own where it has any.
+- **Adjustments on a course** draw the instances dated before the last version read. A change known after the days a walk
+  reads is left out, and `Walk.next_day` is its day, so a later read takes another walk.
+- **`unknown`** is a closed form's test of its other terms: random, or read from what a random movement books. A factor of
+  0 is known at run alone: `ZeroFactor` sends the query to its courses, and `asking` keeps a decision's query there a view
+  of the distribution.
+
 ## tally 2.3.2, chance: adjustments, sample pins as claims, a decision's view (issues #287, #290; 1 945 tests)
 
 - **The cone's third way.** `random_cone` adds each item whose binding ranges over `adjustments` once a plan is random
