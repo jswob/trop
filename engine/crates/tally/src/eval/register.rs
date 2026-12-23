@@ -360,8 +360,8 @@ pub struct Collected {
 /// what it says too.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RowSeen {
-    /// The version that states it.
-    pub version: String,
+    /// The version that states it; none for a rule the def itself states, held by no version.
+    pub version: Option<String>,
     /// Its locator, where it states one.
     pub locator: Option<String>,
     /// Its item and what it says, kept by an engine answering a `diff` (L §5.18).
@@ -411,6 +411,16 @@ impl Figure {
 }
 
 impl RowSeen {
+    /// The version that states the row, by its id. E §10 (`inputs-of`), L §3.7.
+    ///
+    /// # Errors
+    ///
+    /// An invariant: only a `diff` keeps a rule, which no version may hold.
+    pub(crate) fn stated_by(&self) -> Result<&String, Stop> {
+        let version = self.version.as_ref();
+        version.ok_or_else(|| invariant("a row read that no version states"))
+    }
+
     /// Row `row` of an input, a def's givens or a place's readings, whose values are of type
     /// `ty`, kept as `rows` says.
     ///
@@ -429,7 +439,7 @@ impl RowSeen {
             None
         };
         Ok(RowSeen {
-            version: row.version.clone(),
+            version: Some(row.version.clone()),
             locator: row.locator.clone(),
             said,
         })
@@ -446,7 +456,7 @@ impl RowSeen {
             }))
         };
         RowSeen {
-            version: version.to_owned(),
+            version: Some(version.to_owned()),
             locator: row.locator.clone(),
             said: (rows == Rows::Said).then(|| Rc::new((figure.to_owned(), says()))),
         }
@@ -466,7 +476,7 @@ impl RowSeen {
             }))
         };
         RowSeen {
-            version: o.version.clone(),
+            version: Some(o.version.clone()),
             locator: o.locator.clone(),
             said: (rows == Rows::Said).then(|| Rc::new((o.input.clone(), says()))),
         }
@@ -476,7 +486,7 @@ impl RowSeen {
     pub(crate) fn of_rule(def: &str, rule: &RuleVer) -> RowSeen {
         let says = Said::Rule(rule.rule.when.clone(), rule.rule.value.clone());
         RowSeen {
-            version: rule.holder().cloned().unwrap_or_else(String::new),
+            version: rule.holder().cloned(),
             locator: None,
             said: Some(Rc::new((format!("{def}.{}", rule.label), says))),
         }

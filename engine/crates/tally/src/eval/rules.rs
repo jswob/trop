@@ -661,7 +661,11 @@ impl Engine {
     fn read_rule(&mut self, m: &Reality, def: &DefInfo, rule: &RuleVer) {
         if self.keep_rows == Rows::Said {
             let seen = RowSeen::of_rule(&def.id, rule);
-            let sid = format!("rule {}.{} {}", def.id, rule.label, seen.version);
+            let named = format!("rule {}.{}", def.id, rule.label);
+            let sid = match &seen.version {
+                Some(version) => format!("{named} {version}"),
+                None => named,
+            };
             self.note_row(&sid, seen);
         }
         let Some(version) = rule.holder() else {

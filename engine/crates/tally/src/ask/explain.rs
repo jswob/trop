@@ -270,7 +270,7 @@ fn row_lines(m: &Reality, met: &Collected) -> Result<Vec<String>, Stop> {
     for (sid, seen) in met.rows().into_iter().flatten() {
         let cite = &m
             .versions
-            .get(&seen.version)
+            .get(seen.stated_by()?)
             .ok_or_else(|| invariant("a row of a version load didn't build"))?
             .cite;
         let title = m
