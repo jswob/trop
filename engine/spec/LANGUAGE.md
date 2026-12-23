@@ -2319,7 +2319,7 @@ What load can see is checked here and refused before anything runs (R-load, §8.
 | `LOAD-DEPTH` | `expression nested deeper than 8` | splits it into defs |
 | `LOAD-LIMIT` | `index <x>: a day passes 9999-12-31` (or `comes before 0001-01-01`); `move <m>[k] on <e>: a day passes 9999-12-31`; `index <x> holds more than 1 000 000 keys`; `<a> .. <b> holds more than 1 000 000 keys`; `<n> has more than 18 digits`; `unit <u> has a power past 64` (§7.6) | keeps days, keys and powers inside Tally's capacity: ends the index or the range sooner, or splits it |
 | `LOAD-FORKS` | `ask <q> reaches <n> axis combinations; the cap is 64` | fixes axes with `with` |
-| `LOAD-ASKONLY` | `solve outside an ask` (§5.18); `<query> has no closed form outside an ask[, and ask <id> reads <def>: write <form>]` (§5.16) | moves it into an ask, or a `solve` into a rule that cites the law with `v` |
+| `LOAD-ASKONLY` | `solve outside an ask` (§5.18); `<query> has no closed form outside an ask[, and ask <id> reads <def>: <what to write>]` (§5.16) | moves it into an ask, or a `solve` into a rule that cites the law with `v` |
 | `LOAD-MISSING` | `missing() outside the when of a cited rule`; `missing(<r>): <r> is not a read of an input` | cites the law, or lets the hole stand |
 | `LOAD-ORIENT` | `ask <q> reaches crps or pdf without orient` | states `orient lower` or `higher` |
 

@@ -7,6 +7,15 @@ or unclear it refuses `REFCORE-UNSPECIFIED <section>: <what>` (the list is `UNSP
 interpreter doesn't build refuses `REFCORE-NOT-YET <construct>`. Nothing may crash: an internal error becomes
 `REFCORE-NOT-YET an input this interpreter can't handle (...)` unless `REFCORE_DEBUG` is set.
 
+## tally 2.3.2, the form a refusal prints (issue #287; 2 074 tests)
+
+- **`outside.py`** prints a form only if each reader gets the query's own figure from it, put in the query's place as
+  printed; else `NoForm` says what to write. `form` puts it in parentheses where its outer sign is `+ - * /`.
+- **`Checker.sample_pins`** lists each `as if` that gives a sample, with its item and the expression it stands round;
+  `pinned` asks whether one of them, or an ask's `with sample`, gives a share's own draw.
+- **`_src`** on a parsed call, sum or balance is its tokens: `form_txt` prints it as the text writes it.
+- `to` stays on the query: it takes no sum, so only an amount on the step of `to` can leave a rounded query.
+
 ## tally 2.3.2, what G3's review found (issue #287; 2 064 tests)
 
 - **`feeding`** (`check3.py`) starts from the place asked and from every place with a sign rule, or whose kind has owners:
@@ -30,8 +39,7 @@ interpreter doesn't build refuses `REFCORE-NOT-YET <construct>`. Nothing may cra
   reach a sample themselves. `random_cone` follows a held query's reads of the others, so a def that holds one is worked
   out per path.
 - **`outside.py`** writes the tail of `LOAD-ASKONLY`: the ask that reads the def (`reader`) and the form with what is
-  booked outside the query (`form`), printed by `check.form_txt`, which writes `random at` and `by` out. `Long` is a
-  shape without a short form: the general one is printed.
+  booked outside the query (`form`; the section on the form a refusal prints).
 - The machine check is the reviewer's generator (`tmp/`, untracked): each refused text rewritten as its own message says,
   every reader's figure against a listing of the outcomes.
 

@@ -55,4 +55,4 @@ ask hi: bal(sav, 2026-03-31) paths 10 seed 7 path 2
 ask ex: mean(bal(sav, 2026-03-31))
 ask q2: q paths 10 seed 7 path 2
 === expect
-refused: LOAD-ASKONLY share(sale.cash.amount + gain * w1 > goal) has no closed form outside an ask, and ask q2 reads q: write 1 - cdf(sale.cash.amount + gain * w1, goal), with an amount whose unit only a run knows (a leg, a sum of legs) in a def that states its unit (m.tally:29)
+refused: LOAD-ASKONLY share(sale.cash.amount + gain * w1 > goal) has no closed form outside an ask, and ask q2 reads q: write what is booked in a def that states its unit, x, as (1 - cdf(x + y, z)) (m.tally:29)

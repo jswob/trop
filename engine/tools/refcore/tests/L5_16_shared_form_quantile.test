@@ -57,4 +57,4 @@ ask hi: bal(sav, 2026-03-31) paths 10 seed 7 path 2
 ask ex: mean(bal(sav, 2026-03-31))
 ask q2: q paths 10 seed 7 path 2
 === expect
-refused: LOAD-ASKONLY quantile(bal(konto, dp) - gain * w1, lev) has no closed form outside an ask, and ask q2 reads q: write bal(konto, dp) + quantile(-(gain * w1), lev) (m.tally:30)
+refused: LOAD-ASKONLY quantile(bal(konto, dp) - gain * w1, lev) has no closed form outside an ask, and ask q2 reads q: write (bal(konto, dp) + quantile(-(gain * w1), lev)) (m.tally:30)

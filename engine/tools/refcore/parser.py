@@ -75,6 +75,9 @@ def _name_chain(e):
     out.append(e.id)
     return list(reversed(out))
 
+PLAINLY = ('name', 'num', 'paren', 'field', 'index', 'date', 'month', 'key', 'str', 'bool')      # check._txt has them whole
+
+
 class P:
     """A parser over the tokens of one line."""
 
@@ -564,6 +567,8 @@ class P:
             # L §2.3 (tally 2.1): post = atom {...} ["." FIELD "of" ofq] ...: a leg's amount, m.cash.amount of p (§5.14)
             self.i += 1
             e = self.N('legof', e=e, q=self.ofq())
+        if e.k not in PLAINLY:
+            e._src = self.t, i0, self.i      # a form a refusal prints shows it as written (check.form_txt)
         if not no_to and self.at('to'):
             self.i += 1
             e = self.N('to', e=e, unit=self.step_unit())

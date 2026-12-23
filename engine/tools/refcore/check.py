@@ -130,6 +130,7 @@ class Checker:
         self.query_held = False    # whether the query load is deciding is read by the walk alone (check2.unknown)
         self._walk_only = None
         self._drawn = None          # check2.drawn_items
+        self.sample_pins = []      # (fact, item, expression) of each `as if` that gives a sample (outside.py)
         self.need_to = []          # (node, function, distribution node) with no `to u` (L §8.3 LOAD-TO)
         self.pinned_defs = set()   # defs some pin of the run replaces
         self.draw_keys = []        # (key node, range end node, index id): a slot key a range up to a draw gives
@@ -2516,6 +2517,7 @@ class Checker:
             if len(same) > 1:
                 raise LoadError('LOAD-OVERLAP', 'pins %s and %s of %s overlap at no keys' % (same[0], same[1], cell),
                                 n.loc)
+        self.sample_pins += [((p.kindname, p.info.id), sc.item, n.e) for p in n.pins if getattr(p, 'sample', False)]
         return self.tc(n.e, sc2, expect)
 
     def pin_ties(self, pins, sc):
@@ -3991,7 +3993,7 @@ def whole_txt(n):
 
 
 def form_txt(n):
-    """An expression a refusal tells the writer to write: what it leaves out shows as `...` (outside.py)."""
+    """An expression a refusal tells the writer to write, a call and all it holds as the text writes it (outside.py)."""
     WHOLE[0] = 'form'
     try:
         return _txt(n)
@@ -4003,6 +4005,9 @@ def _txt(n):
     if n is None:
         return ''
     k = n.k
+    if WHOLE[0] == 'form' and '_src' in n.__dict__:
+        toks, i, j = n._src
+        return ''.join((' ' if x > i and toks[x].ws else '') + toks[x].s for x in range(i, j))
     if k == 'name':
         return n.id
     if k == 'num':
@@ -4088,21 +4093,11 @@ def _txt(n):
             s += ' modelled'
         if n.proj and 'frm' in n.proj:
             s += ' from ' + _txt(n.proj['frm'])
-        if WHOLE[0] == 'form' and n.proj and 'random' in n.proj:
-            how, q = n.proj['random']
-            s += ' random at mean' if how == 'mean' else ' random at quantile(%s)' % _txt(q)
-        if WHOLE[0] == 'form' and n.of is not None:
-            s += ' of ...'
         return s
     if k == 'flows':
         return 'flows(%s, %s%s)' % (_txt(n.ref), _txt(n.span), (', for ' + _txt(n.forkey)) if n.forkey is not None else '')
     if k == 'value':
-        s = 'value(%s, %s) in %s' % (_txt(n.ref), _txt(n.d), n.cur)
-        if WHOLE[0] == 'form' and n.by is not None:
-            s += ' by last(%s)' % _txt(n.by) if n.bylast else ' by ' + _txt(n.by)
-        if WHOLE[0] == 'form' and n.of is not None:
-            s += ' of ...'
-        return s
+        return 'value(%s, %s) in %s' % (_txt(n.ref), _txt(n.d), n.cur)
     if k == 'query':
         s = _txt(n.arg)
         if n.binds is not None:
@@ -4112,7 +4107,7 @@ def _txt(n):
         if n.q is not None:
             s += ', ' + _txt(n.q)
         return '%s(%s)' % (n.fn, s)
-    return '(...)' if WHOLE[0] == 'form' else k
+    return k
 
 
 from . import check2 as _check2  # noqa: E402

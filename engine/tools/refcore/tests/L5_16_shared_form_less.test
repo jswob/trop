@@ -57,4 +57,4 @@ ask hi: bal(sav, 2026-03-31) paths 10 seed 7 path 2
 ask ex: mean(bal(sav, 2026-03-31))
 ask q2: q paths 10 seed 7 path 2
 === expect
-refused: LOAD-ASKONLY share(bal(konto, dp) + gain * w1 < goal) has no closed form outside an ask, and ask q2 reads q: write 1 - cdf(-(bal(konto, dp) + gain * w1), -(goal)) (m.tally:30)
+refused: LOAD-ASKONLY share(bal(konto, dp) + gain * w1 < goal) has no closed form outside an ask, and ask q2 reads q: write (1 - cdf(-(bal(konto, dp) + gain * w1), -(goal))) (m.tally:30)
