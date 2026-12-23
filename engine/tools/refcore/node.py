@@ -44,6 +44,13 @@ PLAIN = frozenset(('num', 'neg', 'date', 'month', 'quarter', 'year', 'str', 'boo
                    'or', 'not', 'in', 'list'))
 
 
+def reads_nothing(n):
+    """Whether an expression holds literals, keys, arithmetic and a key's position alone: it says the same in every
+    world."""
+    return all(x.k in PLAIN or x.k in ('bin', 'if') or x.k == 'call' and x.name in ('pos', 'abs', 'min', 'max') or
+               x.k == 'name' and x.get('_r') is not None and x._r[0] in ('var', 'key', 'keylit') for x in walk(n))
+
+
 def names_keys_alone(n):
     """Whether an expression, or a pin's keys and value, holds literals and keys alone: it reads no fact, so no law date
     and no cut."""

@@ -19,8 +19,8 @@ from .errors import TallyError, Unspecified, NotYet, Refusal, NeedsAxis
 from .evaluate import (Engine, Ctx, Coll, TraceNode, HoleSignal, OutKey, ListKey, merge, lin_of, after_on, new_ask, field_holes,
                        PinVal, BandRowRef, imprecise_hole, interval_text)
 from .model import ObsRow, key_text, set_world
-from .node import names_keys_alone, names_var
-from .values import (CURRENCIES, fmt_typed, Num, Rec, Hole, Iv, Special, Thing, Key, Lst, Text, NONE, vkey, fmt, fmt_hole, fmt_q)
+from .node import names_keys_alone, names_var, reads_nothing
+from .values import (CURRENCIES, fmt_typed, Mv, Num, Rec, Hole, Iv, Special, Thing, Key, Lst, Text, NONE, vkey, fmt, fmt_hole, fmt_q)
 from .check import _txt, whole_txt
 from . import ty as T
 from .eval2 import QOut, _horizon as horizon_of
@@ -687,11 +687,12 @@ class Asker:
         return res + ['  orient %s' % a.orient] if res else res
 
     # -- the world of a line (L §5.18; tally 2.3.2, R6) --------------------------------------------------
-    def line_world(self, eng, a, base, env=None):
+    def line_world(self, eng, a, base, env=None, bound=None):
         """The world a line is evaluated in, its clauses set in their order: its cut K, `as known`, read at the model's
         `on`; its law date, `law`, read at K without one (first, at `on`, where K itself reads something law-dated);
         the pins, each read at both without the others. With no env, the clauses that hold for every tuple, which the
-        domains read. Returns (ctx, what the clauses register); self._outside_ctx is the world without the pins
+        domains read. A clause reads the tuple's movements in the world set so far (bound: the one they were bound in,
+        met_in). Returns (ctx, what the clauses register); self._outside_ctx is the world without the pins
         (explain). A clause that is a hole raises HoleSignal."""
         plan = self.plan
         every, env = env is None, env or {}
@@ -705,14 +706,15 @@ class Asker:
                 eng.reg(('world', a.world))
             for kind, e, clause, each in plan.dates:
                 if not (every and each):
-                    ctx = self.set_clause(eng, e, kind, clause, env, ctx)
+                    ctx = self.set_clause(eng, e, kind, clause, met_in(eng, env, bound, ctx), ctx)
                     at_cut(eng, ctx.cut)
             if a.random is not None:
                 # the line's random clause, for every projection it reaches (L §5.18)
                 ctx = ctx.but(rnd=eng.rnd_clause(a.random, ctx))
             self._outside_ctx = ctx.but(law=ctx.law if a.law is not None else None,
                                         cut=ctx.cut if a.known is not None else self.m.on)
-            ctx = eng.apply_pins([p for p in plan.pins if not (every and id(p) in plan.each)], env, ctx, ask=True)
+            ctx = eng.apply_pins([p for p in plan.pins if not (every and id(p) in plan.each)],
+                                 met_in(eng, env, bound, ctx), ctx, ask=True)
         finally:
             eng.stack.pop()
             set_world(old)
@@ -761,7 +763,7 @@ class Asker:
                 yield env, rg, dctx, dcoll, st if isinstance(st, Hole) else None
                 continue
             try:
-                ctx, coll = self.line_world(eng, a, base, env)
+                ctx, coll = self.line_world(eng, a, base, env, dctx)
             except HoleSignal as h:
                 bad = h.hole
             except TallyError as e:
@@ -769,6 +771,7 @@ class Asker:
                     raise
                 bad = e
             else:
+                env = met_in(eng, env, dctx, ctx)
                 c = eng.push()
                 try:
                     st = self.where_in(eng, wheres, env, st, ctx)
@@ -933,6 +936,7 @@ class Asker:
                 holes.append(h.hole)
                 continue
             wctx = ctxs[w] = wctx.but(world=wv)
+            env1 = met_in(eng, env, None, wctx)
             coll.merge(clauses)
             at_cut(eng, wctx.cut)
             old = set_world(eng.world_chain(wv))
@@ -951,7 +955,7 @@ class Asker:
             try:
                 eng.reg(('world', w))
                 if bs:
-                    mem = list(eng.members(bs, dict(env), wctx))
+                    mem = list(eng.members(bs, dict(env1), wctx))
                     # a thing only another world declares is no member here: what only S declares is `added` (L §5.18's
                     # diff row, §6.4; tally 2.2.1, 231.R2)
                     from .moves import item_in_world
@@ -975,7 +979,7 @@ class Asker:
                 elif self.declared_in_world(e):
                     # what only the scenario declares is `added` (L §5.18's diff row; tally 2.2.1, #231): a world
                     # that doesn't declare an item the expression reads has no line for it
-                    line(_txt(e), dict(env))
+                    line(_txt(e), dict(env1))
             finally:
                 eng.stack.pop()
                 set_world(old)
@@ -2200,6 +2204,36 @@ def bare_figure(e):
     while e.k in ('paren', 'neg'):
         e = e.e
     return e.k == 'num' and not e.unit
+
+
+def met_in(eng, env, bound, ctx):
+    """A tuple's keys as its own world ctx reads them: a movement the domain bound in another (its pins, cut, options or
+    scenario, bound's) is found there by its id, as the one written `pay[3]` is (L §5.18 The world of an ask). Finding it
+    is the binding's, so no trace lists it; one that isn't there, or can't be found, is met where it is read."""
+    def world(c):
+        return c.pins, c.cut, c.axes, c.wording, c.world
+    from .moves import Inst, ObsMv
+    mvs = [k for k, v in env.items() if isinstance(v, Mv) and isinstance(v.src, (Inst, ObsMv))]
+    if not mvs or bound is not None and world(bound) == world(ctx):
+        return env
+    env = dict(env)
+    at_cut(eng, ctx.cut)
+    old = set_world(eng.world_chain(ctx.world))
+    trace, depth = (eng.trace_stack, eng.tracing), len(eng.stack)
+    eng.trace_stack, eng.tracing = [], False
+    try:
+        for k in mvs:
+            eng.stack.append(Coll())
+            try:
+                env[k] = Mv(env[k].id, eng.mv_by_id(env[k].id, ctx))
+            except (TallyError, HoleSignal, NeedsAxis):
+                env[k] = Mv(env[k].id)
+            finally:
+                del eng.stack[depth:]
+    finally:
+        eng.trace_stack, eng.tracing = trace
+        set_world(old)
+    return env
 
 
 class ClausePlan:
