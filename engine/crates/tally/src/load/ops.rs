@@ -737,6 +737,11 @@ pub(super) fn unify(m: &Reality, a: &Ty, b: &Ty) -> Typed {
     if matches!(a, Ty::Unseen) || matches!(b, Ty::Unseen) {
         return Ok(Ty::Unseen);
     }
+    if let (Ty::Record(x), Ty::Record(y)) = (a, b)
+        && let Some(ty) = unify_records(m, x, y)
+    {
+        return Ok(ty);
+    }
     if a == b {
         // a `num %` only where both are: beside a `num` it is that `num` (L §2.4 Values)
         return Ok(if is_pct(a) { b.clone() } else { a.clone() });
@@ -763,6 +768,26 @@ pub(super) fn unify(m: &Reality, a: &Ty, b: &Ty) -> Typed {
         a.show(),
         b.show()
     )))
+}
+
+/// Two records of the same fields unified, each field as an `if` of that field alone has it (a
+/// `num %` beside a `num` a plain `num`, a bare figure the other's type; tally 2.3.2, ruling 45);
+/// none where their names differ or a field's types do. L §3.1, §2.4 Values.
+fn unify_records(m: &Reality, a: &[(String, Ty)], b: &[(String, Ty)]) -> Option<Ty> {
+    if a.len() != b.len() {
+        return None;
+    }
+    let mut out = Vec::with_capacity(a.len());
+    for ((name, at), (other, bt)) in a.iter().zip(b) {
+        let Ok(ty) = unify(m, at, bt) else {
+            return None;
+        };
+        if name != other {
+            return None;
+        }
+        out.push((name.clone(), ty));
+    }
+    Some(Ty::Record(out))
 }
 
 /// Two numbers unified (refcore's `unify`, its number arm).

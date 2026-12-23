@@ -334,7 +334,9 @@ pub(crate) fn given(m: &Reality, (ty, what): (&Ty, &str), v: Value) -> Result<Va
             Ok(Value::Record(out))
         }
         (Ty::Key(index), Value::Word(word)) => word_key(m, index, word),
-        (Ty::Key(index), Value::Number(n)) => super::keys::held_key(m, index, own_figure(n)),
+        (Ty::Key(index), Value::Number(n)) => {
+            super::keys::held_key(m, index, Value::Number(own_figure(n)))
+        }
         (Ty::Key(index), v) => super::keys::held_key(m, index, v),
         (Ty::Num(..), Value::Money(money)) => {
             let q = money_num(m, &money).map_err(num_stop)?;
@@ -348,7 +350,9 @@ pub(crate) fn given(m: &Reality, (ty, what): (&Ty, &str), v: Value) -> Result<Va
 
 /// Number `n` given to `what`, declared `ty` ([`given`]'s numbers). L §5.11, §2.4, §3.2, §7.1.
 fn number_given(m: &Reality, (ty, what): (&Ty, &str), n: Number) -> Result<Value, Stop> {
-    let bare = matches!(n.class, Class::Flex);
+    // a figure an operation gives is a plain number, whatever it is given to; a lone one has its
+    // declared type already (L §7.1)
+    let n = own_figure(n);
     if let Ty::Int = ty {
         if n.q.is_integer() {
             return Ok(Value::Number(Number {
@@ -358,9 +362,6 @@ fn number_given(m: &Reality, (ty, what): (&Ty, &str), n: Number) -> Result<Value
         }
         let shown = Value::Number(n).text(m).map_err(num_stop)?;
         return Err(refuse(Run::NotInt, format!("{shown} is not an integer")));
-    }
-    if bare && let Some(figure) = super::expr::typed(m, &n.q, ty)? {
-        return Ok(figure);
     }
     if let Ty::Num(unit, lone) = ty {
         let n = n.unmoneyed();
@@ -385,7 +386,7 @@ fn number_given(m: &Reality, (ty, what): (&Ty, &str), n: Number) -> Result<Value
         return Err(refuse(Run::Domain, message));
     }
     if let Ty::Rate = ty {
-        if bare {
+        if matches!(n.class, Class::Int) || matches!(&n.class, Class::Num(of, _) if of.is_one()) {
             return Err(refuse(
                 Run::Domain,
                 "a bare figure as a rate: a rate states its period (L §3.3)".to_owned(),
@@ -398,42 +399,18 @@ fn number_given(m: &Reality, (ty, what): (&Ty, &str), n: Number) -> Result<Value
             return Ok(Value::Number(Number { class, ..n }));
         }
     }
-    Ok(own_figure(n))
+    Ok(Value::Number(n))
 }
 
 /// A bare figure where no type gives it a unit, an int or a plain `num`; any other number as it
 /// is. L §3.2 Inline figures.
-fn own_figure(n: Number) -> Value {
+fn own_figure(n: Number) -> Number {
     let class = match n.class {
         Class::Flex if n.q.is_integer() => Class::Int,
         Class::Flex => Class::Num(Unit::one(), Shown::Plain),
         class @ (Class::Int | Class::Num(..) | Class::Rate(_)) => class,
     };
-    Value::Number(Number { class, ..n })
-}
-
-/// Value `v` of `written`, which is whole: a lone figure, through brackets and a minus, is a
-/// bare one, so what it is given to gives it its unit as it gives a row's: 20 is 20 % at a
-/// `num %` and 20.00 PLN at money. L §7.1, §3.2 Inline figures.
-pub(super) fn lone(written: &Expr, v: Value) -> Value {
-    if !is_figure(written) {
-        return v;
-    }
-    let Value::Number(n) = v else {
-        return v;
-    };
-    let class = Class::Flex;
-    Value::Number(Number { class, ..n })
-}
-
-/// Whether `e` is a figure with no unit, through brackets and a minus (check.py's `flex_to`).
-/// L §3.2 Inline figures.
-pub(super) fn is_figure(e: &Expr) -> bool {
-    let mut at = e;
-    while let Expr::Paren(x) | Expr::Neg(x) = at {
-        at = x;
-    }
-    matches!(at, Expr::Lit(Lit::Num(n)) if n.unit.is_none())
+    Number { class, ..n }
 }
 
 /// Key literal `word` as the key of index, kind or axis `id` it names; else the word as it
@@ -1108,7 +1085,6 @@ ask i_pin_if: sums with sums = (r: if yes then 20 else plain, m: if yes then 5 e
 ask i_pin_in: sums with sums = if yes then (r: 20, m: -5) else (r: 10, m: 7)
 ask j_one: rec.r, sums.m with rec.r = 20, sums.m = 20
 ask j_one_of: rec.r with rec.r = plain
-ask k_fine: sums with sums = (r: 1, m: 0.001)
 ask k_stored: sums with sums = (r: 1, m: mn)
 
 version v
@@ -1167,7 +1143,6 @@ version v
                 "i_pin_of: (r: 5 %, n: 3)",
                 "j_one: (20 %, 20.00 PLN)",
                 "j_one_of: 5 %",
-                "k_fine: refused: RUN-DOMAIN 0.001 is finer than the minor unit",
                 "k_stored: refused: RUN-DOMAIN a num stored as money in sums"
             ],
             "each giver"

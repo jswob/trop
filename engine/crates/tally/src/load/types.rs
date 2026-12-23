@@ -524,6 +524,9 @@ impl Checker {
         depth: u32,
     ) -> Typed {
         let mut under = scope.clone();
+        // a pin's value may write a figure of its own; what an `as if` reads is the ask's or the
+        // rule's again (refcore's `t_asif`; L §7.1)
+        under.allow_lit = false;
         for pin in pins {
             self.pin(m, scope, pin, depth)?;
             if matches!(pin.form, PinForm::Law(_)) && under.mode.is_none() {
@@ -596,9 +599,14 @@ impl Checker {
                 "cannot parse: a fraction is allowed only in rows".to_owned(),
             ));
         }
-        if let Some(Ty::Key(ix)) = expect
+        // a key literal of an integer index where a key is expected, and a lone year given to a key
+        // of a period index, which is that key as a row's is (L §7.1; tally 2.3.2, ruling 45)
+        let dated = n.given_to.get().filter(|ty| m.is_dated_key(ty));
+        if let Some(Ty::Key(ix)) = expect.or(dated.as_ref())
             && n.whole
-            && m.indexes.get(ix).is_some_and(|index| index.is_int)
+            && m.indexes
+                .get(ix)
+                .is_some_and(|index| index.is_int || dated.is_some())
         {
             let (file, line) = scope.file_line();
             resolve_key(
@@ -616,7 +624,7 @@ impl Checker {
         {
             return Ok(Ty::Flex(n.value.clone()));
         }
-        if n.whole && is_inline(&n.value) {
+        if takes_lone(m, scope, n)? || n.whole && is_inline(&n.value) {
             return Ok(Ty::Flex(n.value.clone()));
         }
         if n.whole && n.four {
@@ -969,6 +977,28 @@ fn text_literal(scope: &Scope) -> Typed {
         ));
     }
     Ok(Ty::Text)
+}
+
+/// Whether figure `n` is a lone one given to money or to a `num` with a unit, which takes it
+/// whatever its digits: the literal rule and money's minor unit asked of it (refcore's `t_num`,
+/// its `_whole` arm). L §7.1, §3.2.
+fn takes_lone(m: &Reality, scope: &Scope, n: &Number) -> Result<bool, Stop> {
+    let given_to = n.given_to.get();
+    if !matches!(&given_to, Some(Ty::Money(_)))
+        && !matches!(&given_to, Some(Ty::Num(unit, _)) if !unit.is_one())
+    {
+        return Ok(false);
+    }
+    lit_rule(scope, Figure::Num, &n.text, Some(&n.value))?;
+    if let Some(Ty::Money(cur)) = &given_to {
+        let minor = m.currencies.get(cur);
+        let minor = minor.ok_or_else(|| uerr(format!("money in an undeclared currency {cur}")))?;
+        if !n.value.checked_div(minor).map_err(unit_stop)?.is_integer() {
+            let message = format!("{} is finer than the minor unit", n.text);
+            return Err(refused(Load::Precision, message));
+        }
+    }
+    Ok(true)
 }
 
 /// A number with a unit: the unit's names, the literal rule, a currency's precision, `%`

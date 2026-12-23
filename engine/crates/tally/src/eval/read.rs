@@ -168,7 +168,7 @@ impl Engine {
         // kept read is always an unpinned one
         if !ctx.layer.is_base() {
             self.index_assumed(m, &input.binds)?;
-            if let Some(value) = self.fields_held(m, (&input.id, keys), None, ctx)? {
+            if let Some(value) = self.fields_held(m, (&input.id, keys), &[], ctx)? {
                 return Ok(value);
             }
             if let Some(pinned) = self.pin_of(&input.id, keys, ctx)? {
@@ -861,12 +861,12 @@ fn held_text(m: &Reality, row: &Row, v: &Value) -> Result<String, Stop> {
     }
 }
 
-/// A value as a register entry shows it: a hole as `?` (L §8.2).
+/// A value as a register entry shows it, in its item's declared type: a hole as `?` (L §8.2, §2.4).
 pub(super) fn shown(m: &Reality, v: &Value) -> Result<String, Stop> {
     if let Value::Hole(_) = v {
         return Ok("?".to_owned());
     }
-    v.text(m).map_err(num_stop)
+    v.typed_text(m).map_err(num_stop)
 }
 
 /// Whether a unit has a term `$v`, a bound variable's key (L §3.2).

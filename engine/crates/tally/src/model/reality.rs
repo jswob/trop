@@ -477,6 +477,17 @@ impl Reality {
         out
     }
 
+    /// Whether `ty` is a key of an index of periods, which a year's four digits may name. L §2.5,
+    /// §4.1.
+    #[must_use]
+    pub fn is_dated_key(&self, ty: &Ty) -> bool {
+        let Ty::Key(ix) = ty else {
+            return false;
+        };
+        let index = self.indexes.get(ix);
+        index.is_some_and(|index| index.period.is_some())
+    }
+
     /// The declared type of event kind `id`'s attribute `name`; none for one declared without
     /// a type, the prelude's. L §5.7.
     #[must_use]

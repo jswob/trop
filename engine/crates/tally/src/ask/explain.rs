@@ -769,7 +769,7 @@ fn node_lines(
             head.push(format!(
                 "{ind}[{no}] {} = {}{law}",
                 node.label,
-                value_text(m, node.value.as_ref())?
+                typed_value_text(m, node.value.as_ref())?
             ));
             head.extend(node.lines.iter().map(|l| format!("{ind}    {l}")));
             let inner = depth
@@ -809,7 +809,7 @@ fn node_lines(
             head.push(format!(
                 "{ind}[{no}] {} = {}",
                 node.label,
-                value_text(m, node.value.as_ref())?
+                typed_value_text(m, node.value.as_ref())?
             ));
             let inner = depth
                 .checked_add(1)
@@ -854,8 +854,8 @@ fn value_text(m: &Reality, item: Option<&Item>) -> Result<String, Stop> {
     }
 }
 
-/// A row's value as its derivation prints it, in its item's declared type: a `num %` row
-/// with its `%` (refcore's `fmt_value` with the row's `_t`); `?` where none came. L §2.4
+/// A row's, a def's or a `to` step's value as its derivation prints it, in its type: a `num %`
+/// with its `%` (refcore's `fmt_value` with the node's `_t`); `?` where none came. L §2.4
 /// Values (tally 2.3.1 R4, Q2.16), E §10.
 fn typed_value_text(m: &Reality, item: Option<&Item>) -> Result<String, Stop> {
     match item {
@@ -903,12 +903,12 @@ pub(super) fn plain_text(m: &Reality, item: &Item) -> Result<String, Stop> {
 }
 
 /// An `as if`'s value inside or outside its pins as `explain` prints it beside its label: a
-/// refusal as `refused: <code> <message>`, a hole with its questions, any other value as
+/// refusal as `refused: <code> <message>`, a hole with its questions, any other value in its type, as
 /// L §5.18 prints it (refcore's `_tfmt`). E §10.
 fn side_text(m: &Reality, item: &Item) -> Result<String, Stop> {
     match item {
         Item::Refused(r) => Ok(format!("refused: {}", r.text())),
-        Item::Value(v) => v.text(m).map_err(num_stop),
+        Item::Value(v) => v.typed_text(m).map_err(num_stop),
     }
 }
 
@@ -948,7 +948,7 @@ version v
     #[test]
     fn a_declared_items_head_and_rows_print_in_its_type() {
         // L §2.4 Values (tally 2.3.1 R4, Q2.16): the head in the explained item's type, a row
-        // in its item's declared type; a def's node as its value
+        // and a def in its item's declared type
         let given = vec![Given {
             path: "pct.tally".to_owned(),
             bytes: Some(PCT.as_bytes().to_vec()),
@@ -963,7 +963,7 @@ version v
             lines,
             [
                 "e_dp: 10 %".to_owned(),
-                "  [1] dp = 0.1".to_owned(),
+                "  [1] dp = 10 %".to_owned(),
                 "      rule base: won".to_owned(),
                 "        [2] row v:n = 0.1".to_owned(),
                 format!("            {provenance}"),

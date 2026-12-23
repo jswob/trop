@@ -24,7 +24,7 @@ use super::types::{
 use crate::base::{Code, Load, Refusal};
 use crate::model::{KindSpec, Lone, NameKind, Node, NodeKind, PeriodWord, Reality, Rel, Ty};
 use crate::num::Num;
-use crate::syntax::{Bind, Domain as Written, Expr, Field, FieldValue, Lit, Stop};
+use crate::syntax::{Bind, Domain as Written, Expr, Field, FieldValue, Lit, Number, Stop};
 use crate::time::PeriodKind;
 
 /// How a binding is checked: as any binding, or as a fill's key bind, which is defined for
@@ -477,6 +477,7 @@ impl Checker {
         what: &str,
         depth: u32,
     ) -> Typed {
+        mark_lone_figures(target, e)?;
         let t = self.expr(m, scope, e, Some(target), depth)?;
         self.assign(m, scope, target, e, &t, what)
             .map_err(|stop| scope.place(stop))?;
@@ -495,7 +496,6 @@ impl Checker {
         t: &Ty,
         what: &str,
     ) -> Result<(), Stop> {
-        mark_whole(target, node);
         let not_a_year = matches!(target, Ty::Date)
             || matches!(target, Ty::Period(word) if *word != PeriodWord::Year);
         if matches!(t, Ty::Year4) && not_a_year {
@@ -526,63 +526,90 @@ impl Checker {
     }
 }
 
-/// Marks each `if` that stands as the whole value of something declared `target`, or of a field
-/// of it, through brackets, a minus, an `as if`, an `if`'s branches and a record's fields, for
-/// the run: a lone figure there is the declared type's, as a row's is, whatever type the `if`
-/// has, so a bare 1 of a `num %` is 1 %; anywhere else beside a `num %` it is 100 % (tally
-/// 2.3.2, T1). L §7.1.
-fn mark_whole(target: &Ty, value: &Expr) {
-    let mut work = vec![(target, value)];
-    while let Some((ty, node)) = work.pop() {
-        if let Expr::Paren(inner) | Expr::Neg(inner) | Expr::AsIf(inner, _) = node {
-            work.push((ty, inner));
-        } else if let Expr::If(parts, kept) = node {
-            let [_, yes, no] = parts.as_ref();
-            kept.mark_whole(ty);
-            work.extend([(ty, yes), (ty, no)]);
-        } else if let Expr::Record(fields) = node {
-            for field in fields {
-                if let Field::Named(name, FieldValue::Expr(e)) = field
-                    && let Some(field_ty) = ty.field(name)
-                {
-                    work.push((field_ty, e));
-                }
-            }
+/// What load does at a lone figure: a number with no unit that is the whole value given to
+/// something declared. L §7.1.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum AtLone {
+    /// Marks it with the type of what it is given to.
+    Mark,
+    /// Refuses a bare 1 or -1.
+    NoBareOne,
+}
+
+impl AtLone {
+    /// The figure `n`, given to something declared `ty`, its sign turned by the minuses over it
+    /// where `negated`. L §7.1.
+    fn figure(self, (n, ty, negated): (&Number, &Ty, bool)) -> Result<(), Stop> {
+        if self == AtLone::Mark {
+            n.given_to.set(ty);
+            return Ok(());
         }
+        if n.value != Num::int(1) && n.value != Num::int(-1) {
+            return Ok(());
+        }
+        let sign = if n.value.is_negative() == negated {
+            ""
+        } else {
+            "-"
+        };
+        let message = format!("a bare {sign}1 in a num % rule; write {sign}100 % or {sign}1 %");
+        Err(refused(Load::Literal, message))
     }
 }
 
-/// `LOAD-LITERAL`: a bare 1 or -1 as the whole value of a rule of a `num %` def, which
-/// [`mark_whole`] makes 1 % and a reader may take for 100 %: looked for as that mark is,
-/// through brackets, an `as if`, a minus, which turns its sign, and an `if`'s branches, the
-/// first in the text's order. A row, a pin, a scenario's row, an argument and a record's field
-/// keep 1 % (refcore's `no_bare_one`; the user, 2026-12-23). L §7.1.
-pub(super) fn no_bare_one(value: &Expr) -> Result<(), Stop> {
-    let mut work = vec![(value, false)];
-    while let Some((node, negated)) = work.pop() {
+/// Each lone figure of `value`, given to something declared `target`, as `at` takes it: by its
+/// place alone, through brackets, a minus, an `if`'s branches, an `as if` and a record's fields.
+/// There, and only there, a figure is a value of the declared type; one an operation gives is a
+/// plain number, whatever it is given to (tally 2.3.2, ruling 45). L §7.1.
+fn at_lone_figures(at: AtLone, target: &Ty, value: &Expr) -> Result<(), Stop> {
+    let mut work = vec![(target, value, false)];
+    while let Some((ty, node, negated)) = work.pop() {
         if let Expr::Paren(inner) | Expr::AsIf(inner, _) = node {
-            work.push((inner, negated));
+            work.push((ty, inner, negated));
         } else if let Expr::Neg(inner) = node {
-            work.push((inner, !negated));
+            work.push((ty, inner, !negated));
         } else if let Expr::If(parts, _) = node {
             let [_, yes, no] = parts.as_ref();
-            work.extend([(no, negated), (yes, negated)]);
+            work.extend([(ty, no, negated), (ty, yes, negated)]);
+        } else if let Expr::Record(fields) = node {
+            for field in fields {
+                let Field::Named(name, given) = field else {
+                    continue;
+                };
+                let Some(field_ty) = ty.field(name) else {
+                    continue;
+                };
+                if let FieldValue::Expr(e) = given {
+                    work.push((field_ty, e, negated));
+                } else if let FieldValue::Lit(Lit::Num(n)) = given
+                    && n.unit.is_none()
+                {
+                    at.figure((n, field_ty, negated))?;
+                }
+            }
         } else if let Expr::Lit(Lit::Num(n)) = node
             && n.unit.is_none()
-            && (n.value == Num::int(1) || n.value == Num::int(-1))
         {
-            let sign = if n.value.is_negative() == negated {
-                ""
-            } else {
-                "-"
-            };
-            return Err(refused(
-                Load::Literal,
-                format!("a bare {sign}1 in a num % rule; write {sign}100 % or {sign}1 %"),
-            ));
+            at.figure((n, ty, negated))?;
         }
     }
     Ok(())
+}
+
+/// Marks each lone figure of `value` with the declared type it is given to, before `value` is
+/// typed: load types it so, and the run reads it so, as a row's figure is read; a bare 1 of a
+/// `num %` is 1 %, and anywhere else beside a `num %` it is 100 % (refcore's `whole_figures`;
+/// tally 2.3.2, T1, ruling 45). L §7.1.
+pub(super) fn mark_lone_figures(target: &Ty, value: &Expr) -> Result<(), Stop> {
+    at_lone_figures(AtLone::Mark, target, value)
+}
+
+/// `LOAD-LITERAL`: a bare 1 or -1 as the whole value of a rule of a `num %` def, `ty`, which is
+/// 1 % and which a reader may take for 100 %: the first in the text's order. A row, a pin, a
+/// scenario's row, an argument and a record's field keep 1 % (refcore's `no_bare_one`; the user,
+/// 2026-12-23). L §7.1.
+pub(super) fn no_bare_one(ty: &Ty, value: &Expr) -> Result<(), Stop> {
+    at_lone_figures(AtLone::NoBareOne, ty, value)
 }
 
 /// `LOAD-COVERED`: a def's binding over observations names its span in a `covered()` guard

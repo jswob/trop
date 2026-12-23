@@ -51,7 +51,7 @@ impl Engine {
         keys: &Keys,
         ctx: Ctx,
     ) -> Result<Value, Stop> {
-        let read = match self.fields_held(m, (&def.id, keys), None, ctx) {
+        let read = match self.fields_held(m, (&def.id, keys), &[], ctx) {
             Ok(None) => self.def_unpinned(m, def, keys, ctx),
             Ok(Some(value)) => Ok(value),
             Err(stop) => Err(stop),

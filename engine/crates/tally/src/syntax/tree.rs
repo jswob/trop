@@ -43,6 +43,9 @@ pub struct Number {
     pub four: bool,
     /// Whether it was written as a fraction `a/b` (L §2.1).
     pub fraction: bool,
+    /// The declared type of what the figure is given to as its whole value, which load marks by
+    /// the figure's place; none where it is a part of an operation (L §7.1).
+    pub given_to: LoadType,
 }
 
 /// A literal (L §2.3 `lit`).
@@ -229,17 +232,13 @@ impl Expr {
 
 /// The type load's checker gave a node, kept for the run (L §7.1, §3.2; pick P36): an empty
 /// aggregate's zero is 0 in its load type, a bare figure beside an `if`'s other branch takes
-/// the `if`'s. Set while load checks the node (the last check's type stands, as `Tok`'s mark
-/// does), read at run; never part of the node's identity, so two nodes alike are equal
-/// whatever their checks gave.
+/// the `if`'s, a lone figure the type of what it is given to. Set while load checks the node
+/// (the last check's type stands, as `Tok`'s mark does), read at run; never part of the node's
+/// identity, so two nodes alike are equal whatever their checks gave.
 #[derive(Debug, Clone, Default)]
 pub struct LoadType {
     /// The type.
-    ty: RefCell<Option<Ty>>,
-    /// The declared type of what the node is the whole value of, a def, a pin, a record's field, a
-    /// band's row or argument, an attribute: a lone figure there is that type's as a row's is, so
-    /// a bare 1 of a `num %` is 1 %; beside a `num %` it is 100 % (L §7.1).
-    whole: RefCell<Option<Box<Ty>>>,
+    ty: RefCell<Option<Box<Ty>>>,
 }
 
 impl PartialEq for LoadType {
@@ -254,29 +253,14 @@ impl LoadType {
     /// Keeps `ty` as the node's type; a slot borrowed elsewhere keeps its type.
     pub fn set(&self, ty: &Ty) {
         if let Ok(mut slot) = self.ty.try_borrow_mut() {
-            *slot = Some(ty.clone());
+            *slot = Some(Box::new(ty.clone()));
         }
     }
 
     /// The type load gave the node; none where load never checked it.
     #[must_use]
     pub fn get(&self) -> Option<Ty> {
-        self.ty.try_borrow().ok().and_then(|slot| slot.clone())
-    }
-
-    /// Marks the node as the whole value of something declared `ty`, which its place in the text
-    /// makes it: no later check of the node takes the mark away. L §7.1.
-    pub fn mark_whole(&self, ty: &Ty) {
-        if let Ok(mut slot) = self.whole.try_borrow_mut() {
-            *slot = Some(Box::new(ty.clone()));
-        }
-    }
-
-    /// The declared type of what the node is the whole value of; none where it is a part of an
-    /// expression. L §7.1.
-    #[must_use]
-    pub fn whole(&self) -> Option<Ty> {
-        let slot = self.whole.try_borrow().ok()?;
+        let slot = self.ty.try_borrow().ok()?;
         slot.as_deref().cloned()
     }
 }
@@ -854,7 +838,7 @@ pub enum Governs {
     /// `always`.
     Always,
     /// A span.
-    Span(LSpan),
+    Span(Box<LSpan>),
 }
 
 /// A type (L §3.1).
@@ -1218,7 +1202,7 @@ pub enum IndexForm {
         /// The first key.
         lo: Lit,
         /// The last key.
-        hi: Lit,
+        hi: Box<Lit>,
         /// `by n`.
         by: Option<Num>,
         /// `from MMDD` or `from n`.

@@ -1460,6 +1460,7 @@ mod tests {
             text: "1".to_owned(),
             four: false,
             fraction: false,
+            given_to: crate::syntax::LoadType::default(),
         }))
     }
 

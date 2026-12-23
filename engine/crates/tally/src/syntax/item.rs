@@ -560,7 +560,7 @@ fn governs(q: &mut P<'_>) -> Result<Governs, Stop> {
     if q.accept("always")? {
         return Ok(Governs::Always);
     }
-    Ok(Governs::Span(q.lspan()?))
+    Ok(Governs::Span(Box::new(q.lspan()?)))
 }
 
 /// `covers x [span] {, x [span]}`.

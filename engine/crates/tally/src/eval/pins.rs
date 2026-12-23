@@ -423,7 +423,7 @@ impl Engine {
             }
             Some(ty) => self
                 .ev(m, written, env, ctx)
-                .and_then(|v| super::convert::given(m, (ty, id), super::convert::lone(written, v))),
+                .and_then(|v| super::convert::given(m, (ty, id), v)),
             None => self.ev(m, written, env, ctx),
         };
         let met = self.pop_alone();
@@ -582,16 +582,9 @@ impl Engine {
         env: &Env,
         ctx: Ctx,
     ) -> Result<Result<bool, Value>, Stop> {
-        let test = self.ev(m, cond, env, ctx)?;
-        if let Value::Bool(holds) = test {
-            return Ok(Ok(holds));
-        }
-        if test == Value::None {
-            // a condition, named by its read (L §8.4 `RUN-NONE`'s row)
-            return Err(super::bindings::none_here(m, cond, env, "a condition"));
-        }
-        let Value::Hole(hole) = test else {
-            return Err(super::state::not_typed());
+        let hole = match self.condition(m, cond, env, ctx)? {
+            Ok(holds) => return Ok(Ok(holds)),
+            Err(hole) => hole,
         };
         let both = self.choice_unknown(m, (&hole, yes, no), kept, env, ctx)?;
         if matches!(both, Value::Hole(_)) {

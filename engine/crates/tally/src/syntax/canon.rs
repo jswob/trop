@@ -610,7 +610,7 @@ fn target(qual: Option<&str>, name: &str) -> String {
 
 /// A rule's span component, by its own `governs`, at its line of `file`.
 fn rule_span(file: &str, rule: &Rule) -> Val {
-    let governs = rule.governs.clone().map(Governs::Span);
+    let governs = rule.governs.clone().map(Box::new).map(Governs::Span);
     span_key(
         governs.as_ref(),
         None,

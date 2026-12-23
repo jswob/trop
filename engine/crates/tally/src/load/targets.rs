@@ -10,6 +10,7 @@
 //! place written, every place of a keyed place or of a kind, or a place load can't see, each
 //! once in the order met.
 
+use super::binds::mark_lone_figures;
 use super::check::{Checker, MoveFacts, Scope, Stands, invariant, law_date};
 use super::keys::{KeyLit, keyed_place_thing};
 use super::moves::own_day_reads;
@@ -196,6 +197,7 @@ impl Checker {
                 )));
             };
             let apart = self.reads_apart(&scope.item);
+            mark_lone_figures(ty, value)?;
             let t = self.expr(m, &scope.on_line(line), value, Some(ty), 0)?;
             let reads = self.reads_back(&scope.item, apart);
             let key = (mv.id.clone(), attr.clone());
