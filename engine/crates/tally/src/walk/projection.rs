@@ -797,4 +797,21 @@ version v
         assert_eq!(values(&text, "feb"), ["100.00 PLN"], "none known yet");
         assert_eq!(values(&text, "mar"), ["80.00 PLN"], "February's");
     }
+
+    #[test]
+    fn a_when_read_in_a_days_circle_holds_its_move() {
+        // L §5.14.1: the projection a `when` reads is its move's, in the look at the day's circle
+        // too; an ask with no projection of its own holds none
+        let text = format!(
+            "{HEAD}move one: transfers\n  on b\n  reads k\n  leg cash from k to sav amount \
+             round(bal(k) * half, minor(PLN), half-up)\nmove two: transfers\n  on b\n  \
+             when bal(k, b) from b > each\n  reads k\n  leg cash from k to world amount each\n\
+             ask plan: bal(k, 2026-12-31)\n"
+        );
+        assert_eq!(
+            values(&text, "plan"),
+            ["refused: RUN-ORDER decisions one and two read each other on 2026-06-20"],
+            "the circle's own refusal"
+        );
+    }
 }
