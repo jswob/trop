@@ -1,0 +1,40 @@
+# L §5.18 (tally 2.3.2): a diff of two records' field, where a row states another field of one as a hole. This
+# interpreter stopped on it, REFCORE-NOT-YET.
+=== m.tally
+model e1
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+source s "invented"
+unit PLN: currency minor 0.01
+index ks = [x1, x2]
+input h: (r num %, n num PLN)
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  h = (r: 10.4, n: 5)
+=== s.tally
+scenario sc over e1
+  tally 2
+  from 2026-01-01
+
+version sv
+  cite s
+  governs 2026-01-01..
+  known 2026-01-01
+  replace h = (r: ?"sc rate", n: 6) "s"
+ask a: diff(h.n) in sc against e1 law 2026-06-30
+ask b: diff(h.r) in sc against e1 law 2026-06-30
+=== expect
+a: diff in sc against e1: 1 changed, 0 added, 0 removed, 0 unchanged
+  changed h.n: 6 PLN against 5 PLN
+  world: e1
+  world: sc
+  law date 2026-06-30, cut 2026-06-30
+b: diff in sc against e1: 1 changed, 0 added, 0 removed, 0 unchanged
+  changed h.r: ?"sc rate" (h.r) against 10.4 %
+  world: e1
+  world: sc
+  law date 2026-06-30, cut 2026-06-30

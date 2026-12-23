@@ -677,7 +677,8 @@ class Engine:
             kk = kk.but()       # which member it names is decided on its number (L §7.3)
         if not self.range_has(kk, a, z, s):
             code = 'LOAD-KEY' if getattr(kn, '_rangelit', False) and range_is_literal(d) else 'RUN-KEY'
-            raise refuse(code, '%s is not a value of %s .. %s%s' % ((fmt(kk),) + range_txt(a, z, s)))
+            t = getattr(d, '_range_type', None)
+            raise refuse(code, '%s is not a value of %s .. %s%s' % ((fmt_typed(kk, t),) + range_txt(a, z, s, t)))
         if isinstance(kk, Num):
             return range_num(kk.q if kk.u == a.u else kk.q * U.conv(kk.u, a.u), a, s)
         return kk
@@ -881,7 +882,11 @@ class Engine:
     def origin(self, info, keys):
         if not keys:
             return info.id
-        return '%s[%s]' % (info.id, ', '.join(key_text(k) for k in keys))
+        ts = [getattr(getattr(b, 'node', None), '_range_type', None) for b in getattr(info, 'binds', None) or ()]
+        # a key of a range of per cents prints as one: `fac[2 %]` (L §2.4)
+        return '%s[%s]' % (info.id, ', '.join(
+            fmt_typed(k, ts[i]) if i < len(ts) and ts[i] is not None and isinstance(k, Num) else key_text(k)
+            for i, k in enumerate(keys)))
 
     def pin_value(self, info, keys, ctx):
         """The pin that holds for a cell, by L §4.6's cascade (tally 2.1.7 R4): the innermost layer (a pin written
@@ -2012,9 +2017,10 @@ class Engine:
             g = self.choose(cands, info, 'given')
             if g is not None:
                 v = self.row_value(g, info, keys, ctx, d, period)
-                # as written; a worked-out one its value, a hole `?` (L §8.2 `given:`)
+                # as written, a record's field that is a hole too; a worked-out one its value, a hole `?` (L §8.2 `given:`)
                 self.reg(('given', '%s%s = %s (%s)' % (info.id, g.keys_text(), '?' if isinstance(v, Hole) else fmt_typed(
-                    v if isinstance(g.val, tuple) else g.val, info.type), g.version.id)))
+                    v if isinstance(g.val, tuple) else field_holes(g.val, '', False) if isinstance(g.val, Rec) else g.val,
+                    info.type), g.version.id)))
                 if tn is not None:
                     tn.lines.append('given %s%s (version %s)' % (info.id, g.keys_text(), g.version.id))
                 return v
@@ -4991,11 +4997,11 @@ def _known_zero(v):
     return not isinstance(v, (Hole, bool)) and q is not None and q == 0
 
 
-def range_txt(a, z, s):
-    """A stepped range as a message shows it: its ends and its step in the type its values print in (L §2.4 Values)."""
+def range_txt(a, z, s, t=None):
+    """A stepped range as a message shows it: its ends and its step in the type t its values print in (L §2.4 Values)."""
     def one(x):
         f = U.conv(x.u, a.u) if isinstance(x, Num) and isinstance(a, Num) and a.u else None
-        return fmt(x if f is None else range_num(x.q * f, a, s).but(enc=x.enc))
+        return fmt_typed(x if f is None else range_num(x.q * f, a, s).but(enc=x.enc), t)
     return one(a), one(z), '' if s is None else ' step %s' % one(s)
 
 
@@ -5153,7 +5159,7 @@ def fmt_rowval(r, t):
     v = r.val
     if isinstance(v, tuple):
         return '?'
-    return fmt_typed(field_holes(v, '') if isinstance(v, Rec) else v, t)
+    return fmt_typed(field_holes(v, '', False) if isinstance(v, Rec) else v, t)
 
 
 def thing_owners(m, t):

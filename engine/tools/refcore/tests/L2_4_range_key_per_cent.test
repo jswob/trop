@@ -1,0 +1,85 @@
+# L §2.4, §2.5, §7.1 (tally 2.3.2, ruling 58): a key of a stepped range of per cents prints as the range writes it,
+# `fac[2 %]`, in a row, a binding, a message, a derivation and a hole's name, as it does in a pin.
+=== m.tally
+model e1
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+source s "invented"
+unit PLN: currency minor 0.01
+index ks = [x1, x2]
+input lo: num %
+input hi: num %
+input st: num %
+input nn: num
+input fac[p in lo .. hi step st]: num %
+input fk[k in ks, p in lo .. hi step st]: num %
+def dfac[p in lo .. hi step st]: num % = fac[p] + fac[p]
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  lo = 1
+  hi = 3
+  st = 1
+  nn = 0.05
+  fac[*] = 7
+  fac[2 %] = 8
+  fac[3 %] = ?"the third"
+  fk[*, *] = 6
+  fk[x1, 1 % .. 2 %] = 5
+ask a: fac[p] for p in lo .. hi step st
+ask b: inputs-of fac[2 %]
+ask c: explain dfac[2 %]
+ask d: fac[nn]
+ask e: explain fk[x1, 2 %]
+ask f: fac[2 %] with fac[2 %] = 9
+ask g: q for q in 0.01 .. 0.02 step 0.01
+=== expect
+a (p = 1 %): 7 %
+  cut 2026-06-30
+a (p = 2 %): 8 %
+  cut 2026-06-30
+a (p = 3 %): ?"the third" (fac[3 %])
+  cut 2026-06-30
+b:
+  v:fac[2 %] (source s "invented")
+  v:hi (source s "invented")
+  v:lo (source s "invented")
+  v:st (source s "invented")
+  cut 2026-06-30
+c: 16 %
+  [1] row v:lo = 1 %
+      version v, source s, "invented", governs always, known 2026-01-01
+  [2] row v:hi = 3 %
+      version v, source s, "invented", governs always, known 2026-01-01
+  [3] row v:st = 1 %
+      version v, source s, "invented", governs always, known 2026-01-01
+  [4] dfac[2 %] = 16 %
+      rule base: won
+        (v:lo: see [1])
+        (v:hi: see [2])
+        (v:st: see [3])
+        [5] row v:fac[2 %] = 8 %
+            version v, source s, "invented", governs always, known 2026-01-01
+  cut 2026-06-30
+d: refused: RUN-KEY 5 % is not a value of 1 % .. 3 % step 1 %
+  cut 2026-06-30
+e: 5 %
+  [1] row v:lo = 1 %
+      version v, source s, "invented", governs always, known 2026-01-01
+  [2] row v:hi = 3 %
+      version v, source s, "invented", governs always, known 2026-01-01
+  [3] row v:st = 1 %
+      version v, source s, "invented", governs always, known 2026-01-01
+  [4] row v:fk[x1, 1 %..2 %] = 5 %
+      version v, source s, "invented", governs always, known 2026-01-01
+  cut 2026-06-30
+f: 9 %
+  pinned: fac[2 %] = 9 %
+  cut 2026-06-30
+g (q = 0.01): 0.01
+  cut 2026-06-30
+g (q = 0.02): 0.02
+  cut 2026-06-30

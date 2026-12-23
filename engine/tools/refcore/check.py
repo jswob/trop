@@ -392,6 +392,14 @@ class Checker:
             t = getattr(getattr(b, 'node', None), '_range_type', None)   # none for a key read in a formula
             if t is not None and isinstance(v, Num) and v.u == t.u:
                 v.money = t.k == 'money'
+        for inf in list(self.m.inputs.values()) + list(self.m.defs.values()):
+            ts = [getattr(getattr(b, 'node', None), '_range_type', None) for b in getattr(inf, 'binds', None) or ()]
+            pct = {i: t for i, t in enumerate(ts) if t is not None and T.is_pct(t)}
+            for r in (getattr(inf, 'rows', None) or getattr(inf, 'givens', None) or ()) if pct else ():
+                old = r.keys_text()
+                r.pct = pct
+                if r.sid is not None:
+                    r.sid = r.sid.replace(old, r.keys_text(), 1) if old else r.sid
 
     def dom_type(self, dom, bnode, sc):
         k = dom[0]
@@ -2700,7 +2708,7 @@ class Checker:
 
     # -- bindings ------------------------------------------------------------------------
     def range_type(self, rng, bnode, sc):
-        bnode._range_type = t = self.range_type_of(rng, sc)
+        bnode._range_type = rng._range_type = t = self.range_type_of(rng, sc)
         return t
 
     def range_type_of(self, rng, sc):

@@ -16,11 +16,11 @@ import datetime
 import re
 
 from .errors import TallyError, Unspecified, NotYet, Refusal, NeedsAxis
-from .evaluate import (Engine, Ctx, Coll, TraceNode, HoleSignal, OutKey, ListKey, merge, lin_of, after_on, new_ask,
+from .evaluate import (Engine, Ctx, Coll, TraceNode, HoleSignal, OutKey, ListKey, merge, lin_of, after_on, new_ask, field_holes,
                        PinVal, BandRowRef, imprecise_hole, interval_text)
 from .model import ObsRow, key_text, set_world
 from .node import names_keys_alone, names_var
-from .values import (CURRENCIES, fmt_typed, Num, Hole, Iv, Special, Thing, Key, Lst, Text, NONE, vkey, fmt, fmt_hole, fmt_q)
+from .values import (CURRENCIES, fmt_typed, Num, Rec, Hole, Iv, Special, Thing, Key, Lst, Text, NONE, vkey, fmt, fmt_hole, fmt_q)
 from .check import _txt, whole_txt
 from . import ty as T
 from .eval2 import QOut, _horizon as horizon_of
@@ -331,6 +331,8 @@ def fmt_bind(b, v):
     dom = getattr(b, '_dom', None)
     if dom is not None and dom[0] == 'list' and isinstance(v, Num) and v.isint:
         return str(int(v.q))
+    if dom is not None and dom[0] == 'range' and isinstance(v, Num):
+        return fmt_typed(v, getattr(b, '_range_type', None))       # `p = 2 %` (L §2.4 Values)
     return fmt_value(v)
 
 
@@ -2238,7 +2240,7 @@ def read_set(c):
     def says(r):
         val = getattr(r, 'val', None)
         if val is not None and not isinstance(val, tuple):
-            return repr(vkey(val))
+            return repr(vkey(field_holes(val, '') if isinstance(val, Rec) else val))
         return _txt(r.value if getattr(r, 'value', None) is not None else r.node)
 
     def row(r):

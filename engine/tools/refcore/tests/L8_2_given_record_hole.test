@@ -1,0 +1,30 @@
+# L §8.2 `given:` (tally 2.3.2): a version row on a def prints as written, a record's field that is a hole too. It
+# printed the interpreter's own form of it.
+=== m.tally
+model e1
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+source s "invented"
+unit PLN: currency minor 0.01
+index ks = [x1, x2]
+input rr: num %
+input rn: num PLN
+def gg: (r num %, n num PLN) = (r: rr, n: rn)
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  rr = 4
+  rn = 2
+  given gg = (r: 5 %, n: ?"given n")
+ask a: gg.r
+ask b: gg
+=== expect
+a: 5 %
+  given: gg = (r: 5 %, n: ?"given n") (v)
+  cut 2026-06-30
+b: (r: 5 %, n: ?"given n" (gg.n))
+  given: gg = (r: 5 %, n: ?"given n") (v)
+  cut 2026-06-30

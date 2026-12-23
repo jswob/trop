@@ -520,6 +520,8 @@ class BindInfo:
 
 
 class Row:
+    pct = {}        # the key positions of a range of per cents, each with its type (check.type_range_lits)
+
     def __init__(self, target, pattern, nstated, value, assumed, version, own_span, own_known, instant, locator,
                  given, replace, loc, node):
         self.target = target
@@ -551,14 +553,17 @@ class Row:
     def keys_text(self):
         if not self.pattern:
             return ''
+        from .values import fmt_typed
         parts = []
-        for p in self.pattern:
+        for i, p in enumerate(self.pattern):
+            t = self.pct.get(i)         # a key of a range of per cents prints as one, `fac[2 %]` (L §2.4)
+            text = key_text if t is None else lambda k: fmt_typed(k, t)
             if p[0] == '*':
                 parts.append('*')
             elif p[0] == 'r':
-                parts.append('%s..%s' % (key_text(p[1]), key_text(p[2])))
+                parts.append('%s..%s' % (text(p[1]), text(p[2])))
             else:
-                parts.append(key_text(p[1]))
+                parts.append(text(p[1]))
         # a `*` the text writes stays (`given h[*] = …`, L §2.5; tally 2.3.1 Q1.14); only unwritten trailing keys drop
         while len(parts) > getattr(self, 'nwritten', 0) and parts[-1] == '*':
             parts.pop()

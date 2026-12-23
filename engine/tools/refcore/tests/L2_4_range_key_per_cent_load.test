@@ -1,0 +1,21 @@
+# L §2.4, §2.5, §7.1 (tally 2.3.2, ruling 58): load's message of a key a literal range of per cents lacks prints the key
+# and the range as the range writes them. It said 0.05 and 0.01 .. 0.03.
+=== m.tally
+model e1
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+source s "invented"
+unit PLN: currency minor 0.01
+index ks = [x1, x2]
+input fac[p in 1 % .. 3 % step 1 %]: num %
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  fac[*] = 7
+def w: num % = fac[5 %]
+ask a: fac[2 %]
+=== expect
+refused: LOAD-KEY 5 % is not a value of 1 % .. 3 % step 1 % (m.tally:15)

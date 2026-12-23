@@ -7,6 +7,14 @@ or unclear it refuses `REFCORE-UNSPECIFIED <section>: <what>` (the list is `UNSP
 interpreter doesn't build refuses `REFCORE-NOT-YET <construct>`. Nothing may crash: an internal error becomes
 `REFCORE-NOT-YET an input this interpreter can't handle (...)` unless `REFCORE_DEBUG` is set.
 
+## tally 2.3.2, a per-cent key's print, a hole in a record (issue #287; 2 019 tests)
+
+- **`_range_type`** sits on a stepped range's binding and on its range node, and every print of its key reads it:
+  `Row.keys_text` through `Row.pct` (set by `type_range_lits`, which renames the rows' ids), `Engine.origin`,
+  `ask.fmt_bind`, `range_txt`. `pay[2 %]` over a record's or a kind's key is not among them.
+- **`field_holes(v, '', False)`** turns a row's record, its fields' holes stored as `('hole', text)`, into one that prints
+  and has a key: `given:`, `fmt_rowval` and `diff`'s read set go through it.
+
 ## tally 2.3.2, numbers as keys; the first refusal; a leg under an axis (issue #287; 2 015 tests)
 
 - **A number at a key.** `written_num` is the number a key position holds as written, its sign with it, never a fraction.
