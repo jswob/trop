@@ -1,0 +1,66 @@
+# L §5.11 Logic, §8 What an operation decides (tally 2.3.2, rulings 44 and 46): an open `if` of records read for one
+# field. Refused in one branch, the field taken is refused: a refusal and a hole both reach it (c1, c2, c5). A refused field
+# nobody takes is left out of the comparison: the rest are equal (c3) or not (c4), and unequal records are the hole
+# whichever field is read (c6).
+=== m.tally
+model open_if_refused_field
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+index ks = int 1..3
+index yrs = year 2025..2030
+
+input rec: (a int, b num)
+input two: (a int, b num)
+input grid[k in ks]: (a int, b num)
+input deep: (x (a int, b num), y num)
+input rk: (k key yrs, n int)
+input lim[y in yrs]: num
+input n: int
+input half: num
+input yes: bool
+input open: bool
+
+def bad: num = n / (half - half)
+def made: (a int, b num) = (a: n, b: half)
+def rb: num = rec.b
+
+ask c1: (if open then rec else two).a with rec.a = bad
+ask c2: (if open then rec else two).a with two.a = bad
+ask c3: (if open then rec else two).a with rec.b = bad
+ask c4: (if open then rec else two).b with rec.a = bad
+ask c5: (if open then two else (if open then two else rec)).a with rec.a = bad, rec.b = 3
+ask c6: (if open then rec else two).a
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  n = 4
+  half = 2.5
+  yes = true
+  open = ? "which?"
+  rec = (a: 1, b: 2)
+  two = (a: 1, b: 3)
+  grid[*] = (a: 1, b: 2)
+  deep = (x: (a: 1, b: 2), y: 3)
+  rk = (k: 2026, n: 1)
+  lim[*] = 1
+  lim[2027] = 5
+=== expect
+c1: refused: RUN-DIV division by zero
+  cut 2026-06-30
+c2: refused: RUN-DIV division by zero
+  cut 2026-06-30
+c3: 1
+  cut 2026-06-30
+c4: ?"which?" (open)
+  cut 2026-06-30
+c5: refused: RUN-DIV division by zero
+  pinned: rec.b = 3
+  cut 2026-06-30
+c6: ?"which?" (open)
+  cut 2026-06-30

@@ -196,6 +196,7 @@ class Engine:
         self.ask_pin_cells = {}     # an ask's with value pin's text -> the cell it pins, as printed (ask.print_line)
         self.pin_record = True          # off while explain derives a comparison outside the result (P42)
         self.tracing = False
+        self.asked = None       # the field the read being started asks for (read_cell, pin_value)
         self.trace_whole = set()
         self.trace_stack = []
         self.trace_cells = {}
@@ -257,6 +258,7 @@ class Engine:
             return Hole(w.hole().qs, False) if ctx.partial else w.hole()
 
     def e_paren(self, n, env, ctx):
+        fields_of(n.e, getattr(n, '_fieldof', None))
         return self.ev(n.e, env, ctx)
 
     def e_tupitem(self, n, env, ctx):
@@ -542,7 +544,8 @@ class Engine:
             return self.e_place(n, env, ctx)
         if r is not None and r[0] == 'moveref':
             return self.e_moveref(n, env, ctx)
-        fields_of(n.obj)
+        up = getattr(n, '_fieldof', None)
+        fields_of(n.obj, ((n.name,) + up[0], up[1]) if up is not None else ((n.name,), False))
         v = self.ev(n.obj, env, ctx)
         if isinstance(v, Hole):
             return v
@@ -552,7 +555,7 @@ class Engine:
             v = v.get(n.name)
             if isinstance(v, TallyError):
                 raise v
-            return sound(v, n)
+            return v if up is not None else sound(v)
         raise refuse('LOAD-FIELD', '%s is not a field of %s' % (n.name, fmt(v)))
 
     # -- reads ------------------------------------------------------------------
@@ -675,10 +678,14 @@ class Engine:
             t = getattr(d.a, '_t', None)
             return Money(k.q * U.conv(k.u, t.u), t.cur) if t is not None and t.k == 'money' and isinstance(
                 k, Num) and U.conv(k.u, t.u) is not None else k
+        # what the range's ends read names the pin's cell and nothing more: no result rests on it (L §8.2)
+        self.stack.append(Coll())
         try:
             m = self.range_member(k, b, benv, ctx, kn)
         except Refusal:
             return k
+        finally:
+            self.stack.pop()
         return k if isinstance(m, Hole) else m
 
     def pin_to_key(self, v, conv, dom, kn):
@@ -814,9 +821,11 @@ class Engine:
             pass
 
     def read(self, n, r, keynodes, env, ctx):
-        return sound(self.read_cell(n, r, keynodes, env, ctx), n)
+        asked = getattr(n, '_fieldof', None)
+        v = self.read_cell(n, r, keynodes, env, ctx, asked)
+        return v if asked is not None else sound(v)
 
-    def read_cell(self, n, r, keynodes, env, ctx):
+    def read_cell(self, n, r, keynodes, env, ctx, asked=None):
         kind, iid = r[1], r[2]
         info = self.m.inputs[iid] if kind == 'input' else self.m.defs[iid]
         keys, hole = self.key_values(info, keynodes, n._convs, env, ctx)
@@ -832,12 +841,14 @@ class Engine:
             # a scenario row's prefixed name is read in the base (L §6.4); its keys were evaluated here
             ctx = ctx.but(world=bw[1])
             old = set_world(self.world_chain(bw[1]))
+            self.asked = asked
             try:
                 if kind == 'input':
                     return self.read_input(info, keys, ctx)
                 return self.read_def(info, keys, ctx)
             finally:
                 set_world(old)
+        self.asked = asked
         if kind == 'input':
             return self.read_input(info, keys, ctx)
         return self.read_def(info, keys, ctx)
@@ -851,6 +862,8 @@ class Engine:
         """The pin that holds for a cell, by L §4.6's cascade (tally 2.1.7 R4): the innermost layer (a pin written
         inside an as if or a solve's F over the ones around it), then the narrower pin; two still tied hold at once,
         refused at the cell (RUN-CONFLICT), as two pins whose keys only the run gives can be."""
+        # the field this one read asks for (read_cell); a read of any other form asks for the whole
+        asked, self.asked = self.asked, None
         hits = []
         for p in ctx.pins:
             if p.kind not in ('set', 'solve', 'conflict') or p.item != info.id:
@@ -872,7 +885,7 @@ class Engine:
             return p.layer > q.layer or p.layer == q.layer and pin_inside(p, q) and not pin_inside(q, p)
         hits = [q for q in hits if not q.fields or not any(not p.fields and stronger(p, q) for p in hits)]
         if any(p.fields for p in hits):
-            return ('fields', hits)
+            return ('fields', hits, asked)
         p = self.best_pin(info, keys, hits)
         if self.ask_pin_cells and self.pin_record:
             # L §8.2 One read set (R7; the review's finding 4): an ask's with pin is listed where a read takes it (its
@@ -899,12 +912,14 @@ class Engine:
                                                                                 self.origin(info, keys)))
         return best[0]
 
-    def field_pins(self, info, keys, hits, base):
+    def field_pins(self, info, keys, hits, asked, base):
         """A pin on a record field pins that field (L §5.11): each field takes the pin that holds for it, a pin of the
         whole record holding for all of them, else what base() gives, read only where a field needs it. A field whose
         pin, or conflict, is a refusal holds that refusal, which refuses only the reads that take it (Rec.get, sound;
-        tally 2.3.2, ruling 31)."""
+        tally 2.3.2, ruling 31). A field read asks for its path alone, so the fields beside it are neither read nor
+        listed (rulings 44 and 46): asked is fields_of's mark, None for a read of the whole."""
         got, used = [], []
+        want = asked[0] if asked is not None and not asked[1] else ()
 
         def field(v, f):
             if isinstance(v, Rec):
@@ -915,12 +930,20 @@ class Engine:
 
         def build(ty, path):
             if any(len(p.fields) > len(path) and p.fields[:len(path)] == path for p in hits):
-                return Rec([(f, build(t, path + (f,))) for f, t in ty.fields])
+                return Rec([(f, build(t, path + (f,))) for f, t in ty.fields
+                            if len(path) >= len(want) or f == want[len(path)]])
             holding = [p for p in hits if p.fields == path[:len(p.fields)]]
             if not holding:
                 if not got:
-                    got.append(base())
+                    try:
+                        got.append(base())
+                    except Refusal as e:
+                        if asked is None:
+                            raise
+                        got.append(e)       # it refuses the fields no pin gives, never one a pin gives
                 v, rest = got[0], path
+                if isinstance(v, TallyError):
+                    return v
             else:
                 try:
                     p = self.best_pin(info, keys, holding)
@@ -1231,7 +1254,8 @@ class Engine:
         self.index_assumed(info)
         pv = self.pin_value(info, keys, ctx)
         if isinstance(pv, tuple) and pv[0] == 'fields':
-            return self.field_pins(info, keys, pv[1], lambda: self.input_rows(info, keys, ctx, calendar, False))
+            return self.field_pins(info, keys, pv[1], pv[2],
+                                   lambda: self.input_rows(info, keys, ctx, calendar, False))
         if pv is not NOPIN:
             return self.pinned_read(pv, info, keys)
         return self.input_rows(info, keys, ctx, calendar, probe)
@@ -1397,7 +1421,7 @@ class Engine:
         a reading), marked held unless it governs always; NONE where no row began."""
         pv = self.pin_value(info, keys, ctx)
         if isinstance(pv, tuple) and pv[0] == 'fields':
-            return self.field_pins(info, keys, pv[1], lambda: self.last_row(info, keys, d, ctx))
+            return self.field_pins(info, keys, pv[1], pv[2], lambda: self.last_row(info, keys, d, ctx))
         if pv is not NOPIN:
             return self.pinned_read(pv, info, keys)
         return self.last_row(info, keys, d, ctx)
@@ -1575,7 +1599,7 @@ class Engine:
             ctx = ctx.but(walk=None, wp=None)
         pv = self.pin_value(info, keys, ctx)
         if isinstance(pv, tuple) and pv[0] == 'fields':
-            return self.field_pins(info, keys, pv[1], lambda: self.def_rules(info, keys, ctx))
+            return self.field_pins(info, keys, pv[1], pv[2], lambda: self.def_rules(info, keys, ctx))
         if pv is not NOPIN:
             return self.pinned_read(pv, info, keys)
         return self.def_rules(info, keys, ctx)
@@ -2540,12 +2564,17 @@ class Engine:
         return False
 
     def e_if(self, n, env, ctx):
+        asked = getattr(n, '_fieldof', None)
         c = self.ev(n.c, env, ctx)
         if c is True:
+            fields_of(n.a, asked)
             return self.ev(n.a, env, ctx)
         if c is False:
+            fields_of(n.b, asked)
             return self.ev(n.b, env, ctx)
         self.no_none(c, 'a condition', n.c, env)
+        if asked is not None:
+            return self.open_if_of(n, asked[0], c, env, ctx)
         # a hole condition: both branches are evaluated, and the if is a hole unless they are equal
         # (L §5.11 Logic, §8.1).  Equal is equal as values: a bare 0 branch takes the type of the whole
         # (L §3.2 Inline figures), so 0 and a num 0 are equal.
@@ -2560,6 +2589,28 @@ class Engine:
                 enc = x if x[0] is None else y if y[0] is None else (min(x[0], y[0]), max(x[1], y[1]))
                 v = Num(v.q, v.u, money=v.money, isint=v.isint, rate=v.rate, enc=enc)
             return v
+        return merge(c, a, b)
+
+    def open_if_of(self, n, path, c, env, ctx):
+        """An if whose condition is a hole, read for one field: a hole unless its records are equal, whichever field is
+        read, a refused field nobody takes left out (L §5.11 Logic; tally 2.3.2, ruling 44). Where the field taken is
+        refused in a branch, it is refused: a refusal and a hole both reach it (L §8, What an operation decides)."""
+        got = []
+        for x in (n.a, n.b):
+            fields_of(x, (path, True))
+            got.append(self.ev(x, env, ctx))
+        for v in got:
+            for f in path:
+                if isinstance(v, Rec):
+                    v = v.get(f)
+            e = refused_field(v) if isinstance(v, Rec) else v if isinstance(v, TallyError) else None
+            if e is not None:
+                raise e
+        a, b = got
+        if not isinstance(a, Hole) and not isinstance(b, Hole):
+            v = equal_but_refused(a, b)
+            if v is not None:
+                return v
         return merge(c, a, b)
 
     def e_cmp(self, n, env, ctx):
@@ -2854,6 +2905,7 @@ class Engine:
     def asif_traced(self, n, env, ctx):
         """explain of an as if (E §10): the pins with their values (a pin given by an expression with its derivation
         outside the as if), and the derivation inside them beside the one outside."""
+        fields_of(n.e, getattr(n, '_fieldof', None))
         tn = TraceNode('asif', 'as if {...}')
         self.trace_stack[-1].children.append(('node', tn))
         pn = TraceNode('group', 'the pins, evaluated outside the as if')
@@ -2901,10 +2953,12 @@ class Engine:
         """e as if {pins}: the pins' values are evaluated first, without that as if (L §5.11)."""
         if self.tracing and self.trace_stack:
             return self.asif_traced(n, env, ctx)
+        asked = getattr(n, '_fieldof', None)
         try:
             ctx2 = self.apply_pins(n.pins, env, ctx, foreign_ok=True)
         except HoleSignal as h:
             return h.hole
+        fields_of(n.e, asked)
         if ctx2.world != ctx.world:
             # x as if {scenario s} is x in s (L §6.4)
             chain = self.world_chain(ctx2.world, foreign_ok=True)
@@ -5243,26 +5297,31 @@ def pin_inside(p, q):
     return all(qk is None or pk == qk for pk, qk in zip(p.keys, q.keys))
 
 
-def fields_of(n):
-    """n is read for one field: a record that holds a refused field passes through the reads under it."""
-    while True:
-        n._fieldof = True
-        if n.k == 'if':
-            fields_of(n.a)
-            n = n.b
-        elif n.k in ('paren', 'asif'):
-            n = n.e
-        else:
-            return
+def fields_of(n, asked):
+    """n is about to be evaluated for the field asked, (path, whole): the path of names under n, and whether the rest of
+    the record is compared too (a branch of an open `if`); None where its whole value is taken. Each form that passes a
+    record on (brackets, an if, an as if) marks what it evaluates in turn."""
+    if asked is not None or getattr(n, '_fieldof', None) is not None:
+        n._fieldof = asked
 
 
-def sound(v, n):
-    """v, read by n as a whole: a record that holds a refused field is refused."""
-    if isinstance(v, Rec) and not getattr(n, '_fieldof', False):
+def sound(v):
+    """v, read as a whole: a record that holds a refused field is refused."""
+    if isinstance(v, Rec):
         e = refused_field(v)
         if e is not None:
             raise e
     return v
+
+
+def equal_but_refused(a, b):
+    """The one value of two that are equal but for fields refused in either, which it holds refused; None if none is."""
+    if isinstance(a, TallyError) or isinstance(b, TallyError):
+        return a if isinstance(a, TallyError) else b
+    if isinstance(a, Rec) and isinstance(b, Rec) and [f for f, _ in a.fields] == [f for f, _ in b.fields]:
+        out = [(f, equal_but_refused(x, y)) for (f, x), (_, y) in zip(a.fields, b.fields)]
+        return None if any(v is None for _, v in out) else Rec(out)
+    return a if same_value(a, b) else None
 
 
 def refused_field(rec):

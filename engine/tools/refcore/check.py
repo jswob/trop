@@ -995,6 +995,11 @@ class Checker:
             # a key literal of an integer index, compared with a key (`k <= 10` on an integer index, L §7.1)
             n._r = ('key', resolve_key_literal(self.m, n, ('index', expect.ix), n.loc))
             return expect
+        if expect is not None and expect.k == 'key' and n.isint and n.get('four') and getattr(n, '_given', False) and \
+                self.m.indexes[expect.ix].pk == 'year':
+            # a lone four-digit figure given to a key of years is that year (L §5.11; tally 2.3.2, ruling 45)
+            n._r = ('key', resolve_key_literal(self.m, n, ('index', expect.ix), n.loc))
+            return expect
         if sc.where == 'band' and not (n.isint and n.get('four') and expect is not None and expect.k == 'period'):
             # a bare literal in a band row takes its unit as a bare 0 does in a def (L §7.1, §5.9)
             return T.flex(n.v)
@@ -1866,6 +1871,8 @@ class Checker:
         elif node.k == 'num' and not node.unit and not node.get('frac') and (
                 ty.k == 'money' or ty.k == 'num' and ty.u and not any(b.startswith('$') for b, e in ty.u)):
             node._whole = ty
+        elif node.k == 'num' and ty.k == 'key':
+            node._given = True
 
     def fx_check(self, xu, ru, loc, op):
         """An exchange rate A/B applies only from B to A (L §3.2, U-05)."""

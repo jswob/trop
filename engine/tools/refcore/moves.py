@@ -958,6 +958,8 @@ def m_inv5(self, inst, tctx, upto=None):
     across the asks of a run, per timeline apart from its cut, and per walk limit: a walk up to a day (m_prefix_walk)
     is the whole walk's prefix, not a second walk of the cut, so its bookings meet only its own (tally 2.1.7 R1: a
     read of day d reads the walk's prefix through d; G10, G16)."""
+    if any(isinstance(lg.amount, TallyError) for lg in inst.legs):
+        return      # a refused amount is none, and its refusal prints (tally 2.3.2, ruling 47)
     reg = self.m.__dict__.setdefault('_inv5', {}) if self.course is None else self.course.inv5
     wk = self.wkey(tctx)
     # a windowed instance's body joins every booking cut of its window up to K, so it is compared under that set of

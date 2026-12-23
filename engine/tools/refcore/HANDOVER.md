@@ -7,6 +7,16 @@ or unclear it refuses `REFCORE-UNSPECIFIED <section>: <what>` (the list is `UNSP
 interpreter doesn't build refuses `REFCORE-NOT-YET <construct>`. Nothing may crash: an internal error becomes
 `REFCORE-NOT-YET an input this interpreter can't handle (...)` unless `REFCORE_DEBUG` is set.
 
+## tally 2.3.2, a field read asks for its path (issue #287; 1 934 tests)
+
+- **`_fieldof`** on a node is what is asked of it, `(path, whole)`: `e_field` sets it on its object, and each form that
+  passes a record on (brackets, `if`, `as if`) sets it on what it evaluates, just before it does. `read_cell` hands it to
+  `pin_value` through `self.asked`, which takes it once, so a read made on the way asks for the whole. `field_pins`
+  builds the path alone: a record it gives a field read may lack the other fields.
+- **An open `if`** read for a field is `open_if_of`: the branches whole, a refused field held in the record.
+- **`m_inv5`** skips an instance with a refused leg.
+- Left: a movement's attribute lists what its movement's legs read (`m1.att` lists the pin of `rec.a` its leg takes).
+
 ## tally 2.3.2, names decide nothing; a list key's unit (issue #287; 1 928 tests)
 
 - **Names.** A refused result lists what was read before the refusal, and a sum over movements reads them by day, then id:

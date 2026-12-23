@@ -40,7 +40,6 @@ c: (10.4 %, 5)
   pinned: ri = (n: 5, share: 2, r: 10.4 %)
   cut 2026-06-30
 d: 5
-  pinned: rec.r = 10.4 %
   cut 2026-06-30
 e: (n: 5, share: 2.5, r: 250 %)
   pinned: rec.r = 250 %

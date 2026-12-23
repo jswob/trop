@@ -1,0 +1,79 @@
+# L §8.2 One read set (tally 2.3.2, ruling 46): the register lists the pins a result took. A pin of a field the read
+# doesn't take isn't listed (a1, a3, a5, a7), whichever way the field is reached; a read of the whole takes them all (a2),
+# and an open `if` compares the whole records, so it takes them too (a8). A def's rule that no field needs is not read, so
+# neither is `half` (a9).
+=== m.tally
+model field_pin_taken
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+index ks = int 1..3
+index yrs = year 2025..2030
+
+input rec: (a int, b num)
+input two: (a int, b num)
+input grid[k in ks]: (a int, b num)
+input deep: (x (a int, b num), y num)
+input rk: (k key yrs, n int)
+input lim[y in yrs]: num
+input n: int
+input half: num
+input yes: bool
+input open: bool
+
+def bad: num = n / half
+def made: (a int, b num) = (a: n, b: half)
+def rb: num = rec.b
+
+ask a1: rec.b with rec.a = 7
+ask a2: rec with rec.a = 7
+ask a3: rb, (if yes then rec else two).b with rec.a = 7
+ask a4: rb with rec.a = 7, rec.b = 8
+ask a5: deep.x.b, deep.y with deep.x.a = 7
+ask a6: deep.x with deep.x.a = 7, deep.y = 9
+ask a7: (rec as if {rec.a = 7}).b, sum(grid[k].b for k in ks) with grid[2].a = 7
+ask a8: (if open then rec else two).a with two.b = 2
+ask a9: made.b with half = 5, made.b = 1
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  n = 4
+  half = 2.5
+  yes = true
+  open = ? "which?"
+  rec = (a: 1, b: 2)
+  two = (a: 1, b: 3)
+  grid[*] = (a: 1, b: 2)
+  deep = (x: (a: 1, b: 2), y: 3)
+  rk = (k: 2026, n: 1)
+  lim[*] = 1
+  lim[2027] = 5
+=== expect
+a1: 2
+  cut 2026-06-30
+a2: (a: 7, b: 2)
+  pinned: rec.a = 7
+  cut 2026-06-30
+a3: (2, 2)
+  cut 2026-06-30
+a4: 8
+  pinned: rec.b = 8
+  cut 2026-06-30
+a5: (2, 3)
+  cut 2026-06-30
+a6: (a: 7, b: 2)
+  pinned: deep.x.a = 7
+  cut 2026-06-30
+a7: (2, 6)
+  cut 2026-06-30
+a8: 1
+  pinned: two.b = 2
+  cut 2026-06-30
+a9: 1
+  pinned: made.b = 1
+  cut 2026-06-30
