@@ -45,11 +45,20 @@ PLAIN = frozenset(('num', 'neg', 'date', 'month', 'quarter', 'year', 'str', 'boo
                    'or', 'not', 'in', 'list'))
 
 
+# the built-ins whose value follows from their arguments alone; an aggregate, a balance, a reading and what reads a table,
+# a lifespan or a row's day aren't (tally 2.3.2, ruling 81)
+WORLDLESS = frozenset('''pos round min max abs pow exp ln sqrt periodic factor accrue dcf minor unit overlap_days age
+    age_months window is_business add_business last_business schedule days_between add_days add_months add_years start_of
+    end_of year_of quarter_of month_of day_of weekday'''.split())
+
+
 def reads_nothing(n):
-    """Whether an expression holds literals, keys, arithmetic and a key's position alone: it says the same in every
-    world."""
-    return all(x.k in PLAIN or x.k in ('bin', 'if') or x.k == 'call' and x.name in ('pos', 'abs', 'min', 'max') or
-               x.k == 'name' and x.get('_r') is not None and x._r[0] in ('var', 'key', 'keylit') for x in walk(n))
+    """Whether an expression holds literals, keys, arithmetic and the built-ins of WORLDLESS alone: it says the same in
+    every world."""
+    return all(x.k in PLAIN or x.k in ('bin', 'if', 'to', 'never', 'none', 'cur') or
+               x.k == 'call' and x.name in WORLDLESS and tuple(x.get('_r') or ())[:1] == ('builtin',) or
+               x.k == 'name' and x.get('_r') is not None and x._r[0] in ('var', 'key', 'keylit', 'unit', 'code')
+               for x in walk(n))
 
 
 def names_keys_alone(n):

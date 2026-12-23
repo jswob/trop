@@ -789,7 +789,8 @@ class Asker:
         """Whether a `where` leaves a tuple out at its own bind, before the next bind's domain and whatever a clause
         that is a hole or refused, or that names a later key, would give (L §5.6, §5.18; tally 2.3.2, ruling 70). Such a
         pin is a hole, and such a law date is none, which a `where` that takes one is refused for; at a cut that isn't
-        known only a `where` that reads no fact is asked."""
+        known only a `where` that reads no fact is asked. One that is refused refuses the ask, before the next domain is
+        read (ruling 81), unless it reads a later key or a clause it could take isn't set."""
         later = {b.var: Hole([('not bound yet', b.var)]) for b in a.binds if b.var not in env}
         full = dict(later, **env)
         coll = Coll()
@@ -799,6 +800,7 @@ class Asker:
         try:
             ctx = dctx
             at_cut(eng, ctx.cut)
+            told, asked = not names_var(w, later), False
             if not reads_nothing(w):
                 for kind, e, clause, each in self.plan.dates:
                     if not each:
@@ -809,12 +811,16 @@ class Asker:
                         if kind == 'known':
                             return False
                         ctx = ctx.but(law=None)
+                        told = False
                     at_cut(eng, ctx.cut)
                 ctx = eng.apply_pins([p for p in self.plan.pins if id(p) in self.plan.each],
                                      met_in(eng, full, dctx, ctx), ctx)
-            return self.where_in(eng, [w], met_in(eng, full, dctx, ctx), None, ctx) is False
-        except (TallyError, HoleSignal):
-            return False        # its refusal is the tuple's, met where its line is read
+            full, asked = met_in(eng, full, dctx, ctx), True
+            return self.where_in(eng, [w], full, None, ctx) is False
+        except (TallyError, HoleSignal) as e:
+            if asked and told and isinstance(e, Refusal):
+                raise
+            return False        # a clause's refusal is the tuple's, met where its line is read
         finally:
             del eng.stack[depth - 1:]
             set_world(old)
