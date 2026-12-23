@@ -682,6 +682,8 @@ def m_move_tuples(self, mi, ctx, only=None, point=None):
         for v, s in res:
             if only is not None and _kv(v) != only[i]:
                 continue
+            if isinstance(v, Mv) and isinstance(v.src, AdjMv):
+                v = Mv(v.id, v.src, True)
             e2 = dict(env)
             e2[b.var] = v
             if isinstance(s, TallyError):

@@ -844,7 +844,8 @@ class Engine:
         elif dom[0] == 'kind' and isinstance(k, Mv):
             # a key of an event kind is a movement (L §5.7, §5.11): one of the kind or its subkinds
             src = self.mv_record(k, ctx) if k.src is None else k.src
-            if src is None or src.kind not in m.kinds[dom[1]].subtree(m):
+            # at the cut (L §4.4: a thing not yet entered; ruling 80)
+            if src is None or src.kind not in m.kinds[dom[1]].subtree(m) or self.not_known_yet(k, src, ctx):
                 raise refuse('RUN-KEY', '%s is not a movement of %s' % (k.id, dom[1]))
         elif dom[0] == 'kind':
             t = m.things.get(k.name) if isinstance(k, Thing) else None
@@ -1782,6 +1783,8 @@ class Engine:
 
     def def_cell(self, info, keys, env, ctx):
         ck = ('def', info.id, tuple(_kv(k) for k in keys), ctx.key())
+        if any(isinstance(k, Mv) and k.listed for k in keys):
+            ck += ('listed',)       # the walk's own reading of an adjustment, apart from an ask's (ruling 80)
         if self.def_axes(info.id) is None:
             # its cone reaches a leg: one cell per movement, as of its booking, and one for the asks (E §3.2)
             ck += self.sees_key(ctx)
