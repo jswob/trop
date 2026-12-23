@@ -12316,3 +12316,34 @@ By class, 65 136 in all (the count takes the late texts too):
 **Checks:** `check commit: red at tests`, 14 of 2 015 tests, the 19 vectors (203s); the 14 steps it left out, each by `check step`: green; `check fences: green` (61s). Only this entry was written after them.
 
 **Look at:** `explain` of a def read while a day's cycle is ordered: it is read again without knowing for which rule, so a forecast inside a forecast there may show another figure than the one used. By reading; no text made.
+
+## 2026-12-23 tally 2.3.2 G6: the rest of the names' measure, and one wrong trace (ruling 84, issue #287)
+
+**It completes the entry above,** whose "Not run" and "Look at" it answers. The master took the change in (answer 16).
+
+**Mended: `explain` of a def read to order a day** (E §10; `ask/walkbound.rs`, `eval/rules.rs`, `eval/state.rs`; net 5 lines). A `when` read while an unordered day is ordered used 120.00 PLN and its trace showed 130.00: it was read again without the point it was judged at. The binary before `e0ef595b` did so under one of two names, that commit under both. A cell now keeps the point it was read at. One unit test, both names.
+
+**What moved,** `618d63cc` against `e0ef595b`, whole outputs:
+
+- The 1 240: 75 texts, 14 in an answer and 61 only in the lines under one. Of the 75, 74 turned with the names before; the other is seed 686. All 75 equal refcore now.
+- The 1 260 and the circle's 700: none.
+
+**Names turned now,** at most 24 orders a text, the lines under an answer too:
+
+- The 1 260 and the 700: none turns.
+- The 1 240: six turn. 875 in a figure (`k` 0.00 or 30.00 PLN): ruling 84's kind, since `alfa`'s `when` rests on `fee` through the later `close`, and without `close` it doesn't turn. 126, 469 and 1009 in lines only, as refcore does in every order. 310 and 386 in lines only, under a `RUN-ORDER`.
+
+**Against refcore** (`refcore-now`): `house.py`'s 196 byte-equal; my 600: 597, and three apart:
+
+- 508: `RUN-ORDER` here, 160.00 PLN in refcore, which turns in one of six orders: the component it lacks.
+- 248 and 151: a `left out` line under a `RUN-ORDER`. While a `when` is judged, refcore takes the rule's whole move as passed in the forecasts inside it; the engine takes the judged instance alone, as both do in a run. With 248's second instance on another day both agree in all 24 orders. 151 then agrees in 15, and refcore's lines turn with the names in the rest.
+
+**R7's 46:** byte-equal; 605.0 to 606.7 G instructions, at most +2.3 % an ask. **The ten households' `explain_room`:** byte-equal; 7 343 to 7 401 G, +0.8 %, at most +1.3 %. **Their other 105 asks:** 46 run, byte-equal; 59 left: `health_settlement` 9, `replay_september` 9, `taxes_paid` 9, `ike_left` 8, `konto_balance` 8, `net_worth` 8, `pit28` 8. The names and the households ran on `e0ef595b`; R7 and three households' `explain_room` on this change.
+
+**Not explained:** 310's and 386's lines differ from refcore's in 3 of 24 orders each (20 and 19 before `e0ef595b`).
+
+**Seen, older than both commits, not touched:** the trace of a walk-bound def leaves out the rows of the days of the movements its forecast counts (`beta_d`), which refcore lists. A cell read to order the day is named by the act's first run here, by the group's first move in refcore.
+
+**Red, 19 vectors in 14 tests,** all T's, unchanged. **Exceptions:** none, delta 0. **Mutants:** none run. **STOP-REPORTs:** none.
+
+**Checks:** `check commit: red at tests`, 14 of 2 016 tests, the 19 vectors (229s); the 14 steps it left out, each by `check step`: green; `check fences: green` (49s). Only this entry was written after them.

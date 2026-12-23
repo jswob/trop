@@ -62,7 +62,7 @@ pub(super) fn walk_bound_line(
         ));
     };
     let mut body = Vec::new();
-    for (point, cell) in &cells {
+    for (point, (read_at, cell)) in &cells {
         let value = match cell {
             Ok(v) => Item::Value(v.clone()),
             Err(r) => Item::Refused(r.clone()),
@@ -76,7 +76,8 @@ pub(super) fn walk_bound_line(
         ));
         // the state just before the reader's own booking at its point, as the decision read
         // it: its law date, its own earlier observations left out (E §10: "its running reads
-        // as balances up to that point"; "the traced value equals the stored one")
+        // as balances up to that point"; "the traced value equals the stored one"); one read to
+        // order a cycle's day, before any of it ran, at the very point it was read
         let run = engine
             .walk(main)?
             .runs
@@ -87,7 +88,11 @@ pub(super) fn walk_bound_line(
         let there = Ctx {
             at: Some(WalkAt {
                 walk: main,
-                point: point.just_before(),
+                point: if read_at == point {
+                    point.just_before()
+                } else {
+                    *read_at
+                },
             }),
             ..engine.timeline_ctx(law, point.day.min(ctx.cut))
         };
@@ -178,5 +183,80 @@ fn printed(text: String, body: Vec<String>) -> Printed {
         met: Collected::default(),
         sides: None,
         unknown: Vec::new(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::api::{Asks, Files, Given, Request, run};
+
+    /// Two rules of 24 April in a ring that `gamma` closes later: `beta` runs after `ALFA`,
+    /// whose `when` reads a walk-bound def, once to order the day and once at its turn.
+    const RING: &str = r#"model ordered
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+source s "invented"
+unit PLN: currency minor 0.01
+place world: outside lives 1900-01-01..
+place k: accounts PLN lives 2026-01-01..
+place x: accounts PLN lives 2026-01-01..
+place sav: accounts PLN lives 2026-01-01..
+input nil: money PLN
+input half: money PLN
+input ed: date
+input b: date
+input later: date
+def left: money PLN = bal(k, ed) from b
+move ALFA: transfers
+  on b
+  when left > nil
+  reads k
+  leg cash from k to x amount half
+move beta: transfers
+  on b
+  reads x
+  leg cash from x to sav amount max(nil, min(half, bal(x, ed) from b))
+move gamma: transfers
+  on later
+  reads sav
+  leg cash from world to k amount max(nil, min(half, bal(sav, ed) from later))
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  nil = 0.00 PLN
+  half = 30.00 PLN
+  ed = 2026-06-20
+  b = 2026-04-24
+  later = 2026-05-10
+  opening[k] = 100 PLN at 2026-01-01 start
+  opening[x] = 20 PLN at 2026-01-01 start
+  opening[sav] = 0 PLN at 2026-01-01 start
+ask e: explain left
+"#;
+
+    #[test]
+    fn a_def_read_to_order_a_day_is_traced_as_it_was_read_whatever_the_names() {
+        // E §10 ("the traced value equals the stored one"), §4.2 step 3, §4.3 step 1: without
+        // `ALFA`, `beta` moves x's 20.00 PLN on and `gamma` pays k as much: 120.00 PLN
+        for name in ["alfa", "zeta"] {
+            let given = vec![Given {
+                path: "ordered.tally".to_owned(),
+                bytes: Some(RING.replace("ALFA", name).into_bytes()),
+            }];
+            let answer = run(Files::new(given), &Request::new(Asks::Every)).expect("an answer");
+            let lines = answer.lines();
+            let read = lines.iter().filter(|line| line.starts_with("  left at"));
+            let read: Vec<&str> = read
+                .filter_map(|line| line.split_once("): "))
+                .map(|(_, value)| value)
+                .collect();
+            let traced = lines.iter().filter_map(|line| line.split_once("] left = "));
+            let traced: Vec<&str> = traced.map(|(_, value)| value).collect();
+            assert_eq!(read, ["120.00 PLN", "120.00 PLN"], "{name}: as it was read");
+            assert_eq!(traced, read, "{name}: as it is traced");
+        }
     }
 }

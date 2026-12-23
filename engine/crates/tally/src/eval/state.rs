@@ -109,9 +109,10 @@ pub struct Ctx {
 }
 
 /// A walk-bound def's cells by the walk that read them and the def at its keys as a figure
-/// (`avail[2026-03]`), each by the decision's point that read it: its value or refusal
-/// (refcore's `walk_cells`). E §10, §3.2.
-pub(crate) type WalkCells = BTreeMap<(usize, String), BTreeMap<At, Result<Value, Refusal>>>;
+/// (`avail[2026-03]`), each by the decision's point that read it, a cycle's act for one judged
+/// to be ordered: the point it was read at, and its value or refusal (refcore's `walk_cells`).
+/// E §10, §3.2.
+pub(crate) type WalkCells = BTreeMap<(usize, String), BTreeMap<At, (At, Result<Value, Refusal>)>>;
 
 /// Fence F7's narrow reads in one timeline (P8-L10; `walk/narrow.rs`). E §4.1.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]

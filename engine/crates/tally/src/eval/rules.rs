@@ -118,6 +118,7 @@ impl Engine {
             Err(Stop::Refused(refusal)) => Err(refusal.clone()),
             Err(_) => return Ok(()),
         };
+        let kept = (at.point, kept);
         let key = (at.walk, origin(&def.id, keys));
         // a cycle's instances are judged at sub-steps of their act's one point (`At::judged`)
         let point = at.point.with_sub(0);
