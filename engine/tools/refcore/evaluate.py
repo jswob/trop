@@ -18,7 +18,7 @@ from .dates import (Period, day_period, month_period, quarter_period, year_perio
                     end_months, END, past_days)
 from .loader import key_order, resolve_key_literal, resolve_text, list_value
 from .errors import TallyError, LoadError, Refusal, Unspecified, NotYet, NotRun, load_now, at_run
-from .node import reads_nothing
+from .node import names_var, reads_nothing
 from .values import vkey
 from .model import (in_world, set_world, Span, visible, InputInfo, DefInfo, BandInfo, key_text, _kv,
                     Undecided)
@@ -2955,6 +2955,36 @@ class Engine:
                 set_world(old)
         return self.ev(e, env, ctx2)
 
+    def met_in(self, env, bound, ctx, e=None, first=None):
+        """The movements of env (with e, those it names) as the world of ctx holds them, found by their ids (ask.met_in);
+        first runs before any is looked for."""
+        def world(c):
+            return c.pins, c.cut, c.axes, c.wording, c.world
+        from .moves import Inst, ObsMv
+        mvs = [k for k, v in env.items() if isinstance(v, Mv) and isinstance(v.src, (Inst, ObsMv)) and (
+            e is None or names_var(e, (k,)))]
+        if not mvs or bound is not None and world(bound) == world(ctx):
+            return env
+        env = dict(env)
+        if first is not None:
+            first()
+        old = set_world(self.world_chain(ctx.world))
+        trace, depth = (self.trace_stack, self.tracing), len(self.stack)
+        self.trace_stack, self.tracing = [], False
+        try:
+            for k in mvs:
+                self.stack.append(Coll())
+                try:
+                    env[k] = Mv(env[k].id, self.mv_by_id(env[k].id, ctx))
+                except (TallyError, HoleSignal, NeedsAxis):
+                    env[k] = Mv(env[k].id)
+                finally:
+                    del self.stack[depth:]
+        finally:
+            self.trace_stack, self.tracing = trace
+            set_world(old)
+        return env
+
     def asif_traced(self, n, env, ctx):
         """explain of an as if (E §10): the pins with their values (a pin given by an expression with its derivation
         outside the as if), and the derivation inside them beside the one outside."""
@@ -2976,7 +3006,7 @@ class Engine:
         tn.children.append(('node', inside))
         self.trace_stack.append(inside)
         try:
-            v = self.eval_in(n.e, env, ctx, ctx2)
+            v = self.eval_in(n.e, self.met_in(env, ctx, ctx2, n.e), ctx, ctx2)
         finally:
             self.trace_stack.pop()
         inside.label = 'inside the as if: %s' % _tfmt(v, getattr(n.e, '_t', None))
@@ -3022,10 +3052,10 @@ class Engine:
                 return self.cross(self, n, env, ctx)
             old = set_world(chain)
             try:
-                return self.ev(n.e, env, ctx2)
+                return self.ev(n.e, self.met_in(env, ctx, ctx2, n.e), ctx2)
             finally:
                 set_world(old)
-        return self.ev(n.e, env, ctx2)
+        return self.ev(n.e, self.met_in(env, ctx, ctx2, n.e), ctx2)
 
     def world_chain(self, w, foreign_ok=False):
         """The scenarios seen in world w: w and the scenarios it stacks on (L §6.4); None for a world of another stack

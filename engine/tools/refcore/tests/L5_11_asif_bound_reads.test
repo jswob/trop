@@ -1,0 +1,148 @@
+# L5_11_asif_bound_movement in a decision (dec_v), through a def outside and inside, nested, beside a movement read
+# without it, in max and count, at an earlier cut, and under a pin of the ask's own.
+=== m.tally
+model o
+  tally 2
+  on 2026-12-31
+  start 2026-01-01
+  end 2026-12-31
+source s "s"
+unit PLN: currency minor 0.01
+kind evs: event certain
+  leg cash: PLN
+index ks = int 1..2
+place world: outside lives 1900-01-01..
+place c: accounts PLN lives 2026-01-01..
+place d: accounts PLN lives 2026-01-01..
+input amt: money PLN
+input g[k in ks]: date
+input dd: date
+input fm: month
+input p20: money PLN
+input p7: money PLN
+move pay[k in ks]: evs
+  on g[k]
+  leg cash from world to c amount amt * k
+move dec: transfers
+  on dd
+  reads c
+  leg cash from c to d amount min(bal(c), sum((p.cash.amount as if {amt = p20}) for p in evs over fm))
+def owed[p in evs]: money PLN = p.cash.amount
+def more[p in evs]: money PLN = p.cash.amount as if {amt = p7}
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  amt = 10.00 PLN
+  g[1] = 2026-02-10
+  g[2] = 2026-04-10
+  dd = 2026-05-01
+  fm = 2026-02
+  p20 = 20.00 PLN
+  p7 = 7.00 PLN
+  opening[c] = 100.00 PLN at 2026-01-01 start
+  opening[d] = 0.00 PLN at 2026-01-01 start
+version w
+  cite s
+  governs always
+  known 2026-06-01
+  replace amt = 13.00 PLN
+ask hand: pay[2].cash.amount as if {amt = 20.00 PLN}
+ask each: (p.cash.amount as if {amt = 20.00 PLN}) for p in evs over 2026
+ask viadef: (owed[p] as if {amt = 20.00 PLN}) for p in evs over 2026
+ask viamore: more[p] for p in evs over 2026
+ask nest: ((p.cash.amount as if {amt = 20.00 PLN}) as if {amt = 30.00 PLN}) for p in evs over 2026
+ask nest2: (((p.cash.amount + q.cash.amount) as if {amt = 20.00 PLN}) - q.cash.amount) for p in evs over 2026-02, q in evs over 2026-04
+ask dec_v: dec.cash.amount
+ask most: max((p.cash.amount as if {amt = 20.00 PLN}) for p in evs over 2026)
+ask cnt: count(p in evs over 2026 where (p.cash.amount as if {amt = 20.00 PLN}) > p20)
+ask early: (p.cash.amount as if {known 2026-03-01}) for p in evs over 2026
+ask dates: (p.day as if {g[1] = 2026-03-01}) for p in evs over 2026
+ask withs: (p.cash.amount as if {amt = 20.00 PLN}) for p in evs over 2026 with amt = 30.00 PLN
+ask frm: (p.cash.to == c as if {amt = 20.00 PLN}) for p in evs over 2026
+=== expect
+cnt: 1
+  pinned: amt = 20.00 PLN
+  unfulfilled: pay[2]
+  cut 2026-12-31
+dates (p = pay[1]): 2026-03-01
+  pinned: g[1] = 2026-03-01
+  unfulfilled: pay[1]
+  cut 2026-12-31
+dates (p = pay[2]): 2026-04-10
+  unfulfilled: pay[2]
+  cut 2026-12-31
+dec_v: 20.00 PLN
+  pinned: amt = 20.00 PLN
+  unfulfilled: pay[1]
+  unfulfilled: pay[2]
+  cut 2026-12-31
+each (p = pay[1]): 20.00 PLN
+  pinned: amt = 20.00 PLN
+  unfulfilled: pay[1]
+  cut 2026-12-31
+each (p = pay[2]): 40.00 PLN
+  pinned: amt = 20.00 PLN
+  unfulfilled: pay[2]
+  cut 2026-12-31
+early (p = pay[1]): 10.00 PLN
+  pinned: known 2026-03-01
+  unfulfilled: pay[1]
+  cut 2026-12-31
+early (p = pay[2]): 20.00 PLN
+  pinned: known 2026-03-01
+  unfulfilled: pay[2]
+  cut 2026-12-31
+frm (p = pay[1]): true
+  unfulfilled: pay[1]
+  cut 2026-12-31
+frm (p = pay[2]): true
+  unfulfilled: pay[2]
+  cut 2026-12-31
+hand: 40.00 PLN
+  pinned: amt = 20.00 PLN
+  cut 2026-12-31
+most: 40.00 PLN
+  pinned: amt = 20.00 PLN
+  unfulfilled: pay[1]
+  unfulfilled: pay[2]
+  cut 2026-12-31
+nest (p = pay[1]): 20.00 PLN
+  pinned: amt = 20.00 PLN
+  unfulfilled: pay[1]
+  cut 2026-12-31
+nest (p = pay[2]): 40.00 PLN
+  pinned: amt = 20.00 PLN
+  unfulfilled: pay[2]
+  cut 2026-12-31
+nest2 (p = pay[1], q = pay[2]): 40.00 PLN
+  pinned: amt = 20.00 PLN
+  unfulfilled: pay[1]
+  unfulfilled: pay[2]
+  cut 2026-12-31
+viadef (p = pay[1]): 20.00 PLN
+  pinned: amt = 20.00 PLN
+  unfulfilled: pay[1]
+  cut 2026-12-31
+viadef (p = pay[2]): 40.00 PLN
+  pinned: amt = 20.00 PLN
+  unfulfilled: pay[2]
+  cut 2026-12-31
+viamore (p = pay[1]): 7.00 PLN
+  pinned: amt = 7.00 PLN
+  unfulfilled: pay[1]
+  cut 2026-12-31
+viamore (p = pay[2]): 14.00 PLN
+  pinned: amt = 7.00 PLN
+  unfulfilled: pay[2]
+  cut 2026-12-31
+withs (p = pay[1]): 20.00 PLN
+  pinned: amt = 20.00 PLN
+  pinned: amt = 30.00 PLN
+  unfulfilled: pay[1]
+  cut 2026-12-31
+withs (p = pay[2]): 40.00 PLN
+  pinned: amt = 20.00 PLN
+  pinned: amt = 30.00 PLN
+  unfulfilled: pay[2]
+  cut 2026-12-31

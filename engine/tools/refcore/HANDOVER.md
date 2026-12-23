@@ -7,7 +7,7 @@ or unclear it refuses `REFCORE-UNSPECIFIED <section>: <what>` (the list is `UNSP
 interpreter doesn't build refuses `REFCORE-NOT-YET <construct>`. Nothing may crash: an internal error becomes
 `REFCORE-NOT-YET an input this interpreter can't handle (...)` unless `REFCORE_DEBUG` is set.
 
-## tally 2.3.2, the day's order in a forecast, and the last faults (issue #287; 2 080 tests)
+## tally 2.3.2, the day's order in a forecast, and the last faults (issue #287; 2 083 tests)
 
 - **What a day has passed** (row -102): `Walk.passed` holds the decisions of a projection's first day that ran before the
   point it starts from, in every walk it continues; `due_on` leaves them out, and `dec_point` numbers what still runs after
@@ -15,6 +15,8 @@ interpreter doesn't build refuses `REFCORE-NOT-YET <construct>`. Nothing may cra
 - **Who an adjustment is read by** (ruling 80, row -103): `Mv.listed` marks the key of a movement the walk books
   (`m_move_tuples`); `m_not_known_yet` lets it alone read a change before its version is known, `def_cell` gives it a cell
   of its own, and `check_key` refuses any other (`RUN-KEY`).
+- **`as if` round a bound movement** (row -104): `Engine.met_in`, which an ask's own world used already (`ask.met_in`),
+  finds the movements an `as if`'s body names again in its world.
 
 ## tally 2.3.2, the form a refusal prints (issue #287; 2 074 tests)
 

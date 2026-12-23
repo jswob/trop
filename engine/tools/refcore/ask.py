@@ -2248,30 +2248,7 @@ def met_in(eng, env, bound, ctx):
     """A tuple's keys as its own world ctx reads them: a movement the domain bound in another (its pins, cut, options or
     scenario, bound's) is found there by its id, as the one written `pay[3]` is (L §5.18 The world of an ask). Finding it
     is the binding's, so no trace lists it; one that isn't there, or can't be found, is met where it is read."""
-    def world(c):
-        return c.pins, c.cut, c.axes, c.wording, c.world
-    from .moves import Inst, ObsMv
-    mvs = [k for k, v in env.items() if isinstance(v, Mv) and isinstance(v.src, (Inst, ObsMv))]
-    if not mvs or bound is not None and world(bound) == world(ctx):
-        return env
-    env = dict(env)
-    at_cut(eng, ctx.cut)
-    old = set_world(eng.world_chain(ctx.world))
-    trace, depth = (eng.trace_stack, eng.tracing), len(eng.stack)
-    eng.trace_stack, eng.tracing = [], False
-    try:
-        for k in mvs:
-            eng.stack.append(Coll())
-            try:
-                env[k] = Mv(env[k].id, eng.mv_by_id(env[k].id, ctx))
-            except (TallyError, HoleSignal, NeedsAxis):
-                env[k] = Mv(env[k].id)
-            finally:
-                del eng.stack[depth:]
-    finally:
-        eng.trace_stack, eng.tracing = trace
-        set_world(old)
-    return env
+    return eng.met_in(env, bound, ctx, first=lambda: at_cut(eng, ctx.cut))
 
 
 class ClausePlan:

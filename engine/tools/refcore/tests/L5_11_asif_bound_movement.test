@@ -1,0 +1,59 @@
+# L §5.11, §5.18: `as if` round a field of a bound movement reads it in its own world, as round the one written by hand:
+# in a line, a sum, a where and a date. bound was 10.00 PLN, total 10.00, filt empty and boundd 2026-02-10.
+=== m.tally
+model o
+  tally 2
+  on 2026-12-31
+  start 2026-01-01
+  end 2026-12-31
+source s "s"
+unit PLN: currency minor 0.01
+kind evs: event certain
+  leg cash: PLN
+place world: outside lives 1900-01-01..
+place c: accounts PLN lives 2026-01-01..
+input amt: money PLN
+input g: date
+move pay: evs
+  on g
+  leg cash from world to c amount amt
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  amt = 10.00 PLN
+  g = 2026-02-10
+  opening[c] = 0.00 PLN at 2026-01-01 start
+ask hand: pay.cash.amount as if {amt = 20.00 PLN}
+ask bound: (p.cash.amount as if {amt = 20.00 PLN}) for p in evs over 2026
+ask clause: p.cash.amount for p in evs over 2026 with amt = 20.00 PLN
+ask total: sum((p.cash.amount as if {amt = 20.00 PLN}) for p in evs over 2026)
+ask filt: p.cash.amount for p in evs over 2026 where (p.cash.amount as if {amt = 20.00 PLN}) > amt
+ask handd: pay.day as if {g = 2026-03-01}
+ask boundd: (p.day as if {g = 2026-03-01}) for p in evs over 2026
+=== expect
+bound (p = pay): 20.00 PLN
+  pinned: amt = 20.00 PLN
+  unfulfilled: pay
+  cut 2026-12-31
+boundd (p = pay): 2026-03-01
+  pinned: g = 2026-03-01
+  unfulfilled: pay
+  cut 2026-12-31
+clause (p = pay): 20.00 PLN
+  pinned: amt = 20.00 PLN
+  unfulfilled: pay
+  cut 2026-12-31
+filt (p = pay): 10.00 PLN
+  unfulfilled: pay
+  cut 2026-12-31
+hand: 20.00 PLN
+  pinned: amt = 20.00 PLN
+  cut 2026-12-31
+handd: 2026-03-01
+  pinned: g = 2026-03-01
+  cut 2026-12-31
+total: 20.00 PLN
+  pinned: amt = 20.00 PLN
+  unfulfilled: pay
+  cut 2026-12-31
