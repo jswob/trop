@@ -49,6 +49,7 @@ def install(E):
         self.walks = {}
         self.walk_warnings = []
         self.deciding = set()       # the decisions being evaluated (Walk.run_one_body)
+        self.met = set()            # those of them that a chain of projections came back to (Walk.meeting)
         self.sees = None            # whose refused legs this evaluation sees (mreads.m_refusals_seen)
         self.plan_world = None      # as planned: the world whose movements are planned (mreads.m_keep_legs)
     E.__init__ = init

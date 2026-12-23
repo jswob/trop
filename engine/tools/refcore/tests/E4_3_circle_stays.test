@@ -1,0 +1,54 @@
+# E §4.3 Nesting is finite (tally 2.3.2, ruling 64): first reads what late moves and late what first moves, on two days:
+# a true circle, RUN-CYCLE from any start. The movement alone is refused, so bro, which neither moves, pays 60 - 50 = 10
+# and ends at 50.
+=== m.tally
+model c
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+source s "invented"
+unit PLN: currency minor 0.01
+place k: accounts PLN lives 2026-01-01..
+place sav: accounts PLN lives 2026-01-01..
+place bro: accounts PLN lives 2026-01-01..
+place world: outside lives 1900-01-01..
+input a: date
+input b: date
+input c: date
+input e: date
+input e_: money PLN
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  opening[k] = 100 PLN at 2026-01-01 start
+  opening[sav] = 300 PLN at 2026-01-01 start
+  opening[bro] = 60 PLN at 2026-01-01 start
+  a = 2026-02-10
+  b = 2026-03-10
+  c = 2026-04-10
+  e = 2026-05-10
+  e_ = 50 PLN
+move first: transfers
+  on b
+  reads sav
+  leg cash from k to world amount bal(sav, e) from a
+move late: transfers
+  on c
+  reads k
+  leg cash from sav to world amount bal(k, e) from a
+move other: transfers
+  on c
+  reads bro
+  leg cash from bro to world amount (bal(bro, b) from a) - e_
+ask plan: bal(k, 2026-12-31), bal(sav, 2026-12-31), bal(bro, 2026-12-31)
+ask from_: bal(k, 2026-12-31) from t, bal(sav, 2026-12-31) from t, bal(bro, 2026-12-31) from t for t in [2026-01-01, 2026-03-10]
+=== expect
+from_ (t = 2026-01-01): (refused: RUN-CYCLE first reads itself through a projection, refused: RUN-CYCLE late reads itself through a projection, 50.00 PLN)
+  cut 2026-06-30
+from_ (t = 2026-03-10): (refused: RUN-CYCLE late reads itself through a projection, refused: RUN-CYCLE first reads itself through a projection, 50.00 PLN)
+  cut 2026-06-30
+plan: (refused: RUN-CYCLE late reads itself through a projection, refused: RUN-CYCLE first reads itself through a projection, 50.00 PLN)
+  unfulfilled: other
+  cut 2026-06-30

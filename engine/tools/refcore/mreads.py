@@ -1650,7 +1650,7 @@ def m_proj_bal(self, n, place, unit, d, env, ctx):
         key = K_start(d)
         if not any(r[3].instant == (d, 'start') for r in self.readings(ctx)):
             d -= ONE_DAY
-    w = self.proj_walk(ctx, t, n._leftout, clauses)
+    w = self.proj_walk(ctx, t, n._leftout, clauses, place)
     if ctx.walk is not None:
         note_read(ctx.walk, place, True)
     w.run_to(d)

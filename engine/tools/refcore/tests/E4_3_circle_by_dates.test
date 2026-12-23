@@ -1,0 +1,82 @@
+# E §4.3 Nesting is finite (tally 2.3.2, ruling 64): one reads sav, which three moves; three reads bro, which two moves;
+# two reads k, which one moves. By the days it is no circle: one reads sav through 10 March, three moves it on 10 April.
+# one takes 200 from k, 500 - 200 = 300; two takes 300 + 300 from bro, 900 - 600 = 300; three takes 300 - 300 + 10 from
+# sav, 200 - 10 = 190. What was walked while one was open isn't handed to three, so sav's figure is no RUN-CYCLE.
+=== m.tally
+model c
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+source s "invented"
+unit PLN: currency minor 0.01
+place k: accounts PLN lives 2026-01-01..
+place sav: accounts PLN lives 2026-01-01..
+place bro: accounts PLN lives 2026-01-01..
+place world: outside lives 1900-01-01..
+input a: date
+input b: date
+input c: date
+input e: date
+input s0: date
+input ten: money PLN
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  opening[k] = 500 PLN at 2026-01-01 start
+  opening[sav] = 200 PLN at 2026-01-01 start
+  opening[bro] = 900 PLN at 2026-01-01 start
+  s0 = 2026-01-01
+  a = 2026-02-10
+  b = 2026-03-10
+  c = 2026-04-10
+  e = 2026-05-10
+  ten = 10 PLN
+move one: transfers
+  on a
+  reads sav
+  leg cash from k to world amount bal(sav, b) from a
+move two: transfers
+  on a
+  reads k
+  leg cash from bro to world amount seen
+move three: transfers
+  on c
+  reads bro
+  leg cash from sav to world amount (bal(bro, c) from b) - (bal(bro, e) from c) + ten
+def seen: money PLN = (bal(k, a) from a) + (bal(k, a) from s0)
+ask plan: bal(k, 2026-12-31), bal(bro, 2026-12-31), bal(sav, 2026-12-31)
+ask from_: bal(k, 2026-12-31) from t, bal(bro, 2026-12-31) from t, bal(sav, 2026-12-31) from t for t in [2026-01-01, 2026-02-10, 2026-03-10]
+ask back: bal(sav, 2026-12-31) as known 2026-01-01
+=== expect
+back: 190.00 PLN
+  left out: one, 1 instances, first 2026-02-10
+  left out: three, 1 instances, first 2026-04-10
+  left out: two, 1 instances, first 2026-02-10
+  cut 2026-01-01
+from_ (t = 2026-01-01): (300.00 PLN, 300.00 PLN, 190.00 PLN)
+  left out: one, 1 instances, first 2026-02-10
+  left out: three, 1 instances, first 2026-04-10
+  left out: two, 1 instances, first 2026-02-10
+  cut 2026-06-30
+from_ (t = 2026-02-10): (300.00 PLN, 300.00 PLN, 190.00 PLN)
+  left out: one, 1 instances, first 2026-02-10
+  left out: three, 1 instances, first 2026-04-10
+  left out: two, 1 instances, first 2026-02-10
+  cut 2026-06-30
+from_ (t = 2026-03-10): (300.00 PLN, 300.00 PLN, 190.00 PLN)
+  unfulfilled: one
+  unfulfilled: two
+  left out: one, 1 instances, first 2026-02-10
+  left out: three, 1 instances, first 2026-04-10
+  left out: two, 1 instances, first 2026-02-10
+  cut 2026-06-30
+plan: (300.00 PLN, 300.00 PLN, 190.00 PLN)
+  unfulfilled: one
+  unfulfilled: three
+  unfulfilled: two
+  left out: one, 1 instances, first 2026-02-10
+  left out: three, 1 instances, first 2026-04-10
+  left out: two, 1 instances, first 2026-02-10
+  cut 2026-06-30

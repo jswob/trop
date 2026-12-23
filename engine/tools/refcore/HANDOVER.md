@@ -7,6 +7,21 @@ or unclear it refuses `REFCORE-UNSPECIFIED <section>: <what>` (the list is `UNSP
 interpreter doesn't build refuses `REFCORE-NOT-YET <construct>`. Nothing may crash: an internal error becomes
 `REFCORE-NOT-YET an input this interpreter can't handle (...)` unless `REFCORE_DEBUG` is set.
 
+## tally 2.3.2, a circle is the movement's that closes it (issue #287; 2 032 tests)
+
+- **`feeding(m, place)`** (`check3.py`) gives the decisions a place's balance rests on, from the declared `reads` and what
+  each decision's legs can move, as the strata do. The walk of a forecast a decision reads runs only those (`w.only`, in
+  the walk's key); an ask's forecast runs all. One whose legs compute their places, or whose day is refused or a hole, is
+  never left out: it can refuse every place. The set also keeps nested forecasts cheap: two monthly decisions over five
+  months took over 20 s without it, 0.6 s with it.
+- **`dec_body`** (`walk.py`) refuses a decision that is open already (`RUN-CYCLE`) as it refuses any other: `run.err`, with
+  the places its legs name. Raised before that, it failed the whole walk from that day.
+- **`Walk.meeting`** keeps in `w.met` which open decisions the walk came back to, those of the walks read inside it
+  included; a decision takes itself out when it ends. `m_proj_walk` hands a kept walk on only while all of `w.met` is
+  open, else walks anew; the old walk stays under a key of its own, since cells are keyed by their walk's `id`.
+- **A forecast from the start of day t** climbs to the walk that holds that instant: past every walk whose point follows
+  it, not only past those of a later day.
+
 ## tally 2.3.2, a decision's own forecast is known in its query (issue #287; 2 028 tests)
 
 - **`unknown`** keeps for a `_held` query only what is random itself. A projection that meets something random after its
