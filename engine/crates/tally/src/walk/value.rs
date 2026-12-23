@@ -21,6 +21,7 @@ use crate::model::{Class, Domain, KeyVal, Number, Priced, Reality, Shown, Value,
 use crate::num::{Approx, Num};
 use crate::syntax::{Expr, Key, Postfix, Price, Stop, Valuation};
 use crate::time::Day;
+use std::collections::BTreeSet;
 
 impl Engine {
     /// `value(x, d) in CUR [by p]`: the place's positions at the end of day d at their prices
@@ -71,15 +72,16 @@ impl Engine {
         {
             return self.value_whole(m, (read, &valued), (price, &id, &whole), (env, ctx));
         }
-        // a place of unit any: the units its log holds, in the walk the read sees
+        // a place of unit any: the units it holds, in the walk the read sees and those that walk
+        // continues (E §4.3 step 1)
         let units = if let Some(u) = m.place_unit(thing).filter(|u| u != "any") {
-            vec![u]
+            BTreeSet::from([u])
         } else {
             let id = match ctx.at {
                 Some(at) => at.walk,
                 None => self.main_walk(m, ctx.cut)?,
             };
-            self.walk(id)?.units_of(&place)
+            self.units_held(id, &place)?
         };
         let cur = read.currency.as_str();
         let mut total = Approx::exact(Num::zero());

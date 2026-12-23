@@ -10,7 +10,7 @@
 use super::instance::{Amount, Dated, Exists, HoleSrc, Inst, Status};
 use super::plan::{invariant, qty_value};
 use super::point::At;
-use super::reads::{Sees, refuse};
+use super::reads::{Sees, refuse, up_to};
 use super::state::{ALL, Change, Ent, Walk};
 use crate::base::Run;
 use crate::eval::{Collected, Ctx, Engine, Env};
@@ -297,26 +297,31 @@ impl Engine {
         Ok(out)
     }
 
-    /// The run of decision instance `inst` in walk `id` or in a walk it continues, the
-    /// nearest first: a projection's walk counts the runs the walks it continues made
-    /// (refcore's `flows_move`, its loop over `ww.base`). L §5.14.1, E §4.3 step 1.
+    /// The run of decision instance `inst` in walk `id` or in a walk it continues up to the
+    /// point it starts after, the nearest first: a projection's walk counts the runs the walks
+    /// it continues made by then (refcore's `flows_move`, its loop over `ww.base`). L §5.14.1,
+    /// E §4.3 step 1.
     pub(crate) fn chain_run(
         &self,
         id: usize,
         inst: &str,
     ) -> Result<Option<&super::order::Run>, Stop> {
+        let mut until: Option<At> = None;
         for wid in self.chain(id)? {
             let walk = self.walk(wid)?;
-            if let Some(run) = walk.run_ids.get(inst).and_then(|ix| walk.runs.get(*ix)) {
+            let run = walk.run_ids.get(inst).and_then(|ix| walk.runs.get(*ix));
+            if let Some(run) = run.filter(|run| up_to(until, run.point)) {
                 return Ok(Some(run));
             }
+            until = walk.continues().map(|(_, point)| point);
         }
         Ok(None)
     }
 
-    /// The pads walk `id` and the walks it continues booked, each once, the nearest first; a
-    /// running read's only those before its point `limit` (refcore's `movements_of`, its
-    /// pads). L §5.14.1 Running reads, E §6.1.
+    /// The pads walk `id` booked and those the walks it continues booked up to the point it
+    /// starts after, each once, the nearest first; a running read's only those before its
+    /// point `limit` (refcore's `movements_of`, its pads). L §5.14.1 Running reads, E §6.1,
+    /// §4.3 step 1.
     ///
     /// # Errors
     ///
@@ -328,13 +333,19 @@ impl Engine {
     ) -> Result<Vec<(crate::book::Pad, At)>, Stop> {
         let mut seen: BTreeSet<&str> = BTreeSet::new();
         let mut out = Vec::new();
+        let mut until: Option<At> = None;
         for wid in self.chain(id)? {
-            for (pad, at) in &self.walk(wid)?.pads {
-                if !seen.insert(pad.id.as_str()) || limit.is_some_and(|point| *at >= point) {
+            let walk = self.walk(wid)?;
+            for (pad, at) in &walk.pads {
+                if !up_to(until, *at)
+                    || !seen.insert(&pad.id)
+                    || limit.is_some_and(|point| *at >= point)
+                {
                     continue;
                 }
                 out.push((pad.clone(), *at));
             }
+            until = walk.continues().map(|(_, point)| point);
         }
         Ok(out)
     }
@@ -347,8 +358,8 @@ impl Engine {
         let mut cut = limit;
         for wid in self.chain(id)? {
             out.push((wid, cut));
-            if let Some(p) = &self.walk(wid)?.proj {
-                cut = p.point.min(cut);
+            if let Some((_, point)) = self.walk(wid)?.continues() {
+                cut = point.min(cut);
             }
         }
         Ok(out)

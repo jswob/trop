@@ -86,6 +86,16 @@ impl Engine {
         if start < m.start {
             return Ok(Value::Hole(Hole::before_run(place)));
         }
+        if read.start && day == start {
+            // the start of t, before the projection counts anything: the walk it continues
+            return self.bal_day(m, (place, unit), day, At::start(day), ctx);
+        }
+        // the start of a later day: a projection's walk books no reading, so what stands there
+        // is the end of the day before (L §5.10, §5.14.1)
+        let day = match day.previous() {
+            Some(before) if read.start => before,
+            Some(_) | None => day,
+        };
         let uncertain = read.proj.uncertain || ctx.unc;
         // a `partial` line reads the projection's own walk, whose legs give its linear form
         if !ctx.partial
@@ -353,13 +363,7 @@ impl Engine {
         if t == day {
             return Ok((self.walk(at.walk)?.cut, at.walk, at.point));
         }
-        let mut id = at.walk;
-        for wid in self.chain(at.walk)? {
-            id = wid;
-            if self.walk(wid)?.start <= t {
-                break;
-            }
-        }
+        let id = self.walk_with(at.walk, At::start(t))?;
         Ok((self.walk(id)?.cut, id, At::start(t)))
     }
 
@@ -610,4 +614,187 @@ pub(crate) fn own_unit(m: &Reality, place: &str) -> Result<String, Stop> {
 /// A run-time refusal (L §8.4).
 fn refuse(code: Run, message: String) -> Stop {
     Stop::Refused(Refusal::new(Code::Run(code), message))
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::api::{Asks, Files, Given, Request, run};
+
+    /// The values ask `name` of `text` prints, each row of an ask over keys its own.
+    fn values(text: &str, name: &str) -> Vec<String> {
+        let given = vec![Given {
+            path: "g6.tally".to_owned(),
+            bytes: Some(text.as_bytes().to_vec()),
+        }];
+        let request = Request::new(Asks::Named(vec![name.to_owned()]));
+        let answer = run(Files::new(given), &request).expect("an answer");
+        let lines = answer.lines();
+        let said = lines.iter().filter(|line| line.starts_with(name));
+        said.filter_map(|line| line.split_once(": "))
+            .map(|(_, value)| value.to_owned())
+            .collect()
+    }
+
+    /// The head of each text here: k buys 20.00 PLN of units a month through May, its cash at
+    /// a broker.
+    const HEAD: &str = r#"model g6
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+source s "invented"
+unit PLN: currency minor 0.01
+unit etf "a unit"
+kind brokers: place any signed outside
+kind buys: event certain
+  leg cash: PLN
+  leg units: etf
+place k: accounts PLN lives 2026-01-01..
+place sav: accounts PLN lives 2026-01-01..
+place u: holdings etf lives 2026-01-01..
+place bro: brokers lives 2026-01-01..
+place world: outside lives 1900-01-01..
+input price: num PLN/etf
+input each: money PLN
+input half: num
+input dom: int
+input a: date
+input b: date
+input c: date
+input last: month
+move buy[m in months where m <= last]: buys
+  on day_of(m, dom)
+  leg cash from k to bro amount each
+  leg units from world to u amount each / price
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  opening[k] = 1000 PLN at 2026-01-01 start
+  opening[sav] = 100 PLN at 2026-01-01 start
+  opening[u] = 0 at 2026-01-01 start
+  price = 10
+  each = 20 PLN
+  half = 0.5
+  dom = 10
+  last = 2026-05
+  a = 2026-01-31
+  b = 2026-06-20
+  c = 2026-07-20
+"#;
+
+    /// `HEAD` with a fee on b paid out of k: `before` its text, `line` one of its own, the
+    /// places it reads, its amount; the plan's balance, and the forecast's from every day.
+    fn fee((before, line): (&str, &str), reads: &str, amount: &str) -> String {
+        format!(
+            "{HEAD}{before}move fee: transfers\n  on b\n{line}  reads {reads}\n  leg cash from k \
+             to world amount {amount}\nask plan: bal(k, 2026-12-31)\nask fore: \
+             bal(k, 2026-12-31) from t for t in 2026-01-01 .. 2026-06-20 step 1 day\n"
+        )
+    }
+
+    #[test]
+    fn a_forecast_that_leaves_nothing_out_equals_the_plan_it_continues() {
+        // E §4.3 step 1: a rule on 2026-06-20 that reads January's end, 20.00 PLN, however it
+        // reads it; the judge is the plan, and the forecast starts on every day before
+        let none = ("", "");
+        let by_def = ("def seen: money PLN = bal(bro, PLN, a)\n", "");
+        let by_law = ("def seen: money PLN = bal(bro, PLN, a) at a\n", "");
+        let by_when = ("", "  when bal(bro, PLN, a) == each\n");
+        let whole = |read: &str| format!("round({read}, minor(PLN), half-up)");
+        let mean = whole("mean(bal(bro, PLN, d) for d in a .. a step 1 day)");
+        let low = "min(bal(bro, PLN, d) for d in a .. b - 1 step 1 day)";
+        let ahead = "min(bal(bro, PLN, d) from a for d in a .. b step 1 day)";
+        for (way, text) in [
+            ("a day's end", fee(none, "u", &whole("bal(u, a) * price"))),
+            (
+                "its start",
+                fee(none, "u", &whole("bal(u, a start) * price")),
+            ),
+            (
+                "a value",
+                fee(none, "u", &whole("(value(u, a) in PLN by price)")),
+            ),
+            (
+                "each unit",
+                fee(none, "bro", &whole("(value(bro, a) in PLN by price)")),
+            ),
+            ("a mean", fee(none, "bro", &mean)),
+            ("a lowest", fee(none, "bro", low)),
+            ("a def", fee(by_def, "bro", "seen")),
+            ("a def at a law date", fee(by_law, "bro", "seen")),
+            ("a when", fee(by_when, "bro", "each")),
+            ("a projection", fee(none, "bro", ahead)),
+        ] {
+            assert_eq!(values(&text, "plan"), ["880.00 PLN"], "{way}: the plan");
+            let fore = values(&text, "fore");
+            assert_eq!(fore.len(), 171, "{way}: one a start");
+            assert!(fore.iter().all(|v| v == "880.00 PLN"), "{way}: {fore:?}");
+        }
+    }
+
+    #[test]
+    fn a_projections_balance_at_the_start_of_a_day_counts_the_days_before_it() {
+        // L §5.10: before day d's movements; the start of t is the starting balance. May's buy
+        // is on the 10th, and the rule on b reads its start through its own projection
+        let asks = "ask later: bal(k, 2026-05-10 start) from 2026-04-20\n\
+                    ask first: bal(k, 2026-05-10 start) from 2026-05-10\n\
+                    ask whole: bal(k, 2026-05-10) from 2026-05-10\n\
+                    ask booked: bal(k, 2026-05-10 start)\n";
+        let amount = "bal(bro, PLN, day_of(last, dom) start) from a";
+        let text = format!("{}{asks}", fee(("", ""), "bro", amount));
+        assert_eq!(values(&text, "later"), ["920.00 PLN"], "four buys");
+        assert_eq!(values(&text, "first"), ["920.00 PLN"], "the start of t");
+        assert_eq!(values(&text, "whole"), ["900.00 PLN"], "the day's own too");
+        assert_eq!(values(&text, "booked"), ["920.00 PLN"], "the plan's");
+        assert_eq!(values(&text, "plan"), ["820.00 PLN"], "a rule's");
+    }
+
+    #[test]
+    fn a_projection_inside_one_from_the_same_day_counts_that_day_once() {
+        // E §4.3 step 1: `first` runs after b's salary, and in its projection `late` projects
+        // from b's start, which the main walk holds: the 20.00 PLN come in once, so `late` pays
+        // half of 120.00
+        let text = format!(
+            "{HEAD}move salary: transfers\n  on b\n  leg cash from world to sav amount each\n\
+             move late: transfers\n  on c\n  reads sav\n  leg cash from sav to bro amount \
+             round((bal(sav, c) from b) * half, minor(PLN), half-up)\nmove first: transfers\n  \
+             on b\n  reads bro\n  leg cash from k to world amount bal(bro, PLN, c) from b\n\
+             ask paid: first.cash.amount, late.cash.amount\nask ends: \
+             bal(k, 2026-12-31) from 2026-06-01, bal(k, 2026-12-31)\n"
+        );
+        assert_eq!(
+            values(&text, "paid"),
+            ["(160.00 PLN, 60.00 PLN)"],
+            "half of 120.00"
+        );
+        assert_eq!(
+            values(&text, "ends"),
+            ["(740.00 PLN, 740.00 PLN)"],
+            "forecast and plan"
+        );
+    }
+
+    #[test]
+    fn a_forecast_counts_no_pad_of_a_reading_after_its_start() {
+        // L §5.14.1: observations and anchors after t unused; E §4.3 step 1: the walk behind is
+        // read up to the point the forecast starts after. The rule on b counts the pads by then
+        let read = |day: &str, left: &str| {
+            format!(
+                "version w{left}\n  cite s\n  governs always\n  known 2026-{day}\n  pad k from \
+                 world\n  stated[k] = {left} PLN at 2026-{day} end\n"
+            )
+        };
+        let text = format!(
+            "{HEAD}move counted: transfers\n  on b\n  reads pads\n  leg cash from sav to world \
+             amount each * count(p in pads over a .. b)\n{}{}ask plan: bal(sav, 2026-12-31)\n\
+             ask feb: bal(sav, 2026-12-31) from 2026-02-10\n\
+             ask mar: bal(sav, 2026-12-31) from 2026-03-15\n",
+            read("02-27", "970"),
+            read("04-30", "930")
+        );
+        assert_eq!(values(&text, "plan"), ["60.00 PLN"], "two pads");
+        assert_eq!(values(&text, "feb"), ["100.00 PLN"], "none known yet");
+        assert_eq!(values(&text, "mar"), ["80.00 PLN"], "February's");
+    }
 }

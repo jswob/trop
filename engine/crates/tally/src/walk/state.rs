@@ -495,6 +495,13 @@ impl Walk {
             .map_or(self.end, |p| p.through.min(self.end))
     }
 
+    /// The walk a projection's walk continues, and the point it starts after: up to that point
+    /// a day's state, its entries and its runs are that walk's, and after it this one's. None
+    /// for a main walk. E §4.3 step 1.
+    pub(super) fn continues(&self) -> Option<(usize, At)> {
+        self.proj.as_ref().map(|p| (p.base, p.point))
+    }
+
     /// The walk freed when its scope ends, a projection's read: it keeps nothing, and a read
     /// of it is refused as the invariant it breaks (P §3.5, D1-6; E §4.3).
     #[must_use]
