@@ -133,6 +133,14 @@ def m_mv_record(self, v, ctx):
     return src
 
 
+def m_not_known_yet(self, src, ctx):
+    """Whether an ask reads an adjustment at a cut that doesn't know its version: it finds no such instance (L §4.5,
+    §5.14; tally 2.3.2, ruling 72). What the walk books for one, its settlement or a movement keyed by it, dated before
+    the version is known, reads it from the walk's own list."""
+    return isinstance(src, AdjMv) and ctx.walk is None and self.sees is None and isinstance(src.day, datetime.date) \
+        and isinstance(ctx.cut, datetime.date) and src.day > ctx.cut
+
+
 def m_hole_day_changed(self, src, name, rec, ctx):
     """A leg of a hole-day instance read as a field: where a later version changes it (C-4's measure: an adjustment
     of that leg among moves.hole_adjustments), the field it changes is the instance's day's hole, its amount, or its
@@ -354,7 +362,7 @@ def m_mv_field(self, n, env, ctx):
     if not isinstance(v, Mv):
         raise refuse('LOAD-FIELD', '%s is not a field of %s' % (n.name, fmt(v)))
     src = self.mv_record(v, ctx)
-    if src is None:
+    if src is None or self.not_known_yet(src, ctx):
         # a field read of an instance that doesn't exist is refused (L §5.14 existence, §8.4; tally 2.3.1 R6, C-2)
         raise refuse('RUN-NONE', '%s doesn\'t exist: a field read of it' % v.id)
     what = n._r[1]
