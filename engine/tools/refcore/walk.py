@@ -1244,6 +1244,25 @@ class Walk:
         p = self.point
         return p[:4] + (p[4] - 1,) if p is not None and p[1] == 3 else p
 
+    def holding(self, key):
+        """The walk that holds an instant, and the instant there (E §4.3 step 1; tally 2.3.2, ruling 60): a
+        projection's walk holds what follows the point it starts after, the walk it continues everything up to it. Every
+        read of a day's state asks it; a walk's own booking doesn't, which starts from the balance at that point."""
+        w = self
+        while w.base is not None and w.point is not None and (key[0] < w.point[0] or key <= w.point):
+            key = min(key, w.base_point())
+            w = w.base
+        return w, key
+
+    def chain(self):
+        """This walk and those it continues, each with the point up to which it is read (None: all of it)."""
+        w, cut = self, None
+        while w is not None:
+            yield w, cut
+            if w.point is not None:
+                cut = w.point if cut is None else min(cut, w.point)
+            w = w.base
+
     def before_start(self, point):
         """Of the walk a projection continues, a reader takes only the refusals before the projection's start."""
         return self.point if point is None or self.point is None else min(point, self.point)

@@ -2236,6 +2236,7 @@ def eng_bal_of(self, w, place, unit, key, q, flush=True):
     v = self.read_state(w, place, unit, key)
     if isinstance(v, Hole):
         return v
+    w, key = w.holding(key)
     if flush and getattr(w, 'running', False):
         w.parts_flush(key)
     st = w.plog_state(place, unit, key)

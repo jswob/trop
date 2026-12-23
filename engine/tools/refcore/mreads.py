@@ -786,16 +786,14 @@ def m_movements_of(self, dom, ctx, owner=None, listing=None):
             w = self.main_walk(ctx, hi)
         if 'pads' in sub:
             seen = set()
-            ww = w
-            while ww is not None:
+            for ww, cut in w.chain():
                 for p in ww.pads:
-                    if p.id in seen:
-                        continue
+                    if p.id in seen or cut is not None and p.point is not None and p.point >= cut:
+                        continue        # after the point this walk continues it from, the days are its own (E §4.3)
                     seen.add(p.id)
                     if limit is not None and (getattr(p, 'point', None) is None or p.point >= limit):
                         continue
                     out.append(p)
-                ww = getattr(ww, 'base', None)
         for q in decs:
             for i in self.decision_instances(m.moves[q], ctx):
                 if listing == 'plan' and isinstance(i.day, datetime.date):
@@ -1238,6 +1236,7 @@ def m_read_state(self, w, place, unit, key):
     out = self.run_ends(place, d)
     if out is not None:
         return out
+    w, key = w.holding(key)
     st = w.pstate(place, unit, key, raw=True)
     self.merge_cum(w, place, unit, key)
     for (ad, e) in w.adj_regs.get(place, ()):
@@ -1475,6 +1474,7 @@ def m_partial_bal(self, w, place, unit, key, v):
     known part plus each hole leg's amount, signed by its direction at the place, as the line reads it (MC-B-F2). A
     hole of any other making (an anchor, a window, a hole movement's day, a sign rule) leaves the plain hole."""
     from .evaluate import lin_of, lin_add
+    w, key = w.holding(key)
     st, lg, i = w.state(place, unit, key)
     if lg is None and w.base is not None and w.point is not None and st.hole and st.val is not None and \
             st.bad is None and not st.perm and not st.imp:
@@ -2561,7 +2561,7 @@ def m_e_value(self, n, env, ctx):
     pu = m.place_unit(th)
     if pu in (None, 'any'):
         w = self.main_walk(ctx, d) if ctx.walk is None else ctx.walk
-        units = sorted(set(u for (pp, u) in w.logs if pp == place and u != '*'))
+        units = sorted(set(u for ww, _cut in w.chain() for (pp, u) in ww.logs if pp == place and u != '*'))
     else:
         units = [pu]
     if n.by is not None and priced is not None and priced._mode == 'unit' and priced._per != cur:

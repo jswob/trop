@@ -7,6 +7,17 @@ or unclear it refuses `REFCORE-UNSPECIFIED <section>: <what>` (the list is `UNSP
 interpreter doesn't build refuses `REFCORE-NOT-YET <construct>`. Nothing may crash: an internal error becomes
 `REFCORE-NOT-YET an input this interpreter can't handle (...)` unless `REFCORE_DEBUG` is set.
 
+## tally 2.3.2, a forecast reads the past from the walk it continues (issues #287, #292; 2 007 tests)
+
+- **`Walk.holding(key)`** answers which walk holds an instant, and the instant there: a projection's walk holds what
+  follows the point it starts after, the walk it continues everything up to it (E §4.3 step 1). `m_read_state`,
+  `m_partial_bal` and `eng_bal_of` ask it, so every balance, `value` and part does. A walk's own booking doesn't: it
+  starts from the balance at that point. A new read of a day's state must ask it too.
+- **`Walk.chain()`** gives a walk and those it continues, each with the point up to which it is read: the pads a binding
+  over `pads` finds, and the units a place of any unit has held.
+- The fault was the state alone: a projection's own log answered a day before its start with the starting balance. The
+  memo's keys hold the walk and the point already.
+
 ## tally 2.3.2, a projection in a def; a = 0; a key by its literal (issues #287, #290; 1 995 tests)
 
 - **Two cones.** `random_items` holds what must be random, and refuses a bare read. `may_items` adds what may be, by the
