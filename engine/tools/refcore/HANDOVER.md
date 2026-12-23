@@ -7,6 +7,18 @@ or unclear it refuses `REFCORE-UNSPECIFIED <section>: <what>` (the list is `UNSP
 interpreter doesn't build refuses `REFCORE-NOT-YET <construct>`. Nothing may crash: an internal error becomes
 `REFCORE-NOT-YET an input this interpreter can't handle (...)` unless `REFCORE_DEBUG` is set.
 
+## tally 2.3.2, mends from G2's review (issue #287; 1 908 tests)
+
+- **Pins of a record's fields** (`Engine.field_pins`): each field takes the pin that holds for it (`best_pin`: the innermost
+  layer, then the narrower), a pin of the whole record holding for every field; the rows or rules (`input_rows`,
+  `def_rules`, `last_row`) are read only where a field has no pin. A field that is a refusal sits in the `Rec`; `e_field`
+  marks the reads under it (`fields_of`), and any other read of the record raises it (`sound`).
+- **`range_open`**: a stepped range's end, start or step that reads an earlier key a pin leaves open (`*`) or a hole one.
+- **`in_dates`** reads the days first; **`m_e_prorata`** reads its mode before it returns a hole.
+- **`check.unify`** keeps `%` only where both sides have it.
+- Left: a false `assumed:` line for a range's end that a pin's key read (N2 of the review); a whole record prints a `num %`
+  field as a plain number, `r: 0.104`, though `rec.r` prints 10.4 %.
+
 ## tally 2.3.2, the refusal of a bare 1 (T1, the user's yes; issue #287; 1 900 tests)
 
 - **`check.no_bare_one`** runs after a rule of a `num %` def is typed, so on rules alone; a pin, a row, an argument and an

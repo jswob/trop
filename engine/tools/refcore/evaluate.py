@@ -543,13 +543,17 @@ class Engine:
             return self.e_place(n, env, ctx)
         if r is not None and r[0] == 'moveref':
             return self.e_moveref(n, env, ctx)
+        fields_of(n.obj)
         v = self.ev(n.obj, env, ctx)
         if isinstance(v, Hole):
             return v
         if v is NONE:
             raise refuse('RUN-NONE', '%s is none here: a field read of it' % env_txt(n.obj, env))
         if isinstance(v, Rec):
-            return v.get(n.name)
+            v = v.get(n.name)
+            if isinstance(v, TallyError):
+                raise v
+            return sound(v, n)
         raise refuse('LOAD-FIELD', '%s is not a field of %s' % (n.name, fmt(v)))
 
     # -- reads ------------------------------------------------------------------
@@ -586,6 +590,11 @@ class Engine:
                         raise refuse('RUN-KEY', '%s is outside the days of %s' % (v, info.id))
                     raise
             if b.dom[0] == 'range':
+                d = b.dom[1] if len(b.dom) > 1 else b.node.dom
+                if holes and any(range_open(e, benv) for e in (d.a, d.b, d.step)):
+                    # an earlier key is a hole, and so is the read, whatever this key is
+                    keys.append(None)
+                    continue
                 k = self.range_member(k, b, benv, ctx, kn)
                 if isinstance(k, Hole):
                     holes.append(k)
@@ -639,7 +648,8 @@ class Engine:
         # a move's bind keeps the range node on its syntax (check3 sets its dom to ('range',))
         d = b.dom[1] if len(b.dom) > 1 else b.node.dom
         a = self.ev(d.a, benv, ctx)
-        z = self.ev(d.b, benv, ctx)
+        # an end that hangs on an earlier key a pin leaves open (`*`) bounds nothing yet: each read checks its own
+        z = self.ev(d.b, benv, ctx) if not range_open(d.b, benv) else k
         s = self.ev(d.step, benv, ctx) if d.step is not None else None
         hs = [x for x in (a, z, s) if isinstance(x, Hole)]
         if hs:
@@ -661,6 +671,12 @@ class Engine:
         pins no cell, and is refused where one is read."""
         if b.dom[0] != 'range':
             return k
+        d = b.dom[1] if len(b.dom) > 1 else b.node.dom
+        if range_open(d.a, benv) or range_open(d.step, benv):
+            # the start or the step hangs on an earlier key left open: the cells whose key equals this one
+            t = getattr(d.a, '_t', None)
+            return Money(k.q * U.conv(k.u, t.u), t.cur) if t is not None and t.k == 'money' and isinstance(
+                k, Num) and U.conv(k.u, t.u) is not None else k
         try:
             m = self.range_member(k, b, benv, ctx, kn)
         except Refusal:
@@ -800,6 +816,9 @@ class Engine:
             pass
 
     def read(self, n, r, keynodes, env, ctx):
+        return sound(self.read_cell(n, r, keynodes, env, ctx), n)
+
+    def read_cell(self, n, r, keynodes, env, ctx):
         kind, iid = r[1], r[2]
         info = self.m.inputs[iid] if kind == 'input' else self.m.defs[iid]
         keys, hole = self.key_values(info, keynodes, n._convs, env, ctx)
@@ -850,22 +869,13 @@ class Engine:
         if not hits:
             return NOPIN
         met = list(hits)
-        top = max(p.layer for p in hits)
-        hits = [p for p in hits if p.layer == top]
 
-        def inside(p, q):
-            # p's keys are q's or lie inside them at every position (a key inside *)
-            if q.keys is None:
-                return True
-            if p.keys is None:
-                return False
-            return all(qk is None or pk == qk for pk, qk in zip(p.keys, q.keys))
-        best = [p for p in hits if all(inside(p, q) for q in hits)]
-        if len(best) != 1 or best[0].kind == 'conflict':
-            pair = best[0].value if best and best[0].kind == 'conflict' else (hits[0].text, hits[1].text)
-            raise refuse('RUN-CONFLICT', 'pins %s and %s both hold for %s' % (pair[0], pair[1],
-                                                                                self.origin(info, keys)))
-        p = best[0]
+        def stronger(p, q):
+            return p.layer > q.layer or p.layer == q.layer and pin_inside(p, q) and not pin_inside(q, p)
+        hits = [q for q in hits if not q.fields or not any(not p.fields and stronger(p, q) for p in hits)]
+        if any(p.fields for p in hits):
+            return ('fields', hits)
+        p = self.best_pin(info, keys, hits)
         if self.ask_pin_cells and self.pin_record:
             # L §8.2 One read set (R7; the review's finding 4): an ask's with pin is listed where a read takes it (its
             # `pinned:` entry, below), not where an inner or narrower claim of the cell (an as if, a solve's variable;
@@ -874,27 +884,62 @@ class Engine:
             for q in met:
                 if q is not p and q.kind == 'set' and q.text in self.ask_pin_cells:
                     self.reg(('pin met', q.text))
-        if p.fields:
-            return ('fields', p)
         if isinstance(p.value, TallyError):
             raise p.value
         if p.kind == 'set':
             self.reg(('pinned', p.text))
         return p.value
 
-    def apply_field_pins(self, info, keys, ctx, v):
-        """A pin on a record field pins that field (L §5.11)."""
-        for p in ctx.pins:
-            if p.kind != 'set' or p.item != info.id or not p.fields:
-                continue
-            if p.keys is not None and any(pk is not None and pk != _kv(k) for pk, k in zip(p.keys, keys)):
-                continue
-            if not isinstance(v, Rec):
-                continue
-            if isinstance(p.value, TallyError):
-                raise p.value
-            v = set_field(v, p.fields, p.value)
-            self.reg(('pinned', p.text))
+    def best_pin(self, info, keys, hits):
+        """The one of hits that holds: the innermost layer's, then the narrower."""
+        top = max(p.layer for p in hits)
+        hits = [p for p in hits if p.layer == top]
+        best = [p for p in hits if all(pin_inside(p, q) for q in hits)]
+        if len(best) != 1 or best[0].kind == 'conflict':
+            pair = best[0].value if best and best[0].kind == 'conflict' else (hits[0].text, hits[1].text)
+            raise refuse('RUN-CONFLICT', 'pins %s and %s both hold for %s' % (pair[0], pair[1],
+                                                                                self.origin(info, keys)))
+        return best[0]
+
+    def field_pins(self, info, keys, hits, base):
+        """A pin on a record field pins that field (L §5.11): each field takes the pin that holds for it, a pin of the
+        whole record holding for all of them, else what base() gives, read only where a field needs it. A field whose
+        pin, or conflict, is a refusal holds that refusal, which refuses only the reads that take it (Rec.get, sound;
+        tally 2.3.2, ruling 31)."""
+        got, used = [], []
+
+        def field(v, f):
+            if isinstance(v, Rec):
+                return dict(v.fields)[f]
+            if v is NONE:
+                return refuse('RUN-NONE', '%s is none here: a field read of it' % self.origin(info, keys))
+            return v
+
+        def build(ty, path):
+            if any(len(p.fields) > len(path) and p.fields[:len(path)] == path for p in hits):
+                return Rec([(f, build(t, path + (f,))) for f, t in ty.fields])
+            holding = [p for p in hits if p.fields == path[:len(p.fields)]]
+            if not holding:
+                if not got:
+                    got.append(base())
+                v, rest = got[0], path
+            else:
+                try:
+                    p = self.best_pin(info, keys, holding)
+                except Refusal as e:
+                    return e
+                if p not in used:
+                    used.append(p)
+                v, rest = p.value, path[len(p.fields):]
+            for f in rest:
+                v = field(v, f)
+            return v
+        v = build(info.type, ())
+        for p in hits:
+            if p.kind == 'set' and p in used and not isinstance(p.value, TallyError):
+                self.reg(('pinned', p.text))
+            elif p.kind == 'set' and self.pin_record and p.text in self.ask_pin_cells:
+                self.reg(('pin met', p.text))
         return v
 
     def time_point(self, info, keys, ctx):
@@ -1185,8 +1230,14 @@ class Engine:
     def read_input(self, info, keys, ctx, calendar=False, probe=False):
         self.index_assumed(info)
         pv = self.pin_value(info, keys, ctx)
-        if pv is not NOPIN and not (isinstance(pv, tuple) and pv[0] == 'fields'):
+        if isinstance(pv, tuple) and pv[0] == 'fields':
+            return self.field_pins(info, keys, pv[1], lambda: self.input_rows(info, keys, ctx, calendar, False))
+        if pv is not NOPIN:
             return self.pinned_read(pv, info, keys)
+        return self.input_rows(info, keys, ctx, calendar, probe)
+
+    def input_rows(self, info, keys, ctx, calendar, probe):
+        """An input read from its rows, no pin holding."""
         d, period = self.time_point(info, keys, ctx)
         if info.reading:
             return self.read_reading(info, keys, ctx, probe)
@@ -1208,7 +1259,6 @@ class Engine:
             return ('missing',)
         if info.prices is not None:
             v = self.prices(info, keys, ctx, v, d)
-        v = self.apply_field_pins(info, keys, ctx, v)
         return v
 
     def read_at_hole_law(self, info, keys, ctx, d, calendar, probe):
@@ -1346,8 +1396,14 @@ class Engine:
         L §5.10; tally 2.1.7 R6, #118, #123): the latest row whose span began on or before d (the latest reading for
         a reading), marked held unless it governs always; NONE where no row began."""
         pv = self.pin_value(info, keys, ctx)
-        if pv is not NOPIN and not isinstance(pv, tuple):
+        if isinstance(pv, tuple) and pv[0] == 'fields':
+            return self.field_pins(info, keys, pv[1], lambda: self.last_row(info, keys, d, ctx))
+        if pv is not NOPIN:
             return self.pinned_read(pv, info, keys)
+        return self.last_row(info, keys, d, ctx)
+
+    def last_row(self, info, keys, d, ctx):
+        """last(x[k], d) from the rows, no pin holding."""
         try:
             cands = self.candidates(info.rows, keys, d, ctx, info, last_before=d)
         except HoleSignal as h:
@@ -1517,11 +1573,14 @@ class Engine:
             # only a walk-bound def carries the walk point (E §3.2)
             ctx = ctx.but(walk=None, wp=None)
         pv = self.pin_value(info, keys, ctx)
-        if pv is not NOPIN and not (isinstance(pv, tuple) and pv[0] == 'fields'):
+        if isinstance(pv, tuple) and pv[0] == 'fields':
+            return self.field_pins(info, keys, pv[1], lambda: self.def_rules(info, keys, ctx))
+        if pv is not NOPIN:
             return self.pinned_read(pv, info, keys)
-        for b, k in zip(info.binds, keys):
-            if b.node.where is not None or b.dom[0] == 'list':
-                pass
+        return self.def_rules(info, keys, ctx)
+
+    def def_rules(self, info, keys, ctx):
+        """A def read from its rules, no pin holding."""
         env = {b.var: self.keyval(k, b.dom) for b, k in zip(info.binds, keys)}
         for b in info.binds:
             if b.node.where is not None:
@@ -1774,11 +1833,8 @@ class Engine:
         if t is None or isinstance(v, (Hole, Special)):
             return v
         if t.k == 'record' and isinstance(v, Rec):
-            for f, x in v.fields:
-                y = self.as_type(x, t.field(f), what)
-                if y is not x:
-                    v = set_field(v, [f], y)
-            return v
+            typed = [(f, self.as_type(x, t.field(f), what)) for f, x in v.fields]
+            return Rec(typed) if any(y is not x for (_, y), (_, x) in zip(typed, v.fields)) else v
         if t.k == 'int' and isinstance(v, Num):
             if v.q.denominator != 1:
                 raise refuse('RUN-NOT-INT', '%s is not an integer' % fmt(v))
@@ -2689,9 +2745,11 @@ class Engine:
         return imprecise_hole(a if isinstance(a, Iv) else b, use)
 
     def e_in(self, n, env, ctx):
-        x = self.ev(n.l, env, ctx)
         r = n.r
         eqs = getattr(n, '_eqs', None)
+        if eqs is None and getattr(r, '_t', None) is not None and r._t.k in ('dates', 'list'):
+            return self.in_dates(n, env, ctx)
+        x = self.ev(n.l, env, ctx)
         if eqs is not None:
             if not isinstance(x, Hole):
                 self.no_none(x, 'a membership test', n.l, env)
@@ -2725,12 +2783,21 @@ class Engine:
                 raise refuse('RUN-DOMAIN', '%s in %s with no on: a membership with a lifespan tested without a day'
                              % (x.name, kind))
             return False
-        coll = self.ev(r, env, ctx)
+        raise refuse('LOAD-UNIT', 'membership in %s' % fmt(self.ev(r, env, ctx)))
+
+    def in_dates(self, n, env, ctx):
+        """`d in s`, s a `dates`: `any` over the days of s (L §5.11 Logic; tally 2.3.2, ruling 30), so s is read first,
+        and over no days it is false."""
+        coll = self.ev(n.r, env, ctx)
         if isinstance(coll, Hole):
             return Hole(coll.qs)
-        if isinstance(coll, Lst):
-            return in_list(lambda y: self.compare('==', x, y, n, ctx), coll.items)
-        raise refuse('LOAD-UNIT', 'membership in %s' % fmt(coll))
+        self.no_none(coll, 'a membership test', n.r, env)
+        if not coll.items:
+            return False
+        x = self.ev(n.l, env, ctx)
+        if not isinstance(x, Hole):
+            self.no_none(x, 'a membership test', n.l, env)
+        return in_list(lambda y: self.compare('==', x, y, n, ctx), coll.items)
 
     def date_of(self, v, what):
         if v is END:
@@ -3503,7 +3570,15 @@ class Engine:
             if n.term is None:
                 t = self.bare_key(n, e2)
             else:
-                t = self.ev(n.term, e2, ctx)
+                try:
+                    t = self.ev(n.term, e2, ctx)
+                except Refusal:
+                    if not isinstance(st, Hole):
+                        raise
+                    # a member's status is the first of its where and its term not plainly known (L §5.11): the hole
+                    picked = False
+                    holes.append(st)
+                    continue
             if isinstance(st, Hole):
                 if fn == 'sum' and isinstance(t, Num) and t.q == 0:
                     if t.enc is not None:
@@ -5129,15 +5204,50 @@ def order_lt(a, b):
     return False
 
 
-def set_field(rec, fields, value):
-    f = fields[0]
-    out = []
-    for a, b in rec.fields:
-        if a == f:
-            out.append((a, value if len(fields) == 1 else set_field(b, fields[1:], value)))
+def range_open(e, benv):
+    """A stepped range's end or step e reads an earlier key that isn't known here."""
+    from .node import walk
+    return e is not None and any(x.k == 'name' and getattr(x, '_r', None) and x._r[0] == 'var' and x._r[1] not in benv
+                                 for x in walk(e))
+
+
+def pin_inside(p, q):
+    """p's keys are q's or lie inside them at every position (a key inside *)."""
+    if q.keys is None:
+        return True
+    if p.keys is None:
+        return False
+    return all(qk is None or pk == qk for pk, qk in zip(p.keys, q.keys))
+
+
+def fields_of(n):
+    """n is read for one field: a record that holds a refused field passes through the reads under it."""
+    while True:
+        n._fieldof = True
+        if n.k == 'if':
+            fields_of(n.a)
+            n = n.b
+        elif n.k in ('paren', 'asif'):
+            n = n.e
         else:
-            out.append((a, b))
-    return Rec(out)
+            return
+
+
+def sound(v, n):
+    """v, read by n as a whole: a record that holds a refused field is refused."""
+    if isinstance(v, Rec) and not getattr(n, '_fieldof', False):
+        e = refused_field(v)
+        if e is not None:
+            raise e
+    return v
+
+
+def refused_field(rec):
+    for f, b in rec.fields:
+        e = refused_field(b) if isinstance(b, Rec) else b if isinstance(b, TallyError) else None
+        if e is not None:
+            return e
+    return None
 
 
 def in_list(eq, members):

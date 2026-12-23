@@ -1542,6 +1542,7 @@ def m_sample_pin(self, p, env, ctx, pinsv):
     info = p.info
     keys = []
     ktexts = []
+    benv = {}
     for kn, conv, b in zip(p.target.keys or [], p.keyconv, info.binds):
         if conv is None:
             keys.append(None)
@@ -1562,7 +1563,7 @@ def m_sample_pin(self, p, env, ctx, pinsv):
             k = self.pin_to_key(kv, conv, b.dom, kn)
             if k is NO_CELL:
                 return pinsv
-        k = self.pin_key(k, b, env, ctx, kn)
+        k = benv[b.var] = self.pin_key(k, b, benv, ctx, kn)
         keys.append(_kv(k))
         ktexts.append(key_text(k))
     c = Coll()
@@ -1618,6 +1619,7 @@ def m_solve_value(self, s, env, ctx):
     kind, info, keyconv = s._target
     vt = s._vt
     keys = []
+    benv = {}
     for kn, conv, b in zip(s.ref.keys if s.ref.k == 'index' else [], keyconv, info.binds):
         if conv[0] == 'lit':
             k = conv[1]
@@ -1628,7 +1630,7 @@ def m_solve_value(self, s, env, ctx):
             if isinstance(kv, Hole):
                 return kv
             k = self.to_key(kv, conv, b.dom, kn)
-        k = self.pin_key(k, b, env, ctx, kn)
+        k = benv[b.var] = self.pin_key(k, b, benv, ctx, kn)
         keys.append(_kv(k))
     lo = self.ev(s.lo, env, ctx)
     hi = self.ev(s.hi, env, ctx)
@@ -1728,7 +1730,19 @@ def m_e_prorata(self, n, env, ctx):
         self.no_none(u, 'prorata', n.u, env)
         if u.q <= 0:
             raise refuse('RUN-DOMAIN', 'prorata with a step %s that is not positive' % fmt(u))
-    for h in (total, merge(*holes) if holes else None, k, u):
+    # the mode is an operand like the others: read, and refused where it is no mode, before a hole of another prints
+    mode = None
+    if n.rest in ('none', 'last'):
+        mn = n.mode
+        if getattr(mn, '_r', None) and mn._r[0] == 'axismode':
+            mode = Code('rounding', self.axis_option(mn._r[1], ctx))
+        else:
+            mode = self.ev(mn, env, ctx)
+        if not isinstance(mode, Hole):
+            self.no_none(mode, 'prorata', mn, env)
+            if not isinstance(mode, Code) or mode.kind != 'rounding':
+                raise refuse('LOAD-UNIT', 'prorata: the mode is %s' % fmt(mode))
+    for h in (total, merge(*holes) if holes else None, k, u, mode):
         if isinstance(h, Hole):
             return h
     keys = [e2[b.var] for e2, x, w in rows]
@@ -1757,15 +1771,6 @@ def m_e_prorata(self, n, env, ctx):
     T_ = total.q
     raw = [T_ * w / tot_w for w in wq]
     if n.rest in ('none', 'last'):
-        mn = n.mode
-        if getattr(mn, '_r', None) and mn._r[0] == 'axismode':
-            mode = Code('rounding', self.axis_option(mn._r[1], ctx))
-        else:
-            mode = self.ev(mn, env, ctx)
-        if isinstance(mode, Hole):
-            return mode
-        if not isinstance(mode, Code) or mode.kind != 'rounding':
-            raise refuse('LOAD-UNIT', 'prorata: the mode is %s' % fmt(mode))
         if n.rest == 'none' or i_k != len(raw) - 1:
             q = round_mode(raw[i_k] / step, mode.word) * step
         else:

@@ -1,0 +1,49 @@
+# L §5.11 (tally 2.3.2, R4): a field takes a value of its type, by a rule or a pin: five, a num of 5, is the int 5, and
+# 0.104 the `num %` 10.4 % (a, b, c). A field pin over a def holds beside the fields its rule gives (d, e), and a rule
+# whose other field is refused refuses the record (f: 2.5 is no int, read before the pin).
+=== m.tally
+model rt
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+source s "invented"
+unit PLN: currency minor 0.01
+input five: num
+input two: num
+input p: money PLN
+input pct: num
+def rec: (n int, share num, r num %) = (n: five, share: five / two, r: pct)
+def half: (n int, share num, r num %) = (n: five / two, share: five, r: pct)
+input ri: (n int, share num, r num %)
+ask a: rec
+ask b: rec.n * p, rec.share, rec.r, round(rec.r, 1, half-up)
+ask c: ri.r, ri.n with ri = (n: five, share: two, r: pct)
+ask d: rec.n with rec.r = pct
+ask e: rec with rec.r = five / two
+ask f: half.share with half.n = five
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  five = 5
+  two = 2
+  p = 100.00 PLN
+  pct = 0.104
+  ri = (n: 1, share: 1, r: 1)
+=== expect
+a: (n: 5, share: 2.5, r: 0.104)
+  cut 2026-06-30
+b: (500.00 PLN, 2.5, 10.4 %, 0.1)
+  cut 2026-06-30
+c: (10.4 %, 5)
+  pinned: ri = (n: 5, share: 2, r: 0.104)
+  cut 2026-06-30
+d: 5
+  pinned: rec.r = 10.4 %
+  cut 2026-06-30
+e: (n: 5, share: 2.5, r: 2.5)
+  pinned: rec.r = 250 %
+  cut 2026-06-30
+f: refused: RUN-NOT-INT 2.5 is not an integer
+  cut 2026-06-30

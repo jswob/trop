@@ -2,8 +2,8 @@
 # its value's unit, `%` kept by +, -, abs, min, max and if where every operand has it): q_chk's side p is a
 # declared `num %`, `p = 10 %`; `n + p` and the difference are expressions with a plain operand, 0.2 and -0.1;
 # dn is a `num` def of p (d1 0.1), dp a `num %` def of n (d2 10 %), equal (q_chk2 ok); q_chk3's side dp prints
-# `dp = 10 %`. The expressions are a guard (the critic's pct: q_pp 20 %, q_sub 0, a1 0 %, a6 0, q_ifh 10 % on a
-# hole condition). Before: q_chk printed `p = 0.1`, q_chk3 `dp = 0.1`.
+# `dp = 10 %`. The expressions are a guard (the critic's pct: q_pp 20 %, q_sub 0, a1 0 %, a6 0, q_ifh 0.1 on a
+# hole condition, as q_min: n is a plain num, tally 2.3.2). Before: q_chk printed `p = 0.1`, q_chk3 `dp = 0.1`.
 === pct.tally
 model pct
   tally 2
@@ -79,9 +79,9 @@ q_chk2: ok
   cut 2026-06-30
 q_chk3: differs: dp = 10 %, n + n = 0.2, difference -0.1
   cut 2026-06-30
-q_ifh: 10 %
+q_ifh: 0.1
   cut 2026-06-30
-q_min: 10 %
+q_min: 0.1
   cut 2026-06-30
 q_neg: -10 %
   cut 2026-06-30

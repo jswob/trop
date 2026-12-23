@@ -2059,7 +2059,8 @@ class Checker:
         if b.k in ('none', 'hole'):
             return a
         if a == b:
-            return a
+            # `%` is kept where every operand has it (L §2.4): a `num %` beside a `num` is a plain num
+            return a if T.is_pct(a) == T.is_pct(b) else T.num(a.u)
         ka, kb = self.numcls(a), self.numcls(b)
         if ka and kb:
             if 'dyn' in (ka, kb):
