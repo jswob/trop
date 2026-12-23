@@ -7,6 +7,12 @@ or unclear it refuses `REFCORE-UNSPECIFIED <section>: <what>` (the list is `UNSP
 interpreter doesn't build refuses `REFCORE-NOT-YET <construct>`. Nothing may crash: an internal error becomes
 `REFCORE-NOT-YET an input this interpreter can't handle (...)` unless `REFCORE_DEBUG` is set.
 
+## tally 2.3.2, the day's order in a forecast, and the last faults (issue #287; 2 077 tests)
+
+- **What a day has passed** (row -102): `Walk.passed` holds the decisions of a projection's first day that ran before the
+  point it starts from, in every walk it continues; `due_on` leaves them out, and `dec_point` numbers what still runs after
+  that point. `_act_after` compares names only for moves outside an unordered cycle, where the names are the order.
+
 ## tally 2.3.2, the form a refusal prints (issue #287; 2 074 tests)
 
 - **`outside.py`** prints a form only if each reader gets the query's own figure from it, put in the query's place as
