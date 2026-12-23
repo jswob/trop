@@ -93,6 +93,11 @@ def dec_head(t):
     return t.split(DSEP, 1)[0]
 
 
+def point_head(p):
+    """A walk point as its day, step, stratum and move, an instance's number taken off; () for none."""
+    return tuple(p[:3]) + (dec_head(p[3]) if isinstance(p[3], str) else p[3],) if p is not None else ()
+
+
 def dec_move(t):
     """The move id of a decision's entry text, inside a group too."""
     parts = t.split(DSEP)
@@ -277,6 +282,7 @@ class Walk:
         self.live = None
         self.counted_leftout = {}
         self.leftout_insts = []     # (day, instance id) of the movements a projection leaves out (E §10)
+        self.leftout_moves = []     # those movements
         self.post_e = []            # the instances dated after E, which flows counts (E §2; tally 2.1.7 S1, #93)
         self.bad_legs = {}          # (movement id, leg) -> the refusal of a leg the walk refused (E §4.2 step 5)
         self.bad_reads = {}         # (movement id, leg) -> what the sign rule's refusal of it rests on (P35)
@@ -881,6 +887,7 @@ class Walk:
             return
         self.counted_leftout.setdefault(i.move.id, []).append(d)
         self.leftout_insts.append((d, i.id))
+        self.leftout_moves.append(i)
 
     def sched_leg(self, i, lg, phase):
         d = lg.day
@@ -2661,6 +2668,8 @@ class Walk:
                     self.neg[(place, u)] = neg
         # a place whose lifespan ends today ends empty (RUN-LIFESPAN)
         for place, th in self.ending(d):
+            if self.leaves_out(place, d):
+                continue
             # a place stated same that one side ends today and the other doesn't (L §6.1): the refusal depends on the
             # place being alive tomorrow, a HOLE-SAME hole
             nxt = self.alive_day(th, next_day(d)) if getattr(th, 'same_others', None) else False
@@ -2682,6 +2691,25 @@ class Walk:
                     else:
                         self.add(place, u, Ent(key, 'bad', err=refuse('RUN-LIFESPAN', '%s ends on %s holding %s' % (
                             place, d, fmt(st.val)))))
+
+    def leaves_out(self, place, d):
+        """Whether a projection leaves out a movement of a place, dated from its start through d: it isn't the plan
+        there, so the place's end isn't tested (E §4.3 step 3; tally 2.3.2, ruling 65). The walks it continues are asked
+        up to the point it starts after."""
+        for w, cut in self.chain():
+            for i in w.leftout_moves if w.proj else ():
+                if i.exists is False:
+                    continue
+                if i.move.decision:
+                    at, legs = (3, i.move.stratum, i.move.id), [(i.day, p) for p in w.dec_places(i, w.tctx)]
+                else:
+                    at, legs = (2,), [(lg.day, p.name) for lg in i.legs for p in (lg.frm, lg.to) if isinstance(p, Thing)]
+                for day, p in legs:
+                    if p == place and isinstance(day, datetime.date) and w.start <= day <= d:
+                        k = (day.toordinal(),) + at
+                        if k >= point_head(w.point) and (cut is None or k < point_head(cut)):
+                            return True
+        return False
 
     def ending(self, d):
         m = self.m

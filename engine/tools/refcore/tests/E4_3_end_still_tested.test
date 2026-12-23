@@ -1,0 +1,57 @@
+# E §4.3 step 3, §4.2 step 5 (tally 2.3.2, rulings 61 and 65): what a forecast leaves out of one place says nothing of
+# another. grosz takes 50 - 0.01 and leaves 0.01 in own on its last day, which the plan refuses (RUN-LIFESPAN), and so
+# does an ask's forecast, which leaves out nothing. other pays from outside by a forecast of still, which no movement
+# empties: refused in the forecast too. moved is emptied: 50.00 taken, 0.00 left.
+=== m.tally
+model c
+  tally 2
+  on 2026-01-01
+  start 2026-01-01
+  end 2026-12-31
+source s "invented"
+unit PLN: currency minor 0.01
+place own: accounts PLN lives 2026-01-01..2026-06-30
+place still: accounts PLN lives 2026-01-01..2026-06-30
+place moved: accounts PLN lives 2026-01-01..2026-06-30
+place sav: accounts PLN lives 2026-01-01..
+place world: outside lives 1900-01-01..
+input e: date
+input cent: money PLN
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  opening[own] = 50 PLN at 2026-01-01 start
+  opening[still] = 50 PLN at 2026-01-01 start
+  opening[moved] = 50 PLN at 2026-01-01 start
+  opening[sav] = 0 PLN at 2026-01-01 start
+  e = 2026-06-30
+  cent = 0.01 PLN
+move grosz: transfers
+  on e
+  reads own
+  leg cash from own to sav amount (bal(own, e) from e) - cent
+move other: transfers
+  on e
+  reads still
+  leg cash from world to sav amount bal(still, e) from e
+move all_: transfers
+  on e
+  reads moved
+  leg cash from moved to sav amount bal(moved, e) from e
+ask plan: bal(own, 2026-06-29), bal(own, 2026-06-30), bal(still, 2026-06-30), bal(moved, 2026-06-30)
+ask took: grosz.cash.amount, other.cash.amount, all_.cash.amount
+ask fore: bal(own, 2026-06-30) from 2026-02-01, bal(still, 2026-06-30) from 2026-02-01, bal(moved, 2026-06-30) from 2026-02-01
+=== expect
+fore: (refused: RUN-LIFESPAN own ends on 2026-06-30 holding 0.01 PLN, refused: RUN-LIFESPAN still ends on 2026-06-30 holding 50.00 PLN, 0.00 PLN)
+  left out: all_, 1 instances, first 2026-06-30
+  left out: grosz, 1 instances, first 2026-06-30
+  cut 2026-01-01
+plan: (50.00 PLN, refused: RUN-LIFESPAN own ends on 2026-06-30 holding 0.01 PLN, refused: RUN-LIFESPAN still ends on 2026-06-30 holding 50.00 PLN, 0.00 PLN)
+  left out: all_, 1 instances, first 2026-06-30
+  left out: grosz, 1 instances, first 2026-06-30
+  cut 2026-01-01
+took: (49.99 PLN, refused: RUN-LIFESPAN still ends on 2026-06-30 holding 50.00 PLN, 50.00 PLN)
+  left out: all_, 1 instances, first 2026-06-30
+  left out: grosz, 1 instances, first 2026-06-30
+  cut 2026-01-01

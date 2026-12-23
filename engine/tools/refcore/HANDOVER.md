@@ -7,6 +7,12 @@ or unclear it refuses `REFCORE-UNSPECIFIED <section>: <what>` (the list is `UNSP
 interpreter doesn't build refuses `REFCORE-NOT-YET <construct>`. Nothing may crash: an internal error becomes
 `REFCORE-NOT-YET an input this interpreter can't handle (...)` unless `REFCORE_DEBUG` is set.
 
+## tally 2.3.2, the end of a place a forecast leaves a movement out of (issue #287; 2 035 tests)
+
+- **`Walk.leaves_out`** (`walk.py`) tells `close_day` that a projection leaves out a movement of a place, dated from its
+  start through the place's last day: the end isn't tested there (E §4.3 step 3). It asks the walks this one continues
+  too, each up to the point the next starts after. `leftout_moves` holds the instances `count_leftout` counts.
+
 ## tally 2.3.2, a number compared with a list's key (issue #287; 2 033 tests)
 
 - **`key_cmp`** (`check.py`) marks a four-digit number too, over a list of four-digit numbers (`_atlist`); the literal

@@ -1,0 +1,83 @@
+# E §4.3 step 3 (tally 2.3.2, ruling 65): a forecast that leaves out a movement of a place isn't the plan there, so the
+# place's end isn't tested in it. Each account ends on 30 June and is emptied that day by its own forecast, which leaves
+# the emptying out: own, moved and start_ hold 50 + 10 = 60, still 50. All end at 0, and sav holds 3 * 60 + 50 = 230.
+=== m.tally
+model c
+  tally 2
+  on 2026-01-01
+  start 2026-01-01
+  end 2026-12-31
+source s "invented"
+unit PLN: currency minor 0.01
+place own: accounts PLN lives 2026-01-01..2026-06-30
+place still: accounts PLN lives 2026-01-01..2026-06-30
+place moved: accounts PLN lives 2026-01-01..2026-06-30
+place start_: accounts PLN lives 2026-01-01..2026-06-30
+place sav: accounts PLN lives 2026-01-01..
+place world: outside lives 1900-01-01..
+input e: date
+input t: date
+input i: date
+input ten: money PLN
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  opening[own] = 50 PLN at 2026-01-01 start
+  opening[still] = 50 PLN at 2026-01-01 start
+  opening[moved] = 50 PLN at 2026-01-01 start
+  opening[start_] = 50 PLN at 2026-01-01 start
+  opening[sav] = 0 PLN at 2026-01-01 start
+  e = 2026-06-30
+  t = 2026-06-10
+  i = 2026-06-15
+  ten = 10 PLN
+move in_own: transfers
+  on i
+  leg cash from world to own amount ten
+move in_moved: transfers
+  on i
+  leg cash from world to moved amount ten
+move in_start_: transfers
+  on i
+  leg cash from world to start_ amount ten
+move out_own: transfers
+  on e
+  reads own
+  leg cash from own to sav amount bal(own, e) from e
+move out_still: transfers
+  on e
+  reads still
+  leg cash from still to sav amount bal(still, e) from t
+move out_moved: transfers
+  on e
+  reads moved
+  leg cash from moved to sav amount bal(moved, e) from t
+move out_start_: transfers
+  on e
+  reads start_
+  leg cash from start_ to sav amount bal(start_, e start) from t
+ask took: out_own.cash.amount, out_still.cash.amount, out_moved.cash.amount, out_start_.cash.amount
+ask left: bal(own, 2026-06-30), bal(still, 2026-06-30), bal(moved, 2026-06-30), bal(start_, 2026-06-30), bal(sav, 2026-12-31)
+ask fore: bal(own, 2026-06-30) from u, bal(moved, 2026-06-30) from u, bal(sav, 2026-12-31) from u for u in [2026-02-01, 2026-06-20]
+=== expect
+fore (u = 2026-02-01): (0.00 PLN, 0.00 PLN, 230.00 PLN)
+  left out: out_moved, 1 instances, first 2026-06-30
+  left out: out_own, 1 instances, first 2026-06-30
+  left out: out_still, 1 instances, first 2026-06-30
+  cut 2026-01-01
+fore (u = 2026-06-20): (0.00 PLN, 0.00 PLN, 230.00 PLN)
+  left out: out_moved, 1 instances, first 2026-06-30
+  left out: out_own, 1 instances, first 2026-06-30
+  left out: out_still, 1 instances, first 2026-06-30
+  cut 2026-01-01
+left: (0.00 PLN, 0.00 PLN, 0.00 PLN, 0.00 PLN, 230.00 PLN)
+  left out: out_moved, 1 instances, first 2026-06-30
+  left out: out_own, 1 instances, first 2026-06-30
+  left out: out_still, 1 instances, first 2026-06-30
+  cut 2026-01-01
+took: (60.00 PLN, 50.00 PLN, 60.00 PLN, 60.00 PLN)
+  left out: out_moved, 1 instances, first 2026-06-30
+  left out: out_own, 1 instances, first 2026-06-30
+  left out: out_still, 1 instances, first 2026-06-30
+  cut 2026-01-01
