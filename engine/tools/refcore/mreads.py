@@ -734,7 +734,7 @@ def m_movements_of(self, dom, ctx, owner=None, listing=None):
         return out
     lo, hi = span = self.day_span if self.day_span is not None and on_course(ctx) else (None, None)
     key = ('mvs', dom, self.wkey(ctx), ctx.unc, id(ctx.walk) if ctx.walk is not None else None, ctx.wp, owner, span,
-           listing_tag(listing))
+           listing_tag(listing)) + self.upto_tag()     # a walk up to a day knows the changes up to it alone
     hit = self.run_cache.get(key)
     if hit is not None:
         for e in self.run_cache.get(('mvpins',) + key, ()):
@@ -1096,7 +1096,7 @@ def m_span_members(self, dom, sp, ctx, owner=None, listing=None):
         self.day_span = prev
     for i, c_st in self.run_cache.get(('mvstat', 'mvs', b._dom, self.wkey(ctx), ctx.unc, id(ctx.walk) if
                                        ctx.walk is not None else None, ctx.wp, owner, span or (None, None),
-                                       listing_tag(listing)), ()):
+                                       listing_tag(listing)) + self.upto_tag(), ()):
         if not isinstance(i.order[0] if i.by_row else i.day, datetime.date) or sp.contains(
                 i.order[0] if i.by_row else i.day):
             self.cur.merge(c_st)
