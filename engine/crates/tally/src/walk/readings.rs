@@ -16,6 +16,7 @@ use std::collections::BTreeSet;
 
 use super::agenda::{Mv, Reading};
 use super::day::ends;
+use super::ends::Refused;
 use super::instance::{End, LegVal};
 use super::plan::{invariant, qty_value};
 use super::point::At;
@@ -142,18 +143,18 @@ impl Engine {
                     if refused.of(&movement.id, &lg.name).is_some() {
                         continue;
                     }
-                    let err = self.refused_by_reads(m, id, (movement, lg))?;
-                    err.map(|err| (lg.name.clone(), err)).into_iter().collect()
+                    let why = self.refused_by_reads(m, id, (movement, lg))?;
+                    why.map(|why| (lg.name.clone(), why)).into_iter().collect()
                 }
             };
-            for (name, err) in read {
+            for (name, why) in read {
                 let key = (movement.id.clone(), name);
                 if !self.walk(id)?.refused.holds(&key) {
                     newly.push(Reread {
                         act,
                         leg: leg.map(|leg| (mv, leg)),
                         key,
-                        err,
+                        why,
                     });
                 }
             }
@@ -179,12 +180,12 @@ impl Engine {
                 .get(one.act)
                 .ok_or_else(|| invariant("an act the day lacks"))?;
             let at = *at;
-            self.walk_mut(id)?.refused.put(key, at, &one.err);
+            self.walk_mut(id)?.refused.put(key, at, &one.why);
             return Ok(());
         }
         let at = At::batch_end(day);
         let Some((mv, leg)) = one.leg else {
-            self.walk_mut(id)?.refused.put(key, at, &one.err);
+            self.walk_mut(id)?.refused.put(key, at, &one.why);
             return Ok(());
         };
         let planned = self.movement(id, mv)?;
@@ -195,7 +196,7 @@ impl Engine {
         for p in ends(lg) {
             walk.take_back(m, p, &unit, (&movement.id, lg), Taken::Batch(day))?;
         }
-        walk.refuse_leg(m, (&movement.id, lg, &movement.coll), &one.err, at)
+        walk.refuse_leg(m, (&movement.id, lg), &one.why, at)
     }
 
     /// The sign rule at one of its points: each place tested against the balance the group
@@ -243,14 +244,16 @@ impl Engine {
                 if walk.refused.holds(&key) {
                     continue;
                 }
-                walk.refused.put((mv, &leg.name), at, &err);
                 // the refusal rests on what booked the leg: the pins its movement took stay
                 // listed under it (L §8.2 One read set, l.2248; 208.2)
                 let mut read = tested.clone();
                 if let Some(own) = walk.booked_pins(ends(leg), &unit, (mv, &leg.name)) {
                     read.merge(&own);
                 }
-                let pins = read.has_entries().then_some(read);
+                let pins = super::ends::refusal_read(&read);
+                let refusal = err.clone();
+                walk.refused
+                    .put((mv, &leg.name), at, &Refused { refusal, read });
                 for p in ends(leg) {
                     walk.take_back(m, p, &unit, (mv, leg), taken)?;
                 }
@@ -330,8 +333,8 @@ struct Reread {
     leg: Option<(Mv, usize)>,
     /// Its movement and its name.
     key: (String, String),
-    /// Its refusal.
-    err: Refusal,
+    /// Why it is refused.
+    why: Refused,
 }
 
 impl Batch {
@@ -393,29 +396,16 @@ impl Walk {
     pub(crate) fn refuse_leg(
         &mut self,
         m: &Reality,
-        (movement, lg, read): (&str, &LegVal, &Collected),
-        err: &Refusal,
+        (movement, lg): (&str, &LegVal),
+        why: &Refused,
         at: At,
     ) -> Result<(), Stop> {
-        let like = Ent::new(at, Change::Bad(err.clone()));
-        self.refuse_leg_as(m, (movement, lg, read), (err, &like))
-    }
-
-    /// A leg refused as it is booked, its entry at each end made from `like` (refcore's
-    /// `bad_legs`, `add`). E §4.2 step 5.
-    fn refuse_leg_as(
-        &mut self,
-        m: &Reality,
-        (movement, lg, read): (&str, &LegVal, &Collected),
-        (err, like): (&Refusal, &Ent),
-    ) -> Result<(), Stop> {
-        self.refused.put((movement, &lg.name), like.at, err);
+        self.refused.put((movement, &lg.name), at, why);
         let unit = lg.unit.clone().unwrap_or_else(|| ALL.to_owned());
-        let pins = super::ends::refusal_read(read);
         for p in ends(lg) {
-            let mut ent = like.clone();
+            let mut ent = Ent::new(at, Change::Bad(why.refusal.clone()));
             ent.mv = Some(movement.to_owned());
-            ent.coll.clone_from(&pins);
+            ent.coll = super::ends::refusal_read(&why.read);
             self.add(m, p, &unit, ent)?;
         }
         Ok(())

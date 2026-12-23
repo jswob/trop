@@ -15,7 +15,7 @@
 
 use super::arith::{Op, arith};
 use super::builtin::read_parts;
-use super::convert::{ConvertFor, Converted, convert_read};
+use super::convert::{ConvertFor, Converted, FieldOf, convert_read, named_fields};
 use super::ids::Keys;
 use super::keys::Given;
 use super::memo::{CellId, LawClass, Read, may_hold, rows_class};
@@ -857,7 +857,7 @@ fn held_text(m: &Reality, row: &Row, v: &Value) -> Result<String, Stop> {
     match (v, &row.value) {
         (Value::Hole(_), Written::Expr(_)) => Ok("?".to_owned()),
         (Value::Hole(h), _) => Ok(h.text()),
-        _ => v.text(m).map_err(num_stop),
+        _ => v.typed_text(m).map_err(num_stop),
     }
 }
 
@@ -903,7 +903,7 @@ fn row_value(
             Value::Window(w)
         }
         Converted::Value(Value::Number(n)) => Value::Number(at_keys(n, &input.binds, keys)?),
-        Converted::Value(v) => v,
+        Converted::Value(v) => named_fields(v, figure, FieldOf::Item),
     };
     Ok(value)
 }

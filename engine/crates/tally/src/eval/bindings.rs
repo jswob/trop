@@ -15,6 +15,7 @@
 
 use super::ids::KeyId;
 use super::keys::{lacks_at_run, literal_key};
+use super::ranges::written_text;
 use super::state::{Binding, Ctx, Engine, Env, Var, a_day, invariant, refuse, wrong_type};
 use super::windows::{imprecise, one_day};
 use super::years::span_year;
@@ -288,7 +289,7 @@ fn list_values(
 /// One written key's value (refcore's `bind_values` for a list): an integer of any size, read
 /// exactly. L §2.5, §7.1, §7.6.
 fn list_value(lit: &Lit) -> Value {
-    let word = Value::Word(lit.text());
+    let word = Value::Word(written_text(lit));
     match lit {
         Lit::Num(n) if n.whole && n.unit.is_none() => Value::Number(Number {
             q: n.value.clone(),

@@ -14,6 +14,7 @@ use super::places::Written;
 use super::steps::{Loader, num_stop, refuse};
 use super::values::at_row;
 use crate::base::{Load, Place};
+use crate::eval::{FieldOf, named_fields};
 use crate::model::{
     Fulfils, KeyVal, KindSpec, MvRef, MvSrc, NameKind, ObsLeg, Observation, Unit, UnitError,
     Value as ModelValue,
@@ -300,6 +301,8 @@ impl Loader {
             // a text attribute, `payee: "BIEDRONKA"` (L §3.1 text)
             FieldValue::Expr(Expr::Str(text)) => Value::Str(text.clone()),
             FieldValue::None | FieldValue::Expr(Expr::None) => Value::None,
+            // a record attribute, `rr: (r: 10.4, n: 1)` (L §3.1)
+            FieldValue::Expr(Expr::Record(fields)) => Value::Record(fields.clone()),
             FieldValue::Expr(e) if no_row_value(e) => {
                 return Err(at.refuse(
                     Load::Unit,
@@ -315,7 +318,7 @@ impl Loader {
         let converted = crate::eval::convert_row(&self.m, &written, &ty)
             .map_err(|stop| at_row(stop, &at.file, at.line))?;
         match converted {
-            Ok(v) => Ok(v),
+            Ok(v) => Ok(named_fields(v, &at.sid, FieldOf::Row)),
             Err(text) => Ok(ModelValue::Hole(crate::hole::Hole::asked(&text, &at.sid))),
         }
     }

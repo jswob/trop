@@ -898,23 +898,6 @@ impl Walk {
         super::ends::refusal_read(&read)
     }
 
-    /// What the walk's refusals of movement `movement` rest on: its `bad` entries' reads, at
-    /// every place (L §8.2 One read set, a refusal's like a value's; B1 on #241).
-    #[must_use]
-    pub(crate) fn refused_reads(&self, movement: &str) -> Collected {
-        let mut out = Collected::default();
-        for log in self.logs.values() {
-            for e in &log.ents {
-                let refused =
-                    matches!(e.change, Change::Bad(_)) && e.mv.as_deref() == Some(movement);
-                if refused && let Some(c) = &e.coll {
-                    out.merge(c);
-                }
-            }
-        }
-        out
-    }
-
     /// Takes back a leg the sign rule refuses: its entries at `place` that `holds` matches are
     /// dropped, and the states after them made again (refcore's `unbook`); the flows dropped,
     /// summed. E §4.2 step 5.

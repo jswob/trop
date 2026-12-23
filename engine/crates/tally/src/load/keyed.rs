@@ -413,9 +413,8 @@ impl Checker {
             }
         }
         let mut inner = scope.clone();
-        if matches!(kn, Expr::Sum(..)) || range_lit {
-            inner.allow_lit = true;
-        }
+        // a key's figure is its own to allow, whatever its pin's value may state (L §7.1 An ask)
+        inner.allow_lit = matches!(kn, Expr::Sum(..)) || range_lit;
         let expect = match domain {
             Domain::Index(ix) | Domain::Kind(ix) | Domain::Axis(ix) => Some(Ty::Key(ix.clone())),
             Domain::List(_) | Domain::Range => None,

@@ -199,7 +199,8 @@ pub mod eval {
     pub use context::Layer;
     pub(crate) use context::{UNSET_AXIS, of_the_walk, world_named};
     pub(crate) use convert::{
-        ConvertFor, Converted, convert, convert_row, field_literal, given, negated_literal, pin_row,
+        ConvertFor, Converted, FieldOf, convert, convert_row, field_literal, given, named_fields,
+        negated_literal, pin_row,
     };
     pub(crate) use expr::{equal_sides, hole_of, resolved_sides};
     pub(crate) use extremes::min_max;
@@ -207,7 +208,7 @@ pub mod eval {
     pub use memo::Memo;
     pub(crate) use partial::{lin_balance, lin_fold, lin_negated, lin_times, partial_text};
     pub(crate) use pins::after_on;
-    pub(crate) use ranges::{key_typed, place_in_list, range_literal_key, value_key};
+    pub(crate) use ranges::{as_written, key_typed, place_in_list, range_literal_key, value_key};
     pub use register::{Collected, Entries, Entry, EntryId, RowSeen};
     pub use stack::Item;
     pub use state::{Ctx, Engine, Env, How, Legs, Rows};
@@ -254,7 +255,7 @@ pub mod walk {
     pub use day::Ends;
     #[cfg(feature = "fault-injection")]
     pub use day::Fault;
-    pub(crate) use ends::RefusedSet;
+    pub(crate) use ends::{Refused, RefusedSet};
     pub use fork::Forks;
     pub(crate) use fork::Parked;
     pub use instance::{

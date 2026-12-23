@@ -20,10 +20,11 @@ use super::context::{Pinned, world_named};
 use super::keys::Given;
 use super::state::{Ctx, Engine, Env, invariant, num_stop};
 use super::trace::Kind as TraceKind;
+use super::ty::percent_range;
 use crate::base::Code;
 use crate::hole::{Hole, spread};
-use crate::model::{BindInfo, KeyVal, NameKind, Reality, Ty, Value};
-use crate::syntax::{Expr, Key, Lit, PRef, Pin, PinForm, Stop, Value as Written};
+use crate::model::{BindInfo, Class, KeyVal, NameKind, Number, Reality, Shown, Ty, Unit, Value};
+use crate::syntax::{Domain as Over, Expr, Key, Lit, PRef, Pin, PinForm, Stop, Value as Written};
 use crate::time::Day;
 
 impl Engine {
@@ -446,9 +447,9 @@ impl Engine {
         let mut head = id.to_owned();
         if !keys.is_empty() {
             let mut texts = Vec::with_capacity(keys.len());
-            for key in &keys {
+            for (key, bind) in keys.iter().zip(binds) {
                 texts.push(match key {
-                    Some(key) => key.text(),
+                    Some(key) => pin_key_text(m, bind, key, (env, ctx))?,
                     None => "*".to_owned(),
                 });
             }
@@ -694,6 +695,34 @@ fn plain_literal(m: &Reality, e: &Expr) -> bool {
         return !matches!(m.names.kind(name), Some(NameKind::Input | NameKind::Def));
     }
     matches!(e, Expr::Lit(_) | Expr::Neg(_) | Expr::Str(_))
+}
+
+/// A pin's key as its position's type prints it: a `num %` range's with its `%`, `fac[2 %]`,
+/// any other as it is. L §2.4 Values, §8.2 `pinned:` (tally 2.3.2, ruling 38).
+///
+/// # Errors
+///
+/// `NotBuilt` where the range's type can't be seen; a number error.
+fn pin_key_text(
+    m: &Reality,
+    bind: &BindInfo,
+    key: &KeyVal,
+    (env, ctx): (&Env, Ctx),
+) -> Result<String, Stop> {
+    let KeyVal::Value(held) = key else {
+        return Ok(key.text());
+    };
+    if let (Over::Range(parts), Value::Number(n)) = (&bind.node.domain, &held.value)
+        && n.unit().is_one()
+        && percent_range(m, parts, env, ctx)?
+    {
+        let typed = Number {
+            class: Class::Num(Unit::one(), Shown::Percent),
+            ..n.clone()
+        };
+        return Value::Number(typed).typed_text(m).map_err(num_stop);
+    }
+    Ok(key.text())
 }
 
 /// A pin's value at the keys it names, every key named: a per-unit price's figure is in CUR

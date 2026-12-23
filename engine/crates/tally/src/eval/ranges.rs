@@ -568,8 +568,25 @@ pub(crate) fn place_in_list(m: &Reality, lits: &[Lit], key: &KeyVal) -> Option<u
     let text = key.text();
     lits.iter().position(|lit| match range_literal_key(m, lit) {
         Ok(Some(held)) => held == *key,
-        Ok(None) | Err(_) => lit.text() == text,
+        Ok(None) | Err(_) => written_text(lit) == text,
     })
+}
+
+/// A list's key as the list writes it, a number with its unit: `1 month` and `1 year` are two
+/// keys (refcore's `resolve_text`). L §2.5 Keys.
+pub(super) fn written_text(lit: &Lit) -> String {
+    crate::load::expr_text(&lit.expr())
+}
+
+/// Key `key` of a key list, printed as the list writes it, `l1[2.50 PLN]`, `l4[1.50 %]`, in a
+/// question, an entry and a pin alike (refcore's list keys are their written text). L §2.4
+/// Values, §2.5 Keys.
+pub(crate) fn as_written(key: KeyVal, lit: &Lit) -> KeyVal {
+    if let KeyVal::Value(held) = key {
+        let text = written_text(lit);
+        return KeyVal::Value(Box::new(RangeValue { text, ..*held }));
+    }
+    key
 }
 
 /// A key as the range of type `ty` prints it: a number or money in a range of a `num` is that
@@ -720,14 +737,30 @@ fn too_many_keys(m: &Reality, ends: &Ends) -> Result<String, Stop> {
     ))
 }
 
-/// `<a> .. <b>[ step <s>]`, the ends and step as the range's values print. L §2.3 `bind`.
+/// `<a> .. <b>[ step <s>]`, the ends and step in the type the range's values print in
+/// (refcore's `range_txt`; tally 2.3.2, ruling 38). L §2.3 `bind`, §2.4 Values.
 fn range_text(m: &Reality, (a, b, s): &Ends) -> Result<String, Stop> {
-    let step = match s {
-        Some(s) => format!(" step {}", s.text(m).map_err(num_stop)?),
-        None => String::new(),
+    let Some(s) = s else {
+        let (a, b) = (a.text(m).map_err(num_stop)?, b.text(m).map_err(num_stop)?);
+        return Ok(format!("{a} .. {b}"));
     };
-    let (a, b) = (a.text(m).map_err(num_stop)?, b.text(m).map_err(num_stop)?);
-    Ok(format!("{a} .. {b}{step}"))
+    let shown = |v: &Value| in_range_type(m, v, (a, s))?.text(m).map_err(num_stop);
+    Ok(format!("{} .. {} step {}", shown(a)?, shown(b)?, shown(s)?))
+}
+
+/// End or step `v` of a range that starts at `first` and steps by `step`, in the type of the
+/// range's values, `first`'s unit; as it is where that has none. L §2.4 Values, §5.6.
+fn in_range_type(m: &Reality, v: &Value, (first, step): (&Value, &Value)) -> Result<Value, Stop> {
+    let (Some(x), Some(start), Some(by)) = (operand(m, v)?, operand(m, first)?, operand(m, step)?)
+    else {
+        return Ok(v.clone());
+    };
+    let unit = start.unit(m)?;
+    if unit.is_one() || x.unit(m)?.conv(&unit).map_err(num_stop)?.is_none() {
+        return Ok(v.clone());
+    }
+    let kind = values_kind((start.kind, &by.kind), &unit);
+    finish(m, in_unit(m, &x, &unit)?, kind)
 }
 
 /// The value of a range that `key` equals, by arithmetic on the value (refcore's `range_has`;
@@ -1315,5 +1348,128 @@ version v
             ],
             "each range beside its members written out"
         );
+    }
+
+    /// Ranges of a `num %` and from a `num PLN`, a list of keys with units, an integer index,
+    /// and the asks of a test after its rows.
+    const TYPED: &str = r#"model typed_keys
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+unit PLN: currency minor 0.01
+unit EUR: currency minor 0.01
+index ns = int 1..3
+
+input lo: num %
+input hi: num %
+input st: num %
+input plain: num
+input nz: num PLN
+input cap: money PLN
+input one: money PLN
+input off: money PLN
+input year: num year
+input fac[p in lo .. hi step st]: num
+input fap[p in lo .. hi step plain]: num
+input pls[g in nz .. cap step one]: num
+input ls[g in [1 month, 1 year]]: num
+input cs[g in [1 PLN, 1 EUR]]: num
+input fn[n in ns]: num
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  lo = 1
+  hi = 3
+  st = 1
+  plain = 0.01
+  nz = 0
+  cap = 3
+  one = 1
+  off = 0.5
+  year = 1 year
+  ls[1 month] = 11
+  ls[12 month] = 12
+  cs[1 EUR] = 2
+  fn[*] = 1
+"#;
+
+    /// The answer's lines for `asks` added to [`TYPED`], its cuts and warnings left out.
+    fn typed(asks: &str) -> Vec<String> {
+        let given = vec![Given {
+            path: "typed.tally".to_owned(),
+            bytes: Some(format!("{TYPED}\n{asks}\n").into_bytes()),
+        }];
+        let answer = run(Files::new(given), &Request::new(Asks::Every)).expect("an answer");
+        let lines = answer.lines().iter();
+        lines
+            .filter(|line| !line.starts_with("  cut") && !line.starts_with("warning"))
+            .cloned()
+            .collect()
+    }
+
+    #[test]
+    fn a_key_and_a_range_print_in_the_ranges_type() {
+        // L §2.4 Values (tally 2.3.2, ruling 38): a pin's key at a range of `num %`, plain where
+        // its step is a plain num; a message's range in the type its values print in
+        let lines = typed(
+            "ask a: fac[2 %] with fac[2 %] = 9\n\
+             ask b: fap[2 %] with fap[2 %] = 9\n\
+             ask c: pls[off]",
+        );
+        assert_eq!(
+            lines,
+            [
+                "a: 9",
+                "  pinned: fac[2 %] = 9",
+                "b: 9",
+                "  pinned: fap[0.02] = 9",
+                "c: refused: RUN-KEY 0.50 PLN is not a value of 0 PLN .. 3 PLN step 1 PLN",
+            ],
+            "each in its type"
+        );
+    }
+
+    #[test]
+    fn a_lists_keys_are_told_apart_by_their_units_and_print_as_written() {
+        // L §2.5 Keys (tally 2.3.2): `1 month` and `1 year` are two keys, a row's `12 month` the
+        // second, and a question and a pin name one as the list writes it
+        let lines = typed(
+            "ask a: ls[g] for g in [1 month, 1 year]\n\
+             ask b: ls[year]\n\
+             ask c: cs[one]\n\
+             ask d: cs[one] with cs[1 PLN] = 9",
+        );
+        assert_eq!(
+            lines,
+            [
+                "a (g = 1 month): 11",
+                "a (g = 1 year): 12",
+                "b: 12",
+                "c: ?\"cs at 1 PLN: no value\" (cs[1 PLN])",
+                "d: 9",
+                "  pinned: cs[1 PLN] = 9",
+            ],
+            "two keys"
+        );
+    }
+
+    #[test]
+    fn a_figure_as_a_pins_key_is_refused_at_load() {
+        // L §7.1 An ask: a pin's value is a literal, its key at an index no figure but a key
+        for ask in [
+            "ask a: fn[1] with fn[1.234] = 5",
+            "ask a: fn[1] as if {fn[1.234] = 5}",
+        ] {
+            assert_eq!(
+                typed(ask),
+                ["refused: LOAD-LITERAL figure 1.234 in an ask; make it a row (typed.tally:46)"],
+                "{ask}"
+            );
+        }
     }
 }

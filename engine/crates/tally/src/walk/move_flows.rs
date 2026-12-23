@@ -14,7 +14,7 @@
 //! counts in its `flows`; a movement as planned meets no refusal of a walk, so the walk's own
 //! plan never turns on what it refuses; a place's flows are `flows.rs`'s.
 
-use super::ends::{PADS, RefusedSet};
+use super::ends::{PADS, Refused, RefusedSet};
 use super::flows::span_last;
 use super::instance::{Amount, Dated, Exists, HoleSrc, Inst, Status};
 use super::plan::{invariant, qty_value};
@@ -601,12 +601,13 @@ impl Engine {
     ) -> Result<Option<Refusal>, Stop> {
         let wanted = (movement.to_owned(), leg.to_owned());
         let walk = if ctx.at.is_none() && ctx.legs == Legs::Finished {
-            if let Some(read) = self.refused_by_each(&wanted, ctx.cut) {
-                return read;
+            if let Some(each) = self.refused_by_each(&wanted, ctx.cut) {
+                return Ok(self.refusal_taken(each?));
             }
             match self.walk_or_failed(m, ctx.cut) {
                 Err(Stop::NotBuilt(why)) if why == UNSET_AXIS => {
-                    return self.refused_in_each(m, &wanted, ctx.cut, Stop::NotBuilt(why));
+                    let each = self.refused_in_each(m, &wanted, ctx.cut, Stop::NotBuilt(why))?;
+                    return Ok(self.refusal_taken(each));
                 }
                 walked => walked?,
             }
@@ -617,6 +618,15 @@ impl Engine {
             }
         };
         self.chain_refusal(walk, &wanted)
+    }
+
+    /// The refusal a read takes, with what it rests on, which the read lists as its own: a leg,
+    /// an attribute, a balance or a later movement it reaches alike (tally 2.3.2, ruling 43).
+    /// L §8.2 One read set; E §4.2 step 5.
+    fn refusal_taken(&mut self, why: Option<Refused>) -> Option<Refusal> {
+        let Refused { refusal, read } = why?;
+        self.absorb(&read);
+        Some(refusal)
     }
 
     /// The walk a read in `ctx` is booked in, whose refusals so far it meets: the walk a
@@ -691,11 +701,11 @@ impl Engine {
         let mut next = Some((id, None));
         while let Some((wid, before)) = next {
             let walk = self.walk(wid)?;
-            if let Some(refusal) = walk.refused.before(wanted, before) {
-                // the refusal is read with what it rests on (L §8.2; B1 on #241)
-                let (refusal, read) = (refusal.clone(), walk.refused_reads(&wanted.0));
-                self.absorb(&read);
-                return Ok(Some(refusal));
+            if let Some(why) = walk.refused.before(wanted, before) {
+                // the refusal is read with what it rests on, wherever it reaches (L §8.2; B1 on
+                // #241; tally 2.3.2, ruling 43)
+                let why = why.clone();
+                return Ok(self.refusal_taken(Some(why)));
             }
             next = walk.proj.as_ref().map(|p| (p.base, Some(p.point)));
         }
@@ -1581,6 +1591,46 @@ version v
             asked(ATTRIBUTE, "pay.amt with take = 5.00 PLN"),
             "5.00 PLN",
             "nothing refused"
+        );
+    }
+
+    #[test]
+    fn a_refused_read_lists_the_plan_its_refusal_rests_on_wherever_it_reaches() {
+        // L §8.2 One read set (tally 2.3.2, ruling 43): `op` broke the savings and nothing
+        // fulfils it, so it is listed under its own leg, an attribute that reads it, a later
+        // movement whose leg reads that, a balance it changes, a sum over members it refuses and
+        // a balance they book
+        let text = ATTRIBUTE.replace("  on 2027-01-01\n  start", "  on 2027-07-31\n  start");
+        let listed = |value: &str| -> Vec<String> {
+            let given = vec![Given {
+                path: "r7.tally".to_owned(),
+                bytes: Some(format!("{text}\nask q: {value}\n").into_bytes()),
+            }];
+            let request = Request::new(Asks::Named(vec!["q".to_owned()]));
+            let answer = run(Files::new(given), &request).expect("an answer");
+            let lines = answer.lines().iter();
+            lines
+                .filter_map(|line| line.strip_prefix("  unfulfilled: "))
+                .map(str::to_owned)
+                .collect()
+        };
+        for value in [
+            "op.cash.amount",
+            "pay.amt",
+            "pay.cash.amount",
+            "echo.cash.amount",
+            "bal(sav, 2027-03-01)",
+        ] {
+            assert_eq!(listed(value), ["op"], "{value}");
+        }
+        assert_eq!(
+            listed("sum(o.amt for o in outs over yy)"),
+            ["op", "pay"],
+            "and the member read"
+        );
+        assert!(
+            listed("bal(shop, 2027-07-30)").contains(&"op".to_owned()),
+            "a balance they book"
         );
     }
 

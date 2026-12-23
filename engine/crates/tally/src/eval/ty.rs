@@ -17,7 +17,7 @@ use super::expr::literal;
 use super::state::{Ctx, Env, num_stop};
 use crate::model::Target;
 use crate::model::{
-    Class, Code, IndexInfo, KeyVal, Lone, MvRef, MvSrc, Number, Reality, Ty, Unit, Value,
+    Class, Code, IndexInfo, KeyVal, Lone, MvRef, MvSrc, Number, Reality, Shown, Ty, Unit, Value,
     currency_id, currency_unit, num_money,
 };
 use crate::num::Num;
@@ -377,6 +377,28 @@ fn range_sample(
         Some(last) if is_flex(&last) => Some(Value::int(0)),
         last => last,
     })
+}
+
+/// Whether a stepped range's values are `num %`: its ends are, and its step, a bare figure
+/// aside, since the `%` is kept where every operand has it (refcore's `range_type`, `unify`).
+/// L §2.4 Values, §2.5 Keys, §5.6.
+///
+/// # Errors
+///
+/// As [`sample`].
+pub(super) fn percent_range(
+    m: &Reality,
+    parts: &(Expr, Expr, Option<Expr>),
+    env: &Env,
+    ctx: Ctx,
+) -> Result<bool, Stop> {
+    let percent = |v: &Value| matches!(v, Value::Number(n) if matches!(n.class, Class::Num(_, Shown::Percent)));
+    let ends = range_sample(m, parts, env, ctx)?;
+    let step = match &parts.2 {
+        Some(step) => sample(m, step, env, ctx)?,
+        None => None,
+    };
+    Ok(ends.is_some_and(|v| percent(&v)) && step.is_some_and(|v| percent(&v) || is_flex(&v)))
 }
 
 /// A movement of event kind `kind` as a sample.

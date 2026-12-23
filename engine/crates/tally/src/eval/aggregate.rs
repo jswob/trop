@@ -30,7 +30,7 @@ use super::windows::End;
 use crate::base::{Code, Refusal, Run};
 use crate::book::Reading;
 use crate::hole::{Hole, spread};
-use crate::model::{Class, Number, Reality, Ty, Value, Window, currency_id};
+use crate::model::{Class, Number, Reality, Shown, Ty, Value, Window, currency_id};
 use crate::num::{Money, Num};
 use crate::syntax::{Agg, AggFn, Bind, Expr, Stop};
 use crate::walk::lowest_shape;
@@ -961,6 +961,12 @@ fn sum_terms(m: &Reality, agg: &Agg, terms: Vec<Value>) -> Result<Value, Stop> {
     for t in it {
         acc = arith(m, Op::Add, &acc, &t)?;
     }
+    // money an `if` picked beside a `num CUR` is that `num` in a sum, of one term too
+    if let Value::Number(n) = &mut acc
+        && let Class::Num(_, shown @ Shown::Picked) = &mut n.class
+    {
+        *shown = Shown::Plain;
+    }
     Ok(acc)
 }
 
@@ -1339,6 +1345,57 @@ version v
                 "weighed: ≈ 0 ± 0.3",
             ],
             "every member's interval"
+        );
+    }
+
+    /// Money an `if` picks beside a `num PLN`, alone and summed.
+    const PICKED: &str = r#"model picked
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+unit PLN: currency minor 0.01
+index ks = 1..2
+
+input here[k in ks]: bool
+input fee: money PLN
+input rate: num PLN
+
+ask alone: if here[1] then fee else rate
+ask one: sum(if here[k] then fee else rate for k in ks where here[k])
+ask two: sum(if here[k] then fee else rate for k in ks)
+ask money: sum(fee for k in ks where here[k])
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  here[1] = true
+  here[2] = false
+  fee = 5.00 PLN
+  rate = 3 PLN
+"#;
+
+    #[test]
+    fn a_sum_of_one_picked_term_is_of_the_sums_type() {
+        // L §3.2: the sum's type is `num PLN` whether one term is met or two
+        let given = vec![Given {
+            path: "picked.tally".to_owned(),
+            bytes: Some(PICKED.as_bytes().to_vec()),
+        }];
+        let answer = run(Files::new(given), &Request::new(Asks::Every)).expect("an answer");
+        let lines = answer.lines().iter().filter(|line| !line.starts_with("  "));
+        assert_eq!(
+            lines.collect::<Vec<_>>(),
+            [
+                "alone: 5.00 PLN",
+                "money: 5.00 PLN",
+                "one: 5 PLN",
+                "two: 8 PLN"
+            ],
+            "one term as two"
         );
     }
 }

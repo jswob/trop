@@ -8,7 +8,7 @@
 //! it); a keyed place inside a key is resolved one level deep, never recursively.
 
 use super::steps::{Loader, refuse};
-use super::texts::text;
+use super::texts::{lit_txt, text};
 use crate::base::Load;
 use crate::eval::How;
 use crate::model::{BindInfo, Domain, IndexForm, IndexInfo, KeyVal, NameKind, Reality};
@@ -93,9 +93,10 @@ pub(super) fn lit_of_expr(expr: &Expr) -> Option<Lit> {
     None
 }
 
-/// A literal's text, as a message names it (refcore's `_lit_text`, `resolve_text`).
+/// A literal's text, as a message names it and a list's keys are told apart, a number with its
+/// unit: `1 month`, `1 year` (refcore's `_lit_text`, `resolve_text`). L §2.5 Keys.
 pub(super) fn lit_text(lit: &Lit) -> String {
-    lit.text()
+    lit_txt(lit)
 }
 
 /// A key's source text: the text that names it in its index (refcore's `key_source_text`).
@@ -169,20 +170,30 @@ pub(super) fn resolve_key(
                 ));
             };
             let text = lit_text(lit);
-            if !keys.iter().any(|k| lit_text(k) == text) {
+            // a number, money or a day is the key a read of its value takes, `0.5` as `1`
+            // (tally 2.3.2, N273.10); a name is a key of the list
+            let named = keys.iter().find(|k| lit_text(k) == text);
+            let held = value_literal(m, lit, file, line)?;
+            // and `12 month` the list's `1 year`: the key it equals
+            let equal = || {
+                let at = crate::eval::place_in_list(m, keys, held.as_ref()?)?;
+                keys.get(at)
+            };
+            let Some(member) = named.or_else(equal) else {
                 return Err(refuse(
                     Load::Key,
                     format!("{text} is not a key of the list"),
                     file,
                     line,
                 ));
-            }
-            // a number, money or a day is the key a read of its value takes, `0.5` as `1`
-            // (tally 2.3.2, N273.10); a name is a key of the list
-            Ok(value_literal(m, lit, file, line)?.unwrap_or(KeyVal::Key {
-                index: "[list]".to_owned(),
-                name: text,
-            }))
+            };
+            Ok(held.map_or_else(
+                || KeyVal::Key {
+                    index: "[list]".to_owned(),
+                    name: text.clone(),
+                },
+                |val| crate::eval::as_written(val, member),
+            ))
         }
         Domain::Range => range_key_of(m, key, file, line),
     }

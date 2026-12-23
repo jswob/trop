@@ -18,6 +18,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
 
 use super::agenda::{Act, Mv, Planned};
+use super::ends::Refused;
 use super::instance::{Amount, Dated, End, Inst, LegVal, Status};
 use super::plan::{invariant, qty_value};
 use super::point::At;
@@ -269,9 +270,9 @@ impl Engine {
             let planned = self.movement(id, mv)?;
             let (movement, lg) = planned.leg(leg)?;
             let refused = &self.walk(id)?.refused;
-            if let Some(err) = refused.of(&movement.id, &lg.name).cloned() {
-                let read = (movement.id.as_str(), lg, &movement.coll);
-                return self.walk_mut(id)?.refuse_leg(m, read, &err, at);
+            if let Some(why) = refused.of(&movement.id, &lg.name).cloned() {
+                let read = (movement.id.as_str(), lg);
+                return self.walk_mut(id)?.refuse_leg(m, read, &why, at);
             }
         }
         match act {
@@ -539,8 +540,9 @@ impl Engine {
             self.counts.add(crate::Unit::Leg);
         }
         let walk = self.walk_mut(id)?;
-        if let Some(e) = err {
-            return walk.refuse_leg(m, (movement, lg, coll), &e, at);
+        if let Some(refusal) = err {
+            let read = coll.clone();
+            return walk.refuse_leg(m, (movement, lg), &Refused { refusal, read }, at);
         }
         let whole = !dropped || mask.whole;
         for (p, sign) in &on {

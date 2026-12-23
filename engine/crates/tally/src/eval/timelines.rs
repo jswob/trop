@@ -26,7 +26,7 @@ use crate::book::{Adjustment, Coverage, Linked, Measured, Obs};
 use crate::model::{Reality, World};
 use crate::syntax::Stop;
 use crate::time::Day;
-use crate::walk::{Bookings, CutPlans, Inst, Parked, ProjKey, Trees, Walk};
+use crate::walk::{Bookings, CutPlans, Inst, Parked, ProjKey, Refused, Trees, Walk};
 
 /// A timeline's key: the world its walks are walked in and the pins on items they reach
 /// (E §3.3). It has no order of its own (R-47): timelines are found by equality.
@@ -137,7 +137,7 @@ pub(crate) struct Timeline {
 }
 
 /// The legs a walk refused, by (move, leg).
-pub(crate) type LegRefusals = BTreeMap<(String, String), Refusal>;
+pub(crate) type LegRefusals = BTreeMap<(String, String), Refused>;
 
 /// Every combination of positions in lists of `counts` options, the first list slowest
 /// (refcore's `combos`); `None` past `cap` combinations, counted as they are made, so a
@@ -171,18 +171,24 @@ pub(crate) fn combinations(counts: &[usize], cap: usize) -> Option<Vec<Vec<usize
 /// `NotBuilt` where two walks differ on it, which only a read outside its ask's line meets
 /// (its `law`, `as known` or `with` pins), as an axis read there does (refcore's interpreter
 /// guard).
-fn agreed(each: &[LegRefusals], wanted: &(String, String)) -> Result<Option<Refusal>, Stop> {
-    let mut seen: Option<Option<&Refusal>> = None;
-    for legs in each {
-        let got = legs.get(wanted);
-        if seen.is_some_and(|first| first != got) {
-            return Err(Stop::NotBuilt(
-                "a leg's refusal that differs by an axis, read outside its ask's line",
-            ));
+fn agreed(each: &[LegRefusals], wanted: &(String, String)) -> Result<Option<Refused>, Stop> {
+    let mut walks = each.iter().map(|legs| legs.get(wanted));
+    let mut answer = walks.next().flatten().cloned();
+    for got in walks {
+        match (&mut answer, got) {
+            (None, None) => {}
+            // the answer rests on what each combination's walk read
+            (Some(why), Some(other)) if why.refusal == other.refusal => {
+                why.read.merge(&other.read);
+            }
+            (Some(_), _) | (None, Some(_)) => {
+                return Err(Stop::NotBuilt(
+                    "a leg's refusal that differs by an axis, read outside its ask's line",
+                ));
+            }
         }
-        seen = Some(got);
     }
-    Ok(seen.flatten().cloned())
+    Ok(answer)
 }
 
 impl Timeline {
@@ -360,7 +366,7 @@ impl Engine {
         &self,
         wanted: &(String, String),
         cut: Day,
-    ) -> Option<Result<Option<Refusal>, Stop>> {
+    ) -> Option<Result<Option<Refused>, Stop>> {
         Some(agreed(self.each_refused.get(&cut)?, wanted))
     }
 
@@ -386,7 +392,7 @@ impl Engine {
         wanted: &(String, String),
         cut: Day,
         stop: Stop,
-    ) -> Result<Option<Refusal>, Stop> {
+    ) -> Result<Option<Refused>, Stop> {
         let unset = self.unset_walk_axes(m, self.timelines.now.pins)?;
         if unset.is_empty() {
             return Err(stop);

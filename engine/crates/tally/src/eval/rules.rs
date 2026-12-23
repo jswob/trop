@@ -28,7 +28,7 @@ use crate::read::{Clocks, Test, candidates, choose, held, origin, rule_in_force,
 use crate::syntax::{Expr, LawDate, RuleValue, Stop};
 use crate::time::Day;
 
-use super::convert::{ConvertFor, Converted, convert_read, given};
+use super::convert::{ConvertFor, Converted, FieldOf, convert_read, given, named_fields};
 use super::ids::Keys;
 use super::memo::{CellId, LawClass, Read, rows_class, rules_class};
 use super::read::{at_keys, pinned_at, row_cell, shown};
@@ -740,7 +740,7 @@ impl Engine {
         } else {
             match convert_read(m, &row.value, &def.ty, &def.id, &of)? {
                 Converted::Hole(text) => Value::Hole(Hole::asked(&text, &figure)),
-                Converted::Value(v) => v,
+                Converted::Value(v) => named_fields(v, &figure, FieldOf::Item),
             }
         };
         let shown = shown(m, &value)?;

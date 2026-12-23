@@ -13,7 +13,7 @@
 
 use super::arith::int_of;
 use super::ids::{KeyId, Keys, TupleId};
-use super::ranges::value_key;
+use super::ranges::{as_written, value_key, written_text};
 use super::state::{Ctx, Engine, Env, Figures, a_day, invariant, num_stop, refuse};
 use super::windows::{Takes, imprecise, listed, single};
 use crate::base::Run;
@@ -394,7 +394,7 @@ pub(crate) fn to_key(m: &Reality, item: &str, v: &Value, domain: &Domain) -> Res
 /// Value `v` as a key of a written key list `lits`, `[1.5, 2]`: keyed as a stepped range's
 /// value is (an integer an int key, any other number by its value, a day itself), or a key's
 /// written text, `1.5`, by the literal written so, where the list holds it; none where it
-/// doesn't (L §2.5, §5.14).
+/// doesn't (L §2.5, §5.14). It prints as the list writes it (`as_written`).
 ///
 /// # Errors
 ///
@@ -403,9 +403,10 @@ fn list_key(m: &Reality, v: &Value, lits: &[Lit]) -> Result<Option<KeyVal>, Stop
     let unbuilt = || Stop::NotBuilt("a key of a key list of names");
     if let Value::Word(text) = v {
         for lit in lits {
-            if lit.text() == *text {
+            if written_text(lit) == *text {
                 let held = super::expr::literal(m, lit, Figures::Rule)?;
-                return value_key(m, &held)?.ok_or_else(unbuilt).map(Some);
+                let held = value_key(m, &held)?.ok_or_else(unbuilt)?;
+                return Ok(Some(as_written(held, lit)));
             }
         }
         return Ok(None);
@@ -419,7 +420,7 @@ fn list_key(m: &Reality, v: &Value, lits: &[Lit]) -> Result<Option<KeyVal>, Stop
         let held = super::expr::literal(m, lit, Figures::Rule)?;
         let held = value_key(m, &held)?.ok_or_else(unbuilt)?;
         if held == key {
-            return Ok(Some(held));
+            return Ok(Some(as_written(held, lit)));
         }
     }
     Ok(None)

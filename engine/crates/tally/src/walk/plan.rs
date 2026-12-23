@@ -17,6 +17,7 @@
 //! min(t, K); a run-time refusal met evaluating an instance stays with that instance; a move's
 //! instances are computed once per cut, and a move that reads its own instances is `RUN-CYCLE`.
 
+use super::ends::Refused;
 use super::instance::{
     Amount, Booked, BookedLeg, Dated, End, Exists, Inst, LegVal, Seed, Status, inst_order,
 };
@@ -655,7 +656,8 @@ impl Engine {
     /// books it: where a leg its move reaches is refused by then, the movement is read again
     /// under the walk's refusals, and its leg is refused where its amount, its day or its
     /// existence reads one; its day and existence stay as planned (refcore's `reread_inst`). None
-    /// for a leg refused as planned already. L §8 What a result reads; E §4.2 step 5.
+    /// for a leg refused as planned already. What that reading met is what the refusal rests on
+    /// (tally 2.3.2, ruling 43). L §8 What a result reads, §8.2; E §4.2 step 5.
     ///
     /// # Errors
     ///
@@ -665,7 +667,7 @@ impl Engine {
         m: &Reality,
         id: usize,
         (inst, leg): (&Inst, &LegVal),
-    ) -> Result<Option<Refusal>, Stop> {
+    ) -> Result<Option<Refused>, Stop> {
         if matches!(leg.amount, Amount::Refused(_)) {
             return Ok(None);
         }
@@ -680,19 +682,19 @@ impl Engine {
         let outer = self.holding(Node::new(NodeKind::Move, &mv.id));
         let mark = self.reads_apart();
         self.push();
-        let read = self.read_as_booked(m, id, mv, inst);
-        self.pop_alone();
+        let legs = self.read_as_booked(m, id, mv, inst);
+        let read = self.pop_alone();
         self.reads_back(mark);
         self.holder = outer;
-        let legs = match read {
-            Ok(legs) => legs,
-            Err(Stop::Refused(r)) if super::order::run_time(&r) => return Ok(Some(r)),
+        let refusal = match legs {
+            Ok(legs) => legs.into_iter().find_map(|lg| match lg.amount {
+                Amount::Refused(r) if lg.name == leg.name => Some(r),
+                Amount::Refused(_) | Amount::Hole(_) | Amount::Qty(_) => None,
+            }),
+            Err(Stop::Refused(r)) if super::order::run_time(&r) => Some(r),
             Err(stop) => return Err(stop),
         };
-        Ok(legs.into_iter().find_map(|lg| match lg.amount {
-            Amount::Refused(r) if lg.name == leg.name => Some(r),
-            Amount::Refused(_) | Amount::Hole(_) | Amount::Qty(_) => None,
-        }))
+        Ok(refusal.map(|refusal| Refused { refusal, read }))
     }
 
     /// The attributes of planned movement `inst` that a leg refused by then refuses, as walk
@@ -707,30 +709,28 @@ impl Engine {
         m: &Reality,
         id: usize,
         inst: &Inst,
-    ) -> Result<Vec<(String, Refusal)>, Stop> {
+    ) -> Result<Vec<(String, Refused)>, Stop> {
         let reached = self.legs_behind(m, &inst.move_id);
         if self.refused_among((id, None), &reached)?.is_empty() {
             return Ok(Vec::new());
         }
         let outer = self.holding(Node::new(NodeKind::Move, &inst.move_id));
         let mark = self.reads_apart();
-        self.push();
         let read = self.attrs_as_booked(m, id, inst);
-        self.pop_alone();
         self.reads_back(mark);
         self.holder = outer;
         read
     }
 
     /// The refusals of the attributes of planned movement `inst` that reach a leg, each read
-    /// under the legs walk `id` has refused by now, at the movement's booking cut. L §8 What a
-    /// result reads; E §4.1 step 2.
+    /// under the legs walk `id` has refused by now, at the movement's booking cut, with what it
+    /// read. L §8 What a result reads, §8.2; E §4.1 step 2.
     fn attrs_as_booked(
         &mut self,
         m: &Reality,
         id: usize,
         inst: &Inst,
-    ) -> Result<Vec<(String, Refusal)>, Stop> {
+    ) -> Result<Vec<(String, Refused)>, Stop> {
         let (Some(mv), Some(attrs)) = (
             m.moves.get(&inst.move_id),
             m.graph.leg_attrs.get(&inst.move_id),
@@ -747,10 +747,13 @@ impl Engine {
             if !attrs.contains(name) {
                 continue;
             }
-            match self.ev(m, e, &inst.env, ctx) {
+            self.push();
+            let value = self.ev(m, e, &inst.env, ctx);
+            let read = self.pop_alone();
+            match value {
                 Ok(_) => {}
-                Err(Stop::Refused(r)) if super::order::run_time(&r) => {
-                    refused.push((name.clone(), r));
+                Err(Stop::Refused(refusal)) if super::order::run_time(&refusal) => {
+                    refused.push((name.clone(), Refused { refusal, read }));
                 }
                 Err(stop) => return Err(stop),
             }
@@ -784,10 +787,14 @@ impl Engine {
             exists: (*inst.exists0).clone(),
             at_cut: inst.answered.as_ref().map(|(at, _)| *at),
         };
-        match self.eval_inst(m, mv, &seed, tctx)? {
-            Some(Inst { err: Some(err), .. }) => Err(Stop::Refused(err)),
-            Some(again) => Ok(again.legs),
-            None => Ok(Vec::new()),
+        let Some(again) = self.eval_inst(m, mv, &seed, tctx)? else {
+            return Ok(Vec::new());
+        };
+        // an instance keeps what its evaluation met: its reader's here (L §8.2)
+        self.absorb(&again.coll);
+        match again.err {
+            Some(err) => Err(Stop::Refused(err)),
+            None => Ok(again.legs),
         }
     }
 

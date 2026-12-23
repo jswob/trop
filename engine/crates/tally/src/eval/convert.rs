@@ -15,6 +15,7 @@ use super::keys::literal_key;
 use super::read::keyed;
 use super::state::{invariant, num_stop, refuse, unit_stop};
 use crate::base::{Load, Refusal, Run};
+use crate::hole::Hole;
 use crate::model::{
     BindInfo, Class, Code, CodeKind, Domain, Lone, NameKind, Number, Pat, PeriodWord, Reality,
     Shown, Ty, Unit, Value, Window, currency_id, currency_unit, money_num, num_money,
@@ -469,8 +470,9 @@ fn convert_record(m: &Reality, fields: &[Field], ty: &Ty, target: &str) -> Resul
 
 /// A record field's value as a value of its field's type; a call but `window(a, b)` is no value
 /// of a row, `LOAD-UNIT` (refcore's `convert_value`, its last line; L §2.3 `field`: a window is
-/// a field's only call, and `one_of` is no name of the language, §4.4); a window, a hole or
-/// another expression stops "not built" (refcore's `convert_value` on the field). L §3.1.
+/// a field's only call, and `one_of` is no name of the language, §4.4); a stated hole is a hole
+/// where the field is read (L §5.3; tally 2.3.2); a window or another expression stops "not
+/// built" (refcore's `convert_value` on the field). L §3.1.
 fn field_value(m: &Reality, written: &FieldValue, ty: &Ty, target: &str) -> Result<Value, Stop> {
     if let FieldValue::None | FieldValue::Expr(Expr::None) = written {
         return Ok(Value::None);
@@ -489,10 +491,41 @@ fn field_value(m: &Reality, written: &FieldValue, ty: &Ty, target: &str) -> Resu
         }
         return Err(wrong_for("text", ty));
     }
-    let lit = field_literal(written).ok_or(Stop::NotBuilt(
-        "a record field that is a hole or an expression",
-    ))?;
+    if let FieldValue::Hole(text) = written {
+        // the row's read names it (`named_fields`)
+        return Ok(Value::Hole(Hole::asked(text, "")));
+    }
+    let lit =
+        field_literal(written).ok_or(Stop::NotBuilt("a record field that is an expression"))?;
     convert_lit(m, &lit, ty, target, &ConvertFor::unkeyed())
+}
+
+/// Whose name a hole stated in a field of a row's record takes. L §5.3, §5.19.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum FieldOf {
+    /// The field's own, under the item the row states: `h.r`.
+    Item,
+    /// The observed row's.
+    Row,
+}
+
+/// Value `v` of a row, each hole a field of its record states named by the field under
+/// `figure`, or by `figure` itself for an observed row (refcore's `field_holes`; the row
+/// reader builds no nested record). L §5.3 ("or a field of it"), §8.1 `HOLE-STATED`.
+pub(crate) fn named_fields(v: Value, figure: &str, of: FieldOf) -> Value {
+    let Value::Record(mut fields) = v else {
+        return v;
+    };
+    for (name, value) in &mut fields {
+        if let Value::Hole(stated) = value {
+            let named = match of {
+                FieldOf::Item => stated.asked_of(&format!("{figure}.{name}")),
+                FieldOf::Row => stated.asked_of(figure),
+            };
+            *value = Value::Hole(named);
+        }
+    }
+    Value::Record(fields)
 }
 
 /// The literal a record field states, a word read as a key included; none for `none`, a hole
@@ -1246,6 +1279,77 @@ version v
                 "g_beside: (1.05 1/year, 1 1/year)"
             ],
             "each place"
+        );
+    }
+
+    /// A row's record and an observed row's, each with a field stated as a hole.
+    const FIELD_HOLES: &str = r#"model field_holes
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+unit PLN: currency minor 0.01
+index ks = 1..2
+place konto: accounts PLN lives 2026-01-01..
+place work: accounts PLN lives 2026-01-01..
+kind pays: event certain
+  leg cash: PLN
+  attr rr: (r num %, n int)
+
+input h: (r num %, n int)
+input per[k in ks]: (r num %, n int)
+input bank: observed
+input yy: year
+def d: (r num %, n int) = h
+def seen_r: num % = sum(e.rr.r for e in pays over yy)
+def seen_n: int = sum(e.rr.n for e in pays over yy)
+
+ask a: h.r, h.n
+ask b: h
+ask c: d.r, d
+ask ff: per[2].r, per[2].n
+ask fg: explain h
+ask g: seen_r, seen_n
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  yy = 2026
+  h = (r: ?"what", n: 1)
+  per[*] = (r: ?"which", n: 2)
+  bank[r1] = (on: 2026-02-03, kind: pays, leg cash from konto to work amount 2.00 PLN, rr: (r: ?"seen", n: 4))
+"#;
+
+    #[test]
+    fn a_records_field_stated_as_a_hole_is_a_hole_where_it_is_read() {
+        // L §5.3 ("or a field of it"; tally 2.3.2): the field's question names it, `h.r`, an
+        // observed row's the row; the other fields are read as ever
+        let given = vec![Given {
+            path: "holes.tally".to_owned(),
+            bytes: Some(FIELD_HOLES.as_bytes().to_vec()),
+        }];
+        let answer = run(Files::new(given), &Request::new(Asks::Every)).expect("an answer");
+        let kept = |line: &&String| {
+            !line.starts_with("  cut")
+                && !line.starts_with("   ")
+                && !line.starts_with("  unfulfilled")
+                && !line.starts_with("warning")
+        };
+        assert_eq!(
+            answer.lines().iter().filter(kept).collect::<Vec<_>>(),
+            [
+                "a: (?\"what\" (h.r), 1)",
+                "b: (r: ?\"what\" (h.r), n: 1)",
+                "c: (?\"what\" (h.r), (r: ?\"what\" (h.r), n: 1))",
+                "ff: (?\"which\" (per[2].r), 2)",
+                "fg: (r: ?\"what\" (h.r), n: 1)",
+                "  [1] row v:h = (r: ?\"what\" (h.r), n: 1)",
+                "g: (?\"seen\" (bank[r1]), 4)",
+            ],
+            "each field's own"
         );
     }
 }

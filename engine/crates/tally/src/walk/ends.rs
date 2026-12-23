@@ -19,12 +19,22 @@ use crate::eval::Collected;
 use crate::model::Reality;
 use crate::syntax::Stop;
 
+/// Why a leg or an attribute is refused: its refusal, and what that rests on, which every read
+/// it reaches lists (L §8.2 One read set; tally 2.3.2, ruling 43). E §4.2 step 5.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Refused {
+    /// The refusal.
+    pub refusal: Refusal,
+    /// What its evaluation read: a day's sign rule, the balance it tested.
+    pub read: Collected,
+}
+
 /// The legs a walk refused, by (movement, leg), each with its refusal and the point it was
 /// refused at. E §4.2 step 5; L §8 What a result reads.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) struct RefusedLegs {
     /// Each refused leg.
-    legs: BTreeMap<(String, String), (At, Refusal)>,
+    legs: BTreeMap<(String, String), (At, Refused)>,
     /// Their keys by what the movement is of: a move, an observed input, or the pads.
     by: BTreeMap<String, Vec<(String, String)>>,
     /// What the movement of each is of, in the order they were refused.
@@ -38,16 +48,16 @@ pub(crate) type RefusedSet = BTreeSet<(String, String, String)>;
 impl RefusedLegs {
     /// Leg `leg` of movement `movement` refused at `at`; one refused before keeps the point it
     /// was first refused at. E §4.2 step 5.
-    pub(super) fn put(&mut self, (movement, leg): (&str, &str), at: At, err: &Refusal) {
+    pub(super) fn put(&mut self, (movement, leg): (&str, &str), at: At, why: &Refused) {
         let key = (movement.to_owned(), leg.to_owned());
-        if let Some((_, refusal)) = self.legs.get_mut(&key) {
-            refusal.clone_from(err);
+        if let Some((_, known)) = self.legs.get_mut(&key) {
+            known.clone_from(why);
             return;
         }
         let by = self.by.entry(moved_by(movement).to_owned());
         by.or_insert_with(Vec::new).push(key.clone());
         self.order.push(moved_by(movement).to_owned());
-        self.legs.insert(key, (at, err.clone()));
+        self.legs.insert(key, (at, why.clone()));
     }
 
     /// Whether leg `key` is refused. E §4.2 step 5.
@@ -56,7 +66,7 @@ impl RefusedLegs {
     }
 
     /// The refusal of leg `leg` of movement `movement`, if it is refused. E §4.2 step 5.
-    pub(super) fn of(&self, movement: &str, leg: &str) -> Option<&Refusal> {
+    pub(super) fn of(&self, movement: &str, leg: &str) -> Option<&Refused> {
         // most walks refuse nothing, and this is asked of every booking
         if self.legs.is_empty() {
             return None;
@@ -66,9 +76,9 @@ impl RefusedLegs {
 
     /// The refusal of leg `key`, where it was refused before point `before`, or at all with
     /// none. L §8 What a result reads.
-    pub(super) fn before(&self, key: &(String, String), before: Option<At>) -> Option<&Refusal> {
-        let (at, refusal) = self.legs.get(key)?;
-        before.is_none_or(|b| *at < b).then_some(refusal)
+    pub(super) fn before(&self, key: &(String, String), before: Option<At>) -> Option<&Refused> {
+        let (at, why) = self.legs.get(key)?;
+        before.is_none_or(|b| *at < b).then_some(why)
     }
 
     /// Which legs of what `of` names were refused before point `before`, or at all with none.
@@ -76,8 +86,8 @@ impl RefusedLegs {
     pub(super) fn among(&self, of: &BTreeSet<String>, before: Option<At>) -> RefusedSet {
         let keys = of.iter().filter_map(|by| self.by.get(by)).flatten();
         keys.filter_map(|key| {
-            let refusal = self.before(key, before)?;
-            Some((key.0.clone(), key.1.clone(), refusal.text()))
+            let why = self.before(key, before)?;
+            Some((key.0.clone(), key.1.clone(), why.refusal.text()))
         })
         .collect()
     }
@@ -92,11 +102,11 @@ impl RefusedLegs {
         self.legs.len()
     }
 
-    /// Each refused leg's refusal. E §4.2 step 5.
-    pub(crate) fn by_leg(&self) -> BTreeMap<(String, String), Refusal> {
+    /// Why each refused leg is. E §4.2 step 5.
+    pub(crate) fn by_leg(&self) -> BTreeMap<(String, String), Refused> {
         self.legs
             .iter()
-            .map(|(key, (_, refusal))| (key.clone(), refusal.clone()))
+            .map(|(key, (_, why))| (key.clone(), why.clone()))
             .collect()
     }
 }
@@ -209,8 +219,9 @@ pub(super) fn refusal_read(read: &Collected) -> Option<Collected> {
 
 #[cfg(test)]
 mod tests {
-    use super::RefusedLegs;
+    use super::{Refused, RefusedLegs};
     use crate::base::{Code, Refusal, Run};
+    use crate::eval::Collected;
     use crate::time::Day;
     use crate::walk::At;
     use std::collections::BTreeSet;
@@ -218,7 +229,10 @@ mod tests {
     #[test]
     fn a_refused_leg_keeps_the_point_it_was_first_refused_at() {
         let day = |d| Day::from_ymd(2027, 2, d).expect("a day");
-        let no = |text: &str| Refusal::new(Code::Run(Run::Place), text.to_owned());
+        let no = |text: &str| Refused {
+            refusal: Refusal::new(Code::Run(Run::Place), text.to_owned()),
+            read: Collected::default(),
+        };
         let mut legs = RefusedLegs::default();
         legs.put(("op[2027-02]", "cash"), At::end(day(1)), &no("first"));
         legs.put(("pads:rd:x@y", "cash"), At::end(day(5)), &no("a pad"));
