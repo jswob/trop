@@ -342,7 +342,7 @@ impl Engine {
         for member in &members {
             holes.extend(member.unknown.clone());
             let read = self.weight(m, p, &mut unit, &member.env, ctx);
-            if weighed.outranks(&read) {
+            if weighed.outranks(read.as_ref().err()) {
                 break;
             }
             match read? {

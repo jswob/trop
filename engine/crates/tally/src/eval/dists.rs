@@ -365,7 +365,7 @@ impl Engine {
         for member in &members {
             holes.extend(member.unknown.clone());
             let read = self.number(m, term, "discrete", &member.env, ctx);
-            if weighed.outranks(&read) {
+            if weighed.outranks(read.as_ref().err()) {
                 break;
             }
             match read? {
@@ -445,10 +445,11 @@ impl WeightsRead {
         self.each.push(weight.cloned());
     }
 
-    /// Whether `read` is a refusal met after a weight below 0, whose own refusal came first.
+    /// Whether `read`, what a read stopped with, is a refusal met after a weight below 0,
+    /// whose own refusal came first.
     /// L §8.
-    pub(super) fn outranks<T>(&self, read: &Result<T, Stop>) -> bool {
-        self.below && matches!(read, Err(Stop::Refused(r)) if a_terms_refusal(r))
+    pub(super) fn outranks(&self, read: Option<&Stop>) -> bool {
+        self.below && matches!(read, Some(Stop::Refused(r)) if a_terms_refusal(r))
     }
 
     /// The weights as their refusal lists them, a hole as `?`, where they are refused; else

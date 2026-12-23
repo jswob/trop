@@ -343,7 +343,8 @@ impl Engine {
                     continue;
                 }
                 Tuple::Refused(stop, env) => {
-                    let Some((env, zero)) = self.zero_term(m, agg, env.as_ref(), ctx)? else {
+                    let env = env.as_ref();
+                    let Some((env, zero)) = env.zip(self.zero_term(m, agg, env, ctx)?) else {
                         return Err(stop.clone());
                     };
                     terms.extend(is_approx(&zero).then_some((env, zero)));
@@ -436,21 +437,21 @@ impl Engine {
         Ok(extreme)
     }
 
-    /// The 0 a `sum` tuple refused at run adds, and its scope: none unless that scope `env` is
-    /// known and its term there is known and 0 (tally 2.3.1, rulings 17 statement A: "a `sum`
-    /// member whose term is known 0 adds 0 whatever its `where`"). L §5.11, §8.
-    fn zero_term<'e>(
+    /// The 0 a `sum` tuple refused at run adds: none unless its scope `env` is known and its
+    /// term there is known and 0 (tally 2.3.1, rulings 17 statement A: "a `sum` member whose
+    /// term is known 0 adds 0 whatever its `where`"). L §5.11, §8.
+    fn zero_term(
         &mut self,
         m: &Reality,
         agg: &Agg,
-        env: Option<&'e Env>,
+        env: Option<&Env>,
         ctx: Ctx,
-    ) -> Result<Option<(&'e Env, Value)>, Stop> {
+    ) -> Result<Option<Value>, Stop> {
         let (AggFn::Sum, Some(term), Some(env)) = (agg.func, &agg.term, env) else {
             return Ok(None);
         };
         match self.ev(m, term, env, ctx) {
-            Ok(t) => Ok(is_zero(&t).then_some((env, t))),
+            Ok(t) => Ok(is_zero(&t).then_some(t)),
             Err(Stop::Refused(r)) if a_terms_refusal(&r) => Ok(None),
             Err(stop) => Err(stop),
         }

@@ -110,7 +110,7 @@ impl Engine {
         for member in &bound {
             holes.extend(member.unknown.clone());
             let value = self.number(m, &c.forecast, CRPS, &member.env, ctx);
-            if weighed.outranks(&value) {
+            if weighed.outranks(value.as_ref().err()) {
                 break;
             }
             let value = value?;
@@ -121,7 +121,7 @@ impl Engine {
                 continue;
             };
             let read = self.number(m, weight, CRPS, &member.env, ctx);
-            if weighed.outranks(&read) {
+            if weighed.outranks(read.as_ref().err()) {
                 break;
             }
             match read? {

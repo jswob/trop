@@ -451,10 +451,13 @@ impl Engine {
         };
         let mut head = id.to_owned();
         if !keys.is_empty() {
-            let texts: Vec<String> = keys
-                .iter()
-                .map(|key| key.as_ref().map_or_else(|| "*".to_owned(), KeyVal::text))
-                .collect();
+            let mut texts = Vec::with_capacity(keys.len());
+            for key in &keys {
+                texts.push(match key {
+                    Some(key) => key.text(),
+                    None => "*".to_owned(),
+                });
+            }
             head = format!("{head}[{}]", texts.join(", "));
         }
         for field in &target.fields {
