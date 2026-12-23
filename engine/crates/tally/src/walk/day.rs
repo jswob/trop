@@ -727,8 +727,11 @@ impl Engine {
         }
         let plan = Rc::clone(&walk.plan);
         for place in plan.endings().get(&day).into_iter().flatten() {
-            for unit in walk.units_of(place) {
-                let st = walk.pstate(m, place, &unit, at);
+            // what it holds, though nothing moved it since the projection's start (E §4.3 step 1)
+            let held = self.units_held(id, place)?;
+            let ending = self.walk_mut(id)?;
+            for unit in held {
+                let st = ending.pstate(m, place, &unit, at);
                 // on a balance that is a hole the check isn't made: the balance stays its hole
                 // (L §8, what an operation decides; tally 2.3.1 R1, #248's face (b)); a refused
                 // one keeps its refusal
@@ -742,7 +745,7 @@ impl Engine {
                     Code::Run(Run::Lifespan),
                     format!("{place} ends on {} holding {shown}", day.text()),
                 );
-                walk.add(m, place, &unit, Ent::new(at, Change::Bad(err)))?;
+                ending.add(m, place, &unit, Ent::new(at, Change::Bad(err)))?;
             }
         }
         Ok(())

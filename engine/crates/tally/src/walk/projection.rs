@@ -799,6 +799,57 @@ version v
     }
 
     #[test]
+    fn a_place_that_ends_in_a_forecast_is_tested_as_the_plan_tests_it() {
+        // E §4.2 step 5 in a projection's walk (ruling 61): `old` and `two` end on 2026-06-30
+        // holding what nothing moved since the forecast's start, `void` ends empty, `late` ends
+        // after it; each read in the plan, then from 2026-05-01. The rule on b reads `old` too
+        let june = "lives 2026-01-01..2026-06-30\n";
+        let places = format!(
+            "unit EUR: currency minor 0.01\nplace old: accounts PLN {june}place void: accounts PLN \
+             {june}place late: accounts PLN lives 2026-01-01..2026-09-30\nplace two: brokers \
+             {june}input euro: money EUR\nplace world:"
+        );
+        let base = format!(
+            "{}  opening[old] = 50 PLN at 2026-01-01 start\n  opening[void] = 20 PLN at 2026-01-01 \
+             start\n  opening[late] = 50 PLN at 2026-01-01 start\n  euro = 7 EUR\nmove paid: \
+             transfers\n  on a\n  leg cash from world to two amount euro\nmove through: transfers\n  \
+             on a\n  leg cash from world to two amount each\nmove back: transfers\n  on b\n  leg cash \
+             from two to world amount each\nmove swept: transfers\n  on b\n  leg cash from void to \
+             world amount each\n",
+            HEAD.replace("place world:", &places)
+        );
+        let ended = "refused: RUN-LIFESPAN old ends on 2026-06-30 holding 50.00 PLN";
+        let euros = "refused: RUN-LIFESPAN two ends on 2026-06-30 holding 7.00 EUR";
+        let may = " from 2026-05-01";
+        let sum = |from: &str| format!("bal(sav, 2026-06-30){from} + bal(old, 2026-06-30){from}");
+        let low = |from: &str| {
+            format!("min(bal(old, d){from} for d in 2026-06-28 .. 2026-06-30 step 1 day)")
+        };
+        let one = |read: &str| (format!("bal({read})"), format!("bal({read}){may}"));
+        for (what, (plan, fore), said) in [
+            ("alone", one("old, 2026-06-30"), ended),
+            ("in a sum", (sum(""), sum(may)), ended),
+            ("in a lowest", (low(""), low(may)), ended),
+            ("the unit it holds", one("two, EUR, 2026-06-30"), euros),
+            ("the unit at zero", one("two, PLN, 2026-06-30"), "0.00 PLN"),
+            ("empty at its end", one("void, 2026-06-30"), "0.00 PLN"),
+            ("it ends later", one("late, 2026-06-30"), "50.00 PLN"),
+            ("the day before", one("old, 2026-06-29"), "50.00 PLN"),
+        ] {
+            let text =
+                format!("{base}ask plan: {plan}\nask fore: bal(sav, 2026-08-31){may}, {fore}\n");
+            assert_eq!(values(&text, "plan"), [said], "{what}: the plan");
+            let both = format!("(100.00 PLN, {said})");
+            assert_eq!(values(&text, "fore"), [both], "{what}: past the end");
+        }
+        let rule = fee(("", ""), "old", "bal(old, end_of(last + 1)) from b").replace(HEAD, &base);
+        assert_eq!(values(&rule, "plan"), [ended], "a decision's: the plan");
+        let fore = values(&rule, "fore");
+        assert_eq!(fore.len(), 171, "a decision's: one a start");
+        assert!(fore.iter().all(|v| v == ended), "a decision's: {fore:?}");
+    }
+
+    #[test]
     fn a_when_read_in_a_days_circle_holds_its_move() {
         // L §5.14.1: the projection a `when` reads is its move's, in the look at the day's circle
         // too; an ask with no projection of its own holds none

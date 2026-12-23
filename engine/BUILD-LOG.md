@@ -11857,15 +11857,17 @@ Two commits on `d1d6826c`: `3bbe532a`, ruling 60; `2a18e802`, an older fault its
 
 **Checks:** `check commit: red at tests`, 16 of 1 971 tests, the 107 vectors above (210s); its first 9 steps green; the 14 steps it left out, each by `check step`: green; `check fences: green` (69s). Only this entry was written after them.
 
-## 2026-12-23 tally 2.3.2 G6: ruling 61's lifespan mend, tried and taken out (issue #287)
+## 2026-12-23 tally 2.3.2 G6: ruling 61, a forecast closes a place as the plan does (issue #287)
 
-**No code is changed by this entry.** The mend of `close_day` (`walk/day.rs`, +6 −3) was put back with its unit test, measured, and taken out again: the brief lets two answers move, `g9/r_lifespan_x` `l_last` and `l_low_end`, and **eight more moved**. It goes to an issue.
+**The mend is in** (E §4.2 step 5). At the close of a place's last day a projection's walk tests every unit the place holds, those the walk behind left it too, not only those the projection moved: `close_day` (`walk/day.rs`), +6 −3, and a unit test. `70409819` had logged it as tried and taken out, since the brief let two answers move, `g9/r_lifespan_x` `l_last` and `l_low_end`, and **eight more moved**. The master then took all ten (answer 9).
 
 - **The eight:** `zx80` to `zx87` of `g12/pp_proj_g5_agenda_agenda`, `explain bal(tin, d) from t` with t from 2026-01-28 to 02-27 and d on or after 02-27, `tin`'s last day. Each was 10.00 PLN and becomes `RUN-LIFESPAN tin ends on 2026-02-27 holding 10.00 PLN`, the case of `l_last`; `zx88` and `zx89` beside them say so already.
-- **No expected value is stored for them:** T's vector of that text asks 16 others. `check commit` with the mend in was red at 109 vectors, the 107 below and the two named, no other. So by stamped answers the mend stays in its bounds, by answers of the stored texts it doesn't. The brief compares the texts, so the narrow reading was taken.
+- **No expected value is stored for them:** T's vector of that text asks 16 others. Only the two named wait for its stamp.
 - **What the mend does,** by the measure of a forecast that leaves nothing out: 120 new texts where a place ends inside the span (held, half emptied, emptied; accounts, holdings, unit any), 90 353 rows: 63 texts (5 734 rows) differ from the plan without it, none with it, reversed and 40 of them ask by ask too. The 280 texts of before: none differs. Its unit test held every case the brief names.
-- **Stored texts,** `7df34f7c`'s binary against the mend's: of 6 992 texts, the 311 folders and T's 373, only the two texts above differ. 39 ran past the limit and are not compared.
+- **Stored texts,** `7df34f7c`'s binary against the mend's: of 6 992 texts, the 311 folders and T's 373, only the two texts above differ. 39 ran past the limit, 20 distinct: 10 hold no projection and the 10 households no place that ends, so the mend can't reach them.
 
-**Ready if it is wanted:** the patch, test included, is `tmp/spec-2.3.2/g6/lifespan.patch` on `7df34f7c`; T would stamp the two. Refcore has the same gap.
+**Refcore has the same gap** and has to follow.
 
-**Red, 107 vectors in 16 tests,** as in the entry above: the code is the same. **Exceptions:** none, delta 0. **Mutants:** none run. **STOP-REPORTs:** none new.
+**Red, 109 vectors in 17 tests:** the 107 of the entry above, and `fixes/g9/r_lifespan_x_l_last` and `fixes/g9/r_lifespan_x_l_low_end`, which wait for T's stamp. **Exceptions:** none, delta 0. **Mutants:** none run. **STOP-REPORTs:** none new.
+
+**Checks:** `check commit: red at tests`, 17 of 1 972 tests, the 109 vectors above (387s); the 14 steps it left out, each by `check step`: green; `check fences: green` (64s). Only this entry was written after them.
