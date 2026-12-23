@@ -51,6 +51,15 @@ class NotYet(TallyError):
         TallyError.__init__(self, 'REFCORE-NOT-YET', construct, loc)
 
 
+class NeedsAxis(Exception):
+    """A leg the line reads may be refused under an option of an axis the line didn't know it reads: the line is answered
+    again, fanned out over it (L §5.5: the axes an evaluation reads are found at run time)."""
+
+    def __init__(self, axis):
+        Exception.__init__(self, axis)
+        self.axis = axis
+
+
 class NotRun(Refusal):
     """A read of a decision's movement before the walk has run it: true for this reader alone, so no cell keeps it."""
 

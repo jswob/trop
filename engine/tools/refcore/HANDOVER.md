@@ -7,6 +7,19 @@ or unclear it refuses `REFCORE-UNSPECIFIED <section>: <what>` (the list is `UNSP
 interpreter doesn't build refuses `REFCORE-NOT-YET <construct>`. Nothing may crash: an internal error becomes
 `REFCORE-NOT-YET an input this interpreter can't handle (...)` unless `REFCORE_DEBUG` is set.
 
+## tally 2.3.2, numbers as keys; the first refusal; a leg under an axis (issue #287; 2 015 tests)
+
+- **A number at a key.** `written_num` is the number a key position holds as written, its sign with it, never a fraction.
+  `key_pos` resolves one at a list's or a stepped range's position (`resolve_key_literal`, by text, then by value), and
+  marks the ones it reaches through brackets and an `if` (`_atkey`), which `lit_rule` lets pass. `key_cmp` does it for a
+  comparison with a bound key of either (`_keycmp`; `Engine.list_num` gives the key's number). One the list lacks is
+  LOAD-KEY. A computed value compared with a key of a written list of money, per cents or decimals stays LOAD-UNIT.
+- **`refused_turn`** gives an aggregate's refused member its turn: a term before it that is refused refuses first. What
+  is read to see that is dropped from the listing.
+- **`fan_for`.** `Checker.reach_axes(('balances',))` is what the timeline reads (`Model.walk_axes`). A line that reads a
+  leg and gives no option of one of them raises `NeedsAxis` where some option's walk refuses a leg; the ask is then
+  answered again, fanned out over it. Where no option refuses one, the plan's figure stands and the line names no axis.
+
 ## tally 2.3.2, a forecast reads the past from the walk it continues (issues #287, #292; 2 007 tests)
 
 - **`Walk.holding(key)`** answers which walk holds an instant, and the instant there: a projection's walk holds what

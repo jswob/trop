@@ -10,7 +10,7 @@ from fractions import Fraction
 from . import units as U
 from . import hulls as H
 from .dates import Period, ONE_DAY, next_day, END
-from .errors import TallyError, Refusal, LoadError, Unspecified, NotYet, NotRun, load_now, at_run
+from .errors import TallyError, NeedsAxis, Refusal, LoadError, Unspecified, NotYet, NotRun, load_now, at_run
 from .evaluate import member_owns, member_moves, move_owner, carry_hole, imprecise_hole, env_txt
 from .model import Span, _kv, key_text, Undecided
 from .values import (Num, Money, Int, Hole, Thing, Mv, Iv, Rec, Text, Key, NONE, CURRENCIES, fmt,
@@ -242,12 +242,36 @@ def m_ask_walk(self, ctx, day=None):
     failed on a day has refused what it refused before it."""
     if not self.m.places and not self.m.moves:
         return None
+    self.fan_for(ctx, day)
     if on_course(ctx):
         return self.course_walk(ctx, day, failed=True)
     try:
         return self.main_walk(ctx)
     except TallyError:
         return self.walks.get(('walk',) + self.wkey(self.tctx(ctx)))
+
+
+def m_fan_for(self, ctx, day):
+    """The walk reads an axis this reader gives no option of, and refuses a leg under one: what is computed from a leg
+    rests on the walk that books it, so the line is answered under each option (L §5.5, §8; tally 2.3.2). Where no
+    option refuses a leg, what the reader takes is the plan's, the same under each."""
+    ax = next((x for x in getattr(self.m, 'walk_axes', ()) if ctx.axis(x) is None), None)
+    if ax is None:
+        return
+    key = ('option refuses', ax, self.wkey(self.tctx(ctx)), day if on_course(ctx) else None)
+    out = self.run_cache.get(key)
+    if out is None:
+        out = False
+        for o in self.m.axes[ax].options:
+            c = ctx.but(axes=tuple(sorted(ctx.axes + ((ax, o),))))
+            try:
+                w = self.ask_walk(c, day)
+                out = out or w is not None and w.refusals() > 0
+            except NeedsAxis:
+                out = True
+        self.run_cache[key] = out
+    if out:
+        raise NeedsAxis(ax)
 
 
 def m_walk_at(self, ctx, d, key):

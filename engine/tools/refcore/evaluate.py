@@ -803,6 +803,16 @@ class Engine:
                 return resolve_key_literal(self.m, kn, ('list', list_nodes(dom)), None)
         raise refuse('RUN-KEY', '%s is not a key of its list' % fmt(v))
 
+    def list_num(self, x, v):
+        """The number a key of a list of numbers is, the list a binding v writes or the one its position gives."""
+        if isinstance(x, ListKey):
+            return list_value(self.m, x.node)
+        if isinstance(x, Key):
+            for kn in list(v.keylist) + (list_nodes(v.fixed) if v.fixed is not None and v.fixed[0] == 'list' else []):
+                if resolve_text(kn) == x.name:
+                    return list_value(self.m, kn)
+        return x
+
     def int_of(self, v):
         if v is NONE:
             # none can only be tested (L §3.1)
@@ -2635,6 +2645,9 @@ class Engine:
 
     def cmp_values(self, n, a, b, env, ctx):
         """The comparison n of its two sides' values."""
+        v = getattr(n, '_keycmp', None)
+        if v is not None:
+            a, b = self.list_num(a, v), self.list_num(b, v)
         if n.op in ('==', '!=') and (a is NONE) != (b is NONE):
             # `m[k] == none` of a refused movement is refused (L §3.1, §8.4; tally 2.3.1 R1, rulings 16 Q3)
             x = b if a is NONE else a
@@ -3591,11 +3604,50 @@ class Engine:
             return Int(0)
         return Num(0, t.u or ())
 
+    def refused_turn(self, mem, terms, ctx, zero=False):
+        """An aggregate's members, a refused one at its turn (L §8.4: its bindings in binding order; tally 2.3.2): it
+        refuses the aggregate unless a term before it does, whose refusal the reader then meets as it goes. What is read
+        to see that is no part of the answer (ruling 43). With zero (a sum), a refused member whose term is known 0 adds
+        0 (rulings 17 A; G1's fix review: f02 sr, sr0), and its reads are the sum's. Returns (the members, those zeros)."""
+        kept, zeros = [], []
+        if not any(isinstance(st, tuple) and st[0] == 'refused' for e2, st in mem):
+            return mem, zeros
+        for e2, st in mem:
+            bad = st[1] if isinstance(st, tuple) and st[0] == 'refused' else None
+            if bad is not None and not zero:
+                raise bad
+            c0 = self.push()
+            saved_tr = (self.trace_stack, self.tracing)
+            self.trace_stack, self.tracing = [], False
+            t = None
+            try:
+                for x in terms:
+                    t = self.ev(x, e2, ctx)
+                    if t is NONE:
+                        break
+            except Refusal:
+                t = NONE
+            finally:
+                self.stack.pop()
+                self.trace_stack, self.tracing = saved_tr
+            if bad is None:
+                kept.append((e2, st))
+                if t is NONE and not isinstance(st, Hole):
+                    return kept, zeros
+            elif t is None or t is NONE or not _known_zero(t):
+                raise bad
+            else:
+                self.cur.merge(c0)
+                if t.enc is not None:
+                    zeros.append((e2, t))   # a term ≈ 0 decides its key on its number, and brings its interval (L §7.3)
+        return kept, zeros
+
     def e_agg(self, n, env, ctx):
         fn = n.fn
         if fn in ('first', 'last'):
             return self.agg_first(n, env, ctx)
-        mem = list(self.members(n.binds, env, ctx, refused=fn in ('any', 'all', 'sum')))
+        # a refused member keeps its turn: the first refusal in binding order is the aggregate's (L §8.4; tally 2.3.2)
+        mem = list(self.members(n.binds, env, ctx, refused=fn in ('any', 'all', 'sum') or n.term is not None))
         if fn in ('any', 'all'):
             # each tuple one member, its status the first of its domain, `where` and term not plainly known: a domain
             # hole is a hole member, and a deciding member still decides (rulings 17 A; G1's fix review N6)
@@ -3603,32 +3655,7 @@ class Engine:
         for e2, st in mem:
             if isinstance(st, tuple) and st[0] == 'domainhole':
                 return st[1]
-        if fn == 'sum':
-            # a member whose term is known 0 adds 0 whatever its `where`; otherwise a refused member refuses the sum
-            # (rulings 17 A; G1's fix review: f02 sr, sr0)
-            kept = []
-            zeros = []      # a term ≈ 0 decides its key on its number, and brings its interval (L §7.3)
-            for e2, st in mem:
-                if isinstance(st, tuple) and st[0] == 'refused':
-                    # its term read apart: its reads are the sum's only where it decides the member (known 0)
-                    c0 = self.push()
-                    saved_tr = (self.trace_stack, self.tracing)
-                    self.trace_stack, self.tracing = [], False
-                    try:
-                        t0 = self.ev(n.term, e2, ctx)
-                    except Refusal:
-                        t0 = None
-                    finally:
-                        self.stack.pop()
-                        self.trace_stack, self.tracing = saved_tr
-                    if t0 is not None and _known_zero(t0):
-                        self.cur.merge(c0)
-                        if t0.enc is not None:
-                            zeros.append((e2, t0))
-                        continue
-                    raise st[1]
-                kept.append((e2, st))
-            mem = kept
+        mem, zeros = self.refused_turn(mem, [n.term] if n.term is not None else [], ctx, fn == 'sum')
         if fn == 'count' and n.term is None:
             holes = [st for e2, st in mem if isinstance(st, Hole)]
             if holes:
@@ -3636,7 +3663,7 @@ class Engine:
             return Int(len(mem))
         if fn in ('any', 'all'):
             return self.agg_anyall(n, mem, ctx)
-        terms = list(zeros) if fn == 'sum' else []
+        terms = zeros
         holes = []
         picked = True       # every member picked by a known where (L §5.18; tally 2.1.8 R15)
         snap = self.trace_snap() if fn in ('min', 'max', 'argmin', 'argmax') and n.term is not None else None
@@ -4082,10 +4109,11 @@ class Engine:
     def e_query(self, n, env, ctx):
         if n.binds is None:
             return self.e_query_random(n, env, ctx)
-        mem = list(self.members(n.binds, env, ctx))
+        mem = list(self.members(n.binds, env, ctx, refused=True))
         for e2, st in mem:
             if isinstance(st, tuple) and st[0] == 'domainhole':
                 return st[1]
+        mem, _z = self.refused_turn(mem, [n.arg], ctx)
         holes = []
         terms = []
         for e2, st in mem:

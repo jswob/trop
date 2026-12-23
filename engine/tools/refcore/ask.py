@@ -15,7 +15,7 @@ L §8.2, each kind sorted by code point, `law date <d>, cut <K>` last.
 import datetime
 import re
 
-from .errors import TallyError, Unspecified, NotYet, Refusal
+from .errors import TallyError, Unspecified, NotYet, Refusal, NeedsAxis
 from .evaluate import (Engine, Ctx, Coll, TraceNode, HoleSignal, OutKey, ListKey, merge, lin_of, after_on, new_ask,
                        PinVal, BandRowRef, imprecise_hole, interval_text)
 from .model import ObsRow, key_text, set_world
@@ -642,12 +642,22 @@ class Asker:
             base = base.but(path=(a.seed, a.path))
         old_ws = set_world(eng.world_chain(w0))
         try:
-            if a.form == 'diff':
-                out = self.answer_diff(eng, a, base)
-            elif a.form == 'readers-of':
-                out = self.readers_of(a)
-            else:
-                out = self.answer_lines(eng, a, base)
+            while True:
+                depth = len(eng.stack)
+                try:
+                    if a.form == 'diff':
+                        out = self.answer_diff(eng, a, base)
+                    elif a.form == 'readers-of':
+                        out = self.readers_of(a)
+                    else:
+                        out = self.answer_lines(eng, a, base)
+                    break
+                except NeedsAxis as e:
+                    if e.axis in getattr(a, '_axes', []):
+                        raise NotYet('axis %s read where the line gives no option of it' % e.axis)
+                    del eng.stack[depth:]
+                    a._axes = sorted(set(getattr(a, '_axes', [])) | {e.axis})
+                    a._found = getattr(a, '_found', frozenset()) | {e.axis}
         except HoleSignal as h:
             # a clause set for every line that is a hole makes the ask line that hole, and nothing inside is evaluated
             # (L §5.11)
@@ -1346,7 +1356,8 @@ class Asker:
                 for ax, opts in prod:
                     allo = self.m.axes[ax].options
                     if len(opts) == len(allo):
-                        axes_parts.append((ax, None))
+                        if ax not in getattr(a, '_found', ()) or any(isinstance(x, TallyError) for x in first.vals):
+                            axes_parts.append((ax, None))       # else: no option changed what it is, so it reads none
                     else:
                         ol = [o for o in allo if o in opts]
                         axes_parts.append((ax, ol))

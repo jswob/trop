@@ -7,6 +7,7 @@ involved, `_r` (what it resolves to, L §2.5).  The unit rules of L §3.2
 and the item graph is built for LOAD-CYCLE, LOAD-GUARD, LOAD-LAWDATE,
 LOAD-FORKS, WARN-UNREAD and readers-of.
 """
+import copy
 import datetime
 from fractions import Fraction
 
@@ -118,6 +119,7 @@ class Checker:
         self.shift_reads = []      # (reader, target, var, sign, guarded, loc)
         self.ask_reader_law = {}   # ask id -> needs law
         self.axes_of = {}          # item -> set of axes read directly
+
         self.year4_nodes = []      # four-digit literals whose reading (year or int) is decided later
         self.kl_uses = []          # key-list variables read as values, checked against the index they take
         self.member_readers = set()  # items that read a joint model's member (L §6.1): law-dated
@@ -931,6 +933,8 @@ class Checker:
 
     # -- literals and the literal rule (L §7.1) ------------------------------------
     def lit_rule(self, sc, node, what, value=None):
+        if getattr(node, '_atkey', False):
+            return              # a number written where a list's or a stepped range's key stands (L §7.1, ruling 58)
         if sc.where in ('def', 'at'):
             if value is not None and value in (0, 1, -1):
                 return
@@ -1255,9 +1259,23 @@ class Checker:
             for leaf in self.reach_leaves(kn):
                 if self.is_keylit_node(leaf, sc) and self.key_pos(leaf, dom, sc)[0] == 'lit':
                     leaf._keyat = leaf._t
-        # a number written at a stepped range's position is a key literal of it, whatever its digits (L §2.5, B1;
-        # F19: by_frac[2.0])
-        if self.is_keylit_node(kn, sc) or (dk == 'range' and kn.k == 'num'):
+        # a number written at a list's or a stepped range's position is a key literal of it, whatever its digits, its
+        # unit or its sign (L §2.5, §7.1; F19: by_frac[2.0]; tally 2.3.2, ruling 58)
+        num = written_num(kn) if dk in ('list', 'range') else None
+        if num is not None and kn.k == 'neg':
+            kn.e._atkey = True
+            if dk == 'list':
+                v = resolve_key_literal(m, num, dom, kn.loc)
+                kn._r = ('key', v)
+                kn._t = Ty('keylist')
+                return ('lit', v)
+        elif num is None and dk in ('list', 'range') and kn.k in ('paren', 'if'):
+            for leaf in self.reach_leaves(kn):
+                x = written_num(leaf)
+                if x is not None:
+                    self.number_key(x, dom, leaf.loc)
+                    (leaf.e if leaf.k == 'neg' else leaf)._atkey = True
+        if self.is_keylit_node(kn, sc) or (num is not None and kn.k == 'num'):
             if dk in ('index', 'kind', 'axis'):
                 if kn.k in ('date', 'month', 'quarter') or (kn.k == 'num' and kn.get('four') and dk == 'index'
                                                  and m.indexes[dom[1]].pk is not None):
@@ -1293,6 +1311,41 @@ class Checker:
                 # random cone is known
                 self.draw_keys.append((kn, rng.b, dom[1]))
         return self.key_conv(t, dom, kn, sc)
+
+    def number_key(self, x, dom, loc):
+        """A number x written for a key of a written list or a stepped range is one of its keys (LOAD-KEY)."""
+        if dom[0] == 'list':
+            resolve_key_literal(self.m, x, dom, loc)
+        elif len(dom) > 1:
+            from .loader import register_range_lit, range_literal
+            register_range_lit(self.m, _AtRange(dom), range_literal(self.m, x, loc), x, loc)
+
+    def key_cmp(self, n, sc):
+        """`g == 2.5 PLN` where g is a key of a written list of numbers, or of a stepped range: the number is a key
+        literal of it, found by its value (L §7.1; tally 2.3.2, ruling 58). True where the comparison is one."""
+        for a, b in ((n.l, n.r), (n.r, n.l)):
+            while b.k == 'paren':
+                b = b.e
+            x = written_num(b)
+            v = sc.vars.get(a.id) if a.k == 'name' else None
+            if x is None or v is None or v.dom is None or v.dom[0] not in ('list', 'range'):
+                continue
+            inner = b.e if b.k == 'neg' else b
+            if v.dom[0] == 'range':
+                rng = v.dom[1] if len(v.dom) > 1 else getattr(v.node, 'dom', None)
+                if rng is not None:
+                    self.number_key(x, ('range', rng), b.loc)
+                inner._atkey = True
+                return False
+            if not all(not isinstance(k, str) and k.k == 'num' and not k.get('four') for k in v.keylist):
+                return False
+            self.number_key(x, ('list', v.keylist), b.loc)
+            inner._atkey = True
+            n._keycmp = v
+            for s in (n.l, n.r):
+                self.tc(s, sc)
+            return True
+        return False
 
     def is_keylit_node(self, kn, sc):
         if kn.k == 'name':
@@ -2174,6 +2227,8 @@ class Checker:
         raise uerr('%s and %s have different types' % (T.show(a), T.show(b)), loc)
 
     def t_cmp(self, n, sc, expect):
+        if self.key_cmp(n, sc):
+            return T.BOOL
         lt = self.tc(n.l, sc)
         sc2 = sc
         if n.r.k == 'num' and n.r.isint and not n.r.unit and n.l.k == 'call' and n.l.name == 'pos':
@@ -2193,6 +2248,8 @@ class Checker:
 
     def t_pair(self, n, lt, sc, sc2):
         """The two sides of a comparison, each typed by the other where it is a literal; its left side is typed lt."""
+        if self.key_cmp(n, sc):
+            return T.BOOL
         if lt is None:
             # a side load can't type (a reading of a place whose unit load doesn't see) takes the other side's type
             rt = self.tc(n.r, sc2)
@@ -3508,6 +3565,7 @@ class Checker:
                     reader[1], self.var_index(reader, var)), locs[(reader, var)])
         # law dates (L §4.3)
         self.check_lawdates()
+        m.walk_axes = sorted(self.reach_axes(('balances',)))       # what the timeline reads (mreads.m_fan_for)
         # forks (L §5.5)
         for a in m.asks:
             axes = self.reach_axes(('ask', a.id))
@@ -3884,6 +3942,18 @@ class Checker:
 def _intflex(t):
     """A bare figure that is an integer (0, 1, -1, or an integer in a band row)."""
     return Fraction(t.n).denominator == 1
+
+
+def written_num(kn):
+    """The number a key position holds as written, its sign with it (L §2.1), or None. A fraction isn't one: it stands
+    only in rows."""
+    if kn.k == 'num':
+        return None if kn.get('frac') else kn
+    if kn.k == 'neg' and kn.e.k == 'num' and not kn.e.get('frac') and kn.e.v > 0:
+        x = copy.copy(kn.e)
+        x.v, x.text = -kn.e.v, '-' + (kn.e.get('text') or str(kn.e.v))
+        return x
+    return None
 
 
 class _AtRange:

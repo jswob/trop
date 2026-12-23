@@ -472,9 +472,11 @@ def m_weights(self, binds, node, env, ctx, what, bad, member=None):
             raise refuse('LOAD-UNIT', '%s of %s' % (what, fmt(v)))
         return v
     try:
-        for e2, st in list(self.members(binds, env, ctx)):
+        mem = list(self.members(binds, env, ctx, refused=True))
+        for e2, st in mem:
             if isinstance(st, tuple) and st[0] == 'domainhole':
                 return [], [st[1]]
+        for e2, st in self.refused_turn(mem, [x for x in (member, node) if x is not None], ctx)[0]:
             if isinstance(st, Hole):
                 holes.append(st)
             x = read(member, e2) if member is not None else None
