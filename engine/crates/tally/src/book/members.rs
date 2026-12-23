@@ -735,7 +735,12 @@ impl Engine {
     /// The record behind a movement value at the reader's cut: an instance, an observation or
     /// an adjustment; none when the cut sees none (refcore's `mv_record`, `mv_by_id`).
     /// L §5.14, §3.1.
-    fn mv_record(&mut self, m: &Reality, v: &MvRef, ctx: Ctx) -> Result<Option<Moving>, Stop> {
+    pub(crate) fn mv_record(
+        &mut self,
+        m: &Reality,
+        v: &MvRef,
+        ctx: Ctx,
+    ) -> Result<Option<Moving>, Stop> {
         let cut = ctx.cut;
         match &v.src {
             MvSrc::Inst(move_id, _) => self.instance_by_id(m, move_id, &v.id, ctx),

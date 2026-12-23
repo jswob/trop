@@ -23,7 +23,7 @@ use crate::eval::{
 };
 use crate::hole::{Hole, spread};
 use crate::load::expr_children;
-use crate::model::{NameKind, Reality, Value};
+use crate::model::{MvSrc, NameKind, Reality, Value};
 use crate::syntax::{Ask, AskBody, Bind, Domain, Expr, Key, OfQ, Pin, PinForm, Step, Stop};
 use crate::walk::invariant;
 
@@ -545,6 +545,11 @@ impl<'a> Clauses<'a> {
             None
         };
         let world = own.as_ref().unwrap_or(outer);
+        if own.is_some() && matches!(ask.body, AskBody::Explain(_)) {
+            for ctx in [Some(world.ctx), world.unpinned].into_iter().flatten() {
+                meet_bound(m, engine, (&ask.binds, env), ctx)?;
+            }
+        }
         let setting = Setting {
             clauses: self,
             world,
@@ -680,6 +685,39 @@ fn wheres_keep(
         }
     }
     Ok(Kept::In(met))
+}
+
+/// Finds the planned movements and the adjustments the tuple of scope `env` binds in its own
+/// world, or in the one outside its pins, `ctx`, before its line is explained there: the tuple
+/// holds them, so what planning them read is no cause of what the line explains (refcore's
+/// tuple holds its instance). A refusal met so is the line's to meet. L §5.18 Explanation
+/// order; E §10.
+fn meet_bound(
+    m: &Reality,
+    engine: &mut Engine,
+    (binds, env): (&[Bind], &Env),
+    ctx: Ctx,
+) -> Result<(), Stop> {
+    for bind in binds {
+        let Some(Value::Mv(movement)) = env.get(&bind.var).map(|v| &v.value) else {
+            continue;
+        };
+        // a decision is read as its walk ran it, which an explanation prints itself
+        if matches!(&movement.src, MvSrc::Inst(id, _) if m.moves.get(id).is_none_or(|mv| mv.decision))
+        {
+            continue;
+        }
+        engine.push();
+        let met = engine.mv_record(m, movement, ctx);
+        engine.pop_alone();
+        match met {
+            Err(Stop::Refused(r)) if !stops_the_run(r.code()) => {}
+            found => {
+                found?;
+            }
+        }
+    }
+    Ok(())
 }
 
 /// The axis an axis pin fixes, with its option; none for another pin. L §5.5.
@@ -1125,5 +1163,33 @@ mod tests {
             assert_eq!(out.len(), kept, "{ask}: {out:?}");
             assert!(!out.iter().any(|l| l.contains("RUN-KEY")), "{ask}: {out:?}");
         }
+    }
+
+    #[test]
+    fn an_explained_tuples_movement_brings_no_cause_of_its_own() {
+        // L §5.18 Explanation order, E §10: the tuple holds its movement, so the rows it was
+        // planned from are no cause of `tag`, in the first tuple at its cut as in the next
+        let moves = "place world: outside lives 1900-01-01..\n\nplace c: accounts PLN lives \
+            2026-01-01..\n\nmove pay[k in ks]: transfers\n  on kd[k]\n  leg cash from world to \
+            c amount m15\n\ninput tag[e in transfers]: int\n\n";
+        let outside = "explain tag[e] for e in transfers over 2026-02 with known e.day";
+        let body = lines_of(&format!("{MODEL}{moves}"), outside);
+        assert!(
+            !body.iter().any(|l| l.contains("row v:")),
+            "inside the pins and outside them: {body:?}"
+        );
+        let ask = "explain tag[e] for e in transfers over 2026-02, k in [1, 2] as known e.day";
+        let line = |k: u8| {
+            [
+                format!("q (e = pay[1], k = {k}): ?\"tag at pay[1]: no value\" (tag[pay[1]])"),
+                "  unfulfilled: pay[1]".to_owned(),
+                "  cut 2026-02-01".to_owned(),
+            ]
+        };
+        assert_eq!(
+            lines_of(&format!("{MODEL}{moves}"), ask),
+            [line(1), line(2)].concat(),
+            "no row of its day or its amount"
+        );
     }
 }

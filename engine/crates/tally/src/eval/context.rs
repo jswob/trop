@@ -879,6 +879,7 @@ impl Engine {
             .retain(|from, to| !freed.contains(from) && !freed.contains(&to.number()));
         let contexts = self.ids.free(&freed);
         self.cells.free(&contexts);
+        self.free_aside(&freed, &contexts);
         self.free_timelines(&freed)
     }
 }

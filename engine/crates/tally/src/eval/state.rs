@@ -510,8 +510,13 @@ pub struct Engine {
     /// The cells demanded past the counted depth, the latest last (R-16).
     pub(super) work: Vec<Task>,
     /// The ask's cut, past which a row read for a later day is `held` (L §8.2). No cell's key
-    /// names it: `move_ask_cut`, the one place it changes, lets go of all that is kept.
+    /// names it: `move_ask_cut`, the one place it changes, lays aside all that is kept.
     pub(crate) ask_cut: Day,
+    /// The cut the engine was made for: the model's `on`, at which an ask's clauses are read
+    /// (L §5.18).
+    pub(super) on: Day,
+    /// What the ask read under one other cut (`move_ask_cut`).
+    pub(super) aside: Option<super::timelines::Aside>,
     /// The walks, by their place in the list (E §3.3).
     pub(crate) walks: Vec<Walk>,
     /// The main walk of each cut's timeline, by its place in `walks`.
@@ -731,6 +736,8 @@ impl Engine {
             depth: 0,
             work: Vec::new(),
             ask_cut,
+            on: ask_cut,
+            aside: None,
             walks: Vec::new(),
             main_walks: BTreeMap::new(),
             walking: BTreeSet::new(),
