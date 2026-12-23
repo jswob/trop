@@ -12347,3 +12347,23 @@ By class, 65 136 in all (the count takes the late texts too):
 **Red, 19 vectors in 14 tests,** all T's, unchanged. **Exceptions:** none, delta 0. **Mutants:** none run. **STOP-REPORTs:** none.
 
 **Checks:** `check commit: red at tests`, 14 of 2 016 tests, the 19 vectors (229s); the 14 steps it left out, each by `check step`: green; `check fences: green` (49s). Only this entry was written after them.
+
+## 2026-12-24 tally 2.3.2 G6: a message keeps a percentage's sign (ruling 85, issue #287)
+
+**`LOAD-UNIT -5  and money PLN` is `-5 % and money PLN` now** (L §2.4, §7.1; `load/texts.rs`, `eval/convert.rs`; net 10 lines). `%` is a scale, so the unit algebra's text leaves it out, and `convert.rs` printed the number beside that text. One function, `beside_unit`, now prints a number beside its unit for a literal, a step and this message, with the `%` wherever the text puts it in the unit (`5 kg*%` too). It also mends `5 1/year` for `5 %/year` and `5 kg` for `5 %*kg`.
+
+**The messages that name no unit** show a percentage with its sign too (`figure_text`): `5 % is not an int`, `… (a value of the wrong type)`, `a rate states its period: 5 %`, `1/4 % terminates`; by the same rule, and not run on a text, a solve's step that isn't positive, a unit that is none of a leg or a place, and one unit for keys of several units. **Refcore drops the sign in the first four,** so there the two differ until it follows.
+
+**Measured** (`pct.py`): 214 texts, ten forms of a percentage against nine kinds of input, by a pin and by a row, and 34 expressions. 39 differed from refcore before, all in the first message, and none does now; 90 differ now, all in those four.
+
+**The three vectors:** `n1_p21/p21` and `given/in_message/p21` print `-5 % and money PLN have different units`, `n1_p36/p36` `1 % and money PLN have different units`. All three are green against the bytes stored here.
+
+**For T:** `n1_p17/p17` is red now: the engine's `a rate states its period: 5 %`, the stored `5`.
+
+**Two unit tests:** one new, nine messages; one of this crate's own (`eval/pins.rs`) had pinned `5 1/year`.
+
+**The households' asks left by the entry above,** `50319d72` against `618d63cc`: 20 of 59 run, byte-equal, 10 928 to 11 019 G instructions, at most +1.3 % an ask. 39 left: `health_settlement` 7, `ike_left` 6, `konto_balance` 6, `net_worth` 5, `pit28` 5, `replay_september` 5, `taxes_paid` 5.
+
+**Red, 17 vectors in 13 tests,** all among T's 14: the three out, `n1_p17/p17` in. **Exceptions:** none, delta 0. **Mutants:** none run. **STOP-REPORTs:** none.
+
+**Checks:** `check commit: red at tests`, 13 of 2 017 tests, the 17 vectors (279s); the 14 steps it left out, each by `check step`: green; `check fences: green` (56s). Only this entry was written after them.

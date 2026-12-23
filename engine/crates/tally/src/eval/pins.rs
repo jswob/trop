@@ -1196,7 +1196,7 @@ version v2
             ),
             (
                 "ask m4: ratio with ratio = (5 %/year)",
-                "refused: LOAD-UNIT 5 1/year and num have different units (lawpin.tally:15)",
+                "refused: LOAD-UNIT 5 %/year and num have different units (lawpin.tally:15)",
             ),
             (
                 "ask m3: ratio with ratio = 2026-01-01",
