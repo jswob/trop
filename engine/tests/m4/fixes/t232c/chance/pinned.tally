@@ -1,0 +1,97 @@
+model p
+  tally 2
+  on 2026-02-20
+  start 2026-01-01
+  end 2026-06-30
+  note "a sample pin supposes for the asker, never for a decision (#290 item 4, ruling 55)"
+
+source src "own"
+
+unit PLN: currency minor 0.01
+
+index is = 1..3
+
+kind tins: place PLN min 0
+
+place konto: accounts PLN lives 2026-01-01..
+
+place sav: accounts PLN lives 2026-01-01..
+
+place tin: tins lives 2026-01-01..
+
+place world: outside lives 1900-01-01..
+
+input rain[m in months]: dist
+
+input coin[i in is]: dist
+
+input gain: money PLN
+
+input bill: money PLN
+
+input cap: money PLN
+
+input dom: int
+
+input sdom: int
+
+input bdom: int
+
+input z: num
+
+input goal: money PLN
+
+input h: num
+
+input q: num
+
+input keep: money PLN
+
+input half: num
+
+move sale[m in months]: transfers
+  on day_of(m, dom)
+  leg cash from world to konto amount round(gain * rain[m], minor(PLN), half-up)
+
+move bills[m in months]: transfers
+  on day_of(m, bdom)
+  leg cash from konto to world amount bill
+
+def low[m in months]: num PLN = min(bal(konto, d) from day_of(m, sdom) random at mean for d in day_of(m, sdom) .. end_of(m) - 1 day step 1 day)
+
+move sweep[m in months]: transfers
+  on day_of(m, sdom)
+  reads konto
+  leg cash from konto to sav amount max(0 PLN, round(low[m], minor(PLN), half-up) - keep)
+
+ask a1: mean(bal(sav, 2026-01-31)) with sample rain[2026-01] = 1
+
+ask a2: mean(bal(sav, 2026-01-31) where rain[2026-01] == 1)
+
+ask a3: mean(bal(sav, 2026-01-31)) with sample rain[2026-01].u = 0.9
+
+ask a4: mean(bal(sav, 2026-01-31)) with rain[2026-01] = binomial(1, 1)
+
+ask a5: bal(sav, 2026-01-31) with sample rain[2026-01] = 1 paths 9 seed 1 path 1
+
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  opening[konto] = 100 PLN at 2026-01-01 start
+  opening[sav] = 0 PLN at 2026-01-01 start
+  opening[tin] = 50 PLN at 2026-01-01 start
+  rain[*] = binomial(1, 0.25)
+  coin[*] = binomial(1, 0.5)
+  gain = 100 PLN
+  bill = 30 PLN
+  cap = 120 PLN
+  dom = 10
+  sdom = 5
+  bdom = 25
+  z = 0
+  goal = 60 PLN
+  h = ?"how much?"
+  q = 0.25
+  keep = 50 PLN
+  half = 0.5

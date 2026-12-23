@@ -1,0 +1,62 @@
+
+
+model o
+  tally 2
+  on 2026-12-31
+  start 2026-01-01
+  end 2026-12-31
+  note "a thing a binding finds in one world alone is a difference it read (ruling 71; E 3.2)"
+
+ask a4: bal(c, 2026-12-31) in sc partial
+
+ask a3: bal(c, 2026-12-31) partial
+
+ask a2: diff(bal(c, 2026-12-31)) in sc against o partial
+
+ask a1: diff(bal(c, 2026-12-31)) in sc against o
+
+version v1
+  cite s
+  governs 2026-01-01..
+  known 2026-01-01
+  y = 1
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  h = ? "h"
+  dd = 2026-03-01
+  who = 2.00 PLN
+  crew + [ola] lives 2026-01-01..
+  opening[c] = 0.00 PLN at 2026-01-01 start
+
+move zq01mv[p in crew on dd]: transfers
+  on dd
+  leg cash from world to c amount who
+
+move zq02mv: transfers
+  on dd
+  leg cash from world to c amount h
+
+input r[p in crew]: money PLN
+
+input dd: date
+
+input who: money PLN
+
+input y: num
+
+input h: money PLN
+
+place e: accounts PLN lives 2026-01-01..
+
+place c: accounts PLN lives 2026-01-01..
+
+place world: outside lives 1900-01-01..
+
+kind crew: parties
+
+unit PLN: currency minor 0.01
+
+source s "s"

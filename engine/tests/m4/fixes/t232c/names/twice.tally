@@ -1,0 +1,58 @@
+model p
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+  note "two rules of one day, the second reads what the first moves: 60.00, then 70.00"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+place world: outside lives 1900-01-01..
+
+place a1: accounts PLN lives 2026-01-01..
+
+place b1: accounts PLN lives 2026-01-01..
+
+place c1: accounts PLN lives 2026-01-01..
+
+input ed: date
+
+input dd: date
+
+move close: transfers
+  on dd
+  reads a1
+  leg cash from world to b1 amount bal(a1, ed) from dd
+
+move gas: transfers
+  on dd
+  reads c1
+  leg cash from b1 to a1 amount bal(c1, ed) from dd
+
+move beta: transfers
+  on beta_d
+  reads b1
+  leg cash from world to c1 amount bal(b1, ed) from beta_d
+
+input beta_d: date
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  ed = 2026-06-20
+  dd = 2026-04-24
+  beta_d = 2026-06-22
+  opening[a1] = 10.00 PLN at 2026-01-01 start
+  opening[b1] = 40.00 PLN at 2026-01-01 start
+  opening[c1] = 60.00 PLN at 2026-01-01 start
+
+ask a_end: bal(a1, ed)
+
+ask b_end: bal(b1, ed)
+
+ask paid: close.cash.amount, gas.cash.amount
+
+ask seen: bal(b1, ed) from 2026-03-01

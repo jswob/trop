@@ -1,0 +1,43 @@
+
+
+model s1where
+  tally 2
+  on 2026-01-01
+  start 2026-01-01
+  end 2026-12-31
+  note "the same a day later"
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  day_x = 2026-06-01
+  opening[echo] = 100 XXX at 2026-01-01 start
+  opening[jar] = 0 XXX at 2026-01-01 start
+
+source s "a probe"
+
+ask q: count(l in lapses over ..), count(t in transfers over ..), bal(jar, 2026-12-31)
+
+move zq01mv[l in lapses over ..]: transfers
+  on l.day + 1 day
+  reads zq02mv
+  leg cash from world to jar amount l.cash.amount
+
+move zq02mv: lapses
+  on day_x
+  reads echo
+  leg cash from echo to world amount bal(echo)
+
+input day_x: date
+
+place world: outside lives 2026-01-01..
+
+place jar: accounts XXX lives 2026-01-01..
+
+place echo: accounts XXX lives 2026-01-01..
+
+kind lapses: event certain
+  leg cash: XXX
+
+unit XXX: currency minor 0.01

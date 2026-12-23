@@ -1,0 +1,70 @@
+
+
+model p
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+  note "the same in place, without a settlement"
+
+ask jar_end: bal(jar, 2026-12-01)
+
+version w
+  cite s
+  governs always
+  known 2026-07-01
+  replace amt = 11.00 PLN
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  amt = 5.00 PLN
+  dp = 2026-02-01
+  dn = 2026-03-16
+  dd = 2026-08-01
+  seen = 2026-02-15
+  yy = 2026
+  opening[acct] = 500.00 PLN at 2026-01-01 start
+  opening[shop] = 0.00 PLN at 2026-01-01 start
+  opening[jar] = 0.00 PLN at 2026-01-01 start
+
+def twice[a in adjustments]: money PLN = early[a] + plain[a]
+
+def early[a in adjustments]: money PLN = a.change as if {known seen}
+
+def plain[a in adjustments]: money PLN = a.change
+
+move zq02mv: outs
+  on dd
+  reads acct
+  leg cash from acct to jar amount min(bal(acct), sum(x.change as if {known seen} for x in adjustments over yy))
+
+move zq01mv: transfers
+  on dp
+  leg cash from acct to shop amount amt
+
+input yy: year
+
+input seen: date
+
+input dd: date
+
+input dn: date
+
+input dp: date
+
+input amt: money PLN
+
+place jar: accounts PLN lives 2026-01-01..
+
+place shop: accounts PLN lives 2026-01-01..
+
+place acct: accounts PLN lives 2026-01-01..
+
+kind outs: event certain
+  leg cash: PLN
+
+unit PLN: currency minor 0.01
+
+source s "invented"

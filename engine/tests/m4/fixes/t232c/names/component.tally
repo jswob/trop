@@ -1,0 +1,84 @@
+model p
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+  note "three rules that read one another over two days: zeta 90.00, close nothing, gas below 0"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+place world: outside lives 1900-01-01..
+
+place a1: accounts PLN lives 2026-01-01..
+
+place b1: accounts PLN lives 2026-01-01..
+
+place c1: accounts PLN lives 2026-01-01..
+
+input ed: date
+
+input five: money PLN
+
+input nought: money PLN
+
+input pay: money PLN
+
+input pd: date
+
+input zeta_d: date
+
+input gas_d: date
+
+input close_d: date
+
+move zeta: transfers
+  on zeta_d
+  when (bal(c1, ed) from zeta_d) > five
+  reads c1
+  leg cash from b1 to a1 amount max(nought, bal(c1, ed) from zeta_d)
+
+move gas: transfers
+  on gas_d
+  when (bal(c1, ed) from gas_d) > five
+  reads b1, c1
+  leg cash from world to c1 amount bal(b1, ed) from gas_d
+
+move close: transfers
+  on close_d
+  when (bal(b1, ed) from close_d) > five
+  reads a1, b1
+  leg cash from world to b1 amount min(pay, max(nought, bal(a1, ed) from close_d))
+
+move plain: transfers
+  on pd
+  leg cash from world to c1 amount pay
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  ed = 2026-06-20
+  five = 5.00 PLN
+  nought = 0.00 PLN
+  pay = 30.00 PLN
+  pd = 2026-04-24
+  zeta_d = 2026-04-24
+  gas_d = 2026-05-27
+  close_d = 2026-04-24
+  opening[a1] = 10.00 PLN at 2026-01-01 start
+  opening[b1] = 40.00 PLN at 2026-01-01 start
+  opening[c1] = 10.00 PLN at 2026-01-01 start
+
+ask q_a1: bal(a1, 2026-12-01)
+
+ask q_b1: bal(b1, 2026-12-01)
+
+ask q_c1: bal(c1, 2026-12-01)
+
+ask f_a1: bal(a1, 2026-12-01) from 2026-03-01
+
+ask f_b1: bal(b1, 2026-12-01) from 2026-03-01
+
+ask f_c1: bal(c1, 2026-12-01) from 2026-03-01

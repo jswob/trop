@@ -1,0 +1,122 @@
+model p
+  tally 2
+  on 2026-01-05
+  start 2026-01-01
+  end 2026-03-31
+  note "L §5.16: in a decision's query the running balance is a known term: 'what has been booked by then has been drawn'. On 20 January konto holds 100 or 140 PLN, by the 10th's draw; wet pays 40 PLN with chance 1/4. chance, chance2, by_def   40 PLN times the chance of ending above 150: 0.00 at 100, 40 / 4 = 10.00 at 140 expect                    100 + 10 = 110.00, 140 + 10 = 150.00 times                     100 / 4 = 25.00, 140 / 4 = 35.00 level                     wet's 80 % is 1: 140.00, 180.00 below                     40 PLN times the chance of at most 150: 40.00, 40 * 3 / 4 = 30.00 `lo` and `hi` are a path of each balance, `kn` the balance known, `ex` the mean of the two, `ps` its estimate. In an ask the balance is random (#290, item 9): `c1` and `c2` go by courses, and `c3` has none."
+
+source card "invented"
+
+unit PLN: currency minor 0.01
+
+index pots = [chance, chance2, expect, times, level, below, by_def]
+
+place konto: accounts PLN lives 2026-01-01..
+
+place pot[i in pots]: accounts PLN lives 2026-01-01..
+
+place world: outside lives 2026-01-01..
+
+input rain: dist
+
+input wet: dist
+
+input sure: dist
+
+input nd: dist
+
+input gain: money PLN
+
+input goal: money PLN
+
+input lev: num
+
+input da: date
+
+input db: date
+
+input dc: date
+
+def r1: dist = rain at da
+
+def w1: dist = wet at dc
+
+def odds: num = share(bal(konto) + gain * w1 > goal)
+
+move sale: transfers
+  on da
+  leg cash from world to konto amount round(gain * r1, minor(PLN), half-up)
+
+move m_chance: transfers
+  on db
+  reads konto
+  leg cash from world to pot[chance] amount round(gain * share(bal(konto) + gain * w1 > goal), minor(PLN), half-up)
+
+move m_chance2: transfers
+  on db
+  reads konto
+  leg cash from world to pot[chance2] amount round(gain * share(gain * w1 > goal - bal(konto)), minor(PLN), half-up)
+
+move m_expect: transfers
+  on db
+  reads konto
+  leg cash from world to pot[expect] amount round(mean(bal(konto) + gain * w1), minor(PLN), half-up)
+
+move m_times: transfers
+  on db
+  reads konto
+  leg cash from world to pot[times] amount round(mean(bal(konto) * w1), minor(PLN), half-up)
+
+move m_level: transfers
+  on db
+  reads konto
+  leg cash from world to pot[level] amount round(quantile(bal(konto) + gain * w1, lev), minor(PLN), half-up)
+
+move m_below: transfers
+  on db
+  reads konto
+  leg cash from world to pot[below] amount round(gain * cdf(bal(konto) + gain * w1, goal), minor(PLN), half-up)
+
+move m_by_def: transfers
+  on db
+  reads konto
+  leg cash from world to pot[by_def] amount round(gain * odds, minor(PLN), half-up)
+
+version v
+  cite card
+  governs always
+  known 2026-01-01
+  opening[konto] = 100.00 PLN at 2026-01-01 start
+  opening[pot[chance]] = 0.00 PLN at 2026-01-01 start
+  opening[pot[chance2]] = 0.00 PLN at 2026-01-01 start
+  opening[pot[expect]] = 0.00 PLN at 2026-01-01 start
+  opening[pot[times]] = 0.00 PLN at 2026-01-01 start
+  opening[pot[level]] = 0.00 PLN at 2026-01-01 start
+  opening[pot[below]] = 0.00 PLN at 2026-01-01 start
+  opening[pot[by_def]] = 0.00 PLN at 2026-01-01 start
+  rain = binomial(1, 0.5)
+  wet = binomial(1, 0.25)
+  sure = binomial(1, 1)
+  nd = normal(0, 1) to 1e-9
+  gain = 40.00
+  goal = 150.00
+  lev = 0.8
+  da = 2026-01-10
+  db = 2026-01-20
+  dc = 2026-02-10
+
+ask lo: bal(pot[chance], 2026-03-31), bal(pot[chance2], 2026-03-31), bal(pot[expect], 2026-03-31), bal(pot[times], 2026-03-31), bal(pot[level], 2026-03-31), bal(pot[below], 2026-03-31), bal(pot[by_def], 2026-03-31) paths 10 seed 7 path 1
+
+ask hi: bal(pot[chance], 2026-03-31), bal(pot[chance2], 2026-03-31), bal(pot[expect], 2026-03-31), bal(pot[times], 2026-03-31), bal(pot[level], 2026-03-31), bal(pot[below], 2026-03-31), bal(pot[by_def], 2026-03-31) paths 10 seed 7 path 2
+
+ask kn: mean(bal(pot[chance], 2026-03-31)), mean(bal(pot[chance2], 2026-03-31)), mean(bal(pot[expect], 2026-03-31)), mean(bal(pot[times], 2026-03-31)), mean(bal(pot[level], 2026-03-31)), mean(bal(pot[below], 2026-03-31)), mean(bal(pot[by_def], 2026-03-31)) with rain = sure
+
+ask ex: mean(bal(pot[chance], 2026-03-31)), mean(bal(pot[chance2], 2026-03-31)), mean(bal(pot[expect], 2026-03-31)), mean(bal(pot[times], 2026-03-31)), mean(bal(pot[level], 2026-03-31)), mean(bal(pot[below], 2026-03-31)), mean(bal(pot[by_def], 2026-03-31))
+
+ask ps: mean(bal(pot[chance], 2026-03-31)), mean(bal(pot[chance2], 2026-03-31)), mean(bal(pot[expect], 2026-03-31)), mean(bal(pot[times], 2026-03-31)), mean(bal(pot[level], 2026-03-31)), mean(bal(pot[below], 2026-03-31)), mean(bal(pot[by_def], 2026-03-31)) paths 200 seed 7
+
+ask c1: share(bal(konto, 2026-01-20) + gain * w1 > goal)
+
+ask c2: mean(bal(konto, 2026-01-20) + gain * w1)
+
+ask c3: mean(bal(konto, 2026-01-20) + gain * nd)

@@ -1,0 +1,41 @@
+model later
+  tally 2
+  on 2026-12-31
+  start 2026-01-01
+  end 2026-12-31
+  note "x in the first where is the index member, since the later key x is no key of r; with a law date set per tuple"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index slot = [a, b, c]
+
+index marq = [x, n]
+
+index num = int 1..5
+
+input r[e in marq]: int
+
+input lim: int
+
+input dz[k in slot]: date
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  r[x] = 5
+  r[n] = 1
+  lim = 3
+  dz = 2026-03-01
+
+ask q1: lim for z in slot where r[x] > lim, x in num where lim > 0
+
+ask q2: lim for z in slot where r[x] < lim, x in num where lim > 0
+
+ask q3: lim for z in slot where r[x] > lim, x in num where lim > 0 law 2026-05-01
+
+ask q4: sum(lim for z in slot where r[x] > lim, x in num where lim > 0)
+
+ask q5: lim for z in slot where r[x] > lim, x in num where lim > 0 law dz[z]

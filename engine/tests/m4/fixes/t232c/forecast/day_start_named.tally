@@ -1,0 +1,65 @@
+
+
+model ds
+  tally 2
+  on 2026-01-01
+  start 2026-01-01
+  end 2026-12-31
+  note "a forecast's bal(x, d start) counts every day before d (L 5.14.1): dec moves the 60.00 left before d2"
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  pay = 30.00 PLN
+  d0 = 2026-03-09
+  d1 = 2026-03-10
+  d2 = 2026-04-10
+  opening[acct] = 90.00 PLN at 2026-01-01 start
+  opening[shop] = 0.00 PLN at 2026-01-01 start
+  opening[sav] = 0.00 PLN at 2026-01-01 start
+
+source s "x"
+
+ask a7: zq03mv.cash.amount
+
+ask a6: bal(sav, 2026-12-31)
+
+ask a5: bal(acct, d1 start)
+
+ask a4: bal(acct, d2) from 2026-01-01
+
+ask a3: bal(acct, d2 start) from 2026-01-01
+
+ask a2: bal(acct, d1) from 2026-01-01
+
+ask a1: bal(acct, d1 start) from 2026-01-01
+
+move zq03mv: transfers
+  on d0
+  reads acct
+  leg cash from acct to sav amount bal(acct, d2 start) from d0
+
+move zq01mv: transfers
+  on d2
+  leg cash from acct to shop amount pay
+
+move zq02mv: transfers
+  on d1
+  leg cash from acct to shop amount pay
+
+place sav: accounts PLN lives 2026-01-01..
+
+place shop: accounts PLN lives 2026-01-01..
+
+place acct: accounts PLN lives 2026-01-01..
+
+input d2: date
+
+input d1: date
+
+input d0: date
+
+input pay: money PLN
+
+unit PLN: currency minor 0.01

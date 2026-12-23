@@ -1,0 +1,60 @@
+
+
+model past2
+  tally 2
+  on 2026-01-01
+  start 2026-01-01
+  end 2026-12-31
+  note "a forecast reads a day before its start from the walk it continues (E 4.3 step 1; ruling 60, #292): 860.00, not 760.00"
+
+ask total_from_june: bal(konto, 2026-06-19) from 2026-06-15, bal(konto, 2026-06-20) from 2026-06-15
+
+ask total_booked: bal(konto, 2026-06-19) - bal(konto, 2026-06-20)
+
+move zq01mv: transfers
+  on fee_day
+  reads u
+  leg cash from konto to world amount round(bal(u, seen_day) * price, minor(PLN), half-up)
+
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  opening[konto] = 1000 PLN at 2026-01-01 start
+  opening[u] = 0 at 2026-01-01 start
+  price = 10
+  each = 20 PLN
+  dom = 10
+  seen_day = 2026-01-31
+  fee_day = 2026-06-20
+
+move zq02mv[m in months]: buys
+  on day_of(m, dom)
+  leg cash from konto to world amount each
+  leg units from world to u amount each / price
+
+input seen_day: date
+
+input fee_day: date
+
+input dom: int
+
+input each: money PLN
+
+input price: num PLN/etf
+
+place world: outside lives 1900-01-01..
+
+place u: holdings etf lives 2026-01-01..
+
+place konto: accounts PLN lives 2026-01-01..
+
+kind buys: event certain
+  leg cash: PLN
+  leg units: etf
+
+unit etf "a unit"
+
+unit PLN: currency minor 0.01
+
+source src "invented"

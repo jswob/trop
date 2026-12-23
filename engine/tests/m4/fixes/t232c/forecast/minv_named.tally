@@ -1,0 +1,71 @@
+
+
+model g
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "a decision reached again inside its own forecast's forecast is left out there, and counted once outside"
+
+ask p_sav: bal(sav, 2026-12-31)
+
+ask p_k: bal(k, 2026-12-31)
+
+ask p_o1: bal(o1, 2026-06-23)
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  five = 5 PLN
+  nought = 0 PLN
+  opening[o1] = 60 PLN at 2026-01-01 start
+  opening[k] = 60 PLN at 2026-01-01 start
+  opening[sav] = 10 PLN at 2026-01-01 start
+  ed = 2026-06-20
+  beta_d[p1] = 2026-02-13
+  beta_d[p2] = 2026-05-27
+  close_d = 2026-04-24
+  fee_d = 2026-04-24
+
+move zq01mv: transfers
+  on fee_d
+  reads o1
+  leg cash from o1 to k amount max(nought, bal(o1, ed) from fee_d)
+
+move zq02mv: transfers
+  on close_d
+  reads o1
+  leg cash from world to k amount max(nought, bal(o1, ed) from close_d)
+
+move zq03mv[n in ns]: transfers
+  on beta_d[n]
+  when (bal(k, ed) from beta_d[n]) > five
+  reads k, o1
+  leg cash from o1 to sav amount max(nought, bal(o1, ed) from beta_d[n])
+
+input fee_d: date
+
+input close_d: date
+
+input beta_d[n in ns]: date
+
+input ed: date
+
+input nought: money PLN
+
+input five: money PLN
+
+place world: outside lives 1900-01-01..
+
+place sav: accounts PLN lives 2026-01-01..
+
+place k: accounts PLN lives 2026-01-01..
+
+place o1: accounts PLN lives 2026-01-01..2026-06-23
+
+index ns = [p1, p2]
+
+unit PLN: currency minor 0.01
+
+source s "x"

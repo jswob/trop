@@ -1,0 +1,47 @@
+model zero_factor
+  tally 2
+  on 2026-01-02
+  start 2026-01-01
+  end 2026-12-31
+  note "L §5.16 Exact forms: a mean by its form needs no condition on a: with a = 0 it is b. Every other form with a = 0 goes by courses, `cdf` and `pmf` too: all of the chance is at 5."
+
+source src "invented"
+
+input z: num
+
+input y: num
+
+input w: num
+
+input nd: dist
+
+input bi: dist
+
+input po: dist
+
+ask mn: mean(z * nd + y)
+
+ask mb: mean(z * bi + y)
+
+ask c5: cdf(z * bi + y, y)
+
+ask c4: cdf(z * bi + y, w)
+
+ask p5: pmf(z * bi + y, y)
+
+ask p4: pmf(z * bi + y, w)
+
+ask s5: share(z * bi + y <= y)
+
+ask q5: quantile(z * bi + y, 0.5)
+
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  z = 0
+  y = 5
+  w = 4
+  nd = normal(3, 1) to 0.01
+  bi = binomial(2, 0.5)
+  po = poisson(2)

@@ -1,0 +1,41 @@
+text	names	held	note
+m4/fixes/t232c/names/h060.tally	aa bb cc		a household whose amounts turned with its names on 2.3.1's refcore: savings by forecast, the card from savings, the card paid off by forecast
+m4/fixes/t232c/names/h061.tally	aa bb cc		a household whose amounts turned with its names on 2.3.1's refcore: savings by forecast, the card from savings, the card paid off by balance
+m4/fixes/t232c/names/h081.tally	aa bb cc		a household whose amounts turned with its names on 2.3.1's refcore: savings by balance, the card paid off by forecast, cash
+m4/fixes/t232c/names/h180.tally	aa bb cc		a household whose amounts turned with its names on 2.3.1's refcore: half to the card, the card from savings, a top-up
+m4/fixes/t232c/names/h184.tally	aa bb cc		a household whose amounts turned with its names on 2.3.1's refcore: half to the card, cash, savings by forecast
+names/texts/h142.tally	aa bb cc		a household whose register turned with its names on 2.3.1's refcore: the card paid off by forecast, half to the card, savings by forecast
+names/texts/h143.tally	aa bb cc		a household whose register turned with its names on 2.3.1's refcore: the card paid off by forecast, half to the card, savings by balance
+names/texts/h148.tally	aa bb cc		a household whose register turned with its names on 2.3.1's refcore: the card paid off by forecast, the card from savings, savings by forecast
+names/texts/h149.tally	aa bb cc		a household whose register turned with its names on 2.3.1's refcore: the card paid off by forecast, the card from savings, savings by balance
+names/texts/h000.tally	aa bb		a household: savings by forecast, savings by balance
+names/texts/h001.tally	aa bb		a household: savings by forecast, a top-up
+names/texts/h015.tally	aa bb		a household: a top-up, half to the card
+names/texts/h020.tally	aa bb		a household: the card paid off by forecast, the card from savings
+names/texts/h030.tally	aa bb cc		a household: savings by forecast, savings by balance, the card paid off by balance
+names/texts/h050.tally	aa bb cc		a household: savings by forecast, the card paid off by balance, the card from savings
+names/texts/h070.tally	aa bb cc		a household: savings by balance, a top-up, savings by forecast
+names/texts/h090.tally	aa bb cc		a household: savings by balance, half to the card, the card paid off by forecast
+names/texts/h110.tally	aa bb cc		a household: a top-up, the card paid off by forecast, the card from savings
+names/texts/h130.tally	aa bb cc		a household: a top-up, cash, savings by forecast
+names/texts/h170.tally	aa bb cc		a household: the card paid off by balance, the card from savings, half to the card
+names/texts/h195.tally	aa bb cc		a household: the card from savings, cash, half to the card
+m4/fixes/t232c/names/twice.tally	close gas beta		a rule read twice on one day
+m4/fixes/t232c/names/component.tally	zeta gas close plain		three rules that read one another over two days, and a plan
+m4/fixes/t232c/names/deep.tally	alfa bravo coda delta		a rule read through another
+m4/fixes/t232c/names/fee_small_after.tally	save fee topup		a fee after the rules it follows from
+m4/fixes/t232c/names/load_order.tally	aa cc bb		refused at load, whatever the names
+m4/fixes/t232c/forecast/past_day.tally	aa bb cc		a forecast of a day past beside rules of one day
+names/texts/g131.tally	ra rb rc		generated; its amounts turned on 2.3.1's refcore
+names/texts/g205.tally	ra rb rc		generated; its amounts turned on 2.3.1's refcore
+names/texts/g311.tally	ra rb rc		generated; its amounts turned on 2.3.1's refcore
+names/texts/g679.tally	ra rb rc rd		generated; its amounts turned on 2.3.1's refcore
+names/texts/g029.tally	ra rb rc rd		generated; 2.3.1's refcore never ended
+names/texts/g510.tally	ra rb rc rd		generated; 2.3.1's refcore never ended
+names/texts/g037.tally	ra rb rc rd		generated
+names/texts/g075.tally	ra rb rc		generated
+names/texts/g094.tally	ra rb rc rd		generated
+names/texts/g095.tally	ra rb rc rd		generated
+names/texts/g099.tally	ra rb rc		generated
+names/texts/g144.tally	ra rb rc	refcore #287	generated; refcore refuses it at load under half of the names
+names/texts/g612.tally	ra rb rc	refcore #287, engine #297	generated; refused by one order of the names and answered by the other

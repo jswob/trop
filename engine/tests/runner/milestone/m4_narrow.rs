@@ -22,7 +22,8 @@
 //! run not answered is `w1`'s `b5`, #277's), and at its second (its groups 2 and 3 and G1's review;
 //! not answered: M7's queries over random facts, and what G1's fixes and G3 build), and at its
 //! third (the lone figure, a record's fields, names, the listings; `t232chance`'s runs are
-//! refused at load until M7).
+//! refused at load until M7), and at its closing pin (forecasts, `where`, cuts, names turned
+//! round, chance's paper check).
 //! A fence's equivalence test (R-130): it runs by default, outside `check quick`
 //! (`quick_leaves_out`).
 
@@ -597,22 +598,27 @@ mod tests {
                 "fixes-t231rv2",
                 "fixes-t231rv3",
                 "fixes-t232adjust",
+                "fixes-t232ahead",
                 "fixes-t232bound",
                 "fixes-t232chance",
                 "fixes-t232circle",
                 "fixes-t232clauses",
+                "fixes-t232cut",
                 "fixes-t232diff",
                 "fixes-t232fields",
                 "fixes-t232figure",
                 "fixes-t232given",
                 "fixes-t232keys",
+                "fixes-t232left",
                 "fixes-t232lists",
                 "fixes-t232names",
+                "fixes-t232odds",
                 "fixes-t232one",
                 "fixes-t232order",
                 "fixes-t232review",
                 "fixes-t232rules",
                 "fixes-t232solve",
+                "fixes-t232turned",
                 "fixes-t232types",
                 "fixes-t232walk",
                 "fixes-traced",
@@ -641,6 +647,7 @@ mod tests {
                 "spec-p22",
                 "spec-p31",
                 "spec-t231g3fix",
+                "spec-t232c",
                 "spec-t232fields",
                 "spec-t232figure",
                 "spec-t232given",
@@ -2446,6 +2453,42 @@ mod tests {
     #[test]
     fn m4_narrow_m4_fixes_t232names_part_1() {
         group_holds(M4, "fixes-t232names", (0, 1), 179);
+    }
+
+    /// `m4`'s group `fixes-t232ahead`, part 1 of 1 (its vectors at 0 modulo 1; #287).
+    #[test]
+    fn m4_narrow_m4_fixes_t232ahead_part_1() {
+        group_holds(M4, "fixes-t232ahead", (0, 1), 116);
+    }
+
+    /// `m4`'s group `fixes-t232left`, part 1 of 1 (its vectors at 0 modulo 1; #287).
+    #[test]
+    fn m4_narrow_m4_fixes_t232left_part_1() {
+        group_holds(M4, "fixes-t232left", (0, 1), 116);
+    }
+
+    /// `m4`'s group `fixes-t232cut`, part 1 of 1 (its vectors at 0 modulo 1; #287).
+    #[test]
+    fn m4_narrow_m4_fixes_t232cut_part_1() {
+        group_holds(M4, "fixes-t232cut", (0, 1), 104);
+    }
+
+    /// `m4`'s group `fixes-t232turned`, part 1 of 1 (its vectors at 0 modulo 1; #287).
+    #[test]
+    fn m4_narrow_m4_fixes_t232turned_part_1() {
+        group_holds(M4, "fixes-t232turned", (0, 1), 68);
+    }
+
+    /// `m4`'s group `fixes-t232odds`, part 1 of 1 (its vectors at 0 modulo 1; #287).
+    #[test]
+    fn m4_narrow_m4_fixes_t232odds_part_1() {
+        group_holds(M4, "fixes-t232odds", (0, 1), 42);
+    }
+
+    /// `m4_spec`'s group `spec-t232c`, part 1 of 1 (its vectors at 0 modulo 1; #287).
+    #[test]
+    fn m4_narrow_m4_spec_spec_t232c_part_1() {
+        group_holds(M4_SPEC, "spec-t232c", (0, 1), 9);
     }
 
     /// `m4_spec`'s group `spec-t232fields`, part 1 of 1 (its vectors at 0 modulo 1; #287).

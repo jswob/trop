@@ -1,0 +1,70 @@
+model m
+  tally 2
+  on 2026-12-31
+  start 2026-01-01
+  end 2026-12-31
+  note "#295: a closed account the plan refuses, a rule's forecast that refuses it too; as tally 2.3.1"
+
+source s "x"
+
+unit PLN: currency minor 0.01
+
+place old: accounts PLN lives 2026-01-01..2026-06-19
+
+place k: accounts PLN lives 2026-01-01..
+
+place sav: accounts PLN lives 2026-01-01..
+
+place x: accounts PLN lives 2026-01-01..
+
+input five: money PLN
+
+input one: money PLN
+
+input e: date
+
+input d: date
+
+input df: date
+
+input dl: date
+
+input dm: date
+
+move put: transfers
+  on d
+  reads old
+  leg cash from k to sav amount bal(old, e) from d
+
+move fee: transfers
+  on df
+  when (bal(x, dm) from df) > one
+  reads old, x
+  leg cash from old to k amount min(five, bal(old))
+
+move late: transfers
+  on dl
+  reads sav
+  leg cash from k to x amount min(one, bal(sav))
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  five = 5 PLN
+  one = 1 PLN
+  opening[old] = 30 PLN at 2026-01-01 start
+  opening[k] = 100 PLN at 2026-01-01 start
+  opening[sav] = 0 PLN at 2026-01-01 start
+  opening[x] = 2 PLN at 2026-01-01 start
+  e = 2026-06-19
+  d = 2026-04-18
+  df = 2026-05-01
+  dl = 2026-05-30
+  dm = 2026-05-10
+
+ask p1: bal(old, 2026-06-18)
+
+ask p2: bal(old, 2026-06-19)
+
+ask p3: bal(sav, 2026-12-31)

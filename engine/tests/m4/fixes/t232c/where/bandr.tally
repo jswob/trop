@@ -1,0 +1,35 @@
+model o
+  tally 2
+  on 2026-12-31
+  start 2026-01-01
+  end 2026-12-31
+  note "a band row replaced by the same typed value is unchanged, as a plain row is (ruling 71)"
+
+source s "s"
+
+unit PLN: currency minor 0.01
+
+input h: money PLN
+
+input y: money PLN
+
+band tier(v: money PLN): money PLN
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  h = ? "h"
+
+version v1
+  cite s
+  governs 2026-01-01..
+  known 2026-01-01
+  y = 1.00 PLN
+  tier: (-inf, inf) = 1.00 PLN
+
+ask a1: diff(h + tier(1 PLN)) in sc against o law 2026-06-01
+
+ask a2: diff(h + y) in sc against o law 2026-06-01
+
+ask a3: diff(tier(1 PLN)) in sc against o law 2026-06-01

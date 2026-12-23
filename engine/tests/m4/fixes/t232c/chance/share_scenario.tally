@@ -1,0 +1,123 @@
+model ch
+  tally 2
+  on 2026-01-05
+  start 2026-01-01
+  end 2026-03-31
+  note "a scenario that pins the share's draw: no form is every reader's (ruling 82)"
+
+source src "own"
+
+unit PLN: currency minor 0.01
+
+index ns = 1..3
+
+kind sales: transfers
+  attr mark: num
+
+place konto: accounts PLN lives 2026-01-01..
+
+place sav: accounts PLN lives 2026-01-01..
+
+place idle: accounts PLN lives 2026-01-01..
+
+place world: outside lives 1900-01-01..
+
+input rain: dist
+
+input wet: dist
+
+input gain: money PLN
+
+input gs: money PLN
+
+input nil: money PLN
+
+input base: money PLN
+
+input off: money PLN
+
+input thou: money PLN
+
+input goal: money PLN
+
+input pt: money PLN
+
+input thr: money PLN
+
+input lev: num
+
+input ch[n in ns]: num
+
+input da: date
+
+input dp: date
+
+input db: date
+
+input dw: date
+
+input dm: date
+
+input de: date
+
+def r1: dist = rain at da
+
+def w1: dist = wet at dw
+
+move sale: sales
+  on da
+  leg cash from world to konto amount round(gs * r1, minor(PLN), half-up)
+  attr mark = r1
+
+def q: num PLN = gain * share(bal(konto, dp) + gain * w1 > goal)
+
+move act: transfers
+  on db
+  reads idle, konto
+  leg cash from world to sav amount round(off + bal(idle) + (q), minor(PLN), half-up)
+
+input dry: dist
+
+input neg: num
+
+input two: num
+
+def w2: dist = dry at dw
+
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  opening[konto] = 100 PLN at 2026-01-01 start
+  opening[sav] = 0 PLN at 2026-01-01 start
+  opening[idle] = 0 PLN at 2026-01-01 start
+  rain = binomial(1, 0.5)
+  wet = binomial(1, 0.25)
+  ch[1] = 0.5
+  ch[2] = 0.25
+  ch[3] = 0.25
+  gain = 40 PLN
+  dry = binomial(1, 0.5)
+  neg = -2
+  two = 2
+  gs = 40 PLN
+  nil = 0 PLN
+  base = 120 PLN
+  off = 500 PLN
+  thou = 1000 PLN
+  goal = 150.00 PLN
+  pt = 140.00 PLN
+  thr = 0.00 PLN
+  lev = 0.8
+  da = 2026-01-10
+  dp = 2026-01-14
+  db = 2026-01-20
+  dw = 2026-02-10
+  dm = 2026-01-25
+  de = 2026-03-01
+
+ask lo: bal(sav, 2026-03-31) paths 10 seed 7 path 1
+
+ask hi: bal(sav, 2026-03-31) paths 10 seed 7 path 2
+
+ask zx: mean(q)

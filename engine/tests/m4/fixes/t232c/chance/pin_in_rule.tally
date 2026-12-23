@@ -1,0 +1,61 @@
+model pin_in_rule
+  tally 2
+  on 2026-02-20
+  start 2026-01-01
+  end 2026-04-30
+  note "L §5.16 Order, pins and refusals: a sample pin in the decision's own rule holds as L §5.11 says: 40 PLN, of the 20 or at least 40 that konto holds: 20 * 9/16 + 40 * 7/16 = 28.75, also where the ask supposes the same outcome."
+
+source src "own"
+
+unit PLN: currency minor 0.01
+
+place konto: accounts PLN lives 2026-01-01..
+
+place sav: accounts PLN lives 2026-01-01..
+
+place world: outside lives 1900-01-01..
+
+input rain[m in months]: dist
+
+input dom: int
+
+input chance: num
+
+input ddom: int
+
+input gain: money PLN
+
+def wet[m in months]: dist = binomial(1, chance) at day_of(m, dom)
+
+def amt[m in months]: money PLN = round(gain * rain[m], minor(PLN), half-up)
+
+def amt2[m in months]: money PLN = round(gain * wet[m], minor(PLN), half-up)
+
+move sale2[m in months]: transfers
+  on day_of(m, dom)
+  leg cash from world to konto amount amt2[m]
+
+move peek2[m in months]: transfers
+  on day_of(m, ddom)
+  reads konto
+  leg cash from konto to sav amount min(bal(konto), round((mean(gain * wet[m]) as if {sample wet[m] = 1}), minor(PLN), half-up))
+
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  opening[konto] = 100 PLN at 2026-01-01 start
+  opening[sav] = 0 PLN at 2026-01-01 start
+  rain[*] = binomial(1, 0.25)
+  dom = 10
+  chance = 0.25
+  ddom = 5
+  gain = 40 PLN
+
+ask a1: mean(peek2[2026-03].cash.amount)
+
+ask a3: mean(bal(sav, 2026-03-31))
+
+ask a4: mean(peek2[2026-03].cash.amount) with sample wet[2026-03] = 1
+
+ask a5: mean(peek2[2026-03].cash.amount where wet[2026-03] == 1)

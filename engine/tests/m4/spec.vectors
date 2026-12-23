@@ -5967,7 +5967,7 @@ version v
   z = 7
   h = ? "h?"
   base = 100.00 PLN
-,,1:0,1621:a1: 5
+,,1:0,1589:a1: 5
   cut 2026-06-30
 a2: 5
   cut 2026-06-30
@@ -6001,7 +6001,6 @@ b6: (u: 100 %, v: 5, w: (x: ?"h?" (h), y: 5))
   pinned: rec.c.w.x = ?"h?" (h)
   cut 2026-06-30
 b7: 5
-  pinned: rec.c.w.x = ?"h?" (h)
   cut 2026-06-30
 b8: 8
   pinned: rec.c.w.y = 8
@@ -6107,7 +6106,7 @@ version v
   z = 7
   h = ? "h?"
   base = 100.00 PLN
-,,1:0,1621:c2: 10
+,,1:0,1589:c2: 10
   [1] the pins, evaluated outside them
     [2] pin rec.c.u = RUN-KEY
   [3] inside the pins: 10
@@ -6135,7 +6134,6 @@ b8: 8
   pinned: rec.c.w.y = 8
   cut 2026-06-30
 b7: 5
-  pinned: rec.c.w.x = ?"h?" (h)
   cut 2026-06-30
 b6: (u: 100 %, v: 5, w: (x: ?"h?" (h), y: 5))
   pinned: rec.c.w.x = ?"h?" (h)
@@ -7933,4 +7931,693 @@ b3: refused: RUN-PLACE sav is -30.00 PLN after the day's observations and plans 
 b4: (7.00 PLN, refused: RUN-PLACE sav is -30.00 PLN after the day's observations and plans of 2027-02-10, refused: RUN-PLACE sav is -30.00 PLN after the day's observations and plans of 2027-02-10)
   cut 2027-01-01
 warning: WARN-UNREAD input tru is read by nothing
+,36:spec/fixes/t232c/forecast/holeday/q2,10:spec-t232c,26:run holeday.tally --ask q2,1539:13:holeday.tally,1516:model holeday
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+  note "a decision whose day is a hole makes a hole only of the places it can move (L 5.14); the others stand"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index ks = [k1, k2]
+
+input top: money PLN
+
+input dd: date
+
+input hole_at: date
+
+input next[k in ks]: key ks
+
+input dom: int
+
+input lawd: date
+
+input nov: date
+
+place konto: accounts PLN lives 2026-01-01..
+
+place third: accounts PLN lives 2026-01-01..
+
+place jar[k in ks]: accounts PLN lives 2026-01-01..
+
+def nxt[k in ks]: key ks = next[k] at reader
+
+move save: transfers
+  on dd
+  at lawd
+  reads konto
+  leg cash from konto to jar[nxt[k1]] amount min(top, bal(konto))
+
+move late: transfers
+  on nov
+  at nov
+  reads konto
+  leg cash from konto to third amount min(top, bal(konto))
+
+version v
+  cite s
+  governs 2026-01-01..
+  known 2026-01-01
+  top = 5.00 PLN
+  next[k1] = k2
+  next[k2] = k1
+  dom = 5
+
+version w
+  cite s
+  governs always
+  known 2026-01-01
+  lawd = 2026-02-01
+  nov = 2026-11-01
+  dd = ? "which day"
+  hole_at = ? "which law"
+  opening[konto] = 100.00 PLN at 2026-01-01 start
+  opening[third] = 1.00 PLN at 2026-01-01 start
+  opening[jar[k1]] = 10.00 PLN at 2026-01-01 start
+  opening[jar[k2]] = 20.00 PLN at 2026-01-01 start
+
+ask q1: bal(konto, 2026-06-30)
+
+ask q2: bal(jar[k1], 2026-06-30)
+
+ask q3: bal(jar[k2], 2026-06-30)
+
+ask q4: bal(third, 2026-06-30)
+
+ask q5: bal(konto, 2026-12-31) from 2026-03-01
+
+ask q6: bal(jar[k1], 2026-12-31) from 2026-03-01
+,,1:0,135:q2: 10.00 PLN
+  cut 2026-12-01
+warning: WARN-UNREAD input dom is read by nothing
+warning: WARN-UNREAD input hole_at is read by nothing
+,36:spec/fixes/t232c/forecast/holeday/q4,10:spec-t232c,26:run holeday.tally --ask q4,1539:13:holeday.tally,1516:model holeday
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+  note "a decision whose day is a hole makes a hole only of the places it can move (L 5.14); the others stand"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index ks = [k1, k2]
+
+input top: money PLN
+
+input dd: date
+
+input hole_at: date
+
+input next[k in ks]: key ks
+
+input dom: int
+
+input lawd: date
+
+input nov: date
+
+place konto: accounts PLN lives 2026-01-01..
+
+place third: accounts PLN lives 2026-01-01..
+
+place jar[k in ks]: accounts PLN lives 2026-01-01..
+
+def nxt[k in ks]: key ks = next[k] at reader
+
+move save: transfers
+  on dd
+  at lawd
+  reads konto
+  leg cash from konto to jar[nxt[k1]] amount min(top, bal(konto))
+
+move late: transfers
+  on nov
+  at nov
+  reads konto
+  leg cash from konto to third amount min(top, bal(konto))
+
+version v
+  cite s
+  governs 2026-01-01..
+  known 2026-01-01
+  top = 5.00 PLN
+  next[k1] = k2
+  next[k2] = k1
+  dom = 5
+
+version w
+  cite s
+  governs always
+  known 2026-01-01
+  lawd = 2026-02-01
+  nov = 2026-11-01
+  dd = ? "which day"
+  hole_at = ? "which law"
+  opening[konto] = 100.00 PLN at 2026-01-01 start
+  opening[third] = 1.00 PLN at 2026-01-01 start
+  opening[jar[k1]] = 10.00 PLN at 2026-01-01 start
+  opening[jar[k2]] = 20.00 PLN at 2026-01-01 start
+
+ask q1: bal(konto, 2026-06-30)
+
+ask q2: bal(jar[k1], 2026-06-30)
+
+ask q3: bal(jar[k2], 2026-06-30)
+
+ask q4: bal(third, 2026-06-30)
+
+ask q5: bal(konto, 2026-12-31) from 2026-03-01
+
+ask q6: bal(jar[k1], 2026-12-31) from 2026-03-01
+,,1:0,134:q4: 1.00 PLN
+  cut 2026-12-01
+warning: WARN-UNREAD input dom is read by nothing
+warning: WARN-UNREAD input hole_at is read by nothing
+,36:spec/fixes/t232c/forecast/holeday/q6,10:spec-t232c,26:run holeday.tally --ask q6,1539:13:holeday.tally,1516:model holeday
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+  note "a decision whose day is a hole makes a hole only of the places it can move (L 5.14); the others stand"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index ks = [k1, k2]
+
+input top: money PLN
+
+input dd: date
+
+input hole_at: date
+
+input next[k in ks]: key ks
+
+input dom: int
+
+input lawd: date
+
+input nov: date
+
+place konto: accounts PLN lives 2026-01-01..
+
+place third: accounts PLN lives 2026-01-01..
+
+place jar[k in ks]: accounts PLN lives 2026-01-01..
+
+def nxt[k in ks]: key ks = next[k] at reader
+
+move save: transfers
+  on dd
+  at lawd
+  reads konto
+  leg cash from konto to jar[nxt[k1]] amount min(top, bal(konto))
+
+move late: transfers
+  on nov
+  at nov
+  reads konto
+  leg cash from konto to third amount min(top, bal(konto))
+
+version v
+  cite s
+  governs 2026-01-01..
+  known 2026-01-01
+  top = 5.00 PLN
+  next[k1] = k2
+  next[k2] = k1
+  dom = 5
+
+version w
+  cite s
+  governs always
+  known 2026-01-01
+  lawd = 2026-02-01
+  nov = 2026-11-01
+  dd = ? "which day"
+  hole_at = ? "which law"
+  opening[konto] = 100.00 PLN at 2026-01-01 start
+  opening[third] = 1.00 PLN at 2026-01-01 start
+  opening[jar[k1]] = 10.00 PLN at 2026-01-01 start
+  opening[jar[k2]] = 20.00 PLN at 2026-01-01 start
+
+ask q1: bal(konto, 2026-06-30)
+
+ask q2: bal(jar[k1], 2026-06-30)
+
+ask q3: bal(jar[k2], 2026-06-30)
+
+ask q4: bal(third, 2026-06-30)
+
+ask q5: bal(konto, 2026-12-31) from 2026-03-01
+
+ask q6: bal(jar[k1], 2026-12-31) from 2026-03-01
+,,1:0,135:q6: 10.00 PLN
+  cut 2026-12-01
+warning: WARN-UNREAD input dom is read by nothing
+warning: WARN-UNREAD input hole_at is read by nothing
+,37:spec/fixes/t232c/forecast/holeday/fwd,10:spec-t232c,17:run holeday.tally,1539:13:holeday.tally,1516:model holeday
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+  note "a decision whose day is a hole makes a hole only of the places it can move (L 5.14); the others stand"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index ks = [k1, k2]
+
+input top: money PLN
+
+input dd: date
+
+input hole_at: date
+
+input next[k in ks]: key ks
+
+input dom: int
+
+input lawd: date
+
+input nov: date
+
+place konto: accounts PLN lives 2026-01-01..
+
+place third: accounts PLN lives 2026-01-01..
+
+place jar[k in ks]: accounts PLN lives 2026-01-01..
+
+def nxt[k in ks]: key ks = next[k] at reader
+
+move save: transfers
+  on dd
+  at lawd
+  reads konto
+  leg cash from konto to jar[nxt[k1]] amount min(top, bal(konto))
+
+move late: transfers
+  on nov
+  at nov
+  reads konto
+  leg cash from konto to third amount min(top, bal(konto))
+
+version v
+  cite s
+  governs 2026-01-01..
+  known 2026-01-01
+  top = 5.00 PLN
+  next[k1] = k2
+  next[k2] = k1
+  dom = 5
+
+version w
+  cite s
+  governs always
+  known 2026-01-01
+  lawd = 2026-02-01
+  nov = 2026-11-01
+  dd = ? "which day"
+  hole_at = ? "which law"
+  opening[konto] = 100.00 PLN at 2026-01-01 start
+  opening[third] = 1.00 PLN at 2026-01-01 start
+  opening[jar[k1]] = 10.00 PLN at 2026-01-01 start
+  opening[jar[k2]] = 20.00 PLN at 2026-01-01 start
+
+ask q1: bal(konto, 2026-06-30)
+
+ask q2: bal(jar[k1], 2026-06-30)
+
+ask q3: bal(jar[k2], 2026-06-30)
+
+ask q4: bal(third, 2026-06-30)
+
+ask q5: bal(konto, 2026-12-31) from 2026-03-01
+
+ask q6: bal(jar[k1], 2026-12-31) from 2026-03-01
+,,1:0,313:q1: ?"which day" (dd)
+  cut 2026-12-01
+q2: 10.00 PLN
+  cut 2026-12-01
+q3: ?"which day" (dd)
+  cut 2026-12-01
+q4: 1.00 PLN
+  cut 2026-12-01
+q5: ?"which day" (dd)
+  cut 2026-12-01
+q6: 10.00 PLN
+  cut 2026-12-01
+warning: WARN-UNREAD input dom is read by nothing
+warning: WARN-UNREAD input hole_at is read by nothing
+,37:spec/fixes/t232c/forecast/holeday/rev,10:spec-t232c,41:run holeday.tally --ask q6 q5 q4 q3 q2 q1,1539:13:holeday.tally,1516:model holeday
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+  note "a decision whose day is a hole makes a hole only of the places it can move (L 5.14); the others stand"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index ks = [k1, k2]
+
+input top: money PLN
+
+input dd: date
+
+input hole_at: date
+
+input next[k in ks]: key ks
+
+input dom: int
+
+input lawd: date
+
+input nov: date
+
+place konto: accounts PLN lives 2026-01-01..
+
+place third: accounts PLN lives 2026-01-01..
+
+place jar[k in ks]: accounts PLN lives 2026-01-01..
+
+def nxt[k in ks]: key ks = next[k] at reader
+
+move save: transfers
+  on dd
+  at lawd
+  reads konto
+  leg cash from konto to jar[nxt[k1]] amount min(top, bal(konto))
+
+move late: transfers
+  on nov
+  at nov
+  reads konto
+  leg cash from konto to third amount min(top, bal(konto))
+
+version v
+  cite s
+  governs 2026-01-01..
+  known 2026-01-01
+  top = 5.00 PLN
+  next[k1] = k2
+  next[k2] = k1
+  dom = 5
+
+version w
+  cite s
+  governs always
+  known 2026-01-01
+  lawd = 2026-02-01
+  nov = 2026-11-01
+  dd = ? "which day"
+  hole_at = ? "which law"
+  opening[konto] = 100.00 PLN at 2026-01-01 start
+  opening[third] = 1.00 PLN at 2026-01-01 start
+  opening[jar[k1]] = 10.00 PLN at 2026-01-01 start
+  opening[jar[k2]] = 20.00 PLN at 2026-01-01 start
+
+ask q1: bal(konto, 2026-06-30)
+
+ask q2: bal(jar[k1], 2026-06-30)
+
+ask q3: bal(jar[k2], 2026-06-30)
+
+ask q4: bal(third, 2026-06-30)
+
+ask q5: bal(konto, 2026-12-31) from 2026-03-01
+
+ask q6: bal(jar[k1], 2026-12-31) from 2026-03-01
+,,1:0,313:q6: 10.00 PLN
+  cut 2026-12-01
+q5: ?"which day" (dd)
+  cut 2026-12-01
+q4: 1.00 PLN
+  cut 2026-12-01
+q3: ?"which day" (dd)
+  cut 2026-12-01
+q2: 10.00 PLN
+  cut 2026-12-01
+q1: ?"which day" (dd)
+  cut 2026-12-01
+warning: WARN-UNREAD input dom is read by nothing
+warning: WARN-UNREAD input hole_at is read by nothing
+,43:spec/fixes/t232c/forecast/holeday_named/all,10:spec-t232c,23:run holeday_named.tally,1551:19:holeday_named.tally,1522:
+
+model holeday
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+  note "a decision whose day is a hole makes a hole only of the places it can move (L 5.14); the others stand"
+
+ask q6: bal(jar[k1], 2026-12-31) from 2026-03-01
+
+ask q5: bal(konto, 2026-12-31) from 2026-03-01
+
+ask q4: bal(third, 2026-06-30)
+
+ask q3: bal(jar[k2], 2026-06-30)
+
+ask q2: bal(jar[k1], 2026-06-30)
+
+ask q1: bal(konto, 2026-06-30)
+
+version w
+  cite s
+  governs always
+  known 2026-01-01
+  lawd = 2026-02-01
+  nov = 2026-11-01
+  dd = ? "which day"
+  hole_at = ? "which law"
+  opening[konto] = 100.00 PLN at 2026-01-01 start
+  opening[third] = 1.00 PLN at 2026-01-01 start
+  opening[jar[k1]] = 10.00 PLN at 2026-01-01 start
+  opening[jar[k2]] = 20.00 PLN at 2026-01-01 start
+
+version v
+  cite s
+  governs 2026-01-01..
+  known 2026-01-01
+  top = 5.00 PLN
+  next[k1] = k2
+  next[k2] = k1
+  dom = 5
+
+move zq02mv: transfers
+  on nov
+  at nov
+  reads konto
+  leg cash from konto to third amount min(top, bal(konto))
+
+move zq01mv: transfers
+  on dd
+  at lawd
+  reads konto
+  leg cash from konto to jar[nxt[k1]] amount min(top, bal(konto))
+
+def nxt[k in ks]: key ks = next[k] at reader
+
+place jar[k in ks]: accounts PLN lives 2026-01-01..
+
+place third: accounts PLN lives 2026-01-01..
+
+place konto: accounts PLN lives 2026-01-01..
+
+input nov: date
+
+input lawd: date
+
+input dom: int
+
+input next[k in ks]: key ks
+
+input hole_at: date
+
+input dd: date
+
+input top: money PLN
+
+index ks = [k1, k2]
+
+unit PLN: currency minor 0.01
+
+source s "invented"
+,,1:0,313:q1: ?"which day" (dd)
+  cut 2026-12-01
+q2: 10.00 PLN
+  cut 2026-12-01
+q3: ?"which day" (dd)
+  cut 2026-12-01
+q4: 1.00 PLN
+  cut 2026-12-01
+q5: ?"which day" (dd)
+  cut 2026-12-01
+q6: 10.00 PLN
+  cut 2026-12-01
+warning: WARN-UNREAD input dom is read by nothing
+warning: WARN-UNREAD input hole_at is read by nothing
+,36:spec/fixes/t232c/where/wherehole/fwd,10:spec-t232c,19:run wherehole.tally,910:15:wherehole.tally,886:model wherehole
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+  note "a where that is a hole at one cut and true at a later one: the fee exists then, and nothing booked changed"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index ks = [k1]
+
+input x[k in ks]: int
+
+input low: int
+
+input day: date
+
+input top: money PLN
+
+place konto: accounts PLN lives 2026-01-01..
+
+place shop: outside lives 1900-01-01..
+
+move fee[k in ks where x[k] > low]: transfers
+  on day
+  leg cash from konto to shop amount top
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  x[k1] = ? "is there a fee?"
+  low = 0
+  day = 2026-01-20
+  top = 5.00 PLN
+  opening[konto] = 100.00 PLN at 2026-01-01 start
+
+version w
+  cite s
+  governs always
+  known 2026-03-01
+  replace x[k1] = 1
+
+ask q1: bal(konto, 2026-06-30) as known 2026-02-15
+
+ask q2: bal(konto, 2026-06-30) as known 2026-03-15
+,,1:0,102:q1: ?"is there a fee?" (x[k1])
+  cut 2026-02-15
+q2: 95.00 PLN
+  unfulfilled: fee[k1]
+  cut 2026-03-15
+,36:spec/fixes/t232c/where/wherehole/rev,10:spec-t232c,31:run wherehole.tally --ask q2 q1,910:15:wherehole.tally,886:model wherehole
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+  note "a where that is a hole at one cut and true at a later one: the fee exists then, and nothing booked changed"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index ks = [k1]
+
+input x[k in ks]: int
+
+input low: int
+
+input day: date
+
+input top: money PLN
+
+place konto: accounts PLN lives 2026-01-01..
+
+place shop: outside lives 1900-01-01..
+
+move fee[k in ks where x[k] > low]: transfers
+  on day
+  leg cash from konto to shop amount top
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  x[k1] = ? "is there a fee?"
+  low = 0
+  day = 2026-01-20
+  top = 5.00 PLN
+  opening[konto] = 100.00 PLN at 2026-01-01 start
+
+version w
+  cite s
+  governs always
+  known 2026-03-01
+  replace x[k1] = 1
+
+ask q1: bal(konto, 2026-06-30) as known 2026-02-15
+
+ask q2: bal(konto, 2026-06-30) as known 2026-03-15
+,,1:0,102:q2: 95.00 PLN
+  unfulfilled: fee[k1]
+  cut 2026-03-15
+q1: ?"is there a fee?" (x[k1])
+  cut 2026-02-15
+,35:spec/fixes/t232c/limits/range_pct/q,10:spec-t232c,27:run range_pct.tally --ask q,1085:15:range_pct.tally,1060:model basic
+  tally 2
+  on 2026-03-01
+  start 2026-01-01
+  end 2026-12-31
+  note "T's base for M0's load-code fixtures (invented): it loads clean; each fixture of codes/m0/edits.tsv changes one line"
+
+source card "T's fixture card (invented)"
+
+unit PLN: currency minor 0.01
+
+index qs = [q1, q2]
+
+input amt: money PLN
+
+input day: date
+
+input rate[k in qs]: num
+
+def fee[k in qs]: money PLN
+  rule base v card_2026 = round(amt * rate[k], minor(PLN), half-up)
+  rule waived beats base v card_2026 = 0 PLN when rate[k] == 0
+
+def total: money PLN = sum(fee[k] for k in qs)
+
+place konto: accounts PLN lives 2026-01-01..
+
+place world: outside lives 1900-01-01..
+
+move pay: transfers
+  on day
+  leg cash from konto to world amount fee[q1]
+
+ask q: total, bal(konto, 2026-12-31)
+
+ask many: max(k for k in 0%..100% step 0.0001%)
+
+version card_2026
+  cite card
+  governs always
+  known 2026-01-01
+  amt = 100.00 PLN "the card"
+  day = 2026-02-10 "the card"
+  rate[q1] = 0.1 "the card"
+  rate[q2] = 0 "the card"
+  opening[konto] = 500.00 PLN at 2026-01-01 start "the card"
+,,1:1,99:refused: LOAD-LIMIT 0 % .. 100 % step 0.0001 % holds more than 1 000 000 keys (range_pct.tally:36)
 ,

@@ -1,0 +1,101 @@
+model p
+  tally 2
+  on 2026-02-20
+  start 2026-01-01
+  end 2026-06-30
+  note "a leg reads the walk as far as its own booking (#290 item 6)"
+
+source src "own"
+
+unit PLN: currency minor 0.01
+
+index is = 1..3
+
+kind tins: place PLN min 0
+
+place konto: accounts PLN lives 2026-01-01..
+
+place sav: accounts PLN lives 2026-01-01..
+
+place tin: tins lives 2026-01-01..
+
+place world: outside lives 1900-01-01..
+
+input rain[m in months]: dist
+
+input coin[i in is]: dist
+
+input gain: money PLN
+
+input bill: money PLN
+
+input cap: money PLN
+
+input dom: int
+
+input sdom: int
+
+input bdom: int
+
+input z: num
+
+input goal: money PLN
+
+input h: num
+
+input q: num
+
+input half: num
+
+move sale[m in months]: transfers
+  on day_of(m, dom)
+  leg cash from world to konto amount round(gain * rain[m], minor(PLN), half-up)
+
+move bills[m in months]: transfers
+  on day_of(m, bdom)
+  leg cash from konto to world amount bill
+
+move sweep[m in months]: transfers
+  on day_of(m, sdom)
+  when bal(konto) > cap
+  reads konto
+  leg cash from konto to sav amount bal(konto) - cap
+
+ask a1: mean(sale[2026-01].cash.amount)
+
+ask a2: mean(sale[2026-02].cash.amount)
+
+ask a3: mean(sale[2026-06].cash.amount)
+
+ask a4: mean(if rain[2026-01] == 1 then sweep[2026-01].cash.amount else 0 PLN)
+
+ask a5: mean(sum(m.cash.amount for m in transfers over 2026-01))
+
+ask a6: mean(flows(sale[2026-01], 2026-01))
+
+ask a7: share(sale[2026-01].cash.amount > 0 PLN)
+
+ask a8: mean(count(m in transfers over 2026-01))
+
+ask a9: mean(bills[2026-01].cash.amount)
+
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  opening[konto] = 100 PLN at 2026-01-01 start
+  opening[sav] = 0 PLN at 2026-01-01 start
+  opening[tin] = 50 PLN at 2026-01-01 start
+  rain[*] = binomial(1, 0.25)
+  coin[*] = binomial(1, 0.5)
+  gain = 100 PLN
+  bill = 30 PLN
+  cap = 120 PLN
+  dom = 10
+  sdom = 20
+  bdom = 25
+  z = 0
+  goal = 60 PLN
+  h = ?"how much?"
+  q = 0.25
+  half = 0.5

@@ -1,0 +1,76 @@
+model ch
+  tally 2
+  on 2026-01-05
+  start 2026-01-01
+  end 2026-03-31
+  note "a def with a query beside a past balance, read by a decision and an ask: refused, with the form to write (ruling 69)"
+
+source src "own"
+
+unit PLN: currency minor 0.01
+
+place world: outside lives 1900-01-01..
+
+place konto: accounts PLN lives 2026-01-01..
+
+place sav: accounts PLN lives 2026-01-01..
+
+input rain: dist
+
+input wet: dist
+
+input gain: money PLN
+
+input nil: money PLN
+
+input off: money PLN
+
+input loss: money PLN
+
+input da: date
+
+input dp: date
+
+input db: date
+
+input dw: date
+
+def r1: dist = rain at da
+
+def w1: dist = wet at dw
+
+move sale: transfers
+  on da
+  leg cash from world to konto amount round(gain * r1, minor(PLN), half-up)
+
+def q: num PLN = mean(bal(konto, dp) + gain * w1)
+
+move act: transfers
+  on db
+  reads konto
+  leg cash from world to sav amount round(min(bal(konto) + gain, q), minor(PLN), half-up)
+
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  opening[konto] = 100 PLN at 2026-01-01 start
+  opening[sav] = 0 PLN at 2026-01-01 start
+  rain = binomial(1, 0.5)
+  wet = binomial(1, 0.25)
+  gain = 40 PLN
+  nil = 0 PLN
+  off = 500 PLN
+  loss = 120 PLN
+  da = 2026-01-10
+  dp = 2026-01-14
+  db = 2026-01-20
+  dw = 2026-02-10
+
+ask lo: bal(sav, 2026-03-31) paths 10 seed 7 path 1
+
+ask hi: bal(sav, 2026-03-31) paths 10 seed 7 path 2
+
+ask ex: mean(bal(sav, 2026-03-31))
+
+ask avg: mean(q)

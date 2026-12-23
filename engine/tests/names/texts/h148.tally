@@ -1,0 +1,72 @@
+model h
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+  note "a household: the card paid off by forecast, the card from savings, savings by forecast"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+place world: outside lives 1900-01-01..
+
+place konto: accounts PLN lives 2026-01-01..
+
+place sav: accounts PLN lives 2026-01-01..
+
+place card: accounts PLN lives 2026-01-01..
+
+input buf: money PLN
+
+input nil: money PLN
+
+input rent: money PLN
+
+input dd: date
+
+input d3: date
+
+input ed: date
+
+input rd: date
+
+move rentpay: transfers
+  on rd
+  leg cash from konto to world amount rent
+
+move aa: transfers
+  on dd
+  reads card
+  leg cash from konto to card amount max(nil, -(bal(card, ed) from dd))
+
+move bb: transfers
+  on dd
+  reads sav
+  leg cash from sav to card amount max(nil, min(buf, bal(sav, ed) from dd))
+
+move cc: transfers
+  on d3
+  reads konto
+  leg cash from konto to sav amount max(nil, (bal(konto, ed) from d3) - buf)
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  buf = 500.00 PLN
+  nil = 0.00 PLN
+  rent = 700.00 PLN
+  dd = 2026-04-01
+  d3 = 2026-04-15
+  ed = 2026-04-30
+  rd = 2026-04-28
+  opening[konto] = 2000.00 PLN at 2026-01-01 start
+  opening[sav] = 1000.00 PLN at 2026-01-01 start
+  opening[card] = -300.00 PLN at 2026-01-01 start
+
+ask qk: bal(konto, 2026-12-01)
+
+ask qs: bal(sav, 2026-12-01)
+
+ask qc: bal(card, 2026-12-01)

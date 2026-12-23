@@ -1,0 +1,50 @@
+model h
+  tally 2
+  on 2026-02-28
+  start 2026-01-01
+  end 2026-02-28
+  note "two rules of one day that read each other, no order written: refused at load"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+place world: outside lives 1900-01-01..
+
+place pa: accounts PLN lives 2026-01-01..
+
+place pb: accounts PLN lives 2026-01-01..
+
+place pc: accounts PLN lives 2026-01-01..
+
+input dd: date
+
+move aa[m in months]: transfers
+  on start_of(m)
+  reads pb, pc
+  leg cash from world to pa amount bal(pb) + bal(pc)
+
+move cc[m in months]: transfers
+  on start_of(m)
+  reads pa
+  leg cash from world to pb amount bal(pa)
+
+move bb[m in months]: transfers
+  on dd
+  reads pb
+  leg cash from world to pc amount bal(pb)
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  dd = 2026-02-10
+  opening[pa] = 100.00 PLN at 2026-01-01 start
+  opening[pb] = 200.00 PLN at 2026-01-01 start
+  opening[pc] = 300.00 PLN at 2026-01-01 start
+
+ask qa: bal(pa, 2026-02-28)
+
+ask qb: bal(pb, 2026-02-28)
+
+ask qc: bal(pc, 2026-02-28)

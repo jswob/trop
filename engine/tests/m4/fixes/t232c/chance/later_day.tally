@@ -1,0 +1,87 @@
+model p
+  tally 2
+  on 2026-01-05
+  start 2026-01-01
+  end 2026-03-31
+  note "L §5.14.1, §5.16: a balance of a day after the decision's, or `flows` that reach past it, is its future: the read is refused in a query as it is beside one (RUN-FUTURE), and no figure comes."
+
+source card "invented"
+
+unit PLN: currency minor 0.01
+
+index pots = [later, later2, moved]
+
+place konto: accounts PLN lives 2026-01-01..
+
+place pot[i in pots]: accounts PLN lives 2026-01-01..
+
+place world: outside lives 2026-01-01..
+
+input rain: dist
+
+input wet: dist
+
+input sure: dist
+
+input nd: dist
+
+input gain: money PLN
+
+input goal: money PLN
+
+input lev: num
+
+input da: date
+
+input dd: date
+
+input db: date
+
+input dc: date
+
+def r1: dist = rain at da
+
+def w1: dist = wet at dc
+
+move sale: transfers
+  on da
+  leg cash from world to konto amount round(gain * r1, minor(PLN), half-up)
+
+move m_later: transfers
+  on db
+  reads konto
+  leg cash from world to pot[later] amount round(min(bal(konto) + gain, gain * share(bal(konto, dc) + gain * w1 > goal)), minor(PLN), half-up)
+
+move m_later2: transfers
+  on db
+  reads konto
+  leg cash from world to pot[later2] amount round(min(bal(konto) + gain, mean(bal(konto, dc start) + gain * w1)), minor(PLN), half-up)
+
+move m_moved: transfers
+  on db
+  reads konto
+  leg cash from world to pot[moved] amount round(min(bal(konto) + gain, mean(flows(konto, da .. dc) + gain * w1)), minor(PLN), half-up)
+
+version v
+  cite card
+  governs always
+  known 2026-01-01
+  opening[konto] = 100.00 PLN at 2026-01-01 start
+  opening[pot[later]] = 0.00 PLN at 2026-01-01 start
+  opening[pot[later2]] = 0.00 PLN at 2026-01-01 start
+  opening[pot[moved]] = 0.00 PLN at 2026-01-01 start
+  rain = binomial(1, 0.5)
+  wet = binomial(1, 0.25)
+  sure = binomial(1, 1)
+  nd = normal(0, 1) to 1e-9
+  gain = 40.00
+  goal = 150.00
+  lev = 0.8
+  da = 2026-01-10
+  dd = 2026-01-15
+  db = 2026-01-20
+  dc = 2026-02-10
+
+ask a: mean(bal(pot[later], 2026-03-31)), mean(bal(pot[later2], 2026-03-31)), mean(bal(pot[moved], 2026-03-31))
+
+ask p: bal(pot[later], 2026-03-31), bal(pot[later2], 2026-03-31), bal(pot[moved], 2026-03-31) paths 10 seed 7 path 2

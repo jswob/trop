@@ -1,0 +1,42 @@
+model g
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "a key found in a list by what it is: 1 EUR is in [1.0 EUR], 1 PLN isn't (L 7.1)"
+
+source s "x"
+
+unit PLN: currency minor 0.01
+
+place k: accounts PLN lives 2026-01-01..
+
+place world: outside lives 1900-01-01..
+
+input d1: date
+
+input d2: date
+
+input d3: date
+
+input d4: date
+
+input e: date
+
+input five: money PLN
+
+unit EUR: currency minor 0.01
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  d1 = 2026-02-10
+  d2 = 2026-03-10
+  d3 = 2026-04-10
+  d4 = 2026-05-10
+  e = 2026-06-20
+  five = 5 PLN
+  opening[k] = 1 PLN at 2026-01-01 start
+
+ask k0: count(g in [1 PLN, 1 EUR] where g in [1.0 EUR])

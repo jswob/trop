@@ -1,0 +1,26 @@
+model p
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+  note "a pin whose value is a mean names no key of the line, so the domains read it (L 5.18; ruling 73)"
+
+source s "invented"
+
+index ks = [a, b]
+
+input w[k in ks]: num
+
+input n: num
+
+ask by_mean: k for k in 1 .. n step 1 with n = mean(w[j] for j in ks)
+
+ask by_sum: k for k in 1 .. n step 1 with n = sum(w[j] for j in ks) / count(j in ks)
+
+version v
+  cite s
+  governs always
+  known 2025-12-01
+  n = 1
+  w[a] = 1
+  w[b] = 3

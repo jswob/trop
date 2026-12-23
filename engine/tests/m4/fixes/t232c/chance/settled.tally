@@ -1,0 +1,56 @@
+model settled_before_known
+  tally 2
+  on 2026-03-31
+  start 2026-01-01
+  end 2026-03-31
+  note "L §5.16 Order, pins and refusals: a draw is made where it is read. A row of 12 January settles the change a version of 8 February makes to the sale of 10 January: 100 + 125 + 90 = 315, on the 12th itself too."
+
+source src "own"
+
+unit PLN: currency minor 0.01
+
+place konto: accounts PLN lives 2026-01-01..
+
+place world: outside lives 1900-01-01..
+
+input rain[m in months]: dist
+
+input gain: money PLN
+
+input base: num
+
+input dom: int
+
+input bank: observed
+
+move sale[m in months]: transfers
+  on day_of(m, dom)
+  leg cash from world to konto amount round(gain * (base + rain[m]), minor(PLN), half-up)
+
+ask a: mean(bal(konto, 2026-01-31))
+
+ask c: mean(bal(konto, 2026-01-12)), mean(bal(konto, 2026-01-12 start))
+
+ask b: mean(flows(sale[2026-01], 2026-01))
+
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  opening[konto] = 100 PLN at 2026-01-01 start
+  rain[*] = binomial(1, 0.25)
+  gain = 100 PLN
+  base = 1
+  dom = 10
+
+version seen
+  cite src
+  governs always
+  known 2026-02-08
+  replace gain = 150 PLN
+
+version st
+  cite src
+  governs always
+  known 2026-02-15
+  bank[b1] = (on: 2026-01-12, kind: transfers, leg cash from world to konto amount 90.00 PLN, fulfils: adjustments[sale[2026-01].cash, seen])

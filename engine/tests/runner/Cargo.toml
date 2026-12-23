@@ -316,3 +316,10 @@ test = false
 name = "m6_fixes"
 path = "milestone/m6_fixes.rs"
 test = false
+
+# tally 2.3.2, ruling 83 (#287): rules' names never decide an amount. The texts of names/names.tsv,
+# each under every order of its rules' names (names/names.py runs the same list on refcore). It runs
+# by default, so `check quick` holds it (R-82).
+[[test]]
+name = "names"
+path = "milestone/names.rs"
