@@ -17,7 +17,7 @@ from .dates import (Period, day_period, month_period, quarter_period, year_perio
                     add_days, add_months, age, age_months, overlap_days, last_day, WEEKDAYS, ONE_DAY, next_day,
                     end_months, END, past_days)
 from .loader import key_order, resolve_key_literal, resolve_text, list_value
-from .errors import TallyError, LoadError, Refusal, Unspecified, NotYet, load_now, at_run
+from .errors import TallyError, LoadError, Refusal, Unspecified, NotYet, NotRun, load_now, at_run
 from .model import (in_world, set_world, Span, visible, InputInfo, DefInfo, BandInfo, key_text, _kv,
                     Undecided)
 from .values import MonthDay, range_num  # noqa: E402 (GD-2; B1)
@@ -1805,7 +1805,8 @@ class Engine:
             if tn is not None:
                 self.trace_stack.pop()
                 tn.value = v if err is None else err
-        self.memo[ck] = (v, err, c)
+        if not isinstance(err, NotRun):
+            self.memo[ck] = (v, err, c)
         self.cur.merge(c)
         if err is not None:
             raise err

@@ -14,7 +14,7 @@ import datetime
 import functools
 
 from .dates import ONE_DAY, next_day
-from .moves import item_in_world, order_key, same_groups
+from .moves import item_in_world, order_key, same_groups, at_point
 from .errors import TallyError, Refusal, LoadError, Unspecified, NotYet, load_now, RandomLine
 from .model import key_text, SameDiffers, in_world
 from .values import Num, Money, Hole, Thing, Mv, Iv, Rec, Text, NONE, CURRENCIES, fmt, fmt_hole, vkey, nkey, day_text
@@ -2386,7 +2386,12 @@ class Walk:
                 if inst.err is not None:
                     # refused before its point (its key's `where`): nothing of its body is read but its places
                     raise inst.err
-                b = eng.inst_body(mi, inst.env, run, ctx.but(law=inst.law), inst.exists)
+                ex = inst.exists
+                if any(at_point(k) for k in inst.keys):
+                    ex = eng.tuple_at(inst, self, key)
+                    if isinstance(ex, TallyError):
+                        raise ex
+                b = eng.inst_body(mi, inst.env, run, ctx.but(law=inst.law), ex)
                 run.exists, run.legs, run.attrs, run.forp, run.fulfils = b
             except TallyError as e:
                 if load_now(e):

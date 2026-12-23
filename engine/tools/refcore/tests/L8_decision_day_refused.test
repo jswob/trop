@@ -1,0 +1,36 @@
+# L §8.4, §5.14 (tally 2.3.2, beside #291 item 1): a decision refused before its day is known is a refused member of a
+# binding, as a plan is. A count left it out: 0.
+=== m.tally
+model day_refused
+  tally 2
+  on 2026-01-01
+  start 2026-01-01
+  end 2026-12-31
+source s "own"
+unit XXX: currency minor 0.01
+place echo: accounts XXX lives 2026-01-01..
+place jar: accounts XXX lives 2026-01-01..
+place world: outside lives 2026-01-01..
+input day_x: date
+input n: int
+input zero: int
+move d1: transfers
+  on if n / zero > n then day_x else day_x
+  reads echo
+  leg cash from echo to world amount bal(echo)
+ask q1: count(t in transfers over ..)
+ask q2: bal(echo, 2026-12-31)
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  day_x = 2026-06-01
+  n = 1
+  zero = 0
+  opening[echo] = 100 XXX at 2026-01-01 start
+  opening[jar] = 0 XXX at 2026-01-01 start
+=== expect
+q1: refused: RUN-DIV division by zero
+  cut 2026-01-01
+q2: refused: RUN-DIV division by zero
+  cut 2026-01-01

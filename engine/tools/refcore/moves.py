@@ -577,12 +577,28 @@ def hole_day(v, use):
     return imprecise_hole(v, use)
 
 
+def unrun(v):
+    """Whether a movement value is a decision's instance as planned, which the walk runs on its day."""
+    s = v.src if isinstance(v, Mv) else None
+    return isinstance(s, Inst) and s.decision and not getattr(s, 'ran', False) and isinstance(s.day, datetime.date)
+
+
+def at_point(v):
+    """Whether a tuple keyed by v is settled at its point only: v is a decision's movement, or a row that fulfils one."""
+    s = v.src if isinstance(v, Mv) else None
+    return unrun(v) or isinstance(s, ObsMv) and s.target is not None and s.target.decision
+
+
 @as_planned
-def m_move_tuples(self, mi, ctx, only=None):
+def m_move_tuples(self, mi, ctx, only=None, point=None):
     """The binding tuples of a move at the cut (E §4.1 step 1): (env, keys, status, coll), status True, a Hole (an
     unknown member) or ('domainhole', Hole); coll what deciding that tuple read. With only (the keys of one tuple, _kv's),
-    that tuple alone: the other members of each binding are never bound, so their wheres are never read."""
+    that tuple alone: the other members of each binding are never bound, so their wheres are never read.
+    A decision keyed by a decision's movements (L §5.14 Postings) is listed before either runs: by their days as
+    planned, the wheres of such a tuple unread. At its point, (walk, key), the tuple is read whole (tuple_at)."""
     out = []
+    listing = point or ('plan' if mi.decision else None)
+    wctx = (lambda c: c.but(walk=point[0], wp=point[1])) if point else (lambda c: c)
     waits_at = getattr(mi, 'dated_wheres', ())
 
     def go(i, env, keys, st, coll, waiting=()):
@@ -599,11 +615,14 @@ def m_move_tuples(self, mi, ctx, only=None):
                 out.append((env, keys, ('domainhole', law), cd))
                 return
             bctx = ctx.but(law=law)
+            self.listing = listing if b._dom[0] == 'event' else None
             res = self.bind_each(b, env, bctx)
             pc = getattr(b, '_colls', None)
             b._colls = None
         finally:
+            self.listing = None
             self.stack.pop()
+        late = listing == 'plan' and any(at_point(k) for k in keys)
         if isinstance(res, Hole):
             out.append((env, keys, ('domainhole', res), cd))
             return
@@ -617,7 +636,7 @@ def m_move_tuples(self, mi, ctx, only=None):
             if wt:
                 self.stack.append(cw)
                 try:
-                    got = self.waiting_wheres(mi, wt, e2, ctx)
+                    got = self.waiting_wheres(mi, wt, e2, wctx(ctx))
                 finally:
                     self.stack.pop()
                 if got is False:
@@ -646,6 +665,10 @@ def m_move_tuples(self, mi, ctx, only=None):
                 if mc is not None:
                     cw.merge(mc)
             wt = waiting
+            if late or listing == 'plan' and at_point(v):
+                if b.where is None or waits or not self.false_as_planned(b.where, e2, bctx):
+                    go(i + 1, e2, keys + [v], s2, cw, ())
+                continue
             if waits:
                 # L §4.3 (tally 2.2.1 R18 clause 2): a where that needs the law date while the at reads a key not yet
                 # bound waits for its tuple's at, and is read there in binding order
@@ -653,7 +676,7 @@ def m_move_tuples(self, mi, ctx, only=None):
             elif b.where is not None:
                 self.stack.append(cw)
                 try:
-                    w = self.ev(b.where, e2, bctx)
+                    w = self.ev(b.where, e2, wctx(bctx))
                 except TallyError as e:
                     # tally 2.1.6 (issue #51): a refused `where` makes a refused instance at that tuple, which reaches
                     # as a hole movement does, its places from its day (L §8.4, §5.14 Keys; E §4.2); it no longer
@@ -673,7 +696,7 @@ def m_move_tuples(self, mi, ctx, only=None):
             if wt:
                 self.stack.append(cw)
                 try:
-                    got = self.waiting_wheres(mi, wt, e2, ctx)
+                    got = self.waiting_wheres(mi, wt, e2, wctx(ctx))
                 finally:
                     self.stack.pop()
                 if got is False:
@@ -687,6 +710,28 @@ def m_move_tuples(self, mi, ctx, only=None):
             go(i + 1, e2, keys + [v], s2, cw, wt)
     go(0, {}, [], True, _coll())
     return out
+
+
+def m_false_as_planned(self, where, env, ctx):
+    """Whether a where is false by what is planned: such a tuple waits for no decision's run."""
+    self.stack.append(_coll())
+    try:
+        return self.ev(where, env, ctx) is False
+    except TallyError as e:
+        if isinstance(e, LoadError) or load_now(e):
+            raise
+        return False
+    finally:
+        self.stack.pop()
+
+
+def m_tuple_at(self, inst, walk, key):
+    """The existence a decision's tuple keyed by a decision's movements has at its point, those run: True, False, a hole
+    or a refusal (L §5.14: one instance per movement reached; walk.run_one_body)."""
+    for _env, _keys, st, c in self.move_tuples(inst.move, walk.tctx, only=[_kv(k) for k in inst.keys], point=(walk, key)):
+        self.cur.merge(c)
+        return st[1] if isinstance(st, tuple) else st
+    return False
 
 
 def _refd(st):

@@ -51,6 +51,10 @@ class NotYet(TallyError):
         TallyError.__init__(self, 'REFCORE-NOT-YET', construct, loc)
 
 
+class NotRun(Refusal):
+    """A read of a decision's movement before the walk has run it: true for this reader alone, so no cell keeps it."""
+
+
 class ZeroFactor(Exception):
     """a = 0 in a query's a * X + b: no closed form applies (L §5.16), so the query goes by its courses."""
 

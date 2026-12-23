@@ -3,19 +3,20 @@ fields, bindings over event kinds and observed inputs, bal, flows, value, covere
 
 Installed as Engine methods (`m_<name>` -> `<name>`).
 """
+import copy
 import datetime
 from fractions import Fraction
 
 from . import units as U
 from . import hulls as H
 from .dates import Period, ONE_DAY, next_day, END
-from .errors import TallyError, Refusal, LoadError, Unspecified, NotYet, load_now, at_run
+from .errors import TallyError, Refusal, LoadError, Unspecified, NotYet, NotRun, load_now, at_run
 from .evaluate import member_owns, member_moves, move_owner, carry_hole, imprecise_hole, env_txt
 from .model import Span, _kv, key_text, Undecided
 from .values import (Num, Money, Int, Hole, Thing, Mv, Iv, Rec, Text, Key, NONE, CURRENCIES, fmt,
                      fmt_hole, vkey, day_text)
 from .moves import (item_in_world, Inst, ObsMv, AdjMv, PadMv, qty, unit_of_value, day_lo, day_hi, merge, order_key,
-                    same_groups, same_lines, once_obs, same_obs_differ, day_set, as_planned, AS_PLANNED)
+                    same_groups, same_lines, once_obs, same_obs_differ, day_set, as_planned, AS_PLANNED, unrun)
 from .walk import K_end, K_start, K_before, kday, add_q, St, dec_move
 from .courses import on_course, last_of
 
@@ -342,6 +343,9 @@ def m_mv_field(self, n, env, ctx):
     what = n._r[1]
     sh = None
     name = n.name
+    if what != 'day' and unrun(v) and src is v.src and ctx.walk is None and self.main_walk(ctx, last_of(src.day)).running:
+        # read where the walk is being laid out: a day, or a domain, that waits for what the decision does
+        raise not_run(src.id)
     identity = isinstance(src, AdjMv) and (what == 'day' or (what == 'attr' and name == 'adjusts'))
     if identity:
         pass    # fixed by the adjustment's identity: V.known, the instance and its leg (E §5 step 4)
@@ -677,7 +681,7 @@ def m_alive_test(self, b, env, ctx, t, kind):
 
 
 @as_planned
-def m_movements_of(self, dom, ctx, owner=None):
+def m_movements_of(self, dom, ctx, owner=None, listing=None):
     """Every movement a binding over an event kind (or an observed input) ranges over at the timeline, in movement
     order: plans (left-out ones too, not the modelled past), observations, adjustments, pads, decisions. Inside a
     member (owner), that member's movements only, and the same lines it states (L §6.1: "A member is closed. A
@@ -690,7 +694,8 @@ def m_movements_of(self, dom, ctx, owner=None):
         out.sort(key=lambda x: (day_lo(x.day) or END, order_key(x.order)))
         return out
     lo, hi = span = self.day_span if self.day_span is not None and on_course(ctx) else (None, None)
-    key = ('mvs', dom, self.wkey(ctx), ctx.unc, id(ctx.walk) if ctx.walk is not None else None, ctx.wp, owner, span)
+    key = ('mvs', dom, self.wkey(ctx), ctx.unc, id(ctx.walk) if ctx.walk is not None else None, ctx.wp, owner, span,
+           listing_tag(listing))
     hit = self.run_cache.get(key)
     if hit is not None:
         for e in self.run_cache.get(('mvpins',) + key, ()):
@@ -761,6 +766,10 @@ def m_movements_of(self, dom, ctx, owner=None):
             # point of the walk, as flows of a decision counts them" (writer 5's T-65)
             w = ctx.walk
             limit = ctx.wp
+        elif listing is not None and listing != 'plan':
+            w, limit = listing
+        elif listing is not None and 'pads' not in sub:
+            w = None        # by their days as planned: no walk is read
         else:
             w = self.main_walk(ctx, hi)
         if 'pads' in sub:
@@ -777,11 +786,23 @@ def m_movements_of(self, dom, ctx, owner=None):
                 ww = getattr(ww, 'base', None)
         for q in decs:
             for i in self.decision_instances(m.moves[q], ctx):
+                if listing == 'plan' and isinstance(i.day, datetime.date):
+                    if i.exists is not False:
+                        out.append(i)
+                    continue
                 r = None
                 ww = w
                 while ww is not None and r is None:
                     r = ww.decs.get(i.id)
                     ww = getattr(ww, 'base', None)
+                if listing is not None and isinstance(i.day, datetime.date) and q not in w.leftout and (
+                        i.day.toordinal() > limit[0] or any(x.id == i.id for x in w.decday.get((q, i.day), ()))
+                        if r is None else r.point is None or r.point[:3] >= limit[:3]):
+                    # the tuple waits for a movement of a later point: its member, refused (L §5.14.2)
+                    bad = copy.copy(i)
+                    bad.err, bad._mv = not_run(i.id), None
+                    out.append(bad)
+                    continue
                 if r is not None and limit is not None and (r.point is None or r.point >= limit):
                     continue
                 if r is None and isinstance(i.day, Hole) and not ctx.unc and self.kind_certainty(i.kind) == 'uncertain':
@@ -795,6 +816,13 @@ def m_movements_of(self, dom, ctx, owner=None):
                     self.hole_day_dec_body(m.moves[q], i, ctx)
                     out.append(i)
                     continue
+                if r is None and i.err is not None and not isinstance(i.day, datetime.date):
+                    out.append(i)       # refused before its day was known: a refused member, as a plan's (L §8.4)
+                    continue
+                if r is None and limit is None and w.running and i.exists is not False and q not in w.leftout and \
+                        isinstance(i.day, datetime.date) and w.start <= i.day <= w.end:
+                    # a list read while the walk is being laid out, or run, that would miss what it hasn't run
+                    raise not_run(i.id)
                 if r is not None and (r.exists is False or getattr(r, 'status', None) == 'none'):
                     # read to be left out: its reads' rows are the binding's where its day is in the span (the third
                     # mechanism; movement_members merges stc's by day)
@@ -953,6 +981,7 @@ def m_movement_members(self, b, env, ctx, defer=False):
     """A binding `x in K on d` / `over s` over an event kind or an observed input: the movements dated that day or
     in the span; one whose day is a hole, or a window across the span's end, is an unknown member (L §5.14, §4.4)."""
     from .evaluate import EMPTY_BIND
+    listing, self.listing = self.listing, None
     if b.on is not None:
         d = self.bind_day(b, b.on, env, ctx)
         if d is EMPTY_BIND:
@@ -971,7 +1000,7 @@ def m_movement_members(self, b, env, ctx, defer=False):
             return []
         if isinstance(sp, Hole):
             return sp
-    res, colls = self.span_members(b._dom, sp, ctx, getattr(b, '_owner', None))
+    res, colls = self.span_members(b._dom, sp, ctx, getattr(b, '_owner', None), listing)
     if getattr(b, '_owner', None) is not None:
         res = [(v, s, x) for v, s, x in res if member_moves(self.m, b, x)]
     if defer:
@@ -982,7 +1011,15 @@ def m_movement_members(self, b, env, ctx, defer=False):
     return [(v, s) for v, s, x in res]
 
 
-def m_span_members(self, dom, sp, ctx, owner=None):
+def not_run(iid):
+    return NotRun('RUN-ORDER', 'decision %s is read before it has run' % iid)
+
+
+def listing_tag(listing):
+    return listing if listing is None or listing == 'plan' else (id(listing[0]), listing[1])
+
+
+def m_span_members(self, dom, sp, ctx, owner=None, listing=None):
     """The movements of an event kind or an observed input dated in span sp, in movement order, each with its status
     (True, or a Hole for an unknown member) and the movement itself: ([(Mv, status, movement)], {id: Coll}), the
     Coll holding what the member brings to a reader (L §5.14, §4.4, §5.19)."""
@@ -1010,11 +1047,12 @@ def m_span_members(self, dom, sp, ctx, owner=None):
     span = (sp.start, sp.end - ONE_DAY if sp.end is not None else None) if on_course(ctx) else None
     prev, self.day_span = self.day_span, span
     try:
-        xs = self.movements_of(b._dom, ctx, owner)
+        xs = self.movements_of(b._dom, ctx, owner, listing)
     finally:
         self.day_span = prev
     for i, c_st in self.run_cache.get(('mvstat', 'mvs', b._dom, self.wkey(ctx), ctx.unc, id(ctx.walk) if
-                                       ctx.walk is not None else None, ctx.wp, owner, span or (None, None)), ()):
+                                       ctx.walk is not None else None, ctx.wp, owner, span or (None, None),
+                                       listing_tag(listing)), ()):
         if not (isinstance(i.day, datetime.date) and not sp.contains(i.day)):
             self.cur.merge(c_st)
     # a refused instance a row names stands in by that row, by the name alone (L §5.19 l.1713, l.1718; tally 2.3.1
@@ -1079,6 +1117,8 @@ def m_span_members(self, dom, sp, ctx, owner=None):
         # otherwise by the instance"
         drop = set()
         for iid in fulfilled & ids:
+            if listing == 'plan' and any(x.id == iid and x.decision for v, s, x in out if isinstance(x, Inst)):
+                continue        # the row or the instance: the tuple's point settles it (moves.at_point)
             obs = [x for v, s, x in out if isinstance(x, ObsMv) and x.target is not None and x.target.id == iid]
             booked = [o for o in obs if self.obs_booked(o, ctx)]
             if booked:

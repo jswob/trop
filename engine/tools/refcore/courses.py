@@ -28,6 +28,7 @@ def install(E):
     E.course = None         # the course being run
     E.course_cache = None
     E.asking = False        # on the courses of a decision's own query (eval2.m_exact_query)
+    E.listing = None        # a decision's binding being listed (moves.m_move_tuples), taken by mreads.m_movement_members
     E.day_span = None       # on a course, the days a binding over movements takes (mreads.span_members)
 
 

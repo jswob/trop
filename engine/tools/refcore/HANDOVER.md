@@ -7,6 +7,17 @@ or unclear it refuses `REFCORE-UNSPECIFIED <section>: <what>` (the list is `UNSP
 interpreter doesn't build refuses `REFCORE-NOT-YET <construct>`. Nothing may crash: an internal error becomes
 `REFCORE-NOT-YET an input this interpreter can't handle (...)` unless `REFCORE_DEBUG` is set.
 
+## tally 2.3.2, a move keyed by a decision's movements (issues #287, #291; 1 969 tests)
+
+- **Listed, then settled.** `Walk.prepare` lists every decision's instances before any runs. `move_tuples` marks a binding
+  over an event kind as `listing`, which `movement_members` takes: `movements_of` then gives a decision's movements by
+  their planned days, no walk read, and a row that fulfils one stays beside it (`at_point`). A `where` of such a tuple
+  drops it only where it is false as planned.
+- **At its point** `run_one_body` reads the tuple once more (`tuple_at`), its members those the walk has run; one of a later
+  point, or of the same stratum, is a refused member.
+- **`NotRun`** (`RUN-ORDER`) is what a read of a decision's leg, or a list of its movements, gives while the walk hasn't run
+  it. It is true for that reader alone, so `def_cell` doesn't keep it.
+
 ## tally 2.3.2, what a course doesn't draw; a closed form's other terms (issues #287, #290; 1 952 tests)
 
 - **A course reads one instance** where one is named (`find_inst`, `mv_by_id` through `tuple_inst`), and a list with
