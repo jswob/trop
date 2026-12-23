@@ -1,5 +1,6 @@
-# E §4.3 step 1, L §5.14.1: a forecast from a point of a day counts only what isn't booked there. On 24 April beta's
-# forecast runs fee, then close, so close's own forecast counts no fee: no circle (fee was counted by its name).
+# E §4.3 step 1, L §5.14.1: a forecast from a point of a day counts what comes after that point. On 24 April close and fee,
+# of one ring with beta, stand at close's turn, the first of the ring's that day, not at beta's, whose days are others:
+# close is not after itself, so fee's forecast doesn't run it again, and there is no circle (2.3.1's answers).
 === m.tally
 model g
   tally 2

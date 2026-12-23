@@ -7,11 +7,13 @@ or unclear it refuses `REFCORE-UNSPECIFIED <section>: <what>` (the list is `UNSP
 interpreter doesn't build refuses `REFCORE-NOT-YET <construct>`. Nothing may crash: an internal error becomes
 `REFCORE-NOT-YET an input this interpreter can't handle (...)` unless `REFCORE_DEBUG` is set.
 
-## tally 2.3.2, the day's order in a forecast, and the last faults (issue #287; 2 088 tests)
+## tally 2.3.2, the last faults (issue #287; 2 084 tests)
 
-- **What a day has passed** (row -102): `Walk.passed` holds the decisions of a projection's first day that ran before the
-  point it starts from, in every walk it continues; `due_on` leaves them out, and `dec_point` numbers what still runs after
-  that point. `_act_after` compares names only for moves outside an unordered cycle, where the names are the order.
+- **A ring's points** (no row; 2.3.1's answers): `run_group` puts its instances at the act that runs it (`key[3]`), not at the
+  ring's first name, which may not be due that day: `_act_after` then took an act for a later one, a false `RUN-CYCLE`.
+- **Left, in 2.3.1 too** (its issue): in a ring of rules due on one day a forecast goes on by the rules' names, and the
+  components (`check3`, `order_groups`) are the loops a search by name meets, so a name can decide an amount. A mend
+  (-102, -106, in the tag) broke a forecast inside a forecast, and came out.
 - **Who an adjustment is read by** (ruling 80, row -103): `Mv.listed` marks the key of a movement the walk books
   (`m_move_tuples`); `m_not_known_yet` lets it alone read a change before its version is known, `def_cell` gives it a cell
   of its own, and `check_key` refuses any other (`RUN-KEY`).
@@ -19,8 +21,6 @@ interpreter doesn't build refuses `REFCORE-NOT-YET <construct>`. Nothing may cra
   finds the movements an `as if`'s body names again in its world.
 - **What reads no world** (ruling 81, row -105): `node.WORLDLESS`, the engine's `FACTLESS`; `Asker.gone` raises a refusal
   of the `where` itself.
-- **Components** (row -106): `m_strata` (`check3`) finds them strongly connected; its search by name is left for one thing,
-  a cycle among the decisions whose days are all known (`LOAD-ORDER`).
 
 ## tally 2.3.2, the form a refusal prints (issue #287; 2 074 tests)
 
