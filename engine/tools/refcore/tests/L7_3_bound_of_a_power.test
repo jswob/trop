@@ -55,7 +55,7 @@ p4: (≈ 3.004166 ± 0.016, ≈ 0.09531 ± 0.0046)
   cut 2026-06-30
 p5: (≈ 1.083624 ± 0.00039, ≈ 0.004472 ± 0.000021)
   cut 2026-06-30
-p6: refused: RUN-DOMAIN pow needs to u
+p6: refused: RUN-DOMAIN pow needs to u: write pow(x, h) to u
   cut 2026-06-30
 p7: 2
   cut 2026-06-30

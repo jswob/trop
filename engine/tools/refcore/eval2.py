@@ -212,7 +212,7 @@ def m_trans_call(self, n, vals, to, ctx, env=None):
     x, uo = at({i: vals[i].q for i in idx})
     if name == 'pow' and to is None and vals[1].q.denominator != 1:
         # a power that isn't whole needs its step, a root that comes out exact too (L §7.3)
-        raise refuse('RUN-DOMAIN', 'pow needs to u')
+        raise refuse('RUN-DOMAIN', 'pow needs to u: write pow(x, h) to u')
     ranged = any(vals[i].enc is not None for i in idx)
     return self.round_real(x, to, env, ctx, uo, name, (lambda: self.call_over(n, name, vals)) if ranged else None)
 

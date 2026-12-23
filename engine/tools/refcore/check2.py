@@ -1021,9 +1021,9 @@ def m_is_random(self, e):
 
 def m_unknown(self, e):
     """Whether a query's term is no known number (L §5.16 Closed forms): random itself, or read from what a random
-    movement books: a balance, `flows`, a leg, a binding over movements that can hold one."""
-    if self.is_random(e) or self.walk_random(e, self.random_items, *self.random_places,
-                                             ('bal', 'balnow', 'flows', 'proj')):
+    movement books: a balance, `flows`, a leg, a binding over movements that can hold one. A decision's running balance,
+    `bal(x)` with no day, is known: "what has been booked by then has been drawn" (tally 2.3.2, ruling 62)."""
+    if self.is_random(e) or self.walk_random(e, self.random_items, *self.random_places, ('bal', 'flows', 'proj')):
         return True
     kinds = self.random_places[1]
     stack = [e]

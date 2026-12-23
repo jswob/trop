@@ -7,6 +7,13 @@ or unclear it refuses `REFCORE-UNSPECIFIED <section>: <what>` (the list is `UNSP
 interpreter doesn't build refuses `REFCORE-NOT-YET <construct>`. Nothing may crash: an internal error becomes
 `REFCORE-NOT-YET an input this interpreter can't handle (...)` unless `REFCORE_DEBUG` is set.
 
+## tally 2.3.2, the running balance in a decision's query is known (issue #287; 2 024 tests)
+
+- **`unknown`** leaves out the running reads `balnow`, `bal(x)` with no day: only a decision and its defs hold one, and an
+  ask that reaches one is `LOAD-READS`, so it is read only at a decision's own moment, a projection's decisions included.
+  Every other random balance (`bal`, `flows`, `proj`), a leg and a count stay unknown.
+- **`pow`** without `to u` says what to write after L §8.4's words, `pow needs to u: write pow(x, h) to u`.
+
 ## tally 2.3.2, a forecast closes a place as the plan does (issue #287; 2 022 tests)
 
 - **`close_day`** looks for an ending place's positions in the logs of the walks a projection continues too (`chain`), not
