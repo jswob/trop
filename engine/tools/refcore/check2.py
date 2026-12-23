@@ -1023,12 +1023,14 @@ def m_unknown(self, e):
     """Whether a query's term is no known number (L §5.16 Closed forms): random itself, or read from what a random
     movement books: a balance, `flows`, a leg, a binding over movements that can hold one. What a decision reads so of a
     day the walk has reached is known, "what has been booked by then has been drawn", and a later day is refused at the
-    read (tally 2.3.2, rulings 62 and 63); a projection is not."""
-    if self.is_random(e) or self.walk_random(e, self.random_items, *self.random_places,
-                                             ('proj',) if self.query_held else ('bal', 'flows', 'proj')):
+    read (tally 2.3.2, rulings 62 and 63), as a projection is that meets what is random after its start and states no
+    `random` (ruling 66)."""
+    if self.is_random(e):
         return True
     if self.query_held:
         return False
+    if self.walk_random(e, self.random_items, *self.random_places, ('bal', 'flows', 'proj')):
+        return True
     kinds = self.random_places[1]
     stack = [e]
     while stack:

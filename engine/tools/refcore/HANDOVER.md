@@ -7,6 +7,11 @@ or unclear it refuses `REFCORE-UNSPECIFIED <section>: <what>` (the list is `UNSP
 interpreter doesn't build refuses `REFCORE-NOT-YET <construct>`. Nothing may crash: an internal error becomes
 `REFCORE-NOT-YET an input this interpreter can't handle (...)` unless `REFCORE_DEBUG` is set.
 
+## tally 2.3.2, a decision's own forecast is known in its query (issue #287; 2 028 tests)
+
+- **`unknown`** keeps for a `_held` query only what is random itself. A projection that meets something random after its
+  start with no `random` clause is refused at the read (`RUN-FUTURE`), beside a query as in one.
+
 ## tally 2.3.2, what a decision reads of the past is known in its query (issue #287; 2 028 tests)
 
 - **`walk_only`** (`check2.py`) is the decisions, the arrival rules and the defs nothing else reaches; an ask that
