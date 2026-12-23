@@ -566,8 +566,16 @@ impl Engine {
     /// A booked plan amount never changes: an instance's A₀, its existence and legs as read at
     /// its booking cut `booking`, is the same under every cut that books it there, across the
     /// asks of a run (refcore's `inv5`). Its day, its legs' too, is read at the cut K, so it
-    /// isn't part of A₀ (E §4.1 step 2). E §9 item 5.
+    /// isn't part of A₀ (E §4.1 step 2). An instance with a refused amount has none to compare,
+    /// so its refusal prints, a circle as `RUN-CYCLE` (tally 2.3.2, ruling 47). E §9 item 5.
     fn check_booked(&mut self, inst: &Inst, (booking, cut): (Day, Day)) -> Result<(), Stop> {
+        if inst
+            .legs
+            .iter()
+            .any(|lg| matches!(lg.amount, Amount::Refused(_)))
+        {
+            return Ok(());
+        }
         let key = (inst.id.clone(), booking);
         let legs = booked_legs(&inst.legs);
         let Some(old) = self.booked.get(&key) else {
@@ -2061,6 +2069,97 @@ version jan
                 "  cut 2026-05-20"
             ],
             "March's sum doesn't rest on January's link"
+        );
+    }
+
+    /// A circle: `ma2` sums the legs of March, `ma6` is one of them, and its leg is `ma2`'s
+    /// attribute; `ma5` sums an attribute the circle doesn't reach.
+    const CIRCLE: &str = r#"model circle
+  tally 2
+  on 2027-06-01
+  start 2027-01-01
+  end 2027-12-31
+source s "invented"
+unit PLN: currency minor 0.01
+kind pot: place PLN min 0
+kind outs: event certain
+  leg cash: PLN
+  attr amt: money PLN
+kind notes: event certain
+  attr amt: money PLN
+input take: money PLN
+input fee: money PLN
+input cap: money PLN
+input d1: date
+input d2: date
+input d3: date
+input mm: month
+place acct: accounts PLN lives 2027-01-01..
+place sav: pot lives 2027-01-01..
+place shop: accounts PLN lives 2027-01-01..
+place bar: accounts PLN lives 2027-01-01..
+def tot: money PLN = sum(p.amt for p in outs over mm)
+def cashes: money PLN = sum(p.cash.amount for p in outs over mm)
+def via[i in ns]: money PLN
+  rule more = via[i - 1] when i > 0
+index ns = int 0..60
+input top: int
+move ma0: transfers
+  on d2
+  leg cash from sav to acct amount take
+move ma1: outs
+  on d1
+  attr amt = ma0.cash.amount
+  leg cash from acct to shop amount fee
+move ma2: notes
+  on d2
+  attr amt = cashes
+move ma3: outs
+  on d1
+  attr amt = fee
+  leg cash from acct to bar amount via[top] + ma0.cash.amount
+move ma5: notes
+  on d2
+  attr amt = tot
+move ma6: outs
+  on d2
+  attr amt = min(ma3.amt, cap)
+  leg cash from acct to shop amount ma2.amt
+move ma7: transfers
+  on d3
+  reads acct
+  leg cash from acct to bar amount min(bal(acct), ma6.cash.amount)
+ask a4: ma6.cash.amount
+ask a31: ma5.amt, bal(shop, d2)
+version v
+  cite s
+  governs always
+  known 2027-01-01
+  fee = 7.00 PLN
+  cap = 60.00 PLN
+  d1 = 2027-02-10
+  d2 = 2027-03-10
+  mm = 2027-03
+"#;
+
+    #[test]
+    fn a_circle_through_a_sum_over_its_kind_is_named_a_circle() {
+        // L §5.11, E §9 item 5 (tally 2.3.2, ruling 47): `ma6`'s amount is refused at both cuts,
+        // so there is no booked amount to compare, and its refusal prints
+        let given = vec![Given {
+            path: "circle.tally".to_owned(),
+            bytes: Some(CIRCLE.as_bytes().to_vec()),
+        }];
+        let answer = run(Files::new(given), &Request::new(Asks::Every)).expect("an answer");
+        let lines = answer.lines().iter().filter(|line| !line.starts_with("  "));
+        let lines: Vec<&str> = lines.map(String::as_str).collect();
+        assert_eq!(
+            lines,
+            [
+                "a31: (7.00 PLN, refused: RUN-CYCLE ma6 reads its own instances)",
+                "a4: refused: RUN-CYCLE ma2 reads its own instances",
+            ],
+            "the circle's name"
         );
     }
 }
