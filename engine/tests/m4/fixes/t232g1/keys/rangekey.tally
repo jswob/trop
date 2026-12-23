@@ -1,0 +1,61 @@
+model t
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "s"
+
+unit PLN: currency minor 0.01
+
+input zero: money PLN
+input nzero: num PLN
+input cap: money PLN
+input st: money PLN
+input nst: num PLN
+input pn: num PLN
+input pm: money PLN
+input off: num PLN
+input fee[g in zero .. cap step st]: num
+input nfee[g in nzero .. cap step st]: num
+input m0: num month
+input m24: num month
+input m1: num month
+input age: num year
+input ages[g in m0 .. m24 step m1]: num
+
+def twice[g in nzero .. cap step st]: num PLN = g + g
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  zero = 0 PLN
+  nzero = 0 PLN
+  cap = 900 PLN
+  st = 100 PLN
+  nst = 450 PLN
+  pn = 200 PLN
+  pm = 200 PLN
+  off = 50.5 PLN
+  fee = 10
+  fee[200 PLN] = 12
+  nfee = 20
+  nfee[200 PLN] = 22
+  m0 = 0 month
+  m24 = 24 month
+  m1 = 1 month
+  age = 1 year
+  ages = 1
+  ages[12 month] = 2
+
+ask qa: fee[pn], fee[pm], fee[max(pn, pm)]
+ask qb: nfee[pn], nfee[pm], nfee[200 PLN]
+ask qc: twice[pm], twice[pn]
+ask qd: fee[pm + pm] with fee[pn + pn] = 0
+ask qe: nfee[pn] with nfee[pm] = 1
+ask qf: fee[off]
+ask qg: ages[age]
+ask qh: g for g in zero .. cap step nst
+ask qi: g for g in nzero .. pm step pm
+ask qj: g for g in zero .. pm step pm

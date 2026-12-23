@@ -1,0 +1,14 @@
+scenario more over worlds
+  tally 2
+  from 2027-02-01
+  note "op takes more than sav holds"
+
+version u
+  cite s
+  governs 2027-02-01..
+  known 2027-01-01
+  replace take = 50.00 PLN
+
+ask s1: bal(shop, 2027-03-31), owed in more
+
+ask s2: owed, bal(shop, 2027-03-31) in more

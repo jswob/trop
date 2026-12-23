@@ -1,0 +1,61 @@
+model t
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "s"
+
+unit PLN: currency minor 0.01
+
+index no = int 1..3
+
+input zero: money PLN
+input nzero: num PLN
+input two: money PLN
+input one: money PLN
+input none1: num PLN
+input off: money PLN
+input fee: money PLN
+input day: date
+input late: date
+input bank: observed
+
+place acc: accounts PLN lives 2026-01-01..
+place shop: outside lives 2026-01-01..
+
+move pay[g in nzero .. two step one]: transfers
+  on day
+  leg cash from acc to shop amount fee
+
+move pam[g in zero .. two step one]: transfers
+  on day
+  leg cash from acc to shop amount fee
+
+move due[n in no]: transfers
+  on late
+  leg cash from acc to shop amount fee
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  zero = 0 PLN
+  nzero = 0 PLN
+  two = 2 PLN
+  one = 1 PLN
+  none1 = 1 PLN
+  off = 0.5 PLN
+  fee = 5 PLN
+  day = 2026-07-01
+  late = 2026-08-01
+  opening[acc] = 100 PLN at 2026-01-01 start
+  bank[b1] = (on: 2026-05-04, kind: transfers, leg cash from acc to shop amount 7.00 PLN, fulfils: pay[2 PLN])
+  bank[b2] = (on: 2026-05-04, kind: transfers, leg cash from acc to shop amount 8.00 PLN, fulfils: pam[2 PLN])
+
+ask a: pay[one].cash.amount, pay[none1].cash.amount, pam[none1].cash.amount, pam[one].cash.amount
+ask b: flows(pay[one], 2026), flows(pam[none1], 2026)
+ask c: bal(shop, PLN, 2026-07-31)
+ask d: pay[off].cash.amount
+ask e: flows(pay[off], 2026)
+ask f: due[2].cash.amount, flows(due[2], 2026)

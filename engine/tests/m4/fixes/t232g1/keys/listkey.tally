@@ -1,0 +1,33 @@
+model t
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "s"
+
+input tier[t in [0.5, 1, 1.5]]: num
+input half: num
+input one: num
+input off: num
+input seven: int
+
+def dbl[t in [0.5, 1, 1.5]]: num = tier[t] + tier[t]
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  tier[0.5] = 3
+  tier[1] = 4
+  tier[1.5] = 5
+  half = 0.5
+  one = 1
+  off = 0.7
+  seven = 7
+
+ask a: tier[half], tier[one], dbl[half]
+ask b: tier[k] for k in [0.5, 1, 1.5]
+ask c: tier[off]
+ask d: tier[seven]
+ask e: sum(tier[k] for k in [0.5, 1, 1.5]) with tier[half] = 9

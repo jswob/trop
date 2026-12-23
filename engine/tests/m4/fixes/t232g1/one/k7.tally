@@ -1,0 +1,30 @@
+model k7
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input rate[g in 0 % .. top step 1 %]: num
+input top: num %
+input rise: num %
+input c: num
+
+ask q1: rate[1 %]
+ask q2: rate[rise] with rise = 1
+ask q3: rate[1]
+ask q4: rise with rise = if c > 0 then 1 else 0
+ask q5: rise with rise = 1
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  top = 100
+  rate = 7
+  rate[1] = 11
+  rise = 4.1
+  c = 1

@@ -1,0 +1,24 @@
+model op1
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input rise: num %
+input indexed: bool
+input rent: money PLN
+
+ask today: rent * (if indexed then 1 + rise else 1)
+ask wanted: rent * (if indexed then 1 + rise else 100 %)
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  rise = 4.1
+  indexed = false
+  rent = 1000 PLN
