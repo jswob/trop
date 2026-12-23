@@ -343,10 +343,11 @@ impl Engine {
                     continue;
                 }
                 Tuple::Refused(stop, env) => {
-                    if self.adds_zero(m, agg, env.as_ref(), ctx)? {
-                        continue;
-                    }
-                    return Err(stop.clone());
+                    let Some((env, zero)) = self.zero_term(m, agg, env.as_ref(), ctx)? else {
+                        return Err(stop.clone());
+                    };
+                    terms.extend(is_approx(&zero).then_some((env, zero)));
+                    continue;
                 }
             };
             let Some(t) = self.member_term(m, agg, member, ctx)? else {
@@ -357,6 +358,7 @@ impl Engine {
             };
             if let Some(unknown) = &member.unknown {
                 if agg.func == AggFn::Sum && is_zero(&t) {
+                    terms.extend(is_approx(&t).then_some((&member.env, t)));
                     continue;
                 }
                 unknown_member = true;
@@ -434,22 +436,22 @@ impl Engine {
         Ok(extreme)
     }
 
-    /// Whether a `sum` tuple refused at run adds 0: its scope `env` is known, its term there is
-    /// known and 0 (tally 2.3.1, rulings 17 statement A: "a `sum` member whose term is known 0
-    /// adds 0 whatever its `where`"). L §5.11, §8.
-    fn adds_zero(
+    /// The 0 a `sum` tuple refused at run adds, and its scope: none unless that scope `env` is
+    /// known and its term there is known and 0 (tally 2.3.1, rulings 17 statement A: "a `sum`
+    /// member whose term is known 0 adds 0 whatever its `where`"). L §5.11, §8.
+    fn zero_term<'e>(
         &mut self,
         m: &Reality,
         agg: &Agg,
-        env: Option<&Env>,
+        env: Option<&'e Env>,
         ctx: Ctx,
-    ) -> Result<bool, Stop> {
+    ) -> Result<Option<(&'e Env, Value)>, Stop> {
         let (AggFn::Sum, Some(term), Some(env)) = (agg.func, &agg.term, env) else {
-            return Ok(false);
+            return Ok(None);
         };
         match self.ev(m, term, env, ctx) {
-            Ok(t) => Ok(is_zero(&t)),
-            Err(Stop::Refused(r)) if a_terms_refusal(&r) => Ok(false),
+            Ok(t) => Ok(is_zero(&t).then_some((env, t))),
+            Err(Stop::Refused(r)) if a_terms_refusal(&r) => Ok(None),
             Err(stop) => Err(stop),
         }
     }
@@ -930,6 +932,12 @@ fn none_term(m: &Reality, term: Option<&Expr>, env: &Env, word: &str) -> Stop {
     }
 }
 
+/// Whether a term carries an error interval: an unknown member's ≈ 0 adds its own to a sum,
+/// which then holds the sum with that member and the one without (L §7.3).
+fn is_approx(v: &Value) -> bool {
+    matches!(v, Value::Number(n) if n.bound.is_some())
+}
+
 /// Whether a term is zero: an unknown member's 0 adds nothing to a sum (L §5.11).
 fn is_zero(v: &Value) -> bool {
     if let Value::Number(n) = v {
@@ -1207,5 +1215,73 @@ version v
         );
         assert_eq!(joined(Some(a.clone()), None), Some(a), "one side");
         assert_eq!(joined(None, None), None, "a member");
+    }
+
+    /// Sums whose term is ≈ 0, ln(1.045) = 0.0440 rounded to 0.1, and members nobody can tell
+    /// in or out: a `where` that is a hole, and one refused.
+    const NEAR_ZERO: &str = r#"model near_zero
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented values"
+
+index ks = int 1..3
+
+input c: num
+input w[k in ks]: num
+input t[k in ks]: num
+input on_[k in ks]: bool
+input off[k in ks]: bool
+
+def z: num = ln(c) to 0.1
+
+ask exact: sum(w[k] - w[k] for k in ks where on_[k])
+ask one: sum(z for k in ks where on_[k])
+ask out: sum(z for k in ks where off[k])
+ask refused: sum(z for k in ks where 1 / t[k] > 0)
+ask weighed: sum(w[k] * z for k in ks where on_[k])
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  c = 1.045 "s"
+  w[1] = 1 "s"
+  w[2] = 2 "s"
+  w[3] = 3 "s"
+  t[1] = 1 "s"
+  t[2] = 0 "s"
+  t[3] = 1 "s"
+  on_[1] = true "s"
+  on_[2] = ? "the second"
+  on_[3] = ? "the third"
+  off[*] = false "s"
+"#;
+
+    #[test]
+    fn a_member_nobody_can_tell_adds_the_interval_of_its_zero() {
+        // L §5.11, §7.3: such a member's 0 adds 0, and an ≈ 0's interval with it, for the sum
+        // with that member and the one without: with every member in, `one` is truly 0.132 and
+        // `weighed` 0.264, past the 0.05 each printed
+        let given = vec![Given {
+            path: "near_zero.tally".to_owned(),
+            bytes: Some(NEAR_ZERO.as_bytes().to_vec()),
+        }];
+        let ran = run(Files::new(given), &Request::new(Asks::Every)).expect("an answer");
+        let lines = ran.lines().iter().filter(|line| !line.starts_with("  "));
+        let lines: Vec<&str> = lines.map(String::as_str).collect();
+        assert_eq!(
+            lines,
+            [
+                "exact: 0",
+                "one: ≈ 0 ± 0.15",
+                "out: 0",
+                "refused: ≈ 0 ± 0.15",
+                "weighed: ≈ 0 ± 0.3",
+            ],
+            "every member's interval"
+        );
     }
 }
