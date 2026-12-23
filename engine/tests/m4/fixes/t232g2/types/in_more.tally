@@ -1,0 +1,83 @@
+model in_more
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "x in a list is x == a member, whatever the types: an int beside a num, money beside a num PLN, a per cent beside 1, a key, a day in a dates; a hole or a refusal among the members is decided as any is"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index ks = int 1..3
+
+input n: int
+
+input y: num
+
+input hole: num
+
+input zero: num
+
+input m: money PLN
+
+input np: num PLN
+
+input rise: num %
+
+input whole: num %
+
+input k: key ks
+
+input d: date
+
+ask a1: (n in [n, y]), (n in [y, y]), (n in [y, two]), (two in [y, n])
+
+ask a2: (m in [np, other]), (np in [m, other]), (m in [other, 1 PLN])
+
+ask a3: (whole in [1, rise]), (rise in [1, whole]), (rise in [1, rise])
+
+ask a4: (k in [1, 2]), (k in [3, 1]), (k in [j2])
+
+ask a5: (n in [hole, y]), (n in [hole, two]), (n in [two, hole])
+
+ask a6: (n in [bad, two]), (n in [two, bad]), (n in [bad, y])
+
+ask a7: (e_two in [near, y]), (e_two in [e_one, y]), (y in [e_two, y])
+
+ask a8: (d in [2026-03-01, 2026-04-01]), not (d in [2026-04-01])
+
+ask a9: count(j in ks where j in [k, 3])
+
+def bad: num = 1 / zero
+
+def e_one: num = exp(zero + 1) to 0.1
+
+def e_two: num = exp(zero + 1) to 0.01
+
+input two: num
+
+input near: num
+
+input other: num PLN
+
+input j2: key ks
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  n = 2
+  y = 2.5
+  hole = ? "which number?"
+  zero = 0
+  m = 5.00 PLN
+  np = 5 PLN
+  rise = 5
+  whole = 100
+  k = 2
+  j2 = 2
+  two = 2
+  near = 2.72
+  other = 7 PLN
+  d = 2026-03-01

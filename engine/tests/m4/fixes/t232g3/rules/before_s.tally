@@ -1,0 +1,27 @@
+scenario sc over r
+  tally 2
+  from 2026-04-01
+
+version sv1
+  cite s
+  governs 2026-04-01..
+  known 2026-02-01
+  replace rule due.base = amt + extra
+
+ask a1: bal(konto, 2026-06-01) in sc
+
+ask a2: due in sc law 2026-04-15
+
+ask a3: diff(due) in sc against r law 2026-04-15
+
+ask a4: bal(konto, 2026-06-01) in sc with due = 100 PLN
+
+ask a9: bal(konto, 2026-06-01) from 2026-02-15 in sc
+
+ask c1: bal(shop, 2026-06-01) in sc
+
+version sv2
+  cite s
+  governs 2026-04-01..
+  known 2026-02-01
+  replace rule due2.low beats base = 0 PLN when extra < lim

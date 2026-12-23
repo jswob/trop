@@ -1,0 +1,125 @@
+model p
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+  note "nested wording, law and known pins; a clause that is a hole or refused"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index slot = [x, y, z]
+
+input fee: money PLN
+
+input fee2: money PLN
+
+input dd: date
+
+input kk: date
+
+input dfix: date
+
+input row[k in slot]: num
+
+input other: money PLN
+
+input five: num
+
+input zero: num
+
+input hd: date
+
+input nd: date
+
+def rr[k in slot]: num at reader
+  rule base = row[k]
+
+ask a1: (fee as if {wording 2026-01-15 for [fee]}) as if {wording 2026-03-15 for [fee]} law 2026-08-01
+
+ask a2: (fee as if {wording 2026-03-15 for [fee]}) as if {wording 2026-01-15 for [fee]} law 2026-08-01
+
+ask a3: fee as if {wording 2026-01-15 for [fee]} with wording 2026-03-15 for [fee] law 2026-08-01
+
+ask a4: fee as if {wording 2026-03-15 for [fee]} with wording 2026-01-15 for [fee] law 2026-08-01
+
+ask a5: (fee as if {wording 2026-01-15 for [fee2]}) as if {wording 2026-03-15 for [fee]} law 2026-08-01
+
+ask a6: (fee as if {known 2026-06-01}) as if {known 2026-02-01} law 2026-08-01
+
+ask a7: (fee as if {law 2026-01-15}) as if {law 2026-03-15} law 2026-08-01
+
+ask b2: fee with fee = other law 2026-08-01
+
+ask b3: fee with fee = other law 2026-01-15
+
+ask b4: fee with fee = other law 2026-08-01 as known 2026-01-15
+
+ask b5: fee as if {fee = other} law 2026-08-01
+
+ask b6: fee as if {fee = other, law 2026-01-15} law 2026-08-01
+
+ask b7: fee with fee = other, law 2026-01-15
+
+ask c1: row[k] for k in slot where row[k] > five with row[x] = 0 law 2026-08-01
+
+ask c3: fee2 for k in slot where fee > 0 PLN with fee = 0 PLN law 2026-08-01
+
+ask d1: fee2 with fee = round(other / zero, 1, down) law 2026-08-01
+
+ask d2: fee2 for k in slot with row[k] = five / zero law 2026-08-01
+
+ask d3: fee2 as if {fee = round(other / zero, 1, down)} law 2026-08-01
+
+ask d4: fee2 as if {law hd} law 2026-08-01
+
+ask d5: fee2 law nd
+
+ask d6: fee2 law 2026-08-01 as known nd
+
+ask d7: other as if {wording nd for [fee]} law 2026-08-01
+
+ask d8: other as if {wording hd for [fee]} law 2026-08-01
+
+ask e1: fee for m in months where m <= 2026-06 law start_of(m)
+
+version v0
+  cite s
+  governs always
+  known 2025-12-01
+  five = 5
+  zero = 0
+  dfix = 2026-08-01
+  row = 7
+  row[z] = 3
+  hd = ? "which day?"
+  nd = none
+  fee2 = 9.00 PLN
+  kk = 2026-02-01
+
+version v1
+  cite s
+  governs 2026-01-01..
+  known 2026-01-01
+  fee = 1.00 PLN
+  other = 10.00 PLN
+
+version v3
+  cite s
+  governs 2026-03-01..
+  known 2026-03-01
+  replace fee = 2.00 PLN
+  replace other = 20.00 PLN
+
+version v5
+  cite s
+  governs 2026-05-01..
+  known 2026-05-01
+  replace fee = 3.00 PLN
+
+version vd
+  cite s
+  governs 2026-01-01..
+  known 2026-01-01
+  dd = 2026-08-01

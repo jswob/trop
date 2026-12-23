@@ -1,0 +1,47 @@
+model open_more
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "an if left open by a hole holds both branches, wherever it stands: in a sum, inside another if, under partial, beside a branch with no interval; a known condition keeps the taken branch alone"
+
+source s "invented"
+
+input flag: bool
+
+input sure: bool
+
+input a: num
+
+input two: num
+
+def e1: num = ln(a) to 0.1
+
+def e2: num = ln(a) to 0.05
+
+def e3: num = ln(a) to 0.01
+
+ask a1: if flag then e2 else e1
+
+ask a2: (if flag then e2 else e1) + 1
+
+ask a3: two * (if flag then e1 else e2)
+
+ask a4: if flag then (if sure then e2 else e3) else e1
+
+ask a5: if sure then e2 else e1
+
+ask a6: if flag then e3 else e1
+
+ask a7: if flag then e1 else e1
+
+ask a8: (if flag then e2 else e1) - e1
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  flag = ? "which way?"
+  sure = true
+  a = 1.105
+  two = 2

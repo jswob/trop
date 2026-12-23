@@ -1,0 +1,44 @@
+model dated
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+  note "a pin's own date, law-dated, is read at the line's law date: law, known and wording pins, inside an as if and as a with"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input fee: money PLN
+
+input dd: date
+
+ask q1: fee as if {law dd} law 2026-08-01
+
+ask q2: fee as if {known dd} law 2026-08-01
+
+ask q3: fee with known dd law 2026-08-01
+
+ask q4: fee as if {wording dd for [fee]} law 2026-08-01
+
+ask q5: fee as if {wording 2026-02-01 for [fee], wording 2026-03-01 for [fee]} law 2026-08-01
+
+ask q6: fee with wording dd for [fee] law 2026-08-01
+
+ask q7: fee law 2026-08-01 as known dd
+
+ask q8: fee as if {law dd, fee = 7 PLN} law 2026-02-01
+
+version v1
+  cite s
+  governs 2026-01-01..
+  known 2026-01-01
+  fee = 1.00 PLN
+  dd = 2026-07-01
+
+version v2
+  cite s
+  governs 2026-07-01..
+  known 2026-07-15
+  replace fee = 2.00 PLN
+  replace dd = 2026-08-01

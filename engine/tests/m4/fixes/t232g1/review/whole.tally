@@ -1,0 +1,36 @@
+model f4
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "a bare 1 as a whole value is 1 %, whatever the other branch is"
+
+source s "invented"
+
+input rise: num %
+input share: num %
+input pl: num
+input first: bool
+
+def z0: num % = if first then 1 else rise
+
+def z1: num % = if first then 1 else rise * share
+
+def z2: num % = if first then 1 else pl
+
+ask a0: z0
+
+ask a1: z1
+
+ask a2: z2
+
+ask a3: rise with rise = if first then 1 else pl
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  rise = 4.1 %
+  share = 19 %
+  pl = 0.5
+  first = true

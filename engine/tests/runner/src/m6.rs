@@ -10,7 +10,7 @@
 //! - [`VECTORS`]: the stored vectors.
 //! - [`REAL`]: the kernel's own table, which `milestone/m6_real.rs` holds `Real` to.
 //! - [`SPEC`]: the text's answers where refcore answers otherwise or never ends (#268;
-//!   `m6/spec.py`); refcore's bytes beside them are held "for #268" in `held.tsv`.
+//!   `m6/spec.py`); refcore's bytes beside them are held "for #268" in `held.tsv` while they differ.
 
 /// The vectors `m6/vectors.py` writes from refcore's runs (`kernel/vectors.refcore`'s form).
 pub const VECTORS: &[u8] = include_bytes!("../../m6/vectors.refcore");
@@ -28,7 +28,7 @@ pub const REAL: &str = include_str!("../../m6/real.tsv");
 mod tests {
     use super::{SPEC, VECTORS};
     use crate::corpus::paths;
-    use crate::held::is_held;
+    use crate::held::{HELD, Held, rows};
     use crate::kernel::{Vector, vectors};
     use std::collections::{BTreeMap, BTreeSet};
 
@@ -109,10 +109,12 @@ mod tests {
     }
 
     /// The text's answers read, each `spec/<id>` in a `spec-…` group, its paths in its table.
-    /// Where refcore's store holds `<id>`, refcore's bytes are held, the command is the same
-    /// and the answer differs: a text answer refcore also gives would hold nothing back.
+    /// Where refcore's store has `<id>`, the command is the same. Refcore's bytes there are held
+    /// where they aren't the text's answer, or they would gate a wrong one; and a row held "for
+    /// #268", refcore's difference from the text, does differ, or it would hold nothing back (a
+    /// row that waits for the engine alone, such as #267's, may be the text's answer).
     #[test]
-    fn the_m6_text_answers_differ_from_refcores_held_bytes() {
+    fn the_m6_text_answers_differ_from_refcores_bytes_only_where_held() {
         let refcore: BTreeMap<String, Vector> = vectors(VECTORS)
             .expect("m6/vectors.refcore reads")
             .into_iter()
@@ -120,18 +122,20 @@ mod tests {
             .collect();
         let spec = vectors(SPEC).expect("m6/spec.vectors reads");
         assert!(!spec.is_empty(), "m6/spec.vectors holds vectors");
+        let holds = rows(HELD).expect("held.tsv reads");
         for v in &spec {
             let of = v.id.strip_prefix("spec/").expect("a spec/ id");
             assert!(v.group.starts_with("spec-"), "{}", v.id);
             table_holds_its_paths(v);
             if let Some(r) = refcore.get(of) {
-                let held = ["m6_checks", "m6_constructs", "m6_digits", "m6_fixes"];
-                assert!(
-                    held.iter().any(|t| is_held(t, of)),
-                    "{of}: refcore's isn't held"
-                );
+                let of_m6 = |h: &&Held| h.id == of && h.target.starts_with("m6_");
+                let held = holds.iter().find(of_m6).map(|h| h.issue.as_str());
                 assert_eq!((&r.args, &r.files), (&v.args, &v.files), "{of}");
-                assert_ne!(r.refcore, v.refcore, "{of}: the text's answer is refcore's");
+                if r.refcore == v.refcore {
+                    assert_ne!(held, Some("#268"), "{of}: the text's answer is refcore's");
+                } else {
+                    assert!(held.is_some(), "{of}: refcore's isn't held");
+                }
             }
         }
     }

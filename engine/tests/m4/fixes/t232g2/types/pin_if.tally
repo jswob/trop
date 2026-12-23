@@ -1,0 +1,33 @@
+model m
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "L §5.16, §5.11: where a distribution is asked for, the arms of an `if` and the value of an `as if` are distributions, so a pin of a random fact may be one."
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input one: num
+input three: num
+input five: num
+input flag: bool
+
+def base: dist = normal(one, one) to 1e-3
+def fact: dist = base
+def pick: dist = if flag then base else uniform(one, three) to 1e-3
+
+ask q1: quantile(fact, 0.5) to 0.1 with fact = if flag then uniform(one, three) to 1e-3 else base
+ask q2: quantile(fact, 0.5) to 0.1 with fact = base as if {one = five}
+ask q3: quantile(fact, 0.5) to 0.1 with fact = uniform(one, three) to 1e-3
+ask q4: quantile(pick, 0.5) to 0.1, (quantile(pick, 0.5) to 0.1) as if {flag = false}
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  one = 1
+  three = 3
+  five = 5
+  flag = true

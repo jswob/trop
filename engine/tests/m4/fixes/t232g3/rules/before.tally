@@ -1,0 +1,61 @@
+model r
+  tally 2
+  on 2026-06-01
+  start 2026-01-01
+  end 2026-12-31
+  note "E §3.2, L §8.2 `before from:`: a rule is a read, by its id and the version that holds it, as a row is. A scenario's replace rule under a payment before its from is listed (a1, and a9 under a projection), and so is a rule whose `when` was read and is false (c1); with the def pinned no rule is read (a4)."
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input amt: money PLN
+
+input extra: money PLN
+
+input lim: money PLN
+
+input dd: date
+
+input day: date
+
+place konto: accounts PLN lives 2026-01-01..
+
+place shop: accounts PLN lives 2026-01-01..
+
+place world: outside lives 1900-01-01..
+
+def due: money PLN at reader
+  rule base = amt
+
+def due2: money PLN at reader
+  rule base = amt
+  rule low beats base = 0 PLN when amt < lim
+
+move pay: transfers
+  on dd
+  at day
+  leg cash from konto to world amount due
+
+move pay2: transfers
+  on dd
+  at day
+  leg cash from world to shop amount due2
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  dd = 2026-03-10
+  day = 2026-04-15
+  lim = 0.00 PLN
+  opening[konto] = 500.00 PLN at 2026-01-01 start
+
+version vb
+  cite s
+  governs 2026-01-01..
+  known 2026-01-01
+  amt = 100.00 PLN
+  extra = 50.00 PLN
+
+ask b1: bal(konto, 2026-06-01)

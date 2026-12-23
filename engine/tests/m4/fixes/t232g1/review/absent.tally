@@ -1,0 +1,40 @@
+model n9
+  tally 2
+  on 2027-01-01
+  start 2027-01-01
+  end 2027-06-30
+  note "L §5.14 existence, §8.4: a field read of an instance that doesn't exist is RUN-NONE, an attribute's as a leg's."
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+kind outs: event certain
+  leg cash: PLN
+  attr amt: money PLN
+
+input yes: bool
+input lim: money PLN
+input d1: date
+
+place acct: accounts PLN lives 2027-01-01..
+place bank: outside lives 2027-01-01..
+
+move bk: outs
+  on d1
+  when yes
+  attr amt = lim
+  leg cash from acct to bank amount lim
+
+ask a: bk.amt
+
+ask b: bk.cash.amount
+
+version v
+  cite s
+  governs always
+  known 2027-01-01
+  yes = false
+  lim = 5.00 PLN
+  d1 = 2027-02-01
+  opening[acct] = 100.00 PLN at 2027-01-01 start

@@ -1,0 +1,23 @@
+model p
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+  note "L §4.3, §5.18: a line's law date is read without one, so an ask whose `law` reads a law-dated input is refused at load; the engine met it at run."
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input fee: money PLN
+
+input dd: date
+
+ask q: fee law dd
+
+version v1
+  cite s
+  governs 2026-01-01..
+  known 2026-01-01
+  fee = 1.00 PLN
+  dd = 2026-08-01

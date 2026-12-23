@@ -1,0 +1,87 @@
+model p
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+  note "L §4.6 step 1: each `wording` pin around a read is a test of its own, so nested pins give one answer in either order (a1 to a4), and a pin on another item none (a5)."
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index slot = [x, y, z]
+
+input fee: money PLN
+
+input fee2: money PLN
+
+input dd: date
+
+input kk: date
+
+input dfix: date
+
+input row[k in slot]: num
+
+input other: money PLN
+
+input five: num
+
+input zero: num
+
+input hd: date
+
+input nd: date
+
+def rr[k in slot]: num at reader
+  rule base = row[k]
+
+ask a1: (fee as if {wording 2026-01-15 for [fee]}) as if {wording 2026-03-15 for [fee]} law 2026-08-01
+
+ask a2: (fee as if {wording 2026-03-15 for [fee]}) as if {wording 2026-01-15 for [fee]} law 2026-08-01
+
+ask a3: fee as if {wording 2026-01-15 for [fee]} with wording 2026-03-15 for [fee] law 2026-08-01
+
+ask a4: fee as if {wording 2026-03-15 for [fee]} with wording 2026-01-15 for [fee] law 2026-08-01
+
+ask a5: (fee as if {wording 2026-01-15 for [fee2]}) as if {wording 2026-03-15 for [fee]} law 2026-08-01
+
+version v0
+  cite s
+  governs always
+  known 2025-12-01
+  five = 5
+  zero = 0
+  dfix = 2026-08-01
+  row = 7
+  row[z] = 3
+  hd = ? "which day?"
+  nd = none
+  fee2 = 9.00 PLN
+  kk = 2026-02-01
+
+version v1
+  cite s
+  governs 2026-01-01..
+  known 2026-01-01
+  fee = 1.00 PLN
+  other = 10.00 PLN
+
+version v3
+  cite s
+  governs 2026-03-01..
+  known 2026-03-01
+  replace fee = 2.00 PLN
+  replace other = 20.00 PLN
+
+version v5
+  cite s
+  governs 2026-05-01..
+  known 2026-05-01
+  replace fee = 3.00 PLN
+
+version vd
+  cite s
+  governs 2026-01-01..
+  known 2026-01-01
+  dd = 2026-08-01

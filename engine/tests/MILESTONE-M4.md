@@ -317,13 +317,37 @@ The M4p run keeps more values under ids and changes no printed byte. Group `fixe
 
 **Held** (`held.tsv`):
 
-- #287, for the engine's part of group 2: `keys/k1` `b6` to `b8` (a pin at a key past the range pins nothing); `one/pct` `b5` (a value printed in its item's type).
-- #287, for the next pin: `one/pct` `c5` (the bounds in `RUN-SOLVE`'s message); `one/pct` `c4`, refcore's bytes beside `spec/t232g1/pct/c4`.
+- Until the second pin, #287, for the engine's part of group 2: `keys/k1` `b6` to `b8` (a pin at a key past the range pins nothing); `one/pct` `b5` (a value printed in its item's type).
+- Until the second pin, #287: `one/pct` `c5` (the bounds in `RUN-SOLVE`'s message); `one/pct` `c4`, refcore's bytes beside `spec/t232g1/pct/c4`.
 - #277: `walk/w1` `b5`, `explain` of a payment the walk computes.
 
 **Released:** `m4p/readorder` `alone` and `after` (#279: both refused, `RUN-PLACE`); `m4p/f1_forms` `a1` and `a2` (#273: one member, 250 three times).
 
 **`ask-1`** (whether a bare 1 as the whole value of a `num %` is refused) waits for the user. A yes turns `one/whole` and `one/k7` `q4` alone.
+
+## tally 2.3.2, groups 2 and 3, and group 1's review (#287)
+
+On the round's second pin (769518d4): 409 vectors of refcore's bytes in `m4/fixes/t232g2/`, `t232g3/` and `t232g1/review/`, one per ask. The texts are the plan's probes (§13's tables), the writer's, his critic's and the review's, cut to the asks that show a rule, and T's own: `open_more`, `in_more`, `dated`, `start`, `argument`, `pinned_one`, `ends`. Each answer was read against the text; where the engine agrees with refcore that is no evidence.
+
+| Group | Rule | Texts | Held |
+|---|---|---|---|
+| `fixes-t232review` (38) | G1's review, B1 to B4 forwards, reversed and each ask alone, N1, N2, N3 (rulings 24 to 26) | `absent`, `argument`, `as_if`, `ends`, `gap`, `pinned_one`, `projected`, `start`, `whole`, `worlds_def` | 10 |
+| `fixes-t232bound` (174) | R2, R3: a printed bound holds the real value (L §7.3); `open_if`, `open_more`: ruling 19 | `along`, `band`, `decided`, `dist`, `eleven`, `families`, `far`, `form`, `gamma`, `halfway`, `list`, `mirrored`, `multiple`, `near`, `open_if`, `open_more`, `operations`, `order`, `power`, `printed`, `share`, `ties`, `unbounded`, `value` | 17 |
+| `fixes-t232types` (74) | R4: a value takes its item's type; `x in [a, b]` is `==` (ruling 18); a key past its end beside `none` | `in_list`, `in_more`, `index`, `keys`, `kpast`, `list_days`, `list_values`, `min_max`, `past_end`, `pin_if`, `pins`, `point`, `rates`, `sample_pin`, `scenario`, `to_load`, `to_no`, `to_read`, `to_yes`, `value_type` | 18 |
+| `fixes-t232order` (16) | what is checked first; `RUN-WEIGHTS` for `crps` | `level`, `params`, `weights` |  |
+| `fixes-t232solve` (9) | per cents: a `solve`'s bracket and step (ruling 22), a `check`'s difference | `bracket`, `check`, `digits`, `minor`, `percent`, `vtype` |  |
+| `fixes-t232rules` (25) | R5: a rule is a read, by its id and its version | `before`, `both`, `cited`, `thing`, `version` |  |
+| `fixes-t232clauses` (53) | R6: the order of an ask's clauses, and per tuple (ruling 28) | `crew`, `dated`, `law_key`, `nested`, `order`, `projection`, `span`, `tuple`, `wording`, `world` |  |
+| `fixes-t232diff` (12) | T2: a line with an unknown on a side | `partial`, `read_set`, `sides` |  |
+| `fixes-t232adjust` (8) | the adjustment on a refused leg (ruling 17) | `refused`, `settled` |  |
+
+- **The bounds** have a second method, the writer's `t2/truth2.py` (50-digit decimals, no code of either interpreter): all 44 bounds of `tr1` hold the true value on refcore; five `crps` bounds are wider than the hull, since a list's `crps` passes its interval operation by operation (ruling 20).
+- **The order** (#279): a text with a `rev` ask of its own has its reversed row under `turned`. `m4_fixes_t232_order_changes_no_answer` covers these texts too; refcore breaks it nowhere.
+- **Held:** 31 for #267 and 4 for #268 item 23 (`bound/gamma` g3, g4, g6, g8), each a query over a random fact or a density the engine refuses with exit 69 until M7. Ten for #287: `review/whole`, a bare 1 as a def's whole value, which ruling 34 (the user, 2026-12-23) refuses at load from the next pin on, as it will C1's `one/beside` and `one/whole` (`pinned_one` keeps the pin's part, which stays 1 %); and `review/ends`, a band row's ends written bare over a `num %`: L §7.1 puts a lone figure in a band row in the declared unit, 50 for 50 %, both interpreters read 5 000 %, so neither is evidence and the text has to say.
+- **Released:** `keys/k1` b6 to b8 and `one/pct` b5, c4, c5 (#287); `m4p/lawcut` by_known and `m4p/worldkeys` law_each (#273); the five of `t231g3fix` (#268 item 40), four of them stamped again with their register (ruling 16).
+- **#273's 14:** eight held for #261 (which rows a register lists), six engine faults held for M5a (ruling 6).
+- **`one/pct` c5** prints its bounds as `[0, 0.01]`, a plain number of a `num %`, as `[0 /year, 0.01 /year]` is stored elsewhere; L §2.4 would write `[0 %, 1 %]`. The value is right; the layout is a point for the writer.
+- **This commit has the rows today's engine prints, and the held ones;** the others, and the releases that wait for the build, come with the next, logged red.
 
 ## Row 6: the performance groups' guard (chunk C5)
 

@@ -1,0 +1,118 @@
+model m
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "families of distributions with a rounded parameter, weight, outcome or member; truth2.py's hulls judge each bound"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input xs[k in ks]: num
+input ws[k in ks]: num
+input a: num
+input b: num
+input c: num
+input y0: num
+input half: num
+input four: num
+input near: num
+input rr: rate
+input onep: num
+input n18: int
+input lvl: num
+input two: int
+input three: int
+input ten: int
+input z: dist
+input uu: dist
+
+index ks = int 1..3
+index bs = int 1..5
+def e: num = ln(a) to 0.01
+def wa[k in ks]: num = if k == 1 then e else ws[k]
+def wb[k in ks]: num = e * ws[k]
+def xa[k in ks]: num = if k == 2 then e + 1 else xs[k]
+def zz: dist = normal(e, b) to 1e-6
+band rate(x: num): num
+band rq(x: num): num
+def al: num = e * z + b
+def u2: num = e * uu
+
+ask w1: crps(xs[k] weight wa[k] for k in ks, y0) law 2026-06-30 orient lower
+ask w2: crps(xs[k] weight wb[k] for k in ks, y0) law 2026-06-30 orient lower
+ask w3: crps(xs[k] for k in ks, e) law 2026-06-30 orient lower
+ask w4: crps(xa[k] for k in ks, y0) law 2026-06-30 orient lower
+ask w5: crps(xa[k] weight ws[k] for k in ks, y0) law 2026-06-30 orient lower
+ask w6: crps(normal(y0, e), 1) to 1e-6 orient lower
+ask w7: crps(normal(y0, b), e) to 1e-6 orient lower
+ask d1: quantile(e * z + b, lvl)
+ask d2: share(e * z + b > 1) to 1e-6
+ask d3: mean(e * z + b)
+ask d4: quantile(e * uu, lvl)
+ask d5: share(e * uu > half) to 1e-6
+ask d6: cdf(lognormal(e, b), four) to 1e-6
+ask d7: cdf(uniform(0, e), half)
+ask d8: cdf(gamma(b, e), b) to 1e-6
+ask d9: pmf(poisson(e), two) to 1e-6
+ask d10: pmf(binomial(ten, e / four), three)
+ask d11: cdf(negbin(e, three), two)
+ask d12: quantile(lognormal(e, half), lvl) to 1e-6
+ask d13: quantile(exponential(e), lvl) to 1e-6
+ask d14: quantile(gamma(b, e), lvl) to 1e-6
+ask d15: pdf(normal(e, e), 1) to 1e-6 orient lower
+ask d16: pmf(discrete(wa[k] for k in ks), two)
+ask d17: cdf(discrete(wa[k] for k in ks), two)
+ask d18: quantile(zz, lvl) to 1e-6
+ask b1: marginal(rate, e)
+ask b2: marginal(rate, e * b)
+ask b3: rq(half)
+ask b4: marginal(rq, e * b)
+ask b5: marginal(rq, y0)
+ask p1: pow(b, e) to 1e-6
+ask p2: pow(e, e) to 1e-6
+ask p3: pow(b, sqrt(a) to 1)
+ask p4: pow(e, two)
+ask p5: pow(e - 1, two)
+ask p6: exp(e) to 1e-6
+ask p7: ln(e) to 1e-6
+ask s1: sum(xa[k] for k in ks)
+ask s2: sum(xa[k] * ws[k] for k in ks) / sum(wa[k] for k in ks)
+ask s3: mean(xa[k] for k in ks)
+ask s4: max(xa[k] for k in ks), min(e, near)
+ask s5: abs(e - onep), abs(e - 1)
+ask f1: factor(rr * e, n18, month, effective) to 1e-6
+ask f2: periodic(rr * e, month, effective) to 1e-6
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  xs[1] = 1
+  xs[2] = 2
+  xs[3] = 4
+  ws[1] = 1
+  ws[2] = 2
+  ws[3] = 1
+  a = 3
+  b = 2
+  c = 1.02
+  y0 = 2.5
+  half = 0.5
+  four = 4
+  near = 1.099
+  rr = 5 %/year
+  onep = 1.1
+  n18 = 18
+  lvl = 0.9
+  two = 2
+  three = 3
+  ten = 10
+  z = normal(0, 1) to 1e-4
+  uu = uniform(0, 1) to 1e-4
+  rate:[0, 1) = 0.1
+  rate:[1, 2) = 0.3
+  rate:[2, inf) = 0.5
+  rq:[0, 1) = ln(a) to 0.01
+  rq:[1, inf) = 0.3

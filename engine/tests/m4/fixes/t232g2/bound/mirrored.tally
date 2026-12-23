@@ -1,0 +1,32 @@
+model m
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "L §5.16: the quantile of a · X + b with a < 0 is a · v + b, v the largest value with P(X >= v) >= q, so it is the quantile of the mirrored fact, one that meets q exactly included."
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input two: int
+input three: num
+input half: num
+input one: num
+
+def x: dist = binomial(two, half)
+def p: dist = poisson(one)
+def nb: dist = negbin(one, one)
+
+ask q1: quantile(-x, 0.75), quantile(-x, 0.25), quantile(-x, 0.8), quantile(-x, 1)
+ask q2: quantile(x, 0.75), quantile(three - two * x, 0.25)
+ask q3: quantile(-p, 0.5), quantile(-nb, 0.5), quantile(-nb, 0.25)
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  two = 2
+  three = 3
+  half = 0.5
+  one = 1

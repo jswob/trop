@@ -1,0 +1,26 @@
+model o
+  tally 2
+  on 2026-12-31
+  start 2026-01-01
+  end 2026-12-31
+  note "L §4.3, §5.18: where the law date names a key of the line, it is each tuple's, so a domain that reads a law-dated input has none and is refused at load."
+
+source s "invented"
+
+input cap: int
+
+input d: date
+
+ask q: g for g in 1 .. cap step 1 law d + g * 1 day
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  d = 2026-03-01
+
+version v1
+  cite s
+  governs 2026-01-01..
+  known 2026-01-01
+  cap = 2

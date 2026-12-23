@@ -1,0 +1,13 @@
+scenario sc over m
+  tally 2
+  from 2026-01-01
+
+source t "a guess"
+
+version sv
+  cite t
+  governs 2026-01-01..
+  known 2026-01-01
+  replace tier = n + 1
+  replace cnt = n / 2
+  replace rule fact.base = binomial(two, half)

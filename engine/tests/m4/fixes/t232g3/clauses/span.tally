@@ -1,0 +1,50 @@
+model lit
+  tally 2
+  on 2026-06-11
+  start 2026-01-01
+  end 2026-12-31
+  note "a pin whose value sums over a span that names the tuple"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index w = int 1..2
+
+place world: outside lives 1900-01-01..
+
+place c: accounts PLN lives 2026-01-01..
+
+kind pays: transfers
+
+input xx: money PLN
+
+input f[i in w]: date
+
+input top: money PLN
+
+input day: date
+
+input until: date
+
+move pay: pays
+  on day
+  leg cash from world to c amount top
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  xx = 0.00 PLN
+  top = 9.00 PLN
+  day = 2026-05-05
+  until = 2026-06-30
+  f[1] = 2026-04-01
+  f[2] = 2026-04-01
+  opening[c] = 0.00 PLN at 2026-01-01 start
+
+ask a1: xx for i in w with xx = (sum(e.cash.amount for e in pays over f[i] .. until))
+
+ask a2: xx for i in w with xx = (flows(c, f[i] .. until))
+
+ask a3: sum(e.cash.amount for e in pays over f[i] .. until) for i in w

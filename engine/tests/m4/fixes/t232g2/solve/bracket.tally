@@ -1,0 +1,26 @@
+model m
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "L §5.18, §2.3: a `solve`'s bracket holds literals, so a name in it is a key without an index."
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input x: num
+input low: num
+input five: num
+
+def twice: num = x + x
+
+ask q1: solve twice == five for x in [low, 9] to 0.5
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  x = 2
+  low = 0
+  five = 5

@@ -1,0 +1,77 @@
+model bd
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "each printed bound is the true one of a second method: the hull over the arguments' intervals, then half a step (the plan's table)"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input a: num
+
+input b: num
+
+input c: num
+
+input d: num
+
+input lam: num
+
+input rr: num %
+
+input lvl: num
+
+input three: int
+
+input two: int
+
+input step: money PLN
+
+input cap: money PLN
+
+input w[k in ks]: num
+
+index ks = int 1..3
+
+band slab(x: num): num
+
+ask q1: cdf(normal(ln(a) to 0.01, b), 1) to 1e-6
+ask q2: pdf(normal(ln(c) to 0.1, 1), 0) to 1e-6 orient lower
+ask q3: crps(normal(ln(a) to 0.01, b), 1) to 1e-6 orient lower
+ask q4: ln(exp(d) to 1) to 1e-3
+ask q5: pow(ln(a) to 0.01, b) to 1e-6
+ask q6: 1 / (ln(c) to 0.1)
+ask q7: cdf(exponential(ln(a) to 0.01), 1) to 1e-6
+ask q8: quantile(normal(ln(a) to 0.01, b), lvl) to 1e-6
+ask q9: rr * (exp(1) to 0.01)
+ask q10: exp(1) to 0.01 > exp(1) to 0.1
+ask q11: cdf(poisson(ln(a) to 0.01), two) to 1e-6
+ask q12: if ln(a) to 0.01 > 1 then ln(a) to 0.01 else 0
+ask q13: marginal(slab, ln(a) to 0.01)
+ask q13b: slab(ln(a) to 0.01)
+ask q14: (exp(1) to 0.1) - (exp(1) to 0.1)
+ask q15: sqrt(sqrt(a) to 0.01) to 1e-6
+ask q16: ln(a) to 0.01, ln(a) to 0.01 as if {a = three}
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  a = 3
+  b = 2
+  c = 1.02
+  d = 9431
+  lam = 2
+  rr = 49 %
+  lvl = 0.9
+  three = 3
+  two = 2
+  step = 100 PLN
+  cap = 500 PLN
+  w[1] = 1
+  w[2] = 2
+  w[3] = 3
+  slab: (0, 1] = 0.1
+  slab: (1, inf) = 0.3

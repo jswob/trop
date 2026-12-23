@@ -1,0 +1,38 @@
+model m
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "L §6.4, §5.11: a scenario's row gives a value of its item's type, or is refused where it is read; and a rule a scenario replaces is a text of the run, so whether a cdf needs `to u` is the read's."
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input n: int
+input one: num
+input half: num
+input two: int
+input tier: key ks
+input cnt: int
+
+index ks = int 1..3
+def fact: dist = normal(one, one) to 1e-3 at reader
+
+ask q1: tier
+ask q2: tier in sc law 2026-06-30
+ask q3: cnt in sc law 2026-06-30
+ask q4: n in sc law 2026-06-30
+ask q5: cdf(fact, one) law 2026-06-30
+ask q6: cdf(fact, one) in sc law 2026-06-30
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  n = 3
+  one = 1
+  half = 0.5
+  two = 2
+  tier = 1
+  cnt = 2

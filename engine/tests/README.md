@@ -35,7 +35,7 @@ The suite lives here, travelling with the engine, and runs from any checkout: ev
 
 The M4p run (#270) added to `m4/`: its staleness probes and its groups' reviews are `m4/fixes/m4p/`, and `m4/vectors.tsv`'s `for` has three words more, `askcut` (#271), `askids` (its G1's review B1) and `readkeys` (its G2's F1); `MILESTONE-M4.md` § M4p.
 
-tally 2.3.2 (#287) adds `m4/fixes/t232g1/`, a folder per rule group (`walk/`, `circle/`, `keys/`, `one/`, and `household/`, which the runner alone reads), with `for` word `t232`; `MILESTONE-M4.md` § tally 2.3.2.
+tally 2.3.2 (#287) adds `m4/fixes/t232g1/`, a folder per rule group (`walk/`, `circle/`, `keys/`, `one/`, and `household/`, which the runner alone reads), with `for` word `t232`; its second pin adds `t232g1/review/`, `t232g2/` and `t232g3/`; `MILESTONE-M4.md` § tally 2.3.2.
 
 ## How to run
 

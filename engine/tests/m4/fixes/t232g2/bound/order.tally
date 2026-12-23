@@ -1,0 +1,28 @@
+model endcap
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "an operation passes the interval on as written, in its own order: x - x keeps both"
+
+source s "invented"
+
+input a: num
+input b: num
+input c: num
+
+def e: num = exp(a) to 1e-3
+
+ask q1: (e + b) - b
+ask q2: (e * c) / c
+ask q3: e * c - e * c + c
+ask q4: e + c / b
+ask q6: (e - b) * (e - b)
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  a = 1
+  b = 7/9
+  c = 1/3

@@ -1,0 +1,33 @@
+model m
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "L §7.3, §7.1: what lies more than 2^-65536 from every halfway point is answered: the normal's tail 42 deviations out, on both sides; and a value of more than 4 096 digits is RUN-DIGITS, never RUN-UNDECIDED. Before: q1, q2 and q4 were RUN-UNDECIDED, and q5 did not end."
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input zero: num
+input one: num
+input far: num
+input big: num
+input mm: num
+
+ask q1: cdf(normal(zero, one), far) to 0.5
+ask q2: cdf(normal(zero, one), -far) to 1e-385
+ask q3: exp(far) to 1
+ask q4: exp(big) to 1
+ask q5: exp(big * mm) to 1
+ask q6: exp(-big * mm) to 1
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  zero = 0
+  one = 1
+  far = 42
+  big = 9434
+  mm = 1000000000
