@@ -15,8 +15,8 @@ use super::check::{Checker, Figure, Reading, Scope, Var, VarDom};
 use super::ops::key_digits;
 use super::texts::cmp_sign;
 use super::types::{
-    Operand, Typed, converts, is_date, key_pk, key_value_kind, lit_rule, no_order, number_key,
-    numcls, period_kind, refused, uerr, unit_of,
+    Operand, Typed, converts, is_date, key_pk, key_value_kind, list_number, lit_rule, no_order,
+    number_key, numcls, period_kind, refused, uerr, unit_of,
 };
 use crate::base::Load;
 use crate::model::{Domain, KindSpec, NameKind, PeriodWord, Reality, Ty, Unit};
@@ -420,7 +420,7 @@ fn listed_literal(m: &Reality, scope: &Scope, side: &Expr, other: &Expr) -> Resu
     let Some(var) = numbered_var(scope, other).filter(|var| !var.listed.is_empty()) else {
         return Ok(false);
     };
-    let Some(Lit::Num(n)) = number_key(side)? else {
+    let Some(Lit::Num(n)) = list_number(scope, side)? else {
         return Ok(false);
     };
     let whole = |lit: &Lit| matches!(lit, Lit::Num(k) if k.whole && k.unit.is_none());

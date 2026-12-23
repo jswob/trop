@@ -394,6 +394,23 @@ pub(super) fn number_key(e: &Expr) -> Result<Option<Lit>, Stop> {
     Ok(Some(lit.clone()))
 }
 
+/// [`number_key`] at a list's key, where a fraction is refused as anywhere outside a row.
+/// L §2.1, §2.5 Keys.
+///
+/// # Errors
+///
+/// `LOAD-PARSE` for a fraction; the number kernel's refusal of the negation.
+pub(super) fn list_number(scope: &Scope, e: &Expr) -> Result<Option<Lit>, Stop> {
+    let lit = number_key(e)?;
+    if let Some(Lit::Num(n)) = &lit
+        && n.fraction
+    {
+        let message = "cannot parse: a fraction is allowed only in rows".to_owned();
+        return Err(scope.place(refused(Load::Parse, message)));
+    }
+    Ok(lit)
+}
+
 /// A key written as an expression, for its resolution against a domain.
 pub(super) fn key_lit_of(e: &Expr) -> Option<KeyLit> {
     KeyLit::of_expr(e)

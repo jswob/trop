@@ -1689,6 +1689,9 @@ version w
         }
     }
 
+    /// The refusal of a fraction outside a row (L §2.1).
+    const FRACTION: &str = "LOAD-PARSE cannot parse: a fraction is allowed only in rows";
+
     #[test]
     fn a_number_a_list_lacks_is_no_key_of_it() {
         // L §2.5 Keys, §7.1 (tally 2.3.2, ruling 58): `LOAD-KEY` wherever a list's key stands; at
@@ -1710,6 +1713,9 @@ version w
                 "lm[m] with lm[4 PLN] = 9",
                 "LOAD-KEY 4 PLN is not a key of the list",
             ),
+            ("ln[5/2]", FRACTION),
+            ("lm[5/2 PLN]", FRACTION),
+            ("ln[2.5] with ln[5/2] = 9", FRACTION),
             (
                 "fn[1.234]",
                 "LOAD-LITERAL figure 1.234 in an ask; make it a row",

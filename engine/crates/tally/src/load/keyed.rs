@@ -21,8 +21,8 @@ use super::reads::leg_type;
 use super::srows::base_name;
 use super::texts::{fill_ref, post_text, text};
 use super::types::{
-    Typed, granularity, is_keylit_node, key_lit_of, lit_rule, name_word, num, number_key, pk_name,
-    refused, unit_error, unit_of, word_pk,
+    Typed, granularity, is_keylit_node, key_lit_of, list_number, lit_rule, name_word, num,
+    number_key, pk_name, refused, unit_error, unit_of, word_pk,
 };
 use crate::base::{Code, Load};
 use crate::eval::year_form;
@@ -403,7 +403,11 @@ impl Checker {
         // a number written at a list's or a stepped range's position is a key literal of it,
         // whatever its digits or unit (L §2.5, §7.1; tally 2.1.7 B1, 2.3.2 ruling 58)
         let numbered = matches!(domain, Domain::List(_) | Domain::Range);
-        let number = if numbered { number_key(kn)? } else { None };
+        let number = match domain {
+            Domain::List(_) => list_number(scope, kn)?,
+            Domain::Range => number_key(kn)?,
+            Domain::Index(_) | Domain::Kind(_) | Domain::Axis(_) => None,
+        };
         if let (Domain::List(_), Some(lit)) = (domain, &number) {
             return resolve_lit(m, scope, &Expr::Lit(lit.clone()), domain).map(Some);
         }
@@ -897,7 +901,7 @@ fn arm_keys(m: &Reality, scope: &Scope, kn: &Expr, domain: &Domain) -> Result<()
                 continue;
             }
         }
-        if listed && let Some(lit) = number_key(node)? {
+        if listed && let Some(lit) = list_number(scope, node)? {
             resolve_lit(m, scope, &Expr::Lit(lit), domain)?;
         } else if is_keylit_node(m, scope, node) {
             literal_key(m, scope, node, domain)?;
