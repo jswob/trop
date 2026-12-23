@@ -486,9 +486,11 @@ impl<'a> Clauses<'a> {
         }))
     }
 
-    /// Whether the `where`s of `binds` leave the tuple of scope `env` out in the world before
-    /// its clauses, where they need none of them: they name keys alone, or its law date alone
-    /// is missing and none needs one. L §5.18.
+    /// Whether a `where` of `binds` that needs none of its clauses leaves the tuple of scope
+    /// `env` out in the world before them: one that names keys alone, or, where its law date
+    /// alone is missing, any if none needs one. Each is read by itself: another binding's that
+    /// reads a clause doesn't bring back a tuple this one leaves out (refcore's `tuples` asks
+    /// it of all of them). L §5.18.
     fn out_before(
         &self,
         m: &Reality,
@@ -497,14 +499,21 @@ impl<'a> Clauses<'a> {
         outer: &LineWorld,
     ) -> Result<bool, Stop> {
         let undated = self.law_alone && !m.asks_dated_where.contains(&ask.id);
-        let mut wheres = binds.iter().filter_map(|b| b.filter.as_ref());
-        if !undated && !wheres.all(|w| keys_alone(m, ask, w)) {
-            return Ok(false);
+        for bind in binds {
+            let filter = bind.filter.as_ref();
+            if !filter.is_some_and(|w| undated || keys_alone(m, ask, w)) {
+                continue;
+            }
+            match wheres_keep(m, engine, (core::slice::from_ref(bind), env), outer.ctx) {
+                Err(Stop::Refused(r)) if !stops_the_run(r.code()) => return Ok(false),
+                kept => {
+                    if matches!(kept?, Kept::Out) {
+                        return Ok(true);
+                    }
+                }
+            }
         }
-        match wheres_keep(m, engine, (binds, env), outer.ctx) {
-            Err(Stop::Refused(r)) if !stops_the_run(r.code()) => Ok(false),
-            kept => Ok(matches!(kept?, Kept::Out)),
-        }
+        Ok(false)
     }
 
     /// One tuple's line in scope `env`, in its own world where a clause is set for it, else in
@@ -652,7 +661,8 @@ fn stops_the_run(code: Code) -> bool {
 
 /// Whether the `where`s of `binds`, in binding order, keep the tuple of scope `env` in context
 /// `ctx`, with the holes of those that are one; stopping at a false one (refcore's
-/// `where_status`). L §5.18.
+/// `where_status`). Each reads its own variable and those bound before it: a later binding's
+/// name still means there what the model gives it. L §5.18, §5.6.
 fn wheres_keep(
     m: &Reality,
     engine: &mut Engine,
@@ -662,7 +672,7 @@ fn wheres_keep(
     let mut met: Option<Hole> = None;
     for bind in binds {
         engine.push();
-        let kept = engine.where_holds(m, bind, env, ctx);
+        let kept = engine.where_holds(m, bind, &env.through(&bind.var), ctx);
         engine.pop_alone();
         match kept? {
             Kept::Out => return Ok(Kept::Out),
@@ -1012,6 +1022,12 @@ mod tests {
         ] {
             assert_eq!(heads(ask).len(), kept, "{ask}");
         }
+        // one of keys alone does so beside another binding's that reads a clause
+        assert_eq!(
+            heads("fee for k in ks where k < 3, j in [1] where fee < m15 law d[k]"),
+            ["q (k = 1, j = 1): 1.00 PLN"],
+            "k = 3 is left out by its own `where`, whatever `j`'s would read"
+        );
         assert_eq!(
             heads("fee for k in ks law dh"),
             ["q: ?\"which cap\" (dh)"],
@@ -1083,6 +1099,31 @@ mod tests {
                 )],
                 "{ask}"
             );
+        }
+    }
+
+    #[test]
+    fn a_tuples_where_reads_no_later_bindings_name() {
+        // L §5.6: a `where` may read the binds before it, so `j` in the first is the member of
+        // `names`, not the number the second binding gives; in the tuple's world as in the
+        // one before its clauses (`d[3]` is a hole, and so is its law date)
+        let names = "index names = [j, n]\n\ninput r[a in names]: int\n\nversion vr\n  cite s\n  \
+            governs always\n  known 2026-01-01\n  r[j] = 5\n  r[n] = 1\n\n";
+        let model = format!("{MODEL}{names}");
+        for (ask, kept) in [
+            (
+                "m15 for k in ks where r[j] > 1, j in 1 .. 2 step 1 law d[k]",
+                6,
+            ),
+            (
+                "m15 for k in ks where r[j] < 1, j in 1 .. 2 step 1 law d[k]",
+                0,
+            ),
+        ] {
+            let mut out = lines_of(&model, ask);
+            out.retain(|l| !l.starts_with(' '));
+            assert_eq!(out.len(), kept, "{ask}: {out:?}");
+            assert!(!out.iter().any(|l| l.contains("RUN-KEY")), "{ask}: {out:?}");
         }
     }
 }

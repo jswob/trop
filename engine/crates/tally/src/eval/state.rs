@@ -358,6 +358,17 @@ impl Env {
         }
     }
 
+    /// This scope as binding `name` leaves it: its variable and those bound before it, which
+    /// are what its `where` may read. L §5.6.
+    #[must_use]
+    pub(crate) fn through(&self, name: &str) -> Env {
+        let mut out = self.clone();
+        while out.vars.last().is_some_and(|v| v.binding.name != name) {
+            out.vars.pop();
+        }
+        out
+    }
+
     /// Whether expression `e` may read a variable of this scope (refcore's `_pertuple`'s
     /// test: a binding in scope whose variable the expression names).
     #[must_use]
