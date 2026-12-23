@@ -7,6 +7,21 @@ or unclear it refuses `REFCORE-UNSPECIFIED <section>: <what>` (the list is `UNSP
 interpreter doesn't build refuses `REFCORE-NOT-YET <construct>`. Nothing may crash: an internal error becomes
 `REFCORE-NOT-YET an input this interpreter can't handle (...)` unless `REFCORE_DEBUG` is set.
 
+## tally 2.3.2, what G3's review found (issue #287; 2 071 tests)
+
+- **`feeding`** (`check3.py`) starts from the place asked and from every place with a sign rule, or whose kind has owners:
+  a decision that can move one is run by the forecast, whatever place is asked (row 2.3.2-94).
+- **`met_in`** (`ask.py`) gives a line's bound movements as the line's own world has them, found by id, once and untraced.
+  `line_world` reads each clause so, in the world set so far; `diff_worlds` does it for each side.
+- **`Asker.gone`** asks a `where` at its own bind (`members`' `gone`), before the next domain and whatever the clauses give.
+  A clause that names a later key, or fails, is a hole there; at an unknown cut only a `where` that `reads_nothing` counts.
+- **`Coll.found`** holds the members a binding found and the movements read, only while a `diff` is asked (`FOUND`).
+  `read_set` compares it, and each line's known part, worked out as `partial` would.
+- **`not_known_yet`** (`mreads.py`): an ask at a cut before an adjustment's version finds none; the walk still does.
+- What `movements_of` keeps carries `upto_tag`: a walk up to a day knows the changes up to it alone.
+- Left: `RUN-CYCLE the adjustments read themselves` for a projection over a decision that sums adjustments; a `diff` with
+  `for` and an axis in a clause is `REFCORE-NOT-YET`.
+
 ## tally 2.3.2, a query beside what is booked, the class closed (issue #287; 2 052 tests)
 
 - **`walk_only`** (`check2.py`) starts from every movement, plan or decision, and the arrival rules; a def nothing reads is

@@ -36,7 +36,8 @@ def walk(node):
 
 def names_var(n, keys):
     """Whether an expression names one of the variables keys."""
-    return bool(keys) and any(getattr(x, '_r', None) is not None and x._r[0] == 'var' and x._r[1] in keys
+    return bool(keys) and any(getattr(x, '_r', None) is not None and x._r[0] == 'var' and x._r[1] in keys or
+                              isinstance(x.get('proj'), dict) and names_var(list(x.proj.values()), keys)
                               for x in walk(n))
 
 
