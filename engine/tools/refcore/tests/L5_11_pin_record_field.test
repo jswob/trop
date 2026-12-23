@@ -90,7 +90,6 @@ b4: 8
   pinned: rec.b = 8
   cut 2026-06-30
 b5: refused: RUN-CONFLICT pins rec.a = 7 and rec = (a: 9, b: 2.5) both hold for rec
-  pinned: rec = (a: 9, b: 2.5)
   cut 2026-06-30
 b6 (k = 1): refused: RUN-NOT-INT 1.6 is not an integer
   cut 2026-06-30
@@ -102,7 +101,6 @@ b6 (k = 3): refused: RUN-NOT-INT 1.6 is not an integer
 b7 (k = 1): 2
   cut 2026-06-30
 b7 (k = 2): 2
-  pinned: rk[2].a = 7
   cut 2026-06-30
 b7 (k = 3): 2
   cut 2026-06-30
@@ -110,7 +108,6 @@ b8: (a: 4, b: 2)
   pinned: rec.a = 4
   cut 2026-06-30
 b9: refused: RUN-NOT-INT 1.6 is not an integer
-  pinned: rec.b = 5
   cut 2026-06-30
 c1: 5
   pinned: rec.b = 5

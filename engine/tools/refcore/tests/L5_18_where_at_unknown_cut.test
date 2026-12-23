@@ -1,0 +1,37 @@
+# L §5.6 "each `where` filters at its own bind", §5.18 (ruling 70): a `where` false whatever the
+# cut leaves its tuple out; one that reads a fact is the hole of a cut that is a hole, as it is one before the fact is
+# known.
+=== m.tally
+model o
+  tally 2
+  on 2026-12-31
+  start 2026-01-01
+  end 2026-12-31
+source s "x"
+index ks = int 1..2
+input fee: num
+input open: int
+input d[k in ks]: date
+input e[k in ks]: date
+ask hole_cut: fee for k in ks where k >= open as known d[k]
+ask early_cut: fee for k in ks where k >= open as known e[k]
+ask any_cut: fee for k in ks where k > 1 as known d[k]
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  fee = 5
+  open = 2
+  d[1] = ? "not yet moved in"
+  d[2] = 2026-02-01
+  e[1] = 2025-06-01
+  e[2] = 2026-02-01
+=== expect
+any_cut (k = 2): 5
+  cut 2026-02-01
+early_cut (k = 1): ?"open: no value" (open)
+early_cut (k = 2): 5
+  cut 2026-02-01
+hole_cut (k = 1): ?"not yet moved in" (d[1])
+hole_cut (k = 2): 5
+  cut 2026-02-01

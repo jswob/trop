@@ -1,0 +1,59 @@
+# L §5.18 the `diff` row, E §3.2 (ruling 71): a band row restated `1 PLN` for `1.00 PLN` says
+# the same.
+=== m.tally
+model o
+  tally 2
+  on 2026-12-31
+  start 2026-01-01
+  end 2026-12-31
+
+source s "s"
+
+unit PLN: currency minor 0.01
+
+input h: money PLN
+
+input y: money PLN
+
+band tier(v: money PLN): money PLN
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  h = ? "h"
+
+version v1
+  cite s
+  governs 2026-01-01..
+  known 2026-01-01
+  y = 1.00 PLN
+  tier: (-inf, inf) = 1.00 PLN
+
+ask a1: diff(h + tier(1 PLN)) in sc against o law 2026-06-01
+ask a2: diff(h + y) in sc against o law 2026-06-01
+ask a3: diff(tier(1 PLN)) in sc against o law 2026-06-01
+=== s.tally
+scenario sc over o
+  tally 2
+  from 2026-02-01
+
+version sv
+  cite s
+  governs 2026-02-01..
+  known 2026-01-20
+  replace y = 1 PLN
+  replace tier: (-inf, inf) = 1 PLN
+=== expect
+a1: diff in sc against o: 0 changed, 0 added, 0 removed, 1 unchanged
+  world: o
+  world: sc
+  law date 2026-06-01, cut 2026-12-31
+a2: diff in sc against o: 0 changed, 0 added, 0 removed, 1 unchanged
+  world: o
+  world: sc
+  law date 2026-06-01, cut 2026-12-31
+a3: diff in sc against o: 0 changed, 0 added, 0 removed, 1 unchanged
+  world: o
+  world: sc
+  law date 2026-06-01, cut 2026-12-31

@@ -7,6 +7,7 @@ involved, `_r` (what it resolves to, L §2.5).  The unit rules of L §3.2
 and the item graph is built for LOAD-CYCLE, LOAD-GUARD, LOAD-LAWDATE,
 LOAD-FORKS, WARN-UNREAD and readers-of.
 """
+import copy
 import datetime
 from fractions import Fraction
 
@@ -118,6 +119,7 @@ class Checker:
         self.shift_reads = []      # (reader, target, var, sign, guarded, loc)
         self.ask_reader_law = {}   # ask id -> needs law
         self.axes_of = {}          # item -> set of axes read directly
+
         self.year4_nodes = []      # four-digit literals whose reading (year or int) is decided later
         self.kl_uses = []          # key-list variables read as values, checked against the index they take
         self.member_readers = set()  # items that read a joint model's member (L §6.1): law-dated
@@ -125,6 +127,10 @@ class Checker:
         self.at_reads = {}         # def id -> {item: relations} read by its `at e` (L §4.3)
         self.rand_edges = {}       # reader -> {item: roles}: dist, sample, value, query (L §5.16)
         self.queries = []          # (query or crps node, item, where) over random values
+        self.query_held = False    # whether the query load is deciding is read by the walk alone (check2.unknown)
+        self._walk_only = None
+        self._drawn = None          # check2.drawn_items
+        self.sample_pins = []      # (fact, item, expression) of each `as if` that gives a sample (outside.py)
         self.need_to = []          # (node, function, distribution node) with no `to u` (L §8.3 LOAD-TO)
         self.pinned_defs = set()   # defs some pin of the run replaces
         self.draw_keys = []        # (key node, range end node, index id): a slot key a range up to a draw gives
@@ -134,6 +140,7 @@ class Checker:
         self.marks = {}            # item -> {(running read, target)} (E §3.1 step 7)
         self.modelled_marks = {}   # item -> {target}: its bal(x, d) modelled reads (L §5.19; tally 2.1.8 R16)
         self.proj_nc = {}          # item -> {target}: its projections with no random clause (L §8.3 item 10)
+        self.proj_c = {}           # item -> {target}: those with one
         self.cycle_cands = []      # (move, bal node, day node): a decision's plain bal at a day (L §5.14.1)
         self.period_cands = []     # (index, key node, holder item): a period read at a time index's key (L §4.6)
         self.balnow_items = {}  # items that hold bal(x) with no day -> the first such read's loc
@@ -207,7 +214,7 @@ class Checker:
             t = n._t
             if t is not None and t.k == 'period':
                 self.lit_rule(n._litsc, n, 'date')
-            elif t is not None and t.k in ('int', 'num'):
+            elif t is not None and t.k in ('int', 'num') and not getattr(n, '_atlist', False):
                 self.lit_rule(n._litsc, n, 'num', n.v)
         self.kl_finish()
         self.inline_fill_edges()
@@ -389,6 +396,14 @@ class Checker:
             t = getattr(getattr(b, 'node', None), '_range_type', None)   # none for a key read in a formula
             if t is not None and isinstance(v, Num) and v.u == t.u:
                 v.money = t.k == 'money'
+        for inf in list(self.m.inputs.values()) + list(self.m.defs.values()):
+            ts = [getattr(getattr(b, 'node', None), '_range_type', None) for b in getattr(inf, 'binds', None) or ()]
+            pct = {i: t for i, t in enumerate(ts) if t is not None and T.is_pct(t)}
+            for r in (getattr(inf, 'rows', None) or getattr(inf, 'givens', None) or ()) if pct else ():
+                old = r.keys_text()
+                r.pct = pct
+                if r.sid is not None:
+                    r.sid = r.sid.replace(old, r.keys_text(), 1) if old else r.sid
 
     def dom_type(self, dom, bnode, sc):
         k = dom[0]
@@ -495,6 +510,8 @@ class Checker:
                     self.assign(d.type, val, r.loc, 'rule %s of %s' % (lab, d.id))
                     self.dist_whole(val, r.loc, 'rule %s of %s' % (lab, d.id))
                 else:
+                    if d.type is not None:
+                        self.given_keys(val, d.type)
                     t = self.tc(val, sc, expect=d.type)
                     self.assign(d.type, val, r.loc, 'rule %s of %s' % (lab, d.id))
                     if T.is_pct(d.type):
@@ -594,6 +611,7 @@ class Checker:
                 if r.value.k == 'hole':
                     r.value._t = T.HOLE
                     continue
+                self.given_keys(r.value, b.type)
                 self.tc(r.value, sc, expect=b.type)
                 self.assign(b.type, r.value, r.loc, 'a row of band %s' % b.id)
 
@@ -927,6 +945,8 @@ class Checker:
 
     # -- literals and the literal rule (L §7.1) ------------------------------------
     def lit_rule(self, sc, node, what, value=None):
+        if getattr(node, '_atkey', False):
+            return              # a number written where a list's or a stepped range's key stands (L §7.1, ruling 58)
         if sc.where in ('def', 'at'):
             if value is not None and value in (0, 1, -1):
                 return
@@ -995,6 +1015,10 @@ class Checker:
             # a key literal of an integer index, compared with a key (`k <= 10` on an integer index, L §7.1)
             n._r = ('key', resolve_key_literal(self.m, n, ('index', expect.ix), n.loc))
             return expect
+        if expect is not None and expect.k == 'key' and n.isint and n.get('four') and getattr(n, '_given', False) and \
+                self.m.indexes[expect.ix].pk == 'year':
+            # a lone four-digit figure given to a key of years is that year (L §5.11; tally 2.3.2, ruling 45)
+            return self.given_key(n, sc, expect)
         if sc.where == 'band' and not (n.isint and n.get('four') and expect is not None and expect.k == 'period'):
             # a bare literal in a band row takes its unit as a bare 0 does in a def (L §7.1, §5.9)
             return T.flex(n.v)
@@ -1038,17 +1062,17 @@ class Checker:
 
     def t_date(self, n, sc, expect):
         self.lit_rule(sc, n, 'date')
-        return T.DATE
+        return self.given_key(n, sc, expect) or T.DATE
 
     def t_month(self, n, sc, expect):
         self.lit_rule(sc, n, 'date')
-        return T.period('month')
+        return self.given_key(n, sc, expect) or T.period('month')
 
     def t_quarter(self, n, sc, expect):
         # L §2.1 a quarter literal `2026-Q1`; a date literal for the literal rule (L §7.1 "months, quarters or years
         # used as dates or keys")
         self.lit_rule(sc, n, 'date')
-        return T.period('quarter')
+        return self.given_key(n, sc, expect) or T.period('quarter')
 
     def t_mmdd(self, n, sc, expect):
         from .values import monthday_ok
@@ -1247,9 +1271,23 @@ class Checker:
             for leaf in self.reach_leaves(kn):
                 if self.is_keylit_node(leaf, sc) and self.key_pos(leaf, dom, sc)[0] == 'lit':
                     leaf._keyat = leaf._t
-        # a number written at a stepped range's position is a key literal of it, whatever its digits (L §2.5, B1;
-        # F19: by_frac[2.0])
-        if self.is_keylit_node(kn, sc) or (dk == 'range' and kn.k == 'num'):
+        # a number written at a list's or a stepped range's position is a key literal of it, whatever its digits, its
+        # unit or its sign (L §2.5, §7.1; F19: by_frac[2.0]; tally 2.3.2, ruling 58)
+        num = written_num(kn) if dk in ('list', 'range') else None
+        if num is not None and kn.k == 'neg':
+            kn.e._atkey = True
+            if dk == 'list':
+                v = resolve_key_literal(m, num, dom, kn.loc)
+                kn._r = ('key', v)
+                kn._t = Ty('keylist')
+                return ('lit', v)
+        elif num is None and dk in ('list', 'range') and kn.k in ('paren', 'if'):
+            for leaf in self.reach_leaves(kn):
+                x = written_num(leaf)
+                if x is not None:
+                    self.number_key(x, dom, leaf.loc)
+                    (leaf.e if leaf.k == 'neg' else leaf)._atkey = True
+        if self.is_keylit_node(kn, sc) or (num is not None and kn.k == 'num'):
             if dk in ('index', 'kind', 'axis'):
                 if kn.k in ('date', 'month', 'quarter') or (kn.k == 'num' and kn.get('four') and dk == 'index'
                                                  and m.indexes[dom[1]].pk is not None):
@@ -1285,6 +1323,45 @@ class Checker:
                 # random cone is known
                 self.draw_keys.append((kn, rng.b, dom[1]))
         return self.key_conv(t, dom, kn, sc)
+
+    def number_key(self, x, dom, loc):
+        """A number x written for a key of a written list or a stepped range is one of its keys (LOAD-KEY)."""
+        if dom[0] == 'list':
+            resolve_key_literal(self.m, x, dom, loc)
+        elif len(dom) > 1:
+            from .loader import register_range_lit, range_literal
+            register_range_lit(self.m, _AtRange(dom), range_literal(self.m, x, loc), x, loc)
+
+    def key_cmp(self, n, sc):
+        """`g == 2.5 PLN` where g is a key of a written list of numbers, or of a stepped range: the number is a key
+        literal of it, found by its value (L §7.1; tally 2.3.2, ruling 58). True where the comparison is one."""
+        for a, b in ((n.l, n.r), (n.r, n.l)):
+            while b.k == 'paren':
+                b = b.e
+            x = written_num(b)
+            v = sc.vars.get(a.id) if a.k == 'name' else None
+            if x is None or v is None or v.dom is None or v.dom[0] not in ('list', 'range'):
+                continue
+            inner = b.e if b.k == 'neg' else b
+            if v.dom[0] == 'range':
+                rng = v.dom[1] if len(v.dom) > 1 else getattr(v.node, 'dom', None)
+                if rng is not None:
+                    self.number_key(x, ('range', rng), b.loc)
+                inner._atkey = True
+                return False
+            if not all(not isinstance(k, str) and k.k == 'num' and not k.get('four') for k in v.keylist):
+                if x.get('four') and all(not isinstance(k, str) and k.k == 'num' and k.get('four') for k in v.keylist):
+                    # years or whole numbers (L §2.1): where they are read as numbers, x is one of the list's keys
+                    self.number_key(x, ('list', v.keylist), b.loc)
+                    x._atlist = True
+                return False
+            self.number_key(x, ('list', v.keylist), b.loc)
+            inner._atkey = True
+            n._keycmp = v
+            for s in (n.l, n.r):
+                self.tc(s, sc)
+            return True
+        return False
 
     def is_keylit_node(self, kn, sc):
         if kn.k == 'name':
@@ -1866,6 +1943,31 @@ class Checker:
         elif node.k == 'num' and not node.unit and not node.get('frac') and (
                 ty.k == 'money' or ty.k == 'num' and ty.u and not any(b.startswith('$') for b, e in ty.u)):
             node._whole = ty
+        self.given_keys(node, ty)
+
+    def given_keys(self, node, ty):
+        """Mark each lone year, month, quarter or day of a value given to something declared a key, as whole_figures
+        does a figure: it is that key (L §2.5, §7.1), and in a rule a date literal (LOAD-LITERAL; tally 2.3.2, rulings
+        45 and 57)."""
+        while node.k in ('paren', 'neg', 'asif'):
+            node = node.e
+        if node.k == 'if':
+            self.given_keys(node.a, ty)
+            self.given_keys(node.b, ty)
+        elif node.k == 'record' and ty.k == 'record':
+            for f, v in node.fields:
+                if ty.field(f) is not None:
+                    self.given_keys(v, ty.field(f))
+        elif node.k in ('num', 'date', 'month', 'quarter') and ty.k == 'key' and ty.ix in self.m.indexes:
+            node._given = True
+
+    def given_key(self, n, sc, expect):
+        """The key a marked literal names, or None."""
+        if not getattr(n, '_given', False) or expect is None or expect.k != 'key' or expect.ix not in self.m.indexes:
+            return None
+        self.lit_rule(sc, n, 'date')
+        n._r = ('key', resolve_key_literal(self.m, n, ('index', expect.ix), n.loc))
+        return expect
 
     def fx_check(self, xu, ru, loc, op):
         """An exchange rate A/B applies only from B to A (L §3.2, U-05)."""
@@ -2130,13 +2232,19 @@ class Checker:
             # branch is a date ...), a key of a day index may stand, and means start_of(k)": a day index's keys are
             # dates here (key_value_kind); a month's, a year's or a day range's by n aren't, and stay LOAD-UNIT
             return T.DATE
-        if a.k == 'record' and b.k == 'record' and [f for f, x in a.fields] == [f for f, x in b.fields] and \
-                any(x.k == 'flex' for t in (a, b) for f, x in t.fields):
-            # a lone figure in a record takes its field's type from the other branch, as one alone does (L §7.1)
-            return T.record([(f, self.unify(x, b.field(f), loc)) for f, x in a.fields])
+        if a.k == 'record' and b.k == 'record' and [f for f, x in a.fields] == [f for f, x in b.fields]:
+            # each field as the values of that field alone would be: a lone figure takes its type from the other
+            # branch, money beside a num of its unit is that num (L §3.2, §7.1; tally 2.3.2, ruling 45)
+            try:
+                return T.record([(f, self.unify(x, b.field(f), loc)) for f, x in a.fields])
+            except LoadError:
+                if any(x.k == 'flex' for t in (a, b) for f, x in t.fields):
+                    raise
         raise uerr('%s and %s have different types' % (T.show(a), T.show(b)), loc)
 
     def t_cmp(self, n, sc, expect):
+        if self.key_cmp(n, sc):
+            return T.BOOL
         lt = self.tc(n.l, sc)
         sc2 = sc
         if n.r.k == 'num' and n.r.isint and not n.r.unit and n.l.k == 'call' and n.l.name == 'pos':
@@ -2156,6 +2264,8 @@ class Checker:
 
     def t_pair(self, n, lt, sc, sc2):
         """The two sides of a comparison, each typed by the other where it is a literal; its left side is typed lt."""
+        if self.key_cmp(n, sc):
+            return T.BOOL
         if lt is None:
             # a side load can't type (a reading of a place whose unit load doesn't see) takes the other side's type
             rt = self.tc(n.r, sc2)
@@ -2407,6 +2517,7 @@ class Checker:
             if len(same) > 1:
                 raise LoadError('LOAD-OVERLAP', 'pins %s and %s of %s overlap at no keys' % (same[0], same[1], cell),
                                 n.loc)
+        self.sample_pins += [((p.kindname, p.info.id), sc.item, n.e) for p in n.pins if getattr(p, 'sample', False)]
         return self.tc(n.e, sc2, expect)
 
     def pin_ties(self, pins, sc):
@@ -2417,20 +2528,32 @@ class Checker:
 
         def seen(kn):
             return all(not (x.k == 'name' and x.get('id') in sc.vars) for x in _walk(kn))
-        sets = [p for p in pins if getattr(p, 'pkind', None) in ('input', 'def') and not getattr(p, 'sample', None)]
+
+        def part(p):
+            # a sample pin and its `.u` fix one outcome, so they are one cell, beside the distribution's (L §5.16)
+            return 'sample' if p.pkind == 'sample' else tuple(p.fields or ())
+        sets = [p for p in pins if getattr(p, 'pkind', None) in ('input', 'def', 'sample')]
         for i, p in enumerate(sets):
             for q in sets[i + 1:]:
-                if p.info.id != q.info.id or tuple(p.fields or ()) != tuple(q.fields or ()):
+                if p.info.id != q.info.id or part(p) != part(q):
                     continue
                 pk, qk = p.target.keys or [], q.target.keys or []
                 if len(pk) != len(qk) or not all(seen(x) for x in pk + qk):
                     continue
-                if [_txt(x) for x in pk] != [_txt(x) for x in qk]:
+
+                def key(x):
+                    return '*' if x.k == 'star' else _txt(x)
+                if [key(x) for x in pk] != [key(x) for x in qk]:
                     continue
-                ks = ', '.join(_txt(x) for x in pk)
-                cell = '%s%s%s' % (p.info.id, ('[%s]' % ks) if pk else '', ''.join('.' + f for f in (p.fields or ())))
-                raise LoadError('LOAD-OVERLAP', 'pins %s = %s and %s = %s of %s overlap at [%s]' % (
-                    cell, _txt(p.value), cell, _txt(q.value), p.info.id, ks), q.loc)
+                ks = ', '.join(key(x) for x in pk)
+
+                def pin(p):
+                    return '%s%s%s%s = %s' % (
+                        'sample ' if p.pkind == 'sample' else '', p.info.id, ('[%s]' % ks) if pk else '',
+                        ''.join('.' + f for f in ((p.fields or ()) if p.pkind != 'sample' else ['u'] * p.ufield)),
+                        _txt(p.value))
+                raise LoadError('LOAD-OVERLAP', 'pins %s and %s of %s overlap at [%s]' % (pin(p), pin(q), p.info.id, ks),
+                                q.loc)
 
     def is_bool(self, t):
         return t.k in ('bool', 'hole')
@@ -2594,7 +2717,7 @@ class Checker:
 
     # -- bindings ------------------------------------------------------------------------
     def range_type(self, rng, bnode, sc):
-        bnode._range_type = t = self.range_type_of(rng, sc)
+        bnode._range_type = rng._range_type = t = self.range_type_of(rng, sc)
         return t
 
     def range_type_of(self, rng, sc):
@@ -3459,6 +3582,7 @@ class Checker:
                     reader[1], self.var_index(reader, var)), locs[(reader, var)])
         # law dates (L §4.3)
         self.check_lawdates()
+        m.walk_axes = sorted(self.reach_axes(('balances',)))       # what the timeline reads (mreads.m_fan_for)
         # forks (L §5.5)
         for a in m.asks:
             axes = self.reach_axes(('ask', a.id))
@@ -3837,6 +3961,18 @@ def _intflex(t):
     return Fraction(t.n).denominator == 1
 
 
+def written_num(kn):
+    """The number a key position holds as written, its sign with it (L §2.1), or None. A fraction isn't one: it stands
+    only in rows."""
+    if kn.k == 'num':
+        return None if kn.get('frac') else kn
+    if kn.k == 'neg' and kn.e.k == 'num' and not kn.e.get('frac') and kn.e.v > 0:
+        x = copy.copy(kn.e)
+        x.v, x.text = -kn.e.v, '-' + (kn.e.get('text') or str(kn.e.v))
+        return x
+    return None
+
+
 class _AtRange:
     """A key position keyed by a stepped range, as range_member reads a bind's (its dom)."""
 
@@ -3856,10 +3992,22 @@ def whole_txt(n):
         WHOLE[0] = False
 
 
+def form_txt(n):
+    """An expression a refusal tells the writer to write, a call and all it holds as the text writes it (outside.py)."""
+    WHOLE[0] = 'form'
+    try:
+        return _txt(n)
+    finally:
+        WHOLE[0] = False
+
+
 def _txt(n):
     if n is None:
         return ''
     k = n.k
+    if WHOLE[0] == 'form' and '_src' in n.__dict__:
+        toks, i, j = n._src
+        return ''.join((' ' if x > i and toks[x].ws else '') + toks[x].s for x in range(i, j))
     if k == 'name':
         return n.id
     if k == 'num':

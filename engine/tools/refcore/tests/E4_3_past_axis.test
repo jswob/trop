@@ -1,0 +1,178 @@
+# E §4.3 step 1 (tally 2.3.2, ruling 60, #292): a forecast reads the days before its start from the walk it continues.
+# `value` of a part, the start of a day, under an axis: a forecast that leaves nothing out is the plan it continues.
+=== m.tally
+model f
+  tally 2
+  on 2026-04-02
+  start 2026-01-01
+  end 2026-06-30
+source src "own"
+unit PLN: currency minor 0.01
+unit etf "a unit"
+kind persons: parties
+kind skims: transfers
+  attr held: num PLN
+kind buys: event certain
+  leg cash: PLN
+  leg units: etf
+kind savings: place PLN min 0
+  owned by arrive
+  step minor(PLN)
+  takes k for w order if k.owner == ania then 0 else 1
+place konto: accounts PLN lives 2026-01-01..
+place sav: accounts PLN lives 2026-01-01..
+place u: holdings etf lives 2026-01-01..
+place os: savings lives 2026-01-01..
+place world: outside lives 1900-01-01..
+axis ax
+  o1 "one"
+  o2 "two"
+input rate[a in ax]: num
+input price: num PLN/etf
+input each: money PLN
+input gain: money PLN
+input one: num PLN
+input two: num
+input thr: num PLN
+input lim: num PLN
+input lift: num PLN
+input cap: money PLN
+input share: num
+input rest: num
+input dd: int
+input dd2: int
+input dd3: int
+input oneu: money PLN
+input dom: int
+input sday: int
+input cday: int
+input seen: date
+input s0: date
+input first_m: month
+input bill: money PLN
+input billday: date
+input bank: observed
+def arrive[m in events, p in parties]: num at m.day
+  rule base = if bal(os, start_of(month_of(m.day)) start) of ania > lim then (if p == tomek then 1 else 0) else (if p == ania then 1 else 0)
+def r0[m in months]: num PLN = value(os, seen) in PLN of ania
+def r1[m in months]: num PLN = value(os, start_of(m) - 1 day) in PLN of ania
+def r2[m in months]: num PLN = bal(konto, seen start)
+move sale[m in months]: transfers
+  on day_of(m, dom)
+  leg cash from world to konto amount gain
+move buy[m in months]: buys
+  on day_of(m, cday)
+  leg cash from konto to world amount each
+  leg units from world to u amount each / price
+move put[m in months]: transfers
+  on day_of(m, sday)
+  leg cash from konto to os amount each
+move take[m in months where m >= first_m]: transfers
+  on day_of(m, cday)
+  leg cash from os to konto amount round(each / two, minor(PLN), half-up)
+move onebill: transfers
+  on billday
+  leg cash from konto to world amount bill
+move first[m in months where m >= first_m]: skims
+  on day_of(m, dd)
+  reads os
+  attr held = one
+  leg cash from konto to sav amount max(0 PLN, min(cap, round(r0[m] * rate[ax], minor(PLN), half-up)))
+move second[m in months where m >= first_m]: transfers
+  on day_of(m, dd2)
+  reads os
+  leg cash from sav to konto amount max(0 PLN, min(cap, round(r1[m] * rate[ax], minor(PLN), half-up)))
+move third[m in months where m >= first_m]: transfers
+  on day_of(m, dd3)
+  reads konto
+  leg cash from konto to world amount max(0 PLN, min(cap, round(r2[m] * rate[ax], minor(PLN), half-up)))
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  persons + [ania] lives 1980-01-01..
+  persons + [tomek] lives 1981-01-01..
+  opening[konto] = 3000 PLN at 2026-01-01 start
+  opening[sav] = 700 PLN at 2026-01-01 start
+  opening[u] = 0 at 2026-01-01 start
+  opening[os] = 0 PLN at 2026-01-01 start
+  price = 20
+  each = 60 PLN
+  gain = 90 PLN
+  one = 25
+  two = 2
+  thr = 700
+  lim = 45
+  lift = 600
+  cap = 260 PLN
+  share = 0.25
+  rest = 0.75
+  dd = 1
+  dd2 = 1
+  dd3 = 7
+  oneu = 1 PLN
+  dom = 15
+  sday = 1
+  cday = 15
+  seen = 2026-01-20
+  s0 = 2026-01-01
+  first_m = 2026-02
+  bill = 80 PLN
+  billday = 2026-04-01
+  rate[o1] = 0.1
+  rate[o2] = 0.3
+version b
+  cite src
+  governs always
+  known 2026-04-02
+  bank[r1] = (on: 2026-02-14, kind: transfers, leg cash from world to konto amount 97.00 PLN, fulfils: sale[2026-02])
+  bank[r2] = (on: 2026-03-01, kind: skims, leg cash from konto to sav amount 40.00 PLN, held: 25, fulfils: first[2026-03])
+ask k1: bal(konto, 2026-06-30) with ax = o2
+ask k2: bal(konto, 2026-06-30) from 2026-05-15 with ax = o2
+=== expect
+k1: 1 557.00 PLN
+  pinned: ax = o2
+  unfulfilled: buy[2026-01]
+  unfulfilled: buy[2026-02]
+  unfulfilled: buy[2026-03]
+  unfulfilled: first[2026-02]
+  unfulfilled: first[2026-04]
+  unfulfilled: onebill
+  unfulfilled: put[2026-01]
+  unfulfilled: put[2026-02]
+  unfulfilled: put[2026-03]
+  unfulfilled: put[2026-04]
+  unfulfilled: sale[2026-01]
+  unfulfilled: sale[2026-03]
+  unfulfilled: second[2026-02]
+  unfulfilled: second[2026-03]
+  unfulfilled: second[2026-04]
+  unfulfilled: take[2026-02]
+  unfulfilled: take[2026-03]
+  unfulfilled: third[2026-02]
+  unfulfilled: third[2026-03]
+  WARN-LABELS labels dropped at konto from 2026-02-15: take[2026-02], take[2026-03], take[2026-04], take[2026-05], take[2026-06]
+  cut 2026-04-02
+k2: 1 557.00 PLN
+  pinned: ax = o2
+  unfulfilled: buy[2026-01]
+  unfulfilled: buy[2026-02]
+  unfulfilled: buy[2026-03]
+  unfulfilled: first[2026-02]
+  unfulfilled: first[2026-04]
+  unfulfilled: onebill
+  unfulfilled: put[2026-01]
+  unfulfilled: put[2026-02]
+  unfulfilled: put[2026-03]
+  unfulfilled: put[2026-04]
+  unfulfilled: sale[2026-01]
+  unfulfilled: sale[2026-03]
+  unfulfilled: second[2026-02]
+  unfulfilled: second[2026-03]
+  unfulfilled: second[2026-04]
+  unfulfilled: take[2026-02]
+  unfulfilled: take[2026-03]
+  unfulfilled: third[2026-02]
+  unfulfilled: third[2026-03]
+  WARN-LABELS labels dropped at konto from 2026-02-15: take[2026-02], take[2026-03], take[2026-04], take[2026-05], take[2026-06]
+  cut 2026-04-02

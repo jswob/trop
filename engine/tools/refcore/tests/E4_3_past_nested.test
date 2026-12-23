@@ -1,0 +1,136 @@
+# E §4.3 step 1 (tally 2.3.2, ruling 60, #292): a forecast reads the days before its start from the walk it continues.
+# a forecast inside a forecast, from an earlier day: a forecast that leaves nothing out is the plan it continues.
+=== m.tally
+model f
+  tally 2
+  on 2026-01-01
+  start 2026-01-01
+  end 2026-06-30
+source src "own"
+unit PLN: currency minor 0.01
+unit etf "a unit"
+kind persons: parties
+kind skims: transfers
+  attr held: num PLN
+kind buys: event certain
+  leg cash: PLN
+  leg units: etf
+kind savings: place PLN min 0
+  owned by arrive
+  step minor(PLN)
+  takes k for w order if k.owner == ania then 0 else 1
+place konto: accounts PLN lives 2026-01-01..
+place sav: accounts PLN lives 2026-01-01..
+place u: holdings etf lives 2026-01-01..
+place os: savings lives 2026-01-01..
+place world: outside lives 1900-01-01..
+input rate: num
+input price: num PLN/etf
+input each: money PLN
+input gain: money PLN
+input one: num PLN
+input two: num
+input thr: num PLN
+input lim: num PLN
+input lift: num PLN
+input cap: money PLN
+input share: num
+input rest: num
+input dd: int
+input dd2: int
+input dd3: int
+input oneu: money PLN
+input dom: int
+input sday: int
+input cday: int
+input seen: date
+input s0: date
+input first_m: month
+input bill: money PLN
+input billday: date
+input bank: observed
+def arrive[m in events, p in parties]: num at m.day
+  rule base = if bal(os, start_of(month_of(m.day)) start) of ania > lim then (if p == tomek then 1 else 0) else (if p == ania then 1 else 0)
+def r1[m in months]: num PLN = bal(konto, start_of(m) - 1 day start)
+def rr1[m in months]: num PLN = r1[m] + one / two
+def r2[m in months]: num PLN = (bal(konto, end_of(m)) from (day_of(m, dd3) - 1 day) )
+move sale[m in months]: transfers
+  on day_of(m, dom)
+  leg cash from world to konto amount gain
+move buy[m in months]: buys
+  on day_of(m, cday)
+  leg cash from konto to world amount each
+  leg units from world to u amount each / price
+move put[m in months]: transfers
+  on day_of(m, sday)
+  leg cash from konto to os amount each
+move take[m in months where m >= first_m]: transfers
+  on day_of(m, cday)
+  leg cash from os to konto amount round(each / two, minor(PLN), half-up)
+move onebill: transfers
+  on billday
+  leg cash from konto to world amount bill
+move first[m in months where m >= first_m]: skims
+  on day_of(m, dd)
+  reads os
+  attr held = one
+  leg cash from konto to sav amount max(0 PLN, min(cap, round(bal(os, day_of(month_of(start_of(m) - 1 day), dd) start) of ania * rate, minor(PLN), half-up)))
+move second[m in months where m >= first_m]: transfers
+  on day_of(m, dd2)
+  reads konto
+  leg cash from sav to konto amount max(0 PLN, min(cap, round(rr1[m] * rate, minor(PLN), half-up)))
+move third[m in months where m >= first_m]: transfers
+  on day_of(m, dd3)
+  reads konto
+  leg cash from konto to world amount max(0 PLN, min(cap, round(r2[m] * rate, minor(PLN), half-up)))
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  persons + [ania] lives 1980-01-01..
+  persons + [tomek] lives 1981-01-01..
+  opening[konto] = 900 PLN at 2026-01-01 start
+  opening[sav] = 400 PLN at 2026-01-01 start
+  opening[u] = 0 at 2026-01-01 start
+  opening[os] = 0 PLN at 2026-01-01 start
+  price = 4
+  each = 20 PLN
+  gain = 210 PLN
+  one = 25
+  two = 2
+  thr = 60
+  lim = 45
+  lift = 600
+  cap = 260 PLN
+  share = 0.25
+  rest = 0.75
+  dd = 20
+  dd2 = 20
+  dd3 = 28
+  oneu = 1 PLN
+  dom = 10
+  sday = 15
+  cday = 20
+  seen = 2026-01-20
+  s0 = 2026-01-01
+  first_m = 2026-02
+  bill = 35 PLN
+  billday = 2026-03-20
+  rate = 0.25
+ask k1: bal(konto, 2026-06-09)
+ask k2: bal(konto, 2026-06-09) from 2026-04-09
+=== expect
+k1: 1 712.50 PLN
+  left out: third, 1 instances, first 2026-02-28
+  left out: third, 1 instances, first 2026-03-28
+  left out: third, 1 instances, first 2026-04-28
+  left out: third, 1 instances, first 2026-05-28
+  WARN-LABELS labels dropped at konto from 2026-02-20: take[2026-02], take[2026-03], take[2026-04], take[2026-05]
+  cut 2026-01-01
+k2: 1 712.50 PLN
+  left out: third, 1 instances, first 2026-02-28
+  left out: third, 1 instances, first 2026-03-28
+  left out: third, 1 instances, first 2026-04-28
+  left out: third, 1 instances, first 2026-05-28
+  WARN-LABELS labels dropped at konto from 2026-02-20: take[2026-02], take[2026-03], take[2026-04], take[2026-05]
+  cut 2026-01-01

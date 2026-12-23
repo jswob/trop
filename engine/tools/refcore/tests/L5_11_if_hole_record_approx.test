@@ -1,0 +1,81 @@
+# L §5.11 Logic, §7.3 (tally 2.3.2; T's given/hand): an `if` whose condition is a hole and whose records are equal, field
+# by field, is that record, each field's interval both branches' own. It was the hole; the plain `if` (p1) wasn't.
+=== m.tally
+model if_hole_record_approx
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+unit PLN: currency minor 0.01
+index ks = int 1..3
+input a: num
+input b: num
+input flag: bool
+input f2: bool
+input z: num
+input three: num
+input rec: (a int, b num)
+input amt: money PLN
+input half: num
+input n: int
+input on_[k in ks]: bool
+input w[k in ks]: num
+def t1: num = ln(a) to 0.1
+def t2: num = ln(a) to 0.05
+def z1: num = ln(b) to 0.1
+def rr: (p num, q num) = if flag then (p: t1, q: z) else (p: t2, q: z)
+def r0: (p num, q num) = if flag then (p: a, q: z) else (p: a, q: z)
+def bad: int = n / half
+def rs: (p num, s (q num)) = if flag then (p: z, s: (q: t2)) else (p: z, s: (q: t1))
+ask r1: rr.p, rr
+ask r3: rs, rs.s, rs.s.q
+ask r2: r0.p
+ask p1: (if flag then t1 else t2) + (if f2 then z1 else z), sum(w[k] * z1 for k in ks where on_[k]) partial
+ask p2: sum(w[k] for k in ks where on_[k]) + t1 partial
+ask c1: check t1 + z1 == t2 + w[2]
+ask m1: min(w[k] * t1 for k in ks where w[k] > z1)
+ask m2: count(k in ks where (if flag then t1 else t2) > z1)
+ask u1: n + bad with n = three
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  a = 1.105
+  b = 1.045
+  z = 0
+  three = 3
+  half = 2.5
+  n = 4
+  flag = ? "f"
+  f2 = ? "f2"
+  rec = (a: 1, b: 2)
+  amt = 7 PLN
+  on_[1] = true
+  on_[2] = ? "on2"
+  on_[3] = ? "on3"
+  w[1] = 1
+  w[2] = 2
+  w[3] = 3
+=== expect
+c1: differs: t1 + z1 = ≈ 0.1 ± 0.1, t2 + w[2] = ≈ 2.1 ± 0.025, difference ≈ -2 ± 0.13
+  cut 2026-06-30
+m1: ≈ 0.1 ± 0.05
+  cut 2026-06-30
+m2: 3
+  cut 2026-06-30
+p1: (≈ 0.1 ± 0.1, ≈ 0 ± 0.3)
+  cut 2026-06-30
+p2: ?"on2" (on_[2]) ?"on3" (on_[3])
+  cut 2026-06-30
+r1: (≈ 0.1 ± 0.05, (p: ≈ 0.1 ± 0.05, q: 0))
+  cut 2026-06-30
+r2: 1.105
+  cut 2026-06-30
+r3: ((p: 0, s: (q: ≈ 0.1 ± 0.05)), (q: ≈ 0.1 ± 0.05), ≈ 0.1 ± 0.05)
+  cut 2026-06-30
+u1: refused: RUN-NOT-INT 1.2 is not an integer
+  pinned: n = 3
+  cut 2026-06-30

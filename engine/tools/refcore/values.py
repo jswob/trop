@@ -129,11 +129,14 @@ class Thing:
 class Mv:
     """A movement (L §5.14, §5.19): a plan or decision instance, an observation, an adjustment or a pad,
     identified by its stable id (L §2.5).  `src` is the engine's record of it."""
-    __slots__ = ('id', 'src')
+    # listed: an adjustment as the key of a movement the walk books, which finds it in the walk's own list at any cut
+    # (L §5.14.3; tally 2.3.2, ruling 80)
+    __slots__ = ('id', 'src', 'listed')
 
-    def __init__(self, id, src=None):
+    def __init__(self, id, src=None, listed=False):
         self.id = id
         self.src = src
+        self.listed = listed
 
     def key(self):
         return ('mv', self.id)

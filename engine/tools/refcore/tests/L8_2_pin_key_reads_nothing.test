@@ -1,0 +1,36 @@
+# L §8.2 One read set (tally 2.3.2): the cell a pin names is looked up in the range as it stands outside the pins, and no
+# result rests on that: lim's guess is not listed where lim is pinned (a), and is where the read takes it (b).
+=== m.tally
+model pin_key_reads_nothing
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+source s "invented"
+index ks = int 1..3
+input lad[k in 1 .. lim step 1]: num
+input lim: int
+input nine: int
+input one: int
+input asv: num
+ask a: lad[nine] with lim = nine, lad[nine] = asv
+ask b: lad[one] with lad[one] = asv
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  lim = 3 assumed "guess"
+  nine = 9
+  one = 1
+  asv = 5
+  lad[*] = 1
+=== expect
+a: 5
+  pinned: lad[9] = 5
+  pinned: lim = 9
+  cut 2026-06-30
+b: 5
+  assumed: guess (lim)
+  pinned: lad[1] = 5
+  cut 2026-06-30

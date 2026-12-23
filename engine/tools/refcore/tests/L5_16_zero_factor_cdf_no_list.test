@@ -1,0 +1,35 @@
+# L §5.16 Exact forms (tally 2.3.2, ruling 56, #290): with a = 0 `cdf` and `pmf` go by courses, so a value with no
+# finite list is refused as every query by courses is (RUN-COURSES).
+=== m.tally
+model zero_factor
+  tally 2
+  on 2026-01-02
+  start 2026-01-01
+  end 2026-12-31
+source src "invented"
+input z: num
+input y: num
+input w: num
+input nd: dist
+input bi: dist
+input po: dist
+ask a: cdf(z * nd + y, y)
+ask b: cdf(z * po + y, y)
+ask c: pmf(z * po + y, y)
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  z = 0
+  y = 5
+  w = 4
+  nd = normal(3, 1) to 0.01
+  bi = binomial(2, 0.5)
+  po = poisson(2)
+=== expect
+a: refused: RUN-COURSES cdf(z * nd + y, y): nd has no finite list of values
+  cut 2026-01-02
+b: refused: RUN-COURSES cdf(z * po + y, y): po has no finite list of values
+  cut 2026-01-02
+c: refused: RUN-COURSES pmf(z * po + y, y): po has no finite list of values
+  cut 2026-01-02

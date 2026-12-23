@@ -1,0 +1,23 @@
+# L §7.1, §2.5 (tally 2.3.2, ruling 58): a number written at a list's or a stepped range's key is a key literal of it,
+# whatever its digits, its unit or its sign, found by its value. One the list lacks is LOAD-KEY.
+=== m.tally
+model ky
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+source s "invented"
+unit PLN: currency minor 0.01
+unit EUR: currency minor 0.01
+input lm[g in [2.50 PLN, 3 PLN]]: num
+input m25: money PLN
+ask a: count(g in [2.50 PLN, 3 PLN] where g == 4 PLN), lm[m25]
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  lm[2.50 PLN] = 25
+  lm[3 PLN] = 30
+  m25 = 2.50 PLN
+=== expect
+refused: LOAD-KEY 4 PLN is not a key of the list (m.tally:11)

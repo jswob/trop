@@ -1,0 +1,32 @@
+# L §7.1 (tally 2.3.2, ruling 58): a number compared with a key of a written list is a key literal of it, whatever its
+# digits or unit. 1.0 EUR is the key 1 EUR and is not 1 PLN, a key in another currency; 2027 is a key of [2027, 2028], in
+# a rule as in an ask.
+=== m.tally
+model c
+  tally 2
+  on 2026-01-01
+  start 2026-01-01
+  end 2026-12-31
+source s "invented"
+unit PLN: currency minor 0.01
+unit EUR: currency minor 0.01
+input amt[g in [1 PLN, 1 EUR]]: num
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  amt[1 PLN] = 3
+  amt[1 EUR] = 4
+def year_[y in [2027, 2028]]: num = if y == 2027 then 1 else 0
+def euro[g in [1 PLN, 1 EUR]]: num = if g == 1.0 EUR then amt[g] else 0
+def other[g in [1 PLN, 1 EUR]]: num = if g != 1 EUR then amt[g] else 0
+ask a: count(g in [1 PLN, 1 EUR] where g == 1.0 EUR), count(y in [2027, 2028] where y == 2027), count(y in [2027, 2028] where 2027 != y)
+ask b: year_[2027], year_[2028]
+ask c: euro[1 PLN], euro[1 EUR], other[1 PLN], other[1 EUR]
+=== expect
+a: (1, 1, 1)
+  cut 2026-01-01
+b: (1, 0)
+  cut 2026-01-01
+c: (0, 4, 3, 0)
+  cut 2026-01-01

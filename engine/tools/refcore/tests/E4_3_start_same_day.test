@@ -1,0 +1,71 @@
+# E §4.3 step 1 (tally 2.3.2, ruling 64): a forecast "continues the walk it starts from", and what precedes that walk's
+# start is the walk's it continues in turn, on its first day too. On 10 February early takes the 60 bro holds from k,
+# then near reads bro through April, where far takes what k will hold: 100 - 60 = 40. far's forecast starts at the start
+# of 10 February, before the point near is read at, so early counts once: k 40, bro 60 - 40 = 20, sav 300 - 20 = 280.
+=== m.tally
+model c
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+source s "invented"
+unit PLN: currency minor 0.01
+place k: accounts PLN lives 2026-01-01..
+place sav: accounts PLN lives 2026-01-01..
+place bro: accounts PLN lives 2026-01-01..
+place world: outside lives 1900-01-01..
+input a: date
+input b: date
+input c: date
+input e: date
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  opening[k] = 100 PLN at 2026-01-01 start
+  opening[sav] = 300 PLN at 2026-01-01 start
+  opening[bro] = 60 PLN at 2026-01-01 start
+  a = 2026-02-10
+  b = 2026-03-10
+  c = 2026-04-10
+  e = 2026-05-10
+move early: transfers
+  on a
+  reads bro
+  leg cash from k to world amount bal(bro, a) from a
+move far: transfers
+  on b
+  reads k
+  leg cash from bro to world amount bal(k, c) from a
+move near: transfers
+  on a
+  reads bro
+  leg cash from sav to world amount bal(bro, c) from a
+ask plan: bal(k, 2026-12-31), bal(bro, 2026-12-31), bal(sav, 2026-12-31)
+ask from_: bal(k, 2026-12-31) from t, bal(bro, 2026-12-31) from t, bal(sav, 2026-12-31) from t for t in [2026-01-01, 2026-02-10, 2026-02-11]
+=== expect
+from_ (t = 2026-01-01): (40.00 PLN, 20.00 PLN, 280.00 PLN)
+  left out: early, 1 instances, first 2026-02-10
+  left out: far, 1 instances, first 2026-03-10
+  left out: near, 1 instances, first 2026-02-10
+  cut 2026-06-30
+from_ (t = 2026-02-10): (40.00 PLN, 20.00 PLN, 280.00 PLN)
+  left out: early, 1 instances, first 2026-02-10
+  left out: far, 1 instances, first 2026-03-10
+  left out: near, 1 instances, first 2026-02-10
+  cut 2026-06-30
+from_ (t = 2026-02-11): (40.00 PLN, 20.00 PLN, 280.00 PLN)
+  unfulfilled: early
+  unfulfilled: near
+  left out: early, 1 instances, first 2026-02-10
+  left out: far, 1 instances, first 2026-03-10
+  left out: near, 1 instances, first 2026-02-10
+  cut 2026-06-30
+plan: (40.00 PLN, 20.00 PLN, 280.00 PLN)
+  unfulfilled: early
+  unfulfilled: far
+  unfulfilled: near
+  left out: early, 1 instances, first 2026-02-10
+  left out: far, 1 instances, first 2026-03-10
+  left out: near, 1 instances, first 2026-02-10
+  cut 2026-06-30

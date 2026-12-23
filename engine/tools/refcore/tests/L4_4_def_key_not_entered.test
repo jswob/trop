@@ -1,0 +1,70 @@
+# L §4.4, §4.5, ruling 80: a def keyed by a kind, read with an adjustment its cut doesn't know, is RUN-KEY before its
+# body (k5, k6); the field itself is RUN-NONE (k4).
+=== m.tally
+model p
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+source s "invented"
+unit PLN: currency minor 0.01
+place acct: accounts PLN lives 2026-01-01..
+place shop: accounts PLN lives 2026-01-01..
+input amt: money PLN
+input go: bool
+input dp: date
+input yy: year
+move pay: transfers
+  on dp
+  leg cash from acct to shop amount amt
+move new: transfers
+  on dp
+  when go
+  leg cash from acct to shop amount amt
+def paid[m in transfers]: money PLN = m.cash.amount
+def thru[m in transfers]: money PLN = paid[m]
+def plain[a in adjustments]: money PLN = a.change
+def thro[a in adjustments]: money PLN = plain[a]
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  amt = 5.00 PLN
+  dp = 2026-02-01
+  yy = 2026
+  go = false
+version w
+  cite s
+  governs always
+  known 2026-07-01
+  replace amt = 11.00 PLN
+  replace go = true
+ask k1: x.cash.amount for x in transfers over yy as known x.day
+ask k2: paid[x] for x in transfers over yy as known x.day
+ask k3: thru[x] for x in transfers over yy as known x.day
+ask k4: x.change for x in adjustments over yy as known x.adjusts.day
+ask k5: plain[x] for x in adjustments over yy as known x.adjusts.day
+ask k6: thro[x] for x in adjustments over yy as known x.adjusts.day
+=== expect
+k1 (x = pay): 5.00 PLN
+  unfulfilled: pay
+  cut 2026-02-01
+k2 (x = pay): 5.00 PLN
+  unfulfilled: pay
+  cut 2026-02-01
+k3 (x = pay): 5.00 PLN
+  unfulfilled: pay
+  cut 2026-02-01
+k4 (x = adjustments[new.cash, w]): refused: RUN-NONE adjustments[new.cash, w] doesn't exist: a field read of it
+  cut 2026-02-01
+k4 (x = adjustments[pay.cash, w]): refused: RUN-NONE adjustments[pay.cash, w] doesn't exist: a field read of it
+  cut 2026-02-01
+k5 (x = adjustments[new.cash, w]): refused: RUN-KEY adjustments[new.cash, w] is not a movement of adjustments
+  cut 2026-02-01
+k5 (x = adjustments[pay.cash, w]): refused: RUN-KEY adjustments[pay.cash, w] is not a movement of adjustments
+  cut 2026-02-01
+k6 (x = adjustments[new.cash, w]): refused: RUN-KEY adjustments[new.cash, w] is not a movement of adjustments
+  cut 2026-02-01
+k6 (x = adjustments[pay.cash, w]): refused: RUN-KEY adjustments[pay.cash, w] is not a movement of adjustments
+  cut 2026-02-01
+warning: WARN-NEGATIVE acct is below zero from 2026-02-01

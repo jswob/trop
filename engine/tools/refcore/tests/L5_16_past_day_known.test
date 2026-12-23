@@ -1,0 +1,142 @@
+# L §5.16 (tally 2.3.2, ruling 63): what a decision reads of a day already past is a known term of its query, as its
+# running balance is: "what has been booked by then has been drawn". The decision is on 20 January; konto holds 100 or
+# 140 PLN by the 10th's draw; wet pays 40 PLN with chance 1/4. Each query is its twin with the term outside:
+#   day, by_def       a past day's balance: 40 PLN times the chance of ending above 150: 0.00; 10.00
+#   day2              100 + 10 = 110.00; 140 + 10 = 150.00
+#   morning           the start of the decision's own day, wet's 80 % being 1: 140.00; 180.00
+#   morning2          100 / 4 = 25.00; 140 / 4 = 35.00
+#   moved, sold, leg  what came in, by the place, the plan's move and its leg: 0 + 10 = 10.00; 40 + 10 = 50.00
+#   nosale            0 * wet is never 40: 0.00, the sale's draw held, not drawn again; 40 * wet is with 1/4: 10.00
+#   pinned            wet is 1 in the rule: 0 + 40 = 40.00; 40 + 40 = 80.00
+# `lo` and `hi` are a path of each balance, `kn` and `pn` the balance known, `ex` the mean of the two, `ps` its estimate.
+# In an ask the balance is random (#290, item 9): `a_own` and `z_own`, before and after the rest, go by courses.
+=== m.tally
+model p
+  tally 2
+  on 2026-01-05
+  start 2026-01-01
+  end 2026-03-31
+source card "invented"
+unit PLN: currency minor 0.01
+index pots = [day, day2, morning, morning2, moved, sold, nosale, leg, pinned, by_def]
+place konto: accounts PLN lives 2026-01-01..
+place pot[i in pots]: accounts PLN lives 2026-01-01..
+place world: outside lives 2026-01-01..
+input rain: dist
+input wet: dist
+input sure: dist
+input nd: dist
+input gain: money PLN
+input goal: money PLN
+input lev: num
+input da: date
+input dd: date
+input db: date
+input dc: date
+def r1: dist = rain at da
+def w1: dist = wet at dc
+def odds: num = share(bal(konto, da) + gain * w1 > goal)
+move sale: transfers
+  on da
+  leg cash from world to konto amount round(gain * r1, minor(PLN), half-up)
+move m_day: transfers
+  on db
+  reads konto
+  leg cash from world to pot[day] amount round(min(bal(konto) + gain, gain * share(bal(konto, da) + gain * w1 > goal)), minor(PLN), half-up)
+move m_day2: transfers
+  on db
+  reads konto
+  leg cash from world to pot[day2] amount round(min(bal(konto) + gain, mean(bal(konto, da) + gain * w1)), minor(PLN), half-up)
+move m_morning: transfers
+  on db
+  reads konto
+  leg cash from world to pot[morning] amount round(min(bal(konto) + gain, quantile(bal(konto, db start) + gain * w1, lev)), minor(PLN), half-up)
+move m_morning2: transfers
+  on db
+  reads konto
+  leg cash from world to pot[morning2] amount round(min(bal(konto) + gain, mean(bal(konto, db start) * w1)), minor(PLN), half-up)
+move m_moved: transfers
+  on db
+  reads konto
+  leg cash from world to pot[moved] amount round(min(bal(konto) + gain, mean(flows(konto, da .. dd) + gain * w1)), minor(PLN), half-up)
+move m_sold: transfers
+  on db
+  reads konto
+  leg cash from world to pot[sold] amount round(min(bal(konto) + gain, mean(flows(sale, da .. dd) + gain * w1)), minor(PLN), half-up)
+move m_nosale: transfers
+  on db
+  reads konto
+  leg cash from world to pot[nosale] amount round(min(bal(konto) + gain, gain * share(flows(sale, da .. dd) * w1 >= gain)), minor(PLN), half-up)
+move m_leg: transfers
+  on db
+  reads konto
+  leg cash from world to pot[leg] amount round(min(bal(konto) + gain, mean(sale.cash.amount + gain * w1)), minor(PLN), half-up)
+move m_pinned: transfers
+  on db
+  reads konto
+  leg cash from world to pot[pinned] amount round(min(bal(konto) + gain, (mean(flows(sale, da .. dd) + gain * w1)) as if {sample w1 = 1}), minor(PLN), half-up)
+move m_by_def: transfers
+  on db
+  reads konto
+  leg cash from world to pot[by_def] amount round(min(bal(konto) + gain, gain * odds), minor(PLN), half-up)
+version v
+  cite card
+  governs always
+  known 2026-01-01
+  opening[konto] = 100.00 PLN at 2026-01-01 start
+  opening[pot[day]] = 0.00 PLN at 2026-01-01 start
+  opening[pot[day2]] = 0.00 PLN at 2026-01-01 start
+  opening[pot[morning]] = 0.00 PLN at 2026-01-01 start
+  opening[pot[morning2]] = 0.00 PLN at 2026-01-01 start
+  opening[pot[moved]] = 0.00 PLN at 2026-01-01 start
+  opening[pot[sold]] = 0.00 PLN at 2026-01-01 start
+  opening[pot[nosale]] = 0.00 PLN at 2026-01-01 start
+  opening[pot[leg]] = 0.00 PLN at 2026-01-01 start
+  opening[pot[pinned]] = 0.00 PLN at 2026-01-01 start
+  opening[pot[by_def]] = 0.00 PLN at 2026-01-01 start
+  rain = binomial(1, 0.5)
+  wet = binomial(1, 0.25)
+  sure = binomial(1, 1)
+  nd = normal(0, 1) to 1e-9
+  gain = 40.00
+  goal = 150.00
+  lev = 0.8
+  da = 2026-01-10
+  dd = 2026-01-15
+  db = 2026-01-20
+  dc = 2026-02-10
+ask a_own: share(bal(konto, 2026-01-10) + gain * w1 > goal), mean(bal(konto, 2026-01-10) + gain * w1), mean(flows(konto, 2026-01-10 .. 2026-01-15) + gain * w1)
+ask lo: bal(pot[day], 2026-03-31), bal(pot[day2], 2026-03-31), bal(pot[morning], 2026-03-31), bal(pot[morning2], 2026-03-31), bal(pot[moved], 2026-03-31), bal(pot[sold], 2026-03-31), bal(pot[nosale], 2026-03-31), bal(pot[leg], 2026-03-31), bal(pot[pinned], 2026-03-31), bal(pot[by_def], 2026-03-31) paths 10 seed 7 path 1
+ask hi: bal(pot[day], 2026-03-31), bal(pot[day2], 2026-03-31), bal(pot[morning], 2026-03-31), bal(pot[morning2], 2026-03-31), bal(pot[moved], 2026-03-31), bal(pot[sold], 2026-03-31), bal(pot[nosale], 2026-03-31), bal(pot[leg], 2026-03-31), bal(pot[pinned], 2026-03-31), bal(pot[by_def], 2026-03-31) paths 10 seed 7 path 2
+ask kn: mean(bal(pot[day], 2026-03-31)), mean(bal(pot[day2], 2026-03-31)), mean(bal(pot[morning], 2026-03-31)), mean(bal(pot[morning2], 2026-03-31)), mean(bal(pot[moved], 2026-03-31)), mean(bal(pot[sold], 2026-03-31)), mean(bal(pot[nosale], 2026-03-31)), mean(bal(pot[leg], 2026-03-31)), mean(bal(pot[pinned], 2026-03-31)), mean(bal(pot[by_def], 2026-03-31)) with rain = sure
+ask pn: mean(bal(pot[day], 2026-03-31)), mean(bal(pot[day2], 2026-03-31)), mean(bal(pot[morning], 2026-03-31)), mean(bal(pot[morning2], 2026-03-31)), mean(bal(pot[moved], 2026-03-31)), mean(bal(pot[sold], 2026-03-31)), mean(bal(pot[nosale], 2026-03-31)), mean(bal(pot[leg], 2026-03-31)), mean(bal(pot[pinned], 2026-03-31)), mean(bal(pot[by_def], 2026-03-31)) with sample r1 = 0
+ask ex: mean(bal(pot[day], 2026-03-31)), mean(bal(pot[day2], 2026-03-31)), mean(bal(pot[morning], 2026-03-31)), mean(bal(pot[morning2], 2026-03-31)), mean(bal(pot[moved], 2026-03-31)), mean(bal(pot[sold], 2026-03-31)), mean(bal(pot[nosale], 2026-03-31)), mean(bal(pot[leg], 2026-03-31)), mean(bal(pot[pinned], 2026-03-31)), mean(bal(pot[by_def], 2026-03-31))
+ask ps: mean(bal(pot[day], 2026-03-31)), mean(bal(pot[day2], 2026-03-31)), mean(bal(pot[morning], 2026-03-31)), mean(bal(pot[morning2], 2026-03-31)), mean(bal(pot[moved], 2026-03-31)), mean(bal(pot[sold], 2026-03-31)), mean(bal(pot[nosale], 2026-03-31)), mean(bal(pot[leg], 2026-03-31)), mean(bal(pot[pinned], 2026-03-31)), mean(bal(pot[by_def], 2026-03-31)) paths 200 seed 7
+ask z_own: share(bal(konto, 2026-01-10) + gain * w1 > goal), mean(bal(konto, 2026-01-10) + gain * w1), mean(flows(konto, 2026-01-10 .. 2026-01-15) + gain * w1)
+=== expect
+a_own: (0.125 (exact; 4 courses; horizon 2026-02-10), 130 PLN (exact; 4 courses; horizon 2026-02-10), 30 PLN (exact; 4 courses; horizon 2026-02-10))
+  cut 2026-01-05
+ex: (5 PLN (exact; 2 courses; horizon 2026-02-10), 130 PLN (exact; 2 courses; horizon 2026-02-10), 160 PLN (exact; 2 courses; horizon 2026-02-10), 30 PLN (exact; 2 courses; horizon 2026-02-10), 30 PLN (exact; 2 courses; horizon 2026-02-10), 30 PLN (exact; 2 courses; horizon 2026-02-10), 5 PLN (exact; 2 courses; horizon 2026-02-10), 30 PLN (exact; 2 courses; horizon 2026-02-10), 60 PLN (exact; 2 courses; horizon 2026-02-10), 5 PLN (exact; 2 courses; horizon 2026-02-10))
+  pinned sample: w1 = 1
+  cut 2026-01-05
+hi: (10.00 PLN, 150.00 PLN, 180.00 PLN, 35.00 PLN, 50.00 PLN, 50.00 PLN, 10.00 PLN, 50.00 PLN, 80.00 PLN, 10.00 PLN)
+  pinned sample: w1 = 1
+  sample: r1 = 1 (u = 0.77758881106734800163688726970523390491507598198950290679931640625 (0.777588811067348))
+  cut 2026-01-05
+kn: (10 PLN (exact; 1 courses; horizon 2026-02-10), 150 PLN (exact; 1 courses; horizon 2026-02-10), 180 PLN (exact; 1 courses; horizon 2026-02-10), 35 PLN (exact; 1 courses; horizon 2026-02-10), 50 PLN (exact; 1 courses; horizon 2026-02-10), 50 PLN (exact; 1 courses; horizon 2026-02-10), 10 PLN (exact; 1 courses; horizon 2026-02-10), 50 PLN (exact; 1 courses; horizon 2026-02-10), 80 PLN (exact; 1 courses; horizon 2026-02-10), 10 PLN (exact; 1 courses; horizon 2026-02-10))
+  pinned: rain = binomial(1, 1)
+  pinned sample: w1 = 1
+  cut 2026-01-05
+lo: (0.00 PLN, 110.00 PLN, 140.00 PLN, 25.00 PLN, 10.00 PLN, 10.00 PLN, 0.00 PLN, 10.00 PLN, 40.00 PLN, 0.00 PLN)
+  pinned sample: w1 = 1
+  sample: r1 = 0 (u = 0.35766605490368251054418731460504687902357545681297779083251953125 (0.357666054903683))
+  cut 2026-01-05
+pn: (0 PLN (exact; 1 courses; horizon none), 110 PLN (exact; 1 courses; horizon 2026-02-10), 140 PLN (exact; 1 courses; horizon 2026-02-10), 25 PLN (exact; 1 courses; horizon 2026-02-10), 10 PLN (exact; 1 courses; horizon 2026-02-10), 10 PLN (exact; 1 courses; horizon 2026-02-10), 0 PLN (exact; 1 courses; horizon none), 10 PLN (exact; 1 courses; horizon 2026-02-10), 40 PLN (exact; 1 courses; horizon 2026-02-10), 0 PLN (exact; 1 courses; horizon none))
+  pinned sample: r1 = 0
+  pinned sample: w1 = 1
+  cut 2026-01-05
+ps: (5.4 PLN (standard error 0.353305; 200 paths; horizon 2026-02-10), 131.6 PLN (standard error 1.413218; 200 paths; horizon 2026-02-10), 161.6 PLN (standard error 1.413218; 200 paths; horizon 2026-02-10), 30.4 PLN (standard error 0.353305; 200 paths; horizon 2026-02-10), 31.6 PLN (standard error 1.413218; 200 paths; horizon 2026-02-10), 31.6 PLN (standard error 1.413218; 200 paths; horizon 2026-02-10), 5.4 PLN (standard error 0.353305; 200 paths; horizon 2026-02-10), 31.6 PLN (standard error 1.413218; 200 paths; horizon 2026-02-10), 61.6 PLN (standard error 1.413218; 200 paths; horizon 2026-02-10), 5.4 PLN (standard error 0.353305; 200 paths; horizon 2026-02-10))
+  pinned sample: w1 = 1
+  cut 2026-01-05
+z_own: (0.125 (exact; 4 courses; horizon 2026-02-10), 130 PLN (exact; 4 courses; horizon 2026-02-10), 30 PLN (exact; 4 courses; horizon 2026-02-10))
+  cut 2026-01-05

@@ -1,0 +1,54 @@
+# L §2.4 Values, §2.5, §7.1 (tally 2.3.2, ruling 57): a row, a pin and an ask may give a key by its year or its month
+# alone; a `key` field prints as its key does (2027, 2026-02), wherever it was written.
+=== m.tally
+model key_literals
+  tally 2
+  on 2026-03-31
+  start 2026-01-01
+  end 2026-12-31
+source src "own"
+unit PLN: currency minor 0.01
+index yrs = year 2026..2028
+index mos = [2026-01, 2026-02, 2026-03]
+input y0: key yrs
+input m0: key mos
+input r0: (y key yrs, m key mos, v num)
+input c: bool
+input n: int
+band by_age(x: num): (y key yrs, m key mos)
+band turn(x: num): key yrs
+ask ka: r0
+ask kb: r0 with r0 = (y: 2028, m: 2026-03, v: 1)
+ask kc: r0 with r0.y = 2028, r0.m = 2026-03
+ask kd: r0 with r0 = (y: if c then 2028 else 2026, m: if c then 2026-03 else 2026-01, v: 1)
+ask ke: by_age(n), turn(n)
+ask kf: r0.m == m0 with r0 = (y: 2028, m: 2026-02, v: 1)
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  y0 = 2027
+  m0 = 2026-02
+  c = true
+  n = 1
+  r0 = (y: 2027, m: 2026-02, v: 3)
+  by_age: (-inf, inf) = (y: 2027, m: 2026-02)
+  turn: (-inf, inf) = 2028
+=== expect
+ka: (y: 2027, m: 2026-02, v: 3)
+  cut 2026-03-31
+kb: (y: 2028, m: 2026-03, v: 1)
+  pinned: r0 = (y: 2028, m: 2026-03, v: 1)
+  cut 2026-03-31
+kc: (y: 2028, m: 2026-03, v: 3)
+  pinned: r0.m = 2026-03
+  pinned: r0.y = 2028
+  cut 2026-03-31
+kd: (y: 2028, m: 2026-03, v: 1)
+  pinned: r0 = (y: 2028, m: 2026-03, v: 1)
+  cut 2026-03-31
+ke: ((y: 2027, m: 2026-02), 2028)
+  cut 2026-03-31
+kf: true
+  pinned: r0 = (y: 2028, m: 2026-02, v: 1)
+  cut 2026-03-31

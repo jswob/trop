@@ -431,6 +431,7 @@ def m_check_move(self, mi):
         at = attrs[a]
         if at is None:
             raise AssertionError((a, kid))   # only adjustments has untyped attributes, and no move is of it
+        self.given_keys(e, at)
         self.tc(e, sc, expect=at)
         self.assign(at, e, s.loc, 'attribute %s of %s' % (a, mi.id))
     for a in attrs:
@@ -715,6 +716,7 @@ def m_check_proj(self, n, sc, target):
         self.proj_nc.setdefault(sc.item, set()).add(target)
         n._ctgt = ('proj', target)
     else:
+        self.proj_c.setdefault(sc.item, set()).add(target)
         n._ctgt = ('projc', target)
     self.projs.append((n, sc.item))
     n._holder = sc.item
@@ -1755,37 +1757,39 @@ def m_strata(self):
         after[x].add(z)
         after[z].discard(x)
         m.written_order.add((x, z))
-    # cycles left: LOAD-ORDER where the days are known at load, RUN-ORDER in the walk otherwise
+    # cycles left: LOAD-ORDER where the days are known at load, RUN-ORDER in the walk otherwise. The search meets a cycle
+    # of known days if there is one, whatever the names, as it goes through no other decision
     state = {}
-    m.order_groups = []
+    known = [q for q in dec if not self.edges.get(('moveon', q))]
 
     def visit(x, path):
         st = state.get(x)
         if st == 1:
             cyc = path[path.index(x):]
-            known = all(not self.edges.get(('moveon', q)) for q in cyc)
-            if known:
-                raise LoadError('LOAD-ORDER', 'decisions %s read each other with no before or after' % (
-                    ' and '.join(cyc)), m.moves[cyc[0]].decl.loc)
-            m.order_groups.append(set(cyc))
-            return
+            raise LoadError('LOAD-ORDER', 'decisions %s read each other with no before or after' % (
+                ' and '.join(cyc)), m.moves[cyc[0]].decl.loc)
         if st == 2:
             return
         state[x] = 1
-        for y in sorted(after[x]):
+        for y in sorted(after[x].intersection(known)):
             visit(y, path + [x])
         state[x] = 2
-    for x in dec:
+    for x in known:
         visit(x, [])
-    # cycles that share a decision are one component
-    merged = []
-    for g in m.order_groups:
-        g = set(g)
-        for h in [h for h in merged if h & g]:
-            g |= h
-            merged.remove(h)
-        merged.append(g)
-    m.order_groups = merged
+    # the strongly connected components with more than one move (E §3.1 step 8): each reaches the other
+    reach = {}
+    for x in dec:
+        reach[x], todo = set(), list(after[x])
+        while todo:
+            y = todo.pop()
+            if y not in reach[x]:
+                reach[x].add(y)
+                todo.extend(after[y])
+    m.order_groups = []
+    for x in dec:
+        g = set(y for y in reach[x] if x in reach[y]) | {x}
+        if len(g) > 1 and x == min(g):
+            m.order_groups.append(g)
     for g in m.order_groups:
         for q in g:
             for p in g:
@@ -1812,6 +1816,34 @@ def m_strata(self):
         mi.stratum = lev(q) if mi.decision else 0
         mi.self_reads = mi.decision and any(_meets(r, changes[q], m) for r in mi.read_targets if r[0] != 'move')
     m.after = after
+    m.dec_changes = {q: changes[q] for q in dec}
+
+
+def feeding(m, place):
+    """The decisions a place's balance rests on (tally 2.3.2, ruling 64): those whose legs can move it, and those that
+    move, or are, what these read. So are those that can move a place with a sign rule or with owners: what it holds
+    refuses a leg there, at the leg's other place too (L §5.10; ruling 75). One whose legs compute a place is in every
+    set, since a place that can't be read refuses them all (L §8.4). None for every decision: a place stated same as
+    another is moved under each name."""
+    memo = m.__dict__.setdefault('_feeding', {})
+    if place not in memo:
+        out = set(q for q, ch in m.dec_changes.items() if any(c[0] != 'thing' for c in ch))
+        parts = set(k for q in getattr(m, 'parts_kinds', None) or () for k in m.kinds[q].subtree(m))
+        todo = [('thing', place)] + [r for q in sorted(out) for r in m.moves[q].read_targets] + [
+            ('thing', n) for n, th in m.things.items() if th.base is not None and m.is_place_thing(th) and
+            (m.kind_sign(th.base) is not None or th.base in parts)]
+        while todo:
+            r = todo.pop()
+            for q, ch in m.dec_changes.items():
+                if q in out:
+                    continue
+                if r[0] == 'move' and r[1] == q or r[0] != 'move' and _meets(r, ch, m) or \
+                        r[0] == 'kind' and m.moves[q].kind in m.kinds[r[1]].subtree(m):
+                    out.add(q)
+                    todo.extend(m.moves[q].read_targets)
+        same = any(getattr(th, 'same_others', None) for th in m.things.values())
+        memo[place] = None if same or len(out) == len(m.dec_changes) else frozenset(out)
+    return memo[place]
 
 
 def m_check_move_lawdates(self):

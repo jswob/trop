@@ -1,0 +1,97 @@
+# L §5.18 the `diff` row, E §3.2 (ruling 71): a balance that counts one payment more is
+# changed, though its hole is the same.
+=== m.tally
+model o
+  tally 2
+  on 2026-12-31
+  start 2026-01-01
+  end 2026-12-31
+
+source s "s"
+
+unit PLN: currency minor 0.01
+
+kind crew: parties
+
+place world: outside lives 1900-01-01..
+
+place c: accounts PLN lives 2026-01-01..
+
+place e: accounts PLN lives 2026-01-01..
+
+input h: money PLN
+
+input y: num
+
+input who: money PLN
+
+input dd: date
+
+input r[p in crew]: money PLN
+
+move one: transfers
+  on dd
+  leg cash from world to c amount h
+
+move pay[p in crew on dd]: transfers
+  on dd
+  leg cash from world to c amount who
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  h = ? "h"
+  dd = 2026-03-01
+  who = 2.00 PLN
+  crew + [ola] lives 2026-01-01..
+  opening[c] = 0.00 PLN at 2026-01-01 start
+
+version v1
+  cite s
+  governs 2026-01-01..
+  known 2026-01-01
+  y = 1
+
+ask a1: diff(bal(c, 2026-12-31)) in sc against o
+ask a2: diff(bal(c, 2026-12-31)) in sc against o partial
+ask a3: bal(c, 2026-12-31) partial
+ask a4: bal(c, 2026-12-31) in sc partial
+=== s.tally
+scenario sc over o
+  tally 2
+  from 2026-02-01
+
+version sv
+  cite s
+  governs 2026-02-01..
+  known 2026-01-20
+  replace y = 3
+  crew + [jan] lives 2026-02-15..
+=== expect
+a1: diff in sc against o: 1 changed, 0 added, 0 removed, 0 unchanged
+  changed bal(c, 2026-12-31): ?"h" (h) against ?"h" (h)
+  world: o
+  world: sc
+  unfulfilled: one
+  unfulfilled: pay[jan]
+  unfulfilled: pay[ola]
+  cut 2026-12-31
+a2: diff in sc against o: 1 changed, 0 added, 0 removed, 0 unchanged
+  changed bal(c, 2026-12-31): 4.00 PLN + 1 × ?"h" (h) against 2.00 PLN + 1 × ?"h" (h)
+  world: o
+  world: sc
+  unfulfilled: one
+  unfulfilled: pay[jan]
+  unfulfilled: pay[ola]
+  cut 2026-12-31
+a3: 2.00 PLN + 1 × ?"h" (h)
+  unfulfilled: one
+  unfulfilled: pay[ola]
+  cut 2026-12-31
+a4: 4.00 PLN + 1 × ?"h" (h)
+  world: sc
+  unfulfilled: one
+  unfulfilled: pay[jan]
+  unfulfilled: pay[ola]
+  cut 2026-12-31

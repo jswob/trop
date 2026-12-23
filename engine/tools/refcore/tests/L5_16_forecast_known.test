@@ -1,0 +1,153 @@
+# L §5.16 (tally 2.3.2, ruling 66): a decision's own forecast is a known term of its query, as its balance is: what was
+# booked through its start has been drawn, and one that meets something random after its start, with no `random`, is
+# refused at the read (RUN-FUTURE), beside a query as in one. The decision is on 20 January; konto holds 100 or 140 PLN
+# and nothing moves it later; wet pays 40 PLN with chance 1/4; tin gets 0 or 40 PLN on 5 February.
+#   own, by_def  40 PLN times the chance of ending above 150: 0.00; 10.00
+#   early        a forecast from the 10th, the day of the draw, to its own day: 100 + 10 = 110.00; 140 + 10 = 150.00
+#   low          the lowest of the days ahead, wet's 80 % being 1: 140.00; 180.00
+#   zero         0 * wet is never 40: 0.00; 40 * wet is with 1/4: 10.00
+#   pinned       wet is 1 in the rule: 100.00; 140.00
+#   meets        RUN-FUTURE; at_mean counts tin's 40 PLN at half: 20 + 10 = 30.00
+=== m.tally
+model p
+  tally 2
+  on 2026-01-05
+  start 2026-01-01
+  end 2026-03-31
+source card "invented"
+unit PLN: currency minor 0.01
+index pots = [own, early, low, zero, pinned, by_def, meets, at_mean]
+place konto: accounts PLN lives 2026-01-01..
+place tin: accounts PLN lives 2026-01-01..
+place pot[i in pots]: accounts PLN lives 2026-01-01..
+place world: outside lives 2026-01-01..
+input rain: dist
+input wet: dist
+input sure: dist
+input nd: dist
+input gain: money PLN
+input goal: money PLN
+input lev: num
+input da: date
+input db: date
+input dc: date
+input de: date
+input dl: date
+def r1: dist = rain at da
+def w1: dist = wet at dc
+def r2: dist = rain at de
+def odds: num = share((bal(konto, dl) from db) + gain * w1 > goal)
+move sale: transfers
+  on da
+  leg cash from world to konto amount round(gain * r1, minor(PLN), half-up)
+move m_own: transfers
+  on db
+  reads konto
+  leg cash from world to pot[own] amount round(min(bal(konto) + goal, gain * share((bal(konto, dl) from db) + gain * w1 > goal)), minor(PLN), half-up)
+move m_early: transfers
+  on db
+  reads konto
+  leg cash from world to pot[early] amount round(min(bal(konto) + goal, mean((bal(konto, db start) from da) + gain * w1)), minor(PLN), half-up)
+move m_low: transfers
+  on db
+  reads konto
+  leg cash from world to pot[low] amount round(min(bal(konto) + goal, quantile((min(bal(konto, dy) from db for dy in db .. dl step 1 day)) + gain * w1, lev)), minor(PLN), half-up)
+move m_zero: transfers
+  on db
+  reads konto
+  leg cash from world to pot[zero] amount round(min(bal(konto) + goal, gain * share(((bal(konto, dl) from db) - (bal(konto, da start))) * w1 >= gain)), minor(PLN), half-up)
+move m_pinned: transfers
+  on db
+  reads konto
+  leg cash from world to pot[pinned] amount round(min(bal(konto) + goal, (mean((bal(konto, dl) from db) * w1)) as if {sample w1 = 1}), minor(PLN), half-up)
+move m_by_def: transfers
+  on db
+  reads konto
+  leg cash from world to pot[by_def] amount round(min(bal(konto) + goal, gain * odds), minor(PLN), half-up)
+move m_meets: transfers
+  on db
+  reads konto, tin
+  leg cash from world to pot[meets] amount round(min(bal(konto) + goal, mean((bal(tin, dl) from db) + gain * w1)), minor(PLN), half-up)
+move m_at_mean: transfers
+  on db
+  reads konto, tin
+  leg cash from world to pot[at_mean] amount round(min(bal(konto) + goal, mean((bal(tin, dl) from db random at mean) + gain * w1)), minor(PLN), half-up)
+move late: transfers
+  on de
+  leg cash from world to tin amount round(gain * r2, minor(PLN), half-up)
+version v
+  cite card
+  governs always
+  known 2026-01-01
+  opening[konto] = 100.00 PLN at 2026-01-01 start
+  opening[tin] = 0.00 PLN at 2026-01-01 start
+  opening[pot[own]] = 0.00 PLN at 2026-01-01 start
+  opening[pot[early]] = 0.00 PLN at 2026-01-01 start
+  opening[pot[low]] = 0.00 PLN at 2026-01-01 start
+  opening[pot[zero]] = 0.00 PLN at 2026-01-01 start
+  opening[pot[pinned]] = 0.00 PLN at 2026-01-01 start
+  opening[pot[by_def]] = 0.00 PLN at 2026-01-01 start
+  opening[pot[meets]] = 0.00 PLN at 2026-01-01 start
+  opening[pot[at_mean]] = 0.00 PLN at 2026-01-01 start
+  rain = binomial(1, 0.5)
+  wet = binomial(1, 0.25)
+  sure = binomial(1, 1)
+  nd = normal(0, 1) to 1e-9
+  gain = 40.00
+  goal = 150.00
+  lev = 0.8
+  da = 2026-01-10
+  db = 2026-01-20
+  dc = 2026-02-10
+  de = 2026-02-05
+  dl = 2026-02-20
+ask lo: bal(pot[own], 2026-03-31), bal(pot[early], 2026-03-31), bal(pot[low], 2026-03-31), bal(pot[zero], 2026-03-31), bal(pot[pinned], 2026-03-31), bal(pot[by_def], 2026-03-31), bal(pot[meets], 2026-03-31), bal(pot[at_mean], 2026-03-31) paths 10 seed 7 path 1
+ask hi: bal(pot[own], 2026-03-31), bal(pot[early], 2026-03-31), bal(pot[low], 2026-03-31), bal(pot[zero], 2026-03-31), bal(pot[pinned], 2026-03-31), bal(pot[by_def], 2026-03-31), bal(pot[meets], 2026-03-31), bal(pot[at_mean], 2026-03-31) paths 10 seed 7 path 2
+ask kn: mean(bal(pot[own], 2026-03-31)), mean(bal(pot[early], 2026-03-31)), mean(bal(pot[low], 2026-03-31)), mean(bal(pot[zero], 2026-03-31)), mean(bal(pot[pinned], 2026-03-31)), mean(bal(pot[by_def], 2026-03-31)), mean(bal(pot[meets], 2026-03-31)), mean(bal(pot[at_mean], 2026-03-31)) with rain = sure
+ask ex: mean(bal(pot[own], 2026-03-31)), mean(bal(pot[early], 2026-03-31)), mean(bal(pot[low], 2026-03-31)), mean(bal(pot[zero], 2026-03-31)), mean(bal(pot[pinned], 2026-03-31)), mean(bal(pot[by_def], 2026-03-31)), mean(bal(pot[meets], 2026-03-31)), mean(bal(pot[at_mean], 2026-03-31))
+ask fc: mean(bal(pot[own], 2026-03-31) from 2026-01-12), mean(bal(pot[early], 2026-03-31) from 2026-01-12), mean(bal(pot[low], 2026-03-31) from 2026-01-12), mean(bal(pot[zero], 2026-03-31) from 2026-01-12), mean(bal(pot[pinned], 2026-03-31) from 2026-01-12), mean(bal(pot[by_def], 2026-03-31) from 2026-01-12), mean(bal(pot[meets], 2026-03-31) from 2026-01-12), mean(bal(pot[at_mean], 2026-03-31) from 2026-01-12)
+=== expect
+ex: (5 PLN (exact; 4 courses; horizon 2026-02-10), 130 PLN (exact; 4 courses; horizon 2026-02-10), 160 PLN (exact; 4 courses; horizon 2026-02-10), 5 PLN (exact; 4 courses; horizon 2026-02-10), 120 PLN (exact; 4 courses; horizon 2026-02-10), 5 PLN (exact; 4 courses; horizon 2026-02-10), refused: RUN-FUTURE a decision on 2026-01-20 reads r2 at 2026-02-05 after its day (a projection from 2026-01-20 with no random clause or query), 30 PLN (exact; 4 courses; horizon 2026-02-10))
+  pinned sample: w1 = 1
+  left out: m_at_mean, 1 instances, first 2026-01-20
+  left out: m_by_def, 1 instances, first 2026-01-20
+  left out: m_low, 1 instances, first 2026-01-20
+  left out: m_own, 1 instances, first 2026-01-20
+  left out: m_pinned, 1 instances, first 2026-01-20
+  left out: m_zero, 1 instances, first 2026-01-20
+  cut 2026-01-05
+fc: (5 PLN (exact; 4 courses; horizon 2026-02-10), 130 PLN (exact; 4 courses; horizon 2026-02-10), 160 PLN (exact; 4 courses; horizon 2026-02-10), 5 PLN (exact; 4 courses; horizon 2026-02-10), 120 PLN (exact; 4 courses; horizon 2026-02-10), 5 PLN (exact; 4 courses; horizon 2026-02-10), refused: RUN-FUTURE a decision on 2026-01-20 reads r2 at 2026-02-05 after its day (a projection from 2026-01-20 with no random clause or query), 30 PLN (exact; 4 courses; horizon 2026-02-10))
+  pinned sample: w1 = 1
+  left out: m_at_mean, 1 instances, first 2026-01-20
+  left out: m_by_def, 1 instances, first 2026-01-20
+  left out: m_low, 1 instances, first 2026-01-20
+  left out: m_own, 1 instances, first 2026-01-20
+  left out: m_pinned, 1 instances, first 2026-01-20
+  left out: m_zero, 1 instances, first 2026-01-20
+  cut 2026-01-05
+hi: (10.00 PLN, 150.00 PLN, 180.00 PLN, 10.00 PLN, 140.00 PLN, 10.00 PLN, refused: RUN-FUTURE a decision on 2026-01-20 reads r2 at 2026-02-05 after its day (a projection from 2026-01-20 with no random clause or query), 30.00 PLN)
+  pinned sample: w1 = 1
+  sample: r1 = 1 (u = 0.77758881106734800163688726970523390491507598198950290679931640625 (0.777588811067348))
+  left out: m_at_mean, 1 instances, first 2026-01-20
+  left out: m_by_def, 1 instances, first 2026-01-20
+  left out: m_low, 1 instances, first 2026-01-20
+  left out: m_own, 1 instances, first 2026-01-20
+  left out: m_pinned, 1 instances, first 2026-01-20
+  left out: m_zero, 1 instances, first 2026-01-20
+  cut 2026-01-05
+kn: (10 PLN (exact; 1 courses; horizon 2026-02-10), 150 PLN (exact; 1 courses; horizon 2026-02-10), 180 PLN (exact; 1 courses; horizon 2026-02-10), 10 PLN (exact; 1 courses; horizon 2026-02-10), 140 PLN (exact; 1 courses; horizon 2026-02-10), 10 PLN (exact; 1 courses; horizon 2026-02-10), refused: RUN-FUTURE a decision on 2026-01-20 reads r2 at 2026-02-05 after its day (a projection from 2026-01-20 with no random clause or query), 50 PLN (exact; 1 courses; horizon 2026-02-10))
+  pinned: rain = binomial(1, 1)
+  pinned sample: w1 = 1
+  left out: m_at_mean, 1 instances, first 2026-01-20
+  left out: m_by_def, 1 instances, first 2026-01-20
+  left out: m_low, 1 instances, first 2026-01-20
+  left out: m_own, 1 instances, first 2026-01-20
+  left out: m_pinned, 1 instances, first 2026-01-20
+  left out: m_zero, 1 instances, first 2026-01-20
+  cut 2026-01-05
+lo: (0.00 PLN, 110.00 PLN, 140.00 PLN, 0.00 PLN, 100.00 PLN, 0.00 PLN, refused: RUN-FUTURE a decision on 2026-01-20 reads r2 at 2026-02-05 after its day (a projection from 2026-01-20 with no random clause or query), 30.00 PLN)
+  pinned sample: w1 = 1
+  left out: m_at_mean, 1 instances, first 2026-01-20
+  left out: m_low, 1 instances, first 2026-01-20
+  left out: m_pinned, 1 instances, first 2026-01-20
+  cut 2026-01-05

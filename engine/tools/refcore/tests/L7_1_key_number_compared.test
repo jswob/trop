@@ -1,0 +1,43 @@
+# L §7.1, §2.5 (tally 2.3.2, ruling 58): a number written at a list's or a stepped range's key is a key literal of it,
+# whatever its digits, its unit or its sign, found by its value.
+# So is one compared with such a key.
+=== m.tally
+model ky
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+source s "invented"
+unit PLN: currency minor 0.01
+unit EUR: currency minor 0.01
+input lm[g in [2.50 PLN, 3 PLN]]: num
+input ln[g in [-1, -0.5, 0.25, 2]]: num
+input m25: money PLN
+def small: int = count(g in [2.50 PLN, 3 PLN] where g < 3.00 PLN)
+def half[g in [-0.5, 0.25]]: num = if g == -0.50 then ln[g] else 0
+ask a: count(g in [1 month, 12 month] where g == 1 year), small
+ask b: half[g] for g in [-0.5, 0.25]
+ask c: count(g in [2 %, 3 %] where 0.02 == g), count(g in [1, 2, 12] where g != 2), count(g in [2.50 PLN, 3 PLN] where g in [2.5 PLN])
+ask d: count(q in 0.01 .. 0.03 step 0.01 where q <= 0.02), lm[m25]
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  lm[2.50 PLN] = 25
+  lm[3 PLN] = 30
+  ln[-1] = 10
+  ln[-0.5] = 5
+  ln[0.25] = 4
+  ln[2] = 20
+  m25 = 2.50 PLN
+=== expect
+a: (1, 1)
+  cut 2026-06-30
+b (g = -0.5): 5
+  cut 2026-06-30
+b (g = 0.25): 0
+  cut 2026-06-30
+c: (1, 2, 1)
+  cut 2026-06-30
+d: (2, 25)
+  cut 2026-06-30

@@ -1,0 +1,34 @@
+# L §7.1 (tally 2.3.2, ruling 57): a year or a month alone that a rule gives to a key is a date in a rule
+# (LOAD-LITERAL), as `lim[2027]` is: a field of a record.
+=== m.tally
+model key_literals
+  tally 2
+  on 2026-03-31
+  start 2026-01-01
+  end 2026-12-31
+source src "own"
+unit PLN: currency minor 0.01
+index yrs = year 2026..2028
+index mos = [2026-01, 2026-02, 2026-03]
+input y0: key yrs
+input m0: key mos
+input r0: (y key yrs, m key mos, v num)
+input c: bool
+input n: int
+band by_age(x: num): (y key yrs, m key mos)
+band turn(x: num): key yrs
+def q: (y key yrs, v num) = (y: 2027, v: n)
+ask a: q
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  y0 = 2027
+  m0 = 2026-02
+  c = true
+  n = 1
+  r0 = (y: 2027, m: 2026-02, v: 3)
+  by_age: (-inf, inf) = (y: 2027, m: 2026-02)
+  turn: (-inf, inf) = 2028
+=== expect
+refused: LOAD-LITERAL a date in a rule; make it a version (m.tally:17)
