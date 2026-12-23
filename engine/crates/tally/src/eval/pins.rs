@@ -8,8 +8,10 @@
 //! Twin: engine/tools/refcore/evaluate.py (`apply_pins`, `e_asif`, `asif_traced`,
 //! `pin_lines`, `pin_value`, `coerce_to`, `_pertuple`).
 //! Invariants: a pin's keys, date and value are evaluated in the context outside the pins; a
-//! pin whose key or date is a hole makes the result that hole, nothing inside evaluated; the
-//! layer a set of pins makes is interned in `context.rs`, and freed when its scope ends.
+//! pin whose key or date is a hole makes the result that hole, nothing inside evaluated; a pin
+//! nothing reads refuses nothing at run: its value's refusal is pinned, and its key names a
+//! cell whether or not the position holds that key; the layer a set of pins makes is interned
+//! in `context.rs`, and freed when its scope ends.
 
 use std::collections::BTreeSet;
 
@@ -482,8 +484,8 @@ impl Engine {
     }
 
     /// The cells pin target `target`, keyed by `binds`, names, its keys evaluated in `ctx`:
-    /// the members its keys equal, no cell where one equals none (§2.5), or the hole a key is.
-    /// L §5.11 A pin's keys.
+    /// those at its keys' values, whether or not their positions hold them, no cell where a
+    /// value is no key of its position (§2.5), or the hole a key is. L §5.11 A pin's keys.
     ///
     /// # Errors
     ///
@@ -508,7 +510,7 @@ impl Engine {
                 Err(hole) => return Ok(PinCells::Open(hole)),
                 Ok(given) => given,
             };
-            return PinCells::made(self.make_keys(m, id, binds, given, ctx));
+            return PinCells::made(self.pin_keys(m, id, binds, given, ctx));
         }
         // a `*` leaves its position open: each written key is made alone
         for (key, bind) in at.iter().zip(binds) {
@@ -517,7 +519,7 @@ impl Engine {
                 continue;
             };
             let given = self.given_key(m, e, env, ctx)?;
-            let one = self.make_keys(m, id, core::slice::from_ref(bind), vec![given], ctx);
+            let one = self.pin_keys(m, id, core::slice::from_ref(bind), vec![given], ctx);
             match PinCells::made(one)? {
                 PinCells::At(one) => keys.extend(one),
                 open @ (PinCells::Nowhere | PinCells::Open(_)) => return Ok(open),
@@ -635,15 +637,16 @@ impl Engine {
 enum PinCells {
     /// Those at these keys, none at a `*`; no keys for an item without any.
     At(Vec<Option<KeyVal>>),
-    /// None: a key equals no member of its position. A read at that key refuses itself.
+    /// None: a value that is no key of its position (1.234 at an int key). A read at it refuses
+    /// itself.
     Nowhere,
     /// Not known, for a key is this hole.
     Open(Hole),
 }
 
 impl PinCells {
-    /// The cells at keys as [`Engine::make_keys`] made them: a run refusal is a key that names
-    /// no member. L §5.11 ("at run a value nothing reads refuses nothing"), §2.5.
+    /// The cells at keys as [`Engine::pin_keys`] made them: a run refusal is a value that is no
+    /// key. L §5.11 ("at run a value nothing reads refuses nothing"), §2.5.
     ///
     /// # Errors
     ///
@@ -976,6 +979,94 @@ version v
                 &format!("v_unread: (5.00 PLN, {half})"),
             ],
             "only what reads the pin is refused"
+        );
+    }
+
+    /// Pins at keys their positions hold only inside the pins beside them: a range whose end is
+    /// pinned, and a list's key a version adds after the line's cut.
+    const WIDENED: &str = r#"model widened
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+unit PLN: currency minor 0.01
+index names = [red, blue]
+
+input cap: money PLN
+input big: money PLN
+input n: int
+input open: int
+input fee[g in 0 PLN .. cap step 1 PLN]: num
+input tri[a in 1 .. n step 1, b in 1 .. a step 1]: num
+input wide[a in 1 .. open step 1]: num
+input tone[c in names]: int
+
+ask a_after: fee[1000 PLN] with fee[1000 PLN] = 5, cap = 2000 PLN
+ask a_before: fee[big] with cap = 2000 PLN, fee[big] = 5
+ask a_inner: (fee[big] as if {cap = 2000 PLN}) with fee[big] = 7
+ask a_star: tri[4, 1] with tri[n + 1, *] = 5, n = 9
+ask a_sum: sum(fee[g] for g in 999 PLN .. 1001 PLN step 1 PLN) with cap = 1001 PLN, fee[big] = 5
+ask b_narrowed: fee[200 PLN] with cap = 100 PLN, fee[200 PLN] = 5
+ask b_still: fee[big], fee[50 PLN] with fee[big] = 5
+ask c_open: n, wide[1] with wide[1] = 5
+ask c_told: wide[1] with open = 3, wide[1] = 5
+ask d_early: (tone[green] as if {tone[green] = 5}) as known 2026-02-01
+ask d_later: (tone[green] as if {known 2026-06-30, tone[green] = 5}) as known 2026-02-01
+ask d_other: (tone[red] as if {tone[green] = 5}) as known 2026-02-01
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  cap = 900 PLN
+  big = 1000 PLN
+  n = 3
+  open = ? "how many"
+  fee[*] = 10
+  tri[*, *] = 1
+  wide[*] = 1
+  tone[*] = 1
+
+version w
+  cite s
+  governs always
+  known 2026-05-01
+  names + [green]
+"#;
+
+    #[test]
+    fn a_pins_key_names_its_cell_though_only_the_pins_bring_the_key_in() {
+        // L §5.11 A pin's keys, §2.5: which keys a position holds is asked where a cell is
+        // read, inside the pins; a pin the line's other pins make readable is never dropped
+        // (tally 2.3.2, R4)
+        let given = vec![Given {
+            path: "widened.tally".to_owned(),
+            bytes: Some(WIDENED.as_bytes().to_vec()),
+        }];
+        let ran = run(Files::new(given), &Request::new(Asks::Every)).expect("an answer");
+        let lines = ran.lines().iter().filter(|line| !line.starts_with("  "));
+        let lines: Vec<&str> = lines.map(String::as_str).collect();
+        let past =
+            "refused: RUN-KEY 1 000.00 PLN is not a value of 0.00 PLN .. 900.00 PLN step 1.00 PLN";
+        assert_eq!(
+            lines,
+            [
+                "a_after: 5",
+                "a_before: 5",
+                "a_inner: 7",
+                "a_star: 5",
+                "a_sum: 25",
+                "b_narrowed: refused: RUN-KEY 200.00 PLN is not a value of 0.00 PLN .. 100.00 PLN step 1.00 PLN",
+                &format!("b_still: ({past}, 10)"),
+                "c_open: (3, ?\"how many\" (open))",
+                "c_told: 5",
+                "d_early: refused: RUN-KEY green was added after the cut",
+                "d_later: 5",
+                "d_other: 1",
+            ],
+            "the pin's cell, read inside the pins"
         );
     }
 

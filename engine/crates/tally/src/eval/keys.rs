@@ -32,6 +32,15 @@ pub(crate) enum Given {
     Literal(Lit),
 }
 
+/// Whose keys are made. L §2.5, §5.11 A pin's keys.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum KeyFor {
+    /// A read's, each checked to be one its position holds.
+    Read,
+    /// A pin's, each the cell its value names.
+    Pin,
+}
+
 impl Engine {
     /// The keys of a read that are movements, each checked to be a movement of its position's
     /// event kind or a subkind (refcore's `check_key`, a movement). L §5.7, §5.11.
@@ -141,6 +150,37 @@ impl Engine {
         given: Vec<Given>,
         ctx: Ctx,
     ) -> Result<Result<Vec<KeyVal>, Hole>, Stop> {
+        self.keys_for(m, (item, binds), given, ctx, KeyFor::Read)
+    }
+
+    /// The keys of a pin, [`Engine::make_keys`]'s but for the check: a key its position doesn't
+    /// hold here names its cell all the same, for the pins beside it may bring it in (a range's
+    /// end, a later cut, a scenario), and a read that still finds no such key refuses
+    /// (refcore's `pin_key`). L §5.11 A pin's keys, §2.5 (tally 2.3.2, R4).
+    ///
+    /// # Errors
+    ///
+    /// The conversions' refusals: such a value is no key of the position at all.
+    pub(super) fn pin_keys(
+        &mut self,
+        m: &Reality,
+        item: &str,
+        binds: &[BindInfo],
+        given: Vec<Given>,
+        ctx: Ctx,
+    ) -> Result<Result<Vec<KeyVal>, Hole>, Stop> {
+        self.keys_for(m, (item, binds), given, ctx, KeyFor::Pin)
+    }
+
+    /// [`Engine::make_keys`] or [`Engine::pin_keys`], as `whose` says. L §2.5, §5.11.
+    fn keys_for(
+        &mut self,
+        m: &Reality,
+        (item, binds): (&str, &[BindInfo]),
+        given: Vec<Given>,
+        ctx: Ctx,
+        whose: KeyFor,
+    ) -> Result<Result<Vec<KeyVal>, Hole>, Stop> {
         // the tuple argmin, argmax, first or last returns stands in a key position of the
         // same indexes, its keys one per position; one that is a hole makes the read that
         // hole, as a hole key does (L §5.11's aggregate paragraph, §8.1; tally 2.3.1 S6,
@@ -176,7 +216,7 @@ impl Engine {
                     window_key(m, &bind.domain, &w).ok_or_else(|| imprecise(&w, "a key"))
                 }
                 at_range if bind.domain == Domain::Range => {
-                    self.range_key(m, bind, at_range, (&earlier, ctx))?
+                    self.range_key(m, bind, (at_range, whose), (&earlier, ctx))?
                 }
                 Given::Value(v) => Ok(to_key(m, item, &v, &bind.domain)?),
                 Given::Literal(lit) => Ok(literal_at(m, item, &lit, &bind.domain)?),
@@ -192,7 +232,9 @@ impl Engine {
                     continue;
                 }
             };
-            check_key(m, &key, &bind.domain, (ctx.cut, ctx.world))?;
+            if whose == KeyFor::Read {
+                check_key(m, &key, &bind.domain, (ctx.cut, ctx.world))?;
+            }
             if ranged {
                 earlier.bind(&bind.var, Value::of_key(&key), Some(bind.domain.clone()));
             }

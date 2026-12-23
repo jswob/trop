@@ -15,10 +15,11 @@
 //! range's position is one of its values, the same key whether a row writes it or a read
 //! computes it.
 
+use super::aggregate::a_terms_refusal;
 use super::arith::{Kind, Op, Operand, arith, currency_of, finish, int_of, operand};
 use super::bindings::Values;
 use super::expr::literal;
-use super::keys::Given;
+use super::keys::{Given, KeyFor};
 use super::state::{
     Ctx, Engine, Env, Figures, invariant, num_stop, refuse, refuse_load, unit_stop,
 };
@@ -170,19 +171,18 @@ impl Engine {
     /// A key given at the position of `bind`, a stepped range: the value, written or computed,
     /// checked to be one of the range's values, its ends and step read in `ctx` with the read's
     /// earlier keys bound (`earlier`); a window is `HOLE-IMPRECISE`, an end that is a hole
-    /// makes the read that hole (refcore's `key_values` and `range_member`). L §2.5, §5.6,
-    /// §8.1, §4.4.
+    /// makes the read that hole (refcore's `key_values` and `range_member`). A pin's key is its
+    /// value, whatever the range holds here (refcore's `pin_key`). L §2.5, §5.6, §8.1, §4.4,
+    /// §5.11 A pin's keys.
     ///
     /// # Errors
     ///
-    /// `RUN-NONE` for `none`; `<k> is not a value of <a> .. <b>[ step <s>]`, `LOAD-KEY` for a
-    /// key literal where the range's ends and step are literals, else `RUN-KEY`; a range is
-    /// never counted here (tally 2.1.7 B1).
+    /// `RUN-NONE` for `none`; a read's as [`Engine::not_in_range`].
     pub(super) fn range_key(
         &mut self,
         m: &Reality,
         bind: &BindInfo,
-        given: Given,
+        (given, whose): (Given, KeyFor),
         (earlier, ctx): (&Env, Ctx),
     ) -> Result<Result<KeyVal, Hole>, Stop> {
         let (value, written) = match given {
@@ -195,14 +195,43 @@ impl Engine {
         if let Some(w) = as_window(&value) {
             return Ok(Err(imprecise(w, "a key")));
         }
+        match (
+            self.not_in_range(m, bind, (&value, written), (earlier, ctx)),
+            whose,
+        ) {
+            (Ok(None), KeyFor::Read) | (Ok(_), KeyFor::Pin) => {}
+            (Ok(Some(hole)), KeyFor::Read) => return Ok(Err(hole)),
+            (Err(Stop::Refused(refused)), KeyFor::Pin) if a_terms_refusal(&refused) => {}
+            (Err(stop), KeyFor::Read | KeyFor::Pin) => return Err(stop),
+        }
+        value_key(m, &value)?
+            .map(Ok)
+            .ok_or_else(|| invariant("a range's value that is no key"))
+    }
+
+    /// The hole that leaves open whether the stepped range of `bind` holds key `value`, an end
+    /// or its step; none where it holds it. L §2.5, §5.6, §8.1.
+    ///
+    /// # Errors
+    ///
+    /// `<k> is not a value of <a> .. <b>[ step <s>]`, `LOAD-KEY` for a key literal, `written`,
+    /// where the range's ends and step are literals, else `RUN-KEY`; a range is never counted
+    /// here (tally 2.1.7 B1).
+    fn not_in_range(
+        &mut self,
+        m: &Reality,
+        bind: &BindInfo,
+        (value, written): (&Value, bool),
+        (earlier, ctx): (&Env, Ctx),
+    ) -> Result<Option<Hole>, Stop> {
         let Written::Range(parts) = &bind.node.domain else {
             return Err(invariant("a bind over a stepped range written otherwise"));
         };
         let ends = match self.range_ends(m, parts, earlier, ctx)? {
             Ok(ends) => ends,
-            Err(hole) => return Ok(Err(hole)),
+            Err(hole) => return Ok(Some(hole)),
         };
-        if !range_holds(m, &ends, &value)? {
+        if !range_holds(m, &ends, value)? {
             let text = format!(
                 "{} is not a value of {}",
                 value.text(m).map_err(num_stop)?,
@@ -218,9 +247,7 @@ impl Engine {
                 refuse(Run::Key, text)
             });
         }
-        value_key(m, &value)?
-            .map(Ok)
-            .ok_or_else(|| invariant("a range's value that is no key"))
+        Ok(None)
     }
 }
 
