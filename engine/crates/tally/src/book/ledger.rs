@@ -22,7 +22,7 @@ use super::members::cell_of;
 use super::observe::{Obs, inst_id};
 use super::reading::{Seen, booked_amount, reading_rank, readings};
 use crate::base::{Load, Refusal};
-use crate::eval::{Ctx, Engine, Env, Rows, num_stop};
+use crate::eval::{Ctx, Engine, Env, Legs, Rows, num_stop};
 use crate::hole::{Hole, Unknown, carry_union, spread};
 use crate::model::{Fulfils, GapRole, Reality, Span};
 use crate::num::Num;
@@ -304,7 +304,16 @@ impl Engine {
             instance_line(m, lines, inst, &fulfilling)?;
         }
         if !fulfilling.by_adj.is_empty() {
-            let adjustments = self.all_adjustments(m, cut)?;
+            // an ask's read: each change as the finished walk leaves it (L §8 What a result
+            // reads; tally 2.3.2)
+            let ctx = Ctx {
+                legs: Legs::Finished,
+                ..self.timeline_ctx(None, cut)
+            };
+            let mut adjustments = Vec::new();
+            for a in self.all_adjustments(m, cut)? {
+                adjustments.push(self.change_as_read(m, a, ctx)?);
+            }
             for (key, os) in &fulfilling.by_adj {
                 adjustment_line(m, lines, &adjustments, key, os)?;
             }

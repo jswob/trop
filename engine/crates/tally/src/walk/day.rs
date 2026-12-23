@@ -341,16 +341,8 @@ impl Engine {
                     &movement.coll,
                 )
             }
-            Act::Changed(place, unit, h, coll) => {
-                let mut ent = Ent::new(at, Change::Perm(h));
-                ent.coll = Some(coll);
-                self.walk_mut(id)?.add(m, &place, &unit, ent)
-            }
-            Act::ChangeRefused(place, err, adj) => {
-                let mut ent = Ent::new(at, Change::Bad(err));
-                ent.mv = Some(adj);
-                self.walk_mut(id)?.add(m, &place, ALL, ent)
-            }
+            Act::Changed(place, unit, ent) => self.walk_mut(id)?.add(m, &place, &unit, *ent),
+            Act::Change(adj) => self.book_change(m, id, at, *adj),
             Act::PlaceHole(place, h, movement, coll) => {
                 let mut ent = Ent::new(at, Change::Perm(h));
                 ent.mv = Some(movement);

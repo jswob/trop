@@ -22,7 +22,7 @@ use super::instance::{
 };
 use super::tuples::Tuple;
 use crate::base::{Code, Load, Refusal, Run};
-use crate::eval::{Ctx, Engine, Env, Snap, TracePart, one_day, thing_seen};
+use crate::eval::{Collected, Ctx, Engine, Env, Snap, TracePart, one_day, thing_seen};
 use crate::model::{
     Domain, KeyVal, MoveInfo, Node, NodeKind, Number, Reality, Value, World, currency_id,
     money_num, num_money,
@@ -676,15 +676,35 @@ impl Engine {
         self.pop_alone();
         self.reads_back(mark);
         self.holder = outer;
-        let legs = match read {
-            Ok(legs) => legs,
-            Err(Stop::Refused(r)) if super::order::run_time(&r) => return Ok(Some(r)),
-            Err(stop) => return Err(stop),
-        };
-        Ok(legs.into_iter().find_map(|lg| match lg.amount {
-            Amount::Refused(r) if lg.name == leg.name => Some(r),
-            Amount::Refused(_) | Amount::Hole(_) | Amount::Qty(_) => None,
-        }))
+        refusal_read(read, &leg.name)
+    }
+
+    /// The refusal leg `leg` of planned movement `inst` of `mv` meets read again in `ctx`, its
+    /// body at cut `at_cut` or, with none, at its booking's, with what the reading met; none
+    /// where it meets none. An adjustment's states are read so, as of the booking it adjusts
+    /// (refcore's `Walk.read_again`). L §8 What a result reads; E §5 step 3.
+    ///
+    /// # Errors
+    ///
+    /// A load refusal met at run.
+    pub(super) fn leg_read_again(
+        &mut self,
+        m: &Reality,
+        mv: &MoveInfo,
+        (inst, leg): (&Inst, &str),
+        (ctx, at_cut): (Ctx, Option<Day>),
+    ) -> Result<Option<(Refusal, Collected)>, Stop> {
+        let outer = self.holding(Node::new(NodeKind::Move, &mv.id));
+        // the change is no walk read of an explanation: it prints as the change it is (E §10)
+        let back = self.trace_walked();
+        let mark = self.reads_apart();
+        self.push();
+        let read = self.read_again(m, mv, inst, (ctx, at_cut));
+        let met = self.pop_alone();
+        self.reads_back(mark);
+        self.trace_walked_back(back);
+        self.holder = outer;
+        Ok(refusal_read(read, leg)?.map(|err| (err, met)))
     }
 
     /// The attributes of planned movement `inst` that a leg refused by then refuses, as walk
@@ -765,6 +785,24 @@ impl Engine {
         inst: &Inst,
     ) -> Result<Vec<LegVal>, Stop> {
         let tctx = self.walk_ctx(id, None, self.walk(id)?.cut);
+        let answered = inst.answered.as_ref().map(|(at, _)| *at);
+        self.read_again(m, mv, inst, (tctx, answered))
+    }
+
+    /// The legs of planned movement `inst` of move `mv` read again in `tctx`, its keys'
+    /// `where`s and its day as there, its body at cut `at_cut` or, with none, at its booking's.
+    /// L §8 What a result reads; E §4.1 steps 1–2, §5 step 3.
+    ///
+    /// # Errors
+    ///
+    /// The refusal its existence or its day meets.
+    fn read_again(
+        &mut self,
+        m: &Reality,
+        mv: &MoveInfo,
+        inst: &Inst,
+        (tctx, at_cut): (Ctx, Option<Day>),
+    ) -> Result<Vec<LegVal>, Stop> {
         for bind in &mv.binds {
             if let Some(filter) = &bind.node.filter {
                 self.ev(m, filter, &inst.env, tctx.at_law(inst.law.day()))?;
@@ -774,7 +812,7 @@ impl Engine {
             env: inst.env.clone(),
             keys: inst.keys.clone(),
             exists: (*inst.exists0).clone(),
-            at_cut: inst.answered.as_ref().map(|(at, _)| *at),
+            at_cut,
         };
         match self.eval_inst(m, mv, &seed, tctx)? {
             Some(Inst { err: Some(err), .. }) => Err(Stop::Refused(err)),
@@ -1252,6 +1290,24 @@ pub(super) fn refuse_load(code: Load, message: String) -> Stop {
 /// A broken promise: `ENGINE-INVARIANT` (E §11).
 pub(crate) fn invariant(what: &str) -> Stop {
     Stop::Refused(Refusal::new(Code::EngineInvariant, what.to_owned()))
+}
+
+/// The refusal of leg `leg` in `read`, a movement's legs read again, or the refusal the reading
+/// stopped at; none where it meets none. L §8 What a result reads.
+///
+/// # Errors
+///
+/// A load refusal met at run, and any other stop.
+fn refusal_read(read: Result<Vec<LegVal>, Stop>, leg: &str) -> Result<Option<Refusal>, Stop> {
+    let legs = match read {
+        Ok(legs) => legs,
+        Err(Stop::Refused(r)) if super::order::run_time(&r) => return Ok(Some(r)),
+        Err(stop) => return Err(stop),
+    };
+    Ok(legs.into_iter().find_map(|lg| match lg.amount {
+        Amount::Refused(r) if lg.name == leg => Some(r),
+        Amount::Refused(_) | Amount::Hole(_) | Amount::Qty(_) => None,
+    }))
 }
 
 #[cfg(test)]

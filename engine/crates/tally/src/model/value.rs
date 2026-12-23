@@ -291,6 +291,21 @@ pub struct MvRef {
     pub src: MvSrc,
 }
 
+/// The cut an adjustment's value was read at. Its record is found again there where the
+/// reader's own cut, a settlement's booking cut, is before the version that made it (L §5.14.3,
+/// a settlement dated on the instance's own day). It names nothing: two values of one
+/// adjustment are equal whatever cut gave each.
+#[derive(Debug, Clone, Copy)]
+pub struct ReadAt(pub Day);
+
+impl PartialEq for ReadAt {
+    fn eq(&self, _: &ReadAt) -> bool {
+        true
+    }
+}
+
+impl Eq for ReadAt {}
+
 /// What a movement value is, found again at the reader's cut (refcore's `Mv.src`). L §5.14.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum MvSrc {
@@ -310,6 +325,8 @@ pub enum MvSrc {
         leg: String,
         /// The step's versions.
         vids: Vec<String>,
+        /// The cut it was read at.
+        read: ReadAt,
     },
     /// A movement known by its id alone, found again at the reader's cut: a move's instance no
     /// binding tuple gives there, or a movement an observed row's attribute names (L §3.1).

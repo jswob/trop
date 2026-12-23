@@ -474,6 +474,14 @@ impl Projected {
 }
 
 impl Walk {
+    /// The adjustments' register lines `listed`, each at its place from its day. L §8.2.
+    pub(super) fn list_changes(&mut self, listed: Vec<(String, (Day, EntryId))>) {
+        for (place, line) in listed {
+            let at_place = self.adj_regs.entry(place).or_insert_with(Vec::new);
+            at_place.push(line);
+        }
+    }
+
     /// The last day the walk plans a movement on: a projection's read's last day, else its
     /// end (E §4.3 step 2, §4.1).
     #[must_use]

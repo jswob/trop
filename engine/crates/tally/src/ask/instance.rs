@@ -150,6 +150,7 @@ fn instance_lines(
     }
     for adj in engine.all_adjustments(m, ctx.cut)? {
         if adj.inst_id == inst.id {
+            let adj = engine.change_as_read(m, adj, ctx)?;
             out.push(adjustment_text(m, &adj)?);
         }
     }

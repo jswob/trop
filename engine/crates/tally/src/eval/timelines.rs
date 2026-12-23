@@ -222,6 +222,7 @@ impl Engine {
                 walk,
                 timeline: self.timelines.now,
                 refused: None,
+                before: None,
             },
             ..self.timeline_ctx(law, cut)
         }

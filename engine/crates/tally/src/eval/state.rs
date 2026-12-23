@@ -58,6 +58,9 @@ pub enum Legs {
         /// In a cell's name, which of the legs the cell reaches the walk has refused, by the
         /// set's number (`Engine::refused_no`); none in a read's own context.
         refused: Option<u32>,
+        /// The point its refusals are read before; none for all it has made so far. An
+        /// adjustment is read as of the booking it adjusts (L §8 What a result reads).
+        before: Option<At>,
     },
 }
 
