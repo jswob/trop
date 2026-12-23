@@ -784,8 +784,16 @@ def m_e_distfn(self, n, env, ctx, to=None):
         a, b = self.affine_coef(dn, x, env, ctx, unit)
         if isinstance(a, Hole):
             return a
+        if a.q == 0 and fn == 'pdf':
+            raise refuse('RUN-DOMAIN', 'pdf of a * X + b with a = 0: it has no density (L §5.16: a is not 0)')
         if a.q == 0:
-            raise refuse('RUN-DOMAIN', '%s of a * X + b with a = 0 (L §5.16: a is not 0)' % fn)
+            from .check import whole_txt
+            # no form: by the courses X falls into, which all give b (L §5.16; ruling 56)
+            if d.fn in D.CONTINUOUS or d.fn in ('poisson', 'negbin') or d.fn == 'binomial' and d.params[0] >= 100000:
+                raise refuse('RUN-COURSES', '%s: %s has no finite list of values' % (whole_txt(n), whole_txt(x)))
+            hit = self.compare('<=' if fn == 'cdf' else '==', b, y, n, ctx)
+            v = hit if isinstance(hit, Hole) else Num(1 if hit else 0, ())
+            return self.round_exactish(v, to, env, ctx, fn) if to is not None and isinstance(v, Num) else v
         f = U.conv(y.u, b.u) if y.u != b.u and y.u and b.u else Fraction(1)
         t = (y.q * (f or 1) - b.q) / a.q
         au = abs(a.q)

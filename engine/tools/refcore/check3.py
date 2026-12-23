@@ -431,6 +431,7 @@ def m_check_move(self, mi):
         at = attrs[a]
         if at is None:
             raise AssertionError((a, kid))   # only adjustments has untyped attributes, and no move is of it
+        self.given_keys(e, at)
         self.tc(e, sc, expect=at)
         self.assign(at, e, s.loc, 'attribute %s of %s' % (a, mi.id))
     for a in attrs:
@@ -715,6 +716,7 @@ def m_check_proj(self, n, sc, target):
         self.proj_nc.setdefault(sc.item, set()).add(target)
         n._ctgt = ('proj', target)
     else:
+        self.proj_c.setdefault(sc.item, set()).add(target)
         n._ctgt = ('projc', target)
     self.projs.append((n, sc.item))
     n._holder = sc.item

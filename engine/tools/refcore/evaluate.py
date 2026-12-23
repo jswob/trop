@@ -333,6 +333,9 @@ class Engine:
         return Num(-x.q, x.u, money=x.money, isint=x.isint, rate=x.rate)
 
     def e_date(self, n, env, ctx):
+        r = getattr(n, '_r', None)
+        if r is not None and r[0] == 'key':
+            return self.keyval(r[1])
         return n.v
 
     def e_month(self, n, env, ctx):
@@ -1889,6 +1892,8 @@ class Engine:
             raise refuse('LOAD-UNIT', 'a num stored as money in %s' % what)
         if t.k == 'key' and isinstance(v, (Period, datetime.date)):
             ix = self.m.indexes.get(t.ix)
+            if ix is not None and ix.pk is None and fmt(v) in ix.texts:
+                return ix.texts[fmt(v)]     # a month or a day a list names is that key of it, as the list writes it
             if ix is not None and not ix.has(v):
                 raise refuse('RUN-KEY', '%s is outside %s' % (fmt(v), ix.id))
             return v

@@ -134,6 +134,7 @@ class Checker:
         self.marks = {}            # item -> {(running read, target)} (E §3.1 step 7)
         self.modelled_marks = {}   # item -> {target}: its bal(x, d) modelled reads (L §5.19; tally 2.1.8 R16)
         self.proj_nc = {}          # item -> {target}: its projections with no random clause (L §8.3 item 10)
+        self.proj_c = {}           # item -> {target}: those with one
         self.cycle_cands = []      # (move, bal node, day node): a decision's plain bal at a day (L §5.14.1)
         self.period_cands = []     # (index, key node, holder item): a period read at a time index's key (L §4.6)
         self.balnow_items = {}  # items that hold bal(x) with no day -> the first such read's loc
@@ -495,6 +496,8 @@ class Checker:
                     self.assign(d.type, val, r.loc, 'rule %s of %s' % (lab, d.id))
                     self.dist_whole(val, r.loc, 'rule %s of %s' % (lab, d.id))
                 else:
+                    if d.type is not None:
+                        self.given_keys(val, d.type)
                     t = self.tc(val, sc, expect=d.type)
                     self.assign(d.type, val, r.loc, 'rule %s of %s' % (lab, d.id))
                     if T.is_pct(d.type):
@@ -594,6 +597,7 @@ class Checker:
                 if r.value.k == 'hole':
                     r.value._t = T.HOLE
                     continue
+                self.given_keys(r.value, b.type)
                 self.tc(r.value, sc, expect=b.type)
                 self.assign(b.type, r.value, r.loc, 'a row of band %s' % b.id)
 
@@ -998,8 +1002,7 @@ class Checker:
         if expect is not None and expect.k == 'key' and n.isint and n.get('four') and getattr(n, '_given', False) and \
                 self.m.indexes[expect.ix].pk == 'year':
             # a lone four-digit figure given to a key of years is that year (L §5.11; tally 2.3.2, ruling 45)
-            n._r = ('key', resolve_key_literal(self.m, n, ('index', expect.ix), n.loc))
-            return expect
+            return self.given_key(n, sc, expect)
         if sc.where == 'band' and not (n.isint and n.get('four') and expect is not None and expect.k == 'period'):
             # a bare literal in a band row takes its unit as a bare 0 does in a def (L §7.1, §5.9)
             return T.flex(n.v)
@@ -1043,17 +1046,17 @@ class Checker:
 
     def t_date(self, n, sc, expect):
         self.lit_rule(sc, n, 'date')
-        return T.DATE
+        return self.given_key(n, sc, expect) or T.DATE
 
     def t_month(self, n, sc, expect):
         self.lit_rule(sc, n, 'date')
-        return T.period('month')
+        return self.given_key(n, sc, expect) or T.period('month')
 
     def t_quarter(self, n, sc, expect):
         # L §2.1 a quarter literal `2026-Q1`; a date literal for the literal rule (L §7.1 "months, quarters or years
         # used as dates or keys")
         self.lit_rule(sc, n, 'date')
-        return T.period('quarter')
+        return self.given_key(n, sc, expect) or T.period('quarter')
 
     def t_mmdd(self, n, sc, expect):
         from .values import monthday_ok
@@ -1871,8 +1874,31 @@ class Checker:
         elif node.k == 'num' and not node.unit and not node.get('frac') and (
                 ty.k == 'money' or ty.k == 'num' and ty.u and not any(b.startswith('$') for b, e in ty.u)):
             node._whole = ty
-        elif node.k == 'num' and ty.k == 'key':
+        self.given_keys(node, ty)
+
+    def given_keys(self, node, ty):
+        """Mark each lone year, month, quarter or day of a value given to something declared a key, as whole_figures
+        does a figure: it is that key (L §2.5, §7.1), and in a rule a date literal (LOAD-LITERAL; tally 2.3.2, rulings
+        45 and 57)."""
+        while node.k in ('paren', 'neg', 'asif'):
+            node = node.e
+        if node.k == 'if':
+            self.given_keys(node.a, ty)
+            self.given_keys(node.b, ty)
+        elif node.k == 'record' and ty.k == 'record':
+            for f, v in node.fields:
+                if ty.field(f) is not None:
+                    self.given_keys(v, ty.field(f))
+        elif node.k in ('num', 'date', 'month', 'quarter') and ty.k == 'key' and ty.ix in self.m.indexes:
             node._given = True
+
+    def given_key(self, n, sc, expect):
+        """The key a marked literal names, or None."""
+        if not getattr(n, '_given', False) or expect is None or expect.k != 'key' or expect.ix not in self.m.indexes:
+            return None
+        self.lit_rule(sc, n, 'date')
+        n._r = ('key', resolve_key_literal(self.m, n, ('index', expect.ix), n.loc))
+        return expect
 
     def fx_check(self, xu, ru, loc, op):
         """An exchange rate A/B applies only from B to A (L §3.2, U-05)."""

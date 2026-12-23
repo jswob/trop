@@ -718,7 +718,7 @@ def m_t_crps(self, n, sc, expect):
 
 # -- random cone and closed forms (E §3.1 step 10) ----------------------------------------------------
 
-def m_random_cone(self, with_proj=True):
+def m_random_cone(self, with_proj=True, clauses=False):
     """Items that reach a sample of a random fact (L §5.16 lifting).  A dist fact whose distribution reads a
     sample is random too: its distribution changes with the path.
 
@@ -732,7 +732,9 @@ def m_random_cone(self, with_proj=True):
     through every place a random movement books into: a balance or a projection of such a place is in the cone". A
     projection with a random clause of its own reads the amounts after t as the question of L §5.16 ("which reads no
     sample and is the same on every path"), so it is left out; with_proj=False leaves out every projection, the cone
-    for an ask line whose own random clause gives each projection it reaches that clause (L §5.18)."""
+    for an ask line whose own random clause gives each projection it reaches that clause (L §5.18). Its start is still
+    what the random movements before t booked, known to be random only at the run: with clauses the cone holds what
+    such a start may reach, the items a course or a path reads as its own (tally 2.3.2, ruling 52)."""
     m = self.m
     ITEMS = ('input', 'def', 'fill', 'move', 'moveon')
     rand = set()
@@ -753,6 +755,10 @@ def m_random_cone(self, with_proj=True):
     def mark_hit(item):
         if with_proj:
             for tgt in self.proj_nc.get(item, ()):
+                if place_hit(tgt):
+                    return True
+        if clauses:
+            for tgt in self.proj_c.get(item, ()):
                 if place_hit(tgt):
                     return True
         for what, tgt in self.marks.get(item, ()):
@@ -812,7 +818,7 @@ def m_random_cone(self, with_proj=True):
                     break
         # running reads of the places random moves book, and of random moves
         if rplaces or rkinds:
-            for r in list(self.marks):
+            for r in set(self.marks) | set(self.proj_c if clauses else ()):
                 if r in rand or r[0] not in ITEMS:
                     continue
                 if mark_hit(r):
@@ -824,14 +830,24 @@ def m_random_cone(self, with_proj=True):
                 if r not in rand and r[0] in ITEMS and holds_adjustments(r):
                     add(r)
                     changed = True
-    if not with_proj:
+    if clauses or not with_proj:
         return rand, rplaces, rkinds
     self.random_items = rand
     self.random_places = (set(rplaces), set(rkinds))
-    m.random_items = set(x[1] for x in rand if x[0] == 'def') | set(x[1] for x in rand if x[0] == 'input')
-    m.random_fills = set(x[1] for x in rand if x[0] == 'fill')
-    m.random_moves = set(x[1] for x in rand if x[0] in ('move', 'moveon'))
+    self.may_items = may = self.random_cone(clauses=True)[0]
+    m.random_items = set(x[1] for x in may if x[0] in ('def', 'input'))
+    m.random_fills = set(x[1] for x in may if x[0] == 'fill')
+    m.random_moves = set(x[1] for x in may if x[0] in ('move', 'moveon'))
     return rand
+
+
+def m_may_random(self, e):
+    """Whether e is random, or may be by the start of a projection with a random clause, in a def as in e itself."""
+    saved, self.random_items = self.random_items, self.may_items
+    try:
+        return self.is_random(e) or reads_balances(e)
+    finally:
+        self.random_items = saved
 
 
 def m_line_random(self, e, a):
@@ -1118,8 +1134,7 @@ def m_finish_random(self):
             # rule too ("a query around the read, mean(…) or quantile(…, q), computed in closed form"); L §8.4
             # LOAD-ASKONLY `<query> has no closed form outside an ask`
             n._qmode = 'closed'
-            if not self.is_random(n.arg) and (n.where is None or not self.is_random(n.where)) and \
-                    not reads_balances(n.arg):
+            if not self.may_random(n.arg) and (n.where is None or not self.is_random(n.where)):
                 raise LoadError('LOAD-RANDOM', '%s of a value that is not random: a query is asked of a random '
                                 'value (L §5.16)' % n.fn, n.loc)
             try:
@@ -1135,7 +1150,7 @@ def m_finish_random(self):
         if item[0] != 'ask' and n.k == 'crps':
             raise LoadError('LOAD-RANDOM', 'crps of a random value outside an ask', n.loc)
         x, w = (n.arg, n.where) if n.k == 'query' else (n.e, None)
-        if not self.is_random(x) and (w is None or not self.is_random(w)) and not reads_balances([x, w]):
+        if not self.may_random([x, w]):
             raise LoadError('LOAD-RANDOM', '%s of a value that is not random: a query is asked of a random value '
                             '(L §5.16)' % (n.fn if n.k == 'query' else 'crps'), n.loc)
         try:
@@ -1401,6 +1416,7 @@ def m_sample_pin(self, p, sc):
         st = self.sample_type(kind, info, info.type)
         p.ty = st
         if not self.pin_literal(p.value, st, sc2):
+            self.given_keys(p.value, st)
             self.tc(p.value, sc2, expect=st)
             self.assign(st, p.value, p.loc, 'the sample pin of %s' % info.id, pin=True)
     self.edge(sc, (kind, info.id), 'pin')

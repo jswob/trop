@@ -7,6 +7,20 @@ or unclear it refuses `REFCORE-UNSPECIFIED <section>: <what>` (the list is `UNSP
 interpreter doesn't build refuses `REFCORE-NOT-YET <construct>`. Nothing may crash: an internal error becomes
 `REFCORE-NOT-YET an input this interpreter can't handle (...)` unless `REFCORE_DEBUG` is set.
 
+## tally 2.3.2, a projection in a def; a = 0; a key by its literal (issues #287, #290; 1 995 tests)
+
+- **Two cones.** `random_items` holds what must be random, and refuses a bare read. `may_items` adds what may be, by the
+  start of a projection with a clause (`proj_c`, `random_cone(clauses=True)`): a query may ask it, and a course or a path
+  keeps its cells as its own (`Model.random_items`, `random_fills`, `random_moves`). Taking the first cone for the second
+  kept one figure over all courses, a wrong number.
+- **`m_e_distfn` with a = 0** compares b with y, once the fact is known to have a finite list.
+- **`given_keys`** marks each lone year, month, quarter or day a value gives to a key, wherever a value is given (a def's
+  rule, a band's row, an attribute, a pin, a sample pin); `given_key` judges it: `LOAD-LITERAL` in a rule, else that key.
+- **Not mended (#290):** a leg reads the whole of its day, not only as far as its own booking (ruling 53): `mean` of the
+  first of three sales of a day is 8 courses, not 2. A walk would have to stop inside a day and go on, more than counting.
+- A move bound over `adjustments` with a decision that looks ahead reads which adjustments exist, so a draw without a
+  finite list behind one refuses the query, `RUN-COURSES`, in a def as in the rule.
+
 ## tally 2.3.2, a draw is made where it is read; a pin's layer (issues #287, #290; 1 985 tests)
 
 - **Unread instances.** On a course `insts_of_tuples` gives each planned movement whose move can draw (`m_draws`) with its
