@@ -304,10 +304,6 @@ impl Engine {
                     }
                     Amount::Qty(q) => q,
                 };
-                // the walk is a cause an explanation prints in its own form only where it
-                // refused the leg; else the leg is its instance's, traced as the instance was
-                // (E §10; tally 2.1.8 P50)
-                let back = self.trace_walked();
                 let out = if q.is_zero() {
                     None
                 } else {
@@ -316,7 +312,6 @@ impl Engine {
                 if let Some(err) = out {
                     return Err(Stop::Refused(err));
                 }
-                self.trace_walked_back(back);
                 acc.add(q, lg.unit.as_ref())?;
             }
         }
@@ -599,14 +594,29 @@ impl Engine {
         (movement, leg): (&str, &str),
         ctx: Ctx,
     ) -> Result<Option<Refusal>, Stop> {
-        let wanted = (movement.to_owned(), leg.to_owned());
+        // an explanation prints the leg as its instance's, traced as the instance was, refused or
+        // not: the walk that refused it is named by the refusal and the register (E §10)
+        let back = self.trace_walked();
+        let read = self.leg_refusal(m, &(movement.to_owned(), leg.to_owned()), ctx);
+        self.trace_walked_back(back);
+        read
+    }
+
+    /// [`Engine::leg_refused`]'s read, the walk noted as a cause of what is traced. E §3.2, §3.3,
+    /// §4.2 step 5, §4.3.
+    fn leg_refusal(
+        &mut self,
+        m: &Reality,
+        wanted: &(String, String),
+        ctx: Ctx,
+    ) -> Result<Option<Refusal>, Stop> {
         let walk = if ctx.at.is_none() && ctx.legs == Legs::Finished {
-            if let Some(each) = self.refused_by_each(&wanted, ctx.cut) {
+            if let Some(each) = self.refused_by_each(wanted, ctx.cut) {
                 return Ok(self.refusal_taken(each?));
             }
             match self.walk_or_failed(m, ctx.cut) {
                 Err(Stop::NotBuilt(why)) if why == UNSET_AXIS => {
-                    let each = self.refused_in_each(m, &wanted, ctx.cut, Stop::NotBuilt(why))?;
+                    let each = self.refused_in_each(m, wanted, ctx.cut, Stop::NotBuilt(why))?;
                     return Ok(self.refusal_taken(each));
                 }
                 walked => walked?,
@@ -617,7 +627,7 @@ impl Engine {
                 None => return Ok(None),
             }
         };
-        self.chain_refusal(walk, &wanted)
+        self.chain_refusal(walk, wanted)
     }
 
     /// The refusal a read takes, with what it rests on, which the read lists as its own: a leg,

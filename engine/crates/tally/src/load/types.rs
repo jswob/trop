@@ -632,6 +632,10 @@ impl Checker {
                 .get(ix)
                 .is_some_and(|index| index.is_int || dated.is_some())
         {
+            if dated.is_some() {
+                // a year is a date wherever a rule writes it (L §7.1; tally 2.3.2, ruling 57)
+                lit_rule(scope, Figure::Date, "", None)?;
+            }
             let (file, line) = scope.file_line();
             resolve_key(
                 m,

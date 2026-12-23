@@ -1063,6 +1063,62 @@ version v
         );
     }
 
+    /// A payment its walk refuses: the pot holds 20 of the 50 it takes.
+    const REFUSED_LEG: &str = r#"model refused_leg
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+unit PLN: currency minor 0.01
+kind pot: place PLN min 0
+
+input take: money PLN
+input d1: date
+
+place acct: accounts PLN lives 2026-01-01..
+place sava: pot lives 2026-01-01..
+
+move opa: transfers
+  on d1
+  leg cash from sava to acct amount take
+
+ask a: explain opa.cash.amount
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  take = 50.00 PLN
+  d1 = 2026-02-10
+  opening[acct] = 500.00 PLN at 2026-01-01 start
+  opening[sava] = 20.00 PLN at 2026-01-01 start
+"#;
+
+    #[test]
+    fn a_refused_leg_explains_as_a_refused_cell() {
+        // E §10, L §8.2 (tally 2.3.2): its rows, then what it lists, as any refused result
+        let given = vec![Given {
+            path: "leg.tally".to_owned(),
+            bytes: Some(REFUSED_LEG.as_bytes().to_vec()),
+        }];
+        let answer = run(Files::new(given), &Request::new(Asks::Every)).expect("an answer");
+        assert_eq!(
+            answer.lines(),
+            [
+                "a: refused: RUN-PLACE sava is -30.00 PLN after the day's observations and plans of 2026-02-10",
+                "  [1] row v:d1 = 2026-02-10",
+                "      version v, source s, \"invented\", governs always, known 2026-01-01",
+                "  [2] row v:take = 50.00 PLN",
+                "      version v, source s, \"invented\", governs always, known 2026-01-01",
+                "  unfulfilled: opa",
+                "  cut 2026-06-30",
+            ],
+            "the leg's rows and its refusal"
+        );
+    }
+
     #[test]
     fn a_checks_side_prints_its_step_as_written() {
         // L §5.18, §2.4 (#268 item 19)

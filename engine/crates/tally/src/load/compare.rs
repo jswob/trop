@@ -786,6 +786,37 @@ version ver
     }
 
     #[test]
+    fn a_year_a_rule_gives_a_year_key_is_a_date() {
+        // L §7.1 (tally 2.3.2, ruling 57): alone, in brackets, in an `if`'s arm or a record's
+        // field; an ask's pin and a row write it, as `yk`'s row does
+        for rule in [
+            "def z: key ys = 2029",
+            "def z: key ys = (2029)",
+            "def z: key ys = if b then 2029 else yk",
+            "def z: (k key ys, n int) = (k: 2029, n: 1)",
+        ] {
+            let text = PERIODS.replace(
+                "ask n3: vv[if b then 2026-07 else 2026-10]",
+                &format!("{rule}\nask n3: z"),
+            );
+            assert_eq!(
+                heads(&text).first().map(String::as_str),
+                Some("refused: LOAD-LITERAL a date in a rule; make it a version (tuple.tally:17)"),
+                "{rule}"
+            );
+        }
+        let pinned = PERIODS.replace(
+            "ask n3: vv[if b then 2026-07 else 2026-10]",
+            "ask n3: yk with yk = 2029",
+        );
+        assert!(
+            heads(&pinned).contains(&"n3: 2029".to_owned()),
+            "a pin's value: {:?}",
+            heads(&pinned)
+        );
+    }
+
+    #[test]
     fn a_year_reached_through_brackets_or_arms_in_a_rule_is_a_date() {
         // L §2.5 Keys, §7.1 (statement G): beside a year key it is a date, so a rule refuses it
         for rule in [

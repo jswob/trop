@@ -315,7 +315,7 @@ impl Loader {
                 ));
             }
         };
-        let converted = crate::eval::convert_row(&self.m, &written, &ty)
+        let converted = crate::eval::convert_row(&self.m, &written, &ty, &at.sid)
             .map_err(|stop| at_row(stop, &at.file, at.line))?;
         match converted {
             Ok(v) => Ok(named_fields(v, &at.sid, FieldOf::Row)),

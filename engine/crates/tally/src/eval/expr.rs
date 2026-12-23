@@ -2611,7 +2611,6 @@ def used: num % = max(if on_[k] then 1 else 0 for k in ks)
 def absd: num % = abs(-1)
 def field: (r num %, n int) = (r: 1, n: 1)
 def field_of: (r num %, n int) = (r: 0 + 1, n: 1)
-def fixed: key yrs = 2027
 
 ask a_by_op: used, absd, field, field_of, m * used
 ask a_pin_op: rise with rise = max(0, 1)
@@ -2627,7 +2626,6 @@ ask c_whole: (if yes then (r: 1, n: 1) else rec).r, (if yes then (r: 1, n: 1) el
 ask d_year: start_of(y), y == year_of(cut) with y = if yes then 2027 else y
 ask d_key: kk, lim[kk] with kk = if yes then 2027 else kk
 ask d_keys: rk, lim[rk.k] with rk = (k: 2027, p: 2)
-ask d_rule: fixed, lim[fixed]
 
 version v
   cite s
@@ -2669,7 +2667,6 @@ version v
                 "c_whole: (100 %, 1)",
                 "d_key: (2027, 5)",
                 "d_keys: ((k: 2027, p: 2 %), 5)",
-                "d_rule: (2027, 5)",
                 "d_year: (2027-01-01, false)",
             ],
             "by the place"

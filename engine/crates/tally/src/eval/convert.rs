@@ -99,8 +99,8 @@ impl ConvertFor {
     }
 }
 
-/// A reading's row value as a runtime value of type `ty`: the value, or a stated hole's text
-/// (refcore's `convert_value`, for the walk's readings). L §5.19, §5.8.
+/// The value of row `what`, a reading's or an observed one's, as a runtime value of type `ty`:
+/// the value, or a stated hole's text (refcore's `convert_value`). L §5.19, §5.8.
 ///
 /// Load's place-value check has converted every reading row before the walk reads one, with
 /// its input named, so no refusal of a message that names the target is met here.
@@ -112,8 +112,9 @@ pub(crate) fn convert_row(
     m: &Reality,
     value: &Written,
     ty: &Ty,
+    what: &str,
 ) -> Result<Result<Value, String>, Stop> {
-    match convert(m, value, ty, "a reading", &ConvertFor::unkeyed())? {
+    match convert(m, value, ty, what, &ConvertFor::unkeyed())? {
         Converted::Value(v) => Ok(Ok(v)),
         Converted::Hole(text) => Ok(Err(text)),
     }
@@ -1350,6 +1351,49 @@ version v
                 "g: (?\"seen\" (bank[r1]), 4)",
             ],
             "each field's own"
+        );
+    }
+
+    /// An observed row whose record states one of its two fields.
+    const LACKS: &str = r#"model lacks
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+unit PLN: currency minor 0.01
+
+kind pays: event certain
+  leg cash: PLN
+  attr rr: (r num, n int)
+
+place konto: accounts PLN lives 2026-01-01..
+place work: accounts PLN lives 2026-01-01..
+
+input bank: observed
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  bank[r1] = (on: 2026-02-03, kind: pays, leg cash from konto to work amount 2.00 PLN, rr: (r: 10.4))
+
+ask a: sum(e.rr.n for e in pays over 2026)
+"#;
+
+    #[test]
+    fn an_observed_rows_record_that_lacks_a_field_is_named_by_its_row() {
+        // L §3.1 records, §5.19: the row names the value, as an input's row does
+        let given = vec![Given {
+            path: "lacks.tally".to_owned(),
+            bytes: Some(LACKS.as_bytes().to_vec()),
+        }];
+        let answer = run(Files::new(given), &Request::new(Asks::Every)).expect("an answer");
+        assert_eq!(
+            answer.lines(),
+            ["refused: LOAD-FIELD bank[r1] lacks field n (lacks.tally:23)"],
+            "the row by its key"
         );
     }
 }
