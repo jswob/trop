@@ -1819,12 +1819,17 @@ def m_strata(self):
 
 def feeding(m, place):
     """The decisions a place's balance rests on (tally 2.3.2, ruling 64): those whose legs can move it, and those that
-    move, or are, what these read. One whose legs compute a place is in every set, since a place that can't be read
-    refuses them all (L §8.4). None for every decision: a place stated same as another is moved under each name."""
+    move, or are, what these read. So are those that can move a place with a sign rule or with owners: what it holds
+    refuses a leg there, at the leg's other place too (L §5.10; ruling 75). One whose legs compute a place is in every
+    set, since a place that can't be read refuses them all (L §8.4). None for every decision: a place stated same as
+    another is moved under each name."""
     memo = m.__dict__.setdefault('_feeding', {})
     if place not in memo:
         out = set(q for q, ch in m.dec_changes.items() if any(c[0] != 'thing' for c in ch))
-        todo = [('thing', place)] + [r for q in sorted(out) for r in m.moves[q].read_targets]
+        parts = set(k for q in getattr(m, 'parts_kinds', None) or () for k in m.kinds[q].subtree(m))
+        todo = [('thing', place)] + [r for q in sorted(out) for r in m.moves[q].read_targets] + [
+            ('thing', n) for n, th in m.things.items() if th.base is not None and m.is_place_thing(th) and
+            (m.kind_sign(th.base) is not None or th.base in parts)]
         while todo:
             r = todo.pop()
             for q, ch in m.dec_changes.items():
