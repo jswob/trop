@@ -475,12 +475,11 @@ def _kv(k):
         return ('p',) + k.key()
     if isinstance(k, datetime.date):
         return ('d', k)
-    if type(k).__name__ == 'Num' and k.isint and not k.u and not k.money and k.q.denominator == 1:
-        # a key of an integer index (or of a key list of integers) is also an int (L §4.2 Keys as values)
-        return ('v', int(k.q))
     if type(k).__name__ == 'Num':
-        # a key of a stepped range of quantities (L §5.6) compares by its value
-        return ('v', k.key())
+        # a key is the member it equals (L §2.5): an int as a number, a money as its num CUR (tally 2.3.2, N280)
+        if k.enc is not None:
+            return ('v', k.key())
+        return ('v', k.q, k.u) if k.u or k.q.denominator != 1 else ('v', int(k.q))
     return ('v', k)
 
 

@@ -1378,6 +1378,7 @@ def m_sample_pin(self, p, env, ctx, pinsv):
                 from .evaluate import HoleSignal
                 raise HoleSignal(kv)
             k = self.to_key(kv, conv, b.dom, kn)
+        k = self.pin_key(k, b, env, ctx, kn)
         keys.append(_kv(k))
         ktexts.append(key_text(k))
     c = Coll()
@@ -1437,6 +1438,7 @@ def m_solve_value(self, s, env, ctx):
             if isinstance(kv, Hole):
                 return kv
             k = self.to_key(kv, conv, b.dom, kn)
+        k = self.pin_key(k, b, env, ctx, kn)
         keys.append(_kv(k))
     lo = self.ev(s.lo, env, ctx)
     hi = self.ev(s.hi, env, ctx)

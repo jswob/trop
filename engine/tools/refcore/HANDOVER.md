@@ -7,6 +7,19 @@ or unclear it refuses `REFCORE-UNSPECIFIED <section>: <what>` (the list is `UNSP
 interpreter doesn't build refuses `REFCORE-NOT-YET <construct>`. Nothing may crash: an internal error becomes
 `REFCORE-NOT-YET an input this interpreter can't handle (...)` unless `REFCORE_DEBUG` is set.
 
+## tally 2.3.2, G1: the literals and the keys (issue #287; 1 769 tests)
+
+- **T1, a bare 1 beside a `num %` is 100 %.** `check.pct_flex` is gone, and `flex_to` leaves a figure alone where its
+  target is `num %`, so it stays the plain number 1. Only a whole value (`assign`: a def's, a pin's, through an `if`)
+  and a `round`'s step call it with `whole`, and those are in per cent.
+- **N280, a key names the member it equals.** `evaluate.range_member` returns that member, of the type of a + s
+  (`values.range_num`, `check.range_type`), and every reader of a key takes it: inputs, defs, joint members, pins
+  (`pin_key`), movements (`mreads.move_keys`). `model._kv` compares keys by value, a money as its `num CUR`; movement
+  keys are compared by it too, which is what ended the crash on `pay[2].cash.amount`. A key written in a row, a
+  `fulfils` or a `same` line takes the range's type once load knows it (`check.type_range_lits`).
+- **N273.10, a key list's decimals.** `evaluate.list_key`: a number names the listed key it equals, else `RUN-KEY`.
+- A `round` of a `num %` still prints as a `num` (1.04, not 104 %), as before.
+
 ## tally 2.3, household A's speed and reads (T's re-run of the first pin; issue #247; 1 610 tests)
 
 - **The cause of A-13's 14× was C13, not C-4:** `partswalk.phole_day_legs` put every hole-day leg at a parts place

@@ -60,12 +60,10 @@ def Int(n):
     return Num(Fraction(n), (), isint=True)
 
 
-def range_key(v):
-    """A key at a position keyed by a stepped range is the value of the range's type it equals (L §2.5, tally 2.1.7,
-    B1; F19): a number by its value, so a row at 2.0 and one at 2 are one key, and 2.0 prints 2."""
-    if isinstance(v, Num) and not v.money and v.enc is None:
-        return Num(v.q, v.u, isint=(v.q.denominator == 1 and not v.u))
-    return v
+def range_num(q, a, s):
+    """The value q of a stepped range from a by s, of the type of a + s (L §2.5): money where both are, a rate where a
+    is, and 2.0 prints 2."""
+    return Num(q, a.u, money=a.money and (s is None or s.money), rate=a.rate, isint=q.denominator == 1 and not a.u)
 
 
 def Money(q, cur):

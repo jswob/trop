@@ -16,10 +16,11 @@ from . import ty as T
 from .dates import (Period, day_period, month_period, quarter_period, year_period, month_of, quarter_of, year_of,
                     add_days, add_months, age, age_months, overlap_days, last_day, WEEKDAYS, ONE_DAY, next_day,
                     end_months, END, past_days)
+from .loader import resolve_key_literal
 from .errors import TallyError, LoadError, Refusal, Unspecified, NotYet, load_now, at_run
 from .model import (in_world, set_world, Span, visible, InputInfo, DefInfo, BandInfo, key_text, _kv,
                     Undecided)
-from .values import MonthDay, range_key  # noqa: E402 (GD-2; B1)
+from .values import MonthDay, range_num  # noqa: E402 (GD-2; B1)
 from .values import (fmt_typed, Num, Int, Money, Text, Key, Thing, Code, Rec, Lst, Tup, Iv, Cal, Hole, NONE, NEVER,
                      Special, CURRENCIES, vkey, fmt, fmt_q, Mv, fmt_hole)
 
@@ -429,14 +430,20 @@ class Engine:
         info = mm.inputs[iid] if kind == 'input' else mm.defs[iid]
         keynodes = n.keys if n.k == 'index' else []
         keys = []
+        benv = {}
         for kn, conv, b in zip(keynodes, n._convs, info.binds):
-            if conv[0] == 'lit':
-                keys.append(conv[1])
-                continue
-            v = self.ev(kn, env, ctx)
-            if isinstance(v, Hole):
-                return v
-            keys.append(me.to_key(v, conv, b.dom, kn))
+            k = conv[1]
+            if conv[0] != 'lit':
+                v = self.ev(kn, env, ctx)
+                if isinstance(v, Hole):
+                    return v
+                k = me.to_key(v, conv, b.dom, kn)
+            if b.dom[0] == 'range':
+                k = me.range_member(k, b, benv, Ctx(ctx.law, ctx.cut), kn)
+                if isinstance(k, Hole):
+                    return k
+            benv[b.var] = k
+            keys.append(k)
         c = Coll()
         me.stack.append(c)
         try:
@@ -568,12 +575,11 @@ class Engine:
                         raise refuse('RUN-KEY', '%s is outside the days of %s' % (v, info.id))
                     raise
             if b.dom[0] == 'range':
-                h = self.range_member(k, b, benv, ctx, kn)
-                if h is not None:
-                    holes.append(h)
+                k = self.range_member(k, b, benv, ctx, kn)
+                if isinstance(k, Hole):
+                    holes.append(k)
                     keys.append(None)
                     continue
-                k = range_key(k)
             else:
                 try:
                     self.check_key(k, b.dom, ctx)
@@ -616,8 +622,9 @@ class Engine:
                 continue
 
     def range_member(self, k, b, benv, ctx, kn):
-        """A key at a position keyed by a stepped range "must be one of the range's values, a + i·s <= b for a whole
-        number i >= 0 (LOAD-KEY for a literal, RUN-KEY at run)" (L §2.5). A hole end makes the read that hole."""
+        """The member a key at a position keyed by a stepped range names: the one it equals, a + i·s <= b for a whole
+        number i >= 0, its cell, row and pin the member's; none is LOAD-KEY for a literal, RUN-KEY at run (L §2.5). A
+        hole end makes the read that hole."""
         # a move's bind keeps the range node on its syntax (check3 sets its dom to ('range',))
         d = b.dom[1] if len(b.dom) > 1 else b.node.dom
         a = self.ev(d.a, benv, ctx)
@@ -631,7 +638,20 @@ class Engine:
             code = 'LOAD-KEY' if getattr(kn, '_rangelit', False) and range_is_literal(d) else 'RUN-KEY'
             raise refuse(code, '%s is not a value of %s .. %s%s' % (fmt(kk), fmt(a), fmt(z),
                                                                      (' step %s' % fmt(s)) if s is not None else ''))
-        return None
+        if isinstance(kk, Num) and kk.enc is None:
+            return range_num(kk.q if kk.u == a.u else kk.q * U.conv(kk.u, a.u), a, s)
+        return kk
+
+    def pin_key(self, k, b, benv, ctx, kn):
+        """A pin's key: the member of a stepped range it equals, whose cell it pins (L §2.5). A key that equals none
+        pins no cell, and is refused where one is read."""
+        if b.dom[0] != 'range':
+            return k
+        try:
+            m = self.range_member(k, b, benv, ctx, kn)
+        except Refusal:
+            return k
+        return k if isinstance(m, Hole) else m
 
     def to_key(self, v, conv, dom, kn):
         m = self.m
@@ -648,11 +668,10 @@ class Engine:
                     return k
             raise self.imprecise(v, 'a key')
         if dom is not None and dom[0] == 'range':
-            # a key at a stepped range's position is the value it equals (L §2.5, B1)
-            return range_key(v)
+            return v        # range_member finds the member it names
         if c == 'same':
             if isinstance(v, Num):
-                return self.int_of(v)
+                return self.list_key(v, dom) if dom[0] == 'list' else self.int_of(v)
             if isinstance(v, OutKey):
                 raise refuse('RUN-KEY', '%s is outside %s' % (v.text, v.index))
             return v
@@ -700,7 +719,6 @@ class Engine:
                 raise refuse('RUN-KEY', '%s is not a key of %s' % (v.name, conv[1]))
             return v
         if c == 'keylist':
-            from .loader import resolve_key_literal
             node = v.node if isinstance(v, ListKey) else None
             if node is None:
                 # a key-list variable bound to an integer key takes the index where it is used (L §2.5)
@@ -711,6 +729,13 @@ class Engine:
         if c == 'value':
             return v
         raise NotYet('key conversion %s' % c)
+
+    def list_key(self, v, dom):
+        """The key of a key list that a number equals (L §2.5; tally 2.3.2, N273.10): a list may hold decimals."""
+        for kn in dom[1]:
+            if kn.k == 'num' and not kn.unit and not v.u and Fraction(kn.v) == v.q:
+                return resolve_key_literal(self.m, kn, dom, None)
+        raise refuse('RUN-KEY', '%s is not a key of its list' % fmt(v))
 
     def int_of(self, v):
         if v is NONE:
@@ -2833,6 +2858,7 @@ class Engine:
                 keys = []
                 ktexts = []
                 keyhole = False
+                benv = {}
                 for kn, conv, b in zip(p.target.keys or [], p.keyconv, info.binds):
                     if conv is None:
                         keys.append(None)
@@ -2849,6 +2875,7 @@ class Engine:
                             keyhole = True
                             break
                         k = self.to_key(kv, conv, b.dom, kn)
+                    k = benv[b.var] = self.pin_key(k, b, benv, ctx, kn)
                     keys.append(_kv(k))
                     ktexts.append(key_text(k))
                 if keyhole:
@@ -3012,7 +3039,6 @@ class Engine:
             vals = []
             for txt, kn in zip(dom[1], dom[2]):
                 if fixed is not None:
-                    from .loader import resolve_key_literal
                     vals.append(self.keyval(resolve_key_literal(m, kn, fixed, b.loc)))
                 elif kn.k == 'num' and kn.isint:
                     vals.append(Int(int(kn.v)))
@@ -3163,11 +3189,7 @@ class Engine:
             raise too_many()
         n = 0
         while cur <= stop:
-            v = range_key(Num(cur, a.u, money=a.money, isint=a.isint and step.denominator == 1))
-            if getattr(a, 'rate', False):
-                # a rate is a num with a period: a range over rates holds rates (L §3.3; tally 2.3.1 S21, Q2.4)
-                v = Num(v.q, v.u, isint=v.isint, rate=True)
-            out.append(v)
+            out.append(range_num(cur, a, s))
             cur += step
             n += 1
             if n > 1000000:

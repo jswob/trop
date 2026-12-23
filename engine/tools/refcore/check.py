@@ -19,7 +19,7 @@ from .model import InputInfo, DefInfo, BandInfo, key_text, row_timeless
 from .dates import Period
 from .node import Node, walk
 from .parser import KEYWORDS
-from .values import CURRENCIES, Key, Thing, Code, Rec, Lst, Tup
+from .values import CURRENCIES, Key, Thing, Code, Rec, Lst, Num, Tup
 
 WRITER2 = {'exp', 'ln', 'sqrt', 'periodic', 'factor', 'dcf', 'accrue', 'cdf', 'pdf', 'pmf'}
 WRITER3 = set()
@@ -158,7 +158,8 @@ class Checker:
             if any(b.dom[0] == 'range' for b in getattr(inf, 'binds', ())):
                 sc = Scope(self, ('input', qid), getattr(inf, 'regime', None), 'decl', [b.var for b in inf.binds])
                 for b in inf.binds:
-                    sc.vars[b.var] = Var(b.var, self.dom_type(b.dom, b.node, sc), b.dom, b.node)
+                    sc.vars[b.var] = Var(b.var, self.dom_type(b.dom, b.node, sc), b.dom, b.node,
+                                         keylist=b.dom[1] if b.dom[0] == 'list' else None)
         # E §3.1 The order of the checks (tally 2.1.2, issue #23): the items' own checks take one sort at a time (moves,
         # fills, defs, bands, asks), each in the order of its sections, by full path and line (tally 2.1.1 took moves
         # and fills by id)
@@ -171,6 +172,7 @@ class Checker:
             self.check_def(d)
         for qid, b in m.bands.items():
             self.check_band(b)
+        self.type_range_lits()
         top = self.top_scenario()
         if top is not None:
             # every ask is checked only in the worlds its line is evaluated in (L §6.4 The base is whole, §5.18): a
@@ -373,8 +375,17 @@ class Checker:
     def def_scope(self, d, where='def'):
         sc = Scope(self, ('def', d.id), d.regime, where, [b.var for b in d.binds])
         for b in d.binds:
-            sc.vars[b.var] = Var(b.var, self.dom_type(b.dom, b.node, sc), b.dom, b.node)
+            sc.vars[b.var] = Var(b.var, self.dom_type(b.dom, b.node, sc), b.dom, b.node,
+                                 keylist=b.dom[1] if b.dom[0] == 'list' else None)
         return sc
+
+    def type_range_lits(self):
+        """A key written in a row, a fulfils or a same line at a stepped range's position takes the range's type (L §2.5:
+        "a literal takes the type its position gives"), so it names and prints as the range's member does."""
+        for b, v, _, _, _ in getattr(self.m, 'range_lits', None) or ():
+            t = getattr(getattr(b, 'node', None), '_range_type', None)   # none for a key read in a formula
+            if t is not None and isinstance(v, Num) and v.u == t.u:
+                v.money = t.k == 'money'
 
     def dom_type(self, dom, bnode, sc):
         k = dom[0]
@@ -1723,7 +1734,6 @@ class Checker:
                     T.show(lt), T.show(rt)), loc)
             raise uerr('%s and %s in arithmetic' % (T.show(lt), T.show(rt)), loc)
         if op in '+-':
-            self.pct_flex(getattr(n, 'l', None), getattr(n, 'r', None))
             if lk == 'flex' and rk == 'flex':
                 return T.INT if _intflex(lt) and _intflex(rt) else T.num(())
             if lk == 'flex':
@@ -1785,24 +1795,18 @@ class Checker:
         u, f = U.div(lu, ru)
         return T.num(u)
 
-    def pct_flex(self, ln, rn):
-        """A bare 0, 1 or -1 beside a `num %` operand takes its unit, % (L §7.1): 1 is 1 % (0.01), as a bare
-        literal in a row takes its target's unit (L §3.2)."""
-        for f, o in ((ln, rn), (rn, ln)):
-            if f is None or o is None:
-                continue
-            ft, ot = getattr(f, '_t', None), getattr(o, '_t', None)
-            if ft is not None and ft.k == 'flex' and T.is_pct(ot):
-                self.flex_to(f, T.pct())
-
-    def flex_to(self, node, target):
+    def flex_to(self, node, target, whole=False):
         """Give a bare figure (through brackets, a minus and an if's branches) the type it takes (L §7.1; an if of
-        bare figures is one, tally 2.3.1 R4, P36: `if c then x else if d then 0 else 0` prints `0.00 PLN`)."""
+        bare figures is one, tally 2.3.1 R4, P36: `if c then x else if d then 0 else 0` prints `0.00 PLN`). `%` is a
+        scale, so beside a `num %` a bare 1 is 100 %; only a whole value (a def's, a pin's) and a round's step are in
+        per cent (whole; tally 2.3.2, T1)."""
+        if T.is_pct(target) and not whole:
+            return
         while node.k in ('paren', 'neg'):
             node = node.e
         if node.k == 'if':
-            self.flex_to(node.a, target)
-            self.flex_to(node.b, target)
+            self.flex_to(node.a, target, whole)
+            self.flex_to(node.b, target, whole)
         elif node.k == 'num' and not node.unit:
             node._flexto = target
 
@@ -2200,7 +2204,6 @@ class Checker:
             raise uerr('%s compared with %s' % (T.show(lt), T.show(rt)), loc)
         ka, kb = self.numcls(lt), self.numcls(rt)
         if ka and kb:
-            self.pct_flex(ln, rn)
             if 'dyn' in (ka, kb):
                 return
             if lk == 'key' and rk == 'key':
@@ -2410,6 +2413,9 @@ class Checker:
                     what, U.fmt(t.u)), loc)
             raise uerr('%s is %s, not %s' % (what, T.show(t), T.show(target)), loc)
         if tk == 'num':
+            if T.is_pct(target) and k in ('flex', 'num'):
+                # a bare figure that is the whole value, through an if's branches too, is in per cent, as a row's is
+                self.flex_to(node, target, whole=True)
             if k == 'flex':
                 node._flexto = target
                 return
@@ -2513,6 +2519,10 @@ class Checker:
 
     # -- bindings ------------------------------------------------------------------------
     def range_type(self, rng, bnode, sc):
+        bnode._range_type = t = self.range_type_of(rng, sc)
+        return t
+
+    def range_type_of(self, rng, sc):
         if sc.where == 'ask':
             sc = sc.child()
             sc.allow_lit = True    # a stepped range's ends and step (L §7.1 An ask)
@@ -2530,9 +2540,7 @@ class Checker:
         self.no_order(at, 'a range', rng.loc)
         self.no_order(bt, 'a range', rng.loc)
         ints = all(t.k in ('int', 'flex') or (t.k == 'key' and self.key_value_kind(t) == 'int') for t in (at, bt))
-        if ints and st is None:
-            return T.INT
-        if ints and st is not None:
+        if ints and (st is None or st.k == 'int' or st.k == 'flex' and _intflex(st)):
             return T.INT
         if st is None:
             raise LoadError('LOAD-DOMAIN', 'range of quantities %s .. %s has no step' % (_txt(rng.a), _txt(rng.b)),
@@ -2541,9 +2549,10 @@ class Checker:
             if not self.is_date(bt) or not self.is_duration(st):
                 raise uerr('a range of dates steps by a duration', rng.loc)
             return T.DATE
-        u = self.unify(at, bt, rng.loc)
-        self.unify(u if u.k != 'money' else T.num(u.u), st if st.k != 'money' else T.num(st.u), rng.loc)
-        return u
+        # the range's type is that of a + s (L §2.5; tally 2.3.2, N280): money only where both are
+        self.unify(at, bt, rng.loc)
+        t = self.unify(at, st, rng.loc)
+        return T.num(()) if t.k == 'flex' else t
 
     def bind(self, b, sc, listing=False, key_bind=False):
         """A binding in an aggregate or an ask's for (L §5.6); key_bind: a fill's key bind, which is defined for every
@@ -3054,7 +3063,7 @@ class Checker:
             raise uerr('round: the step %s and %s have different units' % (T.show(ut), T.show(xt)), n.loc)
         self.mode_arg(mode, sc, n)
         if uc == 'flex' and T.is_pct(xt):
-            self.flex_to(u, T.pct())    # 1 in round(x, 1, m) for a num % x is 1 % (L §7.1)
+            self.flex_to(u, T.pct(), whole=True)    # 1 in round(x, 1, m) for a num % x is 1 % (L §7.1)
         elif uc == 'flex':
             # a bare step takes the unit of round's operand (L §7.1, §7.2)
             u._stepflex = True

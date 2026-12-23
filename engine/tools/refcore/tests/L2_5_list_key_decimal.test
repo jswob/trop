@@ -1,0 +1,54 @@
+# L §2.5 (tally 2.3.2, N273.10): a key names the member it equals, a key list's decimals included. half = 0.5 read
+# through a `num` input is the key 0.5, row 3 (2.3.1: RUN-NOT-INT), one = 1 the key 1, row 4; 0.7 and 7 equal no key:
+# RUN-KEY. A def over the same list reads the input at its own key: 3 + 3 = 6 (refcore 2.3.1 crashed at load). A pin at
+# half is the pin at 0.5: 9 + 4 + 5 = 18.
+=== m.tally
+model t
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "s"
+
+input tier[t in [0.5, 1, 1.5]]: num
+input half: num
+input one: num
+input off: num
+input seven: int
+
+def dbl[t in [0.5, 1, 1.5]]: num = tier[t] + tier[t]
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  tier[0.5] = 3
+  tier[1] = 4
+  tier[1.5] = 5
+  half = 0.5
+  one = 1
+  off = 0.7
+  seven = 7
+
+ask a: tier[half], tier[one], dbl[half]
+ask b: tier[k] for k in [0.5, 1, 1.5]
+ask c: tier[off]
+ask d: tier[seven]
+ask e: sum(tier[k] for k in [0.5, 1, 1.5]) with tier[half] = 9
+=== expect
+a: (3, 4, 6)
+  cut 2026-06-30
+b (k = 0.5): 3
+  cut 2026-06-30
+b (k = 1): 4
+  cut 2026-06-30
+b (k = 1.5): 5
+  cut 2026-06-30
+c: refused: RUN-KEY 0.7 is not a key of its list
+  cut 2026-06-30
+d: refused: RUN-KEY 7 is not a key of its list
+  cut 2026-06-30
+e: 18
+  pinned: tier[0.5] = 9
+  cut 2026-06-30

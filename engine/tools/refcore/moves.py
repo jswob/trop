@@ -550,7 +550,7 @@ def hole_day(v, use):
 
 def m_move_tuples(self, mi, ctx, only=None):
     """The binding tuples of a move at the cut (E §4.1 step 1): (env, keys, status, coll), status True, a Hole (an
-    unknown member) or ('domainhole', Hole); coll what deciding that tuple read. With only (the vkeys of one tuple),
+    unknown member) or ('domainhole', Hole); coll what deciding that tuple read. With only (the keys of one tuple, _kv's),
     that tuple alone: the other members of each binding are never bound, so their wheres are never read."""
     out = []
     waits_at = getattr(mi, 'dated_wheres', ())
@@ -599,7 +599,7 @@ def m_move_tuples(self, mi, ctx, only=None):
             go(i + 1, e2, keys + [v], ('refused', err), cw)
 
         for v, s in res:
-            if only is not None and vkey(v) != only[i]:
+            if only is not None and _kv(v) != only[i]:
                 continue
             e2 = dict(env)
             e2[b.var] = v
@@ -748,7 +748,7 @@ def m_move_instances(self, mi, ctx):
 
 
 def m_tuple_inst(self, mi, keys, ctx):
-    """One binding tuple's instance of a plan move, keys its vkeys, or None where it has none: its existence is a cell
+    """One binding tuple's instance of a plan move, keys its keys' _kv, or None where it has none: its existence is a cell
     of its own (L §5.14; tally 2.3.1 R6), read once whichever reader asks first, so a tuple whose existence or amount
     reads another tuple of its move reads that tuple's cell, and only a tuple that reads itself is a cycle."""
     tctx = self.tctx(ctx)
@@ -759,7 +759,7 @@ def m_tuple_inst(self, mi, keys, ctx):
         return self.run_cache[key]
     full = self.run_cache.get(('inst', mi.id, wk))
     if full is not None:
-        hit = [i for i in full if tuple(vkey(k) for k in i.keys) == kk]
+        hit = [i for i in full if tuple(_kv(k) for k in i.keys) == kk]
         self.run_cache[key] = hit[0] if hit else None
         return self.run_cache[key]
     if key in self.inst_active:
@@ -1194,9 +1194,9 @@ def m_leg_amount(self, inst, ln, d, amt, frm, to):
 
 def m_find_inst(self, mi, keys, ctx):
     insts = self.decision_instances(mi, ctx) if mi.decision else self.move_instances(mi, ctx)
-    kk = tuple(vkey(k) for k in keys)
+    kk = tuple(_kv(k) for k in keys)
     for inst in insts:
-        if tuple(vkey(k) for k in inst.keys) == kk:
+        if tuple(_kv(k) for k in inst.keys) == kk:
             return inst
     return None
 
@@ -1763,9 +1763,9 @@ def m_named_for(self, mi, keys, ctx):
     if mi.decl.forp is None:
         return None
     tctx = self.tctx(ctx)
-    kk = tuple(vkey(k) for k in keys)
+    kk = tuple(_kv(k) for k in keys)
     for env, ks, st, c in self.move_tuples(mi, tctx, only=kk):
-        if tuple(vkey(k) for k in ks) == kk:
+        if tuple(_kv(k) for k in ks) == kk:
             return self.ev(mi.decl.forp, env, tctx)
     return None
 

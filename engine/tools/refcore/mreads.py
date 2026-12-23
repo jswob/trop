@@ -60,22 +60,37 @@ def m_e_moveref(self, n, env, ctx):
     """A movement instance by its move and keys (L §2.5)."""
     m = self.m
     mi = m.moves[n._r[1]]
-    keynodes = n.keys if n.k == 'index' else []
-    keys = []
-    for kn, conv, b in zip(keynodes, n._convs, mi.binds):
-        if conv[0] == 'lit':
-            k = conv[1]
-        else:
-            v = self.ev(kn, env, ctx)
-            if isinstance(v, Hole):
-                return v
-            k = self.to_key(v, conv, b.dom, kn) if not isinstance(v, Mv) else v
-        keys.append(k)
+    keys = self.move_keys(mi, n, n._convs, env, ctx)
+    if isinstance(keys, Hole):
+        return keys
     inst = self.find_inst(mi, keys, ctx)
     iid = '%s[%s]' % (mi.id, ', '.join(key_text(k) for k in keys)) if keys else mi.id
     if inst is None:
         return Mv(iid, None)
     return inst.mv()
+
+
+def m_move_keys(self, mi, r, convs, env, ctx):
+    """The keys a reference r to a move states, a hole where one is; one at a stepped range's position names the member
+    it equals (L §2.5)."""
+    keys = []
+    benv = {}
+    for kn, conv, b in zip(r.keys if r.k == 'index' else [], convs, mi.binds):
+        if conv[0] == 'lit':
+            k = conv[1]
+        else:
+            k = self.ev(kn, env, ctx)
+            if isinstance(k, Hole):
+                return k
+            if not isinstance(k, Mv):
+                k = self.to_key(k, conv, b.dom, kn)
+        if b.dom[0] == 'range':
+            k = self.range_member(k, b, benv, ctx, kn)
+            if isinstance(k, Hole):
+                return k
+        benv[b.var] = k
+        keys.append(k)
+    return keys
 
 
 def m_e_obsrow(self, n, env, ctx):
@@ -2032,18 +2047,10 @@ def m_flows_move(self, n, sp, fk, env, ctx):
     m = self.m
     mi = m.moves[n._move]
     leg = getattr(n, '_leg', None)
-    keys = []
-    r = getattr(n, '_mref', n.ref)
-    keynodes = r.keys if r.k == 'index' else []
-    for kn, cv, b in zip(keynodes, n._convs, mi.binds):
-        if cv[0] == 'lit':
-            keys.append(vkey(cv[1]) if not isinstance(cv[1], int) else vkey(cv[1]))
-        else:
-            v = self.ev(kn, env, ctx)
-            if isinstance(v, Hole):
-                return v
-            k = self.to_key(v, cv, b.dom, kn) if not isinstance(v, Mv) else v
-            keys.append(vkey(k))
+    keys = self.move_keys(mi, getattr(n, '_mref', n.ref), n._convs, env, ctx)
+    if isinstance(keys, Hole):
+        return keys
+    keys = [_kv(k) for k in keys]
     last = sp.end - ONE_DAY if sp.end is not None else m.E
     pre_holes = []
     if mi.decision:
@@ -2112,11 +2119,11 @@ def m_flows_move(self, n, sp, fk, env, ctx):
         # only a row the cut applies stands in (dated before K: L §4.5, E §4.1 step 3), as for `bal` (tally 2.3.1
         # statement F (b), P36 R1)
         obs_ = [o for o in obs_ if not (isinstance(o.day, datetime.date) and o.day >= ctx.cut)]
-        if obs_ and f0[1] == mi.id and (not keys or tuple(vkey(k) for k in f0[2][:len(keys)]) == tuple(keys)):
+        if obs_ and f0[1] == mi.id and (not keys or tuple(_kv(k) for k in f0[2][:len(keys)]) == tuple(keys)):
             named[tid] = obs_
     by_rows = set(named) - set(i.id for i in insts)
     for i in insts:
-        if keys and tuple(vkey(k) for k in i.keys[:len(keys)]) != tuple(keys):
+        if keys and tuple(_kv(k) for k in i.keys[:len(keys)]) != tuple(keys):
             continue
         if i.id in named and (getattr(i, '_rawhole', False) or isinstance(i.day, Hole) or i.err is not None or
                               (mi.decision and getattr(i, 'status', None) == 'refused')):
@@ -2336,7 +2343,7 @@ def m_flows_move(self, n, sp, fk, env, ctx):
                 continue
             if leg is not None and a.leg.name != leg:
                 continue
-            if keys and tuple(vkey(k) for k in a.inst.keys[:len(keys)]) != tuple(keys):
+            if keys and tuple(_kv(k) for k in a.inst.keys[:len(keys)]) != tuple(keys):
                 continue
             if a.err is not None:
                 # tally 2.1.2 (issue #34): a refused adjustment refuses flows over a span reaching V.known, where an
