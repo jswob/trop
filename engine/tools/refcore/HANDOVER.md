@@ -7,6 +7,25 @@ or unclear it refuses `REFCORE-UNSPECIFIED <section>: <what>` (the list is `UNSP
 interpreter doesn't build refuses `REFCORE-NOT-YET <construct>`. Nothing may crash: an internal error becomes
 `REFCORE-NOT-YET an input this interpreter can't handle (...)` unless `REFCORE_DEBUG` is set.
 
+## tally 2.3.2, G1: one walk answers every read (R7; issue #287; 1 779 tests)
+
+- **One walk per timeline.** No read starts a walk inside a cell any more: the guarded walk, its journal
+  (`evaluate.JournalDict`) and the walk up to a leg's day are gone. `mreads.prefix_walk` stays for invariant 3 alone.
+- **Whose refusals a read sees** is one field, `Engine.sees`, read by `mreads.refusals_seen`: None at an ask (the
+  finished walk, `ask_walk`), `moves.AS_PLANNED` in the plan pass (none), `(walk, point)` for a movement (its walk's
+  refusals before its booking). The walk sets it (`walk.seeing`, `run_one_body`); a method whose result is kept for the
+  timeline is `@as_planned`, so what it keeps never depends on who asked first.
+- **A cell that reaches a leg** (`def_axes` None) adds `sees_key` to its memo key: nothing at an ask, else the walk and
+  how many refusals its reader sees. The count is enough, since a walk only adds to them.
+- **A refusal keeps its point** (`Walk.refuse_leg`, `bad_at`), and `Walk.refusal` gives those before a point, here and,
+  before the projection's start, in the walk it continues.
+- **A plan is read again on its day** (`Walk.reread`) if a leg it read as planned (`Coll.legs`) is refused by then; its
+  day and existence stay. `Walk.settle_batch` does the same after the batch's sign rule, until nothing more is refused.
+- **A decision's own legs** aren't there for `partial`: it reads the base before them (`Walk.base_point`).
+- **RUN-CYCLE for projections:** `Engine.deciding` holds the decisions being evaluated, by instance, cut and pins.
+- **An attribute** that read a leg is read again the same way (`Inst.attr_legs`, `Walk.attr`): only day and existence stay.
+- A plan whose day is a hole books at no day, so it isn't read again: it stays the hole it was.
+
 ## tally 2.3.2, G1: the literals and the keys (issue #287; 1 769 tests)
 
 - **T1, a bare 1 beside a `num %` is 100 %.** `check.pct_flex` is gone, and `flex_to` leaves a figure alone where its

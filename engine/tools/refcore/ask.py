@@ -1534,7 +1534,10 @@ class Asker:
         return out
 
     def trace_inst(self, eng, inst, tctx, ctx, cut):
-        """A plan instance's derivation at a cut, traced (E §10: re-evaluates the cell's cone with tracing on)."""
+        """A plan instance's derivation at a cut, traced (E §10: re-evaluates the cell's cone with tracing on), as of its
+        booking (L §8 What a result reads)."""
+        from .walk import K_start, booked_by
+        sees = (eng.ask_walk(ctx), booked_by(K_start(inst.day)) if isinstance(inst.day, datetime.date) else None)
         eng.tracing = True
         eng.trace_cells = {}
         saved = eng.memo
@@ -1542,7 +1545,7 @@ class Asker:
         root = TraceNode('root', inst.id)
         eng.trace_stack = [root]
         try:
-            eng.eval_inst(inst.move, inst.env, inst.keys, tctx, at_cut=cut)
+            eng.eval_inst(inst.move, inst.env, inst.keys, tctx, at_cut=cut, sees=sees)
         finally:
             eng.tracing = False
             eng.trace_stack = []

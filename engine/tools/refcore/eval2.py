@@ -1691,7 +1691,7 @@ def m_fill_cell(self, qid, fkeys, ctx):
     from .evaluate import Coll
     if ctx.path is not None and qid not in getattr(self.m, 'random_fills', ()):
         ctx = ctx.but(path=None)
-    ck = ('fill', qid, tuple(_kv(k) for k in fkeys), ctx.key())
+    ck = ('fill', qid, tuple(_kv(k) for k in fkeys), ctx.key()) + self.sees_key(ctx)
     hit = self.memo.get(ck)
     if hit is not None:
         v, err, coll = hit

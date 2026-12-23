@@ -14,7 +14,7 @@ from .model import Span, _kv, key_text, Undecided
 from .values import (Num, Money, Int, Hole, Thing, Mv, Iv, Rec, Text, Key, NONE, CURRENCIES, fmt,
                      fmt_hole, vkey, day_text)
 from .moves import (item_in_world, Inst, ObsMv, AdjMv, PadMv, qty, unit_of_value, day_lo, day_hi, merge, order_key,
-                    same_groups, same_lines, once_obs, same_obs_differ, day_set)
+                    same_groups, same_lines, once_obs, same_obs_differ, day_set, as_planned, AS_PLANNED)
 from .walk import K_end, K_start, K_before, kday, add_q, St, dec_move
 
 
@@ -172,114 +172,57 @@ def m_mv_by_id(self, mid, ctx):
     return None
 
 
-def m_leg_refused(self, iid, leg, ctx, day=None):
+def m_refusals_seen(self, ctx):
+    """Whose refused legs this evaluation sees (L §8 What a result reads; E §3.2, §3.3): (walk, point), the walk's
+    refusals before the point, or all it has made so far (None). A running read sees its walk's; a movement the walk
+    it is booked in, as far as its own booking (Engine.sees, which the walk sets); the plan pass none, (None, None); an
+    ask the finished walk's."""
+    if ctx.walk is not None:
+        return ctx.walk, ctx.wp if ctx.wp is not None and ctx.wp[1] == 3 else None
+    if self.sees is not None:
+        return self.sees
+    return self.ask_walk(ctx), None
+
+
+def m_sees_key(self, ctx):
+    """What a cell that reaches a leg adds to its memo key: how many refused legs its reader sees, and in which walk.
+    A walk only adds to them as it goes, so the count says which; the asks, which see them all, share one cell."""
+    if ctx.walk is None and self.sees is None:
+        return ()
+    w, point = self.refusals_seen(ctx)
+    n = w.refusals(point) if w is not None else 0
+    return ('as booked', id(w), n) if n else ('as planned',)
+
+
+def m_leg_refused(self, iid, leg, ctx):
     """The refusal of a leg the walk refused (RUN-PLACE, RUN-LIFESPAN), or None: "every read of the refused leg
-    itself" is refused (E §4.2 step 5, round 10). Inside a walk, what it has refused so far; at an ask, the main
-    walk's (a walk being built, as in the plan pass, has refused nothing yet that a plan may read, E §4.1). Read
-    inside a cell's evaluation, the walk is built only as far as it needs: a walk to the leg's day when the whole walk
-    needs a cell still being evaluated (m_guarded_walk; E §3.2 "Evaluation is demand-driven")."""
-    w = ctx.walk if ctx.walk is not None else self.ask_walk(ctx, day)
-    while w is not None:
-        err = w.bad_legs.get((iid, leg)) or getattr(w, 'hole_legs', {}).get((iid, leg)) or \
-            getattr(w, 'hole_flows', {}).get((iid, leg))
-        if err is not None:
-            c = getattr(w, 'bad_reads', {}).get((iid, leg)) if isinstance(err, TallyError) else None
-            if c is not None and self.cur is not None:
-                # a read of the refused leg rests on what its refusal read (L §8.2 l.2248; tally 2.2.1 P35, B1)
-                self.cur.merge(c)
-            return err
-        w = w.base
-    return None
+    itself" is refused (E §4.2 step 5), for the readers that see it (m_refusals_seen)."""
+    w, point = self.refusals_seen(ctx)
+    if w is None:
+        if self.sees is AS_PLANNED:
+            self.cur.legs = (self.cur.legs or frozenset()) | {(iid, leg)}
+        return None
+    err, c = w.refusal(iid, leg, point)
+    if c is not None:
+        # a read of the refused leg rests on what its refusal read (L §8.2 l.2248; tally 2.2.1 P35, B1)
+        self.cur.merge(c)
+    return err
 
 
-def m_ask_walk(self, ctx, day=None):
-    """The walk an ask's read outside it sees, or None: the main walk of the ask's own timeline, never one a read at
-    an instance's booking cut would start (that read is part of the plan pass, E §4.1)."""
+def m_ask_walk(self, ctx):
+    """The finished walk of an ask's timeline, or None where nothing moves. A walk that failed on a day has refused
+    what it refused before it."""
     if not self.m.places and not self.m.moves:
         return None
-    wk = ('walk',) + self.wkey(self.tctx(ctx))
-    w = self.walks.get(wk)
-    busy = bool(getattr(self, "inst_active", None)) or getattr(self, '_prefix_running', 0) or \
-        any(getattr(x, "running", False) for x in self.walks.values())
-    if not busy and ctx.cut == getattr(self, 'ask_K', None) and \
-            (w is None or (w.done < w.end and getattr(w, 'failed', None) is None)):
-        # only the ask's own timeline (a read at an instance's booking cut is part of the plan pass)
-        if self.active and isinstance(day, datetime.date):
-            w = self.guarded_walk(ctx, day)
-        else:
-            try:
-                w = self.main_walk(ctx)
-            except TallyError:
-                return None
-    return w
-
-
-def m_outer_hit(self):
-    """A walk attempt needed a cell still being evaluated outside it: start the journal of what it caches."""
-    self._outer_hit = True
-    for d in self.journaled():
-        if getattr(d, 'journal', 1) is None:
-            d.journal = []
-
-
-def m_journaled(self):
-    """What a walk attempt's take-back undoes (m_guarded_walk): the memo, the run cache, the walks and the invariant 5
-    record, all journalled (tally 2.1.7 R1, G10: an amount booked while the cell it reads was still being evaluated
-    outside the attempt is taken back with it, or a later ask meets it as a booking that changed)."""
-    from .evaluate import JournalDict
-    for name in ('memo', 'run_cache', 'walks'):
-        d = getattr(self, name)
-        if not isinstance(d, JournalDict):
-            setattr(self, name, JournalDict(d))
-    reg = self.m.__dict__.get('_inv5')
-    if not isinstance(reg, JournalDict):
-        reg = self.m.__dict__['_inv5'] = JournalDict(reg or {})
-    return (self.memo, self.run_cache, self.walks, reg)
-
-
-def m_guarded_walk(self, ctx, day):
-    """The walk a leg read on `day` inside a cell's evaluation needs (E §4.2 step 5). The whole walk, unless building it
-    needs a cell still being evaluated outside it (a plan booked after the leg reads the cell that reads the leg, as a
-    send each quarter that pays out what the quarter's rents sum to): that is no cycle, since a leg's refusal rests on
-    the walk up to its day only (E §4.2: a refused leg isn't booked, and the place's balance is refused from that
-    point), and evaluation is demand-driven (E §3.2; L §5.11 RUN-CYCLE is a chain back to a cell still being
-    evaluated). The attempt is then taken back, what it cached after the need dropped (MC-D-F1: else the answer depends
-    on the order of the asks), and the walk is built up to the leg's day (m_prefix_walk)."""
-    wk = ('walk',) + self.wkey(self.tctx(ctx))
-    outer = frozenset(self.active)
-    blocked = self.__dict__.setdefault('_walk_blocked', {}).get(wk)
-    if blocked and blocked & outer:
-        return self.prefix_walk(ctx, day)
-    stores = self.journaled()
-    prev = (getattr(self, '_walk_outer', frozenset()), getattr(self, '_outer_hit', False))
-    self._walk_outer = prev[0] | outer
-    self._outer_hit = False
     try:
-        try:
-            w = self.main_walk(ctx)
-        except TallyError:
-            w = None
-        hit = self._outer_hit
-    finally:
-        self._walk_outer = prev[0]
-        self._outer_hit = prev[1]
-        journals = []
-        for d in stores:
-            journals.append(d.journal)
-            d.journal = None
-    if not hit:
-        return w
-    for d, j in zip(stores, journals):
-        for k in j or ():
-            d.pop(k, None)
-    self.walks.pop(wk, None)
-    self._walk_blocked[wk] = outer
-    return self.prefix_walk(ctx, day)
+        return self.main_walk(ctx)
+    except TallyError:
+        return self.walks.get(('walk',) + self.wkey(self.tctx(ctx)))
 
 
 def m_prefix_walk(self, ctx, day):
-    """The walk of the ask's timeline from S up to `day`, booking only the plans dated on or before it (E §4.1, §4.2):
-    what a leg read on that day needs. Kept per day; a walk to a later day serves an earlier one."""
+    """The walk of a timeline from S up to `day`, booking only the plans dated on or before it (E §4.1, §4.2): what
+    invariant 3 compares (walk.m_inv3). Kept per day; a walk to a later day serves an earlier one."""
     from .walk import Walk
     from .evaluate import Coll
     tctx = self.tctx(ctx)
@@ -296,21 +239,18 @@ def m_prefix_walk(self, ctx, day):
     w = Walk(self, tctx, m.S, end)
     prev = getattr(self, '_body_upto', None)
     self._body_upto = day
-    self._prefix_running = getattr(self, '_prefix_running', 0) + 1
     c = Coll()
     self.stack.append(c)
     w.running = True
     try:
         w.prepare()
         w.run_to(end)
-    except TallyError:
-        w = None
+    except TallyError as e:
+        w.failed = e
     finally:
-        if w is not None:
-            w.running = False
+        w.running = False
         self.stack.pop()
         self._body_upto = prev
-        self._prefix_running -= 1
     pws[(wk, day)] = w
     return w
 
@@ -352,7 +292,7 @@ def m_mv_field(self, n, env, ctx):
         # reads `a.adjusts` or `a.day` takes it or leaves it out (E §5 step 5; tally 2.1.2, issue #34, T's
         # STOP-REPORT on g11/adjust: the identity read refused, and with it every move bound over adjustments)
         raise src.err
-    if what == 'leg' and isinstance(src, Inst) and ctx.walk is None and ctx.wp is None and \
+    if what == 'leg' and isinstance(src, Inst) and ctx.walk is None and ctx.wp is None and self.sees is None and \
             getattr(src, 'status', None) in ('past', 'plan'):
         # a leg the walk books is read with the axes the walk read to book it, so the read fans out over them (L §5.5
         # Fan-out; tally 2.1.8 R13, #169-k); a leg the walk refused is refused below (leg_refused)
@@ -361,7 +301,7 @@ def m_mv_field(self, n, env, ctx):
         saved_tr = (self.trace_stack, self.tracing)
         self.trace_stack, self.tracing = [], False
         try:
-            w = self.ask_walk(ctx, src.day if isinstance(src.day, datetime.date) else None)
+            w = self.ask_walk(ctx)
         finally:
             self.trace_stack, self.tracing = saved_tr
         for lg in (src.legs if w is not None else ()):
@@ -438,12 +378,9 @@ def m_mv_field(self, n, env, ctx):
                 saved_tr = (self.trace_stack, self.tracing)
                 self.trace_stack, self.tracing = [], False
                 try:
-                    err = self.leg_refused(src.id, name, ctx, lg.day if isinstance(lg.day, datetime.date) else
-                                           src.day)
+                    err = self.leg_refused(src.id, name, ctx)
                 finally:
                     self.trace_stack, self.tracing = saved_tr
-                if isinstance(err, Hole):
-                    return err
                 if err is not None:
                     raise err
                 rec = lg.rec()
@@ -471,6 +408,12 @@ def m_mv_field(self, n, env, ctx):
             if isinstance(src.attrs[name], TallyError):
                 # a refused adjustment's change (tally 2.1.2, issue #34)
                 raise src.attrs[name]
+            legs = getattr(src, 'attr_legs', {}).get(name)
+            if legs:
+                w, point = self.refusals_seen(ctx)
+                if w is not None:
+                    return w.attr(src, name, point)
+                self.cur.legs = (self.cur.legs or frozenset()) | legs
             return src.attrs[name]
         h = _body_hole(src)
         if h is not None:
@@ -659,6 +602,7 @@ def m_alive_test(self, b, env, ctx, t, kind):
     return m.alive_over(t, kind, sp, ctx.cut, getattr(b, '_owner', None))
 
 
+@as_planned
 def m_movements_of(self, dom, ctx, owner=None):
     """Every movement a binding over an event kind (or an observed input) ranges over at the timeline, in movement
     order: plans (left-out ones too, not the modelled past), observations, adjustments, pads, decisions. Inside a
@@ -1382,7 +1326,7 @@ def m_partial_bal(self, w, place, unit, key, v):
     if lg is None and w.base is not None and w.point is not None and st.hole and st.val is not None and \
             st.bad is None and not st.perm and not st.imp:
         # a projection that books nothing at the place: its start balance, the base's at the point (B9)
-        return self.partial_bal(w.base, place, unit, w.point, v)
+        return self.partial_bal(w.base, place, unit, w.base_point(), v)
     if st.bad is not None or st.val is None or st.perm or st.imp or lg is None:
         return v
     acc = lin_of(st.val)
@@ -1394,7 +1338,7 @@ def m_partial_bal(self, w, place, unit, key, v):
         d0 = w.default(place, unit)
         if w.base is None or w.point is None:
             return v
-        bv = self.partial_bal(w.base, place, unit, w.point, Hole(d0.hole))
+        bv = self.partial_bal(w.base, place, unit, w.base_point(), Hole(d0.hole))
         if not isinstance(bv.lin, tuple) or bv.lin[0] is None:
             return v
         acc = lin_add(acc, (None, bv.lin[1]), 1)
@@ -2276,19 +2220,7 @@ def m_flows_move(self, n, sp, fk, env, ctx):
                 # its amount read from both sides: never one side's figure (L §6.1 l.1797; tally 2.2.1 P36, N4)
                 holes.append(ha)
                 continue
-            err = self.leg_refused(i.id, lg.name, ctx, lg.day if isinstance(lg.day, datetime.date) else i.day) \
-                if a.q != 0 else None
-            if isinstance(err, Hole):
-                # a window leg whose lifespan test some of its days pass (walk.window_lifespan): the flows read's hole
-                w = lg.day if isinstance(lg.day, Iv) else d
-                if not isinstance(w, Iv):
-                    # a leg of a fixed day the window's test reaches: the hole it gives (walk.imp_hole), asking the
-                    # read's own question (tally 2.1.8 §14, P54: `for flows of ob`, not the walk's `for a balance`)
-                    holes.append(_reask(err, 'flows of %s' % mi.id))
-                    continue
-                holes.append(carry_hole(Hole([('date within %s not precise enough for flows of %s' % (
-                    w.window_text(), mi.id), i.id)]), w))
-                continue
+            err = self.leg_refused(i.id, lg.name, ctx) if a.q != 0 else None
             if err is not None:
                 raise err
             total = a.q if total is None else total + a.q

@@ -85,7 +85,7 @@ EMPTY_BIND = object()     # a binding that binds nothing (L §5.7 Bindings: a ho
 
 
 class Coll:
-    __slots__ = ('reg', 'rows', 'axes', 'missing', 'trace')
+    __slots__ = ('reg', 'rows', 'axes', 'missing', 'trace', 'legs')
 
     def __init__(self):
         self.reg = set()
@@ -93,25 +93,14 @@ class Coll:
         self.axes = set()
         self.missing = []
         self.trace = None
+        self.legs = None            # the legs an as-planned evaluation read, (movement id, leg) (Walk.reread)
 
     def merge(self, o):
         self.reg |= o.reg
         self.rows.update(o.rows)
         self.axes |= o.axes
-
-
-class JournalDict(dict):
-    """A cache whose insertions can be recorded (journal, a list, or None), so what a walk attempt cut short by a
-    cell still being evaluated outside it cached can be taken back (mreads.m_guarded_walk)."""
-
-    def __init__(self, *a):
-        dict.__init__(self, *a)
-        self.journal = None
-
-    def __setitem__(self, k, v):
-        if self.journal is not None:
-            self.journal.append(k)
-        dict.__setitem__(self, k, v)
+        if o.legs:
+            self.legs = self.legs | o.legs if self.legs else o.legs
 
 
 class PinVal:
@@ -1074,7 +1063,7 @@ class Engine:
             v = self.ev(v[1], {}, ctx)
         elif isinstance(v, tuple) and v and v[0] == 'sexpr':
             # a scenario row over the base's facts, evaluated at the row's keys and law date (L §6.4)
-            ak = ('sexpr', r.sid, tuple(vkey(k) for k in keys), d, ctx.key())
+            ak = ('sexpr', r.sid, tuple(vkey(k) for k in keys), d, ctx.key()) + self.sees_key(ctx)
             act = self.__dict__.setdefault('_sexpr_active', set())
             if ak in act:
                 raise refuse('RUN-CYCLE', '%s reads itself through its scenario row %s' % (org, r.sid))
@@ -1623,6 +1612,9 @@ class Engine:
 
     def def_cell(self, info, keys, env, ctx):
         ck = ('def', info.id, tuple(_kv(k) for k in keys), ctx.key())
+        if self.def_axes(info.id) is None:
+            # its cone reaches a leg: one cell per movement, as of its booking, and one for the asks (E §3.2)
+            ck += self.sees_key(ctx)
         hit = self.memo.get(ck)
         if hit is not None and not self.tracing:
             v, err, coll = hit
@@ -1631,10 +1623,6 @@ class Engine:
                 raise err
             return self.named(v, info, keys, ctx)
         if ck in self.active:
-            if ck in getattr(self, '_walk_outer', ()):
-                # a walk started inside this cell's evaluation needs it (mreads.m_guarded_walk): from here on, what
-                # the attempt caches is taken back if it is abandoned
-                self.outer_hit()
             e = refuse('RUN-CYCLE', '%s reads itself through a computed key' % self.origin(info, keys))
             # the cell the cycle closes at: an existence cell it runs through names its move (moves.m_link_tuple)
             e.cycle_key = ck
