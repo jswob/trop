@@ -1757,37 +1757,39 @@ def m_strata(self):
         after[x].add(z)
         after[z].discard(x)
         m.written_order.add((x, z))
-    # cycles left: LOAD-ORDER where the days are known at load, RUN-ORDER in the walk otherwise
+    # cycles left: LOAD-ORDER where the days are known at load, RUN-ORDER in the walk otherwise. The search meets a cycle
+    # of known days if there is one, whatever the names, as it goes through no other decision
     state = {}
-    m.order_groups = []
+    known = [q for q in dec if not self.edges.get(('moveon', q))]
 
     def visit(x, path):
         st = state.get(x)
         if st == 1:
             cyc = path[path.index(x):]
-            known = all(not self.edges.get(('moveon', q)) for q in cyc)
-            if known:
-                raise LoadError('LOAD-ORDER', 'decisions %s read each other with no before or after' % (
-                    ' and '.join(cyc)), m.moves[cyc[0]].decl.loc)
-            m.order_groups.append(set(cyc))
-            return
+            raise LoadError('LOAD-ORDER', 'decisions %s read each other with no before or after' % (
+                ' and '.join(cyc)), m.moves[cyc[0]].decl.loc)
         if st == 2:
             return
         state[x] = 1
-        for y in sorted(after[x]):
+        for y in sorted(after[x].intersection(known)):
             visit(y, path + [x])
         state[x] = 2
-    for x in dec:
+    for x in known:
         visit(x, [])
-    # cycles that share a decision are one component
-    merged = []
-    for g in m.order_groups:
-        g = set(g)
-        for h in [h for h in merged if h & g]:
-            g |= h
-            merged.remove(h)
-        merged.append(g)
-    m.order_groups = merged
+    # the strongly connected components with more than one move (E §3.1 step 8): each reaches the other
+    reach = {}
+    for x in dec:
+        reach[x], todo = set(), list(after[x])
+        while todo:
+            y = todo.pop()
+            if y not in reach[x]:
+                reach[x].add(y)
+                todo.extend(after[y])
+    m.order_groups = []
+    for x in dec:
+        g = set(y for y in reach[x] if x in reach[y]) | {x}
+        if len(g) > 1 and x == min(g):
+            m.order_groups.append(g)
     for g in m.order_groups:
         for q in g:
             for p in g:
