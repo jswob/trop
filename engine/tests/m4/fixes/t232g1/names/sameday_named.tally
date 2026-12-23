@@ -1,0 +1,79 @@
+
+
+model x
+  tally 2
+  on 2027-01-01
+  start 2027-01-01
+  end 2027-12-31
+
+ask a6: zq03mv.amt, zq06mv.cash.amount
+
+ask a5: bal(shop, 2027-05-31)
+
+ask a4: zq04mv.cash.amount
+
+ask a3: zq05mv.cash.amount
+
+ask a2: zq01mv.cash.amount
+
+ask a1: zq06mv.cash.amount
+
+version v
+  cite s
+  governs always
+  known 2027-01-01
+  take = 50.00 PLN
+  d1 = 2027-02-10
+  d2 = 2027-03-10
+  d3 = 2027-04-10
+  opening[acct] = 500.00 PLN at 2027-01-01 start
+  opening[sav] = 20.00 PLN at 2027-01-01 start
+  opening[shop] = 0.00 PLN at 2027-01-01 start
+
+move zq05mv: transfers
+  on d1
+  reads acct
+  leg cash from acct to shop amount min(bal(acct), zq03mv.amt)
+
+move zq01mv: transfers
+  on d1
+  leg cash from acct to shop amount zq03mv.amt
+
+move zq06mv: transfers
+  on d1
+  leg cash from acct to shop amount zq03mv.amt
+
+move zq04mv: transfers
+  on d3
+  leg cash from acct to shop amount zq06mv.cash.amount
+
+move zq03mv: outs
+  on d1
+  attr amt = zq02mv.cash.amount
+
+move zq02mv: transfers
+  on d1
+  leg cash from sav to acct amount take
+
+place shop: accounts PLN lives 2027-01-01..
+
+place sav: pot lives 2027-01-01..
+
+place acct: accounts PLN lives 2027-01-01..
+
+input d3: date
+
+input d2: date
+
+input d1: date
+
+input take: money PLN
+
+kind outs: event certain
+  attr amt: money PLN
+
+kind pot: place PLN min 0
+
+unit PLN: currency minor 0.01
+
+source s "invented"

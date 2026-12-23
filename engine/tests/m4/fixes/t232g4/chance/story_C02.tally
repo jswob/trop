@@ -1,0 +1,67 @@
+model c02
+  tally 2
+  on 2032-12-31
+  start 2033-01-01
+  end 2035-12-31
+
+source story "C02: The jar for things that break"
+
+unit GBP: currency minor 0.01
+
+input breaks[m in months]: dist
+  note "1 when something breaks in the month"
+
+input normal_pay: money GBP
+
+input raised_pay: money GBP
+
+input repair: money GBP
+
+input safe_level: money GBP
+
+input start_jar: money GBP
+
+input story_breaks[m in months]: int
+  note "what broke in 2033 and 2034 in question 5"
+
+def jar[m in months]: money GBP
+  note "at the end of the month"
+  rule first = start_jar + paid_in[m] - (if breaks[m] == 1 then repair else 0 GBP) when pos(m) == 1
+  rule later = jar[m - 1] + paid_in[m] - (if breaks[m] == 1 then repair else 0 GBP) when pos(m) > 1
+
+def paid_in[m in months]: money GBP = if raised[m] then raised_pay else normal_pay
+
+def raised[m in months]: bool
+  rule first = false when pos(m) == 1
+  rule later = (if jar[m - 1] < 0 GBP then true else if jar[m - 1] >= safe_level then false else raised[m - 1]) when pos(m) > 1
+
+ask q1: sum(mean(repair * breaks[m]) for m in months)
+
+ask q2: share(any(jar[m] < 0 GBP for m in months where year_of(m) == 2033))
+
+ask q3: share(jar[2035-12] < 0 GBP)
+
+ask q3_estimate: share(jar[2035-12] < 0 GBP) paths 10000 seed 1
+
+ask q4: share(jar[2035-12] < 0 GBP) with safe_level = 500 GBP
+
+ask q4_estimate: share(jar[2035-12] < 0 GBP) with safe_level = 500 GBP paths 10000 seed 1
+
+ask q5_below: share(any(jar[m] < 0 GBP for m in months where year_of(m) == 2035) where all(breaks[m] == story_breaks[m] for m in months where year_of(m) < 2035))
+
+ask q5_jar: mean(jar[2034-12] where all(breaks[m] == story_breaks[m] for m in months where year_of(m) < 2035))
+
+version facts
+  cite story
+  governs always
+  known 2032-12-31
+  breaks[*] = binomial(1, 0.125)
+  normal_pay = 45 GBP
+  raised_pay = 75 GBP
+  repair = 340 GBP
+  safe_level = 200 GBP
+  start_jar = 260 GBP
+  story_breaks[*] = 0
+  story_breaks[2033-03] = 1
+  story_breaks[2033-10] = 1
+  story_breaks[2034-06] = 1

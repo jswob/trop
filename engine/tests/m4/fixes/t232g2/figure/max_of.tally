@@ -1,0 +1,43 @@
+model m
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+index ks = int 1..3
+input rise: num %
+input on_[k in ks]: bool
+input yes: bool
+input rec: (r num %, n int)
+input m: money PLN
+unit PLN: currency minor 0.01
+def d1: num % = max(0, if yes then 1 else 0)
+def d2: num % = max(if on_[k] then 1 else 0 for k in ks)
+def d3: num % = min(1, max(0, 1))
+def d4: num % = abs(if yes then 1 else 0)
+def d5: num % = sum(if on_[k] then 1 else 0 for k in ks)
+def d6: num % = max(1, 1) * 1
+def d7: num = max(1, 1)
+def d8: num % = d7
+def d9: (r num %, n int) = (r: max(1, 1), n: 1)
+def d10: num % = 0 + 1
+def d11: num % = max(0, 1) as if {yes = false}
+
+ask a1: d1, d2, d3
+ask a2: d4, d5, d6, d7, d8, d10
+ask a3: d9, d11
+ask a4: rise with rise = max(0, 1)
+ask a5: rec with rec.r = max(0, 1)
+ask a6: m * d1, m * d4
+ask a7: rise with rise = max(if on_[k] then 1 else 0 for k in ks)
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  rise = 1
+  yes = true
+  on_[*] = true
+  rec = (r: 1, n: 1)
+  m = 100.00 PLN

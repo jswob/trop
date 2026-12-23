@@ -1,0 +1,106 @@
+model places
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "L §7.1: a lone figure that gives a value to anything declared is in its declared unit, over a `num %` in per cent, wherever it stands: a row and a record's field in it, however deep (q_rec, q_deep), a pin of an item, a record or a field, an `if`'s branch in it, an `as if` (q_*pin*, q_*asif), a band's ends and values (q_bd, q_be, q_br, q_bw), an argument (bd(1)), an attribute and an observed row's (q_attr, q_obs), a solve's bracket and step (q_solv*), a record's field in a rule (q_ruled). `num %/year` likewise (q_year, q_ry, q_zero). In a comparison and in a band's formula nothing changes: 1 is 100 % (q_cmp, q_chk), 3600 is in x's unit (q_be)."
+source s "invented"
+unit PLN: currency minor 0.01
+index ks = int 1..3
+kind pays: event certain
+  leg cash: PLN
+  attr shr: num %
+  attr rr: (r num %, n int)
+place konto: accounts PLN lives 2026-01-01..
+place work: accounts PLN lives 2026-01-01..
+input item: num %
+input keyed[k in ks]: num %
+input rec: (r num %, n int)
+input year: num %/year
+input ry: (r num %/year, n int)
+input c: num
+input dd: date
+input p20: num %
+input p49: num %
+input p50: num %
+input p7: num %
+input six: num
+input y4: num %/year
+input y5: num %/year
+band bd(x: num %): num %
+band be(x: num %): num
+band br(x: num): (r num %, n int)
+band bw(x: num %/year): num
+def ruled: (r num %, n int)
+  rule here = (r: 1, n: 1)
+def rulin: (r num %, n int)
+  rule here = (r: if c > 0 then 1 else item, n: 1)
+def plus: num % = item
+def zero: num %/year
+  rule here = 1
+move mv: pays
+  on dd
+  leg cash from konto to work amount 1 PLN
+  attr shr = 1
+  attr rr = (r: 1, n: 1)
+ask q_item: item
+ask q_item_pin: item with item = 20
+ask q_item_pinif: item with item = if c > 0 then 20 else 1
+ask q_i_asif: item as if {item = 20}, item as if {item = if c > 0 then 1 else 0}
+ask q_keyed: keyed[k] for k in ks with keyed[2] = 20
+ask q_rec: rec, rec.r, rec.r * 1
+ask q_rec_pin: rec, rec.r with rec = (r: 20, n: 1)
+ask q_rec_pin1: rec.r with rec = (r: 1, n: 1)
+ask q_f_pin: rec, rec.r with rec.r = 20
+ask q_f_pin1: rec.r with rec.r = 1
+ask q_f_pinif: rec.r with rec.r = if c > 0 then 20 else 1
+ask q_f_asif: rec.r as if {rec.r = 20}, rec.r as if {rec = (r: 20, n: 1)}
+ask q_year: year
+ask q_year_pin: year with year = 5
+ask q_ry: ry, ry.r
+ask q_ry_pin: ry.r with ry.r = 5
+ask q_ry_pin2: ry.r with ry = (r: 5, n: 1)
+ask q_bd: bd(p20), bd(p49), bd(p50), bd(1)
+ask q_be: be(p20), be(p49), be(p50)
+ask q_br: br(1), br(1).r, br(six).r
+ask q_bw: bw(y4), bw(y5), bw(1)
+ask q_ruled: ruled, ruled.r, rulin.r
+ask q_ruled_pin: ruled.r with ruled.r = 20
+ask q_plus: plus with plus = 20
+ask q_zero: zero
+ask q_attr: mv.shr, mv.rr, mv.rr.r
+ask q_solv: solve item == p7 for item in [0, 10] to 1
+ask q_solv1: solve item == p7 for item in [0, 10 %] to 1 %
+ask q_solvr: solve year == y5 for year in [0, 10] to 1
+ask q_cmp: rec.r == 1, item == 1, 1 + rec.r, rec.r == item
+ask q_chk: check rec.r == 1
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  item = 10.4
+  keyed[1] = 1
+  keyed[2] = 2
+  keyed[3] = 100 %
+  rec = (r: 10.4, n: 5)
+  year = 5
+  ry = (r: 5, n: 2)
+  c = 1
+  dd = 2026-02-01
+  p20 = 20 %
+  p49 = 49 %
+  p50 = 50 %
+  p7 = 7
+  six = 6
+  y4 = 4 %/year
+  y5 = 5 %/year
+  bd: [0, 50) = 1
+  bd: [50, inf) = 20
+  be: [0, 50) = 1
+  be: [50, inf) = 0.12 * x - 3600
+  br: [0, 5) = (r: 1, n: 1)
+  br: [5, inf) = (r: 20, n: 1)
+  bw: [0, 5) = 1
+  bw: [5, inf) = 2
+  opening[konto] = 5000 PLN at 2026-01-01 start "s"
+  opening[work] = 0 PLN at 2026-01-01 start "s"

@@ -1,0 +1,45 @@
+model f4
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "L §5.11 Logic: `d in s`, s a `dates`, is decided as `any` over s, so s is read first: a refused s refuses the test though d is a hole (hol, told), over no days it is false (emp, n2), a `none` one is `RUN-NONE` (n1, n6; refcore said `RUN-DOMAIN`), and a hole one the hole (n4). A `none` d is refused where there is a day (n3)."
+
+source s "invented"
+index ks = int 1..3
+
+input d: date
+input off[k in ks]: dates
+input none_yet: dates
+input z: int
+input e: date
+input off2: dates
+input no: dates
+input nd: date
+input far: dates
+
+ask told: (e in off[z])
+ask hol: (d in off[z])
+ask as_list: (d in [d, e]), d == e
+ask emp: (d in none_yet), (d in [])
+
+ask n1: (e in no)
+ask n2: (nd in none_yet)
+ask n3: (nd in off2)
+ask n4: (e in far)
+ask n5: (d in off2), (e in off2)
+ask n6: (d in no)
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  d = ? "which day?"
+  e = 2026-01-05
+  off[*] = [2026-01-05]
+  none_yet = []
+  z = 7
+  off2 = [2026-01-04, 2026-01-05]
+  no = none
+  nd = none
+  far = ? "which days?"

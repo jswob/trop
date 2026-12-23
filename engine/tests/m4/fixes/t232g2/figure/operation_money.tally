@@ -1,0 +1,20 @@
+model operation_money
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "a figure an operation gives is a plain number, so max(0, 1) given to money is refused at load, where a lone 1 would be 1 PLN"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input base: money PLN
+
+ask a1: base with base = max(0, 1)
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  base = 100.00 PLN

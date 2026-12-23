@@ -1,0 +1,53 @@
+model okafor
+  tally 2
+  on 2035-01-01
+  start 2033-01-01
+  end 2035-12-31
+  note "The jar for things that break."
+
+source story "The Okafors' figures, chances and rule"
+
+unit GBP: currency minor 0.01
+
+input breaks[m in months]: dist
+input jar_start: money GBP
+input put_more: money GBP
+input put_usual: money GBP
+input repair: money GBP
+input stop_at: money GBP
+
+def before[m in months]: money GBP = if pos(m) > 1 then jar[m - 1] else jar_start
+def more[m in months]: bool
+  note "whether the higher amount goes in this month"
+  rule start = false when pos(m) == 1
+  rule going_on beats begins = jar[m - 1] < stop_at when pos(m) > 1 and more[m - 1]
+  rule begins = jar[m - 1] < 0 GBP when pos(m) > 1
+def jar[m in months]: money GBP = before[m] + (if more[m] then put_more else put_usual) - (if breaks[m] == 1 then repair else 0 GBP)
+
+ask q1: sum(mean(repair * breaks[m]) for m in months) as known 2032-12-31
+ask q2: round(share(any(jar[m] < 0 GBP for m in months where year_of(m) == 2033)), 0.0001 %, half-up) as known 2032-12-31
+ask q3: share(jar[2035-12] < 0 GBP) as known 2032-12-31
+ask q3_est: share(jar[2035-12] < 0 GBP) as known 2032-12-31 paths 10000 seed 1
+ask q4: share(jar[2035-12] < 0 GBP) with stop_at = 500 GBP as known 2032-12-31
+ask q4_est: share(jar[2035-12] < 0 GBP) with stop_at = 500 GBP as known 2032-12-31 paths 10000 seed 1
+ask q5: mean(jar[2034-12]), round(share(any(jar[m] < 0 GBP for m in months where year_of(m) == 2035)), 0.0001 %, half-up) as known 2035-01-01
+
+version figures
+  cite story
+  governs always
+  known 2032-12-31
+  breaks[*] = binomial(1, 0.125) "1 in 8"
+  jar_start = 260 GBP
+  put_more = 75 GBP
+  put_usual = 45 GBP
+  repair = 340 GBP
+  stop_at = 200 GBP
+
+version two_years_later
+  cite story
+  governs always
+  known 2035-01-01
+  breaks[2033-01..2034-12] = binomial(1, 0) "nothing broke in the other months"
+  breaks[2033-03] = binomial(1, 1)
+  breaks[2033-10] = binomial(1, 1)
+  breaks[2034-06] = binomial(1, 1)

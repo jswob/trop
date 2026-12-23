@@ -1,0 +1,28 @@
+model f1
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+input p: num
+input rate: num %
+def ruled: num % = p
+def rec: (r num %) = (r: p)
+band scale(x: num): num %
+
+ask by_rule: ruled, round(ruled, 1, half-up)
+ask by_pin: rate, round(rate, 1, half-up) with rate = p
+ask by_as_if: (round(rate, 1, half-up)) as if {rate = p}
+ask by_record: rec.r, round(rec.r, 1, half-up)
+ask by_band: scale(1), round(scale(1), 1, half-up)
+ask by_scenario: rate, round(rate, 1, half-up) in sc law 2026-06-30
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  p = 0.104
+  rate = 1 %
+  scale: (0, inf) = p

@@ -1,0 +1,89 @@
+
+
+model f4
+  tally 2
+  on 2027-01-01
+  start 2027-01-01
+  end 2027-12-31
+
+version v
+  cite s
+  governs always
+  known 2027-01-01
+  d1 = 2027-02-10
+  d2 = 2027-03-10
+  d3 = 2027-04-10
+  d4 = 2027-12-31
+  yy = 2027
+  q = 50.00 PLN
+  lo = 7.00 PLN
+  opening[acct] = 500.00 PLN at 2027-01-01 start
+  opening[sav] = 20.00 PLN at 2027-01-01 start
+  opening[shop] = 0.00 PLN at 2027-01-01 start
+  opening[kiosk] = 0.00 PLN at 2027-01-01 start
+
+ask a6: zq01mv[1].day, zq01mv[2].cash.amount, bal(kiosk, 2027-12-30), bal(kiosk, 2027-12-31)
+
+ask a5: bal(shop, 2027-06-30)
+
+ask a4: bal(shop, 2027-06-30), n, zq02mv.day, zq04mv.cash.amount
+
+ask a3: n
+
+ask a2: zq02mv.day, dd
+
+ask a1: dd
+
+move zq01mv[k in ks where zq03mv.cash.amount > lo]: outs
+  on d4
+  leg cash from acct to kiosk amount lo
+
+move zq04mv: outs
+  on d2
+  when zq03mv.cash.amount > lo
+  leg cash from acct to shop amount lo
+
+move zq02mv: outs
+  on dd
+  leg cash from acct to shop amount lo
+
+move zq03mv: transfers
+  on d1
+  leg cash from sav to acct amount q
+
+def n: int = count(o.day < d4 for o in outs over yy)
+
+def dd: date = if zq03mv.cash.amount > lo then d2 else d3
+
+index ks = int 1..2
+
+input lo: money PLN
+
+input q: money PLN
+
+input yy: year
+
+input d4: date
+
+input d3: date
+
+input d2: date
+
+input d1: date
+
+place kiosk: accounts PLN lives 2027-01-01..
+
+place shop: accounts PLN lives 2027-01-01..
+
+place sav: pot lives 2027-01-01..
+
+place acct: accounts PLN lives 2027-01-01..
+
+kind outs: event certain
+  leg cash: PLN
+
+kind pot: place PLN min 0
+
+unit PLN: currency minor 0.01
+
+source s "invented"

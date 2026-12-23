@@ -1,0 +1,81 @@
+model open_field
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "a field pin changes no other answer: an open if of records is the hole unless the records are equal, whichever field is read; a refused pin of a field nobody takes is left out"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index ks = int 1..2
+
+input open: bool
+
+input one: (a int, r num %)
+
+input two: (a int, r num %)
+
+input alike: (a int, r num %)
+
+input far: (a int, r num %)
+
+input keyed[k in ks]: (a int, r num %)
+
+input z: int
+
+input off[k in ks]: int
+
+input base: money PLN
+
+def pick: (a int, r num %) = if open then one else two
+
+def rate: num % = pick.r
+
+ask a1: (if open then one else two).a
+
+ask a2: (if open then one else two).a with far.r = 9
+
+ask a3: (if open then one else two).a with one.r = 9
+
+ask a4: (if open then one else two).r with two.r = 10
+
+ask a5: (if open then one else two).a with two.r = 10
+
+ask a6: pick, pick.a, rate with far.a = 3
+
+ask a7: pick.a, base * rate with two.r = 10
+
+ask b1: (if open then one else alike).r with alike.a = off[z]
+
+ask b2: (if open then one else alike).a with alike.a = off[z]
+
+ask b3: (if open then one else alike) with alike.a = off[z]
+
+ask b4: (if open then one else two).r with one.a = off[z]
+
+ask b5: (if open then keyed[1] else keyed[2]).a with keyed[*].r = 1
+
+ask b6: (if open then keyed[1] else keyed[2]).a with keyed[1].r = 1
+
+ask b7: sum((if open then keyed[k] else one).a for k in ks) with keyed[*].r = 10
+
+ask b8: (if open then one else two).a with open = true, two.r = 9
+
+ask b9: check (if open then one else two).a == 1 with one.r = 9
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  open = ? "which?"
+  one = (a: 1, r: 10)
+  two = (a: 1, r: 20)
+  alike = (a: 1, r: 10)
+  far = (a: 1, r: 30)
+  keyed[1] = (a: 1, r: 10)
+  keyed[2] = (a: 1, r: 20)
+  z = 7
+  off[*] = 1
+  base = 100.00 PLN

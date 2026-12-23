@@ -1,0 +1,62 @@
+
+
+model worlds
+  tally 2
+  on 2027-01-01
+  start 2027-01-01
+  end 2027-12-31
+  note "a leg refused in the scenario alone, read by a payment, beside the base on one line"
+
+version v
+  cite s
+  governs always
+  known 2027-01-01
+  take = 5.00 PLN
+  top = 80.00 PLN
+  d1 = 2027-02-10
+  d2 = 2027-03-10
+  opening[acct] = 500.00 PLN at 2027-01-01 start
+  opening[sav] = 20.00 PLN at 2027-01-01 start
+  opening[shop] = 0.00 PLN at 2027-01-01 start
+
+ask a5: bal(shop, 2027-03-31) as if {take = 50.00 PLN}, bal(shop, 2027-03-31), owed as if {take = 50.00 PLN}, owed
+
+ask a4: diff(owed) in more against worlds
+
+ask a3: owed, owed with take = 50.00 PLN
+
+ask a2: owed, bal(shop, 2027-03-31)
+
+ask a1: bal(shop, 2027-03-31), owed
+
+move zq01mv: transfers
+  on d2
+  at d2
+  leg cash from acct to shop amount owed
+
+move zq02mv: transfers
+  on d1
+  at d1
+  leg cash from sav to acct amount take
+
+def owed: money PLN = top - zq02mv.cash.amount
+
+place shop: accounts PLN lives 2027-01-01..
+
+place sav: pot lives 2027-01-01..
+
+place acct: accounts PLN lives 2027-01-01..
+
+input d2: date
+
+input d1: date
+
+input top: money PLN
+
+input take: money PLN
+
+kind pot: place PLN min 0
+
+unit PLN: currency minor 0.01
+
+source s "invented"

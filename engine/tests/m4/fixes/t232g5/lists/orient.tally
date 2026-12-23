@@ -1,0 +1,26 @@
+model p
+  tally 2
+  on 2030-12-31
+  start 2030-01-01
+  end 2030-12-31
+  note "L §5.18 Output: `orient <way>` is the last entry of each result's register, on every form (i1 to i8), a line that is a refusal included (h7). A query that is a whole expression of the line prints its horizon (h1, h3, h4, h6); inside a larger one it doesn't (h2)."
+source src "own"
+index ks = [a, b]
+input w[k in ks]: num
+input x: num
+def coin: dist = discrete(w[k] for k in ks)
+input ou: dist
+version v
+  cite src
+  governs always
+  known 2030-01-01
+  w[*] = 0.5
+  x = 1
+  ou = normal(0, 1) to 0.01
+ask i2: x for k in ks orient higher
+ask i3: inputs-of x orient higher
+ask i4: readers-of x orient higher
+ask i5: check x == w[a] orient higher
+ask i6: diff(x) in p against p for k in ks orient higher
+ask i7: explain x orient higher
+ask i8: solve x == w[a] for x in [0, 1] to 1 orient higher

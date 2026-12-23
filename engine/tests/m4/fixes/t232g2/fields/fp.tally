@@ -1,0 +1,23 @@
+model fp
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+input rec: (a int, b num)
+input n: int
+input half: num
+def bad: num = n / half
+ask f1: (rec.a as if {rec.a = n}) with rec.a = bad
+ask f2: (rec.b as if {rec = (a: n, b: half)}) with rec.a = bad
+ask f3: rec.b with rec.a = bad
+ask f4: n with rec.a = bad
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  n = 4
+  half = 2.5
+  rec = (a: 1, b: 2)

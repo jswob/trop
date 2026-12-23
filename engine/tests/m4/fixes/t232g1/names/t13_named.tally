@@ -1,0 +1,118 @@
+
+
+model x
+  tally 2
+  on 2027-01-01
+  start 2027-01-01
+  end 2027-12-31
+
+ask a7: any(o.amt > fee for o in outs over yy), all(o.amt > fee for o in outs over yy)
+
+ask a5: zq01mv.cash.amount as if {take = 5.00 PLN}, zq01mv.cash.amount as if {take = 60.00 PLN}, zq01mv.cash.amount
+
+ask a4: zq01mv.cash.amount, bal(bar, 2027-05-01)
+
+ask a3: kv[zq02mv] as if {take = 5.00 PLN}, kv[zq02mv], kv[zq03mv]
+
+ask a2: kv[zq02mv], kv[zq02mv] as if {take = 5.00 PLN}, kv[zq02mv]
+
+ask a1: zq02mv.amt, zq03mv.amt
+
+version q
+  cite s
+  governs always
+  known 2027-01-01
+  mm = 2027-02
+
+def kv[p in outs]: money PLN = p.amt
+
+move zq01mv: transfers
+  on d3
+  leg cash from acct to bar amount if zq05mv.amt > fee then zq05mv.amt else fee
+
+move zq05mv: outs
+  on d2
+  attr amt = zq04mv.cash.amount
+  leg cash from acct to bar amount fee
+
+move zq03mv: outs
+  on d2
+  attr amt = zq02mv.amt
+  leg cash from acct to shop amount fee
+
+move zq02mv: outs
+  on d2
+  attr amt = fl
+  leg cash from acct to shop amount fee
+
+def fl: money PLN = sum(p.cash.amount for p in transfers over mm)
+
+input bank: observed
+
+input mm: month
+
+move zq04mv: transfers
+  on d1
+  leg cash from sav to acct amount take
+
+version v
+  cite s
+  governs always
+  known 2027-01-01
+  take = 50.00 PLN
+  fee = 7.00 PLN
+  tru = true
+  d1 = 2027-02-10
+  d2 = 2027-03-10
+  d3 = 2027-04-10
+  yy = 2027
+  opening[acct] = 500.00 PLN at 2027-01-01 start
+  opening[sav] = 20.00 PLN at 2027-01-01 start
+  opening[shop] = 0.00 PLN at 2027-01-01 start
+  opening[bar] = 0.00 PLN at 2027-01-01 start
+
+place bar: accounts PLN lives 2027-01-01..
+
+place shop: accounts PLN lives 2027-01-01..
+
+place sav: pot lives 2027-01-01..
+
+place acct: accounts PLN lives 2027-01-01..
+
+input tru: bool
+
+input unk: money PLN
+
+input yy: year
+
+input d3: date
+
+input d2: date
+
+input d1: date
+
+input fee: money PLN
+
+input take: money PLN
+
+kind dues: event certain
+  leg cash: PLN
+  attr due: date
+
+kind notes: event certain
+  attr amt: money PLN
+
+kind two: event certain
+  leg cash: PLN
+  leg more: PLN
+  attr amt: money PLN
+
+kind outs: event certain
+  leg cash: PLN
+  attr amt: money PLN
+
+kind pot: place PLN min 0
+
+unit PLN: currency minor 0.01
+
+source s "invented"

@@ -19,7 +19,7 @@ input rent: money PLN
 def total: num % = 1 + rise
 def less: num % = 1 - rise
 def most: num % = max(1, rise)
-def mixed: num % = if c > 0 then 1 + rise else 1
+def mixed: num % = if c > 0 then 1 + rise else 1 %
 def both: num % = sum(if w[k] > rise then 1 else w[k] for k in ks)
 
 version v

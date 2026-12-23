@@ -102,13 +102,19 @@ mod tests {
     ];
 
     /// tally 2.3.2's groups (#287), a list apart for the same reason.
-    const T232_GROUPS: [&str; 14] = [
+    const T232_GROUPS: [&str; 23] = [
         "fixes-t232adjust",
         "fixes-t232bound",
+        "fixes-t232chance",
         "fixes-t232circle",
         "fixes-t232clauses",
         "fixes-t232diff",
+        "fixes-t232fields",
+        "fixes-t232figure",
+        "fixes-t232given",
         "fixes-t232keys",
+        "fixes-t232lists",
+        "fixes-t232names",
         "fixes-t232one",
         "fixes-t232order",
         "fixes-t232review",
@@ -116,6 +122,9 @@ mod tests {
         "fixes-t232solve",
         "fixes-t232types",
         "fixes-t232walk",
+        "spec-t232fields",
+        "spec-t232figure",
+        "spec-t232given",
         "spec-t232one",
     ];
 
@@ -850,6 +859,86 @@ mod tests {
         group_holds(VECTORS, "fixes-t232adjust");
     }
 
+    /// Neither a movement's name nor its place in the text decides what reaches it (#287; L §8, E
+    /// §4.3; rulings 40 to 42): the review's texts for F1 and F2, a chain of 40 links, decisions,
+    /// legs and attributes. `m4/fixes/t232g1/names/`.
+    #[test]
+    fn m4_fixes_t232names() {
+        group_holds(VECTORS, "fixes-t232names");
+    }
+
+    /// A lone figure is in its declared unit wherever it gives a value to something declared, and
+    /// a figure an operation gives is a plain number (#287; L §7.1; rulings 34 to 39 and 45):
+    /// each place of the writer's table (`places`, `record`, `args`, `giv`), a bare 1 in every
+    /// form of a `num %` rule (`below`, `branch`, `deep`, `mixed`) beside the forms that stay 1
+    /// %, the review's and its fix's findings (`ag`, `asif`, `operation`, `year_if`, `unlike`),
+    /// and what prints in the declared type (`printed`, `messages`). `m4/fixes/t232g2/figure/`.
+    #[test]
+    fn m4_fixes_t232figure() {
+        group_holds(VECTORS, "fixes-t232figure");
+    }
+
+    /// What gives an item its value gives one of its type (#287; L §5.11, §2.5, §3.2, §8; rulings
+    /// 29, 30): G2's review (B1, B2, A1, N1; `dates_hole`, `mode`, `percent`), a term over an
+    /// unknown member (`term`, `member`), the bounds of `sum` and `fill` (each true value inside,
+    /// by a second method), a range's or a list's key in another unit (`range_years`,
+    /// `list_units`), a `given` worked out (`worked_out`). `m4/fixes/t232g2/given/`.
+    #[test]
+    fn m4_fixes_t232given() {
+        group_holds(VECTORS, "fixes-t232given");
+    }
+
+    /// A pin of a record's field pins that field alone, and the register lists the pins a result
+    /// took (#287; L §5.11, §8.2; rulings 31, 44, 46): forwards (`fwd`), reversed (`rev`) and
+    /// each ask alone. `m4/fixes/t232g2/fields/`.
+    #[test]
+    fn m4_fixes_t232fields() {
+        group_holds(VECTORS, "fixes-t232fields");
+    }
+
+    /// What a listing prints (#287; L §8.2, E §8.2, §3.2; ruling 43): the `unfulfilled:`
+    /// movements a refusal rests on, `explain`'s steps with their `to u`, `check`'s sides,
+    /// `orient` on every form. `m4/fixes/t232g5/lists/`.
+    #[test]
+    fn m4_fixes_t232lists() {
+        group_holds(VECTORS, "fixes-t232lists");
+    }
+
+    /// Chance without paths (#287; L §5.16): the courses of a query and their count, closed
+    /// forms, a query inside a query, sample pins, what is refused (`RUN-COURSES`, `RUN-EMPTY`),
+    /// an estimate that names itself, a `dist %`, and the six stories of the blind reading with
+    /// their questions. M7's, held for #267 but for the ask that reads nothing random; the runs
+    /// past 10 s are `m4/load/chance.tsv`'s. `m4/fixes/t232g4/chance/`.
+    #[test]
+    fn m4_fixes_t232chance() {
+        group_holds(VECTORS, "fixes-t232chance");
+    }
+
+    /// The text's answers where tally 2.3.2's third pin prints another (#287; its rows in
+    /// `fixes-t232figure` are held): A year in a record's pin (`yk`, `year_if`, `year_key_if`),
+    /// an `if` of records with money beside a `num PLN` (`unlike_money`), a pin no read takes
+    /// (`giv`).
+    #[test]
+    fn m4_fixes_spec_t232figure() {
+        group_holds(SPEC, "spec-t232figure");
+    }
+
+    /// The text's answers where tally 2.3.2's third pin prints another (#287; its rows in
+    /// `fixes-t232given` are held): `hand` r1: two records equal in number, each field with both
+    /// intervals.
+    #[test]
+    fn m4_fixes_spec_t232given() {
+        group_holds(SPEC, "spec-t232given");
+    }
+
+    /// The text's answers where tally 2.3.2's third pin prints another (#287; its rows in
+    /// `fixes-t232fields` are held): The pins a read took, and an open `if` of records (rulings
+    /// 44 and 46).
+    #[test]
+    fn m4_fixes_spec_t232fields() {
+        group_holds(SPEC, "spec-t232fields");
+    }
+
     /// An output's asks: each first line with the lines under it, the warnings left out.
     fn asks_of(out: &str) -> Vec<Vec<String>> {
         let mut asks: Vec<Vec<String>> = Vec::new();
@@ -879,11 +968,82 @@ mod tests {
     /// text has that name.
     fn reversed(id: &str) -> Option<&str> {
         let asks = [
+            "fixes/t232g1/names/C40/rev",
             "fixes/t232g1/review/projected/rev",
             "fixes/t232g1/review/worlds/rev",
         ];
         id.strip_suffix("/turned")
             .or_else(|| id.strip_suffix("/rev").filter(|_| !asks.contains(&id)))
+    }
+
+    /// The names of a reality's movements, in order (`over` is a word of the language too, so a
+    /// twin keeps it).
+    fn movements(files: &[u8]) -> Vec<String> {
+        let table = String::from_utf8_lossy(files);
+        let names: BTreeSet<String> = table
+            .lines()
+            .filter_map(|l| l.strip_prefix("move "))
+            .map(|l| {
+                l.split([':', '[', ' '])
+                    .next()
+                    .unwrap_or_default()
+                    .to_owned()
+            })
+            .filter(|n| n != "over")
+            .collect();
+        names.into_iter().collect()
+    }
+
+    /// The law of names on the stored answers (ruling 40; L §8 What a result reads, E §4.3): a
+    /// text whose movements are renamed so that their order turns, its sections the other way
+    /// round (`<text>_named`), answers each ask as the text does, the names put back: the same
+    /// first line, and the same lines under it, whose order may follow the names.
+    #[test]
+    fn m4_fixes_t232_names_change_no_answer() {
+        let all = vectors(VECTORS).expect("m4/vectors.refcore reads");
+        let mut looked = 0_usize;
+        let mut broken: Vec<String> = Vec::new();
+        for v in all.iter().filter(|v| v.id.starts_with("fixes/t232")) {
+            let Some(text) = v.id.strip_suffix("_named/all") else {
+                continue;
+            };
+            let own = format!("{text}/");
+            let alone: Vec<_> = all.iter().filter(|o| o.id.starts_with(&own)).collect();
+            let names = alone
+                .first()
+                .map(|o| movements(&o.files))
+                .unwrap_or_default();
+            let back = |line: &str| {
+                names.iter().enumerate().fold(line.to_owned(), |l, (i, n)| {
+                    l.replace(&format!("zq{:02}mv", names.len() - i), n)
+                })
+            };
+            let sorted = |ask: &[String]| -> (Option<String>, Vec<String>) {
+                let mut under: Vec<String> = ask.iter().skip(1).map(|l| back(l)).collect();
+                under.sort();
+                (ask.first().map(|l| back(l)), under)
+            };
+            for ask in asks_of(&v.refcore.out) {
+                let ask = sorted(&ask);
+                let first = ask.0.clone().unwrap_or_default();
+                let id = first.split([':', ' ']).next().unwrap_or_default();
+                let holds = alone
+                    .iter()
+                    .filter(|o| o.id.strip_prefix(&own) == Some(id))
+                    .any(|o| asks_of(&o.refcore.out).iter().any(|a| sorted(a) == ask));
+                if !holds {
+                    broken.push(format!("{}: {first}", v.id));
+                }
+                looked += 1;
+            }
+        }
+        assert!(looked > 26, "{looked} answers looked at");
+        assert!(
+            broken.is_empty(),
+            "{} answers depend on the names:\n{}",
+            broken.len(),
+            broken.join("\n")
+        );
     }
 
     /// R7's own law on the stored answers (#279: an answer depended on what was read before it):
@@ -899,7 +1059,13 @@ mod tests {
         let alone = |text: &str, line: &str| -> Vec<Vec<String>> {
             let id = line.split([':', ' ']).next().unwrap_or_default();
             mine.iter()
-                .find(|v| v.id == format!("{text}/{id}"))
+                // a whole text load refuses prints one line, the same for each ask alone
+                .find(|v| {
+                    v.id == format!("{text}/{id}")
+                        || (id == "refused"
+                            && reversed(&v.id).is_none()
+                            && v.id.rsplit_once('/').is_some_and(|(t, _)| t == text))
+                })
                 .map(|v| asks_of(&v.refcore.out))
                 .unwrap_or_default()
         };

@@ -1,0 +1,80 @@
+
+
+model readers
+  tally 2
+  on 2027-01-01
+  start 2027-01-01
+  end 2027-12-31
+  note "one refused leg read four ways, by a movement booked before it, in its batch and after it"
+
+version v
+  cite s
+  governs always
+  known 2027-01-01
+  take = 50.00 PLN
+  one = 1.00 PLN
+  lo = 7.00 PLN
+  yy = 2027
+  d[before] = 2027-02-01
+  d[with_it] = 2027-02-10
+  d[after] = 2027-03-10
+  opening[acct] = 900.00 PLN at 2027-01-01 start
+  opening[sav] = 20.00 PLN at 2027-01-01 start
+  opening[shop] = 0.00 PLN at 2027-01-01 start
+
+ask a7: zq01mv[total, before].cash.amount, amt[total], bal(shop, 2027-02-09)
+
+ask a6: bal(shop, 2027-02-09), amt[field], bal(shop, 2027-02-10)
+
+ask a5: zq01mv[many, before].cash.amount, zq01mv[many, with_it].cash.amount, zq01mv[many, after].cash.amount
+
+ask a4: zq01mv[flow, before].cash.amount, zq01mv[flow, with_it].cash.amount, zq01mv[flow, after].cash.amount
+
+ask a3: zq01mv[total, before].cash.amount, zq01mv[total, with_it].cash.amount, zq01mv[total, after].cash.amount
+
+ask a2: zq01mv[field, before].cash.amount, zq01mv[field, with_it].cash.amount, zq01mv[field, after].cash.amount
+
+ask a1: amt[w] for w in way
+
+move zq01mv[w in way, t in time]: transfers
+  on d[t]
+  leg cash from acct to shop amount amt[w]
+
+move zq02mv: ovs
+  on d[with_it]
+  leg cash from sav to acct amount take
+
+def amt[w in way]: money PLN
+  rule field = zq02mv.cash.amount when w == field
+  rule total = sum(o.cash.amount for o in ovs over yy) when w == total
+  rule flow = flows(zq02mv, yy) when w == flow
+  rule many = one * count(o in ovs over yy where o.cash.amount > lo) when w == many
+
+place shop: accounts PLN lives 2027-01-01..
+
+place sav: pot lives 2027-01-01..
+
+place acct: accounts PLN lives 2027-01-01..
+
+input d[t in time]: date
+
+input yy: year
+
+input lo: money PLN
+
+input one: money PLN
+
+input take: money PLN
+
+index time = [before, with_it, after]
+
+index way = [field, total, flow, many]
+
+kind ovs: event certain
+  leg cash: PLN
+
+kind pot: place PLN min 0
+
+unit PLN: currency minor 0.01
+
+source s "invented"

@@ -1,0 +1,77 @@
+
+
+model x
+  tally 2
+  on 2027-01-01
+  start 2027-01-01
+  end 2027-12-31
+  note "an attribute that reads a refused leg is refused for a later reader, planned for an earlier one"
+
+version v
+  cite s
+  governs always
+  known 2027-01-01
+  take = 50.00 PLN
+  fee = 7.00 PLN
+  d1 = 2027-02-10
+  d2 = 2027-03-10
+  d3 = 2027-04-10
+  yy = 2027
+  opening[acct] = 500.00 PLN at 2027-01-01 start
+  opening[sav] = 20.00 PLN at 2027-01-01 start
+  opening[shop] = 0.00 PLN at 2027-01-01 start
+
+ask a5: zq04mv.cash.amount, zq03mv.cash.amount
+
+ask a4: zq03mv.cash.amount, zq04mv.cash.amount
+
+ask a3: sum(o.amt for o in outs over yy)
+
+ask a2: bal(shop, 2027-02-28), zq01mv.amt, zq01mv.day, zq01mv.cash.amount
+
+ask a1: zq01mv.amt
+
+move zq04mv: transfers
+  on d1
+  leg cash from acct to shop amount zq01mv.amt
+
+move zq03mv: transfers
+  on d3
+  leg cash from acct to shop amount zq01mv.amt
+
+move zq01mv: outs
+  on d2
+  attr amt = zq02mv.cash.amount
+  leg cash from acct to shop amount fee
+
+move zq02mv: transfers
+  on d1
+  leg cash from sav to acct amount take
+
+place shop: accounts PLN lives 2027-01-01..
+
+place sav: pot lives 2027-01-01..
+
+place acct: accounts PLN lives 2027-01-01..
+
+input yy: year
+
+input d3: date
+
+input d2: date
+
+input d1: date
+
+input fee: money PLN
+
+input take: money PLN
+
+kind outs: event certain
+  leg cash: PLN
+  attr amt: money PLN
+
+kind pot: place PLN min 0
+
+unit PLN: currency minor 0.01
+
+source s "invented"
