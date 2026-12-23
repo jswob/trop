@@ -7,6 +7,16 @@ or unclear it refuses `REFCORE-UNSPECIFIED <section>: <what>` (the list is `UNSP
 interpreter doesn't build refuses `REFCORE-NOT-YET <construct>`. Nothing may crash: an internal error becomes
 `REFCORE-NOT-YET an input this interpreter can't handle (...)` unless `REFCORE_DEBUG` is set.
 
+## tally 2.3.2, names decide nothing; a list key's unit (issue #287; 1 928 tests)
+
+- **Names.** A refused result lists what was read before the refusal, and a sum over movements reads them by day, then id:
+  so on one day a rename can change which `unfulfilled:` lines stand under a refusal, or which of two refusals prints
+  (L §8, the first in its order). A group stated `same` is listed by its first side, by id. No value changes.
+- **`resolve_text`** gives a figure with a unit its unit, so a list's keys are figure and unit; `resolve_key_literal` takes
+  the member a literal equals (`12 month` in `[1 year]`); `key_order` compares quantities.
+- Left: outside a pin, a key of a `num %` range prints as a plain number (`c1 (p = 0.02)`, `pay[0.02]`, `fac at 0.03: no
+  value`), since the key carries no type there. A refused leg read by name also lists what it read as planned.
+
 ## tally 2.3.2, a distribution over a percentage, members in years, refused reads' registers (issue #287; 1 922 tests)
 
 - **A `dist` carries its unit's scale** as a `num` does; `m_t_dist` gives it to the parameters `PARAM_UNITS` names, a rate

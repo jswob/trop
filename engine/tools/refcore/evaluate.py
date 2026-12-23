@@ -16,7 +16,7 @@ from . import ty as T
 from .dates import (Period, day_period, month_period, quarter_period, year_period, month_of, quarter_of, year_of,
                     add_days, add_months, age, age_months, overlap_days, last_day, WEEKDAYS, ONE_DAY, next_day,
                     end_months, END, past_days)
-from .loader import resolve_key_literal, resolve_text, list_value
+from .loader import key_order, resolve_key_literal, resolve_text, list_value
 from .errors import TallyError, LoadError, Refusal, Unspecified, NotYet, load_now, at_run
 from .model import (in_world, set_world, Span, visible, InputInfo, DefInfo, BandInfo, key_text, _kv,
                     Undecided)
@@ -984,7 +984,7 @@ class Engine:
             return m.axes[dom[1]].options.index(k.name)
         if dom[0] == 'kind':
             return m.kind_order_key(m.things[k.name], dom[1], self.ask_K)
-        return k
+        return key_order(m, k, dom)
 
     def unstated_ok(self, r, keys, info):
         """A key a row leaves unstated, or covers with *, is one its index or kind had on the
@@ -3030,7 +3030,9 @@ class Engine:
                             break
                     k = benv[b.var] = self.pin_key(k, b, benv, ctx, kn)
                     keys.append(_kv(k))
-                    ktexts.append(key_text(k))
+                    # a stepped range's key by its type: `fac[2 %]` (L §2.4)
+                    ktexts.append(fmt_typed(k, getattr(b.node, '_range_type', None)) if b.dom[0] == 'range' and
+                                  isinstance(k, Num) else key_text(k))
                 if keyhole:
                     continue
                 c = Coll()

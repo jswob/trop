@@ -2735,6 +2735,8 @@ def key_order(m, k, dom):
         return m.kind_order_key(t, dom[1], m.on)
     if dom[0] == 'list':
         return [resolve_text(x) for x in dom[1]].index(key_text(k))
+    if isinstance(k, Num):
+        return k.q * U.canon(k.u)[1]
     return k
 
 
@@ -2754,6 +2756,8 @@ def resolve_text(n):
         return n.id
     if n.k == 'key':
         return n.v
+    if n.k == 'num' and n.get('unit'):
+        return key_written(n)       # with its unit: 1 month and 1 year are two keys of a list (L §2.5)
     return n.get('text') or str(n.get('v'))
 
 
@@ -2844,10 +2848,14 @@ def resolve_key_literal(m, kn, dom, loc):
         raise LoadError('LOAD-KEY', '%s is not a key of %s' % (t or key_written(kn), dom[1]), loc)
     if kind == 'list':
         t = resolve_text(kn)
+        if t not in [resolve_text(x) for x in dom[1]]:
+            v = list_value(m, kn)       # 12 month is the member 1 year, 1.00 PLN the member 1 PLN (L §2.5)
+            kn, t = next(((x, resolve_text(x)) for x in dom[1] if v is not None and not isinstance(x, str)
+                          for w in [list_value(m, x)] if w is not None and _kv(w) == _kv(v)), (kn, t))
         if t in [resolve_text(x) for x in dom[1]]:
             if isinstance(kn, str):
                 return int(t) if t.lstrip('-').isdigit() else Key('[list]', t)
-            if kn.k == 'num' and kn.isint:
+            if kn.k == 'num' and kn.isint and not kn.unit:
                 return int(kn.v)
             return Key('[list]', t)
         raise LoadError('LOAD-KEY', '%s is not a key of the list' % t, loc)
