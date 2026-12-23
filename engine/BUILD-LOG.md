@@ -11364,3 +11364,88 @@ Built from the plan's text (§3, §4, §6's N280, N273.7, N273.10 and the key pa
 - **What I tried:** nothing on the fault itself, which is on the round's border (`fulfils`, adjustments). The narrow form is to give the leg as planned where its walk ends in `ENGINE-INVARIANT`, as refcore's copy does. **I didn't take it,** because I read these lines as inside R7: L §8 says `ENGINE-INVARIANT` refuses every result, and R-66 that an error isn't dropped. If the lead counts them as outside, the narrow form is a few lines.
 - **What I ask:** take #273 item 19 out of M5a's list and mend it in this run, which I recommend; or rule for the narrow form.
 - **State:** the group's last commit; nothing uncommitted
+
+## 2026-12-23 tally 2.3.2 G2: bounds and types (issue #287)
+
+The seven items of the group, one bound mended from the list below, and one fault of my own that the sweep found. Built from the plan (§6, §7, §8), `answer.md`'s C-1 to C-3 and C-9, and rulings 15 to 20. The pin and T's vectors come later.
+
+**What it does:**
+
+- **Weights** (L §5.13, §5.15, §8.4). `crps` takes w ≥ 0 and Σw > 0, else `RUN-WEIGHTS`. A known weight below 0 refuses in `crps`, `discrete` and `prorata`, whatever else is a hole, and before a later weight's own refusal.
+- **A value given to an item** (L §6.4, §5.11). A scenario's row past its index is `RUN-KEY`, a fraction at an `int` key `RUN-NOT-INT`, the same for a pin. `min` and `max` of a money and a `num CUR` print as their type.
+- **A pin nobody reads refuses nothing** (S3, D5; L §5.11). A pin's run refusal is pinned, as a hole is, and refuses what reads the cell. A pin's key names its cell whether the index holds it yet or not. A refusal at load stands.
+- **An `if` left open by a hole** holds the intervals of both branches (L §7.3).
+- **`x in [a, b]`** is `==` against each member (L §4.2): true where one is equal, false where none is for certain, else the hole. `d in s` of a `dates` value, exit 69 before, came with it.
+
+**Choices:**
+
+- A pin's key that is no key at all of its index (1.234 at an `int`, a month outside the index) pins no cell. A key whose own expression is refused (1/0) refuses the line, and a hole key makes it the hole. Refcore refuses the line in the first case.
+- A pinned refusal isn't listed under `pinned:`; `explain` shows it as `pin cnt = RUN-NOT-INT`, as refcore does.
+- A band's argument past its index stays the band's hole.
+- Two records with equal numbers and different intervals under an open `if` are a hole, on both engines.
+
+**Sizes** against be406670: code +768 −381, tests +689 −7. `prorata.rs` is +162 −140 of it: its weights are read whole before anything is judged.
+
+**The probes of §13's G2** print their lines: `r2tie`, `r1dec`, `r3w`, `kpast`, `solvecap` (as ruling 15 has it), `kk`, `r4c`, `in1`, `L7_3_bound_of_an_undecided_if`, `planner/bound/b`. The last one's 11 bounds agree with `truth.py`, run beside it, to every printed digit.
+
+**The bounds list.** Every operation that takes an ≈ value, read in the code; the figures come from hand hulls or `tmp/spec-2.3.2/g2/truth_bn.py` (40 digits), never from an engine.
+
+- *Mended, two:* an `if` left open by a hole; and a `sum` member nobody can tell in or out whose term is ≈ 0, which added nothing and now adds its interval. Three keys of `ln(1.045)` to 0.1 are truly 0.132 where `≈ 0 ± 0.05` was printed; now `± 0.15`. **Refcore still prints the old interval there: for the spec writer.**
+- *Pass it on, checked:* `+ − × ÷`, unit conversion, `abs`, `min`, `max`, whole powers, `exp ln sqrt`, `periodic factor accrue`, `marginal`, a range's values, the `sum min max` aggregates, `pmf` and `cdf` of a `discrete`, a normal's `cdf quantile crps`, a list's `crps` (operation by operation, so wider than the truth, as §5.15 says), the last share under `rest last`, `value` through prices, an `int` given an ≈ whole number, pins, record fields, scenario rows, `diff`, a check's difference, both parts of a `partial`.
+- *Don't, rightly, since they are decided on the number (§7.3):* comparisons, `==`, `in`, `where`, `count`, `argmin`, `argmax`, the choice of `first` and `last`, a band's row, a key, a range's last member, the whole-power test, a zero divisor, a discount rate of 1, the sign in a `solve`, a `discrete`'s quantile, `round`, `prorata`'s rounded shares, the step of `to u`, the days in a date.
+- *Exact by rule:* booked amounts, so balances too.
+- *Different intervals give a hole, never a lost bound:* `windows.rs`'s `agreed`, and a def whose rule is left open.
+- *Not tried:* values over paths, exit 69 until M7.
+
+**What moved,** be406670's binary against this one; every line is of a class of the plan, but for the four of the STOP-REPORT below.
+
+| Texts | Swept | Moved | Past the limit |
+|---|---|---|---|
+| Stored, corpus and hand probes | 6 991 | 44 | 12 (4 s) |
+| Folders of `inputs/` | 310 | 0 | 32 (6 s) |
+| Generated texts of M4p and M6 | 27 432 | 330 | 146 (3 s) |
+| Generated folders of M4p | 6 646 | 146 | 233 (2 s) |
+
+- **Past the limit** nothing is compared, but for 39 that only this binary ran out of time on: 37 were run again on release builds with 20 s (34 the same, 3 moved in class), and the two folders `cut11/c1_r2` and `modeller-b1/I-6` cost the same instructions as before (57.4 and 52.3 G).
+- **By class, stored:** weights 32 asks in 16 texts; a pin nobody reads 13 in 6; its gained register rows 18 in 14; the money look 11 in 9; membership 8 in 2.
+- **Beside refcore:** of the 1 196 moved asks refcore could be set beside, 1 058 print its lines and 36 more its value. Most of the other 102 are asks refcore stops on (`KeyError`, a pin formed per binding tuple).
+- **One text turns from answered to not built** (`gate/agent/g3/s3253`): a refused pin hid an ask that is exit 69 on be406670 too.
+- **The sweep caught one fault of mine** (`paper/k1` b7): a pin's key was judged before the line's other pins, and `fee[1000 PLN] with cap = 2000 PLN, fee[1000 PLN] = 5` printed 10. Mended in `fd3e4dec`, with its test.
+
+**What the review should look at:**
+
+1. `eval/pins.rs`: `pinned_cells` and `PinCells`, which key names no cell, and which refusals are pinned (`a_terms_refusal`: all but load's and `ENGINE-INVARIANT`).
+2. `eval/keys.rs`'s `KeyFor::Pin`: a pin's key skips the check that its index holds it on the day.
+3. `eval/aggregate.rs`'s `zero_term`: an ≈ 0 is a term now, so a `sum` with one prints `≈`.
+4. `Expr::List` in `syntax/tree.rs`: the walkers of the tree visit a list's members, so a name inside one counts as read at load.
+5. The order of refusals among weights (`WeightsRead::outranks`).
+
+**Seen, not mine:**
+
+- The engine takes `with fee[z / 2] = 5`, where refcore gives `LOAD-LITERAL figure 2 in an ask`.
+- `paper/k2` a0, a2, a3, a4: `RUN-KEY y is outside mark` where refcore answers, on be406670 too.
+- `s3234` q7 and `s3259` q1: a pin that sums or counts movements is refused (`RUN-ORDER`, `RUN-LIFESPAN`) where refcore has a hole and 0.00 PLN, on be406670 too.
+- `max(if … then xm else yy for …)` of a money and a `num PLN` prints `5.00 PLN` in refcore, `5 PLN` here, its type; a `sum` of the same prints `5.00 PLN` here and `5 PLN` there.
+- Refcore stops with `KeyError` on a `with` pin that names the ask's `for`.
+
+**Exceptions:** delta 0; report-only 8. **Mutants:** none run. **STOP-REPORTs open:** G1's and the one below.
+
+**Red, waiting for T's vectors,** 37 in 9 tests, each a line the plan moves:
+
+- G1's 15 of `m4_fixes_m4pk`.
+- Weights, 12: `constructs/scores/sample/g_cancel`, `paper/crps__over/qc`, `paper/crps__plain/qd`, `gate8/weights` d_negative, e_values, f_outcome, g_all, `g3/weights/f_negative`, `g3/hole` e_crps, f_crpsknown, g_member, h_cancel.
+- The money look, 3: `constructs/bound/units/f_moneycap`, `g2/digits/f_alone`, `g2/typed/h_order`.
+- A pin's register row, 7: `t231g3fix/min/int_pin_half/q4`, `misc/int_pin` q3, q4, `n1/n1_p30/p30`, `gate/whole/b_pinpart`, `gate/whole_exact/b_pinpart`, `i275/pin/qb`.
+
+**Usage:** about 1.0 % of the week. **Checks:** `check commit: red at tests`, 9 of 1 881, all above (301s); the 14 steps it left out, each by `check step`: green; `check fences: green` (82s); `check quick: green, 11 steps` before each commit; only this entry was written after them.
+
+## STOP-REPORT 2026-12-23: a projection in a line formed per binding tuple is ENGINE-INVARIANT
+
+- **Kind:** other: an engine fault older than this run, in a file this group may not touch
+- **Where:** `engine/crates/tally/src/walk/projection.rs`, `holder_left_out`; smallest text `tmp/spec-2.3.2/g2/holder.tally`
+- **Rule or gate:** L §5.14.1 (an ask's line leaves out nothing), §5.18; a broken invariant on a valid model is a bug
+- **What happens:** `ask q5: bal(a, 2026-05-01) from 2026-02-01 for i in w law z[i]` prints `refused: ENGINE-INVARIANT a projection's holder the item graph lacks` for each tuple; refcore prints -5.00 PLN. So does any ask whose `law`, `as known` or `with` names its own `for`, with a projection in its line. The binary of 2c5f88ec prints the same. **What G2 changes:** 4 asks of generated texts (`fztuple_7002` a1, `s3238` q7's three lines) were refused whole for a pin nobody reads; they go on now and show this refusal in one part.
+- **Why, by reading:** each tuple's line is an ask with an id of its own, and the graph's `left_out` knows the ask as written only.
+- **What I tried:** nothing in the code. A narrow form in G2, refusing the whole line again for such a pin, would go against S3.
+- **What I ask:** let G1's builder, whose files these are, answer an ask's holder with no moves left out before the graph is asked (`NodeKind::Ask` gives the empty set, as `load/strata.rs` builds it), with a unit test and T's vector from q2, q3 and q5.
+- **State:** the group's last commit; nothing uncommitted
