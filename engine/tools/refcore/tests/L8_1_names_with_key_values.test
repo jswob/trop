@@ -14,7 +14,7 @@ place world: outside lives 1900-01-01..
 input rent[m in months]: money PLN
 input fee[m in months]: money PLN
 input lvl: num
-move pay[m in months]: transfers
+move pay[m in months]: planned
   on start_of(m)
   leg cash from konto to world amount rent[m]
 version v
@@ -43,6 +43,8 @@ ask b: sum(rent[m] for m in [2026-01, 2026-02, 2026-03])
 ask c: flows(konto, 2026-01 .. 2026-03)
 ask n: fee[m] + 1.00 PLN for m in [2026-01, 2026-02]
 ask pr: flows(pay[m].cash, 2025-12-01 .. 2026-01-31) for m in [2026-01]
+
+kind planned: transfers expected
 === expect n pr b
 n (m = 2026-01): 6.00 PLN
   cut 2026-01-01

@@ -16,7 +16,7 @@ unit PLN: currency minor 0.01
 place c: claims PLN lives 2026-01-01..
 place konto: accounts PLN lives 2026-01-01..
 place world: outside lives 2026-01-01..
-kind shifts: event certain
+kind shifts: event expected
   leg out: PLN
   leg back_in: PLN
 input extra: money PLN

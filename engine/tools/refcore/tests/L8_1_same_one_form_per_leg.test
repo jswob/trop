@@ -10,7 +10,7 @@ model sm
 
 source s "probe"
 unit PLN: currency minor 0.01
-kind paid: event certain
+kind paid: event expected
   leg cash: PLN
   leg fee: PLN
 place konto: accounts PLN lives 2026-01-01..

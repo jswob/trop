@@ -32,20 +32,22 @@ version v
   opening[k] = 100 PLN at 2026-01-01 start
   opening[x] = 10 PLN at 2026-01-01 start
   opening[sav] = 0 PLN at 2026-01-01 start
-move empty: transfers
+move empty: planned
   on d2
   reads k
   leg cash from k to world amount bal(k)
-move pay: transfers
+move pay: planned
   on d3
   reads x
   leg cash from k to x amount five + (bal(x) - bal(x))
-move dec: transfers
+move dec: planned
   on d1
   reads x
   leg cash from world to sav amount bal(x, e) from d1
 ask p: bal(x, 2026-12-31), bal(sav, 2026-12-31), bal(k, 2026-12-31)
 ask f: bal(x, 2026-12-31) from d1, bal(sav, 2026-12-31) from d1, bal(k, 2026-12-31) from d1
+
+kind planned: transfers expected
 === expect
 f: (refused: RUN-PLACE pay takes k below 0, refused: RUN-PLACE pay takes k below 0, refused: RUN-PLACE pay takes k below 0)
   cut 2026-06-30

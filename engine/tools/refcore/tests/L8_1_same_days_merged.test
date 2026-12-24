@@ -18,7 +18,7 @@ input card: observed
 input d5[m in month]: int
 input amt: money PLN
 
-move save[m in month]: transfers
+move save[m in month]: planned
   on day_of(m, d5[m])
   leg cash from konto to sav amount amt
 
@@ -56,6 +56,8 @@ version q2
   covers sav
   card[b1] = (on: 2026-01-08, kind: transfers, leg cash from konto to sav amount 110.00 PLN) "jan, the other side"
   same card[b1] = bank[a1]
+
+kind planned: transfers expected
 === expect fs ob
 fs: ?"bank[a1] and card[b1] are one, but leg cash differs on 2026-01-07, 2026-01-08: 100.00 PLN (bank[a1]) and 110.00 PLN (card[b1])" (bank[a1], card[b1])
   open: save[2026-02]

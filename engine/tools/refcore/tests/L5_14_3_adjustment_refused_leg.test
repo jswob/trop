@@ -14,9 +14,9 @@ unit PLN: currency minor 0.01
 
 kind pot: place PLN min 0
 
-kind befs: event certain
+kind befs: event expected
   leg cash: PLN
-kind afts: event certain
+kind afts: event expected
   leg cash: PLN
 
 input take: money PLN
@@ -31,7 +31,7 @@ place sav: pot lives 2027-01-01..
 place acct: accounts PLN lives 2027-01-01..
 place shop: accounts PLN lives 2027-01-01..
 
-move op: transfers
+move op: planned
   on d2
   leg cash from sav to acct amount take
 
@@ -74,6 +74,8 @@ version later
   governs always
   known 2027-05-01
   replace by_op = true
+
+kind planned: transfers expected
 === expect
 chg_after: refused: RUN-PLACE sav is -30.00 PLN after the day's observations and plans of 2027-03-01
   unfulfilled: op

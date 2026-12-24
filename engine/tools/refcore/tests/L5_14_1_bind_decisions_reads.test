@@ -16,7 +16,7 @@ input late: int
 place konto: accounts PLN lives 2019-05-01..
 place savings: accounts PLN lives 2019-05-01..
 place world: outside lives 1900-01-01..
-kind sweeps: transfers
+kind sweeps: transfers expected
 
 move first[m in months]: sweeps
   on day_of(m, dom)
@@ -34,12 +34,14 @@ version plan_2026
   opening[konto] = 5 000.00 PLN at 2026-01-01 start "s"
   opening[savings] = 0 PLN at 2026-01-01 start "s"
 
-move second[m in months]: transfers
+move second[m in months]: planned
   on day_of(m, dom)
   at start_of(m)
   after first
   leg cash from konto to savings amount amt * count(x in sweeps on day_of(m, dom))
 
 ask q: flows(second, 2026-01-01 .. 2026-01-31)
+
+kind planned: transfers expected
 === expect
 refused: LOAD-READS ...

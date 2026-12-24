@@ -16,7 +16,7 @@ input age3: int
 input pay_day: date
 band rate(a: int): money PLN
 
-move pay: transfers
+move pay: planned
   on pay_day
   leg cash from world to konto amount rate(age3)
 
@@ -36,5 +36,7 @@ version v_f
   age3 = 3 "the age"
   pay_day = 2027-02-01
   opening[konto] = 0 PLN at 2027-01-01 start
+
+kind planned: transfers expected
 === expect
 refused: LOAD-LAWDATE pay reads law-dated facts and states no at (m.tally:16)

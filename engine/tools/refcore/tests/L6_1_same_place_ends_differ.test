@@ -12,8 +12,8 @@ model family
   on 2026-01-05
   start 2026-01-01
   end 2026-12-31
-  use a = "ana.tally" sha256 "28c163cea447a7c182f915c180d99385e24a4e106288bbaab039de2f4076ed8f"
-  use b = "ben.tally" sha256 "30416ddb962c36d85ad95ea8d32d4f66fd672b94ebf6aeb621debe8632ab8c55"
+  use a = "ana.tally" sha256 "c31dda26151e439556afc486df0cd6b9f77787eba18814bc546d741208373635"
+  use b = "ben.tally" sha256 "44ca687308c8bfc9b6f6c4b2de5dc7f46ab35d6553234bf33f63af4dab8e1c18"
   same a.konto = b.konto
   same a.pay = b.pay_seen
 
@@ -34,7 +34,7 @@ place world: outside lives 1900-01-01..
 input pay_amt: money PLN
 input pay_day: date
 
-move pay: transfers
+move pay: planned
   on pay_day
   leg cash from world to konto amount pay_amt
 
@@ -46,6 +46,8 @@ version v
   pay_day = 2026-04-15 "plan"
 
 ask q: bal(konto, 2026-12-31)
+
+kind planned: transfers expected
 === ben.tally
 model ben
   tally 2
@@ -60,7 +62,7 @@ place from_ana: outside lives 1900-01-01..
 input pay_amt: money PLN
 input pay_day: date
 
-move pay_seen: transfers
+move pay_seen: planned
   on pay_day
   leg cash from from_ana to konto amount pay_amt
 
@@ -72,6 +74,8 @@ version v
   pay_day = 2026-04-15 "plan"
 
 ask q: bal(konto, 2026-12-31)
+
+kind planned: transfers expected
 === expect k k_end n_aug a.q b.q
 k: 200.00 PLN
   cut 2026-01-05

@@ -8,7 +8,7 @@ model o
   end 2026-12-31
 source s "s"
 unit PLN: currency minor 0.01
-kind evs: event certain
+kind evs: event expected
   leg cash: PLN
 index ks = int 1..2
 place world: outside lives 1900-01-01..
@@ -23,7 +23,7 @@ input p7: money PLN
 move pay[k in ks]: evs
   on g[k]
   leg cash from world to c amount amt * k
-move dec: transfers
+move dec: planned
   on dd
   reads c
   leg cash from c to d amount min(bal(c), sum((p.cash.amount as if {amt = p20}) for p in evs over fm))
@@ -60,6 +60,8 @@ ask early: (p.cash.amount as if {known 2026-03-01}) for p in evs over 2026
 ask dates: (p.day as if {g[1] = 2026-03-01}) for p in evs over 2026
 ask withs: (p.cash.amount as if {amt = 20.00 PLN}) for p in evs over 2026 with amt = 30.00 PLN
 ask frm: (p.cash.to == c as if {amt = 20.00 PLN}) for p in evs over 2026
+
+kind planned: transfers expected
 === expect
 cnt: 1
   pinned: amt = 20.00 PLN

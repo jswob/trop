@@ -40,23 +40,23 @@ input dom: int
 
 input live: bool
 
-move by_schedule[m in months]: transfers
+move by_schedule[m in months]: planned
   on schedule(m, dom, following, cal)
   at start_of(m)
   leg cash from payer to konto amount amt
 
-move by_hand[m in months]: transfers
+move by_hand[m in months]: planned
   on if is_business(day_of(m, dom), cal) then day_of(m, dom) else add_business(day_of(m, dom), 1, cal)
   at start_of(m)
   leg cash from payer to konto amount amt
 
-move by_hand_when[m in months]: transfers
+move by_hand_when[m in months]: planned
   on if is_business(day_of(m, dom), cal) then day_of(m, dom) else add_business(day_of(m, dom), 1, cal)
   at start_of(m)
   when live
   leg cash from payer to konto2 amount amt
 
-move by_hand_dec[m in months]: transfers
+move by_hand_dec[m in months]: planned
   on if is_business(day_of(m, dom), cal) then day_of(m, dom) else add_business(day_of(m, dom), 1, cal)
   at start_of(m)
   reads konto
@@ -74,12 +74,12 @@ def due[m in months]: date = day_of(m, dom) at start_of(m)
 
 def on_live[m in months]: bool = not live at start_of(m)
 
-move by_hand_at[m in months]: transfers
+move by_hand_at[m in months]: planned
   on if is_business(day_of(m, dom), cal) then day_of(m, dom) else add_business(day_of(m, dom), 1, cal)
   at due[m]
   leg cash from payer to konto3 amount amt
 
-move by_hand_def_when[m in months]: transfers
+move by_hand_def_when[m in months]: planned
   on if is_business(day_of(m, dom), cal) then day_of(m, dom) else add_business(day_of(m, dom), 1, cal)
   at start_of(m)
   when on_live[m]
@@ -104,6 +104,8 @@ version card_rows
   cal = calendar(weekends [sat, sun], added [?"which day is Spring Day 2027?"]) governs 2027 "card: Spring Day 2027 not yet set"
   dom = 5 "card"
   live = false "card: the payment never runs"
+
+kind planned: transfers expected
 === expect
 q_hand_2025: ?"which day is Spring Day 2027?" (cal)
   unfulfilled: by_hand[2025-01]

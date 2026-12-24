@@ -15,7 +15,7 @@ source plan "plan"
 source act "act"
 source bank_export "bank"
 unit PLN: currency minor 0.01
-kind wages: event certain
+kind wages: event expected
   leg cash: PLN
 place konto: accounts PLN lives 2019-05-01..
 place world: outside lives 1900-01-01..

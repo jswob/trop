@@ -25,13 +25,13 @@ input b2_day: date
 input b2_amt: money PLN
 input s1_day: date
 input s1_amt: money PLN
-move b1: transfers
+move b1: planned
   on b1_day
   leg cash from world to konto amount b1_amt
-move b2: transfers
+move b2: planned
   on b2_day
   leg cash from world to konto amount b2_amt
-move s1: transfers
+move s1: planned
   on s1_day
   leg cash from konto to shop amount s1_amt
 ask q: bal(konto, 2026-04-30) of b1, bal(konto, 2026-04-30) of b2
@@ -50,6 +50,8 @@ version v
   b2_amt = 50.00 PLN
   s1_day = 2026-04-01
   s1_amt = 10.00 PLN
+
+kind planned: transfers expected
 === expect
 q: (93.33 PLN, 46.67 PLN)
   cut 2026-01-01

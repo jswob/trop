@@ -9,13 +9,13 @@ model same_names
 
 source s "probe"
 unit PLN: currency minor 0.01
-kind paid: event certain
+kind paid: event expected
   leg cash: PLN
   leg fee: PLN
-kind cpaid: event certain
+kind cpaid: event expected
   leg charge: PLN
   leg cash: PLN
-kind tpaid: event certain
+kind tpaid: event expected
   leg pay: PLN
 place konto: accounts PLN lives 2026-01-01..
 place karta: accounts PLN lives 2026-01-01..

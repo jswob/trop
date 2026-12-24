@@ -17,7 +17,7 @@ input amt: money PLN
 input d5: int
 input per[m in month]: month
 
-move rent[m in month]: transfers
+move rent[m in month]: planned
   on day_of(m, d5)
   for per[m]
   leg cash from pot to landlord amount amt
@@ -40,6 +40,8 @@ version v
   per[2026-04] = 2026-04 "s"
   per[2026-05] = ?"which period is may's rent for?" "s"
   opening[pot] = 1000.00 PLN at 2026-01-01 start "s"
+
+kind planned: transfers expected
 === expect
 fa: ?"which period is may's rent for?" (per[2026-05])
   cut 2026-02-20

@@ -10,9 +10,9 @@ source src "own"
 unit PLN: currency minor 0.01
 unit etf "a unit"
 kind persons: parties
-kind skims: transfers
+kind skims: transfers expected
   attr held: num PLN
-kind buys: event certain
+kind buys: event expected
   leg cash: PLN
   leg units: etf
 kind savings: place PLN min 0
@@ -54,20 +54,20 @@ def arrive[m in events, p in parties]: num at m.day
   rule base = if bal(os, start_of(month_of(m.day)) start) of ania > lim then (if p == tomek then 1 else 0) else (if p == ania then 1 else 0)
 def r0[m in months]: num PLN = (bal(sav, end_of(m)) from (day_of(m, dd) - 1 day) )
 def r1[m in months]: num PLN = sum(bal(os, s0) of q for q in persons on day_of(m, dd2))
-move sale[m in months]: transfers
+move sale[m in months]: planned
   on day_of(m, dom)
   leg cash from world to konto amount gain
 move buy[m in months]: buys
   on day_of(m, cday)
   leg cash from konto to world amount each
   leg units from world to u amount each / price
-move put[m in months]: transfers
+move put[m in months]: planned
   on day_of(m, sday)
   leg cash from konto to os amount each
-move take[m in months where m >= first_m]: transfers
+move take[m in months where m >= first_m]: planned
   on day_of(m, cday)
   leg cash from os to konto amount round(each / two, minor(PLN), half-up)
-move onebill: transfers
+move onebill: planned
   on billday
   leg cash from konto to world amount bill
 move first[m in months where m >= first_m]: skims
@@ -75,7 +75,7 @@ move first[m in months where m >= first_m]: skims
   reads sav
   attr held = one
   leg cash from konto to sav amount max(0 PLN, min(cap, round(r0[m] * rate_at[m], minor(PLN), half-up)))
-move second[m in months where m >= first_m]: transfers
+move second[m in months where m >= first_m]: planned
   on day_of(m, dd2)
   reads os
   leg cash from sav to konto amount max(0 PLN, min(cap, round(r1[m] * rate_at[m], minor(PLN), half-up)))
@@ -115,6 +115,8 @@ version v
   rate = 0.05
 ask k1: bal(konto, 2026-04-28) in sc
 ask k2: bal(konto, 2026-04-28) from 2026-02-15 in sc
+
+kind planned: transfers expected
 === s.tally
 scenario sc over f
   tally 2

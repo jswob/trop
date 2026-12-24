@@ -9,7 +9,7 @@ model d5
   end 2026-12-31
 source s "s"
 unit PLN: currency minor 0.01
-kind twos: event certain
+kind twos: event expected
   leg cash: PLN
   leg fee: PLN
 place wallet: accounts PLN lives 2025-01-01..

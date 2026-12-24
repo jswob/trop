@@ -26,12 +26,12 @@ place konto: accounts PLN lives 2019-05-01..
 place us: outside lives 1900-01-01..
 place unexplained: outside lives 1900-01-01..
 
-move adv_pay[m in months]: transfers
+move adv_pay[m in months]: planned
   on day_of(m, adv_dom)
   at start_of(m)
   leg cash from konto to us amount adv
 
-move probe[m in months]: transfers
+move probe[m in months]: planned
   on day_of(m, probe_dom)
   at start_of(m)
   when flows(adv_pay[m], m) > adv
@@ -58,6 +58,8 @@ version stmt
   pad konto from unexplained
   bank_rows[r1] = (on: 2026-03-05, kind: transfers, leg cash from konto to us amount 10.00 PLN, fulfils: probe[2026-03]) "line 1"
   bank_rows[r2] = (on: 2026-03-20, kind: transfers, leg cash from konto to us amount 150.00 PLN, fulfils: adv_pay[2026-03]) "line 2"
+
+kind planned: transfers expected
 === expect f q
 f: 150.00 PLN
   cut 2026-10-19

@@ -8,7 +8,7 @@ model ch
   end 2026-03-31
 source src "own"
 unit PLN: currency minor 0.01
-kind sales: transfers
+kind sales: transfers expected
   attr mark: num
 place konto: accounts PLN lives 2026-01-01..
 place sav: accounts PLN lives 2026-01-01..
@@ -32,7 +32,7 @@ move sale: sales
   attr mark = r1
 def q2: num PLN = q + nil
 def q: num PLN = mean(bal(konto, dp) * w1)
-move act: transfers
+move act: planned
   on db
   reads idle, konto
   leg cash from world to sav amount round(off + bal(idle) + (q), minor(PLN), half-up)
@@ -57,5 +57,7 @@ ask lo: bal(sav, 2026-03-31) paths 10 seed 7 path 1
 ask hi: bal(sav, 2026-03-31) paths 10 seed 7 path 2
 ask ex: mean(bal(sav, 2026-03-31))
 ask c: check q2 == goal paths 10 seed 7 path 2
+
+kind planned: transfers expected
 === expect
 refused: LOAD-ASKONLY mean(bal(konto, dp) * w1) has no closed form outside an ask, and check c reads q: write (bal(konto, dp) * mean(w1)) (m.tally:31)

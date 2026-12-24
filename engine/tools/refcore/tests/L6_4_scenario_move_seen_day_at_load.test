@@ -53,9 +53,11 @@ index gm = month 2026-06..2026-06
 
 input gift_amt: money PLN
 
-move gift[m in gm]: transfers
+move gift[m in gm]: planned
   on start_of(m)
   leg cash from world to konto amount gift_amt
+
+kind planned: transfers expected
 === expect q_raised
 scenario raised: refused: LOAD-SCENARIO move gift of raised books on 2026-06-01, before 2027-01-01 (scen.tally:23)
 warning: WARN-UNREAD place konto is read by nothing

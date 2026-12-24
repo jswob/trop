@@ -21,10 +21,10 @@ place world: outside lives 1900-01-01..
 input wage_day: date
 input wage_amt: money PLN
 input hday: date
-move w1[x in savings on wage_day]: transfers
+move w1[x in savings on wage_day]: planned
   on wage_day
   leg cash from world to x amount wage_amt
-move g[j in ks]: transfers
+move g[j in ks]: planned
   on hday
   at hday
   reads acct
@@ -40,6 +40,8 @@ version v
   wage_day = 2026-02-01
   wage_amt = 100.00 PLN
   hday = ?"not yet"
+
+kind planned: transfers expected
 === expect
 q: ?"not yet" (hday)
   unfulfilled: w1[acct[a]]

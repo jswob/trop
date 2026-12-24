@@ -22,7 +22,7 @@ place jar: accounts PLN lives 2026-01-01..
 place world: outside lives 1900-01-01..
 place unexplained: outside lives 1900-01-01..
 
-move pull[k in ks]: transfers
+move pull[k in ks]: planned
   on dday
   reads jar
   leg cash from jar to world amount bal(jar) - fee
@@ -46,6 +46,8 @@ version statement_02
   covers konto
   pad konto from unexplained
   bank_rows[r1] = (on: 2026-02-20, kind: transfers, leg cash from konto to world amount 400.00 PLN) "line 1"
+
+kind planned: transfers expected
 === expect
 b: refused: RUN-TIE pull has a tie at pull[k1], pull[k2] that changes the result, and no ties by
   unfulfilled: pull[k1]

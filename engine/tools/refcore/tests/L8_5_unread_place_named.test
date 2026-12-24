@@ -26,7 +26,7 @@ place unexplained: outside lives 1900-01-01..
 def spare: int = 1
 def deps[d in days]: money PLN = sum(bal(x, d) for x in deposits on d)
 
-move p: transfers
+move p: planned
   on day
   leg cash from world to pay_to amount amt
 
@@ -51,6 +51,8 @@ version st
   covers konto
   pad konto from unexplained
   bank[r1] = (on: 2026-02-05, kind: transfers, leg cash from world to karta amount 3.00 PLN) "r1"
+
+kind planned: transfers expected
 === expect
 q: (5.00 PLN, 7.00 PLN)
   cut 2026-06-30

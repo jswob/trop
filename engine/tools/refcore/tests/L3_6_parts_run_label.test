@@ -25,7 +25,7 @@ input wage_day: date
 input wage_amt: money PLN
 def arrive[m in events, p in parties]: num at m.day
   rule base = if p == ania then half else 0
-move wage: transfers
+move wage: planned
   on wage_day
   leg cash from world to konto amount wage_amt
 ask q: bal(konto, 2026-03-31), bal(konto, 2026-01-31), bal(konto, 2026-03-31) of ania
@@ -41,6 +41,8 @@ version v
   opening[konto] = 0 PLN at 2026-01-01 start
   wage_day = 2026-02-01
   wage_amt = 100.00 PLN
+
+kind planned: transfers expected
 === expect
 q: (refused: RUN-LABEL the shares of wage's arrival at konto sum to 0.5, not 1, 0.00 PLN, refused: RUN-LABEL the shares of wage's arrival at konto sum to 0.5, not 1)
   cut 2026-01-01

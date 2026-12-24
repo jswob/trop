@@ -18,11 +18,11 @@ input out_day: date
 input pay: money PLN
 input out: money PLN
 
-move pay_in: transfers
+move pay_in: planned
   on pd
   leg cash from world to owed amount pay
 
-move pay_out: transfers
+move pay_out: planned
   on out_day
   leg cash from owed to other amount out
 
@@ -42,6 +42,8 @@ version v
   out_day = 2026-04-02 "s"
   pay = 100.00 PLN "s"
   out = 80.00 PLN "s"
+
+kind planned: transfers expected
 === expect
 o_apr5: 580.00 PLN
   cut 2026-01-01

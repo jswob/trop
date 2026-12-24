@@ -32,7 +32,7 @@ input age: int
 input px: num PLN/etf reading
 input day: date
 
-move buy: transfers
+move buy: planned
   on day
   leg cash from world to konto amount 0 PLN
 
@@ -50,6 +50,8 @@ version v1
   age = 0 "own"
   day = 2026-02-01 "own"
   opening[konto] = 0 PLN at 2026-01-01 start "own"
+
+kind planned: transfers expected
 === expect
 a1: 500 000 PLN
   law date 2026-06-30, cut 2026-06-30

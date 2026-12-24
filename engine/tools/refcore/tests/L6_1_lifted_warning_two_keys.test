@@ -7,7 +7,7 @@ model fam
   on 2026-04-30
   start 2026-01-01
   end 2026-06-30
-  use a = "a/m.tally" sha256 "1e3b3d574324014553915e7a801e2c2f3ecc141d33199cabb5c1f4e99c009637"
+  use a = "a/m.tally" sha256 "69c102102e839ae6720e501688514fe2be8a9a40c0ba4e7037fd58c638d7488e"
 === a/m.tally
 model mm
   tally 2
@@ -22,7 +22,7 @@ place world: outside lives 1900-01-01..
 input bank: observed
 input dn: int
 input amt: money PLN
-move put[k in ks, m in months]: transfers
+move put[k in ks, m in months]: planned
   on day_of(m, dn)
   leg cash from world to konto amount amt
 version v
@@ -44,6 +44,8 @@ version st2
   known 2026-04-12
   bank[r2] = (on: 2026-03-06, kind: transfers, leg cash from world to konto amount 12.00 PLN, fulfils: put[a, 2026-03]) "r2"
 ask q: bal(konto, 2026-03-31)
+
+kind planned: transfers expected
 === expect a.q
 a.q: 50.00 PLN
   unfulfilled: put[a, 2026-01]

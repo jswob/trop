@@ -34,7 +34,7 @@ input atm_amount: money DUK
 
 input atm_day: date
 
-move atm: transfers
+move atm: planned
   on atm_day
   leg cash from bank to wallet amount atm_amount
   note "the cash machine draws on Halina's bank account, which the card doesn't record: an outside place"
@@ -58,6 +58,8 @@ version card_facts
   atm_day = 2025-01-10 "story: on 10 January"
   opening[wallet] = 400.00 at 2025-01-01 start "story: counted 400.00 on 1 January 2025"
   stated[wallet] = 250.00 at 2025-01-31 end "story: counted 250.00 on 31 January"
+
+kind planned: transfers expected
 === expect
 q_flows: -150.00 DUK
   pad: wallet 2025-01-31 end, pads:card_facts:wallet@2025-01-31 end of -450.00 DUK

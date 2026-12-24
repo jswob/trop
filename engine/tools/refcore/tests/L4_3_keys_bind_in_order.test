@@ -15,7 +15,7 @@ unit PLN: currency minor 0.01
 
 index month = month 2026-01..2026-12
 
-kind rents: event certain
+kind rents: event expected
   leg cash: PLN
 
 place konto: accounts PLN lives 2026-01-01..
@@ -33,7 +33,7 @@ move rent[m in months]: rents
   at start_of(m)
   leg cash from konto to landlord amount rent_amt
 
-move back[m in month, a in adjustments on act_day where a.adjusts in rents]: transfers
+move back[m in month, a in adjustments on act_day where a.adjusts in rents]: planned
   on act_day
   at start_of(m)
   when month_of(act_day) == m
@@ -54,6 +54,8 @@ version day
   act_day = 2026-04-05
 
 ask q: bal(konto, 2026-04-30) law cut
+
+kind planned: transfers expected
 === expect
 q: -3 600.00 PLN
   unfulfilled: rent[2026-01]

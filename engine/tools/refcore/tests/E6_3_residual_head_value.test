@@ -18,7 +18,7 @@ input bank: observed
 input pay: money PLN
 input dn: int
 input dd: date
-move rent[m in months]: transfers
+move rent[m in months]: planned
   on day_of(m, dn)
   leg cash from konto to world amount pay
 version v
@@ -50,6 +50,8 @@ ask a11: residuals konto 2026-03
 ask a12: residuals konto dd .. end_of(dd)
 ask a13: residuals konto m .. for m in [2026-03]
 ask a14: residuals konto .. end_of(m) for m in [2026-03]
+
+kind planned: transfers expected
 === expect a1 a4 a5 a11
 a1 (m = 2026-03): residuals konto 2026-03
   2026-03 unexplained: model 0.00 PLN, observed -5.00 PLN, difference -5.00 PLN

@@ -19,11 +19,11 @@ input d: date
 input amt3: money DUK
 input d2: date
 
-move pre: transfers
+move pre: planned
   on d
   leg cash from bank to out amount amt
 
-move inn: transfers
+move inn: planned
   on d2
   leg cash from bank to out amount amt3
 
@@ -48,6 +48,8 @@ version late2
 
 ask q: m.cash.amount for m in transfers over 2024-12-01 .. 2024-12-31
 ask q2: m.cash.amount for m in transfers over 2025-01-01 .. 2025-01-31
+
+kind planned: transfers expected
 === expect
 q (m = pre): ?"amt: no value" (amt)
   cut 2025-03-10

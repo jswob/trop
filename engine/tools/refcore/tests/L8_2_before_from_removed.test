@@ -31,12 +31,12 @@ input horizon: date
 
 input sweep_day: date
 
-move bill: transfers
+move bill: planned
   on bill_day
   at bill_day
   leg cash from konto to world amount fee
 
-move sweep: transfers
+move sweep: planned
   on sweep_day
   reads konto
   leg cash from konto to savings amount max(0 PLN, min(bal(konto, d) from sweep_day for d in sweep_day .. horizon step 1 day) - floor)
@@ -54,6 +54,8 @@ version card_2026
   horizon = 2026-12-31 "the horizon"
   bill_day = 2026-09-01 "the bill's day, after from"
   sweep_day = 2026-04-01 "the decision's day, before from"
+
+kind planned: transfers expected
 === g6f3_s.tally
 scenario more over decided
   tally 2

@@ -15,9 +15,9 @@ model b
 source act "benefit act"
 source cut_act "the act that cuts it"
 unit PLN: currency minor 0.01
-kind benefits: event certain
+kind benefits: event expected
   leg cash: PLN
-kind waivers: event certain
+kind waivers: event expected
 place konto: accounts PLN lives 2019-05-01..
 place payer: outside lives 1900-01-01..
 input benefit: money PLN
@@ -39,7 +39,7 @@ version act_2027
   pay_dom = 15 "art. 2"
   opening[konto] = 0 PLN at 2027-01-01 start "wyciąg"
 
-move claw[a in adjustments over .. where a.adjusts in benefits, i in instalments]: transfers
+move claw[a in adjustments over .. where a.adjusts in benefits, i in instalments]: planned
   on add_months(a.day, i)
   fulfils a
   leg cash from konto to payer amount -a.change / n_inst
@@ -59,6 +59,8 @@ version cut_2027
 ask r: sum(a.change for a in adjustments over .. where a.adjusts in benefits)
 ask f: flows(konto, 2028-04), flows(konto, 2028-03)
 ask g: bal(konto, 2028-12-31)
+
+kind planned: transfers expected
 === expect
 f: (-1 500.00 PLN, 0.00 PLN)
 ...

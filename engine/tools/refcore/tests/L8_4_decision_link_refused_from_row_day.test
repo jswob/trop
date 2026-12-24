@@ -25,7 +25,7 @@ input e4: date
 input e6: date
 input e8: date
 
-move topup[m in month]: transfers
+move topup[m in month]: planned
   reads konto
   on day_of(m, d5)
   when bal(konto) < lim
@@ -68,6 +68,8 @@ version feb
   covers konto
   bank[r1] = (on: 2026-02-03, kind: transfers, leg cash from save to konto amount 400.00 PLN, fulfils: topup[2026-02]) "the top-up"
   bank[r2] = (on: 2026-02-10, kind: transfers, leg cash from konto to shop amount 30.00 PLN) "loose"
+
+kind planned: transfers expected
 === expect
 b: 870.00 PLN
   unfulfilled: topup[2026-01]

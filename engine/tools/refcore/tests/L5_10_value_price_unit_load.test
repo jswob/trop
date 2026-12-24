@@ -27,7 +27,7 @@ kind boxes: holdings
 
 kind safes: place any signed outside
 
-kind unit_buys: event certain
+kind unit_buys: event expected
   leg units: etf
 
 index month = month 2026-01..2026-12

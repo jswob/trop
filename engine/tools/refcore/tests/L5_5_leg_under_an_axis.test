@@ -10,7 +10,7 @@ model d1
 source s "invented"
 unit PLN: currency minor 0.01
 kind pot: place PLN min 0
-kind outs: event certain
+kind outs: event expected
   leg cash: PLN
   attr amt: money PLN
 input take: money PLN
@@ -21,14 +21,14 @@ place acct: accounts PLN lives 2027-01-01..
 place sava: pot lives 2027-01-01..
 place shop: accounts PLN lives 2027-01-01..
 place bar: accounts PLN lives 2027-01-01..
-move opa: transfers
+move opa: planned
   on d1
   leg cash from sava to acct amount take
 axis how
   low "l"
   high "h"
 input size[h in how]: money PLN
-move ha: transfers
+move ha: planned
   on d1
   leg cash from sava to bar amount size[how]
 move c1: outs
@@ -58,6 +58,8 @@ version v
   opening[sava] = 20.00 PLN at 2027-01-01 start
   opening[shop] = 0.00 PLN at 2027-01-01 start
   opening[bar] = 0.00 PLN at 2027-01-01 start
+
+kind planned: transfers expected
 === expect
 a [how = low]: refused: RUN-PLACE sava is -31.00 PLN after the day's observations and plans of 2027-02-10
   reading: how = low

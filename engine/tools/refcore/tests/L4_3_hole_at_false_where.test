@@ -13,7 +13,7 @@ source plan "p"
 
 unit PLN: currency minor 0.01
 
-kind rents: event certain
+kind rents: event expected
   leg cash: PLN
 
 place konto: accounts PLN lives 2026-01-01..
@@ -43,7 +43,7 @@ move rent[m in months]: rents
   at start_of(m)
   leg cash from konto to landlord amount rent_amt
 
-move back[a in adjustments over .. where a.adjusts in rents and act_day > back_day]: transfers
+move back[a in adjustments over .. where a.adjusts in rents and act_day > back_day]: planned
   on act_day
   at min(a.day, gap_day)
   leg cash from konto to landlord amount back_amt
@@ -79,6 +79,8 @@ version fixed
   opening[spare] = 100.00 PLN at 2026-01-01 start "w"
 
 ask q: bal(konto, 2026-04-30) law cut
+
+kind planned: transfers expected
 === expect
 q: ?"gap_day: no value" (gap_day) ?"rent[2026-01] on 2026-01-01 changed after it was paid (version v2); is back pay due, and when?" (rent[2026-01]) ?"rent[2026-02] on 2026-02-01 changed after it was paid (version v2); is back pay due, and when?" (rent[2026-02]) ?"rent[2026-03] on 2026-03-01 changed after it was paid (version v2); is back pay due, and when?" (rent[2026-03])
   adjustment: rent[2026-01] by 50.00 PLN on 2026-03-15 (version v2), remaining 50.00 PLN

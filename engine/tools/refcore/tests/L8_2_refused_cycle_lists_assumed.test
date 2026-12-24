@@ -37,12 +37,12 @@ input oday: date
 
 input ocap: money PLN
 
-move save: transfers
+move save: planned
   on add_business(month_start, lag, holidays)
   reads konto
   leg cash from konto to savings amount min(save_cap, bal(konto))
 
-move spend: transfers
+move spend: planned
   on add_business(month_start, lag, holidays)
   reads konto
   leg cash from konto to world amount min(spend_cap, bal(konto))
@@ -67,10 +67,12 @@ version card_2026
   opening[konto] = 500.00 PLN at 2026-01-01 start "the card"
   opening[savings] = 0 PLN at 2026-01-01 start "the card"
 
-move omv: transfers
+move omv: planned
   on oday
   leg cash from world to other amount ocap
 ask q4: bal(konto, 2026-04-30), bal(other, 2026-06-01)
+
+kind planned: transfers expected
 === expect q2 q_decide
 q2: refused: RUN-ORDER decisions save and spend read each other on 2026-04-15
   assumed: the card names no holiday (holidays)

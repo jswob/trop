@@ -10,7 +10,7 @@ model f
   end 2026-12-31
 unit DUK: currency minor 0.01
 kind funds: unit
-kind lots_in: event certain
+kind lots_in: event expected
   leg units: funds
 source s "synthetic"
 place h: holdings glb lives 2026-01-01..

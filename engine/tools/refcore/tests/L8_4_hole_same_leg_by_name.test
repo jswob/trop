@@ -17,13 +17,13 @@ place sav: accounts PLN lives 2026-01-01..
 place unexplained: outside lives 1900-01-01..
 place banker: outside lives 1900-01-01..
 input bank: observed
-kind wire: event certain
+kind wire: event expected
   leg cash: PLN
   leg fee: PLN
 input keep: money PLN
 input d_save: int
 
-move save[m in months]: transfers
+move save[m in months]: planned
   on day_of(m, d_save)
   reads konto
   leg cash from konto to sav amount max(0 PLN, bal(konto) - keep)
@@ -59,6 +59,8 @@ version st_sav
 ask f: flows(konto, 2026-03-01 .. 2026-03-31)
 ask r: residuals konto 2026-03
 ask e: explain bal(konto, 2026-03-31)
+
+kind planned: transfers expected
 === expect e f k3_konto r
 e: ?"bank[a2] and bank[b1] are one, but leg fee differs on 2026-03-20: 1.00 PLN (bank[a2]) and 2.00 PLN (bank[b1])" (bank[a2], bank[b1])
   balance of konto (PLN) at the end of 2026-03-31

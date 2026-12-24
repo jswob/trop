@@ -17,7 +17,7 @@ input bank: observed
 input amt: money PLN
 input d_p: int
 
-move pay[m in months]: transfers
+move pay[m in months]: planned
   on day_of(m, d_p)
   leg cash from konto to sav amount amt
 
@@ -66,6 +66,8 @@ version st_card
 
 
 ask l: x.cash.amount for x in transfers over 2026-03
+
+kind planned: transfers expected
 === expect
 l (x = bank[a1]): 100.00 PLN
   cut 2026-04-10

@@ -23,7 +23,7 @@ kind lots: place PLN min 0
   batched
   step minor(PLN)
   takes k for w order k.batch.day
-kind swaps: event certain
+kind swaps: event expected
   leg x: PLN
   leg y: PLN
 place konto: lots lives 2026-01-01..
@@ -41,10 +41,10 @@ move sw: swaps
   on sw_day
   leg x from konto to konto2 amount sw_x
   leg y from konto2 to konto amount sw_y
-move b1: transfers
+move b1: planned
   on b1_day
   leg cash from world to konto amount b1_amt
-move b2: transfers
+move b2: planned
   on b2_day
   leg cash from world to konto2 amount b2_amt
 ask q: bal(konto, 2026-03-01), bal(konto, 2026-03-01) of b1, bal(konto2, 2026-03-01), bal(konto2, 2026-03-01) of b2, sw.x.amount of b1, sw.y.amount of b2, bal(konto, 2026-03-01) of b2, bal(konto2, 2026-03-01) of b1
@@ -65,6 +65,8 @@ version v
   sw_day = 2026-03-01
   sw_x = 30.00 PLN
   sw_y = 20.00 PLN
+
+kind planned: transfers expected
 === expect
 q: (90.00 PLN, 70.00 PLN, 60.00 PLN, 30.00 PLN, 30.00 PLN, 20.00 PLN, 20.00 PLN, 30.00 PLN)
   cut 2026-01-01

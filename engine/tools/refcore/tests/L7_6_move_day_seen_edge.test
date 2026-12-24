@@ -14,7 +14,7 @@ place other: accounts PLN lives 2019-05-01..
 place landlord: outside lives 1900-01-01..
 input amt: money PLN
 
-move fee[y in years]: transfers
+move fee[y in years]: planned
   on end_of(y) - 1 day
   leg cash from konto to landlord amount amt
 
@@ -25,6 +25,8 @@ version v
   amt = 100.00 PLN "plan"
 
 ask f: flows(konto, 9999)
+
+kind planned: transfers expected
 === expect
 f: -100.00 PLN
   cut 9999-12-31

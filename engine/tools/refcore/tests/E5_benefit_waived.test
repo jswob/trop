@@ -11,9 +11,9 @@ model b
 source act "benefit act"
 source cut_act "the act that cuts it"
 unit PLN: currency minor 0.01
-kind benefits: event certain
+kind benefits: event expected
   leg cash: PLN
-kind waivers: event certain
+kind waivers: event expected
 place konto: accounts PLN lives 2019-05-01..
 place payer: outside lives 1900-01-01..
 input benefit: money PLN

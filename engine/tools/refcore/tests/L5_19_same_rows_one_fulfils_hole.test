@@ -20,7 +20,7 @@ input bank: observed
 input keep: money PLN
 input d_save: int
 
-move save[m in months]: transfers
+move save[m in months]: planned
   on day_of(m, d_save)
   reads konto
   leg cash from konto to sav amount max(0 PLN, bal(konto) - keep)
@@ -53,6 +53,8 @@ version st_sav
   covers sav
   bank[b1] = (on: 2026-03-15, kind: transfers, leg cash from konto to sav amount 940.00 PLN) "b"
   same bank[a2] = bank[b1]
+
+kind planned: transfers expected
 === expect
 q_led: residuals konto 2026-03
   2026-03 move save: model -950.00 PLN, observed -950.00 PLN, difference 0.00 PLN

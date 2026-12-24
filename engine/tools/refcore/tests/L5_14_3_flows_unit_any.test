@@ -16,7 +16,7 @@ place world: outside lives 1900-01-01..
 input amt: money PLN
 input dom: int
 
-move wage[m in months]: transfers
+move wage[m in months]: planned
   on day_of(m, dom)
   leg cash from world to konto amount amt
 
@@ -29,5 +29,7 @@ version v
   opening[konto] = 0 PLN at 2026-01-01 start "s"
 
 ask q: flows(world, 2026-01-01 .. 2026-03-31)
+
+kind planned: transfers expected
 === expect
 refused: LOAD-UNIT ...

@@ -32,7 +32,7 @@ kind notes: unit
 kind brokerages: place one min 0
 kind ordinary: brokerages
 
-kind trades: event certain
+kind trades: event expected
   leg units: notes
   leg cash: PLN
   attr seq: int
@@ -40,7 +40,7 @@ kind purchases: trades
 kind sales: trades
   leg fee: PLN
 
-kind assessments: event certain
+kind assessments: event expected
   leg tax: PLN
 input rate: num
 input owner[x in brokerages]: key persons

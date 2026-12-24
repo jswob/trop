@@ -26,12 +26,14 @@ version v
   sp[*] = none "the other months"
   sp[2025-03] = ?"What was spent in March?" "March"
 
-move spent[m in months]: transfers
+move spent[m in months]: planned
   on end_of(m) - 1
   when sp[m] != none
   leg cash from w to shop amount sp[m]
 
 ask q: bal(w, 2025-12-31) law 2025-12-31 partial
+
+kind planned: transfers expected
 === expect
 q: ?"What was spent in March?" (sp[2025-03])
   law date 2025-12-31, cut 2026-01-01

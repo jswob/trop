@@ -39,13 +39,13 @@ def later: num = if coin[a] == 1 then coin[b] else 0
 def bad: num = 1 / coin[a]
 def holed: num = if coin[a] == 1 then h else 0
 
-move m_early: transfers
+move m_early: planned
   on d1
   leg cash from world to konto amount round(five * early, minor(PLN), half-up)
-move m_other: transfers
+move m_other: planned
   on d2
   leg cash from world to inne amount round(five * other, minor(PLN), half-up)
-move m_late: transfers
+move m_late: planned
   on d3
   leg cash from world to konto amount round(five * late, minor(PLN), half-up)
 
@@ -85,6 +85,8 @@ version v
   d1 = 2030-02-01
   d2 = 2030-03-01
   d3 = 2030-04-01
+
+kind planned: transfers expected
 === expect
 c1: 0.09 (exact; 3 courses; horizon none)
   cut 2030-12-31

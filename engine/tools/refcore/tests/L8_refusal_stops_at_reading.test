@@ -22,12 +22,12 @@ place konto: accounts PLN lives 2019-05-01..
 place k2: accounts PLN lives 2019-05-01..
 place world: outside lives 1900-01-01..
 
-move groc[m in months]: transfers
+move groc[m in months]: planned
   on day_of(m, dom)
   at start_of(m)
   leg cash from konto to world amount round(g_amt * divisor[m] / divisor[m], minor(PLN), half-even)
 
-move hm[m in months]: transfers
+move hm[m in months]: planned
   on day_of(m, dom)
   at start_of(m)
   leg cash from k2 to world amount hamt[m]
@@ -62,6 +62,8 @@ ask c: bal(konto, 2026-04-30)
 ask d: gap(konto, 2026-03-10)
 ask e: bal(konto, 2026-03-31) modelled
 ask h: bal(k2, 2026-03-09), bal(k2, 2026-04-30), gap(k2, 2026-03-10)
+
+kind planned: transfers expected
 === expect
 a: refused: RUN-DIV division by zero
   unfulfilled: groc[2026-01]

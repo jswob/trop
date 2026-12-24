@@ -15,7 +15,7 @@ unit PLN: currency minor 0.01
 
 index qs = [q1, q2]
 
-kind fees: transfers
+kind fees: transfers expected
 
 input amt: money PLN
 

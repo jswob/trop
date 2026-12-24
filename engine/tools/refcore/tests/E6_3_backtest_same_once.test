@@ -24,7 +24,7 @@ input amt: money PLN
 
 input d_save: int
 
-move save[m in months]: transfers
+move save[m in months]: planned
   on day_of(m, d_save)
   leg cash from konto to sav amount amt
 
@@ -59,6 +59,8 @@ version st_sav
   anchor sav
   bank[b1] = (on: 2026-03-15, kind: transfers, leg cash from konto to sav amount 950.00 PLN, fulfils: save[2026-03]) "Z KONTA"
   same bank[a2] = bank[b1]
+
+kind planned: transfers expected
 === expect
 back_between: residuals konto 2026-03
   2026-03 move save: model -1 000.00 PLN, observed -950.00 PLN, difference 50.00 PLN

@@ -18,7 +18,7 @@ input bank: observed
 input keep: money PLN
 input d_save: int
 
-move save[m in months]: transfers
+move save[m in months]: planned
   on day_of(m, d_save)
   reads konto
   leg cash from konto to sav amount max(0 PLN, bal(konto) - keep)
@@ -42,6 +42,8 @@ version st
   stated[konto] = 90.00 PLN at 2026-03-15 end "saldo"
 
 ask q: bal(konto, 2026-03-14) modelled, bal(konto, 2026-03-16) modelled, bal(konto, 2026-03-31) modelled
+
+kind planned: transfers expected
 === expect
 q: (1 050.00 PLN, 90.00 PLN, 90.00 PLN)
   cut 2026-06-10

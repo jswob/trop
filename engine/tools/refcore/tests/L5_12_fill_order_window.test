@@ -14,7 +14,7 @@ model m
   end 2027-12-31
 source src "s"
 unit PLN: currency minor 0.01
-kind lots: event certain
+kind lots: event expected
   attr bought: date
 index ids = [x1, x2]
 input day[i in ids]: date

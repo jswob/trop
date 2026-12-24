@@ -10,9 +10,9 @@ model u
 
 source own "own"
 unit PLN: currency minor 0.01
-kind promises: event uncertain
+kind promises: event maybe
   leg cash: PLN
-kind gifts: event certain
+kind gifts: event expected
   leg cash: PLN
 place konto: accounts PLN lives 2020-01-01..
 place friend: outside lives 1900-01-01..

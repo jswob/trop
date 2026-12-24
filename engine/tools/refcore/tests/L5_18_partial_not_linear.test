@@ -31,11 +31,11 @@ place world: outside lives 1900-01-01..
 
 def in_eur[t in transfers]: money EUR = round(t.cash.amount / fx, minor(EUR), half-even) at t.day
 
-move pay: transfers
+move pay: planned
   on pday
   leg cash from world to konto amount amt
 
-move topup: transfers
+move topup: planned
   on dd
   reads konto2
   leg cash from world to konto2 amount ten + 0 * bal(konto2)
@@ -70,10 +70,12 @@ ask q7: share(c[k] for k in ks) partial
 ask q8: round(x, 1 PLN, half-even) partial
 ask q9: sum(z[k] for k in ks where c[k] or true) partial
 
-move pay2: transfers
+move pay2: planned
   on pday
   leg cash from world to konto2 amount amt
 ask q10: bal(konto, 2026-06-30) partial
+
+kind planned: transfers expected
 === expect
 q1: ?"x?" (x)
   cut 2026-01-01

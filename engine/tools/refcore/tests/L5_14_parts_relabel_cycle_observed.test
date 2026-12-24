@@ -33,10 +33,10 @@ input b1_day: date
 input b1_amt: money PLN
 input b2_day: date
 input b2_amt: money PLN
-move b1: transfers
+move b1: planned
   on b1_day
   leg cash from world to konto amount b1_amt
-move b2: transfers
+move b2: planned
   on b2_day
   leg cash from world to konto amount b2_amt
 ask q: bal(konto, 2026-03-01), bal(konto, 2026-03-01) of b1, bal(konto, 2026-03-01) of b2
@@ -55,6 +55,8 @@ version v
   b2_amt = 50.00 PLN
   bank[r] = (on: 2026-03-01, kind: shifts, leg cash from konto to konto amount 30.00 PLN) "r"
   bank[s1] = (on: 2026-03-01, kind: transfers, leg cash from konto to shop amount 90.00 PLN) "s1"
+
+kind planned: transfers expected
 === expect
 q: (60.00 PLN, ?"konto: 60.00 PLN may be b1's: which of bank[r], bank[s1] went first on 2026-03-01?" (konto), ?"konto: 60.00 PLN may be b2's: which of bank[r], bank[s1] went first on 2026-03-01?" (konto))
   unfulfilled: b1

@@ -30,15 +30,15 @@ input cal: calendar
 
 input from_day: date
 
-move pay_w: transfers
+move pay_w: planned
   on w
   leg cash from world to konto amount pay
 
-move pay_cal: transfers
+move pay_cal: planned
   on add_business(from_day, 1, cal)
   leg cash from world to sav amount pay
 
-move to_short: transfers
+move to_short: planned
   on w
   leg cash from world to short amount pay
 
@@ -68,6 +68,8 @@ ask q11: diff(bal(konto, 2026-03-06)) in cw against g4_p3
 ask q12: diff(bal(konto, 2026-03-06)) in cw against g4_p3 with w = 2026-03-05
 ask q13: add_business(from_day, 1, cal)
 ask q14: is_business(2026-06-23, cal)
+
+kind planned: transfers expected
 === c24.tally
 scenario c24 over g4_p3
   tally 2

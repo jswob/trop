@@ -24,7 +24,7 @@ input bank: observed
 def s_[m in months]: key accounts = src at start_of(m)
 def d_[m in months]: key accounts = dst at start_of(m)
 
-move t[m in months]: transfers
+move t[m in months]: planned
   on day_of(m, dom)
   at start_of(m)
   leg cash from s_[m] to d_[m] amount amt
@@ -55,6 +55,8 @@ version settle
 
 ask q: flows(t, 2026-05-01 .. 2026-05-31), bal(konto, 2026-06-30)
 ask q2: bal(konto, 2026-06-30), flows(t, 2026-05-01 .. 2026-05-31)
+
+kind planned: transfers expected
 === expect
 q: (refused: RUN-RECORD settlement bank[r1] of adjustments[t[2026-03].cash, turn]: the leg is turned round, refused: RUN-RECORD settlement bank[r1] of adjustments[t[2026-03].cash, turn]: the leg is turned round)
   unfulfilled: t[2026-05]

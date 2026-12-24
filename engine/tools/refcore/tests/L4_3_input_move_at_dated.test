@@ -18,7 +18,7 @@ input amt: money PLN
 input pay_day: date
 input pd: date
 
-move pay: transfers
+move pay: planned
   on pay_day
   at pd
   leg cash from world to konto amount amt
@@ -44,5 +44,7 @@ version v_amt
   governs 2027..
   known 2026-12-01
   amt = 10.00 PLN "amt"
+
+kind planned: transfers expected
 === expect
 refused: LOAD-LAWDATE move pay's at reads law-dated pd (m.tally:17)

@@ -20,7 +20,7 @@ input tenants[m in months]: int
 input dom: int
 input seats[m in months]: int
 
-move rent[m in months]: transfers
+move rent[m in months]: planned
   on day_of(m, dom)
   at start_of(m)
   when seats[m] > 0
@@ -50,6 +50,8 @@ version ended
 
 ask n: count(x in adjustments over 2026)
 ask q: flows(rent, 2026-07-01 .. 2026-07-31)
+
+kind planned: transfers expected
 === expect
 n: 2
   cut 2026-10-20

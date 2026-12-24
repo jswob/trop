@@ -15,7 +15,7 @@ input dom: int
 input fee_amt[y in years]: money PLN question "fee?"
 place konto: accounts PLN lives 2019-05-01..
 place world: outside lives 1900-01-01..
-move fee_out[m in months]: transfers
+move fee_out[m in months]: planned
   on day_of(m, dom)
   at start_of(m)
   leg cash from konto to world amount fee_amt[year_of(m)]
@@ -30,6 +30,8 @@ version b
   cite own
   known 2026-07-08
   bank[r1] = (on: 2026-07-07, kind: transfers, leg cash from konto to world amount 5.00 PLN, fulfils: fee_out[2026-07]) "x"
+
+kind planned: transfers expected
 === expect
 q: (5.00 PLN, ?"fee?" (fee_amt[2026]))
   unfulfilled: fee_out[2026-08]

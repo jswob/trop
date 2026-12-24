@@ -15,7 +15,7 @@ model t
 source s "s"
 unit PLN: currency minor 0.01
 kind persons: parties
-kind inheritances: transfers
+kind inheritances: transfers expected
   attr heir: key persons
 kind gifts: transfers
   attr giver: key persons
@@ -28,7 +28,7 @@ move inh: inheritances
   on inh_day
   attr heir = tomek
   leg cash from world to konto amount amt
-move pay: transfers
+move pay: planned
   on pay_day
   leg cash from world to konto amount amt
 def share[m in transfers, p in parties]: num at m.day
@@ -47,6 +47,8 @@ version v
   pay_day = 2026-03-03
   amt = 100.00 PLN
   opening[konto] = 0 PLN at 2026-01-01 start
+
+kind planned: transfers expected
 === expect
 q: (0, 1, 1, 0)
   cut 2026-01-01

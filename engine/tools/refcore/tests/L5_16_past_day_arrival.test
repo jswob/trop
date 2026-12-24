@@ -31,10 +31,10 @@ def w1: dist = wet at dc
 def odds: num = share(bal(konto, db start) + gain * w1 > goal)
 def arrive[m in events, p in parties]: num at m.day
   rule part = (if p == ania then odds else 1 - odds)
-move sale: transfers
+move sale: planned
   on da
   leg cash from world to konto amount round(gain * r1, minor(PLN), half-up)
-move gift: transfers
+move gift: planned
   on db
   leg cash from world to joint amount gain
 ask lo: bal(joint, 2026-03-31) of ania paths 8 seed 7 path 1
@@ -57,6 +57,8 @@ version v
   da = 2026-01-10
   db = 2026-01-20
   dc = 2026-02-10
+
+kind planned: transfers expected
 === expect
 ex: 5 PLN (exact; 2 courses; horizon 2026-02-10)
   cut 2026-01-05

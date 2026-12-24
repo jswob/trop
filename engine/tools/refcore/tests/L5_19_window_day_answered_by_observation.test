@@ -19,10 +19,10 @@ input pay: money PLN
 input pd: date
 input dd: date
 input bank: observed
-move pay_x: transfers
+move pay_x: planned
   on pd
   leg cash from world to konto amount pay
-move sweep: transfers
+move sweep: planned
   on dd
   reads sav
   leg cash from sav to world amount min(bal(sav), pay)
@@ -49,6 +49,8 @@ ask day_seen: pay_x.day
 ask s_jan: bal(sav, 2026-01-15)
 ask s_dec: bal(sav, 2026-12-31)
 ask s_pin: bal(sav, 2026-12-31) with dd = 2026-05-05
+
+kind planned: transfers expected
 === expect
 b_apr_seen: 600.00 PLN
   cut 2026-04-20

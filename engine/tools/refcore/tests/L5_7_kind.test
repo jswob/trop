@@ -24,7 +24,7 @@ kind ordinary: brokerages
 kind ira: brokerages
 kind wrapped
 kind notes: unit
-kind sales: event certain
+kind sales: event expected
   leg units: notes
   leg cash: PLN
   leg fee: PLN

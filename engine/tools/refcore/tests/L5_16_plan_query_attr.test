@@ -7,7 +7,7 @@ model ch
   end 2026-03-31
 source src "own"
 unit PLN: currency minor 0.01
-kind sales: transfers
+kind sales: transfers expected
   attr mark: num
 place konto: accounts PLN lives 2026-01-01..
 place sav: accounts PLN lives 2026-01-01..
@@ -30,11 +30,11 @@ move sale: sales
   leg cash from world to konto amount round(gs * r1, minor(PLN), half-up)
   attr mark = r1
 def q: num PLN = nil
-move act: transfers
+move act: planned
   on db
   reads idle
   leg cash from world to sav amount round(off + bal(idle) + (q), minor(PLN), half-up)
-kind bets: transfers
+kind bets: transfers expected
   attr odds: num PLN
 move second: bets
   on dm
@@ -59,6 +59,8 @@ version v
   dm = 2026-01-25
 ask a1: second.odds paths 10 seed 7 path 1
 ask a2: second.odds paths 10 seed 7 path 2
+
+kind planned: transfers expected
 === expect
 a1: 10 PLN
   sample: r1 = 0 (u = 0.35766605490368251054418731460504687902357545681297779083251953125 (0.357666054903683))

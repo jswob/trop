@@ -16,7 +16,7 @@ input bank: observed
 input amt: money PLN
 input dom: int
 
-move pay[m in months]: transfers
+move pay[m in months]: planned
   on day_of(m, dom)
   at start_of(m)
   leg cash from konto to world amount amt
@@ -37,6 +37,8 @@ version st
   bank[r1] = (on: 2026-03-10, kind: transfers, leg cash from konto to world amount 100.00 PLN) "line 1"
 
 ask b: bal(konto, 2026-03-31)
+
+kind planned: transfers expected
 === sc.tally
 scenario sc over hh
   tally 2

@@ -29,11 +29,11 @@ input wb: date
 
 def wc: date = wa
 
-move pay_a: transfers
+move pay_a: planned
   on wc
   leg cash from world to konto amount pay
 
-move pay_b: transfers
+move pay_b: planned
   on wb
   leg cash from world to konto amount pay
 
@@ -48,6 +48,8 @@ version v_card
 
 ask e1: bal(konto, 2026-03-06)
 ask e2: bal(konto, 2026-03-06) with wc = wb
+
+kind planned: transfers expected
 === expect e1 e2
 e1: ?"date within window(2026-03-05, 2026-03-07) not precise enough for the day of pay_a" (wa) ?"date within window(2026-03-05, 2026-03-07) not precise enough for the day of pay_b" (wb)
   unknown day: wa

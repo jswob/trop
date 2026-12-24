@@ -33,15 +33,15 @@ version v
   c = 2026-04-10
   e = 2026-05-10
   ten = 10 PLN
-move one: transfers
+move one: planned
   on a
   reads sav
   leg cash from k to world amount bal(sav, b) from a
-move two: transfers
+move two: planned
   on a
   reads k
   leg cash from bro to world amount seen
-move three: transfers
+move three: planned
   on c
   reads bro
   leg cash from sav to world amount (bal(bro, c) from b) - (bal(bro, e) from c) + ten
@@ -49,6 +49,8 @@ def seen: money PLN = (bal(k, a) from a) + (bal(k, a) from s0)
 ask plan: bal(k, 2026-12-31), bal(bro, 2026-12-31), bal(sav, 2026-12-31)
 ask from_: bal(k, 2026-12-31) from t, bal(bro, 2026-12-31) from t, bal(sav, 2026-12-31) from t for t in [2026-01-01, 2026-02-10, 2026-03-10]
 ask back: bal(sav, 2026-12-31) as known 2026-01-01
+
+kind planned: transfers expected
 === expect
 back: 190.00 PLN
   left out: one, 1 instances, first 2026-02-10

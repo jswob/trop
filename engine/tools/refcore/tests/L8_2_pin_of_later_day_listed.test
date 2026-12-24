@@ -20,13 +20,13 @@ input w0: date
 input spare: num
 input lvl: num
 input hx: num
-move pay: transfers
+move pay: planned
   on w
   leg cash from world to konto amount amt
-move one: transfers
+move one: planned
   on w1
   leg cash from world to sav amount 0 PLN
-move nul: transfers
+move nul: planned
   on w0
   leg cash from world to sav amount amt - amt
 version v
@@ -58,6 +58,8 @@ ask refnopin: amt / zero
 ask gap_after: gap(konto, 2026-06-20)
 ask last_after: last(stated[konto], 2026-06-25)
 ask two: w < w0, w == w0, days_between(w, w0)
+
+kind planned: transfers expected
 === expect p_after p_in
 p_after: 500.00 PLN
   pinned: w = 2026-03-06

@@ -14,10 +14,10 @@ input d1: date
 input d2: date
 input a1: money PLN
 input a2: money PLN
-move in1: transfers
+move in1: planned
   on d1
   leg cash from world to wallet amount a1
-move in2: transfers
+move in2: planned
   on d2
   leg cash from world to wallet amount a2
 version v
@@ -55,6 +55,8 @@ ask x1: explain in1
 ask x2: explain in2
 ask ck: check (flows(in1, 2026-03)) == (flows(in2, 2026-03))
 ask old: bal(wallet, 2026-03-31) as known 2026-04-01
+
+kind planned: transfers expected
 === expect f2d
 f2d: ?"in1 and in2 are one, but leg cash differs on 2026-03-05: 2026-03-05 (in1) and 2026-03-09 (in2)" (in1, in2)
   pinned: d2 = 2026-03-09

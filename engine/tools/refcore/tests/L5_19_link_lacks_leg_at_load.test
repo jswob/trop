@@ -10,7 +10,7 @@ model l1
 source s "invented values"
 unit PLN: currency minor 0.01
 index month = month 2026-01..2026-03
-kind paid: event certain
+kind paid: event expected
   leg cash: PLN
   leg fee: PLN
 place pot: accounts PLN lives 2026-01-01..

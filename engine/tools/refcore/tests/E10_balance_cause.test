@@ -14,7 +14,7 @@ unit PLN: currency minor 0.01
 
 index qs = [q1, q2]
 
-kind fees: transfers
+kind fees: transfers expected
 
 input amt: money PLN
 
@@ -44,11 +44,11 @@ place neg: accounts PLN lives 2026-01-01..
 
 place hk: accounts PLN lives 2026-01-01..
 
-move bad: transfers
+move bad: planned
   on d
   leg cash from world to neg amount amt - amt - amt
 
-move hole: transfers
+move hole: planned
   on d
   leg cash from world to hk amount nope
 
@@ -102,6 +102,8 @@ ask e_total: explain total
 ask e_t: explain t
 
 ask i_t: inputs-of t
+
+kind planned: transfers expected
 === expect e_b e_bn
 e_b: 490.00 PLN
   [1] b = 490.00 PLN

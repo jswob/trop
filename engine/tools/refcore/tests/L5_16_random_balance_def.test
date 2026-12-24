@@ -25,13 +25,15 @@ version o
   amt = 100.00 DUK governs always "a"
 def delay[m in months]: dist = discrete(1 for k in delays)
 def low_w: money DUK = min(bal(w, end_of(m) - 1) for m in months)
-move pay[m in months]: transfers
+move pay[m in months]: planned
   on add_days(start_of(m), delay[m])
   at start_of(m)
   leg cash from world to w amount amt
 ask q1: share(low_w < amt) law 2026-12-31 paths 3 seed 1
 ask q2: share(min(bal(w, end_of(m) - 1) for m in months) < amt) law 2026-12-31 paths 3 seed 1
 ask q3: mean(low_w) law 2026-12-31 paths 3 seed 1
+
+kind planned: transfers expected
 === expect
 q1: 0 of 3, 0 (standard error 0; 3 paths; horizon none)
   law date 2026-12-31, cut 2026-01-01

@@ -21,7 +21,7 @@ input pn: num PLN
 input tierd[t in [2026-01-05, 2026-02-05]]: num
 def dt[t in [0.5, 1, 1.5]]: num = t * t
 
-move pt[t in [0.5, 1, 1.5]]: transfers
+move pt[t in [0.5, 1, 1.5]]: planned
   on d1
   leg cash from acct to shop amount round(t * pn, minor(PLN), half-up)
 
@@ -43,6 +43,8 @@ version v
   tierd[2026-02-05] = 71
   opening[acct] = 500.00 PLN at 2026-01-01 start
   opening[shop] = 0.00 PLN at 2026-01-01 start
+
+kind planned: transfers expected
 === expect
 a1: (70, 70, 71)
   cut 2026-06-30

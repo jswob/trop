@@ -15,12 +15,12 @@ input gain: money PLN
 input base: num
 input dom: int
 input bank: observed
-move sale[m in months]: transfers
+move sale[m in months]: planned
   on day_of(m, dom)
   leg cash from world to konto amount round(gain * (base + rain[m]), minor(PLN), half-up)
 input cost[m in months]: dist
 input later: int
-move tip[m in months]: transfers
+move tip[m in months]: planned
   on day_of(m, later)
   reads konto
   leg cash from konto to world amount min(bal(konto), round(gain * cost[m], minor(PLN), half-up))
@@ -41,6 +41,8 @@ version st
   governs always
   known 2026-02-15
   bank[b1] = (on: 2026-01-13, kind: transfers, leg cash from konto to world amount 90.00 PLN, fulfils: tip[2026-01])
+
+kind planned: transfers expected
 === expect
 a: 35 PLN (exact; 2 courses; horizon none)
   unfulfilled: sale[2026-01]

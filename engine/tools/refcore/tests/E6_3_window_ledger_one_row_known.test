@@ -13,7 +13,7 @@ place world: outside lives 1900-01-01..
 input bank: observed
 input pay: money PLN
 input w: date
-move pay_w: transfers
+move pay_w: planned
   on w
   leg cash from world to konto amount pay
 version v_card
@@ -40,6 +40,8 @@ ask both: residuals konto 2026-03 .. 2026-04
 ask apr_k: residuals konto 2026-04 as known 2026-04-15
 ask mar_k: residuals konto 2026-03 as known 2026-04-15
 ask bal_m: bal(konto, 2026-03-31)
+
+kind planned: transfers expected
 === expect
 apr: residuals konto 2026-04
   2026-04 move pay_w: model 100.00 PLN, observed 100.00 PLN, difference 0.00 PLN

@@ -20,7 +20,7 @@ index month = month 2026-01..2027-12
 
 input amt: money PLN
 
-move pay[m in month]: transfers
+move pay[m in month]: planned
   on start_of(m)
   leg cash from konto to world amount amt
 
@@ -35,6 +35,8 @@ version v
 
 
 ask q: bal(konto, d) for d in [2026-12-31, 2027-12-31]
+
+kind planned: transfers expected
 === expect
 q (d = 2026-12-31): -120.00 PLN
 ...

@@ -19,13 +19,13 @@ kind funds: unit
 kind persons: parties
 kind ins: transfers
   attr heir: key persons
-kind units_in: event certain
+kind units_in: event expected
   leg units: funds
   attr owner: key persons
-kind buys: event certain
+kind buys: event expected
   leg units: funds
   leg cash: DUK
-kind sales: event certain
+kind sales: event expected
   leg units: funds
   leg cash: DUK
 kind cash_accounts: place one min 0

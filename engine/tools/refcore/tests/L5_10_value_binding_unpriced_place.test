@@ -16,7 +16,7 @@ unit property "one property"
 
 kind props: place property min 0
 kind props2: place property min 0
-kind buys: event certain
+kind buys: event expected
   leg units: property
 
 input flat_val: num PLN/property reading

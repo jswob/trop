@@ -20,16 +20,16 @@ input shock[m in months]: dist PLN
 input keep: money PLN
 input pay: money PLN
 
-move wage[m in months]: transfers
+move wage[m in months]: planned
   on start_of(m)
   leg cash from world to konto amount pay
 
-move spend[m in months]: transfers
+move spend[m in months]: planned
   on end_of(m) - 1 day
   at start_of(m)
   leg cash from konto to world amount round(shock[m], minor(PLN), half-even)
 
-move save[m in months]: transfers
+move save[m in months]: planned
   on start_of(m) + 1 day
   at start_of(m)
   reads konto
@@ -50,6 +50,8 @@ ask m_konto: mean(bal(konto, 2026-03-31)) paths 8 seed 3
 ask one: bal(sav, 2026-03-31), bal(konto, 2026-03-31) paths 8 seed 3 path 2
 ask proj_mean: bal(konto, 2026-03-31) from 2026-01-01 random at mean
 ask proj_q: bal(konto, 2026-03-31) from 2026-01-01 random at quantile(0.9)
+
+kind planned: transfers expected
 === expect m_sav m_konto one
 m_sav: 1 736.8875 PLN (standard error 74.098727; 8 paths; horizon none)
   left out: save, 1 instances, first 2026-01-02

@@ -20,15 +20,15 @@ input amt: money PLN
 input day: date
 input big: money PLN
 
-move a_repay: transfers
+move a_repay: planned
   on day
   leg cash from konto to owed amount amt
 
-move b_borrow: transfers
+move b_borrow: planned
   on day
   leg cash from owed to konto amount amt
 
-move c_over: transfers
+move c_over: planned
   on day
   leg cash from konto to owed amount big
 
@@ -44,6 +44,8 @@ version v
   day = 2026-03-10
   opening[owed] = 0 PLN at 2026-01-01 start
   opening[konto] = 500.00 PLN at 2026-01-01 start
+
+kind planned: transfers expected
 === expect
 q: (0.00 PLN, 500.00 PLN)
   unfulfilled: a_repay

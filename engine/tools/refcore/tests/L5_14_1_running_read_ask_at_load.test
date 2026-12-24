@@ -31,18 +31,18 @@ def room[m in month]: money PLN
 def put[m in month]: money PLN = max(round(room[m] * rate, minor(PLN), down), 0) at start_of(m)
 
 
-move salary[m in month]: transfers
+move salary[m in month]: planned
   on start_of(m)
   at start_of(m)
   leg cash from work to konto amount pay
 
-move save[m in month]: transfers
+move save[m in month]: planned
   on day_of(m, dom)
   at start_of(m)
   reads konto
   leg cash from konto to sav amount put[m]
 
-move skim[m in month]: transfers
+move skim[m in month]: planned
   on day_of(m, dom)
   at start_of(m)
   reads konto
@@ -66,5 +66,7 @@ ask a3: explain room[2026-05]
 ask a4: explain room[2026-01]
 ask a6: explain put[2026-01] law cut
 ask a7: room[2026-02]
+
+kind planned: transfers expected
 === expect a1
 refused: LOAD-READS bal(konto) with no day outside a decision

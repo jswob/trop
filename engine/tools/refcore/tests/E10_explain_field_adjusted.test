@@ -15,7 +15,7 @@ input dom: int
 place konto: accounts PLN lives 2019-05-01..
 place world: outside lives 1900-01-01..
 
-move pay[m in months]: transfers
+move pay[m in months]: planned
   on day_of(m, dom)
   at start_of(m)
   leg cash from konto to world amount amt[m]
@@ -36,6 +36,8 @@ version v2
 
 ask a1: pay[2026-02].cash.amount
 ask e2: explain pay[2026-02].cash.amount
+
+kind planned: transfers expected
 === expect
 a1: 100.00 PLN
   cut 2026-06-30

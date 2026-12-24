@@ -21,7 +21,7 @@ place world: outside lives 1900-01-01..
 place unexplained: outside lives 1900-01-01..
 
 input look: int
-move sweep[m in months]: transfers
+move sweep[m in months]: planned
   on day_of(m, dom)
   at start_of(m)
   reads konto
@@ -43,6 +43,8 @@ version plan_2026
   dom = 5 "own"
   opening[konto] = 5 000.00 PLN at 2026-01-01 start "wyciąg"
   opening[savings] = 0 PLN at 2026-01-01 start "wyciąg"
+
+kind planned: transfers expected
 === expect
 q: refused: RUN-CYCLE sweep reads itself through bal(konto, 2026-01-05): a decision's plain read of its own day
   cut 2026-10-20

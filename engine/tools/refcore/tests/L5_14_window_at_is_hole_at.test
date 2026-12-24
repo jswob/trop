@@ -15,7 +15,7 @@ place world: outside lives 1900-01-01..
 input rate: money PLN
 input lw: date
 input pday: date
-move pay_w: transfers
+move pay_w: planned
   on pday
   at lw
   leg cash from world to other amount rate
@@ -32,6 +32,8 @@ ask o_mar: bal(other, 2026-03-31)
 ask o_may: bal(other, 2026-05-31)
 ask o_pin: bal(other, 2026-05-31) with lw = 2026-02-05
 ask d_w: pay_w.day
+
+kind planned: transfers expected
 === expect
 d_w: ?"date within window(2026-02-01, 2026-02-10) not precise enough for the law date of pay_w" (lw)
   unknown day: lw

@@ -12,7 +12,7 @@ unit XXX: currency minor 0.01
 index ms = month 2026-05..2026-07
 input dom: int
 input slice[m in ms]: money XXX
-kind lapses: event certain
+kind lapses: event expected
   leg cash: XXX
 place echo: accounts XXX lives 2026-01-01..
 place jar: accounts XXX lives 2026-01-01..
@@ -34,7 +34,7 @@ move lapse[m in ms]: lapses
   on day_of(m, dom)
   reads echo
   leg cash from echo to world amount min(bal(echo), slice[m])
-move to_jar[l in lapses over ..]: transfers
+move to_jar[l in lapses over ..]: planned
   on l.day
   reads lapse
   leg cash from world to jar amount l.cash.amount
@@ -73,6 +73,8 @@ version bk
   governs 2026-05
   known 2026-05-12
   bank[b1] = (on: 2026-05-08, kind: lapses, leg cash from echo to world amount 35.00 XXX, fulfils: lapse[2026-05])
+
+kind planned: transfers expected
 === expect
 b_e: 0.00 XXX
   unfulfilled: lapse[2026-06]

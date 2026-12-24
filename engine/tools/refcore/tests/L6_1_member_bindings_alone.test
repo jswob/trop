@@ -14,8 +14,8 @@ model family
   on 2026-01-05
   start 2026-01-01
   end 2026-12-31
-  use a = "ana.tally" sha256 "a0802be6ee63085fa0c2bafb2e4f8c89319697bdefed67631e2c4ffe4f53058b"
-  use b = "ben.tally" sha256 "b45072e9eb234ee3f170cafa233de7b7341b37c4a40344c5e2f8212b15848f7c"
+  use a = "ana.tally" sha256 "16e6df7a74485d43510c09f09ee6789918fbbaad2ab745dc6622004781da0b4a"
+  use b = "ben.tally" sha256 "44e37902ea821c72034f441f5537f40441ed6e4b153b4be02b5b85b215ceadb8"
 
 ask p1: bal(a.konto[a.ana], 2026-06-01)
 ask p2: count(h in a.persons on 2026-06-01), sum(a.w[k] for k in a.ix)
@@ -40,7 +40,7 @@ input w[k in ix]: num
 place shop: outside lives 1900-01-01..
 input amt: money PLN
 
-move buy[m in months]: transfers
+move buy[m in months]: planned
   on start_of(m)
   leg cash from konto[ana] to shop amount amt
 
@@ -54,6 +54,8 @@ version v
   amt = 10.00 PLN
   opening[konto[ana]] = 1 000.00 PLN at 2026-01-01 start "wyciąg"
   opening[konto[ola]] = 10.00 PLN at 2026-01-01 start "wyciąg"
+
+kind planned: transfers expected
 === ben.tally
 model ben
   tally 2
@@ -69,7 +71,7 @@ def own_moves[y in years]: int = count(true for t in transfers over y) at reader
 place shop: outside lives 1900-01-01..
 input amt: money PLN
 
-move pay[m in months]: transfers
+move pay[m in months]: planned
   on start_of(m)
   leg cash from wsp to shop amount amt
 
@@ -81,6 +83,8 @@ version v
   opening[wsp] = 500.00 PLN at 2026-01-01 start "wyciąg"
 
 ask q: own_total[2026-06-01] law 2026-06-01
+
+kind planned: transfers expected
 === expect p1 p2 p3 p4 p5 p6 p7 b.q
 p1: 940.00 PLN
   unfulfilled: a.buy[2026-01]

@@ -17,7 +17,7 @@ source s "s"
 unit PLN: currency minor 0.01
 index pay_months = month 2026-01..2026-06
 
-kind wages: event certain
+kind wages: event expected
   leg cash: PLN
 
 input pay_dom: int

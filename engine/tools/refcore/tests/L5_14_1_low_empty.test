@@ -18,7 +18,7 @@ unit EUR: currency minor 0.01
 
 unit etf "a fund unit"
 
-kind promises: transfers uncertain
+kind promises: transfers maybe
 
 index month = month 2026-01..2026-12
 
@@ -60,7 +60,7 @@ move gift: promises
   on gift_day
   leg cash from world to konto amount gift_amt
 
-move rent: transfers
+move rent: planned
   on rent_day
   leg cash from konto to world amount rent_amt
 
@@ -127,6 +127,8 @@ version readings_2026
   fxr = 4.20 PLN/EUR at 2026-03-01 "quoted"
   fxu[EUR] = 4.30 PLN/EUR at 2026-03-01 "quoted"
   px = 151 PLN/etf at 2026-04-01 "quoted"
+
+kind planned: transfers expected
 === expect f_rev f_rev_from f_rev_computed f_rev_unc f_one
 f_rev: refused: RUN-EMPTY min over no keys
   cut 2026-06-30

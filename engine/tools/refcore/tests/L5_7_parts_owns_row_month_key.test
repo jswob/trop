@@ -20,7 +20,7 @@ input wd: date
 input owns[mm in months, x in places]: num
 input wa: money PLN
 place world: outside lives 1900-01-01..
-kind pays: event certain
+kind pays: event expected
   leg cash: PLN
 move wage: pays
   on wd

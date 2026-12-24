@@ -10,7 +10,7 @@ model t13
   end 2026-12-31
 source src "s"
 kind funds: unit
-kind buys: event certain
+kind buys: event expected
   leg units: funds
 place h: holdings glb lives 2026-01-01..
 place h2: holdings eur lives 2026-01-01..

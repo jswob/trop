@@ -29,7 +29,7 @@ def bonus: dist = binomial(1, p_bonus) at reader
 def pay: money EUR at reader
   rule base = round(amt[work] * (1 + bonus), minor(EUR), half-up)
 
-move in1: transfers
+move in1: planned
   on d1
   at d1
   leg cash from world to wallet amount pay
@@ -56,6 +56,8 @@ version v
 ask pm: mean(by_helper), mean(by_inline) law 2026-06-01 paths 40 seed 11
 ask p3: by_helper, by_inline law 2026-06-01 paths 40 seed 11 path 3
 ask pw: mean(by_helper), mean(by_inline) with work = yes law 2026-06-01 paths 40 seed 11
+
+kind planned: transfers expected
 === expect
 p3 [work = yes]: (800.00 PLN, 800.00 PLN)
   sample: bonus = 1 (u = 0.79803752615219676134063024608433778439575689844787120819091796875 (0.798037526152197))

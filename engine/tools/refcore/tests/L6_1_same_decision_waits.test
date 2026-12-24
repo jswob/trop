@@ -21,7 +21,7 @@ place savings: accounts PLN lives 2019-01-01..
 input bank: observed
 input sweep_day: date
 
-move sweep: transfers
+move sweep: planned
   on sweep_day
   reads konto
   leg cash from konto to savings amount bal(konto)
@@ -42,5 +42,7 @@ version stmt
 
 ask k: bal(konto, 2026-12-31)
 ask sv: bal(savings, 2026-12-31)
+
+kind planned: transfers expected
 === expect
 refused: LOAD-SAME same bank[r1] = sweep: an observed row and a planned instance of one model; state fulfils on the row (m.tally:31)

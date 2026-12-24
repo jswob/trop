@@ -9,7 +9,7 @@ model family
   start 2026-01-01
   end 2026-12-31
   use a = "ana.tally" sha256 "3f23d6cf64e65f9269838a9bf4129fc234d80754fcf890a98a39c5b90892143f"
-  use d = "dora.tally" sha256 "1d8cb31883ef20021727b7b2f9bf3d65a92dce46c2954d0134d7c5522b8d8ba8"
+  use d = "dora.tally" sha256 "375b65c40529dbbddd58dd9e8af27a6c8c763891bfd558e62151d35576d51f7c"
   same a.to_d = d.konto
 
 ask n: count(x in transfers over 2026-01)
@@ -54,7 +54,7 @@ place from_a: outside lives 1900-01-01..
 input gift_amt: money PLN
 input gift_day: date
 
-move gift: transfers
+move gift: planned
   on gift_day
   leg cash from from_a to konto amount gift_amt
 
@@ -65,6 +65,8 @@ version v
   gift_amt = 100.00 PLN "umowa"
   gift_day = 2026-01-12 "umowa"
   opening[konto] = 0 PLN at 2026-01-01 start "saldo"
+
+kind planned: transfers expected
 === expect n t kd
 n: 2
 ...

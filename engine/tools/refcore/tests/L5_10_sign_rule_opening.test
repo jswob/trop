@@ -19,11 +19,11 @@ input amt: money PLN
 input day: date
 input day2: date
 
-move top: transfers
+move top: planned
   on day2
   leg cash from world to z amount amt
 
-move p: transfers
+move p: planned
   on day
   reads y, z
   leg cash from world to y amount amt + 0 * bal(y) + 0 * bal(z)
@@ -39,6 +39,8 @@ version v
   opening[z] = 0 PLN at 2026-01-01 start
 
 ask q: bal(y, 2026-01-01 start), bal(y, 2026-01-01), bal(z, 2026-01-01), bal(world, PLN, 2026-01-01)
+
+kind planned: transfers expected
 === expect
 q: (-5.00 PLN, refused: RUN-PLACE y is -5.00 PLN after its reading at 2026-01-01 start, 0.00 PLN, 0.00 PLN)
   cut 2026-06-30

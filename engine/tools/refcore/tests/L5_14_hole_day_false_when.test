@@ -15,7 +15,7 @@ input amt: money PLN
 input hd: date
 input ok: bool
 
-move pw: transfers
+move pw: planned
   on hd
   when ok
   leg cash from konto to other amount amt
@@ -33,6 +33,8 @@ version v
   amt = 100.00 PLN "s"
   hd = ?"which day?" "s"
   ok = false "s"
+
+kind planned: transfers expected
 === expect
 b: ?"which day?" (hd)
   cut 2026-04-20

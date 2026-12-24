@@ -15,10 +15,10 @@ source s "s"
 unit PLN: currency minor 0.01
 index jobs = [x, y]
 
-kind wages: event certain
+kind wages: event expected
   leg cash: PLN
   attr rank: int
-kind gifts: event certain
+kind gifts: event expected
   leg cash: PLN
 
 input bday: date

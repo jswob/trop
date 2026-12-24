@@ -9,7 +9,7 @@ model l1
   end 2026-12-31
 source card "invented"
 unit PLN: currency minor 0.01
-kind promises: transfers uncertain
+kind promises: transfers maybe
 place konto: accounts PLN lives 2026-01-01..
 place world: outside lives 1900-01-01..
 input bank: observed
@@ -20,19 +20,19 @@ input wo: date
 input w2: date
 input dd: date
 input wu: date
-move pay_w: transfers
+move pay_w: planned
   on w
   leg cash from world to konto amount pay
-move pay_l: transfers
+move pay_l: planned
   on wl
   leg cash from world to konto amount pay
-move pay_o: transfers
+move pay_o: planned
   on wo
   leg cash from world to konto amount pay
-move pay_2: transfers
+move pay_2: planned
   on w2
   leg cash from world to konto amount pay
-move pay_d: transfers
+move pay_d: planned
   on dd
   leg cash from world to konto amount pay
 move pay_u: promises
@@ -74,6 +74,8 @@ ask old: residuals konto 2026-03 .. 2026-04 as known 2026-04-20
 ask o2: observed(pay_2).day, observed(pay_2).cash.amount, observed(pay_o).day
 ask b: bal(konto, 2026-04-30)
 ask x2: explain pay_2
+
+kind planned: transfers expected
 === expect mar apr both
 mar: residuals konto 2026-03
   2026-03 move pay_d: model 100.00 PLN, observed 100.00 PLN, difference 0.00 PLN

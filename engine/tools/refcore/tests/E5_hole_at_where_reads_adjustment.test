@@ -15,7 +15,7 @@ input amt: money PLN
 input big: money PLN
 input w: date
 input dd: date
-move pay: transfers
+move pay: planned
   on dd
   at w
   leg cash from world to konto amount amt
@@ -44,6 +44,8 @@ version a2
   replace amt = 160.00 PLN "s"
 ask wb: count(a in adjustments over .. where a.change > big)
 ask wb_p03: count(a in adjustments over .. where a.change > big) with w = 2026-03-03
+
+kind planned: transfers expected
 === expect
 wb: ?"date within window(2026-03-01, 2026-03-05) not precise enough for the law date of pay" (w)
   unknown day: w

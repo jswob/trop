@@ -12,7 +12,7 @@ unit PLN: currency minor 0.01
 place konto: accounts PLN lives 2026-01-01..
 place world: outside lives 1900-01-01..
 place bankfee: outside lives 1900-01-01..
-kind feed: event certain
+kind feed: event expected
   leg cash: PLN
   leg fee: PLN
 input a1: money PLN

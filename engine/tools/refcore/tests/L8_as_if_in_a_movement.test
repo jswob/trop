@@ -22,15 +22,15 @@ input d2: date
 
 def viag: money PLN = op.cash.amount as if {q = big}
 
-move op: transfers
+move op: planned
   on d1
   leg cash from sav to acct amount q
 
-move payb: transfers
+move payb: planned
   on d2
   leg cash from acct to shop amount viag
 
-move plain: transfers
+move plain: planned
   on d2
   leg cash from acct to shop amount op.cash.amount
 
@@ -52,6 +52,8 @@ version v
   opening[acct] = 500.00 PLN at 2027-01-01 start
   opening[sav] = 20.00 PLN at 2027-01-01 start
   opening[shop] = 0.00 PLN at 2027-01-01 start
+
+kind planned: transfers expected
 === expect
 r1: refused: RUN-PLACE sav is -5.00 PLN after the day's observations and plans of 2027-02-10
   pinned: q = 25.00 PLN

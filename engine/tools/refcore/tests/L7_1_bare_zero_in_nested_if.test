@@ -28,7 +28,7 @@ input fx: num PLN/EUR
 input md: rounding
 input dd: int
 
-move wage[m in month]: transfers
+move wage[m in month]: planned
   on day_of(m, dd)
   at start_of(m)
   leg cash from boss to konto amount x[k1]
@@ -66,6 +66,8 @@ version v
   md = half-up "s"
   dd = 10 "s"
   opening[konto] = 0 PLN at 2026-01-01 start "s"
+
+kind planned: transfers expected
 === expect a6 a7
 a6: 10.00 PLN
   cut 2026-10-25

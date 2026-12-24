@@ -11,7 +11,7 @@ source card "invented"
 unit glb "a fund unit"
 place kop: holdings glb lives 2000-01-01..
 place world: outside lives 1900-01-01..
-kind lots_in: event certain
+kind lots_in: event expected
   leg units: glb
 kind gifts_in: lots_in
   attr bought: date

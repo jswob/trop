@@ -21,11 +21,11 @@ input amt: money PLN
 input d15: int
 input d20: int
 
-move save[m in months]: transfers
+move save[m in months]: planned
   on day_of(m, d15)
   leg cash from konto to sav amount amt
 
-move tip[m in months]: transfers
+move tip[m in months]: planned
   on day_of(m, d20)
   leg cash from box to world amount amt
 
@@ -73,6 +73,8 @@ version join_b
 ask fp: flows(tip, 2026-03)
 ask f3: flows(save, 2026-03)
 ask b3: bal(sav, 2026-03-31), bal(konto, 2026-03-31)
+
+kind planned: transfers expected
 === expect
 b3: (?"bank[r2] and bank[r3] are one, but leg cash differs on 2026-03-15: 950.00 PLN (bank[r2]) and 940.00 PLN (bank[r3])" (bank[r2], bank[r3]), 100.00 PLN)
   cut 2026-06-10

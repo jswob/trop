@@ -9,7 +9,7 @@ model m
   end 2026-12-31
 source s "s"
 unit PLN: currency minor 0.01
-kind contribs: event certain
+kind contribs: event expected
   leg cash: PLN
 place acct: accounts PLN lives 2026-01-01..
 place world: outside lives 2026-01-01..

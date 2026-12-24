@@ -21,7 +21,7 @@ input lawd: date
 
 input amt: money PLN
 
-move pay: transfers
+move pay: planned
   at lawd
   on d1
   leg cash from world to kasa amount amt
@@ -34,6 +34,8 @@ version v
   known 2026-01-01
   amt = 5.00 PLN "the card"
   d1 = 2026-02-01 "the card"
+
+kind planned: transfers expected
 === expect
 q: pay
   plan, day ?"lawd: no value" (lawd), booking cut ?"lawd: no value" (lawd), status hole

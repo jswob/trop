@@ -16,7 +16,7 @@ input bank: observed
 input keep: money PLN
 input d_save: int
 
-move save[m in months]: transfers
+move save[m in months]: planned
   on day_of(m, d_save)
   reads konto
   leg cash from konto to sav amount max(0 PLN, bal(konto) - keep)
@@ -40,12 +40,14 @@ version st
   stated[konto] = 90.00 PLN at 2026-03-15 end "saldo"
 
 
-kind tops: event certain
+kind tops: event expected
   leg cash: PLN
 move top[m in months]: tops
   on end_of(m) - 1 day
   reads konto
   leg cash from world to konto amount max(0 PLN, keep - bal(konto, start_of(m)) modelled)
 ask t: flows(top, 2026-04)
+
+kind planned: transfers expected
 === expect
 refused: LOAD-READS top reaches bal(konto) modelled (m.tally:42)

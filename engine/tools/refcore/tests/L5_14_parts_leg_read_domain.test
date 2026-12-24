@@ -25,10 +25,10 @@ input out_day: date
 input out_amt: money PLN
 def arrive[m in events, p in parties]: num at m.day
   rule community = if p == ania_tomek then 1 else 0
-move wage: transfers
+move wage: planned
   on wage_day
   leg cash from world to konto amount wage_amt
-move out: transfers
+move out: planned
   on out_day
   leg cash from konto to acc amount out_amt
 ask q: wage.cash.amount of ania_tomek, out.cash.amount of ania_tomek
@@ -46,6 +46,8 @@ version v
   wage_amt = 100.00 PLN
   out_day = 2026-03-01
   out_amt = 30.00 PLN
+
+kind planned: transfers expected
 === expect
 q: (refused: RUN-DOMAIN of ania_tomek at world, which keeps no labels of its sort, 30.00 PLN)
   cut 2026-01-01

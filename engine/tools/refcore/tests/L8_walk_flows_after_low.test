@@ -37,20 +37,20 @@ place bank: outside lives 2027-01-01..
 
 def owed: money PLN = flows(rent, yy)
 
-move rent: transfers
+move rent: planned
   on d1
   leg cash from sav to bank amount fee
 
-move wage: transfers
+move wage: planned
   on d2
   leg cash from bank to acct amount pay
 
-move topup: transfers
+move topup: planned
   on d0
   reads acct
   leg cash from sav to acct amount max(0, 0 PLN - bal(acct, d2) from d0)
 
-move settle: transfers
+move settle: planned
   on d3
   leg cash from acct to bank amount owed
 
@@ -73,6 +73,8 @@ version v
   yy = 2027
   opening[acct] = -50.00 PLN at 2027-01-01 start
   opening[sav] = 120.00 PLN at 2027-01-01 start
+
+kind planned: transfers expected
 === expect
 a1: 100.00 PLN
   cut 2027-01-01

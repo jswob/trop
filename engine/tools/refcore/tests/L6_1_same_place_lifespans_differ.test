@@ -14,8 +14,8 @@ model family
   on 2026-01-05
   start 2026-01-01
   end 2026-12-31
-  use a = "ana.tally" sha256 "aa505bbd10874d87c91f67dc9f21660373d7e31c463a18bd8f40be78555393d7"
-  use b = "ben.tally" sha256 "d5e54917a9117b52aa138246f6473084a0676e2515e02cb4a44693b52a921e53"
+  use a = "ana.tally" sha256 "99bdab9b4272aae5dc92abe01af35355689b250473d1f4488b0ad0599cadee72"
+  use b = "ben.tally" sha256 "0ef0329efb7180332cf24e587b31c8263e5d85e931daeaf7e56cef1061306965"
   same a.konto = b.konto
   same a.gift = b.gift_seen
   same a.pay = b.pay_seen
@@ -39,11 +39,11 @@ input gift_day: date
 input pay_amt: money PLN
 input pay_day: date
 
-move gift: transfers
+move gift: planned
   on gift_day
   leg cash from world to konto amount gift_amt
 
-move pay: transfers
+move pay: planned
   on pay_day
   leg cash from world to konto amount pay_amt
 
@@ -57,6 +57,8 @@ version v
   pay_day = 2026-04-15 "plan"
 
 ask q: bal(konto, 2026-05-31)
+
+kind planned: transfers expected
 === ben.tally
 model ben
   tally 2
@@ -73,11 +75,11 @@ input gift_day: date
 input pay_amt: money PLN
 input pay_day: date
 
-move gift_seen: transfers
+move gift_seen: planned
   on gift_day
   leg cash from from_ana to konto amount gift_amt
 
-move pay_seen: transfers
+move pay_seen: planned
   on pay_day
   leg cash from from_ana to konto amount pay_amt
 
@@ -91,6 +93,8 @@ version v
   pay_day = 2026-04-15 "plan"
 
 ask q: bal(konto, 2026-05-31)
+
+kind planned: transfers expected
 === expect k n_feb n_jun a.q b.q
 k: ?"a.konto and b.konto are one, but the entry into accounts differs on 2026-02-15: 2026-01-01.. (a.konto) and 2026-03-01.. (b.konto)" (a.konto, b.konto)
   cut 2026-01-05

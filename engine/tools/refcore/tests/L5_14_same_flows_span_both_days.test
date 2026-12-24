@@ -18,16 +18,16 @@ input d1: date
 input d2: date
 input a: money PLN
 
-move in1: transfers
+move in1: planned
   on d1
   leg cash from world to wallet amount a
-move in2: transfers
+move in2: planned
   on d2
   leg cash from world to wallet amount a
-move j1: transfers
+move j1: planned
   on d1
   leg cash from world to w2 amount a
-move j2: transfers
+move j2: planned
   on d2
   leg cash from world to w2 amount a
 
@@ -75,6 +75,8 @@ version rd
   pad w2 from world
   stated[w2] = 100.00 PLN at 2026-03-06 end "s"
   stated[w2] = 250.00 PLN at 2026-04-15 end "s"
+
+kind planned: transfers expected
 === expect f_a f_b f_n f_6 f_x f_y
 f_a: ?"in1 and in2 are one, but leg cash differs on 2026-03-05, 2026-03-07: 100.00 PLN (in1) and 100.00 PLN (in2)" (in1, in2)
   unfulfilled: in2

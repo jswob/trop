@@ -22,13 +22,13 @@ input small: money PLN
 input big: money PLN
 input dom: int
 
-move feed[m in month]: transfers
+move feed[m in month]: planned
   on day_of(m, dom)
   at start_of(m)
   reads pocket
   leg cash from konto to shop amount if bal(pocket) > big then amt else small
 
-move feed2[m in month]: transfers
+move feed2[m in month]: planned
   on day_of(m, dom)
   at start_of(m)
   reads pocket
@@ -46,6 +46,8 @@ version v
   dom = 15
   opening[konto] = 100.00 PLN at 2026-01-01 start
   opening[pocket] = 50.00 PLN at 2026-01-01 start
+
+kind planned: transfers expected
 === expect
 p: 80.00 PLN
   projection of konto (PLN) from 2026-02-01 to the end of 2026-02-15

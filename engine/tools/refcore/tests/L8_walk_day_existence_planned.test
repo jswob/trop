@@ -12,7 +12,7 @@ model f4
 source s "invented"
 unit PLN: currency minor 0.01
 kind pot: place PLN min 0
-kind outs: event certain
+kind outs: event expected
   leg cash: PLN
 
 place acct: accounts PLN lives 2027-01-01..
@@ -34,7 +34,7 @@ def dd: date = if op.cash.amount > lo then d2 else d3
 
 def n: int = count(o.day < d4 for o in outs over yy)
 
-move op: transfers
+move op: planned
   on d1
   leg cash from sav to acct amount q
 
@@ -78,6 +78,8 @@ version v
   opening[sav] = 20.00 PLN at 2027-01-01 start
   opening[shop] = 0.00 PLN at 2027-01-01 start
   opening[kiosk] = 0.00 PLN at 2027-01-01 start
+
+kind planned: transfers expected
 === expect
 a1: refused: RUN-PLACE sav is -30.00 PLN after the day's observations and plans of 2027-02-10
   cut 2027-01-01

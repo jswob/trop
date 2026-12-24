@@ -16,9 +16,9 @@ model hh
 source plan "plan"
 source act "act"
 unit PLN: currency minor 0.01
-kind wages: event certain
+kind wages: event expected
   leg cash: PLN
-kind waivers: event certain
+kind waivers: event expected
 place konto: accounts PLN lives 2019-05-01..
 place world: outside lives 1900-01-01..
 place savings: accounts PLN lives 2019-05-01..
@@ -37,7 +37,7 @@ move keep[a in adjustments over .. where a.adjusts in wages]: waivers
   on a.day
   fulfils a
 
-move sweep[m in months]: transfers
+move sweep[m in months]: planned
   on day_of(m, sweep_dom)
   at start_of(m)
   reads konto
@@ -63,6 +63,8 @@ version raise_2026
 ask e1: explain wage[2026-03]
 ask e2: explain wage[2026-06]
 ask e3: explain sweep[2026-02]
+
+kind planned: transfers expected
 === expect
 e1: wage[2026-03]
   plan, day 2026-03-10, booking cut 2026-03-10, status past

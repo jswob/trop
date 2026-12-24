@@ -17,7 +17,7 @@ place savings: accounts PLN lives 2020-01-01..
 input floor: money PLN
 input dom: int
 
-move save[m in months]: transfers
+move save[m in months]: planned
   on start_of(m)
   at start_of(m)
   reads konto
@@ -32,5 +32,7 @@ version v
   opening[konto] = 1 000.00 PLN at 2026-01-01 start "statement"
 
 ask s1: bal(savings, 2026-01-31)
+
+kind planned: transfers expected
 === expect
 refused: LOAD-CYCLE save[2026-01] on 2026-01-01 reads bal(konto, end_of(m) start) = 2026-02-01, a later day: its own result or its future (write the projection) (m.tally:14)

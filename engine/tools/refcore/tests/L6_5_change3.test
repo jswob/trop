@@ -33,7 +33,7 @@ part change3
 
 source pit_2027_retro "Ustawa z 2028-06-15, art. 2: stosuje się od 2027-01-01"
 
-kind waivers: event certain
+kind waivers: event expected
 input refund_day: date
 input act_day: date
 
@@ -49,7 +49,7 @@ move keep_advances[a in adjustments on act_day where a.adjusts in pit_advances]:
   on a.day
   fulfils a
 
-move refund_2027[a in adjustments on act_day where a.adjusts in pit_settlements]: transfers
+move refund_2027[a in adjustments on act_day where a.adjusts in pit_settlements]: planned
   on refund_day
   leg cash from fisc to a.adjusts.cash.from amount -a.change
   fulfils a
@@ -59,6 +59,8 @@ ask set: sum(a.change for a in adjustments over 2028-06-15 where a.adjusts in pi
 ask booked: pit_settle[2027, ana].cash.amount, pit_advance[2027-03, ana].cash.amount
 ask ref: flows(refund_2027, 2029), flows(fisc, 2028-06-15 .. 2028-06-30)
 ask old: flows(refund_2027, 2029) as known 2028-06-14
+
+kind planned: transfers expected
 === household.tally
 model household
   tally 2
@@ -77,7 +79,7 @@ index tax_years = year 2026..2040
 kind persons
 kind jobs
 kind loans
-kind wages: event certain
+kind wages: event expected
   leg cash: PLN
 
 place konto[p in persons]: accounts PLN lives 2019-05-01..
@@ -123,9 +125,9 @@ version home_2026
   opening[konto[ben]] = 3 150.00 PLN at 2026-10-01 start "wyciąg"
   pit_scale: [0, inf) = 12 % * x "art. 27"
 
-kind pit_advances: event certain
+kind pit_advances: event expected
   leg cash: PLN
-kind pit_settlements: event certain
+kind pit_settlements: event expected
   leg cash: PLN
 kind tax_offices: place PLN signed outside
 place fisc: tax_offices lives 1900-01-01..

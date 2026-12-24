@@ -12,7 +12,7 @@ source story "Ines's figures, chances and rules"
 
 unit EUR: currency minor 0.01
 
-kind sweeps: transfers
+kind sweeps: transfers expected
 
 index fees = [good, middling, poor]
 
@@ -33,15 +33,15 @@ input keep_least: money EUR
 
 def pay[m in months]: dist = discrete(chance[k] for k in fees) at day_of(m, fee_dom)
 
-move earn[m in months]: transfers
+move earn[m in months]: planned
   on day_of(m, fee_dom)
   leg cash from world to current amount fee_of[pay[m]]
 
-move pay_living[m in months]: transfers
+move pay_living[m in months]: planned
   on day_of(m, living_dom)
   leg cash from current to world amount living
 
-move pay_rent[m in months]: transfers
+move pay_rent[m in months]: planned
   on day_of(m, rent_dom)
   leg cash from current to world amount rent
 
@@ -84,6 +84,8 @@ version start_balances
   known 2032-10-31
   opening[current] = 1500 EUR at 2032-11-01 start
   opening[reserve] = 900 EUR at 2032-11-01 start
+
+kind planned: transfers expected
 === expect
 q2: 0.10482
   cut 2032-10-31

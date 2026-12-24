@@ -13,7 +13,7 @@ source s "s"
 unit PLN: currency minor 0.01
 unit etf "fund unit"
 kind brokerages: place any min 0 priced pxp outside
-kind buys: event certain
+kind buys: event expected
   leg u: etf
 place broker: brokerages lives 2026-01-01..
 place market: outside lives 1900-01-01..

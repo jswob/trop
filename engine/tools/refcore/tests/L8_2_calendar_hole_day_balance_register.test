@@ -17,7 +17,7 @@ input holidays: calendar
 input hol2: calendar
 input hol3: calendar
 def pay_on[m in months]: date = schedule(m, n_5, following, holidays)
-move salary[m in months]: transfers
+move salary[m in months]: planned
   on pay_on[m]
   leg cash from world to konto amount pay
 input n_5: int
@@ -62,6 +62,8 @@ version autov
   n_1 = 1 "c"
 ask q4: bal(konto, d_20270430) in sq
 ask q13: bal(konto, d_20270430) with holidays = hol3
+
+kind planned: transfers expected
 === sq.tally
 scenario sq over scn
   tally 2

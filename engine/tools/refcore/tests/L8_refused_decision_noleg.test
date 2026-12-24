@@ -28,7 +28,7 @@ input small_put: money PLN
 
 input divisor[m in month]: num
 
-kind ev: events
+kind ev: events expected
 
 move split[m in month]: ev
   on day_of(m, dec_dom)

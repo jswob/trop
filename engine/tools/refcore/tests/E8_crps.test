@@ -19,7 +19,7 @@ place konto: accounts PLN lives 2019-05-01..
 place shop: outside lives 1900-01-01..
 input spend_amt[m in months]: money PLN
 
-move spend[m in months]: transfers
+move spend[m in months]: planned
   on start_of(m)
   at start_of(m)
   leg cash from konto to shop amount spend_amt[m]
@@ -39,6 +39,8 @@ version dearer
 
 ask crps_sep: crps(bal(konto, 2026-09-30) as if {known 2026-03-31}, bal(konto, 2026-09-30)) law 2026-09-30 paths 1000 seed 7 orient lower
 ask parts: bal(konto, 2026-09-30) as if {known 2026-03-31}, bal(konto, 2026-09-30)
+
+kind planned: transfers expected
 === expect
 crps_sep: 600 PLN (1000 paths; horizon none)
   pinned: known 2026-03-31

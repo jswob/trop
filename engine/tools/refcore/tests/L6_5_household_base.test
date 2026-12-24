@@ -31,7 +31,7 @@ index tax_years = year 2026..2040
 kind persons
 kind jobs
 kind loans
-kind wages: event certain
+kind wages: event expected
   leg cash: PLN
 
 place konto[p in persons]: accounts PLN lives 2019-05-01..

@@ -26,7 +26,7 @@ input bank: observed
 def pay: money EUR at reader
   rule base = amt[work]
 
-move in1: transfers
+move in1: planned
   on d1
   at d1
   leg cash from world to wallet amount pay
@@ -56,6 +56,8 @@ ask r4: readers-of fx
 ask r5: readers-of d1
 ask r6: readers-of bank
 ask r7: readers-of pay
+
+kind planned: transfers expected
 === expect
 r1: by_helper, by_inline
 r2: by_helper, by_inline

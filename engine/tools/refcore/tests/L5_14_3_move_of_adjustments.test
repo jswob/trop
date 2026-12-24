@@ -13,7 +13,7 @@ unit PLN: currency minor 0.01
 place konto: accounts PLN lives 2019-05-01..
 place world: outside lives 1900-01-01..
 input amt: money PLN
-kind fixes: adjustments certain
+kind fixes: adjustments expected
 
 move fix: fixes
   on 2026-03-01

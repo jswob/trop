@@ -14,11 +14,11 @@ place konto: accounts PLN lives 2026-01-01..
 place world: outside lives 2026-01-01..
 index month = month 2026-01..2026-06
 input amt: money PLN
-move rent[m in month]: transfers
+move rent[m in month]: planned
   on start_of(m)
   at start_of(m)
   leg cash from konto to world amount amt
-move echo_pay[m in month]: transfers
+move echo_pay[m in month]: planned
   on add_days(start_of(m), 1)
   at start_of(m)
   leg cash from konto to world amount flows(rent, m)
@@ -30,6 +30,8 @@ version v1
   amt = 10
   opening[konto] = 0 at 2026-01-01 start
 ask q: flows(echo_pay, 2026) law cut
+
+kind planned: transfers expected
 === expect
 q: 60.00 PLN
 ...

@@ -19,7 +19,7 @@ place konto: accounts PLN lives 2019-05-01..
 place world: outside lives 1900-01-01..
 place unexplained: outside lives 1900-01-01..
 
-move groc[m in months]: transfers
+move groc[m in months]: planned
   on day_of(m, g_dom * divisor[m] / divisor[m])
   at start_of(m)
   leg cash from konto to world amount g_amt
@@ -55,6 +55,8 @@ version statement_02
 ask r1: residuals konto 2026-02
 ask r2: residuals konto 2026-03
 ask r3: residuals konto 2026-02..2026-03
+
+kind planned: transfers expected
 === expect
 r1: refused: RUN-DIV division by zero
 r2: refused: RUN-DIV division by zero

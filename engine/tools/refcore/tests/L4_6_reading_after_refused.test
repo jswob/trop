@@ -15,7 +15,7 @@ place world: outside lives 1900-01-01..
 input amt: money PLN
 input dom: int
 
-move pay[m in months]: transfers
+move pay[m in months]: planned
   on day_of(m, dom)
   at start_of(m)
   leg cash from konto to world amount amt
@@ -31,5 +31,7 @@ version v
   stated[konto] = 900.00 PLN after pay[2026-01] "s"
 
 ask q: bal(konto, 2026-01-31)
+
+kind planned: transfers expected
 === expect
 refused: LOAD-PARSE cannot parse: expected end of line, got after (m.tally:27)

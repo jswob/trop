@@ -22,7 +22,7 @@ unit etf "fund unit"
 
 kind funds: place etf min 0
 kind mixed: place any min 0 outside
-kind buys: event certain
+kind buys: event expected
   leg units: etf
 
 input px: num PLN/etf reading
@@ -42,7 +42,7 @@ move buy2: buys
   on day
   leg units from market to box amount amt
 
-move fx: transfers
+move fx: planned
   on day
   leg cash from market to box amount eur_amt
 
@@ -59,6 +59,8 @@ ask q1: value(fund, 2026-06-30) in PLN by last(px)
 ask q2: value(fund, 2026-06-30) in PLN by px law 2026-06-30
 ask q3: value(fund, 2026-01-31) in PLN by last(px)
 ask q4: value(box, 2026-06-30) in PLN by last(px)
+
+kind planned: transfers expected
 === expect
 q1: 12 PLN
 ...

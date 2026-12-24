@@ -29,10 +29,10 @@ input d_to: date
 input d_20: date
 input d_25: date
 input d_6: date
-move ab1: transfers
+move ab1: planned
   on d_t
   leg cash from world to konto amount a3
-move late: transfers
+move late: planned
   on d_late
   reads konto
   leg cash from world to konto amount max(0 DUK, floor - bal(konto, d_to) from d_t)
@@ -60,6 +60,8 @@ version v
   d_25 = 2026-03-25 "c"
   d_6 = 2026-03-06 "c"
   opening[konto] = 0.00 DUK at 2026-01-01 start "c"
+
+kind planned: transfers expected
 === expect
 python -m refcore run ...
 ...

@@ -32,34 +32,34 @@ input dc: date
 def r1: dist = rain at da
 def w1: dist = wet at dc
 def odds: num = share(bal(konto) + gain * w1 > goal)
-move sale: transfers
+move sale: planned
   on da
   leg cash from world to konto amount round(gain * r1, minor(PLN), half-up)
-move m_chance: transfers
+move m_chance: planned
   on db
   reads konto
   leg cash from world to pot[chance] amount round(gain * share(bal(konto) + gain * w1 > goal), minor(PLN), half-up)
-move m_chance2: transfers
+move m_chance2: planned
   on db
   reads konto
   leg cash from world to pot[chance2] amount round(gain * share(gain * w1 > goal - bal(konto)), minor(PLN), half-up)
-move m_expect: transfers
+move m_expect: planned
   on db
   reads konto
   leg cash from world to pot[expect] amount round(mean(bal(konto) + gain * w1), minor(PLN), half-up)
-move m_times: transfers
+move m_times: planned
   on db
   reads konto
   leg cash from world to pot[times] amount round(mean(bal(konto) * w1), minor(PLN), half-up)
-move m_level: transfers
+move m_level: planned
   on db
   reads konto
   leg cash from world to pot[level] amount round(quantile(bal(konto) + gain * w1, lev), minor(PLN), half-up)
-move m_below: transfers
+move m_below: planned
   on db
   reads konto
   leg cash from world to pot[below] amount round(gain * cdf(bal(konto) + gain * w1, goal), minor(PLN), half-up)
-move m_by_def: transfers
+move m_by_def: planned
   on db
   reads konto
   leg cash from world to pot[by_def] amount round(gain * odds, minor(PLN), half-up)
@@ -93,6 +93,8 @@ ask ps: mean(bal(pot[chance], 2026-03-31)), mean(bal(pot[chance2], 2026-03-31)),
 ask c1: share(bal(konto, 2026-01-20) + gain * w1 > goal)
 ask c2: mean(bal(konto, 2026-01-20) + gain * w1)
 ask c3: mean(bal(konto, 2026-01-20) + gain * nd)
+
+kind planned: transfers expected
 === expect
 c1: 0.125 (exact; 4 courses; horizon 2026-02-10)
   cut 2026-01-05

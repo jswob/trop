@@ -15,7 +15,7 @@ unit PLN: currency minor 0.01
 
 index month = month 2026-01..2026-12
 
-kind rents: event certain
+kind rents: event expected
   leg cash: PLN
 
 place konto: accounts PLN lives 2026-01-01..
@@ -39,7 +39,7 @@ move rent[m in months]: rents
   at start_of(m)
   leg cash from konto to landlord amount rent_amt
 
-move back[a in adjustments on if mean(one for k in month where start_of(k) <= act_day) > 0 then d0 else d1 where a.adjusts in rents]: transfers
+move back[a in adjustments on if mean(one for k in month where start_of(k) <= act_day) > 0 then d0 else d1 where a.adjusts in rents]: planned
   on act_day
   at a.day
   leg cash from konto to landlord amount back_amt
@@ -67,5 +67,7 @@ version fx
   d0 = 2026-03-15
   d1 = 2026-03-16
   one = 1
+
+kind planned: transfers expected
 === expect
 refused: LOAD-LAWDATE move back's key a reads law-dated act_day with no law date: its at reads a (b3_mean.tally:37)

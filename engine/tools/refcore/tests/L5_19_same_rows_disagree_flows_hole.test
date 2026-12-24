@@ -19,7 +19,7 @@ input bank: observed
 input keep: money PLN
 input d_save: int
 
-move save[m in months]: transfers
+move save[m in months]: planned
   on day_of(m, d_save)
   reads konto
   leg cash from konto to sav amount max(0 PLN, bal(konto) - keep)
@@ -52,6 +52,8 @@ version st_sav
   covers sav
   bank[b1] = (on: 2026-03-15, kind: transfers, leg cash from konto to sav amount 940.00 PLN, fulfils: save[2026-03]) "b"
   same bank[a2] = bank[b1]
+
+kind planned: transfers expected
 === expect
 q_moved: ?"bank[a2] and bank[b1] are one, but leg cash differs on 2026-03-15: 950.00 PLN (bank[a2]) and 940.00 PLN (bank[b1])" (bank[a2], bank[b1])
   cut 2026-04-10

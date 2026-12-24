@@ -15,7 +15,7 @@ place world: outside lives 1900-01-01..
 input amt: money PLN
 input gift_day: date
 
-move gift: transfers
+move gift: planned
   on gift_day
   leg cash from world to konto amount amt
 
@@ -28,5 +28,7 @@ version v
   opening[konto] = 0 PLN at 2026-01-01 start "s"
 
 ask q: count(g in transfers over 2026 where g.known <= 2026-06-30)
+
+kind planned: transfers expected
 === expect
 refused: LOAD-FIELD known is not a field of transfers ...

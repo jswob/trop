@@ -9,14 +9,14 @@ model r9
   end 2026-12-31
 source s "s"
 unit PLN: currency minor 0.01
-kind promises: transfers uncertain
+kind promises: transfers maybe
 place konto: accounts PLN lives 2026-01-01..
 place sav: accounts PLN lives 2026-01-01..
 place world: outside lives 1900-01-01..
 input w: date
 input wb: date
 input pay: money PLN
-move top: transfers
+move top: planned
   on w
   reads konto
   leg cash from konto to sav amount min(bal(konto), pay)
@@ -41,6 +41,8 @@ ask u_after: bal(konto, 2026-03-07) with wb = 2026-03-08 with uncertain
 ask u_in: bal(konto, 2026-03-07) with wb = 2026-03-06 with uncertain
 ask u_no: bal(konto, 2026-03-07) with wb = 2026-03-08
 ask u_no_in: bal(konto, 2026-03-07) with wb = 2026-03-06
+
+kind planned: transfers expected
 === expect d_after d_on
 d_after: 500.00 PLN
   pinned: w = 2026-03-08

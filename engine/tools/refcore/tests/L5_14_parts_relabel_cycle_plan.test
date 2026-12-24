@@ -24,7 +24,7 @@ kind lots: place PLN min 0
   batched
   step minor(PLN)
   takes k for w order k.batch.day
-kind shifts: transfers
+kind shifts: transfers expected
 input bank: observed
 place konto: lots lives 2026-01-01..
 place world: outside lives 1900-01-01..
@@ -37,16 +37,16 @@ input r_day: date
 input r_amt: money PLN
 input s1_day: date
 input s1_amt: money PLN
-move b1: transfers
+move b1: planned
   on b1_day
   leg cash from world to konto amount b1_amt
-move b2: transfers
+move b2: planned
   on b2_day
   leg cash from world to konto amount b2_amt
 move r: shifts
   on r_day
   leg cash from konto to konto amount r_amt
-move s1: transfers
+move s1: planned
   on s1_day
   leg cash from konto to shop amount s1_amt
 ask q: bal(konto, 2026-03-01), bal(konto, 2026-03-01) of b1, bal(konto, 2026-03-01) of b2, r.cash.amount of b1, s1.cash.amount of b2
@@ -67,6 +67,8 @@ version v
   r_amt = 30.00 PLN
   s1_day = 2026-03-01
   s1_amt = 90.00 PLN
+
+kind planned: transfers expected
 === expect
 q: (refused: RUN-CYCLE the takes of r, s1 at konto read each other in one batch, refused: RUN-CYCLE the takes of r, s1 at konto read each other in one batch, refused: RUN-CYCLE the takes of r, s1 at konto read each other in one batch, refused: RUN-CYCLE the takes of r, s1 at konto read each other in one batch, refused: RUN-CYCLE the takes of r, s1 at konto read each other in one batch)
   cut 2026-01-01

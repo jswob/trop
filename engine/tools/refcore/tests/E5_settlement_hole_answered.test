@@ -18,11 +18,11 @@ input dom: int
 place konto: accounts PLN lives 2019-05-01..
 place world: outside lives 1900-01-01..
 
-move pay[m in months]: transfers
+move pay[m in months]: planned
   on day_of(m, dom)
   leg cash from konto to world amount amt[m]
 
-move back[a in adjustments over ..]: transfers
+move back[a in adjustments over ..]: planned
   on a.day
   fulfils a
   leg cash from konto to world amount a.change * share
@@ -51,6 +51,8 @@ ask b1: bal(konto, 2026-03-31)
 ask b0: bal(konto, 2026-03-31) as known 2026-03-15
 ask f1: flows(back, 2026-03-01 .. 2026-03-31)
 ask f0: flows(back, 2026-03-01 .. 2026-03-31) as known 2026-03-15
+
+kind planned: transfers expected
 === expect
 b0: ?"share: no value" (share)
   adjustment: pay[2026-01] by 50.00 PLN on 2026-03-01 (version v2), remaining ?"share: no value" (share)

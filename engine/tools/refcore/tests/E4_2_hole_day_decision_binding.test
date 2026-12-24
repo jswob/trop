@@ -18,17 +18,17 @@ input amt: money PLN
 input lim: money PLN
 input hd: date
 
-move pw: transfers
+move pw: planned
   reads konto
   on hd
   leg cash from konto to other amount amt + 0 * bal(konto)
 
-move px: transfers
+move px: planned
   reads konto
   on hd
   leg cash from konto to save amount min(amt, bal(konto))
 
-move plan: transfers
+move plan: planned
   on hd
   leg cash from save to other amount amt
 
@@ -47,6 +47,8 @@ ask b_save: count(m in transfers over 2026 where m.cash.to == save)
 ask b_other: count(m in transfers over 2026 where m.cash.to == other)
 ask d_to: pw.cash.to
 ask b_konto: count(m in transfers over 2026 where m.cash.to == konto)
+
+kind planned: transfers expected
 === expect
 b_konto: ?"which day?" (hd)
   cut 2026-04-20

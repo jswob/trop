@@ -15,10 +15,10 @@ place world: outside lives 1900-01-01..
 input d1: date
 input a1: money PLN
 
-move in1: transfers
+move in1: planned
   on d1
   leg cash from world to wallet amount a1
-move in2: transfers
+move in2: planned
   on d1
   leg cash from world to wallet amount a1
 
@@ -38,6 +38,8 @@ version later
 
 ask today: bal(wallet, 2026-03-31)
 ask before: bal(wallet, 2026-03-31) as known 2026-04-01
+
+kind planned: transfers expected
 === expect
 before: 200.00 PLN
   unfulfilled: in1

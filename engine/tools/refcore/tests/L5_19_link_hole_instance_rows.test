@@ -11,7 +11,7 @@ model h1
 source s "invented values"
 unit PLN: currency minor 0.01
 index month = month 2026-01..2026-03
-kind rents: transfers
+kind rents: transfers expected
 place pot: accounts PLN lives 2026-01-01..
 place pot2: accounts PLN lives 2026-01-01..
 place landlord: outside lives 1900-01-01..

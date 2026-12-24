@@ -21,11 +21,11 @@ input d_pay: date
 
 input d_note: date
 
-move pay: transfers
+move pay: planned
   on d_pay
   leg cash from acct to shop amount amt
 
-move redo[a in adjustments over ..]: transfers
+move redo[a in adjustments over ..]: planned
   on d_note
   leg cash from acct to shop amount a.change
   fulfils a
@@ -51,6 +51,8 @@ version w
   governs always
   known 2026-07-01
   replace amt = 11.00 PLN
+
+kind planned: transfers expected
 === expect
 early (a = adjustments[pay.cash, w]): refused: RUN-NONE adjustments[pay.cash, w] doesn't exist: a field read of it
   cut 2026-02-01

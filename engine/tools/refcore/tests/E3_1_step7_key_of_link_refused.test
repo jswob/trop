@@ -25,11 +25,11 @@ def ln[m in month]: money PLN
   rule guessed = amt
   rule seen beats guessed = sum(f2[o, o.fulfils] for o in bank over m where o.fulfils != none) when covered(konto, m)
 
-move rest[m in month]: transfers
+move rest[m in month]: planned
   on day_of(m, d5)
   leg cash from konto to shop amount ln[m]
 
-move topup[m in month]: transfers
+move topup[m in month]: planned
   reads konto
   on day_of(m, d5)
   when bal(konto) < lim
@@ -56,5 +56,7 @@ version feb
   covers konto
   bank[r1] = (on: 2026-02-05, kind: transfers, leg cash from save to konto amount 400.00 PLN, fulfils: topup[2026-02]) "the top-up"
   bank[r2] = (on: 2026-02-10, kind: transfers, leg cash from konto to shop amount 30.00 PLN) "loose"
+
+kind planned: transfers expected
 === expect
 refused: LOAD-READS rest reaches a running read or projection of topup without reads topup (b1_two_inst.tally:25)

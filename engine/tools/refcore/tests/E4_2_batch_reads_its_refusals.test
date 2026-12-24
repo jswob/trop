@@ -15,7 +15,7 @@ unit PLN: currency minor 0.01
 
 kind pot: place PLN min 0
 
-kind ovs: event certain
+kind ovs: event expected
   leg cash: PLN
 
 input half: num
@@ -34,11 +34,11 @@ move op: ovs
   on d
   leg cash from sav to acct amount take
 
-move top: transfers
+move top: planned
   on d
   leg cash from bank to sav amount round(op.cash.amount * half, minor(PLN), half-up)
 
-move out: transfers
+move out: planned
   on d
   leg cash from acct to bank amount op.cash.amount
 
@@ -61,6 +61,8 @@ version v
   d = 2027-02-01
   opening[acct] = 100.00 PLN at 2027-01-01 start
   opening[sav] = 25.00 PLN at 2027-01-01 start
+
+kind planned: transfers expected
 === expect
 a1: refused: RUN-PLACE sav is -11.00 PLN after the day's observations and plans of 2027-02-01
   cut 2027-01-01

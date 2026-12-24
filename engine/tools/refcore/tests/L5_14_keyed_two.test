@@ -14,7 +14,7 @@ input dom: int
 input slice[m in ms]: money XXX
 index ks = 1..2
 input cap[k in ks]: money XXX
-kind lapses: event certain
+kind lapses: event expected
   leg cash: XXX
 place echo: accounts XXX lives 2026-01-01..
 place jar: accounts XXX lives 2026-01-01..
@@ -36,11 +36,11 @@ move lapse[m in ms]: lapses
   on day_of(m, dom)
   reads echo
   leg cash from echo to world amount min(bal(echo), slice[m])
-move to_jar[l in lapses over .., k in ks where l.cash.amount > cap[k]]: transfers
+move to_jar[l in lapses over .., k in ks where l.cash.amount > cap[k]]: planned
   on l.day
   reads lapse
   leg cash from world to jar amount l.cash.amount
-move to_tin[l in lapses over .., k in lapses over .. where k.day == l.day]: transfers
+move to_tin[l in lapses over .., k in lapses over .. where k.day == l.day]: planned
   on l.day
   reads lapse
   leg cash from world to tin amount l.cash.amount
@@ -70,6 +70,8 @@ version v
   slice[2026-07] = 40 XXX
   cap[1] = 20 XXX
   cap[2] = 50 XXX
+
+kind planned: transfers expected
 === expect
 b_t: (150.00 XXX, 100.00 XXX)
   cut 2026-01-01

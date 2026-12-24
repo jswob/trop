@@ -35,7 +35,7 @@ place konto: accounts PLN lives 2026-01-01..
 
 place world: outside lives 1900-01-01..
 
-move pay: transfers
+move pay: planned
   on day
   leg cash from konto to world amount fee[q1]
 
@@ -50,5 +50,7 @@ version card_2026
   rate[q1] = 0.1 "the card"
   rate[q2] = 0 "the card"
   opening[konto] = 500.00 PLN at 2026-01-01 start "the card"
+
+kind planned: transfers expected
 === expect
 refused: LOAD-CYCLE run reads itself both earlier and later on months (m.tally:28)

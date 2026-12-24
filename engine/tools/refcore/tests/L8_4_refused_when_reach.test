@@ -28,12 +28,12 @@ input pay_day: date
 
 input fee: money PLN
 
-move dues[p in member on pay_day]: transfers
+move dues[p in member on pay_day]: planned
   when 1 / cnt[p] > 0
   on pay_day
   leg cash from konto to world amount fee
 
-move gift: transfers
+move gift: planned
   on pay_day
   leg cash from world to other amount fee
 
@@ -57,6 +57,8 @@ version facts
   fee = 10.00
   opening[konto] = 100 at 2026-01-01 start
   opening[other] = 100 at 2026-01-01 start
+
+kind planned: transfers expected
 === expect
 q_bal: (100.00 PLN, refused: RUN-DIV division by zero)
   unfulfilled: dues[ana]

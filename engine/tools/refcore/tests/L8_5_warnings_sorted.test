@@ -17,7 +17,7 @@ place konto: accounts PLN lives 2019-05-01..
 place savings: accounts PLN lives 2019-05-01..
 def zz: int = 0
 
-move save[m in months]: transfers
+move save[m in months]: planned
   on day_of(m, save_dom)
   at start_of(m)
   leg cash from konto to savings amount save_amt
@@ -32,6 +32,8 @@ version plan_2026
   opening[savings] = 0 PLN at 2026-01-01 start "statement"
 
 ask k: bal(konto, 2026-03-31), bal(savings, 2026-03-31)
+
+kind planned: transfers expected
 === a.tally
 part extra
   tally 2

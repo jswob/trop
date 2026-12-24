@@ -24,14 +24,14 @@ input yr: year
 input sday: date
 def wet[m in months]: dist = binomial(1, chance[m]) at day_of(m, shown)
 def ahead[m in months]: num PLN = bal(konto, day_of(m, late)) from day_of(m, rday) random at mean
-move sale[m in months]: transfers
+move sale[m in months]: planned
   on day_of(m, dom)
   leg cash from world to konto amount round(gain * wet[m], minor(PLN), half-up)
-move react[m in months]: transfers
+move react[m in months]: planned
   on day_of(m, rday)
   reads konto
   leg cash from konto to sav amount max(0 PLN, round(ahead[m], minor(PLN), half-up) - cap)
-move settle[a in adjustments over yr]: transfers
+move settle[a in adjustments over yr]: planned
   on sday
   leg cash from world to konto amount fee
   fulfils a
@@ -58,6 +58,8 @@ version seen
   governs always
   known 2026-02-10
   replace gain = 112 PLN
+
+kind planned: transfers expected
 === expect
 k1: 109.65625 PLN (exact; 8 courses; horizon 2026-03-07)
   adjustment: sale[2026-01] by 20.00 PLN on 2026-02-10 (version seen), remaining 15.00 PLN

@@ -18,10 +18,10 @@ kind savings: place PLN min 0
   owned by arrive
   step minor(PLN)
   takes k for w order if w in gifts and k.owner == w.giver then 0 else 1 prorata
-kind gifts: transfers
+kind gifts: transfers expected
   attr giver: key persons
   attr receiver: key persons
-kind tomeks: transfers
+kind tomeks: transfers expected
 input rate: num
 place konto: savings lives 2026-01-01..
 place world: outside lives 1900-01-01..
@@ -43,7 +43,7 @@ move g: gifts
   attr giver = tomek
   attr receiver = ania
   leg cash from konto to konto amount g_amt
-move tax: transfers
+move tax: planned
   on tax_day
   leg cash from konto to shop amount round(g.cash.amount of tomek * rate, minor(PLN), half-even)
 ask q: bal(konto, 2026-03-31) of ania, bal(konto, 2026-03-31) of tomek, tax.cash.amount
@@ -62,5 +62,7 @@ version v
   g_amt = 40.00 PLN
   rate = 0.1
   tax_day = 2026-03-02
+
+kind planned: transfers expected
 === expect
 refused: LOAD-READS tax reaches a running read or projection of a place without reads a place ...

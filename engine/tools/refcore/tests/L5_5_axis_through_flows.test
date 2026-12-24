@@ -30,7 +30,7 @@ def amt: money PLN at reader
   rule base = amt_a
   rule alt beats base = amt_b when mode == b
 
-move pay: transfers
+move pay: planned
   on pay_day
   at pay_day
   leg cash from world to konto amount amt
@@ -46,6 +46,8 @@ version v1
   amt_b = 20.00 PLN
   pay_day = 2026-03-01
   opening[konto] = 0.00 PLN at 2026-01-01 start "s"
+
+kind planned: transfers expected
 === expect
 bl [mode = a]: 10.00 PLN
 ...

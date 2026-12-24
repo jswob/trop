@@ -18,7 +18,7 @@ input dd: date
 input one: money PLN
 input hh: num %
 band bd(x: num %): num %
-kind pays: event certain
+kind pays: event expected
   leg cash: PLN
   attr share: num %
 place konto: accounts PLN lives 2026-01-01..

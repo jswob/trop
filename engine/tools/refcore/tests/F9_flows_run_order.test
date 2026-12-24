@@ -13,11 +13,11 @@ unit DUK: currency minor 0.01
 place x: accounts DUK lives 2026-01-01..
 place w: outside lives 2000-01-01..
 input d: date
-move p: transfers
+move p: planned
   on d
   reads x
   leg cash from x to w amount max(0, bal(x))
-move q: transfers
+move q: planned
   on d
   reads x
   leg cash from x to w amount max(0, bal(x))
@@ -28,6 +28,8 @@ version v
   governs always
   known 2026-01-01
   d = 2026-01-15
+
+kind planned: transfers expected
 === expect
 a: (refused: RUN-ORDER decisions p and q read each other on 2026-01-15, refused: RUN-ORDER decisions p and q read each other on 2026-01-15, refused: RUN-ORDER decisions p and q read each other on 2026-01-15)
   cut 2026-01-15

@@ -37,7 +37,7 @@ def own: date = act_day at dfix
 def owndated: date = act_day at gap
 def nb: date = add_business(d0, 1, cal)
 
-move shut[p in accounts on (act_day as if {act_day = dpin})]: transfers
+move shut[p in accounts on (act_day as if {act_day = dpin})]: planned
   on d0
   at lifespan(p).to
   leg cash from p to shop amount fee
@@ -65,5 +65,7 @@ version c
 
 ask q: bal(konto, 2026-01-31)
 ask q2: bal(spare, 2026-01-19)
+
+kind planned: transfers expected
 === expect
 refused: LOAD-LAWDATE move shut's key p reads law-dated act_day with no law date: its at reads p (o_pin_at.d.tally:34)

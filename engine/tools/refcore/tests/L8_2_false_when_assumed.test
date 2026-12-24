@@ -27,12 +27,12 @@ input wanted: bool
 
 input d9: date
 
-move maybe: transfers
+move maybe: planned
   on on_day
   when wanted
   leg cash from world to konto amount fee
 
-move rent: transfers
+move rent: planned
   on on_day
   leg cash from world to box amount fee
 
@@ -52,6 +52,8 @@ version v_card
   d9 = 2026-02-28 "the card"
   opening[konto] = 100.00 PLN at 2026-01-01 start "the card"
   opening[box] = 0.00 PLN at 2026-01-01 start "the card"
+
+kind planned: transfers expected
 === expect
 a_other: 10.00 PLN
   unfulfilled: rent

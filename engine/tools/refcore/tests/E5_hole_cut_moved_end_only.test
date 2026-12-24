@@ -24,7 +24,7 @@ input dest[k in ks]: key accounts
 input w: date
 input d_at: date
 
-move pay[k in ks]: transfers
+move pay[k in ks]: planned
   on w
   at d_at
   leg cash from world to dest[k] amount amt[k]
@@ -75,6 +75,8 @@ ask b_w: sum(t.cash.amount for t in transfers over 2026-03 where t.cash.from == 
 ask b_c: count(t in transfers over 2026-03 where t.cash.to == other)
 ask b_k: bal(other, 2026-06-30)
 ask b_old: pay[k2].cash.amount as known 2026-03-21
+
+kind planned: transfers expected
 === expect k2_from k2_to k2_leg k2_amt
 k2_from: world
   cut 2026-06-10

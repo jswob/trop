@@ -25,17 +25,17 @@ input lk2[k in ks]: date
 input amt2: money PLN
 input rt: money PLN
 
-move one[k in ks]: transfers
+move one[k in ks]: planned
   on dk[k]
   at d0
   leg cash from world to jar[k] amount amt
 
-move two: transfers
+move two: planned
   on dj
   at d0
   leg cash from world to konto amount amt2
 
-move pay[m in months]: transfers
+move pay[m in months]: planned
   on day_of(m, dd)
   at start_of(m)
   leg cash from world to konto amount amt
@@ -82,6 +82,8 @@ ask v1: dk[k] for k in ks law lk[k]
 ask v2: dk[k] for k in ks law lk2[k]
 ask v3: dk[k] for k in ks law 2026-03-01
 ask v4: rt for k in ks law lk2[k]
+
+kind planned: transfers expected
 === expect v1 v2 v3 v4
 v1 (k = a): window(2026-03-01, 2026-03-10)
   law date 2026-03-01, cut 2026-04-25

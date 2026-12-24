@@ -15,7 +15,7 @@ input amt: money PLN
 input w: date
 input sp: month
 
-move dx: transfers
+move dx: planned
   on w
   reads konto
   leg cash from konto to world amount if bal(konto) > amt then amt else amt
@@ -33,6 +33,8 @@ version v
   w = 2026-06-06 "s"
   sp = 2026-04 "s"
   opening[konto] = 500.00 PLN at 2026-03-01 start "s"
+
+kind planned: transfers expected
 === expect e_fl
 e_fl: 0.00 PLN
   [1] fl = 0.00 PLN

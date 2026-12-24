@@ -30,11 +30,11 @@ def arrive[m in events, p in parties]: num at m.day
   rule base = if p == ania then 1 else 0
 input sweep_day: date
 input frac: num
-move sweep: transfers
+move sweep: planned
   on sweep_day
   reads konto
   leg cash from konto to shop amount round((bal(konto) of tomek) * frac, minor(PLN), half-even)
-move a1: transfers
+move a1: planned
   on a1_day
   leg cash from world to konto amount a1_amt
 ask q1: bal(konto, 2026-03-31) of ania, bal(konto, 2026-03-31) of tomek, flows(sweep, 2026-04), bal(konto, 2026-04-30)
@@ -59,6 +59,8 @@ version ruling
   known 2026-06-01
   replace rule arrive.base = if p == tomek then 1 else 0
   replace frac = 0.5
+
+kind planned: transfers expected
 === expect
 q1: (0.00 PLN, 100.00 PLN, 100.00 PLN, 0.00 PLN)
   unfulfilled: a1

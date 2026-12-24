@@ -10,7 +10,7 @@ source s "invented"
 
 unit PLN: currency minor 0.01
 
-kind outs: event certain
+kind outs: event expected
   leg cash: PLN
   attr amt: money PLN
 

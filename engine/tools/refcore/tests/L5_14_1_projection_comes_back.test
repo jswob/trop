@@ -22,12 +22,12 @@ input d1: date
 input d2: date
 input s2: date
 
-move one: transfers
+move one: planned
   on d1
   reads a
   leg cash from a to world amount min(top, max(zero, bal(a, yz) from d1))
 
-move two: transfers
+move two: planned
   on d2
   reads a
   leg cash from world to a amount min(top, max(zero, bal(a, yz) from s2))
@@ -47,6 +47,8 @@ version v
   d1 = 2026-01-06
   d2 = 2026-02-09
   s2 = 2026-01-01
+
+kind planned: transfers expected
 === expect
 q1: refused: RUN-CYCLE one reads itself through a projection
   cut 2026-06-03

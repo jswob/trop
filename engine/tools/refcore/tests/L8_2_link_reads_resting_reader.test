@@ -19,7 +19,7 @@ input rent_amt: money PLN
 input ok[m in month]: bool
 input d5: int
 
-move rent[m in month]: transfers
+move rent[m in month]: planned
   on day_of(m, d5)
   at start_of(m)
   when ok[m]
@@ -49,6 +49,8 @@ version jan
   known 2026-01-21
   covers pot
   bank[a1] = (on: 2026-01-05, kind: transfers, leg cash from pot to landlord amount 100.00 PLN, fulfils: rent[2026-01]) "names jan"
+
+kind planned: transfers expected
 === expect
 a: 100.00 PLN
   cut 2026-05-20

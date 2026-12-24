@@ -19,7 +19,7 @@ input bank: observed
 input rent_amt: money PLN
 input d5: int
 
-move rent[m in month]: transfers
+move rent[m in month]: planned
   on day_of(m, d5)
   at start_of(m)
   leg cash from pot to landlord amount rent_amt
@@ -53,6 +53,8 @@ version mar
   known 2026-04-01
   covers pot2
   bank[a1] = (on: 2026-03-10, kind: transfers, leg cash from landlord to pot amount 50.00 PLN, fulfils: adjustments[rent[2026-03].cash, v2]) "refund"
+
+kind planned: transfers expected
 === expect
 a: 100.00 PLN
   unfulfilled: rent[2026-01]

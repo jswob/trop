@@ -21,19 +21,19 @@ input d1: date
 input d2: date
 input amt: money PLN
 
-move sweep: transfers
+move sweep: planned
   on d1
   reads konto
   leg cash from konto to save amount bal(konto)
 
-move top: transfers
+move top: planned
   on d1
   when bal(konto) == 0
   reads konto
   after sweep
   leg cash from world to konto amount amt
 
-move later: transfers
+move later: planned
   on d2
   reads konto
   leg cash from konto to world amount bal(konto)
@@ -49,6 +49,8 @@ version v
   amt = 10.00 PLN "own"
   opening[konto] = 100.00 PLN at 2026-01-01 start "own"
   opening[save] = 0 PLN at 2026-01-01 start "own"
+
+kind planned: transfers expected
 === expect
 q: (10.00 PLN, 100.00 PLN)
 ...

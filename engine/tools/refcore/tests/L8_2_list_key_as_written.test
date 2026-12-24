@@ -15,7 +15,7 @@ place world: outside lives 1900-01-01..
 input amt: money PLN
 input dm: date
 
-move ml[x in [1.5, 2]]: transfers
+move ml[x in [1.5, 2]]: planned
   on dm
   leg cash from world to sav amount amt
 
@@ -28,6 +28,8 @@ version v
   opening[sav] = 0.00 PLN at 2026-01-01 start "s"
 
 ask q: bal(sav, 2026-06-30)
+
+kind planned: transfers expected
 === expect
 q: 20.00 PLN
   unfulfilled: ml[1.5]

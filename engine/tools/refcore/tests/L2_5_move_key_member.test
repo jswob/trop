@@ -31,15 +31,15 @@ input bank: observed
 place acc: accounts PLN lives 2026-01-01..
 place shop: outside lives 2026-01-01..
 
-move pay[g in nzero .. two step one]: transfers
+move pay[g in nzero .. two step one]: planned
   on day
   leg cash from acc to shop amount fee
 
-move pam[g in zero .. two step one]: transfers
+move pam[g in zero .. two step one]: planned
   on day
   leg cash from acc to shop amount fee
 
-move due[n in no]: transfers
+move due[n in no]: planned
   on late
   leg cash from acc to shop amount fee
 
@@ -66,6 +66,8 @@ ask c: bal(shop, PLN, 2026-07-31)
 ask d: pay[off].cash.amount
 ask e: flows(pay[off], 2026)
 ask f: due[2].cash.amount, flows(due[2], 2026)
+
+kind planned: transfers expected
 === expect
 a: (5.00 PLN, 5.00 PLN, 5.00 PLN, 5.00 PLN)
   cut 2026-06-30

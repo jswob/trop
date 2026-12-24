@@ -13,7 +13,7 @@ unit PLN: currency minor 0.01
 place konto: accounts PLN lives 2026-01-01..
 place work: accounts PLN lives 2026-01-01..
 index ks = int 1..3
-kind pays: event certain
+kind pays: event expected
   leg cash: PLN
   attr share: num %
 input p: num

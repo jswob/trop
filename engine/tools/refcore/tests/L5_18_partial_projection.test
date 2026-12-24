@@ -14,7 +14,7 @@ input hamt[m in months]: money PLN
 place k2: accounts PLN lives 2026-01-01..
 place world: outside lives 1900-01-01..
 
-move hm[m in months]: transfers
+move hm[m in months]: planned
   on day_of(m, dom)
   leg cash from k2 to world amount hamt[m]
 
@@ -30,6 +30,8 @@ version v
 
 ask p4: bal(k2, 2026-02-28) from 2026-01-15 partial
 ask p4b: bal(k2, 2026-03-31) from 2026-01-15 - bal(k2, 2026-01-31) partial
+
+kind planned: transfers expected
 === expect
 p4: 9 999.00 PLN + -1 × ?"how much in Feb" (hamt[2026-02])
   cut 2026-01-01

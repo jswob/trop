@@ -20,7 +20,7 @@ place world: payees lives 1900-01-01..
 input amt: money PLN
 input dom: int
 
-move pay[m in months]: transfers
+move pay[m in months]: planned
   on day_of(m, dom)
   leg cash from konto to world amount amt
 
@@ -34,6 +34,8 @@ version v
 
 ask q: flows(world, y) for y in [2026, 2027]
 ask q2: flows(world, 2026), flows(world, 2027)
+
+kind planned: transfers expected
 === expect
 q (y = 2026): 120.00 PLN
 ...

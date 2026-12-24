@@ -29,7 +29,7 @@ input amt: money PLN
 input pay_day: date
 input yr: year
 
-move gift: transfers
+move gift: planned
   on pay_day
   leg cash from world to pln[payee[spouse]] amount amt
 
@@ -49,6 +49,8 @@ version v1
   yr = 2026
   opening[pln[ana]] = 0.00 PLN at 2026-01-01 start "s"
   opening[pln[ben]] = 0.00 PLN at 2026-01-01 start "s"
+
+kind planned: transfers expected
 === expect
 n (p = ana) [spouse = first]: 10.00 PLN
 ...

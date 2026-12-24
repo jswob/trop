@@ -20,7 +20,7 @@ input cnt: int
 input first_day: date
 input bank: observed
 
-move pay[n in 1 .. cnt]: transfers
+move pay[n in 1 .. cnt]: planned
   on add_days(first_day, n)
   leg cash from konto to world amount amt
 
@@ -41,6 +41,8 @@ version st
   bank[r1] = (on: 2026-01-03, kind: transfers, leg cash from konto to world amount 12.00 PLN, fulfils: pay[5]) "l1"
 
 ask q: bal(konto, 2026-01-31)
+
+kind planned: transfers expected
 === expect
 q: 88.00 PLN
 ...

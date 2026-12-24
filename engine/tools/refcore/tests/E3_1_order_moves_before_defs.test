@@ -16,9 +16,11 @@ def fee: money PLN = rate
 
 place konto: accounts PLN lives 2026-01-01..
 
-move pay: transfers
+move pay: planned
   on 2026-01-10
 
 ask q: fee
+
+kind planned: transfers expected
 === expect
 refused: LOAD-LITERAL a date in a rule; make it a version (m.tally:16)

@@ -39,66 +39,66 @@ def wet[m in months]: money PLN = round(gain * rain[m], minor(PLN), half-up)
 def soaked[m in months]: bool = rain[m] == 1
 def avg[m in months]: money PLN = round(mean(gain * rain[m]), minor(PLN), half-up)
 def ahead[m in months]: money PLN = round(bal(src_by_def, day_of(m, late)) from day_of(m, rday) random at mean, minor(PLN), half-up)
-move in_mean_clause[m in months]: transfers
+move in_mean_clause[m in months]: planned
   on day_of(m, shown)
   leg cash from world to src_mean_clause amount round(gain * rain[m], minor(PLN), half-up)
-move r_mean_clause[m in months]: transfers
+move r_mean_clause[m in months]: planned
   on day_of(m, rday)
   reads src_mean_clause
   leg cash from src_mean_clause to got_mean_clause amount round(bal(src_mean_clause, day_of(m, late)) from day_of(m, rday) random at mean, minor(PLN), half-up)
-move in_q_clause[m in months]: transfers
+move in_q_clause[m in months]: planned
   on day_of(m, shown)
   leg cash from world to src_q_clause amount round(gain * rain[m], minor(PLN), half-up)
-move r_q_clause[m in months]: transfers
+move r_q_clause[m in months]: planned
   on day_of(m, rday)
   reads src_q_clause
   leg cash from src_q_clause to got_q_clause amount round(bal(src_q_clause, day_of(m, late)) from day_of(m, rday) random at quantile(top), minor(PLN), half-up)
-move in_by_def[m in months]: transfers
+move in_by_def[m in months]: planned
   on day_of(m, shown)
   leg cash from world to src_by_def amount round(gain * rain[m], minor(PLN), half-up)
-move r_by_def[m in months]: transfers
+move r_by_def[m in months]: planned
   on day_of(m, rday)
   reads src_by_def
   leg cash from src_by_def to got_by_def amount ahead[m]
-move in_query[m in months]: transfers
+move in_query[m in months]: planned
   on day_of(m, shown)
   leg cash from world to src_query amount round(gain * rain[m], minor(PLN), half-up)
-move r_query[m in months]: transfers
+move r_query[m in months]: planned
   on day_of(m, rday)
   reads src_query
   leg cash from src_query to got_query amount min(bal(src_query), round(mean(gain * rain[m]), minor(PLN), half-up))
-move in_query_def[m in months]: transfers
+move in_query_def[m in months]: planned
   on day_of(m, shown)
   leg cash from world to src_query_def amount round(gain * rain[m], minor(PLN), half-up)
-move r_query_def[m in months]: transfers
+move r_query_def[m in months]: planned
   on day_of(m, rday)
   reads src_query_def
   leg cash from src_query_def to got_query_def amount min(bal(src_query_def), avg[m])
-move in_booked[m in months]: transfers
+move in_booked[m in months]: planned
   on day_of(m, shown)
   leg cash from world to src_booked amount round(gain * rain[m], minor(PLN), half-up)
-move r_booked[m in months]: transfers
+move r_booked[m in months]: planned
   on day_of(m, rday)
   reads src_booked
   leg cash from src_booked to got_booked amount bal(src_booked)
-move in_plain[m in months]: transfers
+move in_plain[m in months]: planned
   on day_of(m, shown)
   leg cash from world to src_plain amount round(gain * rain[m], minor(PLN), half-up)
-move r_plain[m in months]: transfers
+move r_plain[m in months]: planned
   on day_of(m, rday)
   reads src_plain
   leg cash from src_plain to got_plain amount min(bal(src_plain), round(gain * rain[m], minor(PLN), half-up))
-move in_plain_def[m in months]: transfers
+move in_plain_def[m in months]: planned
   on day_of(m, shown)
   leg cash from world to src_plain_def amount round(gain * rain[m], minor(PLN), half-up)
-move r_plain_def[m in months]: transfers
+move r_plain_def[m in months]: planned
   on day_of(m, rday)
   reads src_plain_def
   leg cash from src_plain_def to got_plain_def amount min(bal(src_plain_def), wet[m])
-move in_plain_def2[m in months]: transfers
+move in_plain_def2[m in months]: planned
   on day_of(m, shown)
   leg cash from world to src_plain_def2 amount round(gain * rain[m], minor(PLN), half-up)
-move r_plain_def2[m in months]: transfers
+move r_plain_def2[m in months]: planned
   on day_of(m, rday)
   reads src_plain_def2
   leg cash from src_plain_def2 to got_plain_def2 amount min(bal(src_plain_def2), if soaked[m] then gain else 0 PLN)
@@ -157,6 +157,8 @@ version v
   late = 28
   top = 0.7
   gain = 100 PLN
+
+kind planned: transfers expected
 === expect
 booked_pin: 100 PLN (exact; 1 courses; horizon none)
   pinned sample: rain[2026-01] = 1

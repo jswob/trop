@@ -51,32 +51,32 @@ def rank[p in parties]: int = ?"which money leaves first?" at reader
 def arrive[m in events, p in parties]: num at m.day
   rule community = (if p == ania_tomek then 1 else 0)
 
-move dep: transfers
+move dep: planned
   on d_dep
   at d_dep
   leg cash from world to acc amount a_dep
 
-move dep2: transfers
+move dep2: planned
   on d_dep
   at d_dep
   leg cash from world to pla amount a_dep
 
-move sp: transfers
+move sp: planned
   on d_sp
   at d_sp
   leg cash from acc to world amount spend
 
-move sp2: transfers
+move sp2: planned
   on d_sp
   at d_sp
   leg cash from pla to world amount spend
 
-move fix: transfers
+move fix: planned
   on d_fix
   at d_fix
   leg cash from acc to world amount a_fix
 
-move fix2: transfers
+move fix2: planned
   on d_fix
   at d_fix
   leg cash from pla to world amount a_fix
@@ -101,6 +101,8 @@ version facts
   d_fix = 2025-04-01
   a_dep = 100.00
   a_fix = 150.00
+
+kind planned: transfers expected
 === expect
 q1: (?"how much do we spend?" (spend), ?"how much do we spend?" (spend), ?"how much do we spend?" (spend))
 ...

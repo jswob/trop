@@ -28,13 +28,13 @@ input swd: int
 input bld: int
 def shift[i in is]: dist = discrete(sw[i, s] for s in sh)
 def amt[i in is]: dist = discrete(aw[i, f] for f in fc)
-move pay[i in is]: transfers
+move pay[i in is]: planned
   on add_days(first[i], off[shift[i]])
   leg cash from world to konto amount face[amt[i]]
-move bills[m in ms]: transfers
+move bills[m in ms]: planned
   on day_of(m, bld)
   leg cash from konto to world amount bill
-move sweep[m in ms]: transfers
+move sweep[m in ms]: planned
   on day_of(m, swd)
   when bal(konto) > cap
   reads konto
@@ -80,6 +80,8 @@ ask ask_i1: mean(if shift[1] == s1 then bal(konto, 2030-09-30) else bal(inne, 20
 ask ask_f1: mean(flows(konto, 2030-02-23..2030-04-13) + flows(inne, 2030-02-23..2030-04-13))
 ask ask_p1: mean(bal(konto, 2030-09-30)) with sample amt[1] = f0
 ask ask_c1: share(bal(inne, 2030-09-30) > bal(inne, 2030-02-22))
+
+kind planned: transfers expected
 === expect
 ask_a1: 1 (exact; 36 courses; horizon none)
   unfulfilled: bills[2030-01]

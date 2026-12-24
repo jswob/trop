@@ -26,7 +26,7 @@ def g: date
   rule other = d2 when d1 == d2
 def h: date = d1
 def hl: date = d1 at d1
-move salary: transfers
+move salary: planned
   on d1
   at d1
   when d1 == d1
@@ -46,5 +46,7 @@ version v
   rate[*] = 2 "c"
   tax: [0, inf) = 1 "c"
   opening[konto] = 0.00 PLN at 2026-01-01 start "c"
+
+kind planned: transfers expected
 === expect
 refused: LOAD-DOMAIN window(2026-04-13, 2026-04-10) with a after b (L §8.4) (m.tally:38)

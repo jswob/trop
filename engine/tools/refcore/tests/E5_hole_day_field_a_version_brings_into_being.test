@@ -21,7 +21,7 @@ place work: outside lives 1900-01-01..
 input wd: date
 input amt: money PLN
 
-move mw[k in acct]: transfers
+move mw[k in acct]: planned
   on wd
   leg cash from work to konto amount amt
 
@@ -48,6 +48,8 @@ version v2
   governs always
   known 2026-03-15
   acct + [a2]
+
+kind planned: transfers expected
 === expect
 aw: ?"date within window(2026-03-10, 2026-03-20) not precise enough for the day of mw[a2]" (wd)
   unknown day: wd

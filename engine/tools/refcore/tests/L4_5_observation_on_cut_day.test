@@ -18,7 +18,7 @@ input bank: observed
 input amt: money PLN
 input dom: int
 
-move pay[m in months]: transfers
+move pay[m in months]: planned
   on day_of(m, dom)
   leg cash from world to konto amount amt
 
@@ -39,6 +39,8 @@ version st
 ask b: bal(konto, 2026-04-30), bal(konto, 2026-03-31)
 ask f: flows(pay, 2026-04-01 .. 2026-04-30)
 ask c: count(t in transfers over 2026-04)
+
+kind planned: transfers expected
 === expect
 b: (2 000.00 PLN, 1 000.00 PLN)
   unfulfilled: pay[2026-03]

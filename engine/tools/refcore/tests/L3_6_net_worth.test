@@ -16,7 +16,7 @@ unit EUR: currency minor 0.01
 
 kind persons
 kind brokerages: place one min 0
-kind fx_buys: event certain
+kind fx_buys: event expected
   leg eur: EUR
   leg cash: PLN
 
@@ -35,7 +35,7 @@ place market: outside lives 1900-01-01..
 
 def net_worth[o in persons, d in days]: money PLN = round(sum((value(x, d) in PLN by last(px)) * owns[o, x] for x in places on d where not x in outside), minor(PLN), half-even) at d
 
-move pay: transfers
+move pay: planned
   on pay_day
   leg cash from world to konto amount pay_amt
 
@@ -62,6 +62,8 @@ version v
   pln_amt = 425.00 PLN
 
 ask nw: net_worth[ola, 2026-06-30]
+
+kind planned: transfers expected
 === expect
 nw: 4 787.50 PLN
   held: px[EUR] = 4.25 PLN/EUR (v), read for 2026-06-30

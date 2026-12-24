@@ -23,7 +23,7 @@ input bank: observed
 def s_[m in months]: key accounts = src at start_of(m)
 def d_[m in months]: key accounts = dst at start_of(m)
 
-move t[m in months]: transfers
+move t[m in months]: planned
   on day_of(m, dom)
   at start_of(m)
   leg cash from s_[m] to d_[m] amount amt
@@ -53,6 +53,8 @@ version settle
   bank[r1] = (on: 2026-05-15, kind: transfers, leg cash from konto2 to konto amount 100.00 PLN, fulfils: adjustments[t[2026-03].cash, turn]) "line 1"
 
 ask b: bal(konto, 2026-05-31)
+
+kind planned: transfers expected
 === expect
 b: refused: RUN-RECORD settlement bank[r1] of adjustments[t[2026-03].cash, turn]: the leg is turned round
   cut 2026-10-20

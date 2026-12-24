@@ -26,11 +26,11 @@ input d1: date
 
 input after_all: date
 
-move gift2: transfers
+move gift2: planned
   on late
   leg cash from world to konto amount fee
 
-move gift: transfers
+move gift: planned
   on late
   leg cash from world to konto amount fee
 
@@ -47,6 +47,8 @@ version v_card
   d1 = 2026-03-02 "after the cut"
   after_all = 2026-07-01 "after both gifts"
   opening[konto] = 100.00 PLN at 2026-01-01 start "the card"
+
+kind planned: transfers expected
 === expect
 n_none: ?"m: no transfers yet, and its span reaches past the cut" (transfers)
   cut 2026-03-01

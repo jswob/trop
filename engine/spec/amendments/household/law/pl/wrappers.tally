@@ -50,7 +50,7 @@ def oki_rate[y in tax_year]: num at start_of(y)
 def oki_tax[y in tax_year]: money PLN at start_of(y)
   rule base v oki_rules = round(max(0, oki_avg[y] - oki_exempt[oki_holds]) * oki_rate[y], 1, half-up)
 
-move oki_tax_pay[y in tax_year]: transfers
+move oki_tax_pay[y in tax_year]: planned
   on if is_business(add_days(add_months(start_of(y), oki_tax_pay_17), -1), holidays_pl) then add_days(add_months(start_of(y), oki_tax_pay_17), -1) else add_business(add_days(add_months(start_of(y), oki_tax_pay_17), -1), 1, holidays_pl)
   at start_of(y)
   for y

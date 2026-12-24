@@ -25,7 +25,7 @@ input dz[m in month]: int
 input base: money PLN
 input d25: int
 
-move spend[m in month where ten / dz[m] > 0, k in kinds]: transfers
+move spend[m in month where ten / dz[m] > 0, k in kinds]: planned
   on day_of(m, d25)
   leg cash from konto to shop amount max(0, base - loose[m])
 
@@ -63,6 +63,8 @@ version apr
   covers card
   bank[r0404] = (on: 2026-04-04, kind: transfers, leg cash from konto to shop amount 250.00 PLN, fulfils: spend[2026-01, a]) "names jan"
   bank[r0406] = (on: 2026-04-06, kind: transfers, leg cash from card to shop amount 30.00 PLN) "loose"
+
+kind planned: transfers expected
 === expect
 f: 270.00 PLN
   cut 2026-04-20

@@ -32,17 +32,17 @@ input rent: money DUK
 
 input off: int
 
-move salary[m in month]: transfers
+move salary[m in month]: planned
   on start_of(m)
   at start_of(m)
   leg cash from world to konto amount pay
 
-move rent_pay[m in month]: transfers
+move rent_pay[m in month]: planned
   on add_days(start_of(m), off)
   at start_of(m)
   leg cash from konto to world amount rent
 
-move pick[k in month]: transfers
+move pick[k in month]: planned
   on dec_day
   at dec_day
   reads konto
@@ -69,6 +69,8 @@ version later
   governs always
   known 2026-02-01
   prio = 1
+
+kind planned: transfers expected
 === expect f_long_short f_short_long
 f_long_short: (refused: RUN-TIE pick: its ties by is a hole, 800.00 DUK)
 ...
