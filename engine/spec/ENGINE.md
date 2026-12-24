@@ -15,7 +15,7 @@ It names no technology. Costs per construct and the budgets are in `PERFORMANCE.
 2. The four clocks, and the dates inside a run
 3. Loading and evaluation order
 4. The plan pass, the day walk and projections
-5. Booking: cuts and adjustments
+5. Payments: the cut, the parts, the open days
 6. Replay against reality and the residual ledger
 7. Paths
 8. The evaluation layer and its scores
@@ -47,21 +47,22 @@ This is M-20's `run(model, history, clocks[, scenario]) → timeline`. The model
 ```
 { id, kind, day, legs: [{ name, from, to, amount ≥ 0, unit }], for, attributes, fulfils, status }
 ```
-- `id` is the movement's stable id (LANGUAGE §2.5): a move instance with its keys, an observation's row, an adjustment, a pad.
+- `id` is the movement's stable id (LANGUAGE §2.5): a move instance with its keys, an observation's row, a change, a pad.
 - `kind` is its event kind; `for` the instance's period; its legs are on its day (LANGUAGE §5.14).
 - `status` says how certain it is (N-1205):
 
 | Status | Meaning |
 |---|---|
-| `observed` | it happened: an observation, booked where a statement covers its place or else from itself (§6.1) |
-| `past` | a planned movement of an `expected` kind on a day no statement covers, before K |
-| `plan` | a planned movement of an `expected` kind from K on: intended |
-| `uncertain` | a planned movement of a `maybe` kind that no observation fulfils: kept, never in the timeline's balances or `flows`; counted by a projection, a binding or a plain balance read only under `with uncertain` (LANGUAGE §5.14) |
-| `adjustment` | a change a later version made to a booked plan instance (§5); it moves nothing |
+| `observed` | it happened: a row tells it (§6.1) |
+| `past` | a payment, or what rows left of one, that counts as planned and has passed (LANGUAGE §5.14.3) |
+| `plan` | one still to come |
+| `open` | one that isn't said, or is within its days: anything from nothing to all of it (§5) |
+| `uncertain` | a payment of a `maybe` kind that no row pays: counted only under `with uncertain` (LANGUAGE §5.14.3) |
+| `adjustment` | a change a later version made to a payment (§5); it moves nothing |
 | `pad` | a movement that takes up a statement's gap (§6.1) |
 | `hole` | a movement whose amount, day or existence is a hole |
 
-The **modelled past** (planned movements on covered days before K, and instances an observation the cut applies fulfils, §6.2) is computed and kept for the residual ledger, but it isn't in the timeline's balances.
+The **modelled past** (§6.2) is computed for the residual ledger and for `modelled`; it isn't in the timeline's balances.
 
 **Nothing is stored.** A caller may keep a printed result (`OPERATIONS.md` §5); a path is recomputed on demand (§7, N-2004).
 
@@ -75,21 +76,21 @@ The four clocks (T-16, N-1219):
 |---|---|---|
 | **S**, run start | the header's `start` | the first day walked. Balances open at S from `opening` readings (LANGUAGE §5.10). Nothing before S is walked: a walked value or a `flows` of a day before S is `HOLE-PRERUN` (LANGUAGE §8.1) |
 | **K**, knowledge date | the ask's `as known D`, else the model's `on` | masks whatever a version or row known after K states (LANGUAGE §4.5). It splits the past (before K) from the plan (from K) |
-| **[K, E]**, evaluation window | E is the header's `end` | the plan runs to E, and nothing after E is walked: a walked value of a day after E is `HOLE-POSTRUN` (LANGUAGE §8.1). Observations in [K, E] are never applied by the run at cut K; only the evaluation layer compares them (§8) |
+| **[K, E]**, evaluation window | E is the header's `end` | the plan runs to E, and nothing after E is walked: a walked value of a day after E is `HOLE-POSTRUN` (LANGUAGE §8.1). What becomes known after K is never applied by the run at cut K; only the evaluation layer compares it (§8) |
 | **R**, record time | the store: the reality's files as they stood at R | "what did we think in March?" is the reality at R = March, asked as known in March (N-1222). The language has no R; the store keeps the history of the files (`OPERATIONS.md` §4) |
 
-- **A plain forecast** has K = `on`. S is the header's start. Covered days before K replay observations, and the plan starts at K.
+- **A plain forecast** has K = `on`. S is the header's start. Rows and readings count on their own days, and a payment due on K is still to come.
 - **A backtest** sets K in the past with `as known`. The run sees only what was known then, and the evaluation layer judges it against what happened in [K, E] (N-1218).
 - **K before S** is allowed. The whole run is then plan.
 - **K after E** is allowed. The whole run is then past.
-- **Movements outside [S, E]** are bound and read by bindings like any other, those after E by `flows` too (a decision's instance as a hole movement, LANGUAGE §8.1 `HOLE-POSTRUN`), and never booked; the register lists them (`left out:`, LANGUAGE §5.14.3, D-13).
+- **Movements outside [S, E]** are bound and read by bindings like any other, those after E by `flows` too (a decision's instance as a hole movement, LANGUAGE §8.1 `HOLE-POSTRUN`), and not counted, unless a row or a saying puts them inside; the register lists them (`left out:`, LANGUAGE §5.14.3, D-13).
 
 **Dates inside a run.** These aren't clocks of the run, but every evaluation carries them:
 
 | Date | Of | Defined in |
 |---|---|---|
 | law date d | each def evaluation, each movement's `at` | LANGUAGE §4.3 |
-| booking cut min(t, K) | each plan instance dated t | LANGUAGE §5.14.3, §5 below |
+| booking cut min(t, K) | each decision dated t; a plan is read at K | LANGUAGE §5.14.3, §5 below |
 | walk point | the day walk: (day, stratum, movement, keys), the "now" of running reads | §4 |
 | projection day t | each `bal(x, d) from t` | LANGUAGE §5.14.1, §4.3 below |
 | scenario `from` D | each scenario | LANGUAGE §6.4 |
@@ -140,7 +141,7 @@ cell    = (item, keys, context)
 context = (law date class, cut class, axis options, pin set, world, clauses, path [, reader] [, walk point] [, projection])
 ```
 
-The **walk point** (day, stratum, movement, keys) is in the context only of a walk-bound def, one that reaches a running read (LANGUAGE §5.14.1). Each decision that reads it gets a cell of its own at its point of the walk, so two decisions on one day never share a value computed before the first of them booked. The **projection** (holder, day t) is in the context of a cell evaluated inside a projection's walk (§4.3), which reads facts as known on t.
+The **walk point** (day, stratum, movement, keys) is in the context only of a walk-bound def, one that reaches a running read (LANGUAGE §5.14.1). Each decision that reads it gets a cell of its own at its point of the walk, so two decisions on one day never share a value computed before the first of them booked. The **projection** (holder, day t) is in the context of a cell evaluated inside a projection's walk (§4.3).
 
 - **The context is trimmed** to what the item can depend on, which the item graph tells statically:
   - an item that no random fact reaches has no path in its context, so all paths share it;
@@ -150,7 +151,7 @@ The **walk point** (day, stratum, movement, keys) is in the context only of a wa
   - an item's cut class is the interval between the `known` dates of the versions and rows in its cone, so a version that the item's cone doesn't read doesn't divide its cells (`PERFORMANCE.md` §3);
   - an item that reaches no leg has no reader; any other's is the movement, as of its booking, or the asks.
 - **The law date is a class.** It is the interval between consecutive boundaries of the governs spans of the rows and rules the item reaches and of the lifespans of the things at the keys it reads (LANGUAGE §4.6 step 5), with the spans in force at the cell's cut (after `moves` and `replace`). Every law date inside one interval gives the same value. A stretch of law dates over which the rows and rules the item reaches don't change is one class even where no row covers it, so a window `at` inside such a stretch is read once, at its first day inside the window, and gives one hole, which names that day (LANGUAGE §4.6 step 5).
-- **The memo maps cells to results.** A result is a value, a hole or a refusal, with its register and its **read set**: every read its value depends on, each named by what can change it (tally 2.1.6). The read set is what makes adjustments (§5), invalidation (`PERFORMANCE.md` §4), `inputs-of` and `readers-of` exact, so it leaves out no read:
+- **The memo maps cells to results.** A result is a value, a hole or a refusal, with its register and its **read set**: every read its value depends on, each named by what can change it (tally 2.1.6). The read set is what makes changes (§5), invalidation (`PERFORMANCE.md` §4), `inputs-of` and `readers-of` exact, so it leaves out no read:
   - **rows:** each row it read (an input's row, a reading, an observed row, by version and row id), each band row, each entry of a thing that a `lifespan` read takes (LANGUAGE §5.7), and each input read at keys where no row was chosen (the gap rule's read, LANGUAGE §4.6);
   - **rules:** each rule whose `when` or value it evaluated, by its id and the version that holds it, as a row is;
   - **cells:** each cell it read, by its key; that cell's own reads stay in its own set;
@@ -158,14 +159,14 @@ The **walk point** (day, stratum, movement, keys) is in the context only of a wa
   - **movement reads:** each movement instance it read, by (move, keys) and what it read of it (a leg, its day, an attribute, whether it exists), and each `flows(m[keys], span)` by (move, span) (§4.1);
   - **bindings:** each binding or aggregate over a kind, an event kind or an index, by (kind or index, day or span), which an entry, a movement or a key added there changes.
 
-  What the walk, the plan pass, adjustments or links read for a movement is that movement's, whichever cell first needed it: a walk read names the walk, and the walk's own reads are those of the movements it books.
+  What the walk, the plan pass, changes, links or sayings read for a movement is that movement's, whichever cell first needed it: a walk read names the walk, and the walk's own reads are those of the movements it books.
 - **An interval's end** (LANGUAGE §7.3) is held exactly while neither part of its fraction passes 262 144 bits, else rounded outward by less than 2^−32 of the width squared over the value's size (16 384 leading bits at most); nearer to 0 than 2^−65536, as 0 or ±2^−65536.
 - **Evaluation is demand-driven.** A cell is computed the first time something needs it. A recurrence is computed iteratively in key order (from the last key for reads at later keys, LANGUAGE §5.11), never by recursion on a stack, so a 12 000-day index needs no deep stack.
 
 ### 3.3 The order of a run
 
 For each distinct (cut class, world, pin set, clauses, axis options) the asks need, where the axis options are those of the axes the moves reach (an axis no move reaches doesn't split the timeline, trimmed as cells are, §3.2):
-1. **The plan pass** (§4.1): every plan instance, booked, kept as modelled past, or kept as uncertain, with the adjustments later versions make to it and the movements that settle them (§5), in dependency order.
+1. **The plan pass** (§4.1): every payment of a plan, its parts, the rows and sayings that answer them, and the days of what is left (§5), in dependency order.
 2. **The day walk** (§4.2): readings, observations, plans and decisions, day by day, from S to E.
 3. **The asks:** each reads cells and the finished walk; no read starts another.
 
@@ -178,40 +179,38 @@ The plan pass and the day walk run only if something the asks need reaches a pla
 ### 4.1 The plan pass
 
 For each plan move m, in the dependency order of the item graph:
-1. **Enumerate** its instances over its binding tuples. A binding over a kind gives the things alive on the bind's day or span, a binding over an event kind the movements dated in its span, observed and planned (LANGUAGE §5.7). Each binding's `where` is read for its tuple at the move's `at`, at the ask's cut K, as `on` is (§5 step 0) (LANGUAGE §5.14).
-2. **For each instance,** read its existence (LANGUAGE §5.14), then the legs' amounts and places and the attributes at its booking cut min(t, K) (§5, LANGUAGE §5.14.3). A hole day, `when` or `at` makes a hole movement (LANGUAGE §5.14); a refused key's `where`, `when`, attribute or `for`, its `at` or a domain that keeps it unread (LANGUAGE §4.3), makes a refused movement, whose day and legs' places are still read (LANGUAGE §8.4, tally 2.1.6). An amount of 0 books nothing.
+1. **Enumerate** its instances over its binding tuples. A binding over a kind gives the things alive on the bind's day or span, a binding over an event kind the movements dated in its span, observed and planned (LANGUAGE §5.7). Each binding's `where` is read for its tuple at the move's `at`, at the ask's cut K, as `on` is (§5 step 1) (LANGUAGE §5.14).
+2. **For each instance,** read its existence (LANGUAGE §5.14), then the legs' amounts and places and the attributes at K (§5, LANGUAGE §5.14.3). A hole day, `when` or `at` makes a hole movement (LANGUAGE §5.14); a refused key's `where`, `when`, attribute or `for`, its `at` or a domain that keeps it unread (LANGUAGE §4.3), makes a refused movement, whose day and legs' places are still read (LANGUAGE §8.4, tally 2.1.6). An amount of 0 moves nothing, and one below 0 counts as 0.
 3. **Classify** the instance:
-   - dated outside [S, E]: kept for bindings, and after E for `flows` (`flows` over days before S is `HOLE-PRERUN`, §2), never booked, listed (`left out:`);
-   - of a `maybe` kind with no observation fulfilling it: kept as `uncertain` (§1);
-   - on a day before K where an end of a leg is a covered place, or, on any day, fulfilled by an observation the cut applies, which stands in for it (LANGUAGE §5.19): **modelled past**, kept for the ledger, never booked (§6.2);
-   - otherwise booked, as `past` before K and `plan` from K.
-4. **Adjustments.** Apply later versions to a booked instance (§5).
+   - dated outside [S, E]: kept for bindings, and after E for `flows` (`flows` over days before S is `HOLE-PRERUN`, §2), not counted unless a row or a saying puts it inside, listed (`left out:`);
+   - of a `maybe` kind that no row names: kept as `uncertain` (§1);
+   - otherwise what its rows moved is theirs, and what is left counts on its open days (§5).
 
-Plans read other plans through `flows(m[keys], span)`, their legs and attributes, and bindings over their kinds; never a place's running balance (`LOAD-READS`). The instance graph is acyclic, by the item graph's check plus the guard on time keys. Movements are sorted by (day, stratum, move id, keys in index order, things and an open index's keys in the text order of their stable ids, LANGUAGE §2.5), each term compared as its own type, never as text: a day as a date (a hole day after every day, 9999-12-31 included, tally 2.1.6), a stratum and a key position as numbers (tally 2.1.2). A day's observations and adjustments come before its plans, by their input's or move's id and then their row's id or the adjusted instance and leg, and its pads after its decisions; the order changes no balance and no set of refused places, since a day's plans read nothing running and a place's sign rule is checked after them all (§4.2 step 5); of several refusals at one place on one day, the first in this order, each term typed, is the one its reads print (tally 2.1.6).
+Plans read other plans through `flows(m[keys], span)`, their legs and attributes, and bindings over their kinds; never a place's running balance (`LOAD-READS`). The instance graph is acyclic, by the item graph's check plus the guard on time keys. Movements are sorted by (day, stratum, move id, keys in index order, things and an open index's keys in the text order of their stable ids, LANGUAGE §2.5), each term compared as its own type, never as text: a day as a date (a hole day after every day, 9999-12-31 included, tally 2.1.6), a stratum and a key position as numbers (tally 2.1.2). A day's observations and changes come before its plans, by their input's or move's id and then their row's id or the changed payment and leg, and its pads after its decisions; the order changes no balance and no set of refused places, since a day's plans read nothing running and a place's sign rule is checked after them all (§4.2 step 5); of several refusals at one place on one day, the first in this order, each term typed, is the one its reads print (tally 2.1.6).
 
 ### 4.2 The day walk
 
 The walk is a fold over days. It starts at S from the opening readings (LANGUAGE §5.10, §5.19). For each day t from S to E:
-0. **Readings at the start of the day.** Each `opening` reading at `t start` that the cut sees, with t before K or t = S, anchors its place, and each `stated` reading there, with t before K, pads or anchors it (LANGUAGE §5.10, §5.19; §6.1).
-1. **Observations.** Book the observations dated t, if t is before K, each end by the rule of §6.1, except one that names a decision's tuple dated t: it is booked at that tuple's point in step 3, whether or not the tuple exists there, so the decisions before it that day see the balance without it. Every other observation is booked here, on its own day (LANGUAGE §5.19).
-2. **Plans.** Book the legs of the plan pass's movements dated t. Each leg moves its unit from its `from` to its `to`.
+0. **Readings at the start of the day.** Each `opening` reading at `t start` that the cut sees anchors its place, and each `stated` reading there pads or anchors it (LANGUAGE §5.10, §5.19; §6.1).
+1. **Observations.** Book the ends of observations dated t (LANGUAGE §5.19), except of one that names a decision's tuple dated t: it is booked at that tuple's point in step 3, whether or not the tuple exists there, so the decisions before it that day see the balance without it. Every other observation is booked here.
+2. **Plans.** Book what of the plan pass's payments moves on t, a figure or, within the open days, an unknown (§5). Each leg moves its unit from its `from` to its `to`.
 3. **Decisions.** Run the decision instances due on t, stratum by stratum (§3.1 step 8): inside a stratum, the instances due on t are ordered by the places their legs give on t (LANGUAGE §5.14.2): one that reads a place another changes runs after it, and two that read what each other changes run in the `before`/`after` order or the move's `ties by` (`RUN-ORDER`, `RUN-TIE` otherwise); the others are independent, and an instance whose `when` is false orders nothing. An instance whose day is a hole doesn't run and is never waited for: a read of its legs is that hole (LANGUAGE §5.14). The rows that name a tuple due on t, dated t, are booked at its point, whether or not it exists or is refused there. Each one:
    - evaluates its `when` and amounts with running reads at this point of the walk, its law and facts at cut min(t, K) and its projections as of day t (§4.3);
    - books its legs at once, so the next decision sees them;
-   - on a covered day before K, or where an observation the cut applies fulfils it (LANGUAGE §5.19), is modelled past instead. It is computed against the booked balances, which come from the observations ("did we follow the rule?", N-1221), less its own observations (one dated before t was booked on its own day, step 1), and it isn't booked. Its own observations dated t are booked at this point, after it is computed (LANGUAGE §5.19).
-4. **Close the day.** The day's readings at `t end` that the cut sees, with t before K, pad or anchor their places (§6.1). Then each place's end-of-day balance is stored as a change point. Balances are step functions, so only days with movements or readings cost anything.
+   - where its payment is over or its rows pay it (LANGUAGE §5.14.3), is worked out all the same, against the balances less its own rows (one dated before t was booked on its own day, step 1), and what its rows moved is what is booked, those dated t at this point ("did we follow the rule?", N-1221).
+4. **Close the day.** The day's readings at `t end` that the cut sees pad or anchor their places (§6.1). Then each place's end-of-day balance is stored as a change point. Balances are step functions, so only days with movements or readings cost anything.
 5. **Check the places.**
    - The sign rule is checked at the points LANGUAGE §5.10 states, which fall in these steps so: the legs of steps 0–2 (pads at the start, observations, plans) together, against the balance they leave; then, in step 3, each decision's legs together (or the observations booked at its point), as they are booked; then, in step 4, the closing readings together. A balance that breaks its kind's sign rule refuses the legs at the place that brought it there (`RUN-PLACE`): in steps 0–2, each leg of that batch at the place; in step 3, that decision's legs at the place; in step 4, the closing pads at the place. A reading's own place and a thing outside its lifespan are tested as LANGUAGE §5.10 and §5.7 say. A refused leg isn't booked, so no later movement or decision that day sees it. A batch is checked on its amounts as if none were refused; a leg it refuses is then refused for every read of it, the batch's own amounts included. The place's balance is refused from that point up to its next reading, whether a leg, a reading's pad or an anchor broke the rule (tally 2.1.8), and the refused leg reaches as LANGUAGE §8 says.
    - A place whose lifespan ends on t and whose positions aren't all zero at the close is refused from t on (`RUN-LIFESPAN`).
    - Each check is made only where the balance is known; a hole balance prints its hole when asked.
 
 **Parts in the walk** (tally 2.1, LANGUAGE §3.6, §5.14). A place whose kind keeps parts carries them in the walk's state, per (place, unit), beside its balance; a place whose kind keeps none carries nothing more.
-- **Steps 0–2 are one batch** at each such place: its pads at the start, observations and plans take from its parts together, one take per place over every outflow of the batch there (LANGUAGE §5.14), the batch's arrivals among its supplies; the takes are computed in the order of the reads among them, a cycle broken or refused as LANGUAGE §5.14.2 says. Each arrival is labelled when it is booked: the walk runs the place kind's arrival rule there, its law at its movement's day (`at m.day`, LANGUAGE §3.6) and its cut K, its parts read at the start of the day or earlier (LANGUAGE §5.14.1).
+- **Steps 0–2 are one batch** at each such place: its pads at the start, observations and plans take from its parts together, one take per place over every outflow of the batch there (LANGUAGE §5.14), the batch's arrivals among its supplies; the takes are computed in the order of the reads among them, a cycle broken or refused as LANGUAGE §5.14.2 says. Each arrival is labelled when it is booked: the walk runs the place kind's arrival rule there, its law at its movement's day (`at m.day`, LANGUAGE §3.6) and the cut K, its parts read at the start of the day or earlier (LANGUAGE §5.14.1).
 - **In step 3** a decision's legs take and arrive at its point, against the parts as they stand then, and so do the observations booked at its point.
 - **In step 5** a part labelled to a party on a day outside its lifespan refuses the leg that brought it (`RUN-LIFESPAN`), and a party whose lifespan ends on t and that holds a part at the close of t refuses that part's place from t on (`RUN-LIFESPAN`), after the day's whole order.
 - **Holes.** An undecided take merges what it could reach into one hole part, its total known (LANGUAGE §8.1); a read of parts that a hole part may hold is a hole, and the total is not.
 
-**Holes in the walk.** A hole movement makes both ends' balances holes from the first day it may fall on (every day, for a day that is a hole, LANGUAGE §5.14), with its questions, up to the place's next reading as §6.1 says. A leg whose place is a hole books its known side, and every read of the unknown side is a hole naming it (LANGUAGE §5.14). Decisions that read a hole balance are holes in turn. A refused movement reaches as a hole movement does, the refusal in place of the hole (LANGUAGE §8, §8.4). Results about earlier days, and about other places, stand.
+**Holes in the walk.** A movement whose amount or `when` is a hole makes both ends' balances ranges from the first day it may fall on (LANGUAGE §8.1), one whose day is a hole makes them holes on every day (LANGUAGE §5.14), with its questions, up to the place's next reading as §6.1 says. A leg whose place is a hole books its known side, and every read of the unknown side is a hole naming it (LANGUAGE §5.14). Decisions that read a hole balance are holes in turn. A refused movement reaches as a hole movement does, the refusal in place of the hole (LANGUAGE §8, §8.4). Results about earlier days, and about other places, stand.
 
 **Running reads in the walk** are LANGUAGE §5.14.1's table, read at this point of the day; `bal(x, d)` for d < t reads the stored change points.
 
@@ -221,50 +220,35 @@ The walk is a fold over days. It starts at S from the opening readings (LANGUAGE
 
 `bal(x, d) from t`, held by item P (a def, a decision's own expression, or an ask line), is computed as a walk of its own from day t to day d (LANGUAGE §5.14.1):
 1. **Start** from x's balance at the start of day t in the main walk at cut K; read at a point of the walk on day t (a decision's read), from x's balance at that point, and count in step 2 only the movements not yet booked there (LANGUAGE §5.14.1). The projection's walk continues the walk it starts from: a read in it of days before its start (`bal(x, d)`, `flows` of a place or a decision over a span that starts before t, a binding over a decision's movements, a projection from an earlier day) takes those days from that walk, up to the point it starts after, and the rest from its own (tally 2.1.2).
-2. **Count** every movement dated t through d whose instance doesn't depend on P, each evaluated as known on t: its keys, `when`, day and amounts at cut min(t, K). A random amount dated after t counts at the `random` clause's value, the read's or the ask line's, or under a closed-form query around the read; else a projection a decision reaches is refused, and an ask line's own projection counts its path's or course's draw (LANGUAGE §5.16). Uncertain movements count only under `with uncertain`. Observations and readings dated after t are unused. Decisions in the window run in the projection's own walk, stratum by stratum, reading its balances.
-3. **Leave out** the movements that depend on P (§3.1 step 7), and list those dated in the window in the register (`left out:`).
+2. **Count** every movement dated t through d whose instance doesn't depend on P: in an ask as known at K, in a decision, or a def one reaches, as known on t (its keys, `when`, day and amounts at cut min(t, K)). A random amount dated after t counts at the `random` clause's value, the read's or the ask line's, or under a closed-form query around the read; else a projection a decision reaches is refused, and an ask line's own projection counts its path's or course's draw (LANGUAGE §5.16). Uncertain movements count only under `with uncertain`. Rows and readings dated after t are unused, and a list ends at t. Decisions in the window run in the projection's own walk, stratum by stratum, reading its balances.
+3. **Leave out,** in a decision's, the movements that depend on P (§3.1 step 7), and list those dated in the window in the register (`left out:`). An ask's leaves out none.
 
 **Nesting is finite.** A chain of nested projections that comes back to a movement still being evaluated at the same cut and pins is refused (`RUN-CYCLE`).
 
 **The common case is cheap.** When the window holds no decision that the projection counts, the projection is the start balance plus a prefix sum F of the plan movements as known on t, and the `min` of `bal(x, d) from t` over the days a .. b is a range minimum over F. F changes only as the cut min(t, K) rises with t, so one structure is updated in place, in walk order (`PERFORMANCE.md` §2.3). On a path, a projection that reaches random facts only through its clause is the same on every path, so F is computed once, in the shared layer (§7).
 
+### 4.4 Ranges
+
+A number that rests on open money is worked out over every way in which it may have gone (LANGUAGE §8.1). How is the interpreter's own: no method is laid down. What it owes is that each limit is proved: some way gives exactly it, and none goes beyond. So the limits are the same bytes from every interpreter. Open money moves in whole steps of its unit, so a strict bound is one step inside.
+
 ---
 
-## 5. Booking: cuts and adjustments
+## 5. Payments: the cut, the parts, the open days
 
-The rule is LANGUAGE §5.14.3: a booked amount never changes, and a later version that changes a booked plan instance makes a readable difference, an adjustment per changed leg, which the writer settles (P-8). Operationally, for a plan instance under an ask with cut K:
+The rules are LANGUAGE §5.14.3 and §5.14.4. For a payment under an ask with cut K:
+1. **Date it and work it out at K:** its `on`, giving t, then its `when` and its legs. A decision's `when`, law, facts and projections are read at κ = min(t, K), a hole where t is one; its balances and parts are those of its point of the walk at K (§4.2), so a row or a reading that a later cut sees can change what it decides (§9 invariant 5).
+2. **Find what changed it.** Only a plan's payment is measured. Its **changes** come from the versions and rows V known after its due day (of a window, the last) and by K; those with one `known` are one step, and one that touches nothing in the payment's read set (§3.2), at any cut between, is skipped. In `known` order, each step's δ for a leg is the sum with V less the sum before it; a payment that isn't there counts as 0. A δ other than 0 is the movement `adjustments[<move>[keys].<leg>, <V>]`, dated V.known, printed with the ids of all of the step's versions that touch the read set, in ASCII order. A sum that was a hole and is told makes none. A sum that is refused on either side makes δ refused (LANGUAGE §8).
+3. **Cut it into parts.** Without a settling movement a leg is one part: the sum at K, on the payment's day. With some, the sum known on the due day, and whatever of the changes no movement settles, stay on that day, and each planned movement whose `fulfils` names a change is a part on its own day, between its own places. One with no legs settles the whole change with nothing. A δ below 0 first takes off what of the parts hadn't moved by the end of V.known, the latest first; only the rest is given back, on the settling movement's day. Where that hangs on open money, so does the size of the part.
+4. **Fill it from its rows** (LANGUAGE §5.19), those known by K, by day and then id. Each fills the parts, first what no saying has moved, the earliest first; one that runs against the payment takes back from the latest. What is more than the parts hold was paid above.
+5. **Apply its saying,** the one that holds (LANGUAGE §5.14.4): it shares its sums over what is left of the parts, the earliest first.
+6. **What is left of each part is open.** Its open days and its kind's word give, for each instant of the walk, how much of it has moved: nothing, all of it, or an unknown, at least what had moved at the instant before and at most the part; up to the end of V.known, at most what was asked before a V that took off, and what had then moved beyond the part was paid above. It is one unknown under every reader, and in every world in which the part asks for the same.
 
-0. **Date it at K.** Its `on` is evaluated at cut K, giving t. A day learned later moves the instance under later asks only.
-1. **Evaluate it at its booking cut** κ₀ = min(t, K): its `when`, then its legs. The versions and rows visible are those known by κ₀, scenario versions included by their own `known` (LANGUAGE §6.4). With t or the law date a hole, κ₀ is that hole: a later version that touches the instance's read set (step 2; under a hole law date, the reads its move names, its δ then the hole too) makes an adjustment whose existence is the hole, and so is a binding over `adjustments` that could hold it; a leg's field it changes reads as that hole.
+A payment reads others through `flows`, their legs and `observed`; load has checked that these reads make no circle (§3.1 step 6).
 
-   The result is the booked legs A₀. An instance whose `when` was false at κ₀ didn't exist then, and counts as A₀ = 0; a read of its legs (a settlement's `a.adjusts.cash.from`) gives the places of the version that made it exist, with amount 0. An A₀ that is a hole, from its amounts or its `when`, stays a hole movement until a version answers it, with a value or with a refusal (LANGUAGE §8), under cuts from that version's `known`, and the answer is its booking from then on, so one answered by a refusal stays refused; a version under which the `when` is false answers it with 0, and nothing is booked. An A₀ that is refused, from its `when` or its amounts, stays refused: no later version re-measures it, and steps 2–4 record nothing for it (tally 2.1.2).
-2. **Find the later versions that can change it.** This step and the next re-evaluate the instance at cuts between κ₀ and K, the later versions' `known` dates, and they measure booked **plan** legs only:
-   - A modelled-past instance (§6.2), on a covered day or fulfilled by an observation at the ask's cut, is computed at its booking cut for the ledger and never measured. A `fulfils` link names its instance and reads none of it, so no cut here reads it (LANGUAGE §5.19).
-   - A decision instance is a decision taken on its day: its law and facts are read at κ₀ and its projections as of its day (§4.3); no later version re-measures it, but for LANGUAGE §5.14.3's one exception. Its balances and its parts are the walk's at cut K, so observations and readings that a later cut sees can change what it reads (§9 invariant 5), and so, where it reads parts, can a later version that changes whose past money was (§4.2, LANGUAGE §5.14.3).
-   - A movement whose `fulfils` names an adjustment (a settlement) isn't measured either: a later version reaches what it settles through a new adjustment of the original instance, so the instance graph stays acyclic.
-
-   The candidates are every instance tuple of the move in the version's cone, whether or not it existed at its cut. Take the versions and rows V with κ₀ < V.known ≤ K, in `known` order; those with one `known` are one step. Only those that touch the instance's read set can change it:
-   - V has a candidate row, or a `replace`, for a read in the read set;
-   - V is the `v` of a rule of a def in the cone, or replaces one;
-   - V enters a key into an index or kind that the cone aggregates or binds over;
-   - V changes a movement, or a balance, that a movement read or a walk read in the read set names (§3.2, tally 2.1.6).
-
-   The others are skipped without evaluation.
-3. **Measure each change.** For each step, re-evaluate the instance with its versions added, giving Aᵥ, and for each leg let δ = Aᵥ − A_previous. When V makes an instance exist that didn't, δ = Aᵥ; when V ends one, δ = −A_previous. A re-measurement that is refused, the instance at V's cut or a leg's amount on either side, makes that leg's δ refused, with the refusal's code and message; one whose `when` is a hole makes each leg's δ a hole, as a hole amount does (a refused leg's stays refused, LANGUAGE §8). The next step measures against that state, so its δ is refused, or a hole, too, the leg's δ = −A_previous included when V ends the instance (tally 2.1.2).
-4. **Record δ ≠ 0, or a leg whose places V changes (δ may be 0),** a δ that is a hole or refused included, as an **adjustment**: a movement of the prelude kind `adjustments`, dated V.known, with id `adjustments[<move>[keys].<leg>, <V>]` (LANGUAGE §5.14.3; a step of several versions makes one adjustment, which each of them that passed step 2 names, printed with every id in ASCII order), the attributes `adjusts` (the instance) and `change` = δ, and status `adjustment`. The leg is named in the id. It moves nothing. Bindings over `adjustments`, `flows` and the register read it (LANGUAGE §5.14.3).
-5. **Settle it.** The movements, planned or observed, whose `fulfils` names the adjustment are its settlements. Each settlement leg counts by the way it runs against the adjusted leg's places before and after V; LANGUAGE §5.14.3 gives the signs, and the legs it refuses (`RUN-RECORD`). The **remainder** is δ less that sum, and 0 once a movement with no legs fulfils it (a waiver). Linking is all or nothing: a settlement leg that is refused (`RUN-RECORD`) links none of the adjustments, so every read that counts them meets the refusal, whichever is read first (§3.2; tally 2.1.2).
-   - An adjustment that nothing fulfils or waives at the cut is `HOLE-CHANGED`, with the `flows` and balances LANGUAGE §5.14.3 names. A later settlement answers it only under cuts from its own `known`.
-   - An adjustment whose δ is refused refuses, settled or not, its `change`, its remainder and what an unfulfilled one makes `HOLE-CHANGED` (LANGUAGE §8, what an operation decides).
-6. **A booked amount never changes afterwards** (LANGUAGE §5.14.3). Every later read of the instance sees A₀ plus the settlements dated in its span.
-
-An instance dated after K is planned, at cut K. It has no later versions to apply.
-
-**Example (synthetic).** A move pays a fixed sum monthly through 2027. A version known 2028-03-01 governs 2027 and cuts the sum to 0:
-- Each 2027 instance is booked at its own day with the old rows.
-- The new version changes each 2027 instance by δ = −amount, recorded as twelve adjustments dated 2028-03-01.
-- If the source waives repayment, the model writes a move of a legless kind that fulfils each adjustment; nothing is booked and the payments stand.
-- If the source claws the sum back in four instalments, the model writes a move keyed by the adjustment and the instalment, whose legs run from the receiving account to the payer, each fulfilling its adjustment; an adjustment's settlements summed against its δ give the remainder still owed.
-- Had it written neither, every `flows` over the receiving account from 2028-03-01 on would be a hole asking whether repayment is due.
+**Example (synthetic).** A move of an `owed` kind pays a fixed sum monthly through 2027; a version known 2028-03-01 governs 2027 and cuts the sum to 0. Rows paid every month.
+- Each 2027 payment now asks for nothing, and has a change of −amount dated 2028-03-01. What its row paid was paid above, and isn't said to have come back: a range, with its question.
+- Where the source waives repayment, a move with no legs fulfils each change, and the payments stand.
+- Where it claws the sum back in four instalments, a move keyed by the change and the instalment, its legs turned round, fulfils each change; each instalment is a part that gives back on its own day.
 
 ---
 
@@ -272,42 +256,39 @@ An instance dated after K is planned, at cut K. It has no later versions to appl
 
 ### 6.1 The past
 
-Before K, a place's movements on a day are:
-- on a **covered** day, its observations (LANGUAGE §5.19);
-- on an **uncovered** day, the model's booked plans and decisions (`past`), but for the instances an observation fulfils, whose observations stand in for them where they are booked, and the observations booked there from themselves (LANGUAGE §5.19).
+What moves a place's money on a day is LANGUAGE §5.19's: its rows, and on a day no list holds what is open besides (§5).
 
-The balance at S comes from `opening`, and from each `stated` reading on, by its version's gap role (below). Observed rows dated before S are seen by bindings and fills and booked by none, so history before the run is given without being walked (LANGUAGE §5.19). So the past is real wherever a statement covers it, and modelled elsewhere, and every movement says which it is (N-1201).
+The balance at S comes from `opening`, and from each `stated` reading on, by its version's gap role (below). Observed rows dated before S are seen by bindings and fills and booked by none, so history before the run is given without being walked (LANGUAGE §5.19). So the past is real wherever a statement lists it, elsewhere it is what rows tell and the plan asks for, and every movement says which it is (N-1201).
 
 **Booking observations** (LANGUAGE §5.19).
 - A transfer on two statements is two rows stated `same`, one movement, which books each end once, from its own statement.
-- An observation stands in for the instance its `fulfils` names, by the name alone; a name the model doesn't hold is the residual ledger's alone to report (§6.3).
-- An observation that fulfils an instance of a `maybe` kind makes it count: the observation is booked, and the instance leaves `uncertain`.
+- An observation pays the payment its `fulfils` names, by the name alone; a name the model doesn't hold is the residual ledger's alone to report (§6.3).
+- An observation that names a payment of a `maybe` kind makes it count.
 
-**Readings** (LANGUAGE §5.19). A `stated[x]` reading that the cut K sees, at an instant before K, is applied at its instant in the walk (§4.2): at the start of its day or at the close. Its **gap** is the reading less the balance the walk reached at that instant. Its version's gap role says what follows:
+**Readings** (LANGUAGE §5.19). A `stated[x]` reading that the cut K sees is applied at its instant in the walk (§4.2): at the start of its day or at the close. Its **gap** is the reading less the balance the walk reached at that instant, had nothing moved that isn't said. Its version's gap role says what follows:
 - **`pad x from y`:** a movement of the prelude kind `pads` (into x when the gap is positive), with id `pads:<version>:<x>@<instant>` and status `pad`, as LANGUAGE §5.19 says.
 - **`anchor x`:** x's balance is set to the reading, and no other place changes; the gap is an `anchor:` entry too (LANGUAGE §8.2).
 
-- **Holes and refusals.** A hole or refused movement of x dated on or before the instant stops there, as LANGUAGE §5.19 says; the gap carries it (a hole or refused gap makes a pad's amount one too).
+- **What isn't known** before the instant stops there, or not, as LANGUAGE §5.19 says. An amount nobody told, or a refused movement, that counts before it makes the gap, and so a pad's amount, unknown or refused too.
 - **Decisions.** A reading at the close of D is applied after D's decisions, so it never changes a decision dated on or before D; a decision after it reads the stated balance through the walk, under every cut that sees the row (§9 invariant 5).
 - **Cuts:** LANGUAGE §4.5.
-- **The modelled past** on covered days up to the instant is computed against the walk's balances on those days (§6.2), which a reading doesn't change: it changes only the balances after its instant.
 
 ### 6.2 The modelled past
 
-On covered days before K, every plan and decision instance with a leg touching a covered place is computed at its booking cut and kept as modelled past (N-1202). So is every instance that an observation the cut applies fulfils, on any day: the observations stand in for it (LANGUAGE §5.19). A decision's modelled past is computed against the real balances less its own observations (§4.2 step 3). These instances are never booked, so the model's version of the past can't double the real one.
+In the modelled past every payment counts whole, as its rule says at K (a decision's at its own cut), on its rule's day, and no row does (N-1202). A decision's is computed against the real balances less its own rows (§4.2 step 3). It is kept beside the timeline and never booked, so the model's version of the past can't double the real one.
 
-**`bal(x, d) modelled`** (LANGUAGE §5.19) is the model's own account of the days the statement covers, from the opening where x has no reading before d.
+**`bal(x, d) modelled`** (LANGUAGE §5.19) is x's balance in that account.
 
 Law for the past reads observations and facts, not the modelled past (N-1203):
-- A def that needs what was really paid reads `flows` of a place, or `observed(m[k])`, which on covered days are the observations.
+- A def that needs what was really paid reads `flows` of a place, or `observed(m[k])`.
 - A def that needs a payslip reads the payslip's rows.
 
 ### 6.3 The residual ledger
 
-`ask q: residuals x span [by f]` compares, for place x over the span, the model at the ask's cut K with the observations as known on the model's `on` date, their `same` lines, links and covers with them. A place of unit `any` gives one ledger per unit, in the order of the units' ids. The model there is each instance as booked or modelled at its booking cut (§6.2), plus the settlements dated in the span: the plan as it stood on that day.
+`ask q: residuals x span [by f]` compares, for place x over the span, the model at the ask's cut K with the observations as known on the model's `on` date, their `same` lines, links and covers with them. A place of unit `any` gives one ledger per unit, in the order of the units' ids. The model there is the modelled past (§6.2), with each part that a settled change made (§5) on its own day.
 - When K = `on`, this is the replay.
 - When K is earlier, it is the backtest of the forecast over [K, E] (§8).
-- A day no statement covers for x prints no line, since nothing states x's observations there complete (LANGUAGE §5.19); an instance dated there that an observation fulfils is compared all the same, its matched line on the instance's day.
+- A day no statement covers for x prints no line, since nothing states x's observations there complete (LANGUAGE §5.19); a payment dated there that an observation names is compared all the same, its matched line on the payment's day.
 - A pair of rows stated `same` is one movement (LANGUAGE §5.19): the ledger lists it once, on one line; an unexplained line names both rows.
 - A period that E cuts holds its days through E; the days after E are one line, a hole `after the run's end` (`HOLE-POSTRUN`, §2; tally 2.1.7).
 
@@ -315,15 +296,15 @@ Each line of the ledger is one of:
 
 | Line | When | Shows |
 |---|---|---|
-| **matched** | an instance that one or more observations fulfil, unless it is partly fulfilled; an adjustment that observations settle, against its change δ on V.known | the amount difference (observed − model) and the timing difference (observation day − instance day); for a converted movement, the rate and both amounts |
-| **expected but missing** | a model instance in the span that no observation fulfils (an `open:` instance, LANGUAGE §5.19) | the instance's amounts and day |
-| **unexplained** | an observation that fulfils nothing, or whose instance or adjustment the model at K doesn't hold (one that only a version known after K makes: the forecast didn't expect it) | the observation |
-| **partly fulfilled** | an instance of a `maybe` kind whose observations sum to less than its amount | the amount difference (observed − model, as a matched line's), the remainder and a question: `when does the rest arrive, or is it written off?` (N-1206) |
-| **balance** | every `stated` reading of x, at its instant, whatever its gap (0.00 included; a hole when the booked balance is one), marked `padded` or `anchored` | the gap, stated − booked: a gap or a duplicate in the import, or, where uncovered days lie between the last reading and this one, the modelled past of those days against the real one. Each reading gives its own line, so drift points at its period; the pad or the anchor then makes x's balance the statement's, so the gap isn't carried into later lines. At a place that keeps parts (tally 2.1), a reading that states parts also shows each stated part's gap, `of <q>`, and the unstated rest's, `rest`, each stated − booked, in the order of the reading's rows (LANGUAGE §5.19) |
+| **matched** | a payment that one or more observations pay, unless it is short | the amount difference (observed − model) and the timing difference (observation day − the payment's day); for a converted movement, the rate and both amounts |
+| **expected but missing** | a payment in the span that no observation pays | its amounts and day |
+| **unexplained** | an observation that names no payment, or one the model at K doesn't hold (one that only a version known after K makes: the forecast didn't expect it) | the observation |
+| **short** | a payment whose observations sum to less than its amount | the amount difference (observed − model, as a matched line's), the remainder and a question: `when does the rest arrive, or is it written off?` (N-1206) |
+| **balance** | every `stated` reading of x, at its instant, whatever its gap (0.00 included; a hole when the gap is one), marked `padded` or `anchored` | the gap, stated − booked: a gap or a duplicate in the import, or, where days nobody listed lie between the last reading and this one, the plan of those days against the real one. Each reading gives its own line, so drift points at its period; the pad or the anchor then makes x's balance the statement's, so the gap isn't carried into later lines. At a place that keeps parts (tally 2.1), a reading that states parts also shows each stated part's gap, `of <q>`, and the unstated rest's, `rest`, each stated − booked, in the order of the reading's rows (LANGUAGE §5.19) |
 
-- **Grouping.** Lines are grouped by month and by move id (an adjustment's line by the id of the move it adjusts), or with `by f` by a field of the observed input (a category, a counterparty). A line's month is its own day's: the instance's day for a matched, expected-but-missing or partly fulfilled line (an adjustment's, V.known; for an instance whose day is a hole, the day of the last observation that fulfils it, `observed(m[k]).day`, as an observation answers a hole movement's day, LANGUAGE §5.19), the observation's day for an unexplained one, the reading's for a balance line. An instance that nothing fulfils whose day is a hole prints an expected-but-missing line in a group of its own named `?`, first among the groups, with its day's questions; it counts in no month's totals. Unexplained observations form one group per month named `unexplained`; with `by f`, they go by the field's value, in a group printed `<f> <value>`, and so does a matched line whose observations agree on it; a line with no observation, or whose observations disagree on f or lack it, goes by its move id, in a group printed `move <id>`. Balance lines form one group per month named `balance`.
+- **Grouping.** Lines are grouped by month and by move id, or with `by f` by a field of the observed input (a category, a counterparty). A line's month is its own day's: the payment's day for a matched, expected-but-missing or short line (for one whose day is a hole, the day of the last observation that pays it, `observed(m[k]).day`), the observation's day for an unexplained one, the reading's for a balance line. A payment that no observation pays whose day is a hole prints an expected-but-missing line in a group of its own named `?`, first among the groups, with its day's questions; it counts in no month's totals. Unexplained observations form one group per month named `unexplained`; with `by f`, they go by the field's value, in a group printed `<f> <value>`, and so does a matched line whose observations agree on it; a line with no observation, or whose observations disagree on f or lack it, goes by its move id, in a group printed `move <id>`. Balance lines form one group per month named `balance`.
 - **Zero lines.** A matched line and a balance line print whatever their difference, 0.00 included. An instance of amount 0 with no observation moves nothing and prints no line, though it exists (LANGUAGE §5.14).
-- **Signs.** Every amount is signed as a flow into x: in +, out −. A matched or partly fulfilled line's difference is observed − model; an expected but missing line's is − model; an unexplained line's is the observation; a balance line's is stated − booked. A hole on either side makes the difference a hole; a hole day or amount of an instance that observations fulfil is answered by them (LANGUAGE §5.19).
+- **Signs.** Every amount is signed as a flow into x: in +, out −. A matched or short line's difference is observed − model; an expected but missing line's is − model; an unexplained line's is the observation; a balance line's is stated − booked. A hole on either side makes the difference a hole; a hole day of a payment that observations pay is answered by them.
 - **Totals.** Each group gives the model's total, the observations' total and the difference, so a caller's "pay in December 2025: model 13 611.54, bank 16 611.54" is one group line. A balance group gives the booked balances as its model total and the stated ones as its observed total.
 - **Order.** Groups are sorted by the absolute value of their total difference, and lines in a group by their own, biggest first (N-1223). Holes come first, since a hole may be any size, among themselves by their first question (LANGUAGE §8.1). Remaining ties go by month, then group name, then the movement order of §4.1, each term compared as its own type (tally 2.1.2).
 - **Cost.** It is computed from the timeline and the modelled past, with no re-evaluation.
@@ -410,11 +391,11 @@ ask crps_sep: crps(bal(wallet, 2026-09-30) as if {known 2026-03-31}, bal(wallet,
 
 These hold by construction. The engine checks them anyway, cheaply, on every run, because a failure means an engine bug. A failure refuses the whole result with `ENGINE-INVARIANT`, the invariant and the first day and place where it fails. It is never printed as an answer.
 
-1. **Conservation.** For each unit, on each day, the two ends of each leg booked whole sum to zero, outside places and pads included; a leg booked by its ends (an observation covering one end only, `WARN-LEGS`, LANGUAGE §5.19) is left out, and its unmatched end is what the warning prints; so is a leg whose place is a hole, which books its known side only (LANGUAGE §5.14; tally 2.1.2). So the balances sum to the openings plus the anchors' gaps (§6.1) wherever these are known; a place with no `opening` reading breaks nothing.
+1. **Conservation.** For each unit, on each day, the two ends of each leg that moves on one day sum to zero, outside places and pads included; a leg whose ends have days or amounts of their own (LANGUAGE §5.19) is left out, and `WARN-LEGS` prints an amount unmatched; so is a leg whose place is a hole, which books its known side only (LANGUAGE §5.14; tally 2.1.2). So the balances sum to the openings plus the anchors' gaps (§6.1) wherever these are known; a place with no `opening` reading breaks nothing.
 2. **Net worth moves only at the boundary, with a price, or at an anchor.** For the set of all places that aren't outside, the day's change in total worth equals the movements across the boundary (pads from an outside place included) plus the revaluation of positions that day, plus that day's anchor gaps, stated − booked (§6.1), which the ledger shows as balance lines.
 3. **A scenario changes nothing before its `from` that it doesn't list.** Every movement and balance before D equals the base run's, except the movements that read the scenario's facts (a decision's projection over a scenario row known by its day, a read at a law date from D, `lifespan(k)` of a thing whose lifespan the scenario changes, a binding over a span that reaches D; LANGUAGE §6.4), listed (LANGUAGE §8.2 `before from:`), and what follows from them (LANGUAGE §6.4).
 4. **Asks move no money.** The timeline is the same before and after the asks are answered. Moves inside `as if` are computed and never booked.
-5. **A booked plan amount never changes.** Each plan instance's A₀, unless refused, is the same under every K class that books it at the same cut, and its amount at cut K is A₀ plus its adjustments (§5). A decision's amount isn't fixed that way: it reads the walk of its cut K, so observations and readings that a later cut sees can change what it reads and books (§4.2, §6.1), and so, where it reads parts, can a later version that changes whose past money was (LANGUAGE §5.14.3, the one exception), while the law, facts and projections it reads stay those of its day (§5, §4.3); a reading never changes a decision dated on or before its instant.
+5. **A decision keeps its law.** The law, facts and projections a decision reads are those of its day, under every K (§5). Its balances and parts are the walk's of its cut K, so observations and readings that a later cut sees, and a later version that changes whose past money was, can change what it reads and books (§4.2, §6.1); a reading never changes a decision dated on or before its instant.
 6. **Things hold nothing outside their lifespans.** Every position of a place is zero before its lifespan starts and after it ends (LANGUAGE §5.7).
 
 The test suite adds **determinism**: every case is run twice, with 1 and with 6 workers, and the results must be the same (E-R-16, N-1401).
@@ -428,7 +409,7 @@ The test suite adds **determinism**: every case is run twice, with 1 and with 6 
 | Of | It prints |
 |---|---|
 | a def cell | its rules and causes in LANGUAGE §5.18's explanation order, the winner with its `v` version and source; the register |
-| a movement instance | its class (plan or decision), its day, booking cut and leg derivations; a cause that is its day prints its day's derivation; for a decision, its stratum and what it read at its walk point; each later version with its δ, the adjustment it made and what settles or waives it; a version that answers a hole booking prints `answered at <cut> (version <V>):` before its rows |
+| a movement instance | its class (plan or decision), its day, the cut it is read at and leg derivations; a cause that is its day prints its day's derivation; for a decision, its stratum and what it read at its walk point; for a plan's payment, each later version with its δ, the change it made and what settles it; the rows and the saying that answer it, and what is open |
 | a balance | its last reading with its gap role, version, source and gap (§6.1, §6.3), or the opening, and every movement since, up to that day, grouped by day, with each movement's status and id |
 | a projection | its holder and day t, the start balance, the movements it counted with the clauses applied, and the movements it left out (§4.3) |
 | a path value | the seed and path number, the samples it reached in canonical order, and the derivation on that path |
