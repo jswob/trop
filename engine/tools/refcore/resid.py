@@ -289,7 +289,6 @@ def m_residuals(self, place, span, by, ctx, unit=None):
         h = hole_at.get(o.id)
         return h if h is not None else self_flow(o.legs, place, unit)
     by_target = {}
-    by_adj = {}
     lone = []
     # a pair stated same is one movement, "its fulfils ... stated on either row" (L §5.19): a row's link is its
     # partner's where it states none
@@ -309,13 +308,6 @@ def m_residuals(self, place, span, by, ctx, unit=None):
             _, mid, kv = f
             tid = '%s[%s]' % (mid, ', '.join(key_text(k) for k in kv)) if kv else mid
             by_target.setdefault(tid, []).append(o)
-            continue
-        if isinstance(f, tuple) and f[0] == 'adj':
-            # E §6.3 matched (round 12): "an adjustment that observations settle, against its change δ on V.known"
-            # (writer 5's T-103)
-            _, mid, kv, leg, vid = f
-            iid = '%s[%s]' % (mid, ', '.join(key_text(k) for k in kv)) if kv else mid
-            by_adj.setdefault((iid, leg, vid), []).append(o)
             continue
         raise refuse('RUN-RECORD', 'observation %s fulfils %r' % (o.id, f))
     in_obs = set(o.id for o in obs)
@@ -380,37 +372,6 @@ def m_residuals(self, place, span, by, ctx, unit=None):
                            'matched %s on %s: model %s, observed %s, difference %s, timing %s' % (
                                i.id, dd, self.rtext(mdl, unit), self.rtext(ob, unit), self.rtext(diff, unit), timing),
                            i.order))
-    if by_adj:
-        adjs = {}
-        for a in self.adjustments(ctx):
-            for vid in a.vids:
-                adjs[(a.inst.id, a.leg.name, vid)] = a
-        for nm in sorted(by_adj):
-            os = by_adj[nm]
-            a = adjs.get(nm)
-            if a is None:
-                # E §6.3 unexplained: "an observation ... whose instance or adjustment the model at K doesn't hold (one
-                # that only a version known after K makes: the forecast didn't expect it)": its line is below
-                continue
-            seen.update(o.id for o in os)
-            sgn = (1 if isinstance(a.leg.to, Thing) and a.leg.to.name == place else 0) - \
-                (1 if isinstance(a.leg.frm, Thing) and a.leg.frm.name == place else 0)
-            err = self.adj_refusal(a, ctx)
-            dl = a.delta if err is None else err
-            if isinstance(dl, TallyError):
-                raise dl
-            mdl = dl if isinstance(dl, Hole) else sgn * dl.q
-            ob = None
-            for o in os:
-                ob = _add(ob, obs_flow(o))
-            diff = _sub(ob, mdl)
-            dd = a.day
-            grp = (month_period(dd.year, dd.month), field_group(os, a.inst.move.id))
-            timing = ', '.join(sorted(set('%+d days' % (o.day - dd).days for o in os)))
-            lines.append(RLine('matched', dd, grp, mdl, ob, diff,
-                               'matched %s on %s: model %s, observed %s, difference %s, timing %s' % (
-                                   a.id, dd, self.rtext(mdl, unit), self.rtext(ob, unit), self.rtext(diff, unit),
-                                   timing), a.order))
     for i in undated:
         os = by_target.get(i.id)
         if os:
@@ -541,13 +502,6 @@ def m_resid_held(self, f, ctx):
         except TallyError:
             return True
         return t is not None and t.exists is not False
-    if isinstance(f, tuple) and f[0] == 'adj':
-        _, mid, kv, leg, vid = f
-        iid = '%s[%s]' % (mid, ', '.join(key_text(k) for k in kv)) if kv else mid
-        for a in self.adjustments(ctx):
-            if a.inst.id == iid and a.leg.name == leg and vid in a.vids:
-                return True
-        return False
     return True
 
 

@@ -492,6 +492,9 @@ def fmt(v):
             return fmt(v.lo)
         return 'window(%s, %s)' % (fmt(v.lo), fmt(v.hi))
     if isinstance(v, Hole):
+        if hasattr(v, 'limits'):
+            from .ranges import fmt_range
+            return fmt_range(v)
         return fmt_hole(v)
     if isinstance(v, Cal):
         parts = ['weekends [%s]' % ', '.join(v.weekends)]

@@ -22,6 +22,7 @@ from .model import key_text, SameDiffers, in_world
 from .values import Num, Money, Hole, Thing, Mv, Iv, Rec, Text, NONE, CURRENCIES, fmt, fmt_hole, vkey, nkey, day_text
 from .evaluate import carry_hole, imprecise_hole
 from .courses import on_course
+from .openpay import due_days, without, const
 from .moves import Leg, Inst, ObsMv, AdjMv, PadMv, qty, unit_of_value, day_lo, day_hi, instant_text, merge
 
 EMPTY = frozenset()
@@ -145,6 +146,27 @@ class LeftHole(Hole):
     __slots__ = ('left_out',)
 
 
+class Open:
+    """Money that may have moved at a place: sign, its days there, how much, and the name of its unknown (openpay)."""
+    __slots__ = ('sign', 'when', 'size', 'name', 'mv', 'leg')
+
+    def __init__(self, sign, when, size, name, mv, leg):
+        self.sign, self.when, self.size, self.name, self.mv, self.leg = sign, when, size, name, mv, leg
+
+    def moved(self, d):
+        """How much had moved by the end of d, but for a figure from the day it all has: the walk books that."""
+        w = self.when
+        if self.size.figure and w.all is not None and d >= w.all:
+            return const(0)
+        return w.moved(d, self.size, self.name)
+
+
+def moved_by(key):
+    """The last day whose open money an instant of the walk holds: a day's start holds the day before's."""
+    d = kday(key)
+    return d if key[1] >= 2 else d - ONE_DAY
+
+
 class Ent:
     __slots__ = ('key', 'kind', 'val', 'qs', 'err', 'wid', 'mv', 'flow', 'reg', 'coll', 'st', 'win', 'note', 'sgn',
                  'leg', 'row')
@@ -248,7 +270,6 @@ class Walk:
         self.joint_lo = {}          # place -> [(key, register entry)]: the joint model's own unlinked movements there
         self.failed = None
         self.due = {}               # on a course, day -> the plans its walk reads there (Walk.wait_plan)
-        self.changes_to = start - ONE_DAY   # on a course, the day through which the changes are read (read_changes)
         self.done = start - ONE_DAY
         self.sched = {}
         self.decs = {}              # decision instance id -> its run in this walk
@@ -262,9 +283,10 @@ class Walk:
         self.warnings = []
         self.neg = {}
         self.touched = set()
-        self.adj_regs = {}
-        self.adj_ents = {}          # adjustment id -> its lines in adj_regs, (place, line)
-        self.adj_bad = set()        # the adjustments the walk refused (adj_refusal)
+        self.before_regs = {}       # place -> [(day, line)]: what a scenario took from before its `from`
+        self.opens = {}             # (place, unit) -> [Open]: money that may have moved there (openpay)
+        self.doubts = {}            # place -> [(day, register entry, collector)]: what may have gone otherwise from
+        #                             that day on (L §8.2 what a number names)
         self.leftout_regs = {}
         self.leftout_by_place = {}
         self.later_by_place = {}
@@ -503,18 +525,11 @@ class Walk:
             for iid, place, unit, r in eng.readings(ctx):
                 d, pos = r.instant
                 if d < S or d > self.end:
-                    if iid == 'opening' and d < S and d < K:
+                    if iid == 'opening' and d < S:
                         # E §4.2 step 0 (round 19, GD-21): an opening at t start anchors "with t before K or t = S"
                         self.at(K_before(S), 'read', (iid, place, unit, r))
                     continue
                 ph = 0 if pos == 'start' else 4
-                if iid == 'opening' and not (d == S and pos == 'start') and not d < K:
-                    # "Like an observation, a reading applies only before the cut K" (L §5.19); E §4.2 steps 0 and 4
-                    # (round 18, C2-2): an opening at t start, or t end, "with t before K". The walk "starts at S
-                    # from the opening readings" (E §4.2; L §5.19 "gives its balance where the walk starts"); round 19
-                    # (GD-21) states it: step 0 anchors an opening at t start "with t before K or t = S", L §5.19
-                    # "except an opening reading at S start, which anchors whatever K"
-                    continue
                 self.at((d.toordinal(), ph, 1, place + ' ' + instant_text(r), 0), 'read', (iid, place, unit, r))
             for o in eng.observations(ctx):
                 for lg in o.legs:
@@ -655,15 +670,6 @@ class Walk:
                         # a refused day a row's tuple has: the row stands in by the name alone (statement F (b))
                         continue
                     self.at(K_before(S), 'global_bad', i.err)
-        # adjustments: HOLE-CHANGED and remainders (E §5 step 5)
-        if not self.proj and not on_course(ctx):
-            for a in eng.adjustments(ctx):
-                if isinstance(a.exists, Hole):
-                    # a hole-day instance's adjustment (E §5 step 1, C-4): its places are the hole on every day
-                    # already; only a binding over adjustments reads it
-                    continue
-                self.sched_adj(a)
-
     def plan(self, i):
         """Put a plan's instance in the walk by its status (E §4.2 step 2)."""
         if i.move.id in self.leftout:
@@ -676,28 +682,21 @@ class Walk:
             self.note_leftout(i)
             self.note_post_e(i, day_lo(i.day))
             return
+        if eng.settlement_move(i.move):
+            return      # its money is a part of the payment whose change it settles (openpay)
+        if st in ('none', 'modelled', 'past', 'plan', 'uncertain') and due_days(i) is not None and i.err is None:
+            if st == 'uncertain':
+                self.uncertain.append(i)
+            if not self.pay(i) and st == 'none':
+                self.note_none(i, ctx, S)
+            if i.obs and not i.legs or st == 'modelled':
+                self.modelled.append(i)
+            return
         if st in ('none', 'modelled'):
             if st == 'none':
                 self.note_none(i, ctx, S)
-            if st == 'modelled':
+            else:
                 self.modelled.append(i)
-                if getattr(i, 'day_coll', None) is not None:
-                    # a covered leg: a balance before its day doesn't count it either, so the reads that decided
-                    # its day are in that balance's read set (L §8.2; tally 2.2.1 P35, N1)
-                    for lg in i.legs:
-                        if isinstance(lg.day, datetime.date):
-                            for p in (lg.frm, lg.to):
-                                if isinstance(p, Thing):
-                                    self.later_by_place.setdefault(p.name, []).append((lg.day, i.day_coll))
-                if not i.obs and not self.same_observed(i):
-                    # a planned instance in a covered span that nothing fulfils: open (L §5.19); one stated same
-                    # as an observed row is that observed movement (L §6.1), as for unfulfilled (TX-F1)
-                    for lg in i.legs:
-                        if isinstance(lg.day, datetime.date) and lg.day >= S:
-                            for p in (lg.frm, lg.to):
-                                if isinstance(p, Thing):
-                                    self.at((lg.day.toordinal(), 2, 0, plan_key(i), 0), 'mark',
-                                            (p.name, lg.unit, ('open', i.id), i.coll))
             return
         if st == 'uncertain':
             self.uncertain.append(i)
@@ -712,6 +711,107 @@ class Walk:
             return
         for lg in i.legs:
             self.sched_leg(i, lg, 2)
+
+    # -- money that is open (L §5.14.3; openpay) ------------------------------------------------------------------
+    def pay(self, i, key=None):
+        """Put a payment's pieces in the walk: a figure on the day all of it has moved, and before that, or where no day
+        is told, how much may have moved (Open). Returns whether it has any."""
+        eng = self.eng
+        try:
+            pay = eng.payment(i, self.tctx)
+        except TallyError as e:
+            if load_now(e):
+                raise
+            i.err, i.status = e, 'refused'
+            self.sched_refused(i)
+            return True
+        any_ = False
+        for name in sorted(pay):
+            lp = pay[name]
+            lg = lp.leg
+            if lp.murky is not None:
+                any_ = True
+                d0 = max(due_days(i)[0], self.start)
+                self.at(K_before(d0), 'perm', (i, lg, frozenset(lp.murky.qs)))
+                continue
+            if lp.zero is not None:
+                self.doubt(lg, due_days(i)[0], ('counted as 0', lp.zero), i.coll)
+            for pc in lp.pieces:
+                any_ = True
+                self.sched_piece(i, lg, pc)
+        return any_
+
+    def doubt(self, lg, day, reg, coll, places=None):
+        for p in (lg.frm, lg.to) if places is None else places:
+            if isinstance(p, Thing):
+                self.doubts.setdefault(p.name, []).append((day, reg, coll))
+
+    def sched_piece(self, i, lg, pc, key=None):
+        ends = pc.ends()
+        named = [Thing(p.name) for p, _s, _w, _n in ends] or [p for p in (pc.frm, pc.to)]
+        for d, reg in pc.regs:
+            self.doubt(lg, d, reg, i.coll, named)
+        if getattr(i, 'day_coll', None) is not None:
+            for p, _s, w, _n in ends:
+                d = w.days[0][0] if w.days else w.all
+                if d is not None:
+                    self.later_by_place.setdefault(p.name, []).append((d, i.day_coll))
+        at = {}
+        for si, w in ((0, pc.out), (1, pc.in_)):
+            p = (pc.frm, pc.to)[si]
+            if w is None or not isinstance(p, Thing):
+                continue
+            if pc.size.figure and w.all is not None and self.start <= w.all <= self.end:
+                at.setdefault(w.all, []).append(si)
+        for d, sis in sorted(at.items()):
+            g = Leg(lg.name, pc.frm, pc.to, qty(pc.size.q, lg.unit), lg.unit, d)
+            g.coll = lg.coll
+            e = tuple(si in sis or not isinstance((pc.frm, pc.to)[si], Thing) for si in (0, 1))
+            if key is not None:
+                self.book_leg(i, g, key, coll=i.coll, ends=e)
+                continue
+            dk = self.defer.get(i.move.id, {}).get(d.toordinal())
+            k = (d.toordinal(), 2, 0, plan_key(i), 0) if dk is None else (d.toordinal(), 3, dk[0], dk[1], 1, plan_key(i))
+            self.at(k, 'pay', (i, g, e, i.coll))
+        for p, s, w, n in ends:
+            if pc.size.figure and w.fixed:
+                continue
+            self.opens.setdefault((p.name, lg.unit), []).append(Open(s, w, pc.size, n, i, lg.name))
+
+    def open_since(self, place, unit, key, d0=None):
+        """What of the open money at a place may have moved since its last reading, or since the end of day d0, up to the
+        instant key: a sum, or None where none is open. The read lists what may have gone otherwise (L §8.2)."""
+        eng = self.eng
+        d1 = moved_by(key)
+        base = None
+        if d0 is None:
+            st, lg, i = self.state(place, unit, key)
+            if lg is not None and st.rst >= 0:
+                d0 = moved_by(lg.ents[st.rst].key)
+            elif self.base is not None and self.point is not None:
+                d0 = moved_by(self.point)
+                base = self.base.open_since(place, unit, self.base_point())
+            else:
+                d0 = self.start - ONE_DAY
+        out = base
+        for o in self.opens.get((place, unit), ()):
+            x = o.moved(d1) - o.moved(d0)
+            if x.terms or x.const:
+                x = x * o.sign
+                out = x if out is None else out + x
+        self.name_doubts(place, d0, d1)
+        return out
+
+    def name_doubts(self, place, d0, d1):
+        """List what may have gone otherwise at a place on a day after d0 and by the end of d1 that nobody listed."""
+        eng = self.eng
+        listed = eng.listed(place, self.tctx)
+        for day, reg, coll in self.doubts.get(place, ()):
+            a = max(day, d0 + ONE_DAY)
+            if a <= d1 and (without([(a, d1)], listed) or reg[0] == 'counted as 0'):
+                eng.reg(reg)
+                if coll is not None:
+                    eng.cur.merge(coll)
 
     def wait_plan(self, i):
         """On a course, a plan not read yet: read when the walk comes to its day, which makes its draws (L §5.16), so one
@@ -745,24 +845,6 @@ class Walk:
                     self.plan(i)
                 finally:
                     self.eng.stack.pop()
-
-    def read_changes(self, day):
-        """On a course, read the changes known after the last day read, through `day` (E §5 step 5)."""
-        eng = self.eng
-        last = min(day, self.K)
-        if self.proj or not on_course(self.tctx) or \
-                not any(self.changes_to < c <= last for c, _vs in eng.known_dates()):
-            return
-        prev, eng._body_upto = eng.__dict__.get('_body_upto'), (None, last)
-        eng.stack.append(_coll())
-        try:
-            for a in eng.adjustments(self.tctx):
-                if a.day > self.changes_to and not isinstance(a.exists, Hole):
-                    self.sched_adj(a)
-        finally:
-            eng.stack.pop()
-            eng._body_upto = prev
-        self.changes_to = last
 
     def dec_hole(self, i, key, h, ctx):
         """A decision instance whose day is a hole (or a window no clause fixes) is a hole movement: both ends of its
@@ -938,39 +1020,6 @@ class Walk:
         else:
             self.at(K_before(d), 'global_bad', i.err)
 
-    def sched_adj(self, a):
-        if a.measured:
-            # a state it is measured between read a leg, which the walk may refuse by then (adj_refusal)
-            self.at(K_before(max(a.day, self.start)), 'adjread', a)
-        if a.err is not None:
-            # tally 2.1.2 (issue #34): a refused adjustment refuses the adjusted leg's places from V.known, where an
-            # unsettled one makes them the HOLE-CHANGED hole (L §5.14.3 Detection, L §8.4 a refusal outranks a hole)
-            for p in (a.leg.frm, a.leg.to):
-                if isinstance(p, Thing):
-                    self.at(K_before(max(a.day, self.start)), 'placebad', (p.name, a.err, a))
-            return
-        r = a.remainder()
-        txt = None
-        if r is not None and not (isinstance(r, Num) and r.q == 0):
-            txt = 'adjustment: %s by %s on %s (version %s), remaining %s' % (
-                a.inst.id, fmt(a.delta), a.day, ', '.join(a.vids), fmt(r) if not isinstance(r, Hole) else fmt_hole(r))
-        # the adjusted leg's places: for a change of places, those it had before V and those V gives it (L §5.14.3)
-        ends = []
-        for p in tuple((a.leg.frm, a.leg.to)) + tuple(getattr(a, 'new_ends', ())):
-            if isinstance(p, Thing) and p.name not in [x.name for x in ends]:
-                ends.append(p)
-        if not a.settled:
-            q = frozenset([('%s on %s changed after it was paid (version %s); is back pay due, and when?' % (
-                a.inst.id, day_text(a.inst.day), ', '.join(a.vids)), a.inst.id)])
-            d = max(a.day, self.start)
-            for p in ends:
-                self.at(K_before(d), 'changed', (p.name, a.leg.unit, q, a))
-        if txt is not None:
-            for p in ends:
-                ent = (a.day, ('adjustment', txt[len('adjustment: '):]))
-                self.adj_regs.setdefault(p.name, []).append(ent)
-                self.adj_ents.setdefault(a.id, []).append((p.name, ent))
-
     # -- the walk ---------------------------------------------------------------------------------------------------
     @seeing
     def run_to(self, day):
@@ -988,8 +1037,6 @@ class Walk:
         d = self.done + ONE_DAY
         try:
             with self.meeting():
-                if self.done < day:
-                    self.read_changes(day)
                 while self.done < day:
                     d = self.done + ONE_DAY
                     self.walk_day(d)
@@ -1002,7 +1049,6 @@ class Walk:
     def start_day(self, d):
         """What stands at the start of d, its start readings, and nothing d books (mreads.m_walk_at)."""
         self.touched, self.batch_legs = set(), {}
-        self.read_changes(d)
         for key, kind, obj in sorted(self.sched.pop(d.toordinal(), []), key=lambda a: a[0]):
             if key[1] <= 0:
                 self.act(key, kind, obj)
@@ -1221,21 +1267,12 @@ class Walk:
             for p in (lg.frm, lg.to):
                 if isinstance(p, Thing):
                     self.add(p.name, lg.unit or '*', Ent(key, 'perm', qs=qs, mv=i, coll=i.coll, flow=Hole(qs)))
-        elif kind == 'adjread':
-            err = self.adj_refusal(obj) if obj.err is None else None
-            if err is not None:
-                # as sched_adj's refused one: no hole beside it, and no remainder to list
-                self.adj_bad.add(obj.id)
-                for p, ent in self.adj_ents.get(obj.id, ()):
-                    self.adj_regs[p].remove(ent)
-                for p in (obj.leg.frm, obj.leg.to):
-                    if isinstance(p, Thing):
-                        self.add(p.name, '*', Ent(key, 'bad', err=err, mv=obj))
-        elif kind == 'changed':
-            place, unit, q, a = obj
-            if a.id in self.adj_bad:
+        elif kind == 'pay':
+            i, lg, ends, coll = obj
+            if (i.id, lg.name) in self.bad_legs:
+                self.leg_bad(i, lg, self.bad_legs[(i.id, lg.name)], key)
                 return
-            self.add(place, unit or '*', Ent(key, 'perm', qs=q, mv=a, coll=a.coll, note='changed'))
+            self.book_leg(i, lg, key, coll=coll, ends=ends)
         elif kind == 'mark':
             place, unit, r, c = obj
             self.add(place, unit or '*', Ent(key, 'mark', reg=(r,), coll=c))
@@ -1328,13 +1365,11 @@ class Walk:
         return err
 
     def read_again(self, i, point, cut=None):
-        """Plan i evaluated with the refusals before point, at its booking cut, or at a later version's (adj_refusal)."""
+        """Plan i evaluated with the refusals before point, at the ask's cut, or at another."""
         k = (i.id, self.refusals(point), cut)
         if k not in self.rereads:
-            ans = getattr(i, 'answered', None)
             exists0 = getattr(i, 'exists0', True) if cut is None else True
-            at_cut = cut if cut is not None else ans[0] if ans is not None else None
-            self.rereads[k] = self.eng.eval_inst(i.move, i.env, i.keys, self.tctx, exists0, at_cut=at_cut,
+            self.rereads[k] = self.eng.eval_inst(i.move, i.env, i.keys, self.tctx, exists0, at_cut=cut,
                                                  sees=(self, point))
         return self.rereads[k]
 
@@ -1354,35 +1389,6 @@ class Walk:
         if name not in j.attrs:
             raise j.err
         return j.attrs[name]
-
-    def adj_refusal(self, a, point=None):
-        """The refusal of an adjustment's change for a reader that sees the refusals before point (None: all), or None:
-        each state it is measured between is read as of the adjusted booking (L §8 What a result reads), and one whose
-        leg's amount is refused there refuses the change (L §5.14.3 Detection; tally 2.3.2)."""
-        i = a.inst
-        if not a.measured or not isinstance(i.day, datetime.date):
-            return None
-        at = booked_by(K_start(i.day))
-        if point is not None and point < at:
-            return None
-        for mid, x in sorted(i.key_legs or ()):
-            err, c = self.refusal(mid, x, at)
-            if err is not None:
-                if c is not None:
-                    self.eng.cur.merge(c)
-                return err
-        for cut, legs in a.measured:
-            if any(self.refusal(mid, x, at)[0] is not None for mid, x in legs):
-                j = self.read_again(i, at, cut)
-                if j is None:
-                    continue
-                err = j.err if j.err is not None else next(
-                    (x.amount for x in j.legs if x.name == a.leg.name and isinstance(x.amount, TallyError)), None)
-                if err is not None:
-                    if j.coll is not None:
-                        self.eng.cur.merge(j.coll)
-                    return err
-        return None
 
     def settle_batch(self, plans, key):
         """After the day's first batch is checked: a leg it refused is refused for every read of it, the batch's own
@@ -1911,7 +1917,7 @@ class Walk:
                                      isinstance(lg.to, Thing) and self.obs_end_on(o, lg.to, lg.day))
                                     for o in self.eng.obs_links_for(iid, self.tctx) if o.err is None
                                     for lg in o.legs
-                                    if isinstance(lg.day, datetime.date) and lg.day < t and lg.day < self.K and
+                                    if isinstance(lg.day, datetime.date) and lg.day < t and
                                     lg.day >= self.start]
         return own or None
 
@@ -1920,8 +1926,6 @@ class Walk:
         an end no version covers, from the observation itself; a leg with no covered end isn't booked (E §6.1)."""
         eng = self.eng
         d = lg.day
-        if not d < self.K:
-            return
         dd = getattr(o.target, 'day', None) if o.err is None and o.target is not None and o.target.decision else None
         if dd is not None and day_lo(dd) is not None and d == day_lo(dd):
             # one that names a decision's tuple dated its day is booked at that tuple's point, whether or not the
@@ -1992,8 +1996,6 @@ class Walk:
                 self.sign_anchor(key, place, unit, rv, it)
             return
         day = kday(key)
-        if not day < self.K:
-            return
         role = r.version.gap_roles.get(place)
         if role is None:
             raise LoadError('LOAD-GAPROLE', '%s states balance readings of %s with neither pad nor anchor'
@@ -2016,9 +2018,7 @@ class Walk:
                                                                else fmt_hole(rv), gtext(gap))
             self.add(place, unit, Ent(key, 'reset', val=rv if not isinstance(rv, Hole) else qty(0, unit),
                                       qs=frozenset(rv.qs) if isinstance(rv, Hole) else EMPTY,
-                                      # its difference is carried like every entry, as a pad's (L §8.2 the `open:`
-                                      # row; tally 2.2.1 P35, N5)
-                                      coll=self.open_kept(place, unit, key, c),
+                                      coll=c,
                                       reg=(('anchor', txt[len('anchor: '):]),), note='anchor', row=r))
             self.sign_anchor(key, place, unit, rv, it)
             return
@@ -2067,8 +2067,7 @@ class Walk:
             self.cons[unit] = self.cons.get(unit, 0) + gap.q
         self.add(place, unit, Ent(key[:4] + (key[4] + 1,), 'reset',
                                   val=rv if not isinstance(rv, Hole) else qty(0, unit),
-                                  qs=frozenset(rv.qs) if isinstance(rv, Hole) else EMPTY, coll=self.open_kept(
-                                      place, unit, key, c), reg=reg,
+                                  qs=frozenset(rv.qs) if isinstance(rv, Hole) else EMPTY, coll=c, reg=reg,
                                   mv=pad, flow=flow, note='pad', row=r))
         if grp is None and (pad.id, lg.name) in self.bad_legs and isinstance(rv, Num) and \
                 self.sign_breaks(place, rv.q):
@@ -2076,35 +2075,12 @@ class Walk:
             # reading, as an anchor's is (L §5.10, E §4.2 step 5; tally 2.1.8 R11), not ended by its own reading
             self.add(place, unit, Ent(key[:4] + (key[4] + 1,), 'bad', err=self.bad_legs[(pad.id, lg.name)], mv=pad))
 
-    def open_kept(self, place, unit, key, c):
-        """The reads a pad's reading rests on, with each open instance's since the place's last reset: the pad's
-        size is the gap a movement left unbooked leaves, so what decided it doesn't count stays in the read set
-        after the reading (L §8.2 One read set, the `open:` row; tally 2.2.1, #220)."""
-        out = None
-        for u in (unit, '*'):
-            st, lg, i = self.state(place, u, key)
-            if lg is None or i < 0:
-                continue
-            for e in lg.ents[max(st.rst, 0):i + 1]:
-                if e.kind == 'mark' and any(r[0] == 'open' for r in e.reg):
-                    if out is None:
-                        out = _coll()
-                        out.merge(c)
-                    if e.coll is not None:
-                        out.merge(e.coll)
-                    out.reg.update(e.reg)
-        return c if out is None else out
-
     def booked_coll(self, place, unit, key):
         """The register of a place's booked balance at an instant (as a balance read gathers it, mreads.read_state)."""
         eng = self.eng
         c = eng.push()
         try:
             eng.merge_cum(self, place, unit, key)
-            d = kday(key)
-            for (ad, e) in self.adj_regs.get(place, ()):
-                if ad <= d:
-                    eng.reg(e)
         finally:
             eng.stack.pop()
         return c
@@ -2631,7 +2607,7 @@ class Walk:
             return
         for o in run.obs:
             for lg in o.legs:
-                if isinstance(lg.day, datetime.date) and lg.day == run.day and lg.day < self.K:
+                if isinstance(lg.day, datetime.date) and lg.day == run.day:
                     self.book_obs_now(o, lg, key[:4] + (key[4] + 1,))
 
     # -- the close (E §4.2 steps 4-5) ----------------------------------------------------------------------------
@@ -2794,8 +2770,8 @@ def m_inv3(self, w, tctx):
             if e.mv is None or mid is None or not kday(e.key) < D or mid in mine:
                 continue
             ent = (kday(e.key), ('before from', '%s on %s removed by %s' % (mid, kday(e.key), sc)))
-            if ent not in w.adj_regs.get(place, ()):
-                w.adj_regs.setdefault(place, []).append(ent)
+            if ent not in w.before_regs.get(place, ()):
+                w.before_regs.setdefault(place, []).append(ent)
             w.__dict__.setdefault('before_places', set()).add(place)
     if any(getattr(r, 'point', None) is not None and kday(r.point) < D for r in w.decs.values()):
         # a decision ran before D: the ones whose projection read a scenario row are listed (above); this

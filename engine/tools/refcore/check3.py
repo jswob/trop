@@ -1457,7 +1457,7 @@ def m_check_moves_graph(self):
                     tid = '%s[%s]' % (f[1], ', '.join(key_text(k) for k in f[2])) if f[2] else f[1]
                     raise LoadError('LOAD-LEG', 'observation %s fulfils %s and lacks its leg %s' % (
                         o.sid, tid, lack[0]), o.loc)
-            if isinstance(f, tuple) and f and f[0] != 'adj' and f[1] in m.moves and m.moves[f[1]].decision:
+            if isinstance(f, tuple) and f and f[1] in m.moves and m.moves[f[1]].decision:
                 named.setdefault(inf.id, set()).add(f[1])
     kf = set(getattr(self, 'keyfield_defs', set()))
     passes = getattr(self, 'key_passes', set())
@@ -2176,10 +2176,9 @@ def m_check_settlement_units(self):
         if not getattr(inf, 'observed', False):
             continue
         for o in getattr(inf, 'obs', ()):
-            f = o.fulfils
-            if not (isinstance(f, tuple) and f and f[0] == 'adj'):
+            if getattr(o, 'names_change', None) is None:
                 continue
-            _, mid, kv, leg, vid = f
+            _, mid, kv, leg, vid = o.names_change
             mi = m.moves.get(mid)
             if mi is None or mi.kind is None:
                 continue

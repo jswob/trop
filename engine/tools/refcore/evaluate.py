@@ -328,7 +328,7 @@ class Engine:
         if isinstance(v, Hole):
             if ctx.partial and lin_of(v) is not None:
                 return Hole(v.qs, lin_scale(lin_of(v), Num(-1, (), isint=True)))
-            return Hole(v.qs)
+            return in_range('*', v, Num(-1, (), isint=True)) or Hole(v.qs)
         if v is NONE:
             # unary minus is arithmetic, and names the read (233.7; P48, N2)
             raise refuse('RUN-NONE', '%s is none here: arithmetic' % env_txt(n.e, env))
@@ -2439,7 +2439,7 @@ class Engine:
                 raise refuse('RUN-DIV', 'division by zero')
             if ctx.partial:
                 return lin_bin(op, a, b, n)
-            return merge(a, b)
+            return in_range(op, a, b) or merge(a, b)
         if a is NEVER or b is NEVER:
             raise refuse('RUN-NONE', 'never in arithmetic')
         self.no_none(a, 'arithmetic')
@@ -3744,7 +3744,7 @@ class Engine:
                         terms.append((e2, t))
                     continue
                 picked = False
-                holes.append(st)
+                holes.append(Hole(st.qs))
                 if isinstance(t, Hole):
                     holes.append(t)
                 continue
@@ -3776,9 +3776,16 @@ class Engine:
             qs = set().union(*[h.qs for h in holes])
             return Hole(qs, lin if ok else False)
         if fn == 'sum':
-            if holes:
+            if holes and not all(hasattr(h, 'limits') for h in holes):
                 return merge(*holes)
             acc = self.sum_terms(n, terms)
+            if holes:
+                like = holes[0].like
+                acc = Num(acc.q, like.u, money=like.money) if not acc.u else acc
+                for h in holes:
+                    if isinstance(acc, (Num, Hole)):
+                        acc = in_range('+', acc, h) or merge(*holes)
+                return acc
             if n._t.k == 'money' and not acc.money:
                 acc = Money(acc.q, n._t.cur)
             return acc
@@ -5756,6 +5763,14 @@ def lin_scale(l, s, div=False):
     return (k2, tuple((atom, money(c, s)) for atom, c in ts))
 
 
+def in_range(op, a, b):
+    """a op b where one of them is a range that keeps its sum (ranges.arith), else None."""
+    if not (hasattr(a, 'limits') or hasattr(b, 'limits')):
+        return None
+    from .ranges import arith as range_arith
+    return range_arith(op, a, b)
+
+
 def lin_bin(op, a, b, n):
     qs = set()
     for v in (a, b):
@@ -5816,6 +5831,8 @@ from . import moves as _moves  # noqa: E402
 from . import walk as _walk  # noqa: E402
 from . import mreads as _mreads  # noqa: E402
 _moves.install(Engine)
+from . import openpay as _openpay  # noqa: E402
+_openpay.bind(Engine)
 _walk.install(Engine)
 _mreads.install(Engine)
 from . import resid as _resid  # noqa: E402

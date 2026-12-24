@@ -17,8 +17,9 @@ from .values import (Num, Money, Int, Hole, Thing, Mv, Iv, Rec, Text, Key, NONE,
                      fmt_hole, vkey, day_text)
 from .moves import (item_in_world, Inst, ObsMv, AdjMv, PadMv, qty, unit_of_value, day_lo, day_hi, merge, order_key,
                     same_groups, same_lines, once_obs, same_obs_differ, day_set, as_planned, AS_PLANNED, unrun)
-from .walk import K_end, K_start, K_before, kday, add_q, St, dec_move
+from .walk import K_end, K_start, K_before, kday, add_q, St, dec_move, moved_by
 from .courses import on_course, last_of
+from .openpay import due_days, way, without
 
 
 def install(E):
@@ -141,31 +142,6 @@ def m_not_known_yet(self, v, src, ctx):
         and isinstance(ctx.cut, datetime.date) and src.day > ctx.cut
 
 
-def m_hole_day_changed(self, src, name, rec, ctx):
-    """A leg of a hole-day instance read as a field: where a later version changes it (C-4's measure: an adjustment
-    of that leg among moves.hole_adjustments), the field it changes is the instance's day's hole, its amount, or its
-    places where it moves them; a field no later version changes stays a value (E §5 step 1; tally 2.3, the lead's
-    P12, N1). Read while those adjustments are measured (a move that reads the field), the field is the booking's."""
-    if ('hadjs', self.wkey(ctx)) + self.upto_tag() in self.inst_active:
-        return rec
-    amt = False
-    ends = set()
-    for a in self.hole_inst_adjustments(src, ctx):
-        if a.leg.name == name:
-            amt = amt or isinstance(a.delta, Hole) or a.delta.q != 0
-            if getattr(a, 'moved', False):
-                # only the end the version moves (E l.247 "a leg's field it changes"; G1's review, p13 k2_from)
-                fr, to = getattr(a, 'froms', None), getattr(a, 'tos', None)
-                if fr is None or fr[0] != fr[1]:
-                    ends.add('from')
-                if to is None or to[0] != to[1]:
-                    ends.add('to')
-    if not (amt or ends):
-        return rec
-    h = src.day
-    return Rec([(k, h if (k == 'amount' and amt) or k in ends else v) for k, v in rec.fields])
-
-
 def m_mv_by_id(self, mid, ctx):
     """The record of the movement with id mid at the context's cut: a move's instance, or an observation; None when
     the cut sees none (writer 11: a row's ref to a movement, L §3.1 `key K` of an event kind)."""
@@ -231,18 +207,6 @@ def m_leg_refused(self, iid, leg, ctx, day=None):
         # a read of the refused leg rests on what its refusal read (L §8.2 l.2248; tally 2.2.1 P35, B1)
         self.cur.merge(c)
     return err
-
-
-def m_adj_refusal(self, a, ctx):
-    """The refusal of adjustment a's change for this reader, or None: its own, or a leg's that a state it is measured
-    between reads, refused by the adjusted booking (Walk.adj_refusal). A reader that sees no walk keeps the legs."""
-    if a.err is not None or not a.measured:
-        return a.err
-    w, point = self.refusals_seen(ctx, last_of(a.day))
-    if w is not None:
-        return w.adj_refusal(a, point)
-    self.keep_legs(frozenset().union(*(legs for _c, legs in a.measured)), ctx)
-    return None
 
 
 def m_ask_walk(self, ctx, day=None):
@@ -388,10 +352,6 @@ def m_mv_field(self, n, env, ctx):
         # reads `a.adjusts` or `a.day` takes it or leaves it out (E §5 step 5; tally 2.1.2, issue #34, T's
         # STOP-REPORT on g11/adjust: the identity read refused, and with it every move bound over adjustments)
         raise src.err
-    if isinstance(src, AdjMv) and what == 'attr' and name == 'change':
-        err = self.adj_refusal(src, ctx)
-        if err is not None:
-            raise err
     if what == 'leg' and isinstance(src, Inst) and ctx.walk is None and ctx.wp is None and self.sees is None and \
             getattr(src, 'status', None) in ('past', 'plan'):
         # a leg the walk books is read with the axes the walk read to book it, so the read fans out over them (L §5.5
@@ -440,8 +400,7 @@ def m_mv_field(self, n, env, ctx):
             # `.day` included (L §5.14 existence; tally 2.3.1 R6, gate review 8); an instance a later version made
             # exist exists as known now, its day its own, as its legs read (made_to_exist_leg; E §5 step 1; one
             # instance, one answer: g2/i3_later d2 beside x2 false)
-            if any(self.made_to_exist_leg(src, a.leg.name, ctx) is not None for a in self.adjust_move(src.move, ctx)
-                   if a.inst.id == src.id):
+            if not src.decision and due_days(src) is not None and self.changes_of(src, ctx):
                 return src.day
             raise refuse('RUN-NONE', '%s doesn\'t exist: a field read of it' % v.id)
         return src.day
@@ -453,14 +412,6 @@ def m_mv_field(self, n, env, ctx):
             f = next((x.fulfils for x in self.same_others(src, ctx) if getattr(x, 'fulfils', None) is not None),
                      None)
         if f is None:
-            return NONE
-        if isinstance(f, tuple) and f[0] == 'adj':
-            # adjustments[m[keys].leg, V] (L §5.14.3): the adjustment, at this cut
-            _, mid, kv, leg, vid = f
-            iid = '%s[%s]' % (mid, ', '.join(key_text(k) for k in kv)) if kv else mid
-            for a in self.adjustments(ctx, settled=False):
-                if a.inst.id == iid and a.leg.name == leg and vid in a.vids:
-                    return a.mv()
             return NONE
         if isinstance(f, tuple):
             # the name: its move and keys, never the instance's existence (L §5.19; tally 2.3.1 rulings 22, P1-C6): a
@@ -484,8 +435,6 @@ def m_mv_field(self, n, env, ctx):
                 if err is not None:
                     raise err
                 rec = lg.rec()
-                if isinstance(src, Inst) and isinstance(src.day, Hole):
-                    rec = self.hole_day_changed(src, name, rec, ctx)
                 if sh is not None and (sh[0] is not None or sh[1] is not None):
                     rec = Rec([(k, (sh[0] if k == 'amount' and sh[0] is not None else
                                     sh[1] if k == 'day' and sh[1] is not None else v)) for k, v in rec.fields])
@@ -495,9 +444,11 @@ def m_mv_field(self, n, env, ctx):
                     self.trace_obs_row(src.row, rec)
                 return rec
         if src.exists is False or getattr(src, 'status', None) == 'none':
-            made = self.made_to_exist_leg(src, name, ctx)
-            if made is not None:
-                return made
+            for a in reversed(self.changes_of(src, ctx) if isinstance(src, Inst) and not src.decision and
+                              due_days(src) is not None else ()):
+                if a.leg.name == name:
+                    # a payment its rule no longer makes asks for nothing, between the places it was for (L §5.14.3)
+                    return Rec([('from', a.leg.frm), ('to', a.leg.to), ('amount', qty(0, a.leg.unit)), ('day', src.day)])
             raise refuse('RUN-NONE', '%s doesn\'t exist: a field read of it' % v.id)
         h = _body_hole(src)
         if h is not None:
@@ -616,32 +567,6 @@ def _body_hole(src):
         if isinstance(x, Hole):
             return Hole(x.qs)
     return None
-
-
-def m_made_to_exist_leg(self, src, name, ctx):
-    """The leg `name` of a plan instance that didn't exist at its booking cut and that a later version made exist
-    (E §5 step 1: it "didn't exist then, and counts as A0 = 0"; step 3: δ = Aᵥ). It is the adjusted leg of its
-    adjustments (E §5 step 5 names that leg's places and way), booked at A0 = 0 (step 6: a later read sees A0 plus
-    the settlements). So `a.adjusts.cash.from` names a place for a settlement of such an adjustment (L §5.14.3).
-    None when no adjustment at this cut made it exist."""
-    if not isinstance(src, Inst) or src.decision or src.move.id not in self.m.moves:
-        return None
-    hits = [a for a in self.adjust_move(src.move, ctx) if a.inst.id == src.id and a.leg.name == name and
-            not isinstance(a.exists, Hole)]
-    if not hits:
-        return None
-    # E §5 step 1: "a read of its legs (a settlement's a.adjusts.cash.from) gives the places of the version that made
-    # it exist, with amount 0": the last step that made it exist (a later version that moves the leg makes an
-    # adjustment of its own, L §5.14.3, and leaves these places as they are)
-    made = [a for a in hits if getattr(a, 'made', False)]
-    if not made:
-        return None
-    a0 = made[-1]
-    if a0.coll is not None:
-        self.cur.merge(a0.coll)
-    lg = a0.leg
-    zero = qty(0, lg.unit) if lg.unit is not None else Num(0)
-    return Rec([('from', lg.frm), ('to', lg.to), ('amount', zero), ('day', lg.day)])
 
 
 def m_mv_kind_in(self, v, kind, ctx):
@@ -797,10 +722,9 @@ def m_movements_of(self, dom, ctx, owner=None, listing=None):
             # the changes known by the span's end, wherever the walk that lists them stands
             self._body_upto = None if hi is None else (None, hi)
         try:
-            out.extend(self.adjustments(ctx, settled=False))
+            out.extend(self.adjustments(ctx))
         finally:
             self._body_upto = prev
-        out.extend(self.hole_adjustments(ctx))
     decs = [q for q in sorted(m.moves) if m.moves[q].decision and m.moves[q].kind in sub and
             item_in_world(m.moves[q])]
     if 'pads' in sub or decs:
@@ -1006,19 +930,6 @@ def m_same_kind_hole(self, x, kind, ctx):
         and_list(shown(o.id) for o in mem), d if isinstance(d, datetime.date) else 'every day',
         and_list('%s (%s)' % (o.kind, shown(o.id)) for o in mem))
     return Hole([(q, ', '.join(shown(o.id) for o in mem))])
-
-
-def m_obs_booked(self, o, ctx):
-    """Whether an observation is booked (L §5.19 Booking an observation, E §4.2 step 1): dated before the cut, and
-    touching a place a version covers that day."""
-    if not isinstance(o.day, datetime.date) or not o.day < ctx.cut or o.err is not None:
-        return False
-    for g in o.legs:
-        gd = g.day if isinstance(g.day, datetime.date) else o.day
-        for p in (g.frm, g.to):
-            if isinstance(p, Thing) and self.covering(p.name, gd, ctx):
-                return True
-    return False
 
 
 def m_movement_members(self, b, env, ctx, defer=False):
@@ -1271,7 +1182,7 @@ def m_read_state(self, w, place, unit, key):
     w, key = w.holding(key)
     st = w.pstate(place, unit, key, raw=True)
     self.merge_cum(w, place, unit, key)
-    for (ad, e) in w.adj_regs.get(place, ()):
+    for ad, e in w.before_regs.get(place, ()):
         if ad <= d:
             self.reg(e)
     ww = w
@@ -1284,9 +1195,21 @@ def m_read_state(self, w, place, unit, key):
     self.joint_left_out(w, place, key)
     self.later_reads(w, place, lambda ld: ld is None or ld > d)
     v = w.st_value(st, place, unit)
+    o = w.open_since(place, unit, key)
     if isinstance(v, TallyError):
         raise v
-    return v
+    return self.with_open(v, o, unit)
+
+
+def m_with_open(self, v, o, unit):
+    """An amount and the open money beside it: the figure, the range, or the question they come to (L §8.1)."""
+    from . import ranges
+    if o is None or not (o.terms or o.const):
+        return v
+    book = self.m.__dict__.get('_open_bounds', {})
+    if isinstance(v, Hole):
+        return Hole(v.qs | ranges.questions(o, book))
+    return ranges.make(ranges.as_sum(v) + o, v, book)
 
 
 LATER_KINDS = ('pinned', 'assumed')
@@ -1902,8 +1825,20 @@ def m_flows_place(self, place, sp, env, ctx, fk=None):
         self.flows_place_walk(w, limit, place, units, lo, sp, last, env, ctx, fk, other_for, totals, holes)
     if last > m.E:
         self.flows_post_e(chain[-1][0], place, sp, last, env, ctx, fk, totals, holes)
+    # the money that may have moved there within the span (L §5.14.3)
+    opened = {}
+    for n, (ww, cut) in enumerate(chain):
+        d1 = moved_by(cut)
+        d0 = max(sp.start - ONE_DAY if sp.start is not None else ww.start - ONE_DAY,
+                 moved_by(ww.point) if ww.base is not None else ww.start - ONE_DAY)
+        if d0 >= d1:
+            continue
+        for u in [u for (p, u) in ww.opens if p == place] or [None]:
+            x = ww.open_since(place, u, cut, d0)
+            if x is not None and (x.terms or x.const):
+                opened[u] = x if u not in opened else opened[u] + x
     w, limit = chain[0]
-    for (ad, e) in w.adj_regs.get(place, ()):
+    for ad, e in w.before_regs.get(place, ()):
         if ad <= last:
             self.reg(e)
     # the joint model's own unlinked movements into the place on or before the span's last day (L §6.1, round 17b)
@@ -1918,6 +1853,12 @@ def m_flows_place(self, place, sp, env, ctx, fk=None):
             return lin_fold(qty(q, u), holes)
     if holes:
         return merge(*holes)
+    if opened:
+        for u in opened:
+            totals.setdefault(u, Fraction(0))
+        if len(totals) == 1:
+            u, q = list(totals.items())[0]
+            return self.with_open(qty(q, u), opened[u], u)
     # L §5.14.3 (round 12): "Its unit is that of the places it reads ...; a place of unit any, movements in two
     # units, or an empty span whose unit load can't see is refused (LOAD-UNIT where load sees it, RUN-DOMAIN
     # otherwise)"
@@ -2187,6 +2128,181 @@ def m_flows_place_walk(self, w, limit, place, units, lo, sp, last, env, ctx, fk,
                     win.window_text(), place), mv.id if mv is not None else place)]), win))
 
 
+def m_flows_payments(self, n, mi, leg, keys, sp, last, fk, ctx):
+    """flows(m[keys], span) of a plan: what its payments moved in the span, whichever place it left (L §5.14.3): the
+    rows that name them, and of what is open the part that falls, or may fall, in the span."""
+    from . import ranges
+    if keys and len(keys) == len(mi.binds):
+        one = self.tuple_inst(mi, keys, ctx)
+        insts = [one] if one is not None else []
+    else:
+        insts = self.move_instances(mi, ctx)
+    named = {}
+    for tid, obs_ in self.link_targets(ctx).items():
+        f0 = obs_[0].fulfils
+        if f0[1] == mi.id and (not keys or tuple(_kv(k) for k in f0[2][:len(keys)]) == tuple(keys)):
+            named[tid] = obs_
+    d0 = (sp.start if sp.start is not None else self.m.S) - ONE_DAY
+    total, u, holes, units = None, None, [], set()
+
+    def count(a, sign):
+        nonlocal total, u
+        if isinstance(a, TallyError):
+            raise a
+        if isinstance(a, Hole):
+            holes.append(a)
+            return
+        total = sign * a.q if total is None else total + sign * a.q
+        u = unit_of_value(a)
+        units.add(u)
+
+    def for_it(i):
+        # whether a movement is for the period asked for: a hole period is that hole
+        if fk is None:
+            return True
+        if isinstance(i.forp, Hole):
+            holes.append(i.forp)
+            return False
+        return i.forp is not None and vkey(i.forp) == vkey(fk)
+    opened = None
+    by_rows = set(named) - set(i.id for i in insts)
+    for i in insts:
+        if keys and tuple(_kv(k) for k in i.keys[:len(keys)]) != tuple(keys):
+            continue
+        if i.unread and isinstance(i.day, datetime.date) and i.day > last and i.id not in named:
+            self.day_reads(i.day_coll)
+            self.shown_by_now(i.day_coll, ctx)
+            continue
+        days = due_days(i)
+        if i.id in named and (days is None or i.err is not None):
+            by_rows.add(i.id)       # the rows answer a day that is a question, and a refusal
+            continue
+        if days is None:
+            if i.exists is False:
+                continue
+            if i.err is not None:
+                raise i.err
+            holes.append(i.day)
+            continue
+        early = days[0] > last and i.id not in named
+        c = self.push()
+        try:
+            st = self.status(i, ctx)
+        finally:
+            self.stack.pop()
+        if early:
+            self.day_reads(i.day_coll)
+            continue
+        self.cur.merge(c)
+        self.shown_by_now(i.day_coll, ctx)
+        e1 = self.s1_refusal(i.id, ctx)
+        if e1 is not None:
+            raise e1
+        if st == 'none' and i.id not in named and sp.contains(days[1]) and i.coll is not None:
+            self.cur.merge(i.coll)
+        if st == 'refused' or i.err is not None:
+            raise i.err
+        sh = self.same_in_span(i, sp, ctx) if i.id not in named and st != 'none' else None
+        if sh is not None:
+            holes.append(sh)
+            continue
+        if isinstance(i.exists, Hole):
+            holes.append(i.exists)
+            continue
+        if not for_it(i):
+            continue
+        pay = self.payment(i, ctx)
+        for name in sorted(pay):
+            lp = pay[name]
+            if leg is not None and name != leg:
+                continue
+            self.payment_reads(i, lp, d0, last, ctx)
+            for o, g, sign in lp.rows:
+                self.count_row(o, g, name, sign, sp, ctx, count, holes)
+            if lp.murky is not None:
+                holes.append(lp.murky)
+                continue
+            for pc in lp.pieces:
+                w, nm = (pc.out, pc.name) if pc.out is not None else (pc.in_, pc.ends()[0][3] if pc.ends() else pc.name)
+                if w is None:
+                    continue
+                x = w.moved(last, pc.size, nm) - w.moved(d0, pc.size, nm)
+                if not (x.terms or x.const):
+                    continue
+                if w.all is not None and pc.size.figure and sp.contains(w.all):
+                    ha = self.same_rows_hole(i, name, ctx, 'amount')
+                    if ha is not None:
+                        holes.append(ha)
+                        continue
+                    err = self.leg_refused(i.id, name, ctx, i.day)
+                    if err is not None:
+                        raise err
+                if i.coll is not None:
+                    self.cur.merge(i.coll)
+                units.add(pc.unit)
+                u = pc.unit
+                sign = way(pc.frm, pc.to, lp.leg, None)
+                x = x * sign
+                opened = x if opened is None else opened + x
+    for tid in sorted(by_rows):
+        for o, others in once_obs(self.m, self.obs_links_for(tid, ctx), ctx):
+            if o.target is not None and fk is not None and not for_it(o.target):
+                continue
+            for g in o.legs:
+                if leg is None or g.name == leg:
+                    self.count_row(o, g, g.name, 1, sp, ctx, count, holes)
+    if len(units) > 1:
+        raise refuse('RUN-DOMAIN', 'flows of %s: movements in %s' % (mi.id, ' and '.join(sorted(units))))
+    lt = getattr(n, '_t', None)
+    if u is not None:
+        known = qty(total or 0, u)
+    elif lt is not None and lt.k == 'money':
+        known = Money(total or 0, lt.cur)
+    elif lt is not None and lt.k == 'num' and lt.u:
+        known = Num(total or 0, lt.u)
+    elif getattr(n, '_leg_unit', None) is not None:
+        known = qty(total or 0, n._leg_unit)
+    else:
+        known = None
+    if holes:
+        if ctx.partial and known is not None and opened is None:
+            return lin_fold(known, holes)
+        return merge(*holes)
+    if known is None:
+        raise refuse('RUN-DOMAIN', 'flows of %s over a span with no movement: its unit is unknown' % mi.id)
+    return self.with_open(known, opened, u)
+
+
+def m_count_row(self, o, g, name, sign, sp, ctx, count, holes):
+    """One row's leg in a sum of what its payment moved: on its own day, its disagreement with a row stated same a
+    question (L §5.19)."""
+    h = self.same_rows_hole(o, g.name, ctx)
+    if h is not None and any(sp.contains(x.day) for x in [o] + self.same_others(o, ctx)
+                             if isinstance(x.day, datetime.date)):
+        holes.append(h)
+        return
+    if not (isinstance(g.day, datetime.date) and sp.contains(g.day)):
+        return
+    if o.coll is not None:
+        self.cur.merge(o.coll)
+    count(g.amount, sign)
+
+
+def m_payment_reads(self, i, lp, d0, d1, ctx):
+    """List what of a payment's leg may have gone otherwise on a day after d0 and by the end of d1 (L §8.2)."""
+    for pc in lp.pieces:
+        ps = [p.name for p in (pc.frm, pc.to) if isinstance(p, Thing)]
+        cov = [x for p in ps for x in self.listed(p, ctx)] if len(set(ps)) > 1 else []
+        for day, reg in pc.regs:
+            a = max(day, d0 + ONE_DAY)
+            if a <= d1 and without([(a, d1)], cov):
+                self.reg(reg)
+                if i.coll is not None:
+                    self.cur.merge(i.coll)
+    if lp.zero is not None and d0 < due_days(i)[0] <= d1:
+        self.reg(('counted as 0', lp.zero))
+
+
 def m_flows_move(self, n, sp, fk, env, ctx):
     """flows(m[keys], span [, for k]): the move's movements in the span, settlements included (L §5.14.3)."""
     m = self.m
@@ -2197,6 +2313,8 @@ def m_flows_move(self, n, sp, fk, env, ctx):
         return keys
     keys = [_kv(k) for k in keys]
     last = sp.end - ONE_DAY if sp.end is not None else m.E
+    if not mi.decision:
+        return self.flows_payments(n, mi, leg, keys, sp, last, fk, ctx)
     pre_holes = []
     if mi.decision:
         w = ctx.walk
@@ -2261,9 +2379,6 @@ def m_flows_move(self, n, sp, fk, env, ctx):
     named = {}
     for tid, obs_ in self.link_targets(ctx).items():
         f0 = obs_[0].fulfils
-        # only a row the cut applies stands in (dated before K: L §4.5, E §4.1 step 3), as for `bal` (tally 2.3.1
-        # statement F (b), P36 R1)
-        obs_ = [o for o in obs_ if not (isinstance(o.day, datetime.date) and o.day >= ctx.cut)]
         if obs_ and f0[1] == mi.id and (not keys or tuple(_kv(k) for k in f0[2][:len(keys)]) == tuple(keys)):
             named[tid] = obs_
     by_rows = set(named) - set(i.id for i in insts)
@@ -2480,45 +2595,6 @@ def m_flows_move(self, n, sp, fk, env, ctx):
             if tsp is not None and tsp[0] is not None and id(i) not in counted:
                 drop = set(tsp[1])
                 tsp[0].children = [c for c in tsp[0].children if id(c) not in drop]
-    # settlements dated in the span, and HOLE-CHANGED (E §5 steps 5-6): only this move's adjustments are measured
-    # unless it has some, whose settlements need the whole pass (E §4.1)
-    own = self.adjust_move(mi, ctx, one=insts[0] if insts and keys and len(keys) == len(mi.binds) else None) \
-        if not mi.decision else []
-    if own:
-        self.settle(own, ctx)
-        for a in own:
-            if a.inst.move.id != mi.id or isinstance(a.exists, Hole):
-                # a hole-day instance's adjustment (C-4): flows of its move is its day's hole already
-                continue
-            if leg is not None and a.leg.name != leg:
-                continue
-            if keys and tuple(_kv(k) for k in a.inst.keys[:len(keys)]) != tuple(keys):
-                continue
-            err = self.adj_refusal(a, ctx) if last >= a.day else a.err
-            if err is not None:
-                # tally 2.1.2 (issue #34): a refused adjustment refuses flows over a span reaching V.known, where an
-                # unsettled one is the HOLE-CHANGED hole
-                if last >= a.day:
-                    raise err
-                continue
-            if not a.settled and last >= a.day:
-                holes.append(Hole([('%s on %s changed after it was paid (version %s); is back pay due, and when?' % (
-                    a.inst.id, day_text(a.inst.day), ', '.join(a.vids)), a.inst.id)]))
-                continue
-            rem = a.remainder()
-            if rem is not None and not (isinstance(rem, Num) and rem.q == 0) and last >= a.day:
-                self.reg(('adjustment', '%s by %s on %s (version %s), remaining %s' % (
-                    a.inst.id, fmt(a.delta), a.day, ', '.join(a.vids), fmt(rem) if not isinstance(rem, Hole)
-                    else fmt_hole(rem))))
-            for s, sign, amt in a.settled:
-                sd = s.day
-                if not isinstance(sd, datetime.date) or not sp.contains(sd) or sign == 0:
-                    continue
-                if isinstance(amt, Hole):
-                    holes.append(amt)
-                    continue
-                total = sign * amt.q if total is None else total + sign * amt.q
-                u = u or unit_of_value(amt)
     if holes and ctx.partial and len(seen_units) <= 1:
         # flows of a move is a sum of its movements (L §5.18; tally 2.1.8 R15)
         lt = getattr(n, '_t', None)

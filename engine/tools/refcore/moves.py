@@ -14,6 +14,7 @@ from .dates import Period, ONE_DAY, END, past_days
 from .errors import TallyError, Refusal, LoadError, Unspecified, NotYet, load_now, RandomLine, at_run
 from .model import visible, PlaceThing, _kv, key_text, in_world, _WSET, same_seen, same_key
 from .courses import on_course
+from .openpay import due_days
 from .values import Num, Money, Hole, Thing, Mv, Iv, Rec, Text, NONE, NEVER, CURRENCIES, fmt, vkey
 
 # the stratum a pad takes in the movement order: above every decision's, as observations and adjustments take -1,
@@ -111,7 +112,7 @@ class Movement:
 
 # an instance's fields, by what reads them: its day, and all the rest of its move
 DAY_FIELDS = frozenset(('law', 'day', 'day_coll'))
-BODY_FIELDS = frozenset(('exists', 'legs', 'attrs', 'forp', 'fulfils', 'err', 'cut', 'coll', 'attr_legs', 'answered',
+BODY_FIELDS = frozenset(('exists', 'legs', 'attrs', 'forp', 'fulfils', 'err', 'cut', 'coll', 'attr_legs',
                          'when_coll'))
 
 
@@ -155,7 +156,6 @@ class Inst(Movement):
         self.coll = None
         self.status = None
         self.obs = []
-        self.adjs = []
         self.decision = mi.decision
         self.order = None
         self.ran = False
@@ -229,10 +229,7 @@ class ObsMv(Movement):
         self.__dict__['_judge'] = None
         eng, tid, ctx = j
         try:
-            if tid is None:
-                eng.judge_adj_link(self, ctx)
-            else:
-                eng.obs_links_for(tid, ctx)
+            eng.obs_links_for(tid, ctx)
         except TallyError as e:
             if isinstance(e, LoadError) or load_now(e):
                 raise
@@ -252,37 +249,17 @@ class AdjMv(Movement):
         # a step of several versions makes one adjustment, which each of them names, printed under the first in
         # ASCII order (E §5 step 4)
         self.id = 'adjustments[%s.%s, %s]' % (inst.id, leg.name, sorted(vids)[0] if vids else '')
-        self.measured = ()     # the states it is measured between that read a leg: (cut, None the booking's; the legs)
-        self.made = False      # this step made the instance exist (E §5 step 1: its places are this version's)
         self.kind = 'adjustments'
         self.legs = []
         self.fulfils = None
         self.forp = None
         self.status = 'adjustment'
-        self.settled = []
-        self.waived = False
         self.err = None
         self.exists = True
         self.coll = None
         self.order = (day, -1, inst.move.id, inst.id, leg.name)
         self._mv = None
         self.attrs = {'adjusts': inst.mv(), 'change': delta}
-
-    def remainder(self):
-        """δ less the settlements; None once waived (E §5 step 5). A refused adjustment refuses (tally 2.1.2, #34)."""
-        if self.err is not None:
-            raise self.err
-        if self.waived:
-            return None
-        r = self.delta
-        for s, sign, amt in self.settled:
-            if isinstance(amt, Hole) or isinstance(r, Hole):
-                r = merge(r, amt)
-                continue
-            if isinstance(amt, TallyError):
-                raise amt
-            r = Num(r.q - sign * amt.q, r.u, money=r.money)
-        return r
 
 
 class PadMv(Movement):
@@ -366,7 +343,7 @@ def m_key_sort(self, k, b):
 def m_inst_order(self, inst):
     # a hole day sorts after every day, 9999-12-31 included (E §4.1). tally 2.1.6 (issue #48): refcore 2.1.5 wrote it
     # as date.max, so it tied with a movement dated 9999-12-31
-    d = day_lo(inst.day) or END
+    d = (due_days(inst) or (None, None))[1] or END
     ks = tuple(self.key_sort(k, b) for k, b in zip(inst.keys, inst.move.binds))
     return (d, inst.move.stratum, inst.move.id, ks)
 
@@ -475,8 +452,6 @@ def m_observations(self, ctx):
                 _, mid, kv = ob.fulfils
                 ob.__dict__['_judge'] = (self, '%s[%s]' % (mid, ', '.join(key_text(k) for k in kv)) if kv else mid,
                                          ctx)
-            elif ob.fulfils is not None and ob.fulfils[0] == 'adj' and on_course(ctx):
-                ob.__dict__['_judge'] = (self, None, ctx)       # it reads the change it names (judge_adj_link)
             out.append(ob)
     out.sort(key=lambda x: (x.day, x.id))
     self.run_cache[key] = out
@@ -902,45 +877,6 @@ def m_tuple_inst(self, mi, keys, ctx):
     return r
 
 
-def m_answer_booking(self, mi, i, tctx, upto=None):
-    """E §5 step 1: "An A0 that is a hole, from its amounts or its when, stays a hole movement until a version answers
-    it, with a value or with a refusal (LANGUAGE §8), under cuts from that version's known, and the answer is its
-    booking from then on, so one answered by a refusal stays refused; a version under which the when is false answers
-    it with 0, and nothing is booked."  The first later version known by the cut whose re-measurement is no hole
-    answers it where the instance is made, so every read of it (the walk, a field, a binding, a settlement's link,
-    explain) takes the answer, a settlement's included (tally 2.1.8 S9, §4, #179, #169-h); i.answered is (that cut, its
-    versions), which explain prints (S4).  adjust_move_compute measures the steps after it; a refused answer, as a
-    refused A0, none."""
-    if not (isinstance(i.exists, Hole) or any(isinstance(lg.amount, Hole) for lg in i.legs)):
-        return
-    if not isinstance(i.day, datetime.date) or i.day >= tctx.cut:
-        return
-    if i.day < self.m.S or i.day > self.m.E or self.scen_early(i, i.day):
-        # a left-out instance books nothing, so no later version answers it: its amounts are read at its booking cut
-        # min(t, K), as every instance's are (E §4.1 step 2; L §4.3, §4.5, §5.14.3; item 12 of the third turn, P33)
-        return
-    for c, vids in self.known_dates():
-        if not i.day < c <= tctx.cut:
-            continue
-        # its keys' where is read at the ask's cut K (E §4.1 step 1), so a hole it leaves (a window at whose law-date
-        # classes disagree, #236) is no version's to answer
-        j = self.eval_inst(mi, i.env, i.keys, tctx, exists0=getattr(i, 'exists0', True), at_cut=c, upto=upto)
-        if j is None:
-            continue
-        if j.err is not None:
-            i.err = j.err
-        else:
-            if not self.keys_seen(mi, i.keys, c):
-                j.exists = False
-            if isinstance(j.exists, Hole) or any(isinstance(lg.amount, Hole) for lg in j.legs):
-                continue
-            i.exists, i.legs = j.exists, j.legs
-        i.coll.merge(j.coll)
-        i.answered = (c, self.step_versions(j, vids))
-        i.status = None
-        return
-
-
 def m_insts_of_tuples(self, mi, tuples, tctx, upto=None):
     one = self.unread_inst if self.draws(mi, tctx) else self.read_inst
     out = []
@@ -973,10 +909,6 @@ def m_read_inst(self, mi, env, keys, st, c, tctx, upto=None):
         inst = self.eval_inst(mi, env, keys, tctx, exists0=st, upto=upto)
         if inst is None:
             return None
-        if not mi.decision and inst.cut is not None and inst.err is None:
-            self.inv5(inst, tctx, upto)
-        if not mi.decision and inst.err is None:
-            self.answer_booking(mi, inst, tctx, upto)
     inst.coll.merge(c)
     inst.key_legs = c.legs
     return inst
@@ -1108,29 +1040,6 @@ def m_check_schedule(self, mi, insts):
                     mi.decl.loc)
 
 
-def m_inv5(self, inst, tctx, upto=None):
-    """E §9 invariant 5: a plan instance's A0 is the same under every K class that books it at the same cut.  Kept
-    across the asks of a run, per timeline apart from its cut, and per walk limit: a walk up to a day (m_prefix_walk)
-    is the whole walk's prefix, not a second walk of the cut, so its bookings meet only its own (tally 2.1.7 R1: a
-    read of day d reads the walk's prefix through d; G10, G16)."""
-    if any(isinstance(lg.amount, TallyError) for lg in inst.legs):
-        return      # a refused amount is none, and its refusal prints (tally 2.3.2, ruling 47)
-    reg = self.m.__dict__.setdefault('_inv5', {}) if self.course is None else self.course.inv5
-    wk = self.wkey(tctx)
-    # a windowed instance's body joins every booking cut of its window up to K, so it is compared under that set of
-    # cuts, not its first alone: asks at two cuts in one run give what each gives alone (L §8 order never changes a
-    # result; tally 2.2.1, the first engine review's B5)
-    cuts = getattr(inst, 'cuts', None) or (inst.cut,)
-    k = (inst.id, cuts, upto, tuple(repr(q.key()) for q in wk[1])) + tuple(repr(x) for x in wk[2:])
-    v = body_key((inst.exists, inst.legs, None, None, None))
-    old = reg.get(k)
-    if old is None:
-        reg[k] = (v, tctx.cut)
-    elif old[0] != v:
-        raise refuse('ENGINE-INVARIANT', 'a booked plan amount changed: %s booked at %s differs between the cuts %s '
-                                         'and %s (E §9 invariant 5)' % (inst.id, inst.cut, old[1], tctx.cut))
-
-
 def m_eval_inst(self, mi, env, keys, tctx, exists0=True, at_cut=None, upto=None, sees=AS_PLANNED, days=False):
     """One instance: as planned, or, read again, with the refused legs that sees gives (Walk.reread); with days, its
     day alone."""
@@ -1202,7 +1111,9 @@ def m_eval_inst_seen(self, mi, env, keys, tctx, exists0, at_cut, upto, days=Fals
                 # (L §8.2 `unknown day:`, "where no cell does, its movement"; tally 2.2.1 R21)
                 day = Iv(day.lo, day.hi, day.src, origin=('move ' + inst.id, inst.id), name=day.name)
             # a window that reaches `on` makes the movement a hole day (L §4.4 A movement takes a day; tally 2.3)
-            day = hole_day(day, 'the day of %s' % inst.id)
+            # that of a plan stays its range of days (L §4.4; tally 2.4)
+            if mi.decision or not isinstance(day, Iv) or not isinstance(day.lo, datetime.date) or day.lo == day.hi:
+                day = hole_day(day, 'the day of %s' % inst.id)
             if day is END:
                 # L §7.6 item 1 (tally 2.1.6, issue #89): the end of time is no day, so a movement dated there is
                 # refused at its key (LOAD-LIMIT where load sees its day, check3.check_seen_day_limits)
@@ -1221,12 +1132,8 @@ def m_eval_inst_seen(self, mi, env, keys, tctx, exists0, at_cut, upto, days=Fals
                 # a projection reads the instance's random amounts by its day (L §5.16, §5.14.1; #212); a move the
                 # random cone doesn't hold reads none, and keeps the projection's own context (its cells shared)
                 tctx = tctx.but(rnd=pr[:5] + (day_lo(day),))
-            if at_cut is not None:
-                cut = at_cut
-            elif isinstance(day, datetime.date):
-                cut = min(day, K)
-            else:
-                cut = K
+            # a payment asks for what its rule says at the ask's cut (L §5.14.3; tally 2.4), a change measured at its own
+            cut = at_cut if at_cut is not None else K
             inst.cut = cut
             if not self.keys_seen(mi, keys, cut):
                 # a key entered after the booking cut: the instance didn't exist then, A0 = 0 (E §5 steps 1-3)
@@ -1252,7 +1159,7 @@ def m_refused_places(self, mi, env, inst, tctx):
     propagates like a hole; E §4.2 Holes in the walk): none where a place can't be read, so the walk refuses every
     place (walk.sched_refused)."""
     d = day_lo(inst.day)
-    c = tctx.but(cut=min(d, tctx.cut)) if isinstance(d, datetime.date) else tctx
+    c = tctx.but(cut=min(d, tctx.cut)) if inst.decision and isinstance(d, datetime.date) else tctx
     law = inst.law
     if law is not None and not isinstance(law, Hole):
         c = c.but(law=law)
@@ -1398,7 +1305,7 @@ def m_leg_unit_static(self, d, frm, to):
 
 def m_leg_amount(self, inst, ln, d, amt, frm, to):
     """A leg's amount in its unit: places of another unit are LOAD-UNIT's check, met at run so RUN-DOMAIN in its
-    words (L §5.10, §8.4 R-load), a negative amount RUN-NEG."""
+    words (L §5.10, §8.4 R-load). One below 0 counts as 0 where it is asked for (openpay.asked)."""
     m = self.m
     units = set()
     for p in (frm, to):
@@ -1425,8 +1332,6 @@ def m_leg_amount(self, inst, ln, d, amt, frm, to):
             ln.name, inst.id, u, ', '.join(sorted(units))))
     if au is not None and au != u:
         raise refuse('LOAD-UNIT', 'the amount of leg %s of %s is in %s, not %s' % (ln.name, inst.id, au, u))
-    if amt.q < 0:
-        raise refuse('RUN-NEG', 'negative amount %s for leg %s of %s' % (fmt(amt), ln.name, inst.id))
     if u in CURRENCIES and (amt.q / CURRENCIES[u]).denominator != 1:
         raise refuse('LOAD-UNIT', 'the amount of leg %s of %s (%s) is not money of %s: round it' % (
             ln.name, inst.id, fmt(amt), u))
@@ -1528,7 +1433,7 @@ def m_link_targets(self, ctx):
 @as_planned
 def m_obs_links_for(self, tid, ctx):
     """The observations whose fulfils names instance tid, each standing in for it by the name (L §5.19; tally 2.3.1
-    rulings 22): only rows stated `same` that disagree, or unjoined rows of one transfer, are refused here."""
+    rulings 22): only rows stated `same` that name two payments are refused here."""
     wk = self.wkey(ctx)
     key = ('link1', wk, tid)
     hit = self.run_cache.get(key)
@@ -1556,7 +1461,6 @@ def m_obs_links_for(self, tid, ctx):
             o.target = _LinkTarget(tid, self, m.moves[mid], list(kv), ctx)
             res.append(o)
         res = self.same_fulfils_differ(tid, res, ctx)
-        res = self.unjoined_refused(tid, res, ctx)
         # rows stated same are one movement, "its fulfils ... stated on either row" (L §5.19 One movement on two
         # statements): a row with no fulfils of its own stated same as one that fulfils tid fulfils it too, so which
         # row carries the link changes no answer (a decision's own observations, its point, the walk's booking)
@@ -1926,61 +1830,6 @@ def m_same_fulfils_differ(self, tid, res, ctx):
     return [o for o in res if id(o) not in bad]
 
 
-def m_unjoined_refused(self, tid, res, ctx):
-    """L §5.19 One movement on two statements: "Two unjoined rows of one transfer that both fulfil one instance, their
-    legs naming the same two places and their versions each covering a different one of them, would each book one end
-    and count the whole: they are refused (RUN-RECORD)"; L §8.4 `<r> and <r'> state one transfer and both fulfil
-    <instance>: state them same`.  Returns the links left."""
-    if len(res) < 2:
-        return res
-    from .joint import shown
-    groups = same_groups(self.m, ctx)
-
-    def ends(o):
-        ps = set()
-        for g in o.legs:
-            for p in (g.frm, g.to):
-                if isinstance(p, Thing):
-                    ps.add(p.name)
-        return ps
-
-    def covered(o, ps):
-        out = set()
-        for g in o.legs:
-            d = g.day if isinstance(g.day, datetime.date) else o.day
-            if not isinstance(d, datetime.date):
-                continue
-            for p in ps:
-                if o.row.version in self.covering(p, d, ctx):
-                    out.add(p)
-        return out
-    bad = set()
-    for i, a in enumerate(res):
-        for b in res[i + 1:]:
-            if a.row.version is b.row.version:
-                continue
-            ga = groups.get(a.id)
-            if ga is not None and b.id in ga:
-                continue
-            ps = ends(a)
-            if len(ps) != 2 or ends(b) != ps:
-                continue
-            ca, cb = covered(a, ps), covered(b, ps)
-            if not any(x != y for x in ca for y in cb):
-                continue
-            e = refuse('RUN-RECORD', '%s and %s state one transfer and both fulfil %s: state them same' % (
-                shown(a.id), shown(b.id), shown(tid)))
-            for o in (a, b):
-                if o.err is None:
-                    o.err = e
-                bad.add(id(o))
-            # what reads the instance's realised movement rests on the refused records (L §8.4)
-            self.run_cache.setdefault(('badlinks', self.wkey(ctx)), {}).setdefault(tid, e)
-    if not bad:
-        return res
-    return [o for o in res if id(o) not in bad]
-
-
 class _LinkTarget:
     """The instance a link names: its id at once; the instance itself only when a reader asks for more, so the link
     alone reads no amount. Its `for` is the named tuple's, read from its keys whether or not it exists (L §5.14
@@ -2028,11 +1877,10 @@ def m_status(self, i, ctx):
     m = self.m
     S, E, K = m.S, m.E, ctx.cut
     i.obs = self.obs_links_for(i.id, ctx)
-    # an observation dated on K or later is seen but not applied, and nor is the link it states, so the instance it
-    # fulfils stays in the plan (L §4.5, L §5.19 Coverage, E §4.1 step 3; tally 2.1.8 R12, #182)
-    applied = [o for o in i.obs if not (isinstance(o.day, datetime.date) and o.day >= K)]
+    # what a row tells of a day counts on that day, whatever the cut is, once it is known (L §4.5; tally 2.4)
+    applied = i.obs
     d = i.day
-    lo, hi = day_lo(d), day_hi(d)
+    lo, hi = due_days(i) or (None, None)
     if i.unread and not i.decision and lo is not None and (hi < S or lo > E or self.scen_early(i, lo)):
         st = 'leftout'      # by its day, whatever else it is
     elif i.exists is False:
@@ -2043,10 +1891,8 @@ def m_status(self, i, ctx):
         # L §6.4: "A move the scenario declares books nothing before D: an instance whose day falls before D is left
         # out"
         st = 'leftout'
-    elif applied and not i.decision:
-        # on any day, an instance that an observation the cut applies fulfils is modelled past: its observations stand
-        # in for it by the name alone, its refusal too (E §4.1 step 3, L §5.19; tally 2.3.1 rulings 22, P32 B2); one
-        # fulfilling a hole movement answers it
+    elif applied and not i.decision and (i.err is not None or due_days(i) is None):
+        # a row that names it answers a payment whose day is a question, or that is refused (L §5.14.3)
         st = 'modelled'
     elif applied and (isinstance(d, Hole) or day_lo(d) is None):
         # a decision tuple whose day is a hole or refused has no point to be booked at: a row that names it stands in
@@ -2061,8 +1907,6 @@ def m_status(self, i, ctx):
         st = 'decision'
     elif self.kind_certainty(i.kind) == 'maybe' and not applied:
         st = 'uncertain'
-    elif lo < K and self.touches_covered(i, ctx):
-        st = 'modelled'
     elif lo < K:
         st = 'past'
     else:
@@ -2145,18 +1989,6 @@ def m_plan_insts(self, ctx):
 
 # -- adjustments (E §5 steps 2-5) ----------------------------------------------------------------------------------
 
-def leg_refusal(prev, j, name):
-    """The refusal of leg `name`'s amount in the state measured against (prev) or in this step's (j), j's first; none
-    when both are a number or a hole (E §5 step 3: "a leg's amount on either side")."""
-    for st in (j, prev):
-        if st is None:
-            continue
-        for x in st.legs:
-            if x.name == name and isinstance(x.amount, TallyError):
-                return x.amount
-    return None
-
-
 def m_known_dates(self):
     m = self.m
     kd = getattr(m, '_known_dates', None)
@@ -2174,394 +2006,6 @@ def m_known_dates(self):
                 ds.setdefault(o.own_known, set()).add(o.version.id)
     m._known_dates = sorted(ds.items())
     return m._known_dates
-
-
-@as_planned
-def m_adjustments(self, ctx, settled=True):
-    """Every adjustment of the timeline (E §5): per booked plan instance and changed leg, per later step.  With
-    settled, its settlements and waivers linked (step 5); a binding over adjustments needs only the records, so a
-    settlement move that binds over them doesn't read itself."""
-    key = ('adjs', self.wkey(ctx)) + self.upto_tag()
-    out = self.run_cache.get(key)
-    if out is None:
-        if key in self.inst_active:
-            raise refuse('RUN-CYCLE', 'the adjustments read themselves (a measured move reads adjustments)')
-        self.inst_active.add(key)
-        try:
-            out = self.adjust_all(ctx)
-        finally:
-            self.inst_active.discard(key)
-        self.run_cache[key] = out
-    skey = ('settled',) + key[1:]
-    if settled and skey not in self.run_cache:
-        self.run_cache[skey] = True
-        try:
-            self.settle(out, ctx)
-        except Exception:
-            # tally 2.1.2 (issue #44): a refused settlement links nothing, and the next read settles again
-            del self.run_cache[skey]
-            raise
-        if on_course(ctx):
-            return out      # a row that names a change reads it itself (judge_adj_link)
-        names = set()
-        for a in out:
-            for vid in a.vids:
-                names.add((a.inst.id, a.leg.name, vid))
-        for o in self.observations(ctx):
-            f = o.fulfils
-            if isinstance(f, tuple) and f[0] == 'adj':
-                _, mid, kv, leg, vid = f
-                iid = '%s[%s]' % (mid, ', '.join(key_text(k) for k in kv)) if kv else mid
-                if (iid, leg, vid) not in names and o.err is None:
-                    # L §5.19 A link is judged by existence: "a fulfils, an observation's or a settling move's, naming
-                    # an adjustment that no version made by that cut, or whose version makes no change to that leg
-                    # there" is refused (RUN-RECORD); L §8.4 "<movement> fulfils <adjustment>, which no version made
-                    # by the cut"
-                    o.err = refuse('RUN-RECORD', '%s fulfils adjustments[%s.%s, %s], which no version made by the cut'
-                                   % (o.id, iid, leg, vid))
-    return out
-
-
-@as_planned
-def m_judge_adj_link(self, o, ctx):
-    """On a course, whether the change an observed row names is there, read where the row is: that movement's, under
-    every version known by the cut, whatever day the reader stops at (L §5.19 A link is judged by existence)."""
-    _, mid, kv, leg, vid = o.fulfils
-    mi = self.m.moves[mid]
-    prev, self._body_upto = self.__dict__.get('_body_upto'), None
-    try:
-        i = self.find_inst(mi, list(kv), ctx)
-        own = self.adjust_move(mi, ctx, one=i) if i is not None else ()
-    finally:
-        self._body_upto = prev
-    if not any(a.leg.name == leg and vid in a.vids for a in own):
-        iid = '%s[%s]' % (mid, ', '.join(key_text(k) for k in kv)) if kv else mid
-        o.err = refuse('RUN-RECORD', '%s fulfils adjustments[%s.%s, %s], which no version made by the cut'
-                       % (o.id, iid, leg, vid))
-
-
-@as_planned
-def m_hole_adjustments(self, ctx):
-    """C-4's adjustments (E §5 step 1, "t a hole"): those of every hole-day instance, each existing as its hole,
-    measured only for a read of `adjustments` (a binding over them), never by the walk (moves.hole_day_steps)."""
-    key = ('hadjs', self.wkey(ctx)) + self.upto_tag()
-    out = self.run_cache.get(key)
-    if out is not None:
-        return out
-    if key in self.inst_active:
-        raise refuse('RUN-CYCLE', 'the adjustments read themselves (a measured move reads adjustments)')
-    self.inst_active.add(key)
-    tracing, self.tracing = self.tracing, False
-    try:
-        out = []
-        tctx = self.tctx(ctx)
-        kds = self.known_dates()
-        for mi in self.plan_moves():
-            if self.settlement_move(mi):
-                continue
-            for i in self.plan_list(mi, ctx):
-                if not i.by_row and isinstance(i.day, Hole) and self.status(i, ctx) == 'hole':
-                    self.hole_day_steps(mi, i, tctx, kds, ctx.cut, out)
-        out.sort(key=lambda a: a.order)
-    finally:
-        self.inst_active.discard(key)
-        self.tracing = tracing
-    self.run_cache[key] = out
-    return out
-
-
-@as_planned
-def m_hole_inst_adjustments(self, i, ctx):
-    """hole_adjustments' measure for one hole-day instance, for a read of its fields (tally 2.3, the lead's P12, N1):
-    none where no version known after S and by the cut states an item its move reads (E §5 step 2); a move that reads
-    balances may read any version's rows, so it is measured."""
-    mi = i.move
-    S, K = self.m.S, ctx.cut
-    reads = self.move_read_items(mi)
-    if ('balances',) not in reads and \
-            not any(self.version_items(v) & reads for c, vs in self.known_dates() if S < c <= K for v in vs):
-        return []
-    key = ('hiadjs', i.id, self.wkey(ctx)) + self.upto_tag()
-    out = self.run_cache.get(key)
-    if out is not None:
-        return out
-    if key in self.inst_active:
-        return []
-    self.inst_active.add(key)
-    tracing, self.tracing = self.tracing, False
-    try:
-        out = []
-        if self.status(i, ctx) == 'hole':
-            self.hole_day_steps(mi, i, self.tctx(ctx), self.known_dates(), K, out)
-    finally:
-        self.inst_active.discard(key)
-        self.tracing = tracing
-    self.run_cache[key] = out
-    return out
-
-
-def m_adjust_all(self, ctx):
-    out = []
-    for mi in self.plan_moves():
-        if self.settlement_move(mi):
-            continue
-        out.extend(self.adjust_move(mi, ctx))
-    out.sort(key=lambda a: a.order)
-    return out
-
-
-@as_planned
-def m_adjust_move(self, mi, ctx, one=None):
-    """The adjustments of one plan move's instances (E §5 steps 1-4), kept per move, so a plan that reads another
-    plan's flows measures that plan only (E §4.1: the instance graph is acyclic); with one, that instance's alone
-    (a flows of one instance reads its cell, L §5.14 existence; tally 2.3.1 R6)."""
-    key = ('adjm', mi.id, self.wkey(ctx)) + self.upto_tag() + ((('one', one.id),) if one is not None else ())
-    out = self.run_cache.get(key)
-    if out is not None:
-        return out
-    if self.settlement_move(mi):
-        self.run_cache[key] = []
-        return []
-    if key in self.inst_active:
-        raise refuse('RUN-CYCLE', 'the adjustments of %s read themselves' % mi.id)
-    self.inst_active.add(key)
-    # the re-measurements are the adjustments' own reads, not the instance's: a trace of a read of it (a field read,
-    # a balance) prints the rows its value reads (E §10 l.472; R1; tally 2.1.8 #169-g)
-    tracing, self.tracing = self.tracing, False
-    try:
-        out = self.adjust_move_compute(mi, ctx, one)
-    finally:
-        self.inst_active.discard(key)
-        self.tracing = tracing
-    self.run_cache[key] = out
-    return out
-
-
-def m_adjust_move_compute(self, mi, ctx, one=None):
-    m = self.m
-    K = ctx.cut
-    tctx = self.tctx(ctx)
-    out = []
-    kds = self.known_dates()
-    upto = self.__dict__.get('_body_upto')
-    if isinstance(upto, tuple):
-        # on a course, the changes known by the last day its reader reads: a walk that goes on reads the later ones
-        # then (Walk.read_changes)
-        kds = [(c, vs) for c, vs in kds if c <= upto[1]]
-    insts = self.plan_list(mi, ctx) if one is None else [one]
-    if True:
-        for i in insts:
-            if i.unread and not i.by_row and isinstance(i.day, datetime.date) and \
-                    not any(i.day < c <= K for c, _vs in kds):
-                continue        # no version can have changed it, so it isn't read
-            st = self.status(i, ctx)
-            if st not in ('past', 'hole', 'none'):
-                continue
-            if isinstance(i.day, Hole):
-                # C-4's adjustments are measured only where a read of `adjustments` asks (hole_adjustments): the
-                # instance's places are its day's hole already, so the walk needs none of them
-                continue
-            if isinstance(i.day, Iv) and isinstance(i.day.lo, datetime.date):
-                # a window: every day of it is paid by a version known after its last day, which makes its
-                # adjustment (E §5 step 2; tally 2.2.1 P32, N4); one known inside it is the booking cut's hole
-                t = i.day.hi
-                if t >= K:
-                    continue
-            elif not isinstance(i.day, datetime.date) or i.day >= K:
-                continue
-            else:
-                t = i.day
-            ans = getattr(i, 'answered', None)
-            # a hole booking a version answered is measured from that version's known on (E §5 step 1, answer_booking)
-            steps = [(c, vs) for c, vs in kds if t < c <= K and (ans is None or c > ans[0])]
-            if not steps:
-                continue
-            prev = i
-            prev_ex = i.exists is True
-            hole0 = isinstance(i.exists, Hole) or any(isinstance(lg.amount, Hole) for lg in i.legs)
-            if any(isinstance(lg.amount, TallyError) for lg in i.legs):
-                # E §5 step 1 (tally 2.1.2, issue #34, the user's "1: refused stays refused"): a booking refused at
-                # κ₀ stays refused, and its later re-measurements record nothing, as one refused at its `when` (status
-                # refused) and as a hole booking's refused steps
-                continue
-            # E §5 step 3 (tally 2.1.2, issue #34, the user's "A: the refusal spreads"): the state the next step
-            # measures against may be refused, or its existence a hole; then that step's δ is too
-            if hole0:
-                # no version known by the cut answers it (answer_booking): every step re-measures a hole, and a hole
-                # booking records no adjustment (E §5 step 1)
-                continue
-            prev_bad = None
-            prev_hole = None
-            states = [(None, i)]
-            made = len(out)
-            for c, vids in steps:
-                j = self.eval_inst(mi, i.env, i.keys, tctx, at_cut=c)
-                if j is None:
-                    continue
-                states.append((c, j))
-                if j.err is not None:
-                    # tally 2.1.7 R2 (#94): a booking that had a value re-measured and refused (its day, `when` or a
-                    # place): each leg's adjustment is refused, and so is the next step's, measured against it; tally
-                    # 2.1.1 skipped the step. A hole booking answered by a refusal is refused (answer_booking)
-                    for lg in self.step_legs(i, prev, j):
-                        self.adjust_made(i, lg, j.err, c, j, vids, out, err=j.err)
-                    prev_bad, prev_hole = j.err, None
-                    continue
-                if not self.keys_seen(mi, i.keys, c):
-                    j.exists = False
-                if prev_bad is not None or prev_hole is not None:
-                    # measured against a refused state, or one whose existence is a hole
-                    for lg in self.step_legs(i, prev, j):
-                        bad = prev_bad if prev_bad is not None else leg_refusal(prev, j, lg.name)
-                        if bad is not None:
-                            # tally 2.1.6 (issue #52): a leg whose amount is refused on either side has its δ
-                            # refused, against a hole state too (E §5 step 3; L §8.4 a refusal outranks a hole)
-                            self.adjust_made(i, lg, bad, c, j, vids, out, err=bad)
-                        else:
-                            now = [x.amount for x in j.legs if x.name == lg.name and isinstance(x.amount, Hole)]
-                            if isinstance(j.exists, Hole):
-                                now.append(j.exists)
-                            self.adjust_made(i, lg, merge(prev_hole, *now), c, j, vids, out)
-                    prev_bad = None
-                    prev_hole = j.exists if isinstance(j.exists, Hole) else None
-                    prev, prev_ex = j, j.exists is True
-                    continue
-                if isinstance(j.exists, Hole):
-                    # tally 2.1.2 (issue #34): a `when` that is a hole at this step makes each leg's adjustment a hole,
-                    # as a hole amount does, and the next step measures against it; tally 2.1.1 skipped the step
-                    for lg in self.step_legs(i, prev, j):
-                        bad = leg_refusal(prev if prev_ex else None, j, lg.name)
-                        if bad is not None:
-                            # tally 2.1.6 (issue #52): a leg whose amount is refused at this step, or was before it,
-                            # has its δ refused, whatever the `when` (E §5 step 3; L §8.4)
-                            self.adjust_made(i, lg, bad, c, j, vids, out, err=bad)
-                        else:
-                            self.adjust_made(i, lg, j.exists, c, j, vids, out)
-                    prev_hole = j.exists
-                    prev, prev_ex = j, False
-                    continue
-                ex = j.exists is True
-                legs_prev = {lg.name: lg for lg in prev.legs} if prev_ex else {}
-                legs_new = {lg.name: lg for lg in j.legs} if ex else {}
-                # E §5 step 3: "for each leg let δ = Aᵥ − A_previous ... when V ends one, δ = −A_previous": the legs
-                # are those of the two states compared, the previous step's (when it existed) and this one's. Writer 9,
-                # MC-X-F13: snap13 took them from the booked instance, else this step's, so an instance that a step
-                # made exist and a later step ended (no legs at κ₀, none now) lost its ending adjustment
-                names = []
-                for lg in list(i.legs) + list(legs_prev.values()) + list(legs_new.values()):
-                    if lg.name not in names:
-                        names.append(lg.name)
-                pool = list(i.legs or j.legs) + list(legs_prev.values())
-                for ln in names:
-                    a = legs_prev.get(ln)
-                    b = legs_new.get(ln)
-                    qa = a.amount if a is not None else None
-                    qb = b.amount if b is not None else None
-                    if isinstance(qa, TallyError) or isinstance(qb, TallyError):
-                        # tally 2.1.2 (issue #34): a leg's amount refused on either side refuses its adjustment; the
-                        # next step measures against this state, so its own is refused too
-                        err = qb if isinstance(qb, TallyError) else qa
-                        self.adjust_made(i, [x for x in pool if x.name == ln][0], err, c, j, vids, out, err=err)
-                        continue
-                    if a is None and b is None:
-                        # the instance exists neither before this step nor after it (V neither makes nor ends it):
-                        # both count as 0 (E §5 step 1), so δ = 0, and no leg has places V changes: nothing to
-                        # record (E §5 steps 3-4). Writer 9, MC-X-F13: snap13 read the unit of neither leg
-                        # (AttributeError) when a step after one that ended the instance found it still ended
-                        continue
-                    u = (b or a).unit
-                    if isinstance(qa, Hole) or isinstance(qb, Hole):
-                        lg = [x for x in pool if x.name == ln][0]
-                        adj = AdjMv(i, lg, merge(qa, qb), c, self.step_versions(j, vids))
-                        adj.coll = j.coll
-                        i.adjs.append(adj)
-                        out.append(adj)
-                        continue
-                    if u is None:
-                        continue
-                    da = qa.q if qa is not None else 0
-                    db = qb.q if qb is not None else 0
-                    # L §5.14.3 (round 12b): a version that changes "the places of one of its legs (then even with
-                    # δ = 0: the booked movement stays where it was booked, and the change is never silent)"; E §5
-                    # step 4 "Record δ ≠ 0, or a leg whose places V changes (δ may be 0)"
-                    moved = a is not None and b is not None and \
-                        (vkey(a.frm), vkey(a.to)) != (vkey(b.frm), vkey(b.to))
-                    if db != da or moved:
-                        lg = [x for x in pool if x.name == ln][0]
-                        adj = AdjMv(i, lg, qty(db - da, u), c, self.step_versions(j, vids))
-                        adj.coll = j.coll
-                        adj.made = not prev_ex and ex
-                        adj.moved = moved
-                        if moved:
-                            # the leg's places before V and those V gives it (L §5.14.3 How a settlement leg counts)
-                            adj.froms = (vkey(a.frm), vkey(b.frm))
-                            adj.tos = (vkey(a.to), vkey(b.to))
-                            adj.new_ends = (b.frm, b.to)
-                        i.adjs.append(adj)
-                        out.append(adj)
-                prev, prev_ex = j, ex
-            for a in out[made:]:
-                at = [c for c, _j in states].index(a.day)
-                a.measured = [(c, j.coll.legs) for c, j in states[at - 1:at + 1] if j.coll is not None and j.coll.legs]
-    out.sort(key=lambda a: a.order)
-    return out
-
-
-def m_hole_day_steps(self, mi, i, tctx, kds, K, out):
-    """E §5 step 1 (tally 2.3, C-4's clause): with t a hole, κ₀ is that hole: a later version that changes the
-    instance makes an adjustment whose existence is the hole, and so is a binding over `adjustments` that could hold
-    it. The instance's day may be any day of the run, so each version known after S and by K is a step that may fall
-    after it: the instance is measured once at S and once at each such step, and a step that changes it (its existence,
-    a leg's amount or places) records each changed leg's adjustment, δ where both states are values, its existence
-    the day's hole. A hole booking (an amount, a `when` or a refusal) records none, as at a plain day. Under a hole
-    law date, the read set decides (law_hole_steps)."""
-    S = self.m.S
-    steps = [(c, vs) for c, vs in kds if S < c <= K]
-    law = getattr(i, 'law', None)
-    if isinstance(law, Hole):
-        self.law_hole_steps(mi, i, tctx, steps, law, out)
-        return
-    if any(isinstance(lg.amount, (Hole, TallyError)) for lg in i.legs) or i.err is not None or not steps:
-        return
-    prev = self.eval_inst(mi, i.env, i.keys, tctx, at_cut=S)
-    for c, vids in steps:
-        j = self.eval_inst(mi, i.env, i.keys, tctx, at_cut=c)
-        if j is None or j.err is not None or prev is None or prev.err is not None:
-            prev = j
-            continue
-        if not self.keys_seen(mi, i.keys, c):
-            j.exists = False
-        for x in (prev, j):
-            if x.exists is x.day:
-                # a `when` false at a hole day leaves the day's hole as its existence (inst_body); measured at a step,
-                # that state doesn't exist (tally 2.3 review of G1, Q3: a removal)
-                x.exists = False
-        if isinstance(prev.exists, Hole) or isinstance(j.exists, Hole) or \
-                any(isinstance(lg.amount, (Hole, TallyError)) for lg in list(prev.legs) + list(j.legs)):
-            prev = j
-            continue
-        pa = {lg.name: lg for lg in prev.legs} if prev.exists is True else {}
-        pb = {lg.name: lg for lg in j.legs} if j.exists is True else {}
-        for ln in sorted(set(pa) | set(pb)):
-            a, b = pa.get(ln), pb.get(ln)
-            da = a.amount.q if a is not None else 0
-            db = b.amount.q if b is not None else 0
-            moved = a is not None and b is not None and (vkey(a.frm), vkey(a.to)) != (vkey(b.frm), vkey(b.to))
-            if da == db and not moved:
-                continue
-            lg = b or a
-            adj = AdjMv(i, lg, qty(db - da, lg.unit), c, self.step_versions(j, vids))
-            adj.coll = j.coll
-            adj.exists = i.day
-            adj.made = a is None
-            adj.moved = moved
-            if moved:
-                adj.froms = (vkey(a.frm), vkey(b.frm))
-                adj.tos = (vkey(a.to), vkey(b.to))
-                adj.new_ends = (b.frm, b.to)
-            # not the instance's own (i.adjs): flows of the move and the walk already read its day's hole
-            out.append(adj)
-        prev = j
 
 
 def m_move_read_items(self, mi):
@@ -2623,76 +2067,6 @@ def m_version_items(self, vid):
     return vi.get(vid, set())
 
 
-def m_law_hole_steps(self, mi, i, tctx, steps, law, out):
-    """E §5 step 1 under a hole law date (tally 2.3, the lead's P10, H2): the instance's read set is the items its
-    move names (move_read_items), and a later version makes an adjustment only if it states one of them (E §5 step
-    2); then whether it changes the instance isn't known, so each leg's adjustment is the hole, its δ and its
-    existence; a version that states none makes none. A booking whose hole isn't the law date's (an amount, a `when`
-    or a refusal) records none, as at a plain day."""
-    if i.err is not None or any(isinstance(lg.amount, TallyError) or
-                                (isinstance(lg.amount, Hole) and not set(lg.amount.qs) <= set(law.qs))
-                                for lg in i.legs):
-        return
-    reads = self.move_read_items(mi)
-    for c, vids in steps:
-        hit = sorted(v for v in vids if self.version_items(v) & reads)
-        if not hit or not self.keys_seen(mi, i.keys, c):
-            continue
-        j = self.law_hole_inst(mi, i, tctx, c)
-        if j is None or j.err is not None or j.exists is False:
-            continue
-        for lg in j.legs:
-            adj = AdjMv(i, lg, law, c, hit)
-            adj.coll = j.coll
-            adj.exists = i.day
-            out.append(adj)
-
-
-def m_law_hole_inst(self, mi, i, tctx, c):
-    """A hole `at`'s instance measured at cut c (C-4's clause): its body with the law date's hole, which the
-    instance's existence is."""
-    inst = Inst(mi, i.keys, i.env)
-    inst.coll = _coll()
-    inst.law = i.law
-    inst.day = i.law
-    self.stack.append(inst.coll)
-    try:
-        try:
-            if not self.keys_seen(mi, i.keys, c):
-                inst.exists = False
-                inst.legs = []
-                return inst
-            b = self.inst_body(mi, i.env, inst, tctx.but(cut=c, law=i.law), True)
-            inst.exists, inst.legs, inst.attrs, inst.forp, inst.fulfils = b
-        except TallyError as e:
-            if isinstance(e, LoadError) or load_now(e):
-                raise
-            inst.err = e
-    finally:
-        self.stack.pop()
-    return inst
-
-
-def m_step_legs(self, i, prev, j):
-    """The legs a step re-measures, one per name: the booked instance's, the previous state's and this step's, each
-    taken where its places are first known. A state that didn't exist has none; one whose `when` is a hole has its
-    legs, so the step that ends it records its hole (E §5 step 3: δ = −A_previous)."""
-    out = {}
-    for lg in list(i.legs or ()) + list(prev.legs or ()) + list(j.legs or ()):
-        if lg.name not in out:
-            out[lg.name] = lg
-    return list(out.values())
-
-
-def m_adjust_made(self, i, lg, delta, c, j, vids, out, err=None):
-    """An adjustment of leg lg at step c whose δ is unknown (a hole) or refused (err) (E §5 steps 3-4, tally 2.1.2)."""
-    adj = AdjMv(i, lg, delta, c, self.step_versions(j, vids) if j.coll is not None else sorted(vids))
-    adj.coll = j.coll
-    adj.err = err
-    i.adjs.append(adj)
-    out.append(adj)
-
-
 def m_keys_seen(self, mi, keys, c):
     m = self.m
     for b, k in zip(mi.binds, keys):
@@ -2716,120 +2090,6 @@ def m_step_versions(self, j, vids):
     read.update(v for _i, v in j.coll.rules or ())
     hit = sorted(v for v in vids if v in read)
     return hit or sorted(vids)
-
-
-def m_settle(self, adjs, ctx):
-    """Link settlements and waivers to their adjustments (E §5 step 5)."""
-    # each adjustment is linked once, whether by a move's own flows (its adjustments only) or by the whole pass
-    adjs = [a for a in adjs if not getattr(a, '_linked', False)]
-    if not adjs:
-        return
-    # marked first, so a settlement whose own reads settle these adjustments doesn't link them again
-    for a in adjs:
-        a._linked = True
-    # tally 2.1.2 (issue #44): every link and its sign first, then the links, all or nothing: a settlement leg refused
-    # (RUN-RECORD) links none and leaves the adjustments unlinked, so every read that settles them meets the same
-    # refusal (E §3.2: a read's answer doesn't depend on the read before it); they were left linked with no settlement,
-    # and a later read took the HOLE-CHANGED hole
-    try:
-        links = self.settle_links(adjs, ctx)
-    except Exception:
-        for a in adjs:
-            a._linked = False
-        raise
-    for a, s, legs in links:
-        s.settles = a
-        if legs is None:
-            a.waived = True
-            a.settled.append((s, 0, Num(0)))
-            continue
-        for sign, amt in legs:
-            a.settled.append((s, sign, amt))
-
-
-def m_settle_links(self, adjs, ctx):
-    """(adjustment, settling movement, [(sign, amount)] per leg, or None for a waiver), for each settlement and waiver
-    of adjs (E §5 step 5)."""
-    m = self.m
-    byid = {a.id: a for a in adjs}
-    links = []
-    for mi in self.plan_moves():
-        if mi.decl.fulfils is None:
-            continue
-        for s in self.settle_candidates(mi, adjs, ctx):
-            if s.exists is not True or s.err is not None:
-                continue
-            f = s.fulfils
-            if not isinstance(f, Mv) or f.id not in byid:
-                continue
-            a = byid[f.id]
-            if not m.kind_legs(s.kind):
-                links.append((a, s, None))
-                continue
-            links.append((a, s, [(settle_sign(lg, a, s), lg.amount) for lg in s.legs]))
-    # observed rows that settle an adjustment, named adjustments[m[keys].leg, V] (L §5.14.3, §5.19)
-    named = {}
-    for o in self.observations(ctx):
-        f = o.fulfils
-        if isinstance(f, tuple) and f[0] == 'adj':
-            _, mid, kv, leg, vid = f
-            iid = '%s[%s]' % (mid, ', '.join(key_text(k) for k in kv)) if kv else mid
-            named.setdefault((iid, leg, vid), []).append(o)
-    if named:
-        groups = same_groups(m, ctx)
-        by_id = None
-        for a in adjs:
-            for vid in a.vids:
-                # rows stated same are one movement (L §5.19 One movement on two statements), so one settlement:
-                # counted once, its amount the disagreement's hole (HOLE-SAME) where the rows disagree
-                for o, _ in once_obs(m, named.get((a.inst.id, a.leg.name, vid), ()), ctx):
-                    # one adjustment of a step of several versions, named by each of them (E §5 step 4)
-                    if not o.legs:
-                        links.append((a, o, None))
-                        continue
-                    h = None
-                    if o.id in groups:
-                        if by_id is None:
-                            by_id = dict((x.id, x) for x in self.observations(ctx))
-                        others = [by_id[y] for y in groups[o.id] if y != o.id and y in by_id]
-                        h = same_obs_differ(o, others, m=self.m)
-                    links.append((a, o, [(settle_sign(lg, a, o), h if h is not None else lg.amount)
-                                         for lg in o.legs]))
-    return links
-
-
-def settle_sign(lg, a, s):
-    """The sign of a settlement leg (E §5 step 5, round 12): +amount "when it runs the adjusted leg's way, out of its
-    from or into its to", -amount "when it runs the other way, out of its to or into its from"; "a settlement leg that
-    touches neither of the adjusted leg's places is refused (RUN-RECORD)"."""
-    if lg.unit is not None and a.leg.unit is not None and lg.unit != a.leg.unit:
-        raise LoadError('LOAD-UNIT', 'settlement %s of %s is in %s, not %s' % (s.id, a.id, lg.unit, a.leg.unit),
-                        getattr(getattr(s, 'row', None), 'loc', None))
-    if getattr(a, 'moved', False):
-        # L §5.14.3 How a settlement leg counts: "For a change of places, the leg's places are both those it had
-        # before V and those V gives it, so a settlement leg between two of its `to` places, or between two of its
-        # `from` places, runs both ways and counts 0 ... A version that turns a leg round, a place its `from` on one
-        # side and its `to` on the other, gives settlement legs no sign: they are refused (RUN-RECORD)"
-        froms, tos = set(a.froms), set(a.tos)
-        if froms & tos:
-            raise refuse('RUN-RECORD', 'settlement %s of %s: the leg is turned round' % (s.id, a.id))
-        f, t = vkey(lg.frm), vkey(lg.to)
-        fwd = f in froms or t in tos
-        back = f in tos or t in froms
-        if fwd and back:
-            return 0
-        if fwd:
-            return 1
-        if back:
-            return -1
-        raise refuse('RUN-RECORD', 'settlement %s of %s touches neither place of its leg' % (s.id, a.id))
-    f, t = vkey(lg.frm), vkey(lg.to)
-    af, at = vkey(a.leg.frm), vkey(a.leg.to)
-    if f == af or t == at:
-        return 1
-    if f == at or t == af:
-        return -1
-    raise refuse('RUN-RECORD', 'settlement %s of %s touches neither place of its leg' % (s.id, a.id))
 
 
 # last, so that walk, which evaluate imports, finds this module whole when moves is imported first (a joint

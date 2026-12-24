@@ -580,10 +580,6 @@ class Loader:
                 while x.certainty is None and x.parent is not None:
                     x = K[x.parent]
                 k.certainty = x.certainty
-        for s, rid in decls:
-            if s.certainty == 'owed':
-                # the next part of the 2.4 round builds it
-                raise NotYet("kind %s: owed isn't built yet" % s.id, s.loc)
         for kid in K:
             K[kid].children.sort()
 
@@ -1536,8 +1532,6 @@ class Loader:
         if k.id == 'adjustments' or 'adjustments' in k.ancestors(m):
             # L §5.14.3: "a move or an observed row of kind adjustments, or of a subkind of it, is refused (LOAD-KIND)"
             raise LoadError('LOAD-KIND', '%s of %s: only the engine makes adjustments' % (o.sid, k.id), loc)
-        if k.certainty == 'maybe':
-            raise LoadError('LOAD-LEG', 'observation of maybe kind %s (%s)' % (k.id, o.sid), loc)
         # LOAD-LEAF is for things entered with `+` (L §5.7); a movement may be of a kind with subkinds: the
         # examples of L §5.19 (`kind: transfers` beside `kind groceries: transfers`) and §5.14 rely on it
         o.kind = k.id
@@ -1604,6 +1598,9 @@ class Loader:
 
     def obs_fulfils(self, fn, o):
         m = self.m
+        leg = None
+        if fn.k == 'field' and fn.obj.k in ('index', 'name'):
+            fn, leg = fn.obj, fn.name       # one leg of a payment (L §5.19; tally 2.4)
         if fn.k == 'index' and fn.obj.k == 'name':
             name, keys = fn.obj.id, fn.keys
         elif fn.k == 'name':
@@ -1626,6 +1623,11 @@ class Loader:
         if len(keys) != len(mi.binds):
             raise LoadError('LOAD-KEY', 'wrong number of keys for %s' % mi.id, o.loc)
         kvs = self.move_keys(mi, keys, o.loc)
+        if leg is not None:
+            kid = self.move_kind(mi)
+            if kid is not None and leg not in [d.name for d in m.kind_legs(kid)]:
+                raise LoadError('LOAD-LEG', 'leg %s is not a leg of %s' % (leg, kid), o.loc)
+            o.fulfils_leg = leg
         return ('inst', mi.id, tuple(kvs))
 
     def adj_ref(self, fn, o):
@@ -1660,7 +1662,10 @@ class Loader:
         if vh is None or vh[0] != 'version':
             raise LoadError('LOAD-NAME', 'unknown version %s' % vr.id, o.loc)
         kvs = self.move_keys(mi, keys, o.loc)
-        return ('adj', mi.id, tuple(kvs), lr.name, vr.id)
+        # a row that names a change names its payment (L §5.14.3)
+        o.fulfils_leg = lr.name
+        o.names_change = ('adj', mi.id, tuple(kvs), lr.name, vr.id)
+        return ('inst', mi.id, tuple(kvs))
 
     def move_keys(self, mi, keys, loc):
         """The written keys of a move instance (a fulfils, a same side); a key at a stepped range's position is one of

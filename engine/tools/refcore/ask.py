@@ -302,7 +302,7 @@ def fmt_value(v, partial=False, t=None):
     if isinstance(v, Hole):
         if partial and v.lin:
             return fmt_partial(v)
-        return fmt_hole(v)
+        return fmt(v)
     if isinstance(v, Iv):
         # a date prints its stretch (C2); no number is a range (tally 2.3)
         return fmt(v)
@@ -1638,27 +1638,9 @@ class Asker:
             if sub:
                 out.append('derivation at %s:' % inst.cut)
                 out.extend(sub)
-            ans = getattr(inst, 'answered', None)
-            if ans is not None:
-                # E §10 (tally 2.1.8 S4, #179): "a version that answers a hole booking prints `answered at <cut>
-                # (version <V>):` before its rows", the derivation under that version's known
-                out.append('answered at %s (version %s):' % (ans[0], ', '.join(ans[1])))
-                out.extend(self.trace_inst(eng, inst, tctx, ctx, ans[0]))
-        if not inst.decision:
-            for adj in eng.adjustments(ctx):
-                if adj.inst.id != inst.id or isinstance(adj.exists, Hole):
-                    continue
-                err = eng.adj_refusal(adj, ctx)
-                if err is not None:
-                    # tally 2.1.2 (issue #34): a refused re-measurement's adjustment
-                    out.append('adjustment %s: change refused: %s on %s (version %s)' % (
-                        adj.id, err.text(), adj.day, ', '.join(adj.vids)))
-                    continue
-                rem = adj.remainder()
-                by = ', '.join(sorted(s.id for s, sign, amt in adj.settled if amt is not None)) or 'nothing'
-                out.append('adjustment %s: change %s on %s (version %s), %s; remaining %s' % (
-                    adj.id, fmt_value(adj.delta), adj.day, ', '.join(adj.vids),
-                    ('waived' if adj.waived else 'settled by %s' % by), 'none' if rem is None else fmt_value(rem)))
+        if not inst.decision and not isinstance(inst.day, Hole):
+            for adj in eng.changes_of(inst, ctx):
+                out.append('change %s: %s on %s (version %s)' % (adj.id, fmt_value(adj.delta), adj.day, ', '.join(adj.vids)))
         return out
 
     def trace_inst(self, eng, inst, tctx, ctx, cut):
