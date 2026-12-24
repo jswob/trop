@@ -117,6 +117,7 @@ impl Loader {
             return Err(stop.clone());
         }
         check_proj_seen(&self.m, &walked.projs, &random, self.how)?;
+        self.m.graph.random = random;
         check_srow_reads(&self.m, &walked.srows, &walked.read_order)?;
         check_schedules(&self.m, &files, self.how)?;
         check_scenario_moves(&self.m, &files, self.how)?;
