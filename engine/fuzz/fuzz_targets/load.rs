@@ -94,7 +94,9 @@ fn assert_report(lines: &[String]) {
 
 /// The stop a `NotImplemented` input reached: its files read and split as `load_report` reads
 /// them (every piece is UTF-8 here, or load would have refused it), then loaded computing as
-/// `load_report` computes (`How::FENCES`), and the `Stop` that load returns named. `unnamed` if the second load doesn't stop the same way.
+/// `load_report` computes (`How::FENCES`), and the `Stop` that load returns named. `unnamed` if
+/// the second load doesn't stop the same way; a broken invariant there is a finding, never a
+/// stop counted.
 fn stop_of(data: &[u8]) -> &'static str {
     let mut sources = Vec::new();
     for file in files(data) {
@@ -108,6 +110,7 @@ fn stop_of(data: &[u8]) -> &'static str {
     };
     match load_run(&split, &BTreeMap::new(), Pin::Canonical, How::FENCES) {
         Err(Stop::NotBuilt(what)) => what,
+        Err(Stop::Fault(what)) => panic!("load broke an invariant: {what}"),
         Err(Stop::Deep) => "a def past the counted depth",
         Ok(_) | Err(Stop::Refused(_)) => "unnamed",
     }

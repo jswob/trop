@@ -44,6 +44,7 @@ fn assert_rejection(stop: &Stop) -> bool {
             assert!(NOT_BUILT_ALLOWED, "a rejection as not built: {what}");
             true
         }
+        Stop::Fault(what) => panic!("the parser broke an invariant: {what}"),
         Stop::Deep => panic!("the parser stopped as Deep, which only a read may"),
     }
 }

@@ -18,6 +18,7 @@ fn assert_load_code(stop: &Stop) {
             refusal.code().as_str()
         ),
         Stop::NotBuilt(what) => panic!("a rejection as not built: {what}"),
+        Stop::Fault(what) => panic!("the parser broke an invariant: {what}"),
         Stop::Deep => panic!("the parser stopped as Deep, which only a read may"),
     }
 }
