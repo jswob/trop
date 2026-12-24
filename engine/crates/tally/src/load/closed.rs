@@ -33,9 +33,9 @@ fn reads_balances(e: &Expr) -> bool {
 }
 
 /// `e` where it is a random fact read directly, its sample (refcore's `is_fact`).
-fn fact_read<'a>(m: &Reality, e: &'a Expr) -> Option<&'a Expr> {
+fn fact_read(m: &Reality, e: &Expr) -> Option<Expr> {
     fact_name(e).filter(|name| is_dist_fact(m, name))?;
-    Some(strip(e))
+    Some(strip(e).clone())
 }
 
 /// The name read by `e`, a name alone or at its keys.
@@ -56,12 +56,7 @@ fn fact_name(e: &Expr) -> Option<&String> {
 
 /// The reads of random facts in an affine form, a sum of known multiples of them plus a known
 /// constant; `None` when `e` isn't one (refcore's `affine`). L §5.16.
-fn affine<'a>(
-    m: &Reality,
-    cone: &Cone,
-    e: &'a Expr,
-    depth: u32,
-) -> Result<Option<Vec<&'a Expr>>, Stop> {
+fn affine(m: &Reality, cone: &Cone, e: &Expr, depth: u32) -> Result<Option<Vec<Expr>>, Stop> {
     let depth = depth
         .checked_add(1)
         .filter(|d| *d <= AFFINE_DEPTH)
@@ -127,11 +122,11 @@ fn unrandom(m: &Reality, cone: &Cone, arg: &Expr, filter: Option<&Expr>) -> bool
 /// A query's closed form and the random facts it reads, by the table; none where it has none:
 /// a `where`, a value that isn't an affine form, more than one fact where the table takes one,
 /// a fact with a random parameter (refcore's `closed_form`). L §5.16.
-fn closed_form<'a>(
+fn closed_form(
     m: &Reality,
     cone: &Cone,
-    query: &'a Query,
-) -> Result<Option<(QueryForm, Vec<&'a String>)>, Stop> {
+    query: &Query,
+) -> Result<Option<(QueryForm, Vec<String>)>, Stop> {
     if query.filter.is_some() {
         return Ok(None);
     }
@@ -152,7 +147,7 @@ fn closed_form<'a>(
     let Some(reads) = affine(m, cone, side, 0)? else {
         return Ok(None);
     };
-    let names: Vec<&String> = reads.iter().filter_map(|read| fact_name(read)).collect();
+    let names: Vec<String> = reads.iter().filter_map(fact_name).cloned().collect();
     let mut nodes = names.iter().filter_map(|name| read_node(m, name));
     if nodes.any(|node| cone.holds(&node)) {
         return Ok(None);
@@ -160,8 +155,8 @@ fn closed_form<'a>(
     let form = match (query.func, reads.as_slice()) {
         (_, []) => return Ok(None),
         (QueryFn::Mean, _) => QueryForm::Mean,
-        (QueryFn::Quantile, [x]) => QueryForm::Quantile((*x).clone()),
-        (QueryFn::Share, [x]) => QueryForm::Share((*x).clone(), read_on),
+        (QueryFn::Quantile, [x]) => QueryForm::Quantile(x.clone()),
+        (QueryFn::Share, [x]) => QueryForm::Share(x.clone(), read_on),
         (QueryFn::Quantile | QueryFn::Share, _) => return Ok(None),
     };
     Ok(Some((form, names)))
@@ -169,7 +164,7 @@ fn closed_form<'a>(
 
 /// The refusal of a `share` at `at` of one of `facts` that needs `to u` and hasn't one
 /// (`stepless.rs`), at its line. L §5.16.
-fn stepless(m: &Reality, (at, query): (&QueryAt, &Query), facts: &[&String]) -> Option<Stop> {
+fn stepless(m: &Reality, (at, query): (&QueryAt, &Query), facts: &[String]) -> Option<Stop> {
     if query.func != QueryFn::Share {
         return None;
     }
