@@ -1,0 +1,91 @@
+# L §7.1 (tally 2.3.2, rulings 35 and 37): a lone figure that gives a value to anything declared is in its declared unit
+# wherever it stands, an if's branch too: over money and a num PLN/month (a1 to a5), in a record's field, also beside a
+# record that isn't written out (b1 to b5, b7), and through an `as if` in per cent (c1).
+=== m.tally
+model lone_figure_if
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+source s "invented"
+unit PLN: currency minor 0.01
+input fee: money PLN
+input cnt: num
+input per: num PLN/month
+input pl: num %
+input c: int
+input oth: money PLN
+input rec: (p money PLN, q num %, n int)
+input rec2: (p money PLN, q num %, n int)
+def dr: (p money PLN, q num %, n int) = if c > 0 then (p: 0, q: 0, n: 1) else rec2
+def dt: num % = (if c > 0 then 0 else pl) as if {fee = oth}
+ask a1: fee with fee = if c > 0 then 20 else 1
+ask a2: fee with fee = if c > 1 then 2000 else -(20)
+ask a3: fee with fee = if c > 1 then 5 PLN else if c > 0 then 20 else 1
+ask a4: fee with fee = if c > 0 then 20 else fee
+ask a5: per with per = if c > 0 then 20 else 1
+ask a6: pl with pl = if c > 0 then 20 else 1
+ask a7: cnt with cnt = if c > 0 then 20 else 1
+ask b1: rec with rec = if c > 0 then (p: 20, q: 4, n: 3) else rec2
+ask b2: rec with rec = if c > 1 then rec2 else (p: -20, q: 1, n: 3)
+ask b3: dr
+ask b4: rec with rec = (p: if c > 0 then 20 else 1, q: 1, n: 3)
+ask b5: rec with rec = if c > 0 then (p: 20, q: 4, n: 3) else if c > 3 then rec2 else (p: 2000, q: 1, n: 0)
+ask b7: if c > 0 then (p: 1, q: 1, n: 1) else rec2
+ask c1: pl with pl = (if c > 0 then 1 else pl) as if {fee = 3 PLN}
+ask d2: dt
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  fee = 5 PLN
+  oth = 3 PLN
+  cnt = 2
+  per = 3 PLN/month
+  pl = 7
+  c = 1
+  rec = (p: 1, q: 2, n: 3)
+  rec2 = (p: 4, q: 5, n: 6)
+=== expect
+a1: 20.00 PLN
+  pinned: fee = 20.00 PLN
+  cut 2026-06-30
+a2: -20.00 PLN
+  pinned: fee = -20.00 PLN
+  cut 2026-06-30
+a3: 20.00 PLN
+  pinned: fee = 20.00 PLN
+  cut 2026-06-30
+a4: 20.00 PLN
+  pinned: fee = 20.00 PLN
+  cut 2026-06-30
+a5: 20 PLN/month
+  pinned: per = 20 PLN/month
+  cut 2026-06-30
+a6: 20 %
+  pinned: pl = 20 %
+  cut 2026-06-30
+a7: 20
+  pinned: cnt = 20
+  cut 2026-06-30
+b1: (p: 20.00 PLN, q: 4 %, n: 3)
+  pinned: rec = (p: 20.00 PLN, q: 4 %, n: 3)
+  cut 2026-06-30
+b2: (p: -20.00 PLN, q: 1 %, n: 3)
+  pinned: rec = (p: -20.00 PLN, q: 1 %, n: 3)
+  cut 2026-06-30
+b3: (p: 0.00 PLN, q: 0 %, n: 1)
+  cut 2026-06-30
+b4: (p: 20.00 PLN, q: 1 %, n: 3)
+  pinned: rec = (p: 20.00 PLN, q: 1 %, n: 3)
+  cut 2026-06-30
+b5: (p: 20.00 PLN, q: 4 %, n: 3)
+  pinned: rec = (p: 20.00 PLN, q: 4 %, n: 3)
+  cut 2026-06-30
+b7: (p: 1.00 PLN, q: 100 %, n: 1)
+  cut 2026-06-30
+c1: 1 %
+  pinned: pl = 1 %
+  cut 2026-06-30
+d2: 0 %
+  cut 2026-06-30

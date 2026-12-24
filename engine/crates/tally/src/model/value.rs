@@ -215,6 +215,36 @@ impl PartialEq for Window {
 impl Eq for Window {}
 
 impl Value {
+    /// Whether the value prints a hole: it is one, or a record or a list holds one. L §8.
+    #[must_use]
+    pub fn holds_a_hole(&self) -> bool {
+        let mut todo: Vec<&Value> = vec![self];
+        while let Some(v) = todo.pop() {
+            match v {
+                Value::Hole(_) => return true,
+                Value::Record(fields) => todo.extend(fields.iter().map(|(_, x)| x)),
+                Value::List(items) | Value::Tuple(items) => todo.extend(items),
+                Value::Window(_)
+                | Value::Number(_)
+                | Value::Money(_)
+                | Value::Bool(_)
+                | Value::Day(_)
+                | Value::Period(_)
+                | Value::MonthDay(..)
+                | Value::Key(_)
+                | Value::Text(_)
+                | Value::Code(_)
+                | Value::Calendar(_)
+                | Value::None
+                | Value::Never
+                | Value::Word(_)
+                | Value::OutKey { .. }
+                | Value::Mv(_) => {}
+            }
+        }
+        false
+    }
+
     /// The unknown days the holes the value prints carry, added to `into` in order, each
     /// once: a hole's, and those of the holes a record or a list holds. A window prints as its
     /// stretch and gives none (refcore's `hole_days`). L §4.4, §8.2 `unknown day:`.
@@ -291,6 +321,33 @@ pub struct MvRef {
     pub src: MvSrc,
 }
 
+impl MvRef {
+    /// The cut whose list an adjustment is read from as the key of a movement the walk books;
+    /// none for any other movement, or as any other binding gives it. L §5.14.3.
+    pub(crate) fn listed_at(&self) -> Option<Day> {
+        match &self.src {
+            MvSrc::Adj { read, .. } => read.0,
+            MvSrc::Inst(..) | MvSrc::Obs | MvSrc::Missing | MvSrc::Kind(_) | MvSrc::Pad => None,
+        }
+    }
+}
+
+/// The cut whose list gave an adjustment as the key of a movement the walk books. Its record is
+/// found again there where the movement's booking cut is before the version that made it (L
+/// §5.14.3, a settlement dated on the instance's own day); none for an adjustment any other
+/// binding gives, which is read at its reader's cut alone (L §4.5). It names nothing: two
+/// values of one adjustment are equal whatever gave each.
+#[derive(Debug, Clone, Copy)]
+pub struct ReadAt(pub Option<Day>);
+
+impl PartialEq for ReadAt {
+    fn eq(&self, _: &ReadAt) -> bool {
+        true
+    }
+}
+
+impl Eq for ReadAt {}
+
 /// What a movement value is, found again at the reader's cut (refcore's `Mv.src`). L §5.14.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum MvSrc {
@@ -310,6 +367,8 @@ pub enum MvSrc {
         leg: String,
         /// The step's versions.
         vids: Vec<String>,
+        /// The cut whose list the walk books it from.
+        read: ReadAt,
     },
     /// A movement known by its id alone, found again at the reader's cut: a move's instance no
     /// binding tuple gives there, or a movement an observed row's attribute names (L §3.1).
@@ -419,11 +478,11 @@ fn window_text(w: &Window) -> String {
     format!("window({}, {})", w.lo.text(), w.hi.text())
 }
 
-/// `(a: x, b: y)`.
+/// `(a: x, b: y)`, each field as its type prints it: `(r: 10.4 %, n: 5)`. L §2.4 Values, §3.1.
 fn record_text(m: &Reality, fields: &[(String, Value)]) -> Result<String, NumError> {
     let mut out = Vec::with_capacity(fields.len());
     for (name, value) in fields {
-        out.push(format!("{name}: {}", value.text(m)?));
+        out.push(format!("{name}: {}", value.typed_text(m)?));
     }
     Ok(format!("({})", out.join(", ")))
 }

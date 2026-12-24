@@ -46821,7 +46821,7 @@ version bank_2026_10
   bank[r20261016a] = (on: 2026-10-16, kind: bank_line, leg cash from konto to sklepy amount 147.89 PLN, cat: codzienne) "ledger.json row 1941"
   bank[r20261016b] = (on: 2026-10-16, kind: bank_line, leg cash from konto to sklepy amount 166.44 PLN, cat: codzienne) "ledger.json row 1942"
   stated[konto] = 11685.67 at 2026-10-16 end "the opening plus every row to the day"
-,,1:0,5146:pin_oki_tax_2030: (1 682.00 PLN, 0.0071)
+,,1:0,5146:pin_oki_tax_2030: (1 683.00 PLN, 0.0071)
   anchor: konto 2026-10-16 end, stated 11 685.67 PLN, difference 0.00 PLN
   open: biz_costs[2026-10]
   open: biz_fee[2026-09]

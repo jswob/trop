@@ -1,0 +1,54 @@
+# L §7.1, §2.5 (tally 2.3.2, ruling 58): a number written at a list's or a stepped range's key is a key literal of it,
+# whatever its digits, its unit or its sign, found by its value. In a pin and an `as if` too, where
+# it prints as the list writes it.
+=== m.tally
+model ky
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+source s "invented"
+unit PLN: currency minor 0.01
+unit EUR: currency minor 0.01
+input tm[g in [1 month, 12 month]]: num
+input lp[g in [2 %, 3 %, 100 %]]: num
+input lm[g in [2.50 PLN, 3 PLN]]: num
+input ln[g in [-1, -0.5, 0.25, 2]]: num
+input m25: money PLN
+input yr: num year
+ask a: lm[m25] with lm[2.5 PLN] = 9
+ask b: tm[yr] as if {tm[4 quarter] = 99}
+ask c: sum(ln[g] for g in [-1, -0.50, 0.25, 2]) with ln[-0.5] = 1000
+ask d: lp[g] for g in [0.02, 1] with lp[2 %] = 7
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  tm[1 month] = 1
+  tm[12 month] = 12
+  lp[2 %] = 2
+  lp[3 %] = 3
+  lp[100 %] = 100
+  lm[2.50 PLN] = 25
+  lm[3 PLN] = 30
+  ln[-1] = 10
+  ln[-0.5] = 5
+  ln[0.25] = 4
+  ln[2] = 20
+  m25 = 2.50 PLN
+  yr = 1 year
+=== expect
+a: 9
+  pinned: lm[2.50 PLN] = 9
+  cut 2026-06-30
+b: 99
+  pinned: tm[12 month] = 99
+  cut 2026-06-30
+c: 1 034
+  pinned: ln[-0.5] = 1 000
+  cut 2026-06-30
+d (g = 0.02): 7
+  pinned: lp[2 %] = 7
+  cut 2026-06-30
+d (g = 1): 100
+  cut 2026-06-30

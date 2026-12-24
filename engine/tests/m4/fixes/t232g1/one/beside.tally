@@ -1,0 +1,41 @@
+model t
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "s"
+
+unit PLN: currency minor 0.01
+
+index ks = int 1..2
+
+input rise: num %
+input w[k in ks]: num %
+input indexed: bool
+input c: num
+input rent: money PLN
+
+def total: num % = 1 + rise
+def less: num % = 1 - rise
+def most: num % = max(1, rise)
+def mixed: num % = if c > 0 then 1 + rise else 1 %
+def both: num % = sum(if w[k] > rise then 1 else w[k] for k in ks)
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  rise = 4.1
+  w[1] = 60
+  w[2] = 40
+  indexed = false
+  c = 1
+  rent = 1000 PLN
+
+ask a: rent * (if indexed then 1 + rise else 1), rent * (if c > 0 then 1 else rise)
+ask b: total, less, most, both
+ask c1: rise == 1, rise == 1 %, 1 + rise == rise + 1 with rise = 1
+ask d: round(1 + rise, 1, half-up)
+ask e: mixed
+ask f: rise with rise = 1

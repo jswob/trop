@@ -1,0 +1,24 @@
+model m
+  tally 2
+  on 2030-12-31
+  start 2030-01-01
+  end 2030-12-31
+  note "L §8.2 `given:`: a given the text states prints as written (s_lit; s_lp 19 %, which was 0.19), a worked-out one its value (s_cnt 5, s_pc 95 %, s_fee 25), where `?` was printed. One that is a hole still prints `?`."
+source src "own"
+unit PLN: currency minor 0.01
+index ks = [a, b]
+input five: num
+input rate: num %
+input h: num
+def cnt: int = 1 at reader
+def pc: num % = rate at reader
+def fee[k in ks]: num = five at reader
+def lp: num % = rate at reader
+def lit: num = five at reader
+def hh: num = five at reader
+version v
+  cite src
+  governs always
+  known 2030-01-01
+  five = 5
+  rate = 19 %

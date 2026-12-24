@@ -22,10 +22,11 @@ use super::state::{ALL, GapAt, St, Walk};
 use crate::base::{Code, Load, Refusal, Run};
 use crate::eval::{Collected, Ctx, Engine, Entries, Entry, Env, Rows};
 use crate::hole::{Hole, Linear, spread};
-use crate::model::{KeyVal, Reality, Value};
+use crate::model::{KeyVal, Node, NodeKind, Reality, Value};
 use crate::num::Num;
 use crate::syntax::{Bal, Expr, Stop};
 use crate::time::Day;
+use std::collections::BTreeSet;
 
 /// How a running read sees its place: as it stands at the decision's point, or only before
 /// it (refcore's `note_read`, its `live`). L §5.14.2.
@@ -384,7 +385,7 @@ impl Engine {
                 return Ok(Value::Hole(v));
             };
             for (into, src) in &read.legs {
-                let Value::Hole(h) = self.ev(m, &src.amount, &src.env, src.ctx.partial())? else {
+                let Value::Hole(h) = self.hole_again(m, src)? else {
                     return Ok(Value::Hole(v));
                 };
                 legs.push((h, *into));
@@ -406,6 +407,21 @@ impl Engine {
         Err(invariant("a projection's chain longer than its walks"))
     }
 
+    /// A hole leg's amount as a `partial` line reads it: read again as its movement read it, its
+    /// move the holder of its projections, and a decision's at the point before its own legs,
+    /// which aren't there for it (refcore's `leg_lin`, `before_point`). L §5.18 Partial
+    /// answers, §5.14.1, §8 What a result reads.
+    fn hole_again(&mut self, m: &Reality, src: &HoleSrc) -> Result<Value, Stop> {
+        let mut ctx = src.ctx.partial();
+        if let Some(at) = &mut ctx.at {
+            at.point = at.point.just_before();
+        }
+        let outer = self.holding(Node::new(NodeKind::Move, &src.move_id));
+        let read = self.ev(m, &src.amount, &src.env, ctx);
+        self.holder = outer;
+        read
+    }
+
     /// Each hole leg of `legs`, its hole, its direction at the place and where its amount was
     /// read, as a `partial` line reads it: read again under the line's clause, its linear part
     /// signed by its direction; none where one isn't linear, or is linear in other holes than
@@ -417,7 +433,7 @@ impl Engine {
     ) -> Result<Option<Vec<Linear>>, Stop> {
         let mut out = Vec::with_capacity(legs.len());
         for (hole, into, src) in legs {
-            let Value::Hole(h) = self.ev(m, &src.amount, &src.env, src.ctx.partial())? else {
+            let Value::Hole(h) = self.hole_again(m, src)? else {
                 return Ok(None);
             };
             let Some(lin) = h.linear_part().filter(|_| h.same_questions(hole)) else {
@@ -513,10 +529,12 @@ impl Engine {
     /// A place's balance at a point of a walk, with its register: the entries since its last
     /// reading, in a projection's walk those of the walks it continues before its point, the
     /// adjustments with a remainder there, the moves left out that touch it, in this walk and
-    /// those it continues (refcore's `read_state`, `merge_cum`, `st_value`). The run's ends
-    /// are tested here, once, so every walked read of a day outside them (`bal`, `value`, a
-    /// running read) is the hole naming the end it passes (refcore's `run_ends`). L §5.10,
-    /// §8.1 `HOLE-PRERUN`, `HOLE-POSTRUN`, §8.2; E §2, §4.3.
+    /// those it continues (refcore's `read_state`, `merge_cum`, `st_value`). A point before the
+    /// walk's own is read in the walk that holds it ([`Engine::walk_with`]), here, once, for every
+    /// balance, value and range of days. The run's ends are tested here too, so every walked
+    /// read of a day outside them (`bal`, `value`, a running read) is the hole naming the end
+    /// it passes (refcore's `run_ends`). L §5.10, §8.1 `HOLE-PRERUN`, `HOLE-POSTRUN`, §8.2;
+    /// E §2, §4.3 step 1.
     pub(super) fn read_state(
         &mut self,
         m: &Reality,
@@ -528,6 +546,7 @@ impl Engine {
         if let Some(hole) = outside_run(m, at.day, place) {
             return Ok(Value::Hole(hole));
         }
+        let id = self.walk_with(id, at)?;
         let walk = self.walk(id)?;
         let st = walk.pstate(m, place, unit, at);
         let anchor = walk.anchor_question(place);
@@ -592,7 +611,7 @@ impl Engine {
         }
         let (st, last) = walk.state(m, place, unit, at);
         let reset_seen = last.is_some() && st.rst.is_some();
-        let continued = walk.proj.as_ref().map(|p| (p.base, p.point));
+        let continued = walk.continues();
         if let Some(i) = last {
             let cum = self.walk_mut(id)?.cum(place, unit, i);
             met.merge(&cum);
@@ -702,6 +721,54 @@ impl Engine {
         crate::eval::lin_fold(m, &h, qty_value(m, &total, unit)?, parts)
     }
 
+    /// Which walk holds point `at` for a read in walk `id`: a projection's walk holds every
+    /// point from the one it starts after, where it stands on its starting balance; each point
+    /// before that one is the walk's it continues, and so on up the chain. The one answer to
+    /// "which walk holds day d": a state is read where it says, a projection from an earlier
+    /// day starts there, and a read over days or over movements takes each walk of the chain
+    /// up to the same points ([`Walk::continues`]).
+    /// E §4.3 step 1, L §5.14.1 (tally 2.3.2, ruling 60; #292).
+    ///
+    /// # Errors
+    ///
+    /// `ENGINE-INVARIANT` for a chain that loops, one longer than the walks there are.
+    pub(super) fn walk_with(&self, id: usize, at: At) -> Result<usize, Stop> {
+        let mut holder = id;
+        for _ in 0..=self.walks.len() {
+            match self.walk(holder)?.continues() {
+                Some((base, point)) if at < point => holder = base,
+                Some(_) | None => return Ok(holder),
+            }
+        }
+        Err(invariant("a chain of walks that loops"))
+    }
+
+    /// The units a place of unit any holds in walk `id`: those its log holds, and those of each
+    /// walk it continues up to the point it starts after, in the order of their names. L §5.10,
+    /// E §4.3 step 1.
+    ///
+    /// # Errors
+    ///
+    /// `ENGINE-INVARIANT` for a walk the engine lacks.
+    pub(super) fn units_held(&self, id: usize, place: &str) -> Result<BTreeSet<String>, Stop> {
+        let mut held = BTreeSet::new();
+        let mut until = None;
+        for wid in self.chain(id)? {
+            let walk = self.walk(wid)?;
+            for unit in walk.units_of(place) {
+                let by_then = match walk.entries(place, &unit).first() {
+                    Some(e) => up_to(until, e.at),
+                    None => until.is_none(),
+                };
+                if by_then {
+                    held.insert(unit);
+                }
+            }
+            until = walk.continues().map(|(_, point)| point);
+        }
+        Ok(held)
+    }
+
     /// Walk `id`, then each walk it continues, the nearest first: a projection's walk
     /// continues the walk it starts from (refcore's loops over `w.base`). E §4.3 step 1,
     /// L §5.14.1.
@@ -717,7 +784,7 @@ impl Engine {
                 return Err(invariant("a chain of walks that loops"));
             }
             chain.push(wid);
-            next = self.walk(wid)?.proj.as_ref().map(|p| p.base);
+            next = self.walk(wid)?.continues().map(|(base, _)| base);
         }
         Ok(chain)
     }
@@ -747,69 +814,37 @@ impl Engine {
         }
         self.walking.insert(id);
         self.push();
+        // a circle is a chain of projections (E §4.3 Nesting), and this walk is none: no
+        // decision open outside it is open in it
+        let outside = core::mem::take(&mut self.deciding);
+        let circles = self.parked.circles();
         let walked = self.advance(m, id);
+        self.deciding = outside;
+        // one of them that also ran in this walk closed there, and is open again
+        for circle in circles {
+            self.meet_circle(circle);
+        }
         self.pop_alone();
         self.walking.remove(&id);
         walked?;
         Ok(id)
     }
 
-    /// The walk of the timeline of cut `cut` from S through `day`, its plan pass listing no
-    /// plan's instance dated after it: what a leg read that day needs while the main walk
-    /// needs a cell still being computed outside it. Kept per day, a walk to a later day
-    /// serving an earlier one; none where it is refused at run (refcore's `prefix_walk`,
-    /// `plan_list`). E §3.2 (evaluation is demand-driven), §4.1, §4.2 step 5.
+    /// The main walk of cut `cut`, a walk that stopped at a run-time refusal as it stands: what
+    /// it refused before it stopped is refused, whichever read ran it (L §8 What a result
+    /// reads, §8.4). E §3.3, §4.2.
     ///
     /// # Errors
     ///
-    /// A load refusal met at run and `ENGINE-INVARIANT`, which stop the read (R-66); `Deep`
-    /// while a cell it needs waits on the work stack; `NotBuilt` for a leg whose day is a
-    /// hole, and for a read of a walk while it is walked.
-    pub(crate) fn prefix_walk(
-        &mut self,
-        m: &Reality,
-        cut: Day,
-        day: Option<Day>,
-    ) -> Result<Option<usize>, Stop> {
-        let Some(day) = day else {
-            return Err(Stop::NotBuilt(
-                "a leg's read whose walk needs a cell still being computed, its day a hole",
-            ));
-        };
-        let kept = self
-            .prefixes
-            .walks
-            .range((cut, day)..)
-            .next()
-            .filter(|((c, _), _)| *c == cut)
-            .map(|((_, upto), id)| (*upto, *id));
-        let (upto, id) = if let Some(found) = kept {
-            found
-        } else {
-            let id = self.walks.len();
-            let end = day.min(m.end);
-            let mut walk = Walk::new(cut, (m.start, end), self.timeline_world());
-            walk.upto = Some(day);
-            self.walks.push(walk);
-            #[cfg(feature = "counters")]
-            self.counts.add(crate::Unit::Walk);
-            self.prefixes.walks.insert((cut, day), id);
-            (day, id)
-        };
-        if self.walking.contains(&id) {
-            return Err(Stop::NotBuilt("a read of a walk while it is walked"));
-        }
-        let outer = self.body_upto.replace(upto);
-        self.walking.insert(id);
-        self.push();
-        let walked = self.advance(m, id);
-        self.pop_alone();
-        self.walking.remove(&id);
-        self.body_upto = outer;
-        match walked {
-            Ok(()) => Ok(Some(id)),
-            Err(Stop::Refused(r)) if super::order::run_time(&r) => Ok(None),
-            Err(stop) => Err(stop),
+    /// As [`Engine::main_walk`], but a run-time refusal.
+    pub(crate) fn walk_or_failed(&mut self, m: &Reality, cut: Day) -> Result<usize, Stop> {
+        match self.main_walk(m, cut) {
+            Err(Stop::Refused(r)) if super::order::run_time(&r) => self
+                .main_walks
+                .get(&cut)
+                .copied()
+                .ok_or_else(|| invariant("a main walk that stopped, not kept")),
+            walked => walked,
         }
     }
 
@@ -986,6 +1021,12 @@ pub(crate) fn state_value(m: &Reality, st: &St, unit: &str, anchor: &Hole) -> Re
         .as_ref()
         .ok_or_else(|| invariant("a balance with no value"))?;
     qty_value(m, v, unit)
+}
+
+/// Whether a walk's point `at` is at or before `until`, the point the walk that continues it
+/// starts after; every point is, of the walk the read is in. E §4.3 step 1.
+pub(super) fn up_to(until: Option<At>, at: At) -> bool {
+    until.is_none_or(|point| at <= point)
 }
 
 /// The walk holds the days S to E: a walked value of a day outside them is the hole naming

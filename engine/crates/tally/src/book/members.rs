@@ -22,7 +22,7 @@ use super::same::{Fact, Groups, and_list, inst_side, kept_once, obs_side, sides_
 use crate::base::{Code, Load, Refusal, Run};
 use crate::eval::{Collected, Ctx, Engine, Entry, Env};
 use crate::hole::{Hole, spread};
-use crate::model::{Fulfils, KeyVal, MoveInfo, MvRef, MvSrc, Reality, Span, Value};
+use crate::model::{Fulfils, KeyVal, MoveInfo, MvRef, MvSrc, ReadAt, Reality, Span, Value};
 use crate::num::Num;
 use crate::syntax::{Bind, Certainty, Stop};
 use crate::time::Day;
@@ -146,6 +146,7 @@ impl Moving {
                     keys: a.inst_keys.clone(),
                     leg: a.leg.name.clone(),
                     vids: a.vids.clone(),
+                    read: ReadAt(None),
                 },
             },
             Moving::Pad(p, at) => MvRef {
@@ -482,7 +483,7 @@ impl Engine {
             let Some(mv) = m.moves.get(name) else {
                 continue;
             };
-            let insts = self.plan_list(m, mv, cut)?;
+            let insts = self.move_instances(m, mv, cut)?;
             let Some(side) = insts.iter().find(|s| s.id == *x) else {
                 continue;
             };
@@ -734,24 +735,35 @@ impl Engine {
     /// The record behind a movement value at the reader's cut: an instance, an observation or
     /// an adjustment; none when the cut sees none (refcore's `mv_record`, `mv_by_id`).
     /// L §5.14, §3.1.
-    fn mv_record(&mut self, m: &Reality, v: &MvRef, ctx: Ctx) -> Result<Option<Moving>, Stop> {
+    pub(crate) fn mv_record(
+        &mut self,
+        m: &Reality,
+        v: &MvRef,
+        ctx: Ctx,
+    ) -> Result<Option<Moving>, Stop> {
         let cut = ctx.cut;
         match &v.src {
             MvSrc::Inst(move_id, _) => self.instance_by_id(m, move_id, &v.id, ctx),
             MvSrc::Obs => Ok(self.observation_by_id(m, &v.id, cut)?),
-            MvSrc::Adj { .. } => {
+            MvSrc::Adj { read, .. } => {
                 if let Some(r) = &self.adj_restrict
                     && let Some(a) = r.iter().find(|a| a.id == v.id)
                 {
                     return Ok(Some(Moving::Adj(a.clone())));
                 }
-                let all = self.unsettled_adjustments(m, cut)?;
-                if let Some(a) = all.into_iter().find(|a| a.id == v.id) {
+                if let Some(a) = self.adjustment_at(m, &v.id, cut)? {
                     return Ok(Some(Moving::Adj(a)));
                 }
-                // one of an instance whose day is a hole, a binding's member (tally 2.3 C-4)
-                let unsure = self.unsure_adjustments(m, cut)?;
-                Ok(unsure.into_iter().find(|a| a.id == v.id).map(Moving::Adj))
+                // what the walk books for it, a settlement or a movement keyed by it, dated
+                // before its version is known, reads it from the list that gave the key, as it
+                // does while the settlements are linked (L §5.14.3, a settlement dated on the
+                // instance's own day; E §5 step 5); for any other reader there is none
+                match read.0 {
+                    Some(list) if list > cut => {
+                        Ok(self.adjustment_at(m, &v.id, list)?.map(Moving::Adj))
+                    }
+                    Some(_) | None => Ok(None),
+                }
             }
             MvSrc::Kind(_) => Ok(None),
             MvSrc::Missing => {
@@ -769,6 +781,26 @@ impl Engine {
                     .map(|(p, at)| Moving::Pad(p, at)))
             }
         }
+    }
+
+    /// The adjustment `id` in cut `cut`'s list, or, of an instance whose day is a hole, among
+    /// those a binding also gives (tally 2.3 C-4); none where that cut makes none. E §5 step 4.
+    ///
+    /// # Errors
+    ///
+    /// As [`Engine::unsettled_adjustments`].
+    fn adjustment_at(
+        &mut self,
+        m: &Reality,
+        id: &str,
+        cut: Day,
+    ) -> Result<Option<Adjustment>, Stop> {
+        let all = self.unsettled_adjustments(m, cut)?;
+        if let Some(a) = all.into_iter().find(|a| a.id == id) {
+            return Ok(Some(a));
+        }
+        let unsure = self.unsure_adjustments(m, cut)?;
+        Ok(unsure.into_iter().find(|a| a.id == id))
     }
 
     /// The existence cell of movement `v`, a move's instance at the reader's cut, a plan's or a
@@ -868,7 +900,7 @@ impl Engine {
     ///
     /// # Errors
     ///
-    /// `RUN-NONE` for a move's instance that doesn't exist; `RUN-RECORD` for another movement
+    /// `RUN-NONE` for a move's instance or an adjustment that doesn't exist; `RUN-RECORD` for another movement
     /// the cut doesn't see; the movement's refusal; a refused leg; `LOAD-FIELD` for a field it
     /// lacks.
     pub(crate) fn mv_field(
@@ -878,14 +910,22 @@ impl Engine {
         name: &str,
         ctx: Ctx,
     ) -> Result<Value, Stop> {
-        let Some(src) = self.mv_record(m, v, ctx)? else {
+        let found = match self.mv_record(m, v, ctx)? {
+            // its change is refused where a leg one of its states reads is, by the booking it
+            // adjusts (L §8 What a result reads; tally 2.3.2)
+            Some(Moving::Adj(a)) if name == "change" => {
+                Some(Moving::Adj(self.change_as_read(m, a, ctx)?))
+            }
+            found => found,
+        };
+        let Some(src) = found else {
             let instance = match &v.src {
-                MvSrc::Inst(..) => true,
+                MvSrc::Inst(..) | MvSrc::Adj { .. } => true,
                 MvSrc::Missing => {
                     let id = v.id.split_once('[').map_or(v.id.as_str(), |(n, _)| n);
                     m.moves.get(id).is_some()
                 }
-                MvSrc::Obs | MvSrc::Adj { .. } | MvSrc::Kind(_) | MvSrc::Pad => false,
+                MvSrc::Obs | MvSrc::Kind(_) | MvSrc::Pad => false,
             };
             if instance {
                 return Err(not_there(&v.id));
@@ -934,6 +974,9 @@ impl Engine {
             // 2.3.1 rulings 23 (a))
             Moving::Plan(i) => {
                 if let Some(h) = cell_of(i)? {
+                    if let Some(err) = self.refused_field(m, i, name, ctx)? {
+                        return Err(Stop::Refused(err));
+                    }
                     self.absorb(i.exist_coll.as_ref().unwrap_or(&i.coll));
                     return Ok(Value::Hole(h));
                 }
@@ -993,7 +1036,14 @@ impl Engine {
             }),
             "fulfils" => self.fulfils_of(m, &src, ctx.cut),
             _ if is_leg => self.leg_field(m, &src, name, ctx),
-            _ => attr_field(m, &src, name),
+            _ => {
+                if let Moving::Plan(i) = &src
+                    && let Some(err) = self.refused_field(m, i, name, ctx)?
+                {
+                    return Err(Stop::Refused(err));
+                }
+                attr_field(m, &src, name)
+            }
         }
     }
 
@@ -1260,6 +1310,37 @@ impl Engine {
         }
     }
 
+    /// What refuses field `name` of plan instance `i`, a leg or an attribute that reaches one:
+    /// its amount's own refusal, else the walk's; none for any other field. Where a hole reaches
+    /// the instance too, as its existence, the refusal is its answer (L §8 What an operation
+    /// decides). E §4.2 step 5, Holes in the walk.
+    pub(crate) fn refused_field(
+        &mut self,
+        m: &Reality,
+        i: &Inst,
+        name: &str,
+        ctx: Ctx,
+    ) -> Result<Option<Refusal>, Stop> {
+        let leg = i.legs.iter().find(|lg| lg.name == name);
+        if let Some(LegVal {
+            amount: Amount::Refused(r),
+            ..
+        }) = leg
+        {
+            return Ok(Some(r.clone()));
+        }
+        let attrs = m.graph.leg_attrs.get(&i.move_id);
+        if leg.is_none() && !attrs.is_some_and(|attrs| attrs.contains(name)) {
+            return Ok(None);
+        }
+        let back = self.trace_walked();
+        let refused = self.leg_refused(m, (&i.id, name), ctx)?;
+        if refused.is_none() {
+            self.trace_walked_back(back);
+        }
+        Ok(refused)
+    }
+
     /// A movement's leg as a record, `from`, `to`, `amount`, `day`; a leg the walk refused is
     /// refused (refcore's `mv_field`, a leg). L §5.14, E §4.2 step 5.
     fn leg_field(
@@ -1276,18 +1357,14 @@ impl Engine {
             Moving::Pad(p, _) => core::slice::from_ref(&p.leg),
         };
         if let Some(lg) = legs.iter().find(|lg| lg.name == name) {
-            let day = lg
-                .day
-                .day()
-                .or_else(|| src.day().as_ref().and_then(Dated::day));
             if let Amount::Refused(r) = &lg.amount {
-                self.booked_walk(m, src, (name, day), ctx)?;
+                self.booked_walk(m, src, name, ctx)?;
                 return Err(Stop::Refused(r.clone()));
             }
             // the walk is a cause an explanation prints in its own form only where it refused
             // the leg; else the leg is its instance's, traced as the instance was (E §10)
             let back = self.trace_walked();
-            if let Some(err) = self.leg_refused(m, (src.id(), name), day, ctx)? {
+            if let Some(err) = self.leg_refused(m, (src.id(), name), ctx)? {
                 return Err(Stop::Refused(err));
             }
             self.trace_walked_back(back);
@@ -1323,13 +1400,7 @@ impl Engine {
     /// # Errors
     ///
     /// `ENGINE-INVARIANT`, or a part not built yet, met building the walk.
-    fn booked_walk(
-        &mut self,
-        m: &Reality,
-        src: &Moving,
-        (name, day): (&str, Option<Day>),
-        ctx: Ctx,
-    ) -> Result<(), Stop> {
+    fn booked_walk(&mut self, m: &Reality, src: &Moving, name: &str, ctx: Ctx) -> Result<(), Stop> {
         let Moving::Plan(i) = src else {
             return Ok(());
         };
@@ -1337,7 +1408,7 @@ impl Engine {
             return Ok(());
         }
         let back = self.trace_walked();
-        let walked = self.leg_refused(m, (src.id(), name), day, ctx);
+        let walked = self.leg_refused(m, (src.id(), name), ctx);
         self.trace_walked_back(back);
         match walked {
             Ok(_) | Err(Stop::Refused(_)) => Ok(()),
@@ -2433,6 +2504,145 @@ version v
                 ],
                 "{ask}"
             );
+        }
+    }
+
+    /// A pay on 1 March, raised by 6.00 PLN by a version known in July, a settlement of the
+    /// change, keyed by it and dated before that version is known (#287's
+    /// review of G3, B3; ruling 72).
+    const RAISED: &str = r#"model raised
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+place acct: accounts PLN lives 2026-01-01..
+
+place shop: accounts PLN lives 2026-01-01..
+
+input amt: money PLN
+
+input early: date
+
+input late: date
+
+move pay: transfers
+  on early
+  leg cash from acct to shop amount amt
+
+move redo[a in adjustments over ..]: transfers
+  on early
+  leg cash from acct to shop amount a.change
+  fulfils a
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  amt = 5.00 PLN
+  early = 2026-03-01
+  late = 2026-08-01
+  opening[acct] = 500.00 PLN at 2026-01-01 start
+  opening[shop] = 0.00 PLN at 2026-01-01 start
+
+version w
+  cite s
+  governs always
+  known 2026-07-01
+  replace amt = 11.00 PLN
+
+ask own: x.change for x in adjustments over 2026
+
+ask c_day: x.change for x in adjustments over 2026 as known x.adjusts.day
+
+ask c_pin: x.change for x in adjustments over 2026 with known early
+
+ask c_sum: sum(x.change as if {known early} for x in adjustments over 2026)
+
+ask c_date: x.day for x in adjustments over 2026 as known x.adjusts.day
+
+ask c_what: x.adjusts.cash.amount for x in adjustments over 2026 as known early
+
+ask c_late: x.change for x in adjustments over 2026 as known late
+
+ask c_none: sum(x.change for x in adjustments over 2026) as known early
+
+ask settled: bal(shop, 2026-12-01)
+
+ask legs: b.cash.amount for b in transfers over 2026-03 where b.fulfils != none
+"#;
+
+    #[test]
+    fn an_adjustment_is_read_at_its_readers_cut() {
+        // L §4.5: what a version states is "seen under a cut K only when known by K"; §5.14: a
+        // field read of an instance that doesn't exist, `.day` included, is refused. Only what
+        // the walk books for an adjustment, dated before its version is known, reads it from
+        // the list that gave its key (§5.14.3)
+        let head = |ask: &str| lines_of(RAISED, "", ask).into_iter().next();
+        let bound = "(x = adjustments[pay.cash, w])";
+        let gone = "refused: RUN-NONE adjustments[pay.cash, w] doesn't exist: a field read of it";
+        for ask in ["c_day", "c_date"] {
+            assert_eq!(head(ask), Some(format!("{ask} {bound}: {gone}")), "{ask}");
+        }
+        assert_eq!(head("c_sum"), Some(format!("c_sum: {gone}")), "each term");
+        assert_eq!(head("c_pin"), None, "no member at that cut");
+        assert_eq!(head("c_what"), None, "nor here");
+        assert_eq!(head("c_none"), Some("c_none: 0".to_owned()), "nor in a sum");
+        for ask in ["own", "c_late"] {
+            let known = Some(format!("{ask} {bound}: 6.00 PLN"));
+            assert_eq!(head(ask), known, "{ask}: its cut knows it");
+        }
+        for (ask, booked) in [
+            ("settled", "settled: 11.00 PLN"),
+            (
+                "legs",
+                "legs (b = redo[adjustments[pay.cash, w]]): 6.00 PLN",
+            ),
+        ] {
+            assert_eq!(head(ask), Some(booked.to_owned()), "{ask}");
+        }
+    }
+
+    #[test]
+    fn a_def_of_an_adjustment_is_the_walks_or_its_readers_never_the_first_ones() {
+        // L §4.5, §5.14.3 (ruling 72): the settlement reads the change through a def at a cut
+        // before its version, from the list that gave its key; an ask and a decision, whose
+        // bindings gave theirs, find none there. Each part of an ask is the same whichever is
+        // read first
+        let chg = "def chg[a in adjustments]: money PLN = a.change as if {known early}\n\n\
+             move dec: transfers\n  on late\n  reads acct\n  leg cash from acct to jar amount \
+             min(bal(acct), sum(chg[x] for x in adjustments over ..))\n\nversion v\n";
+        let sum = "sum(chg[x] for x in adjustments over 2026)";
+        let shop = "bal(shop, 2026-12-01)";
+        let text = RAISED
+            .replace("amount a.change", "amount chg[a]")
+            .replace(
+                "place shop:",
+                "place jar: accounts PLN lives 2026-01-01..\n\nplace shop:",
+            )
+            .replace("version v\n", chg);
+        let asks = format!(
+            "\nask k_sum: {sum}\n\nask k_shop: {shop}\n\nask k_dec: dec.cash.amount\n\nask \
+             k_one: {sum}, {shop}\n\nask k_two: {shop}, {sum}\n"
+        );
+        let head = |ask: &str| {
+            lines_of(&format!("{text}{asks}"), "", ask)
+                .into_iter()
+                .next()
+        };
+        let gone = "refused: RUN-NONE adjustments[pay.cash, w] doesn't exist: a field read of it";
+        for (ask, answer) in [
+            ("k_sum", gone.to_owned()),
+            ("k_shop", "11.00 PLN".to_owned()),
+            ("k_dec", gone.to_owned()),
+            ("k_one", format!("({gone}, 11.00 PLN)")),
+            ("k_two", format!("(11.00 PLN, {gone})")),
+        ] {
+            assert_eq!(head(ask), Some(format!("{ask}: {answer}")), "{ask}");
         }
     }
 }

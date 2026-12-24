@@ -1,0 +1,50 @@
+model n1_used
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+source s "invented"
+unit PLN: currency minor 0.01
+place world: outside lives 1900-01-01..
+place k: accounts PLN lives 2026-01-01..
+place x: accounts PLN lives 2026-01-01..
+place sav: accounts PLN lives 2026-01-01..
+place p: accounts PLN lives 2026-01-01..
+input nil: money PLN
+input half: money PLN
+input goal: money PLN
+input ed: date
+input d1: date
+input b: date
+input later: date
+def left: money PLN = bal(k, ed) from b
+move alfa: transfers
+  on b
+  reads k
+  leg cash from k to x amount left - goal
+move beta: transfers
+  on b
+  reads x
+  leg cash from x to sav amount min(half, bal(x, ed) from b)
+move gamma: transfers
+  on later
+  reads sav
+  leg cash from world to k amount min(half, bal(sav))
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  nil = 0.00 PLN
+  half = 30.00 PLN
+  goal = 90.00 PLN
+  ed = 2026-06-20
+  d1 = 2026-04-01
+  b = 2026-04-24
+  later = 2026-05-10
+  opening[k] = 100 PLN at 2026-01-01 start
+  opening[x] = 20 PLN at 2026-01-01 start
+  opening[sav] = 0 PLN at 2026-01-01 start
+  opening[p] = 0 PLN at 2026-01-01 start
+ask u1: left
+ask u2: alfa.cash.amount + goal
+ask u3: explain left

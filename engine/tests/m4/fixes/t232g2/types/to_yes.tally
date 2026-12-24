@@ -1,0 +1,25 @@
+model lt2
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "a pin replaces the normal, so whether the cdf needs a step is known at the read"
+
+source s "invented"
+
+input alt: dist
+input two: num
+input yy: num
+
+def nd: dist = normal(two, yy) to 1e-3
+
+ask q: cdf(nd, yy)
+ask other: cdf(nd, yy) with nd = alt
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  alt = binomial(3, 0.5)
+  two = 2
+  yy = 1

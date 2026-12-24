@@ -1,0 +1,68 @@
+
+
+model fulfil
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "a row that fulfils a payment named by a money, where the payments run over num PLN, and the other way round"
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  nzero = 0 PLN
+  zero = 0 PLN
+  two = 2 PLN
+  one = 1 PLN
+  nfive = 5 PLN
+  fee = 5 PLN
+  day = 2026-07-01
+  opening[acc] = 100 PLN at 2026-01-01 start
+  bank[b1] = (on: 2026-05-04, kind: pays, leg cash from acc to shop amount 7.00 PLN, fulfils: zq01mv[2 PLN])
+
+ask e: zq01mv[nfive].cash.amount
+
+ask d: flows(zq01mv[two], 2026), flows(zq01mv[one], 2026), flows(zq02mv[one], 2026)
+
+ask c: count(p in pays over 2026), count(p in pams over 2026)
+
+ask b: observed(zq01mv[two]).cash.amount, observed(zq01mv[one])
+
+ask a: bal(shop, PLN, 2026-07-31)
+
+move zq02mv[g in zero .. two step one]: pams
+  on day
+  leg cash from acc to shop amount fee
+
+move zq01mv[g in nzero .. two step one]: pays
+  on day
+  leg cash from acc to shop amount fee
+
+place shop: outside lives 2026-01-01..
+
+place acc: accounts PLN lives 2026-01-01..
+
+kind pams: transfers
+
+kind pays: transfers
+
+input bank: observed
+
+input day: date
+
+input fee: money PLN
+
+input nfive: num PLN
+
+input one: money PLN
+
+input two: money PLN
+
+input zero: money PLN
+
+input nzero: num PLN
+
+unit PLN: currency minor 0.01
+
+source s "invented"

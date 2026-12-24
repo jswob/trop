@@ -1,0 +1,218 @@
+# L §7.1 (tally 2.3.2, rulings 35 and 37): a lone figure that gives a value to anything declared is in its declared unit,
+# over a `num %` in per cent, wherever it stands: a row and a record's field in it, however deep (q_rec, q_deep), a pin
+# of an item, a record or a field, an `if`'s branch in it, an `as if` (q_*pin*, q_*asif), a band's ends and values (q_bd,
+# q_be, q_br, q_bw), an argument (bd(1)), an attribute and an observed row's (q_attr, q_obs), a solve's bracket and step
+# (q_solv*), a record's field in a rule (q_ruled). `num %/year` likewise (q_year, q_ry, q_zero). In a comparison and in a
+# band's formula nothing changes: 1 is 100 % (q_cmp, q_chk), 3600 is in x's unit (q_be).
+=== m.tally
+model places
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+source s "invented"
+unit PLN: currency minor 0.01
+index ks = int 1..3
+kind pays: event certain
+  leg cash: PLN
+  attr shr: num %
+  attr rr: (r num %, n int)
+place konto: accounts PLN lives 2026-01-01..
+place work: accounts PLN lives 2026-01-01..
+input item: num %
+input keyed[k in ks]: num %
+input rec: (r num %, n int)
+input deep: (o (r num %, n int), n int)
+input year: num %/year
+input ry: (r num %/year, n int)
+input c: num
+input dd: date
+input p20: num %
+input p49: num %
+input p50: num %
+input p7: num %
+input six: num
+input y4: num %/year
+input y5: num %/year
+input bank: observed
+band bd(x: num %): num %
+band be(x: num %): num
+band br(x: num): (r num %, n int)
+band bw(x: num %/year): num
+def ruled: (r num %, n int)
+  rule here = (r: 1, n: 1)
+def rulin: (r num %, n int)
+  rule here = (r: if c > 0 then 1 else item, n: 1)
+def plus: num % = item
+def zero: num %/year
+  rule here = 1
+move mv: pays
+  on dd
+  leg cash from konto to work amount 1 PLN
+  attr shr = 1
+  attr rr = (r: 1, n: 1)
+ask q_item: item
+ask q_item_pin: item with item = 20
+ask q_item_pinif: item with item = if c > 0 then 20 else 1
+ask q_i_asif: item as if {item = 20}, item as if {item = if c > 0 then 1 else 0}
+ask q_keyed: keyed[k] for k in ks with keyed[2] = 20
+ask q_rec: rec, rec.r, rec.r * 1
+ask q_rec_pin: rec, rec.r with rec = (r: 20, n: 1)
+ask q_rec_pin1: rec.r with rec = (r: 1, n: 1)
+ask q_f_pin: rec, rec.r with rec.r = 20
+ask q_f_pin1: rec.r with rec.r = 1
+ask q_f_pinif: rec.r with rec.r = if c > 0 then 20 else 1
+ask q_f_asif: rec.r as if {rec.r = 20}, rec.r as if {rec = (r: 20, n: 1)}
+ask q_deep: deep, deep.o, deep.o.r
+ask q_deep_pin: deep.o.r with deep.o = (r: 20, n: 1)
+ask q_deep_pin2: deep.o.r with deep.o.r = 20
+ask q_deep_pin3: deep.o.r with deep = (o: (r: 20, n: 1), n: 1)
+ask q_year: year
+ask q_year_pin: year with year = 5
+ask q_ry: ry, ry.r
+ask q_ry_pin: ry.r with ry.r = 5
+ask q_ry_pin2: ry.r with ry = (r: 5, n: 1)
+ask q_bd: bd(p20), bd(p49), bd(p50), bd(1)
+ask q_be: be(p20), be(p49), be(p50)
+ask q_br: br(1), br(1).r, br(six).r
+ask q_bw: bw(y4), bw(y5), bw(1)
+ask q_ruled: ruled, ruled.r, rulin.r
+ask q_ruled_pin: ruled.r with ruled.r = 20
+ask q_plus: plus with plus = 20
+ask q_zero: zero
+ask q_attr: mv.shr, mv.rr, mv.rr.r
+ask q_solv: solve item == p7 for item in [0, 10] to 1
+ask q_solv1: solve item == p7 for item in [0, 10 %] to 1 %
+ask q_solvr: solve year == y5 for year in [0, 10] to 1
+ask q_cmp: rec.r == 1, item == 1, 1 + rec.r, rec.r == item
+ask q_chk: check rec.r == 1
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  item = 10.4
+  keyed[1] = 1
+  keyed[2] = 2
+  keyed[3] = 100 %
+  rec = (r: 10.4, n: 5)
+  deep = (o: (r: 10.4, n: 5), n: 6)
+  year = 5
+  ry = (r: 5, n: 2)
+  c = 1
+  dd = 2026-02-01
+  p20 = 20 %
+  p49 = 49 %
+  p50 = 50 %
+  p7 = 7
+  six = 6
+  y4 = 4 %/year
+  y5 = 5 %/year
+  bd: [0, 50) = 1
+  bd: [50, inf) = 20
+  be: [0, 50) = 1
+  be: [50, inf) = 0.12 * x - 3600
+  br: [0, 5) = (r: 1, n: 1)
+  br: [5, inf) = (r: 20, n: 1)
+  bw: [0, 5) = 1
+  bw: [5, inf) = 2
+  opening[konto] = 5000 PLN at 2026-01-01 start "s"
+  opening[work] = 0 PLN at 2026-01-01 start "s"
+  bank[r1] = (on: 2026-02-03, kind: pays, leg cash from konto to work amount 2 PLN, shr: 10.4, rr: (r: 10.4, n: 1))
+ask q_obs: bank[r1].shr, bank[r1].rr, bank[r1].rr.r
+=== expect
+q_attr: (1 %, (r: 1 %, n: 1), 1 %)
+  cut 2026-06-30
+q_bd: (1 %, 1 %, 20 %, 1 %)
+  cut 2026-06-30
+q_be: (1, 1, -3 599.94)
+  cut 2026-06-30
+q_br: ((r: 1 %, n: 1), 1 %, 20 %)
+  cut 2026-06-30
+q_bw: (1, 2, 1)
+  cut 2026-06-30
+q_chk: differs: rec.r = 10.4 %, 1 = 1, difference -89.6 %
+  cut 2026-06-30
+q_cmp: (false, false, 110.4 %, true)
+  cut 2026-06-30
+q_deep: ((o: (r: 10.4 %, n: 5), n: 6), (r: 10.4 %, n: 5), 10.4 %)
+  cut 2026-06-30
+q_deep_pin: 20 %
+  pinned: deep.o = (r: 20 %, n: 1)
+  cut 2026-06-30
+q_deep_pin2: 20 %
+  pinned: deep.o.r = 20 %
+  cut 2026-06-30
+q_deep_pin3: 20 %
+  pinned: deep = (o: (r: 20 %, n: 1), n: 1)
+  cut 2026-06-30
+q_f_asif: (20 %, 20 %)
+  pinned: rec = (r: 20 %, n: 1)
+  pinned: rec.r = 20 %
+  cut 2026-06-30
+q_f_pin: ((r: 20 %, n: 5), 20 %)
+  pinned: rec.r = 20 %
+  cut 2026-06-30
+q_f_pin1: 1 %
+  pinned: rec.r = 1 %
+  cut 2026-06-30
+q_f_pinif: 20 %
+  pinned: rec.r = 20 %
+  cut 2026-06-30
+q_i_asif: (20 %, 1 %)
+  pinned: item = 1 %
+  pinned: item = 20 %
+  cut 2026-06-30
+q_item: 10.4 %
+  cut 2026-06-30
+q_item_pin: 20 %
+  pinned: item = 20 %
+  cut 2026-06-30
+q_item_pinif: 20 %
+  pinned: item = 20 %
+  cut 2026-06-30
+q_keyed (k = 1): 1 %
+  cut 2026-06-30
+q_keyed (k = 2): 20 %
+  pinned: keyed[2] = 20 %
+  cut 2026-06-30
+q_keyed (k = 3): 100 %
+  cut 2026-06-30
+q_obs: (10.4 %, (r: 10.4 %, n: 1), 10.4 %)
+  cut 2026-06-30
+q_plus: 20 %
+  pinned: plus = 20 %
+  cut 2026-06-30
+q_rec: ((r: 10.4 %, n: 5), 10.4 %, 0.104)
+  cut 2026-06-30
+q_rec_pin: ((r: 20 %, n: 1), 20 %)
+  pinned: rec = (r: 20 %, n: 1)
+  cut 2026-06-30
+q_rec_pin1: 1 %
+  pinned: rec = (r: 1 %, n: 1)
+  cut 2026-06-30
+q_ruled: ((r: 1 %, n: 1), 1 %, 1 %)
+  cut 2026-06-30
+q_ruled_pin: 20 %
+  pinned: ruled.r = 20 %
+  cut 2026-06-30
+q_ry: ((r: 0.05 1/year, n: 2), 0.05 1/year)
+  cut 2026-06-30
+q_ry_pin: 0.05 1/year
+  pinned: ry.r = 0.05 1/year
+  cut 2026-06-30
+q_ry_pin2: 0.05 1/year
+  pinned: ry = (r: 0.05 1/year, n: 1)
+  cut 2026-06-30
+q_solv: 7 %
+  cut 2026-06-30
+q_solv1: 7 %
+  cut 2026-06-30
+q_solvr: 0.05 1/year
+  cut 2026-06-30
+q_year: 0.05 1/year
+  cut 2026-06-30
+q_year_pin: 0.05 1/year
+  pinned: year = 0.05 1/year
+  cut 2026-06-30
+q_zero: 0.01 1/year
+  cut 2026-06-30

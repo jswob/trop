@@ -1,0 +1,28 @@
+model m6g5bgivendiff
+  tally 2
+  on 2026-10-25
+  start 2026-01-01
+  end 2027-12-31
+  note "L §6.4, §5.16: a scenario may give a def a distribution, `given nd = binomial(4, 0.5)`: 5/16 of its values are at most 1 (qc, qd), 11/16 at most 2 (qb). Outside it nd is a normal with no to for its cdf."
+
+source s "invented"
+
+input x: num
+
+input t: num
+
+def nd: dist = normal(x, t) to 1e-3 at reader
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  x = 1 "s"
+  t = 2 "s"
+
+ask qa: x law 2026-06-30
+
+ask qb: diff(cdf(nd, t)) in sc against m6g5bgivendiff law 2026-06-30
+
+ask qc: cdf(nd, x) as if {scenario sc} law 2026-06-30
+ask qd: cdf(nd, x) in sc law 2026-06-30

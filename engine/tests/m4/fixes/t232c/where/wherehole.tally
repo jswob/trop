@@ -1,0 +1,48 @@
+model wherehole
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+  note "a where that is a hole at one cut and true at a later one: the fee exists then, and nothing booked changed"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index ks = [k1]
+
+input x[k in ks]: int
+
+input low: int
+
+input day: date
+
+input top: money PLN
+
+place konto: accounts PLN lives 2026-01-01..
+
+place shop: outside lives 1900-01-01..
+
+move fee[k in ks where x[k] > low]: transfers
+  on day
+  leg cash from konto to shop amount top
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  x[k1] = ? "is there a fee?"
+  low = 0
+  day = 2026-01-20
+  top = 5.00 PLN
+  opening[konto] = 100.00 PLN at 2026-01-01 start
+
+version w
+  cite s
+  governs always
+  known 2026-03-01
+  replace x[k1] = 1
+
+ask q1: bal(konto, 2026-06-30) as known 2026-02-15
+
+ask q2: bal(konto, 2026-06-30) as known 2026-03-15

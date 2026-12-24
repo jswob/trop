@@ -1,0 +1,9 @@
+scenario sc over o
+  tally 2
+  from 2026-02-01
+
+version sv
+  cite s
+  governs 2026-02-01..
+  known 2026-01-20
+  crew + [jan] lives 2026-05-01..

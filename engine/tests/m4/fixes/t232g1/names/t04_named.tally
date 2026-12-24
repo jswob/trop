@@ -1,0 +1,106 @@
+
+
+model x
+  tally 2
+  on 2027-01-01
+  start 2027-01-01
+  end 2027-12-31
+
+ask a8: count(o in notes over yy)
+
+ask a7: zq01mv[a].cash.amount
+
+ask a5: sum(p.amt for p in outs over yy)
+
+ask a4: zq05mv.cash.amount, bal(bar, 2027-05-01)
+
+ask a3: zq04mv.amt, zq03mv.amt
+
+ask a2: zq01mv[b].amt
+
+ask a1: zq01mv[a].amt
+
+move zq05mv: transfers
+  on d3
+  leg cash from acct to bar amount zq01mv[b].amt
+
+move zq03mv: notes
+  on d3
+  attr amt = sum(p.amt for p in outs over yy)
+
+move zq04mv: notes
+  on d2
+  attr amt = zq01mv[a].amt
+
+move zq01mv[k in ks]: outs
+  on d2
+  attr amt = if k == a then zq02mv.cash.amount else fee
+  leg cash from acct to shop amount fee
+
+index ks = [a, b]
+
+move zq02mv: transfers
+  on d1
+  leg cash from sav to acct amount take
+
+version v
+  cite s
+  governs always
+  known 2027-01-01
+  take = 50.00 PLN
+  fee = 7.00 PLN
+  tru = true
+  d1 = 2027-02-10
+  d2 = 2027-03-10
+  d3 = 2027-04-10
+  yy = 2027
+  opening[acct] = 500.00 PLN at 2027-01-01 start
+  opening[sav] = 20.00 PLN at 2027-01-01 start
+  opening[shop] = 0.00 PLN at 2027-01-01 start
+  opening[bar] = 0.00 PLN at 2027-01-01 start
+
+place bar: accounts PLN lives 2027-01-01..
+
+place shop: accounts PLN lives 2027-01-01..
+
+place sav: pot lives 2027-01-01..
+
+place acct: accounts PLN lives 2027-01-01..
+
+input tru: bool
+
+input unk: money PLN
+
+input yy: year
+
+input d3: date
+
+input d2: date
+
+input d1: date
+
+input fee: money PLN
+
+input take: money PLN
+
+kind dues: event certain
+  leg cash: PLN
+  attr due: date
+
+kind notes: event certain
+  attr amt: money PLN
+
+kind two: event certain
+  leg cash: PLN
+  leg more: PLN
+  attr amt: money PLN
+
+kind outs: event certain
+  leg cash: PLN
+  attr amt: money PLN
+
+kind pot: place PLN min 0
+
+unit PLN: currency minor 0.01
+
+source s "invented"

@@ -1,0 +1,43 @@
+# L §5.11, §5.16 (tally 2.3.2, R4, S3): a sample pin whose value is refused pins that: the sample is refused where it is
+# read, and nothing else is.
+=== m.tally
+model m
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input one: num
+input zero: num
+
+def fact: dist = normal(one, one) to 1e-3
+def y: num = fact + one
+
+ask q1: mean(y) with sample fact = ln(zero) to 1 paths 10 seed 1
+ask q2: one with sample fact = ln(zero) to 1
+ask q3: mean(y) with sample fact.u = one + one paths 10 seed 1
+ask q4: one with sample fact.u = one + one
+ask q5: mean(y) with sample fact = one paths 10 seed 1
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  one = 1
+  zero = 0
+=== expect
+q1: refused: RUN-DOMAIN ln(0) outside its domain
+  cut 2026-06-30
+q2: 1
+  cut 2026-06-30
+q3: refused: RUN-DOMAIN sample fact.u = 2: a uniform lies strictly between 0 and 1 (L §5.16 step 3)
+  cut 2026-06-30
+q4: 1
+  cut 2026-06-30
+q5: 2 (standard error 0; 10 paths; horizon none)
+  pinned sample: fact = 1
+  cut 2026-06-30

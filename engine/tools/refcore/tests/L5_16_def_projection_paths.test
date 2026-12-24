@@ -1,0 +1,48 @@
+# L §5.16 (tally 2.3.2, ruling 52, #290): `paths` estimates a def's projection from a day after a random sale.
+=== m.tally
+model def_projection
+  tally 2
+  on 2026-01-02
+  start 2026-01-01
+  end 2026-03-31
+  note "A decision that looks ahead counts what is open at the clause's value and what has come as it was drawn"
+source src "invented"
+unit PLN: currency minor 0.01
+place konto: accounts PLN lives 2026-01-01..
+place sav: accounts PLN lives 2026-01-01..
+place world: outside lives 1900-01-01..
+input rain[m in months]: dist
+input gain: money PLN
+input keep: money PLN
+input dom: int
+input sdom: int
+def least[m in months]: num PLN = min(bal(konto, d) from day_of(m, sdom) random at mean for d in day_of(m, sdom) .. end_of(m) - 1 day step 1 day)
+move sale[m in months]: transfers
+  on day_of(m, dom)
+  leg cash from world to konto amount round(gain * rain[m], minor(PLN), half-up)
+move put_by[m in months]: transfers
+  on day_of(m, sdom)
+  reads konto
+  leg cash from konto to sav amount max(0 PLN, round(least[m], minor(PLN), half-up) - keep)
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  opening[konto] = 200 PLN at 2026-01-01 start
+  opening[sav] = 0 PLN at 2026-01-01 start
+  rain[*] = binomial(1, 0.25)
+  gain = 100 PLN
+  keep = 150 PLN
+  dom = 3
+  sdom = 20
+ask a: mean(least[2026-02]) paths 200 seed 1
+ask b: least[2026-02] paths 200 seed 1 path 1
+=== expect
+a: 176.5 PLN (standard error 3.128528; 200 paths; horizon none)
+  left out: put_by, 1 instances, first 2026-01-20
+  left out: put_by, 1 instances, first 2026-02-20
+  cut 2026-01-02
+b: 150 PLN
+  left out: put_by, 1 instances, first 2026-01-20
+  left out: put_by, 1 instances, first 2026-02-20
+  cut 2026-01-02

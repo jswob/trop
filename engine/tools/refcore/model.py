@@ -5,6 +5,7 @@ and their rows (inputs' rows, givens, band tables, rule versions), the
 namespace (top-level ids; GD-1: no regimes).
 """
 import datetime
+import re
 from fractions import Fraction
 
 from . import units as U
@@ -466,7 +467,23 @@ class IndexInfo:
         return None
 
 
+_LISTED = re.compile(r'(-?\d+)\.(\d+)$|(\d{4})-(\d\d)-(\d\d)$')
+
+
+def _listed(text):
+    """A key of a key list by what it is, so a decimal or a day written there meets the same value computed (L §2.5)."""
+    hit = _LISTED.match(text)
+    if hit is None:
+        return ('key', '[list]', text)
+    if hit.group(3):
+        return ('d', datetime.date(int(hit.group(3)), int(hit.group(4)), int(hit.group(5))))
+    q = Fraction(text)
+    return ('v', q if q.denominator != 1 else int(q))
+
+
 def _kv(k):
+    if type(k).__name__ == 'ListKey' or isinstance(k, Key) and k.index == '[list]':
+        return _listed(k.name)
     if isinstance(k, (Key, Thing)):
         return k.key()
     if type(k).__name__ == 'Mv':
@@ -475,12 +492,13 @@ def _kv(k):
         return ('p',) + k.key()
     if isinstance(k, datetime.date):
         return ('d', k)
-    if type(k).__name__ == 'Num' and k.isint and not k.u and not k.money and k.q.denominator == 1:
-        # a key of an integer index (or of a key list of integers) is also an int (L §4.2 Keys as values)
-        return ('v', int(k.q))
     if type(k).__name__ == 'Num':
-        # a key of a stepped range of quantities (L §5.6) compares by its value
-        return ('v', k.key())
+        # a key is the member it equals (L §2.5): an int as a number, a money as its num CUR (tally 2.3.2, N280); which
+        # one is decided on its number (L §7.3)
+        if not k.u:
+            return ('v', k.q, k.u) if k.q.denominator != 1 else ('v', int(k.q))
+        u, f = U.canon(k.u)      # 1 year is the member 12 months
+        return ('v', k.q * f, u)
     return ('v', k)
 
 
@@ -502,6 +520,8 @@ class BindInfo:
 
 
 class Row:
+    pct = {}        # the key positions of a range of per cents, each with its type (check.type_range_lits)
+
     def __init__(self, target, pattern, nstated, value, assumed, version, own_span, own_known, instant, locator,
                  given, replace, loc, node):
         self.target = target
@@ -533,14 +553,17 @@ class Row:
     def keys_text(self):
         if not self.pattern:
             return ''
+        from .values import fmt_typed
         parts = []
-        for p in self.pattern:
+        for i, p in enumerate(self.pattern):
+            t = self.pct.get(i)         # a key of a range of per cents prints as one, `fac[2 %]` (L §2.4)
+            text = key_text if t is None else lambda k: fmt_typed(k, t)
             if p[0] == '*':
                 parts.append('*')
             elif p[0] == 'r':
-                parts.append('%s..%s' % (key_text(p[1]), key_text(p[2])))
+                parts.append('%s..%s' % (text(p[1]), text(p[2])))
             else:
-                parts.append(key_text(p[1]))
+                parts.append(text(p[1]))
         # a `*` the text writes stays (`given h[*] = …`, L §2.5; tally 2.3.1 Q1.14); only unwritten trailing keys drop
         while len(parts) > getattr(self, 'nwritten', 0) and parts[-1] == '*':
             parts.pop()

@@ -1,0 +1,63 @@
+# E §4.3 step 1, L §5.14.1: a forecast from a point of a day counts what comes after that point. On 24 April close and fee,
+# of one ring with beta, stand at close's turn, the first of the ring's that day, not at beta's, whose days are others:
+# close is not after itself, so fee's forecast doesn't run it again, and there is no circle (2.3.1's answers).
+=== m.tally
+model g
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+source s "x"
+unit PLN: currency minor 0.01
+index ns = [p1, p2]
+place o1: accounts PLN lives 2026-01-01..2026-06-23
+place k: accounts PLN lives 2026-01-01..
+place sav: accounts PLN lives 2026-01-01..
+place world: outside lives 1900-01-01..
+input five: money PLN
+input nought: money PLN
+input ed: date
+input beta_d[n in ns]: date
+input close_d: date
+input fee_d: date
+move beta[n in ns]: transfers
+  on beta_d[n]
+  when (bal(k, ed) from beta_d[n]) > five
+  reads k, o1
+  leg cash from o1 to sav amount max(nought, bal(o1, ed) from beta_d[n])
+move close: transfers
+  on close_d
+  reads o1
+  leg cash from world to k amount max(nought, bal(o1, ed) from close_d)
+move fee: transfers
+  on fee_d
+  reads o1
+  leg cash from o1 to k amount max(nought, bal(o1, ed) from fee_d)
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  five = 5 PLN
+  nought = 0 PLN
+  opening[o1] = 60 PLN at 2026-01-01 start
+  opening[k] = 60 PLN at 2026-01-01 start
+  opening[sav] = 10 PLN at 2026-01-01 start
+  ed = 2026-06-20
+  beta_d[p1] = 2026-02-13
+  beta_d[p2] = 2026-05-27
+  close_d = 2026-04-24
+  fee_d = 2026-04-24
+ask p_o1: bal(o1, 2026-06-23)
+ask p_k: bal(k, 2026-12-31)
+ask p_sav: bal(sav, 2026-12-31)
+=== expect
+p_k: 60.00 PLN
+  cut 2026-06-30
+p_o1: 0.00 PLN
+  unfulfilled: beta[p1]
+  left out: beta, 2 instances, first 2026-02-13
+  cut 2026-06-30
+p_sav: 70.00 PLN
+  unfulfilled: beta[p1]
+  left out: beta, 2 instances, first 2026-02-13
+  cut 2026-06-30

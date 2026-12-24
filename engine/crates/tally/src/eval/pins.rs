@@ -8,24 +8,23 @@
 //! Twin: engine/tools/refcore/evaluate.py (`apply_pins`, `e_asif`, `asif_traced`,
 //! `pin_lines`, `pin_value`, `coerce_to`, `_pertuple`).
 //! Invariants: a pin's keys, date and value are evaluated in the context outside the pins; a
-//! pin whose key or date is a hole makes the result that hole, nothing inside evaluated; the
-//! layer a set of pins makes is interned in `context.rs`, and freed when its scope ends.
+//! pin whose key or date is a hole makes the result that hole, nothing inside evaluated; a pin
+//! nothing reads refuses nothing at run: its value's refusal is pinned, and its key names a
+//! cell whether or not the position holds that key; the layer a set of pins makes is interned
+//! in `context.rs`, and freed when its scope ends.
 
 use std::collections::BTreeSet;
 
+use super::aggregate::a_terms_refusal;
 use super::context::{Pinned, world_named};
-use super::convert::int_given;
 use super::keys::Given;
 use super::state::{Ctx, Engine, Env, invariant, num_stop};
 use super::trace::Kind as TraceKind;
+use super::ty::percent_range;
 use crate::base::Code;
 use crate::hole::{Hole, spread};
-use crate::model::{
-    BindInfo, Class, Domain, KeyVal, NameKind, Number, PeriodWord, Reality, Shown, Ty, Unit, Value,
-    currency_id, money_num, num_money,
-};
-use crate::num::Num;
-use crate::syntax::{Expr, Key, Lit, PRef, Pin, PinForm, Stop, Value as Written};
+use crate::model::{BindInfo, Class, KeyVal, NameKind, Number, Reality, Shown, Ty, Unit, Value};
+use crate::syntax::{Domain as Over, Expr, Key, Lit, PRef, Pin, PinForm, Stop, Value as Written};
 use crate::time::Day;
 
 impl Engine {
@@ -352,7 +351,8 @@ impl Engine {
     }
 
     /// A value pin `x[keys].f = v`: its keys and value evaluated in `ctx`, the value in its
-    /// target's type; an ask's noted `pinned:`; none, its hole kept in `holes`, for a key
+    /// target's type, or its run refusal, which refuses what reads the cell; an ask's noted
+    /// `pinned:`; none for a key that names no member, and, its hole kept in `holes`, for a key
     /// that is a hole (refcore's `apply_pins_`, its target arm, and `coerce_to`). A pin formed
     /// per binding tuple, its value or a key naming a binding in scope, prints once as written
     /// `pin`, with its bindings (`salary = gross[m] for m in months`, refcore's `_pertuple`).
@@ -360,7 +360,7 @@ impl Engine {
     ///
     /// # Errors
     ///
-    /// The refusals its keys and value meet.
+    /// The refusals its keys' expressions meet, and its value's load refusals.
     fn value_pin(
         &mut self,
         m: &Reality,
@@ -370,17 +370,17 @@ impl Engine {
         (how, holes): (Pinning, &mut Vec<Hole>),
     ) -> Result<Option<Pinned>, Stop> {
         let id = target.id.as_str();
-        let (binds, declared, mut factor) = match m.names.kind(id) {
+        let (binds, declared) = match m.names.kind(id) {
             Some(NameKind::Input) => {
                 let input = m
                     .inputs
                     .get(id)
                     .ok_or_else(|| invariant("a pinned input"))?;
-                (&input.binds, input.ty.clone(), input.unit_factor.clone())
+                (&input.binds, input.ty.clone())
             }
             Some(NameKind::Def) => {
                 let def = m.defs.get(id).ok_or_else(|| invariant("a pinned def"))?;
-                (&def.binds, Some(def.ty.clone()), def.unit_factor.clone())
+                (&def.binds, Some(def.ty.clone()))
             }
             _ => return Err(invariant("a pin load didn't check")),
         };
@@ -404,92 +404,66 @@ impl Engine {
             } else {
                 None
             };
-        let mut keys = Vec::with_capacity(binds.len());
-        let mut texts = Vec::with_capacity(binds.len());
-        let all_written = match target.keys.as_deref() {
-            Some(at) if at.len() == binds.len() && at.iter().all(is_written) => Some(at),
-            Some(_) | None => None,
+        let keys = match self.pinned_cells(m, target, binds, env, ctx)? {
+            PinCells::At(keys) => Some(keys),
+            PinCells::Nowhere => None,
+            PinCells::Open(hole) => {
+                holes.push(hole);
+                return Ok(None);
+            }
         };
-        if let Some(at) = all_written {
-            // every key written: made in one call, so a range's ends read the keys before it
-            // (L §2.5, §5.11)
-            let given = match self.written_keys(m, at, env, ctx)? {
-                Err(hole) => {
-                    holes.push(hole);
-                    return Ok(None);
-                }
-                Ok(given) => given,
-            };
-            match self.make_keys(m, id, binds, given, ctx)? {
-                Err(hole) => {
-                    holes.push(hole);
-                    return Ok(None);
-                }
-                Ok(made) => {
-                    texts.extend(made.iter().map(KeyVal::text));
-                    keys.extend(made.into_iter().map(Some));
-                }
-            }
-        }
-        // a `*` leaves its position open: each written key is made alone
-        for (key, bind) in target.keys.iter().flatten().zip(binds) {
-            if keys.len() == binds.len() {
-                break;
-            }
-            let Key::Expr(e) = key else {
-                keys.push(None);
-                texts.push("*".to_owned());
-                continue;
-            };
-            let given = self.given_key(m, e, env, ctx)?;
-            match self.make_keys(m, id, core::slice::from_ref(bind), vec![given], ctx)? {
-                Err(hole) => {
-                    holes.push(hole);
-                    return Ok(None);
-                }
-                Ok(made) => {
-                    let [one] = made.as_slice() else {
-                        return Err(invariant("a pin's key made more keys than one"));
-                    };
-                    texts.push(one.text());
-                    keys.push(Some(one.clone()));
-                }
-            }
-        }
         let mut ty = declared;
         for field in &target.fields {
             ty = ty.and_then(|t| t.field(field).cloned());
-            // a field's type keeps its `%` as `num %` only (L §3.2)
-            factor = percent_factor(ty.as_ref())?;
         }
         self.push();
         let read = match ty.as_ref() {
             // a pin is a row: read by the row reader load read it by (tally 2.3.1 statement G)
             Some(row_ty) if super::convert::pin_row(written, row_ty) => {
-                self.row_pinned(m, (id, written), (row_ty, &factor), env, ctx)
+                self.row_pinned(m, (id, written), row_ty, env, ctx)
             }
-            Some(_) | None => self
+            Some(ty) => self
                 .ev(m, written, env, ctx)
-                .and_then(|v| pin_typed(m, written, v, (ty.as_ref(), &factor))),
+                .and_then(|v| super::convert::given(m, (ty, id), v)),
+            None => self.ev(m, written, env, ctx),
         };
         let met = self.pop_alone();
-        let value = read?;
-        let value = at_pin_keys(value, binds, &keys)?;
+        // a refusal is pinned, as a hole is, and refuses what reads it (L §5.11)
+        let value = match read {
+            Ok(value) => Ok(value),
+            Err(Stop::Refused(refused)) if a_terms_refusal(&refused) => Err(refused),
+            Err(stop) => return Err(stop),
+        };
         if !plain_literal(m, written) {
             self.absorb(&met);
         }
+        let Some(keys) = keys else {
+            return Ok(None);
+        };
+        let value = match value {
+            Ok(value) => Ok(at_pin_keys(value, binds, &keys)?),
+            Err(refused) => Err(refused),
+        };
         let mut head = id.to_owned();
-        if !texts.is_empty() {
+        if !keys.is_empty() {
+            let mut texts = Vec::with_capacity(keys.len());
+            for (key, bind) in keys.iter().zip(binds) {
+                texts.push(match key {
+                    Some(key) => pin_key_text(m, bind, key, (env, ctx))?,
+                    None => "*".to_owned(),
+                });
+            }
             head = format!("{head}[{}]", texts.join(", "));
         }
         for field in &target.fields {
             head = format!("{head}.{field}");
         }
-        let text = match per_tuple {
-            Some(text) => text,
-            None => format!("{head} = {}", value.typed_text(m).map_err(num_stop)?),
+        let text = match (per_tuple, &value) {
+            (Some(text), _) => text,
+            (None, Ok(value)) => format!("{head} = {}", value.typed_text(m).map_err(num_stop)?),
+            (None, Err(refused)) => format!("{head} = {}", refused.code().as_str()),
         };
-        if how == Pinning::Ask {
+        if how == Pinning::Ask && value.is_ok() {
             // an ask's `with` pin of a cell is listed where a read of the line took it (L
             // §8.2 One read set; tally 2.1.8 §4, #161)
             self.note("pinned", text.clone(), String::new())?;
@@ -507,16 +481,60 @@ impl Engine {
         }))
     }
 
+    /// The cells pin target `target`, keyed by `binds`, names, its keys evaluated in `ctx`:
+    /// those at its keys' values, whether or not their positions hold them, no cell where a
+    /// value is no key of its position (§2.5), or the hole a key is. L §5.11 A pin's keys.
+    ///
+    /// # Errors
+    ///
+    /// The refusals its keys' expressions meet.
+    fn pinned_cells(
+        &mut self,
+        m: &Reality,
+        target: &PRef,
+        binds: &[BindInfo],
+        env: &Env,
+        ctx: Ctx,
+    ) -> Result<PinCells, Stop> {
+        let id = target.id.as_str();
+        let mut keys = Vec::with_capacity(binds.len());
+        let Some(at) = target.keys.as_deref() else {
+            return Ok(PinCells::At(keys));
+        };
+        if at.len() == binds.len() && at.iter().all(is_written) {
+            // every key written: made in one call, so a range's ends read the keys before it
+            // (L §2.5, §5.11)
+            let given = match self.written_keys(m, at, env, ctx)? {
+                Err(hole) => return Ok(PinCells::Open(hole)),
+                Ok(given) => given,
+            };
+            return PinCells::made(self.pin_keys(m, id, binds, given, ctx));
+        }
+        // a `*` leaves its position open: each written key is made alone
+        for (key, bind) in at.iter().zip(binds) {
+            let Key::Expr(e) = key else {
+                keys.push(None);
+                continue;
+            };
+            let given = self.given_key(m, e, env, ctx)?;
+            let one = self.pin_keys(m, id, core::slice::from_ref(bind), vec![given], ctx);
+            match PinCells::made(one)? {
+                PinCells::At(one) => keys.extend(one),
+                open @ (PinCells::Nowhere | PinCells::Open(_)) => return Ok(open),
+            }
+        }
+        Ok(PinCells::At(keys))
+    }
+
     /// A pin's value read as its target's row at run: through brackets and signs, the arm its
     /// `if`s' conditions take, read by the row reader load read it by at the target's type
-    /// `ty`, whose unit brings `factor`; a hole condition reads both arms, the hole unless they
-    /// agree (refcore's `pin_row`, `e_if`; tally 2.3.1 statement G). L §5.11 A pin is a row,
-    /// §5.11 Logic, §8.1.
+    /// `ty`; a hole condition reads both arms, the hole unless they agree (refcore's `pin_row`,
+    /// `e_if`; tally 2.3.1 statement G). L §5.11 A pin is a row, §5.11 Logic, §8.1.
     fn row_pinned(
         &mut self,
         m: &Reality,
         (id, written): (&str, &Expr),
-        (ty, factor): (&Ty, &Num),
+        ty: &Ty,
         env: &Env,
         ctx: Ctx,
     ) -> Result<Value, Stop> {
@@ -541,10 +559,7 @@ impl Engine {
                 } else {
                     lit.clone()
                 };
-                let of = super::convert::ConvertFor {
-                    factor: factor.clone(),
-                    keys: Vec::new(),
-                };
+                let of = super::convert::ConvertFor::unkeyed();
                 return match super::convert::convert_read(m, &Written::Lit(row), ty, id, &of)? {
                     super::convert::Converted::Value(v) => Ok(v),
                     super::convert::Converted::Hole(_) => {
@@ -568,16 +583,9 @@ impl Engine {
         env: &Env,
         ctx: Ctx,
     ) -> Result<Result<bool, Value>, Stop> {
-        let test = self.ev(m, cond, env, ctx)?;
-        if let Value::Bool(holds) = test {
-            return Ok(Ok(holds));
-        }
-        if test == Value::None {
-            // a condition, named by its read (L §8.4 `RUN-NONE`'s row)
-            return Err(super::bindings::none_here(m, cond, env, "a condition"));
-        }
-        let Value::Hole(hole) = test else {
-            return Err(super::state::not_typed());
+        let hole = match self.condition(m, cond, env, ctx)? {
+            Ok(holds) => return Ok(Ok(holds)),
+            Err(hole) => hole,
         };
         let both = self.choice_unknown(m, (&hole, yes, no), kept, env, ctx)?;
         if matches!(both, Value::Hole(_)) {
@@ -611,7 +619,35 @@ impl Engine {
     }
 }
 
-/// Whether a pin's key is written, not `*` (L §5.11).
+/// The cells a value pin names. L §5.11 A pin's keys, §2.5.
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum PinCells {
+    /// Those at these keys, none at a `*`; no keys for an item without any.
+    At(Vec<Option<KeyVal>>),
+    /// None: a value that is no key of its position (1.234 at an int key). A read at it refuses
+    /// itself.
+    Nowhere,
+    /// Not known, for a key is this hole.
+    Open(Hole),
+}
+
+impl PinCells {
+    /// The cells at keys as [`Engine::pin_keys`] made them: a run refusal is a value that is no
+    /// key. L §5.11 ("at run a value nothing reads refuses nothing"), §2.5.
+    ///
+    /// # Errors
+    ///
+    /// Any other stop.
+    fn made(keys: Result<Result<Vec<KeyVal>, Hole>, Stop>) -> Result<PinCells, Stop> {
+        match keys {
+            Ok(Ok(keys)) => Ok(PinCells::At(keys.into_iter().map(Some).collect())),
+            Ok(Err(hole)) => Ok(PinCells::Open(hole)),
+            Err(Stop::Refused(refused)) if a_terms_refusal(&refused) => Ok(PinCells::Nowhere),
+            Err(stop) => Err(stop),
+        }
+    }
+}
+
 /// A cut computed from a value, `known d`, after the model's `on`: refused at that value,
 /// `RUN-DOMAIN known <d> is after the model's on <on>` (L §8.4, E §11; R5, #112; refcore's
 /// `after_on`). An ask line's literal cut is the request's `REQ-CLOCK`, checked first.
@@ -625,13 +661,14 @@ pub(crate) fn after_on(m: &Reality, d: Day) -> Result<Day, Stop> {
     )))
 }
 
+/// Whether a pin's key is written, not `*` (L §5.11).
 fn is_written(key: &Key) -> bool {
     matches!(key, Key::Expr(_))
 }
 
 /// The option an axis pin `ax = option` names, a key literal load checked (refcore's
 /// `p.option`). L §5.5.
-fn axis_pinned(value: &Expr) -> Result<String, Stop> {
+pub(crate) fn axis_pinned(value: &Expr) -> Result<String, Stop> {
     let (Expr::Name(option) | Expr::Lit(Lit::Key(option))) = value else {
         return Err(invariant(
             "an axis pin that names no option, which load refuses",
@@ -660,98 +697,32 @@ fn plain_literal(m: &Reality, e: &Expr) -> bool {
     matches!(e, Expr::Lit(_) | Expr::Neg(_) | Expr::Str(_))
 }
 
-/// A literal pin's value `v` in its target's declared type `ty`, whose unit brings `factor`;
-/// none where `written` is no literal the type takes (refcore's `pin_literal`, `typed`, and
-/// its checker's `_keyat`, `as_year`). L §3.2 Inline figures, §2.1, §2.5.
-/// - A bare figure (through brackets and a minus) on money or an int is that money or int;
-///   on a `num` it is the figure times the `%` its unit holds: `5` on `num %` is 5 %, on
-///   `num %/year` 0.05 1/year, as a row's figure is.
-/// - A figure with its unit on a `num` of that unit is that figure shown as the type shows it
-///   (`50 %` on a plain `num` is 0.5; tally 2.3.1 R3).
-/// - A four-digit figure on a `year` is that year.
-/// - A key literal (a name, a four-digit year, a period) on a `key` is the key of that index,
-///   kind or axis.
-fn written_typed(
+/// A pin's key as its position's type prints it: a `num %` range's with its `%`, `fac[2 %]`,
+/// any other as it is. L §2.4 Values, §8.2 `pinned:` (tally 2.3.2, ruling 38).
+///
+/// # Errors
+///
+/// `NotBuilt` where the range's type can't be seen; a number error.
+fn pin_key_text(
     m: &Reality,
-    written: &Expr,
-    v: &Value,
-    (ty, factor): (&Ty, &Num),
-) -> Result<Option<Value>, Stop> {
-    let Value::Number(n) = v else {
-        return pinned_key(m, written, v, ty);
+    bind: &BindInfo,
+    key: &KeyVal,
+    (env, ctx): (&Env, Ctx),
+) -> Result<String, Stop> {
+    let KeyVal::Value(held) = key else {
+        return Ok(key.text());
     };
-    if !super::band::bare_figure(written) {
-        // a figure with its unit on a `num` of that unit is the row's figure, shown as the
-        // type shows it: `with ratio = 50 %` on a plain `num` is 0.5, as the row `ratio = 50 %`
-        // is (L §5.11 A pin is a row; tally 2.3.1 R3, N256.6)
-        let Ty::Num(unit, shown) = ty else {
-            return Ok(None);
+    if let (Over::Range(parts), Value::Number(n)) = (&bind.node.domain, &held.value)
+        && n.unit().is_one()
+        && percent_range(m, parts, env, ctx)?
+    {
+        let typed = Number {
+            class: Class::Num(Unit::one(), Shown::Percent),
+            ..n.clone()
         };
-        return Ok((unit_figure(written) && n.unit() == *unit).then(|| {
-            Value::Number(Number {
-                class: Class::Num(unit.clone(), *shown),
-                ..n.clone()
-            })
-        }));
+        return Value::Number(typed).typed_text(m).map_err(num_stop);
     }
-    if let Ty::Num(unit, shown) = ty {
-        return Ok(Some(Value::Number(Number {
-            q: n.q.checked_mul(factor).map_err(num_stop)?,
-            class: Class::Num(unit.clone(), *shown),
-            bound: None,
-        })));
-    }
-    if matches!(ty, Ty::Money(_) | Ty::Int) {
-        return super::expr::typed(m, &n.q, ty);
-    }
-    if matches!(ty, Ty::Period(PeriodWord::Year)) {
-        return Ok(super::years::as_year(Some(written), v).map(Value::Period));
-    }
-    pinned_key(m, written, v, ty)
-}
-
-/// A key literal `written` pinned on a `key` target `ty`, a bare key `v` read as a word or a
-/// literal: the key of its index, kind or axis that the literal names (refcore's `assign`,
-/// its `keylit` arm, and a four-digit year as a key of a year index, L §2.1, §2.5); none for
-/// any other written value or type.
-fn pinned_key(m: &Reality, written: &Expr, v: &Value, ty: &Ty) -> Result<Option<Value>, Stop> {
-    let Ty::Key(id) = ty else {
-        return Ok(None);
-    };
-    let lit = if let Value::Word(word) = v {
-        Lit::Name(word.clone())
-    } else if let Expr::Lit(lit) = written.unbracketed() {
-        lit.clone()
-    } else {
-        return Ok(None);
-    };
-    let domain = if m.axes.contains(id) {
-        Domain::Axis(id.clone())
-    } else if m.kinds.get(id).is_some() {
-        Domain::Kind(id.clone())
-    } else {
-        Domain::Index(id.clone())
-    };
-    let key = super::keys::literal_key(m, &lit, &domain)?;
-    Ok(key.map(|k| Value::of_key(&k)))
-}
-
-/// Whether a pin's value is a figure with its unit, through brackets and a minus (`50 %`,
-/// `-(5 %/year)`), as a row writes one. L §3.2 Inline figures, §5.11 A pin is a row.
-fn unit_figure(e: &Expr) -> bool {
-    let mut at = e;
-    while let Expr::Paren(x) | Expr::Neg(x) = at {
-        at = x;
-    }
-    matches!(at, Expr::Lit(Lit::Num(n)) if n.unit.is_some())
-}
-
-/// The factor a `num %` type's `%` brings, 1/100; 1 for any other type. L §3.2.
-fn percent_factor(ty: Option<&Ty>) -> Result<Num, Stop> {
-    if matches!(ty, Some(Ty::Num(_, Shown::Percent))) {
-        return Num::ratio(1, 100).map_err(num_stop);
-    }
-    Ok(Num::int(1))
+    Ok(key.text())
 }
 
 /// A pin's value at the keys it names, every key named: a per-unit price's figure is in CUR
@@ -769,69 +740,317 @@ fn at_pin_keys(v: Value, binds: &[BindInfo], keys: &[Option<KeyVal>]) -> Result<
     Ok(v)
 }
 
-/// A pin's value in its target's type: a literal `written` takes the target's declared type
-/// (`written_typed`); a number pinned on an int is that int or `RUN-NOT-INT`, as a row's or a
-/// rule's value is; one pinned on money is money where it is whole minor units, an int or
-/// money pinned on a `num` takes its unit (refcore's `coerce_to`, which has no int arm, #268
-/// item 40). L §3.2 Inline figures, §5.11.
-fn pin_typed(
-    m: &Reality,
-    written: &Expr,
-    v: Value,
-    (ty, factor): (Option<&Ty>, &Num),
-) -> Result<Value, Stop> {
-    if let Some(ty) = ty
-        && let Some(typed) = written_typed(m, written, &v, (ty, factor))?
-    {
-        return Ok(typed);
-    }
-    match (ty, v) {
-        (Some(ty @ (Ty::Int | Ty::Record(_))), v) => int_given(m, ty, v),
-        // a value with an error bound keeps it, which money doesn't hold (L §7.3)
-        (Some(Ty::Money(cur)), Value::Number(n)) if n.bound.is_none() => {
-            let minor = m
-                .currencies
-                .get(cur)
-                .ok_or_else(|| invariant("a currency load didn't declare"))?;
-            if !n.q.checked_div(minor).map_err(num_stop)?.is_integer() {
-                return Ok(Value::Number(n));
-            }
-            let id = currency_id(m, cur).map_err(num_stop)?;
-            Ok(Value::Money(num_money(m, &n.q, id).map_err(num_stop)?))
-        }
-        (Some(Ty::Num(unit, shown)), Value::Number(n))
-            if matches!(n.class, Class::Int | Class::Flex) =>
-        {
-            Ok(Value::Number(Number {
-                class: Class::Num(unit.clone(), *shown),
-                ..n
-            }))
-        }
-        // a figure with a period's unit pinned on a rate is that rate, as a row's figure is
-        // (`10 %/year` is 0.1 /year; L §3.3, pick P16)
-        (Some(Ty::Rate), Value::Number(n))
-            if matches!(n.class, Class::Num(..)) && n.unit().period_of().is_some() =>
-        {
-            let unit = n.unit();
-            Ok(Value::Number(Number {
-                class: Class::Rate(unit),
-                ..n
-            }))
-        }
-        (Some(Ty::Num(..)), Value::Money(money)) => {
-            let q = money_num(m, &money).map_err(num_stop)?;
-            let unit: Unit = crate::model::currency_unit(m, money.currency()).map_err(num_stop)?;
-            Ok(Value::Number(Number::plain(q, unit)))
-        }
-        (Some(Ty::Num(..)), Value::Number(n)) => Ok(Value::Number(n.unmoneyed())),
-        (Some(Ty::Key(ix)), v) => super::keys::held_key(m, ix, v),
-        (_, v) => Ok(v),
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use crate::api::{Asks, Files, Given, Request, run};
+
+    /// Pins whose value is refused at run and pins whose key names no member, read and unread.
+    const UNREAD: &str = r#"model unread
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+unit PLN: currency minor 0.01
+index ks = int 1..3
+index ms = month 2026-01..2026-06
+
+input n: int
+input z: num
+input w: num
+input open: int
+input cnt: int
+input amt: money PLN
+input late: date
+input fee[k in ks]: num
+input grid[a in ks, b in ks]: int
+input half[a in 0.5 .. 2 step 0.5]: num
+input mon[m in ms]: num
+input rec: (a int, b num)
+
+def twice: int = cnt + cnt
+
+ask v_unread: amt, cnt with cnt = z / 2
+ask v_def: amt, twice with twice = z / 2
+ask v_cell: fee[1], fee[2] with fee[2] = 1 / (z - z)
+ask v_all: fee[1] with fee[*] = 1 / (z - z)
+ask v_decided: true or (cnt == 1), (cnt == 1) or true with cnt = z / 2
+ask v_inner: (cnt as if {cnt = 5}), (cnt as if {cnt = open}) with cnt = z / 2
+ask v_outer: amt, cnt as if {cnt = z / 2}
+ask v_narrow: grid[2, 1], grid[2, 2] with grid[2, *] = z / 2, grid[2, 2] = 7
+ask v_field: rec.b with rec.a = z / 2
+ask k_past: fee[1], fee[n + 1] with fee[n + 1] = 5
+ask k_star: grid[1, 1] with grid[*, n + 1] = 5
+ask k_none: fee[1] with fee[w] = 5
+ask k_grid: half[1], half[w] with half[w] = 5
+ask k_month: mon[2026-01], mon[month_of(late)] with mon[month_of(late)] = 5
+ask k_refused: fee[1] with fee[1 / (z - z)] = 5
+ask k_hole: fee[1] with fee[open] = 5
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  n = 3
+  z = 3
+  w = 1.234
+  open = ? "open"
+  cnt = 2
+  amt = 5 PLN
+  late = 2026-11-05
+  fee[*] = 1
+  grid[*, *] = 1
+  half[*] = 3
+  mon[*] = 4
+  rec = (a: 1, b: 2)
+"#;
+
+    #[test]
+    fn a_pin_nobody_reads_refuses_nothing() {
+        // L §5.11: at run a value nothing reads refuses nothing: a pin whose value is refused
+        // pins that, and one at a key its position doesn't hold pins no cell; a key whose own
+        // expression is refused or a hole names no cell anyone can tell (tally 2.3.2, R4: S3, D5)
+        let given = vec![Given {
+            path: "unread.tally".to_owned(),
+            bytes: Some(UNREAD.as_bytes().to_vec()),
+        }];
+        let ran = run(Files::new(given), &Request::new(Asks::Every)).expect("an answer");
+        let lines = ran.lines().iter().filter(|line| !line.starts_with("  "));
+        let lines: Vec<&str> = lines.map(String::as_str).collect();
+        let half = "refused: RUN-NOT-INT 1.5 is not an integer";
+        let div = "refused: RUN-DIV division by zero";
+        assert_eq!(
+            lines,
+            [
+                "k_grid: (3, refused: RUN-KEY 1.234 is not a value of 0.5 .. 2 step 0.5)",
+                "k_hole: ?\"open\" (open)",
+                "k_month: (4, refused: RUN-KEY 2026-11 is outside ms)",
+                "k_none: 1",
+                "k_past: (1, refused: RUN-KEY 4 is outside ks)",
+                &format!("k_refused: {div}"),
+                "k_star: 1",
+                &format!("v_all: {div}"),
+                &format!("v_cell: (1, {div})"),
+                &format!("v_decided: (true, {half})"),
+                &format!("v_def: (5.00 PLN, {half})"),
+                "v_field: 2",
+                "v_inner: (5, ?\"open\" (open))",
+                &format!("v_narrow: ({half}, 7)"),
+                &format!("v_outer: (5.00 PLN, {half})"),
+                &format!("v_unread: (5.00 PLN, {half})"),
+            ],
+            "only what reads the pin is refused"
+        );
+    }
+
+    /// Pins of one field of a record, alone, beside a pin of another field or of the whole, in
+    /// an inner layer, at a key and at `*`, some of them refused.
+    const FIELDS: &str = r#"model fields
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+index ks = 1..3
+
+input rec: (a int, b num)
+input two: (a int, b num)
+input grid[k in ks]: (a int, b num)
+input gone: (a int, b num)
+input open: (a int, b num)
+input n: int
+input half: num
+input yes: bool
+
+def bad: num = n / half
+def made: (a int, b num) = (a: n, b: half)
+def chain[k in ks]: (a int, b num) = if k == 1 then (a: n, b: half) else (a: chain[k - 1].a + 1, b: chain[k - 1].b)
+def reads_b: num = rec.b
+
+ask a_other: rec.b, n with rec.a = bad
+ask a_taken: rec.a with rec.a = bad
+ask a_whole: rec with rec.a = bad
+ask a_def: reads_b with rec.a = bad
+ask a_inner: (rec.a as if {rec.a = n}) with rec.a = bad
+ask a_over: (rec.b as if {rec = (a: n, b: half)}) with rec.a = bad
+ask b_one: rec with rec.a = n
+ask b_two: rec with rec.a = n, rec.b = half
+ask b_both: rec.b, rec.a with rec = (a: n, b: half), rec.a = 7
+ask b_in_whole: (rec as if {rec.a = 9}) with rec = (a: n, b: half)
+ask b_out_whole: (rec as if {rec = (a: n, b: half)}) with rec.a = 9
+ask c_star: grid[1], grid[2] with grid[*].a = 9, grid[2] = (a: 5, b: 5)
+ask c_key: grid[1], grid[2] with grid[2].a = 9, grid[*] = (a: 5, b: 5)
+ask c_bad: grid[1].a, grid[2].a with grid[2].a = 6, grid[*].a = bad
+ask d_def: made, made.b with made.a = 9
+ask d_chain: chain[3] with chain[1].a = 9
+ask e_open: open with open.a = 9
+ask e_gone: gone.a, gone.b with gone.a = 9
+ask f_through: (if yes then rec else two).b, (rec).b with rec.a = bad
+ask f_as_if: (if yes then (rec as if {rec.a = bad}) else two).b
+ask f_taken: (if yes then rec else two).a with rec.a = bad
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  n = 4
+  half = 2.5
+  yes = true
+  rec = (a: 1, b: 2)
+  two = (a: 1, b: 3)
+  grid[*] = (a: 1, b: 2)
+  gone = none
+  open = ? "which record?"
+"#;
+
+    #[test]
+    fn a_pin_of_a_field_pins_that_field_alone() {
+        // L §5.11, §4.6's cascade (tally 2.3.2, G2's review B3): which pin wins is asked first,
+        // each field's by itself; a refused one refuses the reads that take the field, a read of
+        // the whole record among them, and no other
+        let given = vec![Given {
+            path: "fields.tally".to_owned(),
+            bytes: Some(FIELDS.as_bytes().to_vec()),
+        }];
+        let ran = run(Files::new(given), &Request::new(Asks::Every)).expect("an answer");
+        let lines = ran.lines().iter().filter(|line| !line.starts_with("  "));
+        let lines: Vec<&str> = lines.map(String::as_str).collect();
+        let bad = "refused: RUN-NOT-INT 1.6 is not an integer";
+        assert_eq!(
+            lines,
+            [
+                "a_def: 2",
+                "a_inner: 4",
+                "a_other: (2, 4)",
+                "a_over: 2.5",
+                &format!("a_taken: {bad}"),
+                &format!("a_whole: {bad}"),
+                "b_both: (2.5, refused: RUN-CONFLICT pins rec.a = 7 and rec = (a: 4, b: 2.5) both hold for rec)",
+                "b_in_whole: (a: 9, b: 2.5)",
+                "b_one: (a: 4, b: 2)",
+                "b_out_whole: (a: 4, b: 2.5)",
+                "b_two: (a: 4, b: 2.5)",
+                &format!("c_bad: ({bad}, 6)"),
+                "c_key: ((a: 5, b: 5), (a: 9, b: 5))",
+                "c_star: ((a: 9, b: 2), (a: 5, b: 5))",
+                "d_chain: (a: 11, b: 2.5)",
+                "d_def: ((a: 9, b: 2.5), 2.5)",
+                "e_gone: (9, refused: RUN-NONE gone is none here: a field read of it)",
+                "e_open: (a: 9, b: ?\"which record?\" (open))",
+                "f_as_if: 2",
+                &format!("f_taken: {bad}"),
+                "f_through: (2, 2)",
+            ],
+            "each field by its own pin"
+        );
+    }
+
+    /// Pins at keys their positions hold only inside the pins beside them: a range whose end is
+    /// pinned, and a list's key a version adds after the line's cut.
+    const WIDENED: &str = r#"model widened
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+unit PLN: currency minor 0.01
+index names = [red, blue]
+
+input cap: money PLN
+input big: money PLN
+input n: int
+input open: int
+input fee[g in 0 PLN .. cap step 1 PLN]: num
+input tri[a in 1 .. n step 1, b in 1 .. a step 1]: num
+input wide[a in 1 .. open step 1]: num
+input tone[c in names]: int
+
+ask a_after: fee[1000 PLN] with fee[1000 PLN] = 5, cap = 2000 PLN
+ask a_before: fee[big] with cap = 2000 PLN, fee[big] = 5
+ask a_inner: (fee[big] as if {cap = 2000 PLN}) with fee[big] = 7
+ask a_star: tri[4, 1] with tri[n + 1, *] = 5, n = 9
+ask a_sum: sum(fee[g] for g in 999 PLN .. 1001 PLN step 1 PLN) with cap = 1001 PLN, fee[big] = 5
+ask b_narrowed: fee[200 PLN] with cap = 100 PLN, fee[200 PLN] = 5
+ask b_still: fee[big], fee[50 PLN] with fee[big] = 5
+ask c_open: n, wide[1] with wide[1] = 5
+ask c_told: wide[1] with open = 3, wide[1] = 5
+ask d_early: (tone[green] as if {tone[green] = 5}) as known 2026-02-01
+ask d_later: (tone[green] as if {known 2026-06-30, tone[green] = 5}) as known 2026-02-01
+ask d_other: (tone[red] as if {tone[green] = 5}) as known 2026-02-01
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  cap = 900 PLN
+  big = 1000 PLN
+  n = 3
+  open = ? "how many"
+  fee[*] = 10
+  tri[*, *] = 1
+  wide[*] = 1
+  tone[*] = 1
+
+version w
+  cite s
+  governs always
+  known 2026-05-01
+  names + [green]
+"#;
+
+    #[test]
+    fn a_pins_key_names_its_cell_though_only_the_pins_bring_the_key_in() {
+        // L §5.11 A pin's keys, §2.5: which keys a position holds is asked where a cell is
+        // read, inside the pins; a pin the line's other pins make readable is never dropped
+        // (tally 2.3.2, R4)
+        let given = vec![Given {
+            path: "widened.tally".to_owned(),
+            bytes: Some(WIDENED.as_bytes().to_vec()),
+        }];
+        let ran = run(Files::new(given), &Request::new(Asks::Every)).expect("an answer");
+        let lines = ran.lines().iter().filter(|line| !line.starts_with("  "));
+        let lines: Vec<&str> = lines.map(String::as_str).collect();
+        let past =
+            "refused: RUN-KEY 1 000.00 PLN is not a value of 0.00 PLN .. 900.00 PLN step 1.00 PLN";
+        assert_eq!(
+            lines,
+            [
+                "a_after: 5",
+                "a_before: 5",
+                "a_inner: 7",
+                "a_star: 5",
+                "a_sum: 25",
+                "b_narrowed: refused: RUN-KEY 200.00 PLN is not a value of 0.00 PLN .. 100.00 PLN step 1.00 PLN",
+                &format!("b_still: ({past}, 10)"),
+                "c_open: (3, ?\"how many\" (open))",
+                "c_told: 5",
+                "d_early: refused: RUN-KEY green was added after the cut",
+                "d_later: 5",
+                "d_other: 1",
+            ],
+            "the pin's cell, read inside the pins"
+        );
+    }
+
+    #[test]
+    fn a_pin_refused_at_load_is_refused_read_or_not() {
+        // L §5.11: "at run"; a pin load can refuse stands (tally 2.3.2, R4)
+        let asks = |pin: &str| ran(&format!("ask q: cost with {pin}\n"));
+        for (pin, refusal) in [
+            ("ratio = 5 PLN", "LOAD-UNIT"),
+            ("rate = 0.001 PLN", "LOAD-PRECISION"),
+        ] {
+            let lines = asks(pin);
+            let first = lines.first().map(String::as_str);
+            assert!(
+                first.is_some_and(|line| line.starts_with(&format!("refused: {refusal} "))),
+                "{pin}: {lines:?}"
+            );
+        }
+    }
 
     /// A line's law date and cut, pinned (the writer's `lawpin`, tally 2.3.1 R3).
     const LAWPIN: &str = r#"model lawpin
@@ -977,7 +1196,7 @@ version v2
             ),
             (
                 "ask m4: ratio with ratio = (5 %/year)",
-                "refused: LOAD-UNIT 5 1/year and num have different units (lawpin.tally:15)",
+                "refused: LOAD-UNIT 5 %/year and num have different units (lawpin.tally:15)",
             ),
             (
                 "ask m3: ratio with ratio = 2026-01-01",

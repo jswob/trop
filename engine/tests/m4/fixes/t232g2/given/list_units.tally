@@ -1,0 +1,35 @@
+model list_keys_with_units
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "L §2.5 Keys, §2.4: a key of a list is its figure and its unit: 1 month and 1 year are two keys, 12 month is the second, 1 PLN and 1 EUR two more, and a pin prints the key with its unit (a4, a6). A row's `a .. b` over a stepped range of months (b1) holds the members between."
+source s "invented"
+unit PLN: currency minor 0.01
+unit EUR: currency minor 0.01
+input one: num month
+input y: num year
+input pm: money PLN
+input ls[g in [1 month, 1 year]]: num
+input cs[g in [1 PLN, 1 EUR, 2.50 PLN]]: num
+input ages[g in one .. y step one]: num
+ask a1: ls[one], ls[y]
+ask a2: cs[pm]
+ask a3: ls[g] for g in [1 month, 1 year]
+ask a4: ls[y] with ls[1 year] = 9
+ask a5: ls[one] with ls[1 year] = 9
+ask a6: cs[pm] with cs[1.00 PLN] = 9
+ask b1: ages[one], ages[one + one], ages[y]
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  one = 1 month
+  y = 1 year
+  pm = 1.00 PLN
+  ls[1 month] = 11
+  ls[12 month] = 12
+  cs[1 PLN] = 1
+  cs[1 EUR] = 2
+  ages = 1
+  ages[2 month .. 1 year] = 5

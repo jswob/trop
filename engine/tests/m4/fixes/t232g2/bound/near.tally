@@ -1,0 +1,25 @@
+model near
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "a rounded value a hair from the edge: the bound of its inverse, and of a difference of two"
+
+source s "invented"
+
+input a: num
+input edge: num
+input x: num
+
+def e: num = exp(a) to 1e-3
+
+ask q1: 1 / (e - edge)
+ask q2: (1 / (e - edge)) - (1 / (e - edge))
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  a = 1
+  edge = 2.7174999999999
+  x = 1

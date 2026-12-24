@@ -120,7 +120,7 @@ pub mod model {
         MoveInfo, ObsLeg, Observation, PlaceInfo, PlaceReadings, Row, RuleVer, Table as BandTable,
         TimePos,
     };
-    pub use graph::{ExistenceReads, Graph, Mark, Node, NodeKind, ReadRole, Rel, Shift, Target};
+    pub use graph::{Graph, Mark, Node, NodeKind, PartReads, ReadRole, Rel, Shift, Target};
     pub use ids::{
         AxisId, BandId, DefId, FillId, IndexId, InputId, KindId, MoveId, Name, Names, PlaceId,
         SourceId, ThingId, VersionId,
@@ -133,10 +133,10 @@ pub mod model {
         BUILTIN_INDEXES, BUILTIN_INPUTS, Joint, MemberAlone, MemberAsks, NameKind, Priced, Reality,
         SamePair, price_fields, price_id,
     };
-    pub use ty::{CodeKind, PeriodWord, Shown, Ty};
+    pub use ty::{CodeKind, Lone, PeriodWord, Shown, Ty};
     pub use unit::{PERIODS, Scaled, Unit, UnitError, is_currency_code};
     pub use value::{
-        Class, Code, MvRef, MvSrc, Number, ReadOf, Value, Window, currency, currency_id,
+        Class, Code, MvRef, MvSrc, Number, ReadAt, ReadOf, Value, Window, currency, currency_id,
         currency_unit, money_num, num_money, num_money_part,
     };
     pub use world::{Scenarios, World};
@@ -195,24 +195,28 @@ pub mod eval {
     pub use aggregate::Member;
     pub use arith::{Op, Test, arith, compare, currency_of, int_of, negate, same_value};
     pub(crate) use arith::{measured, stated};
-    pub(crate) use bindings::{names_in, order_text, reads_name, reads_var, written_bound};
+    pub(crate) use bindings::{
+        bind_parts, expr_parts, names_in, order_text, reads_var, written_bound,
+    };
     pub use context::Layer;
-    pub(crate) use context::{GUARDED, UNSET_AXIS, world_named};
+    pub(crate) use context::{UNSET_AXIS, may_read, of_the_walk, world_named};
     pub(crate) use convert::{
-        ConvertFor, Converted, convert, convert_row, field_literal, int_given, negated_literal,
-        pin_row,
+        ConvertFor, Converted, FieldOf, convert, convert_row, field_literal, given, named_fields,
+        negated_literal, pin_row,
     };
     pub(crate) use expr::{equal_sides, hole_of, resolved_sides};
     pub(crate) use extremes::min_max;
     pub(crate) use keys::{Given, thing_seen, to_key};
     pub use memo::Memo;
     pub(crate) use partial::{lin_balance, lin_fold, lin_negated, lin_times, partial_text};
-    pub(crate) use pins::after_on;
-    pub(crate) use ranges::{range_literal_key, value_key};
+    pub(crate) use pins::{after_on, axis_pinned};
+    pub(crate) use ranges::{
+        key_typed, list_member, listed_key, place_in_list, range_literal_key, value_key,
+    };
     pub use register::{Collected, Entries, Entry, EntryId, RowSeen};
     pub use stack::Item;
-    pub use state::{Ctx, Engine, Env, How, Rows};
-    pub(crate) use state::{a_day, num_stop, past_days};
+    pub use state::{Ctx, Engine, Env, How, Legs, Rows};
+    pub(crate) use state::{PinsRead, a_day, num_stop, past_days};
     pub(crate) use time_arith::{keys_differ, periods_of};
     pub(crate) use timelines::combinations;
     pub(crate) use trace::{
@@ -255,6 +259,7 @@ pub mod walk {
     pub use day::Ends;
     #[cfg(feature = "fault-injection")]
     pub use day::Fault;
+    pub(crate) use ends::{Refused, RefusedSet};
     pub use fork::Forks;
     pub(crate) use fork::Parked;
     pub use instance::{
@@ -263,6 +268,7 @@ pub mod walk {
     };
     pub(crate) use lows::Trees;
     pub use lows::{Lows, RangeMinimum};
+    pub(crate) use move_flows::{WalkReads, leg_attrs, walk_reads};
     pub use narrow::Plans;
     pub(crate) use narrow::{Narrowed, Narrows};
     pub use order::{Run, WalkAt};
@@ -330,6 +336,7 @@ pub mod ask {
 
     pub use crate::eval::How;
     pub use answer::{Answered, answer};
+    pub(crate) use mentions::{names_a_for, pin_parts};
     pub use register::{register_lines, warning_lines};
     pub(crate) use walked::plain_lines;
     pub use worlds::{answer_worlds, check_lines, report_lines};
@@ -384,6 +391,7 @@ pub mod load {
     mod values;
     mod worlds;
 
+    pub(crate) use across::expr_binds;
     pub use joint::member_paths;
     pub(crate) use joint::reprint_members;
     pub use keys::index_key_of;
@@ -393,7 +401,7 @@ pub mod load {
     pub(crate) use srows::ask_worlds;
     pub use steps::load;
     pub(crate) use texts::{
-        Bound, bound_post_text, bound_span, bound_text, children as expr_children, cmp_sign,
+        Bound, beside_unit, bound_post_text, bound_span, bound_text, cmp_sign, figure_text,
         text as expr_text,
     };
     pub use worlds::{Loaded, Split, Worlds, load_member, load_run, split_files};

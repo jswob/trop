@@ -427,6 +427,7 @@ def joint_texts(texts, uses, options, pool=None, jfile=None, own=None):
     member_files = pinned_members(jfile, uses, pool, options)
     # each member alone (its asks, a.q; L §6.1 "joining changes no member's answer"): its base, without its
     # scenario files (L §6.4 "The base is whole without its scenarios")
+    from .cli import replaced_ids
     alone = {}
     sub = {}
     mlines = {}
@@ -437,8 +438,10 @@ def joint_texts(texts, uses, options, pool=None, jfile=None, own=None):
         # the member's scenarios: its base asks may name them (L §6.4; §5.18 "an ask is checked and answered only in
         # the worlds its line is evaluated in"), and the member alone answers those (ask.Asker.member_ask)
         mworlds = set()
+        replaced = {}
         for fn, rel, src in files:
             if is_scenario(src):
+                replaced.update({('replaced', x): '' for x in replaced_ids(src)})
                 hm = re.match(r'scenario ([a-z][a-z0-9_]*)', src)
                 if hm:
                     mworlds.add(hm.group(1))
@@ -450,12 +453,12 @@ def joint_texts(texts, uses, options, pool=None, jfile=None, own=None):
             if header_uses(mods[0][1]) or header_has_sames(mods[0][1]):
                 s_merged, s_alone, s_info = joint_texts(base_files, header_uses(mods[0][1]), options, pool=pool,
                                                         jfile=mods[0][0], own=base_files)
-                alone[a] = load_lines(s_merged, mworlds or None, members=s_alone, joint=s_info)
+                alone[a] = load_lines(s_merged, mworlds or None, members=s_alone, joint=s_info, elsewhere=replaced)
                 sub[a] = s_info
                 mlines[a] = [(fn, [Line(l.level, list(l.toks), l.lineno, l.file, l.text) for l in ls])
                              for fn, ls in s_merged]
             else:
-                alone[a] = load_texts(base_files, mworlds or None)
+                alone[a] = load_texts(base_files, mworlds or None, elsewhere=replaced)
                 mlines[a] = [(fn, split_lines(src, fn)) for fn, src in base_files]
         except MemberRefused as e:
             raise MemberRefused(a + '.' + e.alias, e.err)

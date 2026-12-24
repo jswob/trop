@@ -1,0 +1,81 @@
+model st
+  tally 2
+  on 2026-04-17
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+kind basics: transfers
+
+index month = month 2026-01..2026-06
+
+place world: outside lives 1900-01-01..
+
+place p0: accounts PLN lives 2026-01-01..
+
+place p1: accounts PLN lives 2026-01-01..
+
+input bank: observed
+
+input zn: int
+
+input nine: int
+
+input lag: int
+
+input d0[m in month]: date
+
+input a0[m in month]: money PLN
+
+move mv0[m in month]: basics
+  on d0[m]
+  leg cash from world to p0 amount a0[m]
+
+input gon1[m in month]: int
+
+input d1[m in month]: date
+
+input a1[m in month]: money PLN
+
+move mv1[m in month]: transfers
+  on if zn / gon1[m] == nine then d1[m] else d1[m]
+  leg cash from world to p1 amount a1[m]
+
+move post[e in basics over ..]: transfers
+  on add_days(e.day, lag)
+  leg cash from p1 to world amount e.cash.amount
+
+ask c2: bal(p1, 2026-06-21) from 2026-04-17
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  lag = 3
+  d0[2026-01] = 2026-01-09 assumed "day"
+  a0[2026-01] = 56.00 PLN
+  d0[2026-02] = 2025-12-20
+  d0[2026-03] = 2026-03-03 assumed "day"
+  a0[2026-03] = 41.00 PLN
+  d0[2026-04] = 2026-04-23
+  a0[2026-04] = 88.00 PLN
+  d0[2026-05] = 2026-05-27
+  a0[2026-05] = 69.00 PLN
+  d0[2026-06] = 2026-06-24
+  d1[2026-02] = 2026-02-02 assumed "day"
+  a1[2026-02] = 1.00 PLN
+  d1[2026-03] = 2026-03-29
+  a1[2026-03] = 9.00 PLN
+  d1[2026-04] = 2026-04-06 assumed "day"
+  a1[2026-04] = 0.00 PLN
+  d1[2026-05] = 2026-05-24
+  a1[2026-05] = 77.00 PLN
+  d1[2026-06] = 2026-06-26 assumed "day"
+
+version l1
+  cite s
+  known 2026-02-26
+  bank[r1_01] = (on: 2026-01-31, kind: transfers, leg cash from world to p1 amount 2.00 PLN, fulfils: mv1[2026-01])

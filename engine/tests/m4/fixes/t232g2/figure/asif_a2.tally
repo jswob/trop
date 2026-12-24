@@ -1,0 +1,64 @@
+model giv
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+unit PLN: currency minor 0.01
+index ks = int 1..3
+place world: outside lives 1900-01-01..
+place acc: accounts PLN lives 2026-01-01..
+kind pay: transfers
+  attr rr: (r num %, n int)
+  attr att: num %
+
+input yes: bool
+input no: bool
+input h: bool
+input d0: date
+input plain: num
+input pct: num %
+input m: money PLN
+input rec: (r num %, n int)
+input rp: (r num, n int)
+input other: (a num, b num)
+input one: int
+input keyed[k in ks]: (r num %, n int)
+band bp(x: num %): num %
+band br(x: num): (r num %, n int)
+
+def drec: (r num %, n int) = if yes then (r: rec.r, n: one) else rec
+def drn: (r num %, n int) = (r: if yes then 1 % else pct, n: 1)
+def nest: (q num, in_ (r num %, n int)) = (q: pct, in_: (r: if yes then 1 else plain, n: one))
+def cross: (r num %, n int) = rp
+def crossb: (r num, n int) = rec
+def viaif: (r num %, n int) = if yes then rp else rec
+def loop_[k in ks]: num % = keyed[k].r
+
+move m1: pay
+  on d0
+  leg cash from world to acc amount m
+  attr rr = (r: if yes then 1 else pct, n: 1)
+  attr att = if yes then 1 else pct
+
+ask a2: pct with pct = 20 as if {yes = no}
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  yes = true
+  no = false
+  h = ? "h?"
+  d0 = 2026-02-02
+  plain = 0.05
+  pct = 10
+  m = 100.00 PLN
+  one = 1
+  rec = (r: 10.4, n: 5)
+  rp = (r: 0.3, n: 6)
+  other = (a: 1, b: 2)
+  keyed[*] = (r: 3, n: 1)
+  bp: (-inf, 1.5) = 1
+  bp: [1.5, inf) = 2
+  br: (-inf, inf) = (r: 20, n: 5)

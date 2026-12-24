@@ -1,0 +1,45 @@
+model sample_pin_layer
+  tally 2
+  on 2026-02-20
+  start 2026-01-01
+  end 2026-06-30
+  note "L §5.16 Pins, §4.6 step 2: a sample pin is a claim like any other. The innermost layer holds, however wide (a1 to a4, a8), then the narrower key inside one layer (a5, a6, both orders)."
+
+source src "own"
+
+index is = 1..3
+
+input coin[i in is]: dist
+
+input half: num
+
+input one: int
+
+input ten: num
+
+def c1: num = coin[1]
+
+ask a1: mean((coin[1] as if {sample coin[*] = 1}) as if {sample coin[1] = 0})
+
+ask a2: mean((coin[1] as if {coin[*] = binomial(1, 1)}) as if {coin[1] = binomial(1, 0)})
+
+ask a3: mean(coin[1] as if {sample coin[*] = 1}) with sample coin[1] = 0
+
+ask a4: mean((c1 as if {sample coin[*].u = 0.9}) as if {sample coin[1] = 0})
+
+ask a5: mean(coin[1] + ten * coin[2]) with sample coin[*] = 1, sample coin[1] = 0
+
+ask a6: mean(coin[1] + ten * coin[2]) with sample coin[1] = 0, sample coin[*] = 1
+
+ask a7: mean((coin[1] as if {sample coin[1] = 1}) + ten * coin[1]) with sample coin[*] = 0
+
+ask a8: mean((coin[1] as if {sample coin[1] = 1}) as if {sample coin[1] = 0}) paths 9 seed 1
+
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  coin[*] = binomial(1, 0.5)
+  half = 0.5
+  one = 1
+  ten = 10

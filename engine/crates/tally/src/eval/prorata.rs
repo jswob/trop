@@ -20,15 +20,16 @@ use super::aggregate::{Brings, Member, Way};
 use super::arith::{Kind, currency_of, finish, operand, same_value, stated};
 use super::bindings::bind_domain;
 use super::builtin::rounding_mode;
-use super::expr::{hole_of, literal};
+use super::dists::WeightsRead;
+use super::expr::literal;
 use super::extremes::{Scored, pick_extreme};
 use super::keys::literal_key;
 use super::state::{Ctx, Engine, Env, invariant, num_stop, refuse, refuse_load};
 use super::years::year_literal;
 use crate::base::{Load, Run};
-use crate::hole::Hole;
+use crate::hole::{Hole, spread};
 use crate::model::{Class, Number, Reality, Shown, Unit, Value};
-use crate::num::{Approx, Largest, Money, Num, NumError, SplitError, Tie, Weights};
+use crate::num::{Approx, Largest, Mode, Money, Num, NumError, SplitError, Tie, Weights};
 use crate::syntax::{Lit, Prorata, Rest, Step, Stop};
 use std::collections::BTreeMap;
 
@@ -95,28 +96,45 @@ fn no_none(v: &Value) -> Result<(), Stop> {
     Ok(())
 }
 
-/// The binding's members with their weights, in binding order: each member, its key and its
-/// weight (L §5.11, §5.13 step 1).
+/// The binding's members with their weights, in binding order: each member, its key and the
+/// weights, checked (L §5.11, §5.13 step 1).
 struct Shared {
     /// Each member, its scope with its variable bound.
     members: Vec<Member>,
     /// Each member's key.
     keys: Vec<Value>,
-    /// Each member's weight.
-    weights: Vec<Value>,
+    /// The members' weights.
+    weights: Weights,
 }
 
-/// What a rest splits: the checked weights, the total, the step, and the position of key k
-/// among the binding's keys, none for a key the binding leaves out (L §5.13).
+/// What a rest splits: the binding's keys with their weights, the total, the step, and the
+/// position of key k among those keys, none for a key the binding leaves out (L §5.13).
 struct ToShare {
-    /// The weights, checked.
-    weights: Weights,
+    /// The binding's members, keys and weights.
+    shared: Shared,
     /// The total.
     total: Amount,
     /// The step.
     step: StepIn,
     /// Key k's position among the binding's keys.
     at: Option<usize>,
+}
+
+/// `rest none` and `rest last`: key k's share rounded by `mode`, the last key's the remainder
+/// under `rest last`, with the total's error bound; 0 for a key the binding leaves out.
+/// L §5.13 step 2, §7.3.
+fn rest_rounded(p: &Prorata, split: &ToShare, mode: Mode) -> Result<Approx, Stop> {
+    let Some(j) = split.at else {
+        return Ok(Approx::exact(Num::zero()));
+    };
+    let (total, step) = (&split.total.value, &split.step.q);
+    let weights = &split.shared.weights;
+    let made = if p.rest == Rest::None {
+        weights.rounded(&total.q, j, step, mode).map(Approx::exact)
+    } else {
+        weights.last_rest(total, j, step, mode)
+    };
+    made.map_err(split_stop)
 }
 
 /// The keys at positions `at` as `RUN-TIE` lists them, `q1, q2`. L §8.4.
@@ -267,19 +285,34 @@ impl Engine {
         env: &Env,
         ctx: Ctx,
     ) -> Result<Value, Stop> {
+        // each operand is read and checked in the order written, though one before it is a hole;
+        // then the first that is one is the answer (L §8, what an operation decides)
         let total = self.ev(m, &p.total, env, ctx)?;
-        if let Value::Hole(_) = total {
-            return Ok(total);
-        }
         no_none(&total)?;
-        let shared = match self.shared(m, p, env, ctx)? {
-            Err(hole) => return Ok(Value::Hole(hole)),
-            Ok(shared) => shared,
+        let total = if let Value::Hole(hole) = total {
+            Err(hole)
+        } else {
+            Ok(Amount::of(m, &total)?)
         };
+        let shared = self.shared(m, p, env, ctx)?;
         let k = self.ev(m, &p.key, env, ctx)?;
+        let step = self.step(m, p, total.as_ref().ok(), env, ctx)?;
+        let mode = self.mode(m, p, env, ctx)?;
+        let (total, shared) = match (total, shared) {
+            (Err(hole), _) | (Ok(_), Err(hole)) => return Ok(Value::Hole(hole)),
+            (Ok(total), Ok(shared)) => (total, shared),
+        };
         if let Value::Hole(_) = k {
             return Ok(k);
         }
+        let step = match step {
+            Err(hole) => return Ok(Value::Hole(hole)),
+            Ok(step) => step.in_total(m, &total)?,
+        };
+        let mode = match mode {
+            Err(hole) => return Ok(Value::Hole(hole)),
+            Ok(mode) => mode,
+        };
         let k = written_key(m, p, k)?;
         let mut at = None;
         for (j, key) in shared.keys.iter().enumerate() {
@@ -288,21 +321,15 @@ impl Engine {
                 break;
             }
         }
-        let weights = weights_of(m, &shared.weights)?;
-        let total = Amount::of(m, &total)?;
-        let step = match self.step(m, p, &total, env, ctx)? {
-            Err(hole) => return Ok(Value::Hole(hole)),
-            Ok(step) => step,
-        };
         let split = ToShare {
-            weights,
+            shared,
             total,
             step,
             at,
         };
-        let made = match p.rest {
-            Rest::None | Rest::Last => self.rest_rounded(m, p, &split, env, ctx)?,
-            Rest::Largest => self.rest_largest(m, p, &split, &shared, ctx)?,
+        let made = match mode {
+            Some(mode) => Ok(rest_rounded(p, &split, mode)?),
+            None => self.rest_largest(m, p, &split, ctx)?,
         };
         match made {
             Err(hole) => Ok(Value::Hole(hole)),
@@ -310,9 +337,14 @@ impl Engine {
         }
     }
 
-    /// The binding's members and their weights, or the hole of the domain, of the members
-    /// whose `where` is one and of the weights that are (refcore's `m_e_prorata`, its
-    /// `holes`). L §5.11, §5.13 step 1, §8.1.
+    /// The binding's members and their weights, each in the first's unit, or the hole of the
+    /// domain, of the members whose `where` is one and of the weights that are (refcore's
+    /// `m_weights`). L §5.11, §5.13 step 1, §8.1.
+    ///
+    /// # Errors
+    ///
+    /// `RUN-WEIGHTS` for a weight below 0, whatever else is a hole, or a sum of 0; `LOAD-UNIT`
+    /// for weights of units that don't convert.
     fn shared(
         &mut self,
         m: &Reality,
@@ -325,28 +357,37 @@ impl Engine {
             Ok(members) => members,
         };
         let mut keys = Vec::with_capacity(members.len());
-        let mut weights = Vec::with_capacity(members.len());
+        let mut each: Vec<Num> = Vec::with_capacity(members.len());
+        let mut unit: Option<Unit> = None;
         let mut holes: Vec<Hole> = Vec::new();
+        let mut weighed = WeightsRead::default();
         for member in &members {
-            if let Some(h) = &member.unknown {
-                holes.push(h.clone());
+            holes.extend(member.unknown.clone());
+            let read = self.weight(m, p, &mut unit, &member.env, ctx);
+            if weighed.outranks(read.as_ref().err()) {
+                break;
             }
-            let w = self.ev(m, &p.weight, &member.env, ctx)?;
-            if let Value::Hole(h) = w {
-                holes.push(h);
-                continue;
+            match read? {
+                Err(hole) => {
+                    weighed.add(None, None);
+                    holes.push(hole);
+                }
+                Ok(q) => {
+                    weighed.add(Some(&q), member.unknown.as_ref());
+                    keys.push(bound_key(m, p, &member.env)?);
+                    each.push(q);
+                }
             }
-            no_none(&w)?;
-            keys.push(bound_key(m, p, &member.env)?);
-            weights.push(w);
         }
-        if !holes.is_empty() {
-            let operands: Vec<Option<&Hole>> = holes.iter().map(Some).collect();
-            let Value::Hole(hole) = hole_of(&operands)? else {
-                return Err(invariant("holes that spread to no hole"));
-            };
+        if let Some(texts) = weighed.invalid()? {
+            let why = format!("prorata weights [{texts}] are negative or sum to 0");
+            return Err(refuse(Run::Weights, why));
+        }
+        let read: Vec<Option<&Hole>> = holes.iter().map(Some).collect();
+        if let Some(hole) = spread(&read) {
             return Ok(Err(hole));
         }
+        let weights = Weights::new(each).map_err(split_stop)?;
         Ok(Ok(Shared {
             members,
             keys,
@@ -354,17 +395,45 @@ impl Engine {
         }))
     }
 
-    /// `rest none` and `rest last`: key k's share rounded by the mode, the last key's the
-    /// remainder under `rest last`, with the total's error bound; 0 for a key the binding
-    /// leaves out; or the hole of a mode that is one. L §5.13 step 2, §7.3.
-    fn rest_rounded(
+    /// The weight of the key `env` binds, in `unit`, the first known weight's, or its hole.
+    /// L §5.13 step 1, §3.2.
+    fn weight(
         &mut self,
         m: &Reality,
         p: &Prorata,
-        split: &ToShare,
+        unit: &mut Option<Unit>,
         env: &Env,
         ctx: Ctx,
-    ) -> Result<Result<Approx, Hole>, Stop> {
+    ) -> Result<Result<Num, Hole>, Stop> {
+        let w = self.ev(m, &p.weight, env, ctx)?;
+        if let Value::Hole(hole) = w {
+            return Ok(Err(hole));
+        }
+        no_none(&w)?;
+        let amount = Amount::of(m, &w)?;
+        let unit = unit.get_or_insert_with(|| amount.unit.clone());
+        match amount.in_unit(unit)? {
+            Some(q) => Ok(Ok(q)),
+            None => Err(refuse_load(
+                Load::Unit,
+                "prorata: weights of different units".to_owned(),
+            )),
+        }
+    }
+
+    /// The mode of `rest none` and `rest last`, none under `rest largest`, which takes none; or
+    /// the hole of a mode that is one. It is read and checked though an operand before it is a
+    /// hole, as the others are. L §5.13, §8.
+    fn mode(
+        &mut self,
+        m: &Reality,
+        p: &Prorata,
+        env: &Env,
+        ctx: Ctx,
+    ) -> Result<Result<Option<Mode>, Hole>, Stop> {
+        if p.rest == Rest::Largest {
+            return Ok(Ok(None));
+        }
         let mode_expr = p
             .mode
             .as_ref()
@@ -373,20 +442,7 @@ impl Engine {
         if let Value::Hole(hole) = mode {
             return Ok(Err(hole));
         }
-        let mode = rounding_mode(m, "prorata", &mode)?;
-        let Some(j) = split.at else {
-            return Ok(Ok(Approx::exact(Num::zero())));
-        };
-        let (total, step) = (&split.total.value, &split.step.q);
-        let made = if p.rest == Rest::None {
-            split
-                .weights
-                .rounded(&total.q, j, step, mode)
-                .map(Approx::exact)
-        } else {
-            split.weights.last_rest(total, j, step, mode)
-        };
-        Ok(Ok(made.map_err(split_stop)?))
+        Ok(Ok(Some(rounding_mode(m, "prorata", &mode)?)))
     }
 
     /// `rest largest`: the split, its tie broken by the `ties by`, and key k's share; 0 for a
@@ -401,27 +457,27 @@ impl Engine {
         m: &Reality,
         p: &Prorata,
         split: &ToShare,
-        shared: &Shared,
         ctx: Ctx,
     ) -> Result<Result<Approx, Hole>, Stop> {
-        let kept = match self
-            .splits
-            .made(&split.weights, &split.total.value.q, &split.step.q)
-        {
-            Err(SplitError::NotWhole) => {
-                let message = format!(
-                    "{} isn't a whole number of {}",
-                    total_text(m, &split.total)?,
-                    split.step.shown.text(m).map_err(num_stop)?
-                );
-                return Err(refuse(Run::Prorata, message));
-            }
-            made => made.map_err(split_stop)?,
-        };
+        let kept =
+            match self
+                .splits
+                .made(&split.shared.weights, &split.total.value.q, &split.step.q)
+            {
+                Err(SplitError::NotWhole) => {
+                    let message = format!(
+                        "{} isn't a whole number of {}",
+                        total_text(m, &split.total)?,
+                        split.step.shown.text(m).map_err(num_stop)?
+                    );
+                    return Err(refuse(Run::Prorata, message));
+                }
+                made => made.map_err(split_stop)?,
+            };
         let tie = self.splits.kept(&kept)?.made.tie().cloned();
         let chosen = match tie {
             None => Vec::new(),
-            Some(tie) => match self.break_tie(m, p, shared, &tie, ctx)? {
+            Some(tie) => match self.break_tie(m, p, &split.shared, &tie, ctx)? {
                 Err(hole) => return Ok(Err(hole)),
                 Ok(chosen) => chosen,
             },
@@ -431,16 +487,16 @@ impl Engine {
     }
 
     /// The step as `round` reads it (refcore's `_stepflex`): `minor(CUR)`, a figure, or a
-    /// read; a bare figure takes the total's unit; in the total's unit, above 0; or the hole
-    /// of a read that is one. L §5.13, §7.2.
+    /// read, above 0 whatever the total is, `total` none where that is a hole; a bare figure
+    /// takes the total's unit; or the hole of a read that is one. L §5.13, §7.2, §8.
     fn step(
         &mut self,
         m: &Reality,
         p: &Prorata,
-        total: &Amount,
+        total: Option<&Amount>,
         env: &Env,
         ctx: Ctx,
-    ) -> Result<Result<StepIn, Hole>, Stop> {
+    ) -> Result<Result<StepRead, Hole>, Stop> {
         let (written, bare) = match &p.unit {
             Step::Number(n) => (
                 literal(m, &Lit::Num(n.clone()), env.figures)?,
@@ -458,24 +514,15 @@ impl Engine {
             return Ok(Err(h));
         }
         no_none(&written)?;
-        let mut u = Amount::of(m, &written)?;
-        let shown = if bare {
-            u.unit = total.unit.clone();
-            Value::Number(Number::plain(u.value.q.clone(), total.unit.clone()))
-        } else {
-            written
+        let mut amount = Amount::of(m, &written)?;
+        let shown = match total {
+            Some(total) if bare => {
+                amount.unit = total.unit.clone();
+                Value::Number(Number::plain(amount.value.q.clone(), total.unit.clone()))
+            }
+            Some(_) | None => written,
         };
-        let Some(q) = u.in_unit(&total.unit)? else {
-            return Err(refuse_load(
-                Load::Unit,
-                format!(
-                    "prorata: the step {} and the total {} have different units",
-                    shown.text(m).map_err(num_stop)?,
-                    total_text(m, total)?
-                ),
-            ));
-        };
-        if q.is_zero() || q.is_negative() {
+        if amount.value.q.is_zero() || amount.value.q.is_negative() {
             return Err(refuse(
                 Run::Domain,
                 format!(
@@ -484,9 +531,9 @@ impl Engine {
                 ),
             ));
         }
-        Ok(Ok(StepIn {
-            q,
-            whole: u.money || (bare && whole_minor(m, &u.value.q, &total.unit)?),
+        Ok(Ok(StepRead {
+            amount,
+            bare,
             shown,
         }))
     }
@@ -588,6 +635,42 @@ impl Engine {
     }
 }
 
+/// The step as it was read, before it meets the total (L §5.13, §7.2).
+struct StepRead {
+    /// Its amount, above 0.
+    amount: Amount,
+    /// Whether it is a figure with no unit.
+    bare: bool,
+    /// As it prints.
+    shown: Value,
+}
+
+impl StepRead {
+    /// It in the unit of `total`. L §5.13, §3.2.
+    ///
+    /// # Errors
+    ///
+    /// `LOAD-UNIT` for a step whose unit doesn't convert to the total's.
+    fn in_total(self, m: &Reality, total: &Amount) -> Result<StepIn, Stop> {
+        let Some(q) = self.amount.in_unit(&total.unit)? else {
+            return Err(refuse_load(
+                Load::Unit,
+                format!(
+                    "prorata: the step {} and the total {} have different units",
+                    self.shown.text(m).map_err(num_stop)?,
+                    total_text(m, total)?
+                ),
+            ));
+        };
+        let figure = self.bare && whole_minor(m, &self.amount.value.q, &total.unit)?;
+        Ok(StepIn {
+            q,
+            whole: self.amount.money || figure,
+            shown: self.shown,
+        })
+    }
+}
+
 /// The step in the total's unit, whether it is a whole number of minor units, and the step as
 /// refusals print it (L §5.13, §7.2).
 struct StepIn {
@@ -629,54 +712,6 @@ fn written_key(m: &Reality, p: &Prorata, k: Value) -> Result<Value, Stop> {
     };
     let found = literal_key(m, &lit, &domain)?;
     Ok(found.as_ref().map_or(k, Value::of_key))
-}
-
-/// The weights in the first's unit, checked: `LOAD-UNIT` for weights of units that don't
-/// convert, `RUN-WEIGHTS` for one below 0 or a sum of 0 (refcore's `m_e_prorata`). L §5.13
-/// step 1.
-fn weights_of(m: &Reality, weights: &[Value]) -> Result<Weights, Stop> {
-    let mut amounts = Vec::with_capacity(weights.len());
-    for w in weights {
-        amounts.push(Amount::of(m, w)?);
-    }
-    let unit = amounts.first().map_or_else(Unit::one, |a| a.unit.clone());
-    let mut each = Vec::with_capacity(amounts.len());
-    for a in &amounts {
-        let Some(q) = a.in_unit(&unit)? else {
-            return Err(refuse_load(
-                Load::Unit,
-                "prorata: weights of different units".to_owned(),
-            ));
-        };
-        each.push(q);
-    }
-    match Weights::new(each) {
-        Err(SplitError::Weights) => Err(refuse(
-            Run::Weights,
-            format!(
-                "prorata weights [{}] are negative or sum to 0",
-                weights_text(m, &amounts, &unit)?
-            ),
-        )),
-        made => made.map_err(split_stop),
-    }
-}
-
-/// The weights as `RUN-WEIGHTS` lists them, each in `unit` as a plain number (refcore's
-/// `fmt_q`). L §5.13 step 1, §8.4.
-fn weights_text(m: &Reality, amounts: &[Amount], unit: &Unit) -> Result<String, Stop> {
-    let mut texts = Vec::with_capacity(amounts.len());
-    for a in amounts {
-        let q = a
-            .in_unit(unit)?
-            .ok_or_else(|| invariant("a weight that converted once"))?;
-        texts.push(
-            Value::Number(Number::plain(q, Unit::one()))
-                .text(m)
-                .map_err(num_stop)?,
-        );
-    }
-    Ok(texts.join(", "))
 }
 
 /// The total as refusals print it (refcore's `fmt` of the total). L §2.4.
@@ -837,6 +872,71 @@ version v
             values("prorata(lim, w[j] for j in ks, k3, minor(PLN), rest largest)"),
             ["q: 100.00 PLN"],
             "and so is one of whole steps"
+        );
+    }
+
+    /// A split whose mode is refused, each other operand a hole in turn.
+    const MODE: &str = r#"model mode
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+unit PLN: currency minor 0.01
+index ks = int 1..3
+
+input w[k in ks]: num
+input open_w[k in ks]: num
+input tot: money PLN
+input open_tot: money PLN
+input open_k: key ks
+input open_step: money PLN
+input how[k in ks]: rounding
+input z: int
+
+ask a_total: prorata(open_tot, w[k] for k in ks, 2, minor(PLN), how[z], rest none)
+ask b_weight: prorata(tot, open_w[k] for k in ks, 2, minor(PLN), how[z], rest last)
+ask c_key: prorata(tot, w[k] for k in ks, open_k, minor(PLN), how[z], rest last)
+ask d_step: prorata(tot, w[k] for k in ks, 2, open_step, how[z], rest last)
+ask e_told: prorata(open_tot, w[k] for k in ks, 2, minor(PLN), how[1], rest none)
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  w[*] = 1
+  open_w[*] = ? "w"
+  tot = 100 PLN
+  open_tot = ? "tot"
+  open_k = ? "k"
+  open_step = ? "step"
+  how[*] = half-up
+  z = 7
+"#;
+
+    #[test]
+    fn a_refused_mode_refuses_the_split_whatever_else_is_a_hole() {
+        // L §8: a refusal and a hole are refused, so the mode is read before a hole of the
+        // total, a weight, the key or the step prints (tally 2.3.2, G2's review N1)
+        let given = vec![Given {
+            path: "mode.tally".to_owned(),
+            bytes: Some(MODE.as_bytes().to_vec()),
+        }];
+        let answer = run(Files::new(given), &Request::new(Asks::Every)).expect("an answer");
+        let lines = answer.lines().iter().filter(|line| !line.starts_with("  "));
+        let lines: Vec<&str> = lines.map(String::as_str).collect();
+        let key = "refused: RUN-KEY 7 is outside ks";
+        assert_eq!(
+            lines,
+            [
+                &format!("a_total: {key}"),
+                &format!("b_weight: {key}"),
+                &format!("c_key: {key}"),
+                &format!("d_step: {key}"),
+                "e_told: ?\"tot\" (open_tot)",
+            ],
+            "the mode's refusal"
         );
     }
 

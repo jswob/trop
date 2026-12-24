@@ -1,0 +1,53 @@
+model pin_key_typed
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "L §2.4 Values, §8.2 `pinned:`: a pin's key prints by its type: fac[2 %], mls[1 month]."
+source s "invented"
+unit PLN: currency minor 0.01
+place a: accounts PLN lives 2026-01-01..
+place b: accounts PLN lives 2026-01-01..
+input lo: num %
+input hi: num %
+input st: num %
+input p2: num %
+input one: num month
+input d: date
+input amt: money PLN
+input fac[p in lo .. hi step st]: num
+input mls[g in [1 month, 2 month]]: num
+input yls[g in [1 year, 2 year]]: num
+input pls[g in [1 PLN, 2.50 PLN]]: num
+input qls[g in [1 %, 2 %]]: num
+def dbl[p in lo .. hi step st]: num % = p + p
+move pay[p in lo .. hi step st]: transfers
+  on d
+  leg cash from a to b amount amt
+ask b1: fac[p2] with fac[2 %] = 9
+ask b2: fac[p2] with fac[p2] = 9
+ask b3: fac[p2] as if {fac[p2] = lo}
+ask b4: mls[one] with mls[1 month] = 9
+ask b5: yls[1 year] with yls[1 year] = 9
+ask b6: pls[1 PLN] with pls[1 PLN] = 9
+ask b7: qls[1 %] with qls[1 %] = 9
+ask c8: fac[hi] with fac[*] = 3
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  lo = 1
+  hi = 3
+  st = 1
+  p2 = 2
+  one = 1 month
+  d = 2026-03-01
+  amt = 1.00 PLN
+  fac[1 %] = 11
+  fac[2 %] = 12
+  mls[1 month] = 11
+  yls[1 year] = 12
+  pls[1 PLN] = 13
+  qls[1 %] = 14
+  opening[a] = 100.00 PLN at 2026-01-01 start
+  opening[b] = 0.00 PLN at 2026-01-01 start

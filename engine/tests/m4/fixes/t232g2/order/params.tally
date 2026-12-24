@@ -1,0 +1,40 @@
+model m
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "L §8 (what an operation decides), §8.4 RUN-NONE: a distribution's parameters are read and checked in the order written, `crps`'s forecast before its outcome; an argument that is `none` is named by its read. Before: q1 and q2 were RUN-DIV, q3 and q4 RUN-DOMAIN of the outcome's ln, q5 `a value is none here: normal`, q6 the hole."
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input xs[k in ks]: num
+input one: num
+input zero: num
+input neg: num
+input half: num
+input hh: num
+
+index ks = [k1, k2]
+
+ask q1: cdf(gamma(neg, one / zero), one) to 0.1
+ask q2: pmf(binomial(half, one / zero), one)
+ask q3: crps(normal(one, neg), ln(zero) to 1e-3) to 1e-6 orient lower
+ask q4: crps(xs[k] / zero for k in ks, ln(zero) to 1e-3) orient lower
+ask q5: cdf(normal(xs[k2], one), hh) to 0.1
+ask q6: cdf(normal(hh, one), xs[k2]) to 0.1
+ask q7: cdf(gamma(one / zero, neg), one) to 0.1
+ask q8: cdf(uniform(one, neg), hh), cdf(uniform(hh, neg), one)
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  xs[k1] = 1
+  xs[k2] = none
+  one = 1
+  zero = 0
+  neg = -1
+  half = 0.5
+  hh = ? "h"

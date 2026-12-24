@@ -1,0 +1,109 @@
+model g
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "forecasts that reach one another by the lowest balance of a range and a when: no RUN-CYCLE"
+
+source s "x"
+
+unit PLN: currency minor 0.01
+
+kind savings: place PLN min 0
+
+kind debts2: place PLN max 0
+
+index ns = [n1, n2]
+
+place p2: savings lives 2026-01-01..
+
+place box[n in ns]: accounts PLN lives 2026-01-01..
+
+place world: outside lives 1900-01-01..
+
+input d1: date
+
+input d2: date
+
+input d3: date
+
+input d4: date
+
+input d5: date
+
+input d6: date
+
+input two: num
+
+input e: date
+
+input five: money PLN
+
+input lim: money PLN
+
+input who: key ns
+
+move m0: transfers
+  on d3
+  reads p2
+  leg cash from box[n1] to world amount min(bal(p2, d) from d3 for d in d3 .. e step 1 day)
+
+move m1: transfers
+  on d2
+  reads p2
+  leg cash from box[n2] to p2 amount min(bal(p2, d) from d2 for d in d2 .. e step 1 day)
+
+move m2: transfers
+  on d4
+  reads box
+  leg cash from box[n2] to p2 amount bal(box[n2])
+
+move pl0: transfers
+  on d6
+  leg cash from p2 to box[n1] amount five
+
+move empty: transfers
+  on d5
+  when bal(box[n1]) > lim
+  reads box, p2
+  leg cash from p2 to world amount bal(p2, e) from d5
+
+move out: transfers
+  on d6
+  leg cash from p2 to box[n2] amount five
+
+move see: transfers
+  on d2
+  reads box
+  leg cash from world to box[n1] amount bal(box[n2], e) from d2
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  d1 = 2026-02-10
+  d2 = 2026-03-10
+  d3 = 2026-04-10
+  d4 = 2026-05-10
+  d5 = 2026-06-10
+  d6 = 2026-06-15
+  e = 2026-06-20
+  five = 5 PLN
+  two = 2
+  lim = 60 PLN
+  who = n1
+  opening[p2] = 3 PLN at 2026-01-01 start
+  opening[box[n1]] = 31 PLN at 2026-01-01 start
+  opening[box[n2]] = 102 PLN at 2026-01-01 start
+
+ask a0: bal(p2, 2026-06-20)
+
+ask a1: bal(box[n1], 2026-06-20)
+
+ask a2: bal(box[n2], 2026-06-20)
+
+ask f0: bal(p2, 2026-06-20) from u for u in [2026-01-01, 2026-02-10, 2026-03-20, 2026-05-10]
+
+ask f1: bal(box[n1], 2026-06-20) from u for u in [2026-01-01, 2026-02-10, 2026-03-20, 2026-05-10]
+
+ask f2: bal(box[n2], 2026-06-20) from u for u in [2026-01-01, 2026-02-10, 2026-03-20, 2026-05-10]

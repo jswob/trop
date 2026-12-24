@@ -11,6 +11,8 @@
 use std::cmp::Ordering;
 use std::collections::{BTreeMap, BTreeSet};
 
+use super::ty::Ty;
+
 /// What a node of the graph is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum NodeKind {
@@ -251,9 +253,9 @@ impl Target {
     }
 }
 
-/// What a move's existence reads: its own running reads and projections, and the items it
-/// reads (E §3.1 step 7; tally 2.3.1 rulings 19 D).
-pub type ExistenceReads = (Vec<(Mark, Target)>, BTreeSet<Node>);
+/// What one part of a move reads, its existence or an attribute: its own running reads and
+/// projections, and the items it reads (E §3.1 step 7; tally 2.3.1 rulings 19 D).
+pub type PartReads = (Vec<(Mark, Target)>, BTreeSet<Node>);
 
 /// The item graph and what load decides from it (refcore's `Checker` graph and the
 /// reality's `from_decisions`, `walk_bound`, `after`, `order_groups`, `written_order`).
@@ -307,7 +309,15 @@ pub struct Graph {
     /// What each move's existence reads, its keys' `where`s and its `when`: its own running
     /// reads and projections, and the items it reads (L §5.14 An instance's existence is a
     /// cell; E §3.1 step 7; tally 2.3.1 rulings 19 D).
-    pub existence: BTreeMap<String, ExistenceReads>,
+    pub existence: BTreeMap<String, PartReads>,
+    /// The type of each key of a move, by the move, in its binds' order (L §2.5 Keys).
+    pub key_types: BTreeMap<String, Vec<Ty>>,
+    /// What each attribute of a move reads, by the move and the attribute (L §8 What a result
+    /// reads: one that reads a refused leg is refused).
+    pub attr_reads: BTreeMap<(String, String), PartReads>,
+    /// The attributes of each plan move that reach a leg, by the move, once the graph is
+    /// whole. L §8 What a result reads.
+    pub leg_attrs: BTreeMap<String, BTreeSet<String>>,
     /// The rows of an observed input each item reads by their id, `bank[r2]`, by the input
     /// (L §5.19; tally 2.3.1 rulings 19 D: step 7's mark is row-precise).
     pub named_rows: BTreeMap<Node, BTreeMap<String, BTreeSet<String>>>,

@@ -1,0 +1,82 @@
+# L §5.18 the `diff` row, §5.14.3: the base of a `diff` is what a plain ask gives, 11.00, also where the scenario is
+# read first: its settlement stands, and no HOLE-CHANGED.
+=== m.tally
+model o
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+source s "x"
+unit PLN: currency minor 0.01
+place world: outside lives 1900-01-01..
+place c: accounts PLN lives 2026-01-01..
+input fee: money PLN
+input dd: date
+input more: money PLN
+input dx: date
+move pay: transfers
+  on dd
+  leg cash from world to c amount fee
+move back[a in adjustments over ..]: transfers
+  on a.day
+  leg cash from world to c amount a.change
+  fulfils a
+move extra: transfers
+  on dx
+  at dx
+  leg cash from world to c amount more
+ask plain: bal(c, 2026-11-30)
+ask there: bal(c, 2026-11-30) in sc
+ask d: diff(bal(c, 2026-11-30)) in sc against o
+ask back_d: diff(bal(c, 2026-11-30)) in o against sc
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  fee = 5.00 PLN
+  more = 0.00 PLN
+  dd = 2026-04-01
+  dx = 2026-09-01
+  opening[c] = 0.00 PLN at 2026-01-01 start
+version w
+  cite s
+  governs always
+  known 2026-07-01
+  replace fee = 11.00 PLN
+=== s.tally
+scenario sc over o
+  tally 2
+  from 2026-03-01
+source s2 "x"
+version sv
+  cite s2
+  governs 2026-03-01..
+  known 2026-02-01
+  replace more = 4.00 PLN
+=== expect
+back_d: diff in o against sc: 1 changed, 0 added, 0 removed, 0 unchanged
+  changed bal(c, 2026-11-30): 11.00 PLN against 15.00 PLN
+  world: o
+  world: sc
+  unfulfilled: back[adjustments[pay.cash, w]]
+  unfulfilled: extra
+  unfulfilled: pay
+  cut 2026-12-01
+d: diff in sc against o: 1 changed, 0 added, 0 removed, 0 unchanged
+  changed bal(c, 2026-11-30): 15.00 PLN against 11.00 PLN
+  world: o
+  world: sc
+  unfulfilled: back[adjustments[pay.cash, w]]
+  unfulfilled: extra
+  unfulfilled: pay
+  cut 2026-12-01
+plain: 11.00 PLN
+  unfulfilled: back[adjustments[pay.cash, w]]
+  unfulfilled: pay
+  cut 2026-12-01
+there: 15.00 PLN
+  world: sc
+  unfulfilled: back[adjustments[pay.cash, w]]
+  unfulfilled: extra
+  unfulfilled: pay
+  cut 2026-12-01

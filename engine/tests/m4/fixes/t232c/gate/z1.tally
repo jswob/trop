@@ -1,0 +1,49 @@
+model z1
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+source s "invented"
+unit PLN: currency minor 0.01
+index ms = month 2026-02..2026-04
+place world: outside lives 1900-01-01..
+place konto: accounts PLN lives 2026-01-01..
+place fund: accounts PLN lives 2026-01-01..
+place broker: accounts PLN lives 2026-01-01..
+input cap: money PLN
+input keep: money PLN
+input nil: money PLN
+input tenth: num %
+input dom: int
+input ed: date
+def spare[m in ms]: money PLN = bal(konto, ed) from day_of(m, dom)
+move save[m in ms]: transfers
+  on day_of(m, dom)
+  reads konto
+  leg cash from konto to fund amount max(nil, min(cap, spare[m] - keep))
+move invest[m in ms]: transfers
+  on day_of(m, dom)
+  reads fund
+  leg cash from fund to broker amount max(nil, bal(fund, ed) from day_of(m, dom))
+move payout[m in ms]: transfers
+  on end_of(m)
+  reads broker
+  leg cash from world to konto amount round(bal(broker) * tenth, minor(PLN), half-up)
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  cap = 200.00 PLN
+  keep = 600.00 PLN
+  nil = 0.00 PLN
+  tenth = 10
+  dom = 10
+  ed = 2026-05-10
+  opening[konto] = 1000 PLN at 2026-01-01 start
+  opening[fund] = 0 PLN at 2026-01-01 start
+  opening[broker] = 0 PLN at 2026-01-01 start
+ask a1: save[m].cash.amount, invest[m].cash.amount, payout[m].cash.amount for m in ms
+ask a2: bal(konto, 2026-12-01), bal(broker, 2026-12-01)
+ask a3: spare[m] for m in ms
+ask a4: explain spare[2026-02]
+ask a5: spare[2026-02]

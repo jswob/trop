@@ -1,0 +1,94 @@
+# L §5.18 The world of an ask: a movement bound by `for` is read in its tuple's world, its pins, law date and cut, as
+# the one written out is: 8.00 and 9.00; at a cut in February the first is on 2026-03-01, so its law gives 6.00.
+=== m.tally
+model o
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+source s "x"
+unit PLN: currency minor 0.01
+index ks = int 1..2
+place world: outside lives 1900-01-01..
+place c: accounts PLN lives 2026-01-01..
+input fee: money PLN
+input other: money PLN
+input r: money PLN
+input dq: date
+input d[k in ks]: date
+move pay[k in ks]: transfers
+  on d[k]
+  leg cash from world to c amount fee + other
+def tag[e in transfers]: money PLN
+  rule base = e.cash.amount
+ask pin: k.cash.amount for k in transfers over 2026 with other = r law k.day
+ask pin_1: pay[1].cash.amount with other = r law 2026-04-01
+ask def_pin: tag[k] for k in transfers over 2026 with other = r law k.day
+ask early: k.day for k in transfers over 2026 as known min(k.day, dq)
+ask day: r for k in transfers over 2026 law k.day as known min(k.day, dq)
+ask day_1: r law pay[1].day as known 2026-02-05
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  fee = 1.00 PLN
+  other = 20.00 PLN
+  dq = 2026-02-05
+  d[1] = 2026-03-01
+  d[2] = 2026-05-01
+  opening[c] = 0.00 PLN at 2026-01-01 start
+version r1
+  cite s
+  governs 2026-01-01..2026-03-14
+  known 2026-01-01
+  r = 6.00 PLN
+version r3
+  cite s
+  governs 2026-03-15..2026-04-14
+  known 2026-01-01
+  r = 7.00 PLN
+version r2
+  cite s
+  governs 2026-04-15..
+  known 2026-01-01
+  r = 8.00 PLN
+version w
+  cite s
+  governs always
+  known 2026-02-10
+  replace d[1] = 2026-04-01
+=== expect
+day (k = pay[1]): 6.00 PLN
+  unfulfilled: pay[1]
+  law date 2026-03-01, cut 2026-02-05
+day (k = pay[2]): 8.00 PLN
+  unfulfilled: pay[2]
+  held: r = 8.00 PLN (r2), read for 2026-05-01
+  law date 2026-05-01, cut 2026-02-05
+day_1: 6.00 PLN
+  law date 2026-03-01, cut 2026-02-05
+def_pin (k = pay[1]): 8.00 PLN
+  pinned: other = 7.00 PLN
+  unfulfilled: pay[1]
+  law date 2026-04-01, cut 2026-12-01
+def_pin (k = pay[2]): 9.00 PLN
+  pinned: other = 8.00 PLN
+  unfulfilled: pay[2]
+  law date 2026-05-01, cut 2026-12-01
+early (k = pay[1]): 2026-03-01
+  unfulfilled: pay[1]
+  cut 2026-02-05
+early (k = pay[2]): 2026-05-01
+  unfulfilled: pay[2]
+  cut 2026-02-05
+pin (k = pay[1]): 8.00 PLN
+  pinned: other = 7.00 PLN
+  unfulfilled: pay[1]
+  law date 2026-04-01, cut 2026-12-01
+pin (k = pay[2]): 9.00 PLN
+  pinned: other = 8.00 PLN
+  unfulfilled: pay[2]
+  law date 2026-05-01, cut 2026-12-01
+pin_1: 8.00 PLN
+  pinned: other = 7.00 PLN
+  law date 2026-04-01, cut 2026-12-01

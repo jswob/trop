@@ -23,7 +23,7 @@ use super::state::{Ctx, Engine, Env, invariant, num_stop, refuse, refuse_load, u
 use crate::base::{Code, Load, Run};
 use crate::hole::{Hole, spread};
 use crate::model::{
-    Class, KeyVal, NameKind, Number, Reality, Shown, Ty, Unit, Value, currency_unit, money_num,
+    Class, KeyVal, Lone, NameKind, Number, Reality, Ty, Unit, Value, currency_unit, money_num,
     num_money,
 };
 use crate::num::{Money, Num, NumError, Precision};
@@ -35,8 +35,8 @@ use crate::syntax::{Expr, Key, Lit, Postfix, Solve, Step, Stop};
 enum Grid {
     /// Money of this currency, its numbers in its units.
     Money(String),
-    /// A `num` of this unit, shown as its type shows it.
-    Num(Unit, Shown),
+    /// A `num` of this unit, which takes a lone figure and prints as its type does.
+    Num(Unit, Lone),
     /// An `int`.
     Int,
     /// A rate, its numbers per the step's period, this unit (`1/year`).
@@ -50,8 +50,8 @@ impl Grid {
         if let Ty::Money(cur) = ty {
             return Ok(Grid::Money(cur.clone()));
         }
-        if let Ty::Num(unit, shown) = ty {
-            return Ok(Grid::Num(unit.clone(), *shown));
+        if let Ty::Num(unit, lone) = ty {
+            return Ok(Grid::Num(unit.clone(), lone.clone()));
         }
         if *ty == Ty::Int {
             return Ok(Grid::Int);
@@ -83,9 +83,9 @@ impl Grid {
                     Err(error) => Err(num_stop(error)),
                 }
             }
-            Grid::Num(unit, shown) => Ok(Value::Number(Number {
+            Grid::Num(unit, lone) => Ok(Value::Number(Number {
                 q: q.clone(),
-                class: Class::Num(unit.clone(), *shown),
+                class: Class::Num(unit.clone(), lone.shown()),
                 bound: None,
             })),
             Grid::Int => Ok(Value::Number(Number {
@@ -120,6 +120,15 @@ impl Grid {
             return Ok(Value::Number(Number::plain(q.clone(), Unit::one())));
         }
         self.value(m, q)
+    }
+
+    /// A lone `figure` of the bracket or the step as a number of the grid's unit, taken as v's
+    /// type takes it: per cent for a `num %`. L §5.18, §7.1.
+    fn lone(&self, figure: &Num) -> Result<Num, Stop> {
+        match self {
+            Grid::Num(_, lone) => lone.quantity(figure).map_err(num_stop),
+            Grid::Money(_) | Grid::Int | Grid::Rate(_) => Ok(figure.clone()),
+        }
     }
 
     /// The unit the grid's numbers are in.
@@ -227,7 +236,8 @@ impl Engine {
         };
         if at_lo == at_hi {
             // each end as v's type takes it, a bare figure included, a rate's as a rate
-            // (refcore's `fmt` of the typed literal; L §3.3)
+            // (refcore's `fmt` of the typed literal; L §3.3), and in per cent where that is its
+            // unit (L §2.4)
             let ends = [(&lo, &form.lo, &lq), (&hi, &form.hi, &hq)];
             let mut shown = Vec::with_capacity(ends.len());
             for (end, written, q) in ends {
@@ -236,7 +246,7 @@ impl Engine {
                 } else {
                     end.clone()
                 };
-                shown.push(typed.text(m).map_err(num_stop)?);
+                shown.push(typed.typed_text(m).map_err(num_stop)?);
             }
             return Err(refuse(
                 Run::Solve,
@@ -333,8 +343,10 @@ impl Engine {
                 false,
             ),
             Step::Fine { places, .. } => {
-                let step = Precision::tenth(*places).map_err(num_stop)?;
-                return Ok(Ok((step, Grid::of(ty, None)?)));
+                let grid = Grid::of(ty, None)?;
+                let one = grid.lone(&Num::int(1))?;
+                let step = Precision::tenth(*places).and_then(|step| step.times(&one));
+                return Ok(Ok((step.map_err(num_stop)?, grid)));
             }
             Step::Ref(e) => {
                 let read = self.value(m, e, env, ctx)?;
@@ -515,9 +527,9 @@ fn bare(lit: &Lit) -> bool {
     matches!(lit, Lit::Num(n) if n.unit.is_none())
 }
 
-/// A bracket end or a step as a number of the grid's unit: a bare figure as it is, money in
-/// its currency's units, a number converted to the grid's unit; a rate's period must be the
-/// grid's (L §5.18, §3.2).
+/// A bracket end or a step as a number of the grid's unit: a bare figure in v's unit, per cent
+/// where v is a `num %` (tally 2.3.2 rulings 22), money in its currency's units, a number
+/// converted to the grid's unit; a rate's period must be the grid's (L §5.18, §3.2, §7.1).
 ///
 /// # Errors
 ///
@@ -534,7 +546,7 @@ fn grid_number(m: &Reality, (v, is_bare): (&Value, bool), grid: &Grid) -> Result
         return Err(invariant("a solve's bracket load didn't type"));
     };
     if is_bare {
-        return Ok(q);
+        return grid.lone(&q);
     }
     let to = grid.unit(m)?;
     if unit == to {
@@ -579,8 +591,12 @@ input figure: num PLN
 input total: money PLN
 input fine: num PLN
 input m: dist
+input piece: num %
+input most: num %
+input least: num %
 
 def net: num = x * kept at reader
+def twice: num % = piece + piece * lo at reader
 def gross: num at reader
   rule law v old = solve net == want for x in [0, 1000] to 0.01
 def half: money PLN at reader
@@ -602,6 +618,9 @@ version v
   total = 107.25 PLN "s"
   fine = 0.01 PLN "s"
   m = binomial(2000, 0.5) "s"
+  piece = ?"solved for" "s"
+  most = 19 % "s"
+  least = 0.5 % "s"
 
 version old
   cite act
@@ -614,6 +633,10 @@ version new
   known 2026-01-01
   replace rule gross.law = solve net == want for x in [0, 1000] to 8
 "#;
+
+    /// A `solve` whose bracket's high end is on no step from its low one.
+    const OFF: &str =
+        "refused: LOAD-DOMAIN solve: hi is not on the grid lo + i u (solved.tally:32)";
 
     /// The first line of an ask of `SOLVED`.
     fn asked(what: &str) -> String {
@@ -658,7 +681,7 @@ version new
             ),
             (
                 "solve amount + amount == total for amount in [0, 1000] to 0.025 law 2026-06-30",
-                "refused: LOAD-PRECISION 0.025 is finer than the minor unit (solved.tally:28)",
+                "refused: LOAD-PRECISION 0.025 is finer than the minor unit (solved.tally:32)",
             ),
             (
                 "solve figure + figure == total for figure in [0 PLN, 1000 PLN] to 0.001 PLN law 2026-06-30",
@@ -670,11 +693,39 @@ version new
     }
 
     #[test]
+    fn a_lone_figure_in_a_bracket_and_a_step_is_in_the_declared_unit() {
+        // L §5.18 "The bracket's literals and u take v's type", §7.1: over a `num %`, 0 to
+        // 100 % by 1 % (tally 2.3.2 rulings 22); over a `num`, as written
+        for (what, line) in [
+            ("twice == most for piece in [0, 100] to 1", "q: 19 %"),
+            ("twice == most for piece in [0 %, 100 %] to 1 %", "q: 19 %"),
+            ("twice == most for piece in [0, 100] to 1 %", "q: 19 %"),
+            ("twice == most for piece in [0 %, 100 %] to 1", "q: 19 %"),
+            ("twice == least for piece in [0, 1] to 0.5", "q: 0.5 %"),
+            ("twice == least for piece in [0, 1] to 0.3", OFF),
+            (
+                "twice == most for piece in [0, 1] to 1",
+                "q: refused: RUN-SOLVE no sign change on [0 %, 1 %]",
+            ),
+            // a step past the digit cap, which no number holds, is of per cent too: 2^-1 of
+            // the bracket's 1 % is on its grid
+            ("twice == least for piece in [0, 1] to 1e-4200", "q: 0.5 %"),
+            ("x == lo + kept for x in [0, 1] to 0.01", "q: 0.68"),
+        ] {
+            assert_eq!(
+                asked(&format!("solve {what} law 2026-06-30")),
+                line,
+                "{what}"
+            );
+        }
+    }
+
+    #[test]
     fn a_name_is_no_bracket() {
         // L §2.3 `slit`: a name is a literal only as a key (#268 item 29)
         assert_eq!(
             asked("solve net == want for x in [lo, 1000] to 1 law 2026-06-30"),
-            "refused: LOAD-KEY ambiguous key lo for the bracket of solve (solved.tally:28)",
+            "refused: LOAD-KEY ambiguous key lo for the bracket of solve (solved.tally:32)",
             "an input's name"
         );
     }
@@ -689,7 +740,7 @@ version new
         ] {
             assert_eq!(
                 asked(&format!("{what} law 2026-06-30")),
-                format!("refused: LOAD-TO {function} needs to u (solved.tally:28)"),
+                format!("refused: LOAD-TO {function} needs to u (solved.tally:32)"),
                 "{what}"
             );
         }

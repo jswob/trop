@@ -1,0 +1,51 @@
+model m
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "#295: a rule's forecast leaves out the rule, so the closed account isn't tested there; as tally 2.3.1"
+
+source s "x"
+
+unit PLN: currency minor 0.01
+
+place old: accounts PLN lives 2026-01-01..2026-06-19
+
+place k: accounts PLN lives 2026-01-01..
+
+place sav: accounts PLN lives 2026-01-01..
+
+input five: money PLN
+
+input e: date
+
+input eb: date
+
+input d: date
+
+move put: transfers
+  on d
+  reads old
+  leg cash from k to sav amount bal(old, e) from d
+
+move close: transfers
+  on e
+  when bal(sav) > five
+  reads old, sav
+  leg cash from old to k amount bal(old)
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  five = 5 PLN
+  opening[old] = 30 PLN at 2026-01-01 start
+  opening[k] = 100 PLN at 2026-01-01 start
+  opening[sav] = 0 PLN at 2026-01-01 start
+  e = 2026-06-19
+  eb = 2026-06-18
+  d = 2026-04-18
+
+ask p: bal(old, 2026-06-19), bal(k, 2026-12-31), bal(sav, 2026-12-31)
+
+ask f: bal(old, 2026-06-19) from 2026-05-01

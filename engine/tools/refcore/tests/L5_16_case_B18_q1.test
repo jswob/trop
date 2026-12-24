@@ -1,0 +1,84 @@
+# L §5.16 Exact, or refused (tally 2.3.2): question 1 of case B18, pay off the loan or invest; exact.
+# The case's key gives the same figures, worked out by a script of its own that shares no code with Tally.
+=== m.tally
+model moreau
+  tally 2
+  on 2032-01-01
+  start 2032-01-01
+  end 2036-12-31
+  note "Pay off the loan (plan A) or invest (plan B)."
+
+source story "The Moreaus' figures, chances and plans"
+
+unit CHF: currency minor 0.01
+
+index returns = [bad, fair, good]
+
+input asked_gap: money CHF
+  note "the figure question 4 asks about"
+input bank_fee: money CHF
+input borrow_rate: num
+input chance[r in returns]: num
+input emergency_chance: num
+input emergency_cost: money CHF
+input inherited: money CHF
+input loan_rate: num
+input loan_start: money CHF
+input payment: money CHF
+input return_of[r in returns]: num
+input tax_rate: num
+
+def draw[y in years]: dist = discrete(chance[r] for r in returns) at end_of(y) - 1 day
+def strikes[y in years]: dist = binomial(1, emergency_chance) at end_of(y) - 1 day
+  note "an emergency at the end of y, if none came before"
+def happened[y in years]: bool = (pos(y) > 1 and happened[y - 1]) or strikes[y] == 1
+def now[y in years]: bool = happened[y] and not (pos(y) > 1 and happened[y - 1])
+def ever: bool = any(happened[y] for y in years)
+
+def loan_a[y in years]: money CHF
+  rule first = loan_start - (inherited - bank_fee) + round((loan_start - (inherited - bank_fee)) * loan_rate, minor(CHF), half-up) - payment when pos(y) == 1
+  rule later = loan_a[y - 1] + round(loan_a[y - 1] * loan_rate, minor(CHF), half-up) - payment when pos(y) > 1
+def loan_b[y in years]: money CHF
+  rule first = loan_start + round(loan_start * loan_rate, minor(CHF), half-up) - payment when pos(y) == 1
+  rule later = loan_b[y - 1] + round(loan_b[y - 1] * loan_rate, minor(CHF), half-up) - payment when pos(y) > 1
+
+def grown[y in years]: money CHF
+  note "the fund after the year's return, before anything is taken"
+  rule first = inherited + round(inherited * return_of[draw[y]], minor(CHF), half-up) when pos(y) == 1
+  rule later = fund[y - 1] + round(fund[y - 1] * return_of[draw[y]], minor(CHF), half-up) when pos(y) > 1
+def taken[y in years]: money CHF = if now[y] then min(emergency_cost, grown[y]) else 0 CHF
+def fund[y in years]: money CHF = grown[y] - taken[y]
+
+def debt_a[y in years]: money CHF = (if pos(y) > 1 then debt_a[y - 1] + round(debt_a[y - 1] * borrow_rate, minor(CHF), half-up) else 0 CHF) + (if now[y] then emergency_cost else 0 CHF)
+def debt_b[y in years]: money CHF = (if pos(y) > 1 then debt_b[y - 1] + round(debt_b[y - 1] * borrow_rate, minor(CHF), half-up) else 0 CHF) + (if now[y] then emergency_cost - taken[y] else 0 CHF)
+
+def end_year: key years = last(y in years)
+def tax: money CHF = round(max(0 CHF, fund[end_year] + sum(taken[y] for y in years) - inherited) * tax_rate, minor(CHF), half-up)
+def plan_a: money CHF = -loan_a[end_year] - debt_a[end_year]
+def plan_b: money CHF = fund[end_year] - tax - loan_b[end_year] - debt_b[end_year]
+
+ask q1: mean(plan_a where not ever)
+
+version figures
+  cite story
+  governs always
+  known 2032-01-01
+  asked_gap = 5000 CHF
+  bank_fee = 200 CHF
+  borrow_rate = 9 %
+  chance[bad] = 20 %
+  chance[fair] = 50 %
+  chance[good] = 30 %
+  emergency_chance = 8 %
+  emergency_cost = 12000 CHF
+  inherited = 20000 CHF
+  loan_rate = 5 %
+  loan_start = 60000 CHF
+  payment = 9000 CHF
+  return_of[bad] = -15 %
+  return_of[fair] = 5 %
+  return_of[good] = 18 %
+  tax_rate = 20 %
+=== expect
+q1: -1 575.84 CHF (exact; 1 of 6 courses; horizon 2036-12-31)
+  cut 2032-01-01

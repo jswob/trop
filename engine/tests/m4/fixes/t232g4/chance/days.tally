@@ -1,0 +1,79 @@
+model p
+  tally 2
+  on 2030-12-31
+  start 2030-01-01
+  end 2030-12-31
+  note "L §5.16 Courses, a balance on day d: movements whose day and amount are drawn, a monthly bill and a sweep that reacts to the balance. Each query draws the day of every movement and the amount of those by the last day it reads, so the counts differ by question. Values and counts are a plain enumeration's, which shares no code with Tally."
+source src "own"
+unit PLN: currency minor 0.01
+index is = 1..2
+index sh = [s0, s1, s2]
+index fc = [f0, f1, f2]
+index ms = month 2030-01..2030-12
+place konto: accounts PLN lives 2030-01-01..
+place inne: accounts PLN lives 2030-01-01..
+place world: outside lives 1900-01-01..
+input sw[i in is, s in sh]: num
+input aw[i in is, f in fc]: num
+input off[s in sh]: int
+input face[f in fc]: money PLN
+input first[i in is]: date
+input cap: money PLN
+input bill: money PLN
+input t: money PLN
+input swd: int
+input bld: int
+def shift[i in is]: dist = discrete(sw[i, s] for s in sh)
+def amt[i in is]: dist = discrete(aw[i, f] for f in fc)
+move pay[i in is]: transfers
+  on add_days(first[i], off[shift[i]])
+  leg cash from world to konto amount face[amt[i]]
+move bills[m in ms]: transfers
+  on day_of(m, bld)
+  leg cash from konto to world amount bill
+move sweep[m in ms]: transfers
+  on day_of(m, swd)
+  when bal(konto) > cap
+  reads konto
+  leg cash from konto to inne amount bal(konto) - cap
+version v
+  cite src
+  governs always
+  known 2030-01-01
+  cap = 145 PLN
+  bill = 7 PLN
+  t = 48 PLN
+  swd = 28
+  bld = 15
+  first[1] = 2030-05-29
+  sw[1, s0] = 0
+  aw[1, f0] = 1
+  sw[1, s1] = 2
+  aw[1, f1] = 1
+  sw[1, s2] = 2
+  aw[1, f2] = 1
+  first[2] = 2030-04-19
+  sw[2, s0] = 0
+  aw[2, f0] = 1
+  sw[2, s1] = 2
+  aw[2, f1] = 1
+  sw[2, s2] = 2
+  aw[2, f2] = 1
+  off[s0] = 0
+  face[f0] = 19 PLN
+  off[s1] = 33
+  face[f1] = 95 PLN
+  off[s2] = 89
+  face[f2] = 308 PLN
+ask ask_m1: mean(bal(konto, 2030-02-22))
+ask ask_m2: mean(bal(inne, 2030-04-13))
+ask ask_s1: share(bal(inne, 2030-04-13) > t)
+ask ask_q1: quantile(bal(konto, 2030-09-30), 70 %)
+ask ask_w1: mean(bal(konto, 2030-09-30) + bal(inne, 2030-09-30) where bal(konto, 2030-02-22) < t)
+ask ask_w2: mean(bal(konto, 2030-02-22) + bal(inne, 2030-02-22) where bal(konto, 2030-09-30) < t)
+ask ask_a1: share(any(bal(konto, x) < 0 PLN for x in [2030-09-30, 2030-04-13, 2030-02-22]))
+ask ask_a2: share(any(bal(konto, x) < 0 PLN for x in [2030-02-22, 2030-04-13, 2030-09-30]))
+ask ask_i1: mean(if shift[1] == s1 then bal(konto, 2030-09-30) else bal(inne, 2030-02-22))
+ask ask_f1: mean(flows(konto, 2030-02-23..2030-04-13) + flows(inne, 2030-02-23..2030-04-13))
+ask ask_p1: mean(bal(konto, 2030-09-30)) with sample amt[1] = f0
+ask ask_c1: share(bal(inne, 2030-09-30) > bal(inne, 2030-02-22))

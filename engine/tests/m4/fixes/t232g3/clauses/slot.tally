@@ -1,0 +1,29 @@
+model p
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+  note "a pin at the key of the tuple, read by its where"
+
+source s "invented"
+
+index slot = [x, y, z]
+
+input row[k in slot]: num
+
+input five: num
+
+def rr[k in slot]: num at reader
+  rule base = row[k]
+
+ask zz: row[k] for k in slot where rr[k] > five with row[k] = five law 2026-08-01
+
+ask z2: row[k] for k in slot where row[k] > five with row[k] = five law 2026-08-01
+
+version v0
+  cite s
+  governs 2026-01-01..
+  known 2025-12-01
+  five = 5
+  row = 7
+  row[z] = 3

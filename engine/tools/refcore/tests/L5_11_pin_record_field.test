@@ -1,0 +1,141 @@
+# L §5.11 "A pin on a record field pins that field" (tally 2.3.2, ruling 31): each field takes the innermost pin that holds
+# for it, then the narrower, a pin of the whole record holding for all its fields, else its row. So a refused pin of rec.a
+# refuses the reads that take a (a1 doesn't, a5, a6, a7, a9 do) and leaves b (a3, b1, b7, c5, c6); pins of two fields hold
+# together (b2, b4: they were RUN-CONFLICT); a field pinned inside leaves the others as pinned outside (b3 9, c4 k = 2:
+# b 2.5; they were the row's 1 and 2). The whole record and a field pinned at one place still conflict (b5).
+=== m.tally
+model fp
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+index ks = int 1..3
+input rec: (a int, b num)
+input rk[k in ks]: (a int, b num)
+input n: int
+input hn: int
+input half: num
+def bad: num = n / half
+def r2: (a int, b num) = rec
+def dr: (a int, b num) = (a: n, b: half)
+def da: num = rec.a + 1
+def db: num = rec.b + 1
+ask a1: (rec.a as if {rec.a = n}) with rec.a = bad
+ask a2: (rec.b as if {rec = (a: n, b: half)}) with rec.a = bad
+ask a3: rec.b with rec.a = bad
+ask a4: n with rec.a = bad
+ask a5: rec.a with rec.a = bad
+ask a6: rec with rec.a = bad
+ask a7: r2.b with rec.a = bad
+ask a8: dr.b, dr.b + 1 with dr.a = bad
+ask a9: da with rec.a = bad
+ask b1: db with rec.a = bad
+ask b2: rec.a, rec.b with rec.a = 7, rec.b = 8
+ask b3: (rec.a as if {rec.b = 5}), (rec.b as if {rec.b = 5}) with rec = (a: 9, b: half)
+ask b4: rec.b with rec.a = bad, rec.b = 8
+ask b5: rec.a with rec = (a: 9, b: half), rec.a = 7
+ask b6: rk[k].a for k in ks with rk[*].a = bad, rk[2].a = 7
+ask b7: rk[k].b for k in ks with rk[*].a = bad, rk[2].a = 7
+ask b8: (rec as if {rec.a = n}) with rec.a = bad
+ask b9: (rec as if {rec.b = 5}).a with rec.a = bad
+ask c1: (rec as if {rec.b = 5}).b with rec.a = bad
+ask c2: rec.a, rec.b with rec.a = hn
+ask c3: (rk[2].a as if {rk[*].a = n}) with rk[2].a = 7
+ask c4: rk[k] for k in ks with rk[*] = (a: 9, b: half), rk[2].a = 7
+ask c5: explain rec.b with rec.a = bad
+ask c6: (if n > 0 then rec else dr).b with rec.a = bad
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  n = 4
+  half = 2.5
+  rec = (a: 1, b: 2)
+  rk[*] = (a: 1, b: 2)
+=== expect
+a1: 4
+  pinned: rec.a = 4
+  cut 2026-06-30
+a2: 2.5
+  pinned: rec = (a: 4, b: 2.5)
+  cut 2026-06-30
+a3: 2
+  cut 2026-06-30
+a4: 4
+  cut 2026-06-30
+a5: refused: RUN-NOT-INT 1.6 is not an integer
+  cut 2026-06-30
+a6: refused: RUN-NOT-INT 1.6 is not an integer
+  cut 2026-06-30
+a7: refused: RUN-NOT-INT 1.6 is not an integer
+  cut 2026-06-30
+a8: (2.5, 3.5)
+  cut 2026-06-30
+a9: refused: RUN-NOT-INT 1.6 is not an integer
+  cut 2026-06-30
+b1: 3
+  cut 2026-06-30
+b2: (7, 8)
+  pinned: rec.a = 7
+  pinned: rec.b = 8
+  cut 2026-06-30
+b3: (9, 5)
+  pinned: rec = (a: 9, b: 2.5)
+  pinned: rec.b = 5
+  cut 2026-06-30
+b4: 8
+  pinned: rec.b = 8
+  cut 2026-06-30
+b5: refused: RUN-CONFLICT pins rec.a = 7 and rec = (a: 9, b: 2.5) both hold for rec
+  cut 2026-06-30
+b6 (k = 1): refused: RUN-NOT-INT 1.6 is not an integer
+  cut 2026-06-30
+b6 (k = 2): 7
+  pinned: rk[2].a = 7
+  cut 2026-06-30
+b6 (k = 3): refused: RUN-NOT-INT 1.6 is not an integer
+  cut 2026-06-30
+b7 (k = 1): 2
+  cut 2026-06-30
+b7 (k = 2): 2
+  cut 2026-06-30
+b7 (k = 3): 2
+  cut 2026-06-30
+b8: (a: 4, b: 2)
+  pinned: rec.a = 4
+  cut 2026-06-30
+b9: refused: RUN-NOT-INT 1.6 is not an integer
+  cut 2026-06-30
+c1: 5
+  pinned: rec.b = 5
+  cut 2026-06-30
+c2: (?"hn: no value" (hn), 2)
+  pinned: rec.a = ?"hn: no value" (hn)
+  cut 2026-06-30
+c3: 4
+  pinned: rk[*].a = 4
+  cut 2026-06-30
+c4 (k = 1): (a: 9, b: 2.5)
+  pinned: rk[*] = (a: 9, b: 2.5)
+  cut 2026-06-30
+c4 (k = 2): (a: 7, b: 2.5)
+  pinned: rk[*] = (a: 9, b: 2.5)
+  pinned: rk[2].a = 7
+  cut 2026-06-30
+c4 (k = 3): (a: 9, b: 2.5)
+  pinned: rk[*] = (a: 9, b: 2.5)
+  cut 2026-06-30
+c5: 2
+  [1] the pins, evaluated outside them
+    [2] pin rec.a = RUN-NOT-INT
+  [3] inside the pins: 2
+    [4] row v:rec = (a: 1, b: 2)
+        version v, source s, "invented", governs always, known 2026-01-01
+  [5] outside the pins: 2
+    (v:rec: see [4])
+  cut 2026-06-30
+c6: 2
+  cut 2026-06-30

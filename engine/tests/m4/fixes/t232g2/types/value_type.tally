@@ -1,0 +1,51 @@
+model m
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "L §5.11: whatever gives an item its value gives a value of its type, or is refused where that is read: a pin, a band's row and argument, a rule. A pin whose value is refused, and one at a key outside the index, refuse nothing that isn't read."
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input n: int
+input three: num
+input zero: num
+input k: key ks
+input w[i in ks]: num
+input two: num
+input nine: num
+
+index ks = int 1..3
+band b(x: int): int
+def half: int = n / two
+def rec: (n int, share num) = (n: n / two, share: n / two)
+
+ask q1: n with n = nine / two
+ask q2: three with n = nine / two
+ask q3: b(n), b(1)
+ask q4: b(n / two)
+ask q5: three with zero = ln(zero) to 1
+ask q6: zero with zero = ln(zero) to 1
+ask q7: half
+ask q8: three + (n as if {n = nine / two})
+ask q9: three with w[k + 1] = nine
+ask q10: w[k + 1] with w[k + 1] = nine
+ask q11: k with k = k + 1
+ask q12: w[2] with w[k - 1] = nine
+ask q13: rec.share, rec.n
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  n = 7
+  three = 3
+  zero = 0
+  k = 3
+  w[*] = 5
+  two = 2
+  nine = 9
+  b:[0, 5) = n / n
+  b:[5, inf) = n / two

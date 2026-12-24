@@ -1,0 +1,99 @@
+# L §5.18 the `diff` row, E §3.2 (ruling 71): a member a binding found, or a movement read, in one
+# world alone, where the hole hides it (`max`); what neither world reads otherwise stays unchanged.
+=== m.tally
+model o
+  tally 2
+  on 2026-12-31
+  start 2026-01-01
+  end 2026-12-31
+source s "x"
+unit PLN: currency minor 0.01
+kind crew: parties
+place world: outside lives 1900-01-01..
+place c: accounts PLN lives 2026-01-01..
+place e: accounts PLN lives 2026-01-01..
+input h: money PLN
+input y: num
+input each: money PLN
+input dd: date
+band rate(v: money PLN): num
+move pay[p in crew on dd]: transfers
+  on dd
+  leg cash from world to c amount each
+ask agg: diff(max(h, sum(each for p in crew on 2026-10-01))) in sc against o
+ask cnt: diff(h * count(p in crew on 2026-10-01)) in sc against o
+ask legs: diff(max(h, bal(c, 2026-12-31))) in sc against o
+ask flow: diff(max(h, flows(c, 2026))) in sc against o
+ask same_e: diff(max(h, bal(e, 2026-12-31))) in sc against o
+ask same_h: diff(h) in sc against o
+ask same_sum: diff(h + sum(each for p in crew on 2026-01-10)) in sc against o
+ask same_sum_p: diff(h + sum(each for p in crew on 2026-01-10)) in sc against o partial
+ask over: diff(h + rate(1 PLN) * 1 PLN) in sc against o law 2026-06-01
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  h = ? "h"
+  dd = 2026-03-01
+  each = 2.00 PLN
+  y = 1
+  crew + [ola] lives 2026-01-01..
+  opening[c] = 0.00 PLN at 2026-01-01 start
+  opening[e] = 0.00 PLN at 2026-01-01 start
+  rate: (-inf, inf) = 5 %
+=== s.tally
+scenario sc over o
+  tally 2
+  from 2026-02-01
+source s2 "x"
+version sv
+  cite s2
+  governs 2026-02-01..
+  known 2026-01-20
+  crew + [jan] lives 2026-02-15..
+  replace rate: (-inf, inf) = 0.05
+=== expect
+agg: diff in sc against o: 1 changed, 0 added, 0 removed, 0 unchanged
+  changed max(h, sum(...)): ?"h" (h) against ?"h" (h)
+  world: o
+  world: sc
+  cut 2026-12-31
+cnt: diff in sc against o: 1 changed, 0 added, 0 removed, 0 unchanged
+  changed h * count(...): ?"h" (h) against ?"h" (h)
+  world: o
+  world: sc
+  cut 2026-12-31
+flow: diff in sc against o: 1 changed, 0 added, 0 removed, 0 unchanged
+  changed max(h, flows(c, 2026)): ?"h" (h) against ?"h" (h)
+  world: o
+  world: sc
+  unfulfilled: pay[jan]
+  unfulfilled: pay[ola]
+  cut 2026-12-31
+legs: diff in sc against o: 1 changed, 0 added, 0 removed, 0 unchanged
+  changed max(h, bal(c, 2026-12-31)): ?"h" (h) against ?"h" (h)
+  world: o
+  world: sc
+  unfulfilled: pay[jan]
+  unfulfilled: pay[ola]
+  cut 2026-12-31
+over: diff in sc against o: 0 changed, 0 added, 0 removed, 1 unchanged
+  world: o
+  world: sc
+  law date 2026-06-01, cut 2026-12-31
+same_e: diff in sc against o: 0 changed, 0 added, 0 removed, 1 unchanged
+  world: o
+  world: sc
+  cut 2026-12-31
+same_h: diff in sc against o: 0 changed, 0 added, 0 removed, 1 unchanged
+  world: o
+  world: sc
+  cut 2026-12-31
+same_sum: diff in sc against o: 0 changed, 0 added, 0 removed, 1 unchanged
+  world: o
+  world: sc
+  cut 2026-12-31
+same_sum_p: diff in sc against o: 0 changed, 0 added, 0 removed, 1 unchanged
+  world: o
+  world: sc
+  cut 2026-12-31

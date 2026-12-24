@@ -1,0 +1,28 @@
+model p
+  tally 2
+  on 2030-12-31
+  start 2030-01-01
+  end 2030-12-31
+  note "L §5.16 Estimated: the forms that print several lines name the paths on their first: diff, over a list too, explain and inputs-of of a pin; f3 reads no estimate, and f9 is no estimate, a closed form in both worlds."
+source src "own"
+index is = 1..2
+input coin[i in is]: dist
+input lim: num
+input half: num
+def flip: num = coin[1] * lim at reader
+ask f1: diff(round(mean(flip), 0.01, half-up)) in more against p law 2030-06-30 paths 100 seed 1
+ask f2: diff(round(mean(coin[i]), 0.01, half-up) for i in is) in more against p law 2030-06-30 paths 100 seed 1
+ask f3: diff(lim) in more against p law 2030-06-30 paths 100 seed 1
+ask f5: explain lim with lim = mean(coin[2]) law 2030-06-30 paths 100 seed 1
+ask f6: round(mean(flip), 0.01, half-up) law 2030-06-30 paths 100 seed 1 partial
+ask f8: round(mean(flip), 0.01, half-up) in more law 2030-06-30 paths 100 seed 1
+ask f9: diff(mean(flip)) in more against p law 2030-06-30
+ask fa: diff(quantile(coin[1], half)) in more against p law 2030-06-30 paths 100 seed 1
+ask fc: inputs-of lim with lim = mean(coin[2]) law 2030-06-30 paths 100 seed 1
+version v
+  cite src
+  governs always
+  known 2030-01-01
+  coin[*] = binomial(1, 0.5)
+  lim = 1
+  half = 0.5

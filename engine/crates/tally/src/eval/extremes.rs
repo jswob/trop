@@ -21,8 +21,10 @@
 //! bindings in binding order read no `where` past it (#117).
 
 use super::aggregate::{Brings, Candidate, Kept, Step, Way};
-use super::arith::{Test, compare, compare_factor, finish, is_num, operand, picked, stated};
-use super::bindings::{reads_name, span_reads};
+use super::arith::{
+    Test, as_num, compare, compare_factor, finish, is_num, is_percent, operand, stated,
+};
+use super::bindings::{reads_var, span_reads};
 use super::expr::hole_of;
 use super::state::{Ctx, Engine, Env, a_day, invariant, num_stop, refuse};
 use super::windows::{
@@ -133,12 +135,12 @@ fn extreme_order(m: &Reality, a: &Value, b: &Value) -> Result<Ordering, Stop> {
 }
 
 /// The least (`End::Low`) or greatest of values none of which is a window, with its error
-/// bound where a value has one; of money and a `num` of its currency, a `num` (refcore's
-/// `extreme`). L §5.11, §3.1, §3.2, §7.3.
+/// bound where a value has one; of money and a `num` of its currency, a `num`, and a `num %`
+/// only where every value is one (refcore's `extreme`). L §5.11, §2.4, §3.1, §3.2, §7.3.
 fn extreme_of(m: &Reality, vals: Vec<Value>, pick: End) -> Result<Value, Stop> {
-    let of_num = vals.iter().any(is_num);
+    let of_num = vals.iter().any(is_num) && !vals.iter().all(is_percent);
     let best = bound_or_first(m, vals, pick)?;
-    if of_num { picked(m, best) } else { Ok(best) }
+    if of_num { as_num(m, best) } else { Ok(best) }
 }
 
 /// The least or greatest of values, with its error bound where a value has one. L §5.11, §7.3.
@@ -767,7 +769,7 @@ impl Engine {
 /// `reads_var` over the earlier bindings). L §5.11.
 fn reads_any(bind: &Bind, vars: &[&str]) -> bool {
     for var in vars {
-        let on = bind.on.as_ref().is_some_and(|e| reads_name(e, var));
+        let on = bind.on.as_ref().is_some_and(|e| reads_var(e, var));
         let over = bind.over.as_ref().is_some_and(|s| span_reads(s, var));
         if on || over {
             return true;
@@ -959,8 +961,8 @@ version v
 
     #[test]
     fn money_picked_beside_a_num_computes_as_that_num() {
-        // L §3.2: of money and a `num` of its currency, a `num` (#268 item 28); the value
-        // picked keeps its look, as refcore prints it
+        // L §3.2: of money and a `num` of its currency, a `num` (#268 item 28), printed so by
+        // `min` and `max` (tally 2.3.2, R4); the branch an `if` takes keeps its look
         let given = vec![Given {
             path: "picked.tally".to_owned(),
             bytes: Some(PICKED.as_bytes().to_vec()),
@@ -973,7 +975,7 @@ version v
         assert_eq!(
             shown,
             [
-                "q_bare: (271.80 PLN, 300 PLN, 271.80 PLN)",
+                "q_bare: (271.8 PLN, 300 PLN, 271.80 PLN)",
                 "q_if: 543.6 PLN",
                 "q_money: 543.6 PLN",
                 "q_num: (543.6 PLN, -543.6 PLN, 543.6 PLN)",

@@ -1,0 +1,28 @@
+model k
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input tier[t in [0.5, 1, 1.5]]: num
+input half: num
+input one: num
+
+ask b: tier[half]
+ask c: tier[k] for k in [0.5, 1, 1.5]
+ask e: tier[one]
+ask f: sum(tier[k] for k in [0.5, 1, 1.5])
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  tier[0.5] = 3
+  tier[1] = 4
+  tier[1.5] = 5
+  half = 0.5
+  one = 1

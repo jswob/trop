@@ -14,6 +14,7 @@
 //! (R-16), and the parser bounds every tree well below the count.
 
 use super::across::PeriodRead;
+use super::compare::keep_beside_none;
 use super::fills::{FillState, inline_fill_edges};
 use super::keys::RangeKey;
 use super::moves::settlements;
@@ -122,6 +123,9 @@ pub(super) struct Var {
     pub(super) dom: VarDom,
     /// A key list's keys, as written; empty for a declaration's key bind.
     pub(super) keylist: Vec<Lit>,
+    /// A key list's keys, as written, a declaration's too: a number beside the variable is one
+    /// of them (L §2.5 Keys, §7.1).
+    pub(super) listed: Vec<Lit>,
     /// Which variable it is: a key list's index is fixed per variable.
     pub(super) id: usize,
     /// A range's end, as written, for a variable bound over a range (refcore's `v.node.dom.b`):
@@ -163,6 +167,8 @@ pub(super) struct Scope {
     pub(super) stands: Stands,
     /// Whether a figure is allowed here (a key offset, a `pos` comparison, a step).
     pub(super) allow_lit: bool,
+    /// What a number that is an arm of an `if` here is.
+    pub(super) arms: Arms,
     /// Whether the rule it is in points at a version, by its `v` or, a `replace rule` line, by
     /// the version that holds it: `missing()` and `solve` may stand in it (L §5.11 step 2,
     /// §5.18; #268 items 11, 32).
@@ -194,6 +200,15 @@ pub(super) struct Narrowed {
     pub(super) test: SiteKey,
 }
 
+/// What a number that is an arm of an `if` is, by where the `if` stands. L §2.5 Keys, §7.1.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Arms {
+    /// A figure, which the literal rule reads.
+    Figures,
+    /// A key literal: the `if` stands at a list's or a stepped range's key.
+    Keys,
+}
+
 /// How a read of a random fact is taken in a scope (refcore's `dist_role`, `in_query`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum ReadIn {
@@ -217,6 +232,7 @@ impl Scope {
             at: (file.to_owned(), line),
             stands,
             allow_lit: false,
+            arms: Arms::Figures,
             cited: false,
             in_when: false,
             covered: BTreeSet::new(),
@@ -931,6 +947,7 @@ impl Checker {
             name: name.to_owned(),
             ty,
             dom,
+            listed: keylist.clone(),
             keylist,
             id,
             end: None,
@@ -1091,6 +1108,9 @@ impl Checker {
             if let Written::Range(range) = &bind.node.domain {
                 var.end = Some(range.1.clone());
             }
+            if let Domain::List(keys) = &bind.domain {
+                var.listed.clone_from(keys);
+            }
             scope.vars.insert(bind.var.clone(), var);
         }
         Ok(scope)
@@ -1194,9 +1214,10 @@ impl Checker {
                 }
                 Ok(())
             }
-            AskBody::Check(left, right) => {
+            AskBody::Check(left, right, beside) => {
                 let compared = self.cmp_sides(m, scope, left, CmpOp::Eq, right, 0);
                 let sides = compared.map_err(|stop| scope.place(stop))?;
+                keep_beside_none(beside, &sides);
                 // two keys of one ordered index differ by an int (L §4.2); a kind's, an axis's
                 // or an open index's don't (L §5.6: no key arithmetic over an open index)
                 if let (Ty::Key(index), Ty::Key(other)) = &sides
@@ -1437,6 +1458,7 @@ mod tests {
             ty: Ty::Int,
             dom: VarDom::Range,
             keylist: Vec::new(),
+            listed: Vec::new(),
             id: 0,
             end: None,
             site: None,
@@ -1458,6 +1480,7 @@ mod tests {
             text: "1".to_owned(),
             four: false,
             fraction: false,
+            given_to: crate::syntax::LoadType::default(),
         }))
     }
 

@@ -1,0 +1,36 @@
+model c
+  tally 2
+  on 2026-12-31
+  start 2026-01-01
+  end 2026-12-31
+  note "a key past its end: refused in a key position and beside none, a plain number in every other comparison"
+
+source s "own"
+
+index ks = int 1..3
+index ms = month 2026-01..2026-12
+
+input cur: key ks
+input far: month
+input n: num
+
+def next: key ks = cur + 1
+def last_one: bool = cur + 1 > cur
+def tail[m in ms]: num = if m + 1 == far then n else 0
+
+ask a1: next == none
+ask a2: next
+ask a3: cur + 1 == none
+ask a4: cur + 1 > cur
+ask a5: tail[2026-12]
+ask a6: sum(tail[m] for m in ms)
+ask a7: count(m in ms where m + 1 <= far)
+ask a8: cur + 1
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  cur = 3
+  far = 2027-01
+  n = 5

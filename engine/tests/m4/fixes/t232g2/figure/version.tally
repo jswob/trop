@@ -1,0 +1,23 @@
+model t
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "L §7.1 The literal rule: a bare 1 or -1 as the whole value of a rule of a `num %` def is refused at load, since it may mean 100 % or 1 %; here a version's `replace rule`."
+source s "s"
+input rise: num %
+input c: num
+def f: num % at reader
+  rule base = rise
+ask q: f law 2026-06-30
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  rise = 4.1
+  c = 1
+version later
+  cite s
+  governs 2026-04-01..
+  known 2026-04-01
+  replace rule f.base = if c > 0 then rise else 1

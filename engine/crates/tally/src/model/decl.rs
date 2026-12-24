@@ -143,8 +143,6 @@ pub struct InputInfo {
     pub binds: Vec<BindInfo>,
     /// Its type; none for an observed input.
     pub ty: Option<Ty>,
-    /// The factor a `%` in its unit brings.
-    pub unit_factor: Num,
     /// Whether it is a reading.
     pub reading: bool,
     /// Whether it is observed.
@@ -179,7 +177,6 @@ impl InputInfo {
             id: id.to_owned(),
             binds: Vec::new(),
             ty: None,
-            unit_factor: Num::int(1),
             reading: false,
             observed: false,
             question: None,
@@ -212,6 +209,15 @@ pub struct RuleVer {
     pub replace: bool,
 }
 
+impl RuleVer {
+    /// The version that holds it: the one whose `replace rule` line states it, else its `v`.
+    /// E §3.2 (`rules`), L §5.11.
+    #[must_use]
+    pub fn holder(&self) -> Option<&String> {
+        self.version.as_ref().or(self.v.as_ref())
+    }
+}
+
 /// A def (refcore's `DefInfo`).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DefInfo {
@@ -223,8 +229,6 @@ pub struct DefInfo {
     pub binds: Vec<BindInfo>,
     /// Its type.
     pub ty: Ty,
-    /// The factor a `%` in its unit brings.
-    pub unit_factor: Num,
     /// `at reader` or `at e`.
     pub at: Option<LawDate>,
     /// Its rules by label, in the order written; each label's versions in order.
@@ -303,8 +307,6 @@ pub struct BandInfo {
     pub arg_type: Ty,
     /// Its value's type.
     pub ty: Ty,
-    /// The factor a `%` in its unit brings.
-    pub unit_factor: Num,
     /// Its tables, one per version and key.
     pub tables: Vec<Table>,
 }

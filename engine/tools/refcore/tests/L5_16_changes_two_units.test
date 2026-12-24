@@ -1,0 +1,87 @@
+# L §5.16, §7.2 (tally 2.3.2, beside #290): January's rain falls from 1 to 0 (-100 PLN) or rises to 2 (40 EUR), each
+# with chance 0.25: PLN and EUR have no mean. It took the figures as one unit's, a wrong number.
+=== m.tally
+model changes_two_units
+  tally 2
+  on 2026-02-20
+  start 2026-01-01
+  end 2026-06-30
+source src "own"
+unit PLN: currency minor 0.01
+unit EUR: currency minor 0.01
+index is = 1..3
+kind sales: transfers
+  attr mark: num
+place konto: accounts PLN lives 2026-01-01..
+place sav: accounts PLN lives 2026-01-01..
+place euro: accounts EUR lives 2026-01-01..
+place world: outside lives 1900-01-01..
+input rain[m in months]: dist
+input coin[i in is]: dist
+input nd: dist
+input chance: num
+input gain: money PLN
+input cost: money EUR
+input bill: money PLN
+input dom: int
+input bdom: int
+input z: num
+input two: num
+input one: num
+input twice: int
+input bank: observed
+move sale[m in months]: sales
+  on day_of(m, dom)
+  leg cash from world to konto amount round(gain * min(rain[m], one), minor(PLN), half-up)
+  attr mark = rain[m]
+move ship[m in months]: transfers
+  on day_of(m, dom)
+  leg cash from world to euro amount round(max(rain[m] - one, z) * cost, minor(EUR), half-up)
+move bills[m in months]: transfers
+  on day_of(m, bdom)
+  leg cash from konto to world amount bill
+
+ask a1: mean(sum(a.change for a in adjustments over 2026))
+ask a2: quantile(sum(a.change for a in adjustments over 2026), 50 %), quantile(sum(a.change for a in adjustments over 2026), 100 %)
+ask a3: mean(sum(a.change for a in adjustments over 2026)) paths 40 seed 3
+ask a4: quantile(sum(a.change for a in adjustments over 2026), 50 %) paths 40 seed 3
+ask a5: mean(sum(a.change for a in adjustments over 2026-01))
+ask a6: mean(gain - sum(a.change for a in adjustments over 2026))
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  opening[konto] = 100 PLN at 2026-01-01 start
+  opening[euro] = 0 EUR at 2026-01-01 start
+  opening[sav] = 0 PLN at 2026-01-01 start
+  rain[*] = binomial(1, chance)
+  coin[*] = binomial(1, 0.5)
+  nd = normal(0, 1) to 1e-9
+  chance = 1
+  one = 1
+  twice = 2
+  gain = 100 PLN
+  cost = 40 EUR
+  bill = 30 PLN
+  dom = 10
+  bdom = 25
+  z = 0
+  two = 2
+version seen
+  cite src
+  governs always
+  known 2026-02-08
+  rain[2026-01] = binomial(2, 0.5) "it may have rained"
+=== expect
+a1: refused: RUN-DOMAIN -100.00 PLN and 40.00 EUR are in different keys PLN and EUR of currencies
+  cut 2026-02-20
+a2: (refused: RUN-DOMAIN -100.00 PLN and 40.00 EUR are in different keys PLN and EUR of currencies, refused: RUN-DOMAIN -100.00 PLN and 40.00 EUR are in different keys PLN and EUR of currencies)
+  cut 2026-02-20
+a3: refused: RUN-DOMAIN -100.00 PLN and 40.00 EUR are in different keys PLN and EUR of currencies
+  cut 2026-02-20
+a4: refused: RUN-DOMAIN -100.00 PLN and 40.00 EUR are in different keys PLN and EUR of currencies
+  cut 2026-02-20
+a5: 0 (exact; 1 courses; horizon none)
+  cut 2026-02-20
+a6: refused: RUN-DOMAIN 100.00 PLN and 40.00 EUR are in different keys PLN and EUR of currencies
+  cut 2026-02-20

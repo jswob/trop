@@ -1,0 +1,58 @@
+model p
+  tally 2
+  on 2030-12-31
+  start 2030-01-01
+  end 2030-12-31
+  note "L §5.11: at run a value nothing reads refuses nothing. A pin whose computed key is no key of its index (1.234 at an int, a month outside, a value off a stepped range) names no cell, so nothing reads it and the line stands: q01, q03, q04, q06 to q08, q10, q11 were RUN-NOT-INT or RUN-KEY. A read of such a key is refused as before (q12), and so is a pin whose key can't be worked out (q13)."
+source src "own"
+unit PLN: currency minor 0.01
+index ks = [a, b]
+index ns = int 1..5
+index ms = month 2030-01..2030-12
+index ps = month 2030-01..2030-12 by 3
+kind people
+input fn[i in ns]: num
+input fm[m in ms]: num
+input fk[k in ks]: num
+input fp[m in ps]: num
+input fr[t in 0.5 .. 2.0 step 0.5]: num
+input ff[p in people]: num
+input n: int
+input r: num
+input mo: month
+input other: num
+input coin[i in ns]: dist
+input two: num
+def dn[i in ns]: num = fn[i] + 1
+def g: num = fn[2]
+def ga: num = fn[2] as if {fn[r] = other}
+version v
+  cite src
+  governs always
+  known 2030-01-01
+  fn[*] = 1
+  fm[*] = 2
+  fk[*] = 3
+  fp[*] = 4
+  fr[*] = 5
+  ff[*] = 6
+  n = 7
+  r = 1.234
+  mo = 2031-02
+  other = 9
+  coin[*] = normal(0, 1) to 0.01
+  two = 2
+  people + [ann] lives 2020-01-01..
+ask q01: fn[2] with fn[r] = 5
+ask q02: fn[2] with fn[n] = 5
+ask q03: fm[2030-03] with fm[mo] = 5
+ask q04: fp[2030-04] with fp[mo] = 5
+ask q05: fr[1] with fr[r] = 7
+ask q06: other with fn[r] = 5
+ask q07: g with dn[r] = 5
+ask q08: ga
+ask q09: fn[2] with fn[two] = 5
+ask q10: mean(coin[2]) with sample coin[r] = 1
+ask q11: fn[i] for i in ns with fn[i + r] = 5
+ask q12: fn[n] with fn[r] = 5
+ask q13: fn[2] with fn[two / (n - n)] = 5

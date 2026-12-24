@@ -1,0 +1,39 @@
+model m
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "L §7.3: what is decided is decided on the number: a key that is ≈ names the member it equals, and a membership in a list takes the number, whatever interval either carries."
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input five: int
+input one: int
+input two: int
+input cap: money PLN
+input p: money PLN
+input fee[g in 0 PLN .. cap step 1 PLN]: num
+input w[k in ks]: num
+
+index ks = int 1..3
+def cnt: int = sqrt(five) to 1
+
+ask q1: fee[p * cnt], w[cnt]
+ask q2: (cnt in [one, two]), (cnt in [one, five])
+ask q3: fee[p * cnt] with fee[200 PLN] = five
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  five = 5
+  one = 1
+  two = 2
+  cap = 300 PLN
+  p = 100 PLN
+  fee[*] = 10
+  fee[200 PLN] = 12
+  w[*] = 1
+  w[2] = 7

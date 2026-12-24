@@ -1,0 +1,22 @@
+model m
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "L §5.11 Logic, §8.4: a member x can't be compared with by == is refused at load, as `n == a` is; before, the test answered."
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input n: int
+input a: money PLN
+
+ask q: (n in [n, a])
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  n = 1
+  a = 1.00 PLN

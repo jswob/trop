@@ -1,0 +1,32 @@
+model whole
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "the whole value of a per cent's rule says 1 % or 100 %; a bare 1 there is refused (figure/mixed, figure/below)"
+
+source s "s"
+
+input rise: num %
+
+input c: num
+
+def floor: num % = if c > 0 then 1 % else rise
+
+def below: num % = if c > 0 then -1 % else rise
+
+def ruled: num %
+  rule base = 100 %
+
+ask e: floor, ruled, below
+
+ask g: rise with rise = if c > 0 then 1 else 0
+
+ask h: floor + rise, 1 + ruled, floor == 1 %
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  rise = 4.1
+  c = 1

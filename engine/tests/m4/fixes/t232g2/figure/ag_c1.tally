@@ -1,0 +1,38 @@
+model ag
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+unit PLN: currency minor 0.01
+index ks = int 1..3
+
+input open: bool
+input yes: bool
+input one: (a int, b num)
+input two: (a int, b num)
+input far: (a int, b num)
+input rise: num %
+input rec: (r num %, n int)
+input m: money PLN
+input on_[k in ks]: bool
+
+def used: num % = max(if on_[k] then 1 else 0 for k in ks)
+def usedsum: num % = sum(if on_[k] then 1 else 0 for k in ks)
+def absd: num % = abs(-1)
+
+ask c1: rec with rec = if yes then (r: 20, n: 1) else (r: 10, n: 2)
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  open = ? "which?"
+  yes = true
+  one = (a: 1, b: 2)
+  two = (a: 1, b: 3)
+  far = (a: 1, b: 3)
+  rise = 5
+  rec = (r: 5, n: 1)
+  m = 100.00 PLN
+  on_[*] = true

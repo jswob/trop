@@ -7,8 +7,7 @@
 //! and a distribution, printed as written where refcore prints its node's word (L §2.4; #268
 //! item 19); a text is made from the tree alone, never from a value,
 //! but a name node a caller's bindings give, which prints as the value's text it is handed
-//! (`bound_text`, refcore's `env_txt`); `children` gives every expression directly under a
-//! node, so a walk over them sees the whole tree.
+//! (`bound_text`, refcore's `env_txt`).
 
 use std::collections::BTreeMap;
 
@@ -16,7 +15,7 @@ use super::check::Scope;
 use super::random::{dist_word, fn_word};
 use crate::model::{NameKind, Reality, Unit};
 use crate::syntax::{
-    AddOp, CmpOp, Domain, Expr, Field, FieldValue, Key, Lit, MulOp, Postfix, QueryFn, Span, Step,
+    AddOp, CmpOp, Domain, Expr, Key, Lit, MulOp, Number, Postfix, QueryFn, Span, Step,
 };
 
 /// A binding's domain as the text writes it: an index or kind with its member's prefix, a
@@ -190,14 +189,37 @@ fn step_text(step: &Step, bound: &Bound) -> String {
     let Ok((other, _)) = Unit::from_syntax(rest.collect()) else {
         return n.text.clone();
     };
-    let other = other.text();
-    if !unit.terms.iter().any(|t| t.base == "%") {
-        return format!("{} {other}", n.text);
+    beside_unit(n, &other.text())
+}
+
+/// Whether a number is written with `%`, a scale, which the unit algebra's text leaves out.
+/// L §3.2, §7.1.
+fn in_percent(n: &Number) -> bool {
+    let mut terms = n.unit.iter().flat_map(|unit| &unit.terms);
+    terms.any(|t| t.base == "%")
+}
+
+/// A number beside its unit's text, `5 PLN`, its `%` kept: `-5 %`, `5 %/year`, `5 %*kg`,
+/// since a message shows the number the text holds (refcore's `_txt`; tally 2.3.2, ruling
+/// 85). L §2.4 Values.
+pub(crate) fn beside_unit(n: &Number, unit: &str) -> String {
+    if !in_percent(n) {
+        return format!("{} {unit}", n.text);
     }
-    match other.strip_prefix("1/") {
+    match unit.strip_prefix("1/") {
         Some(per) => format!("{} %/{per}", n.text),
-        None if other.is_empty() => format!("{} %", n.text),
-        None => format!("{} %*{other}", n.text),
+        None if unit.is_empty() => format!("{} %", n.text),
+        None => format!("{} %*{unit}", n.text),
+    }
+}
+
+/// The figure a message shows that names no unit: a percentage's with its `%`, without which
+/// it is another number (tally 2.3.2, ruling 85). L §2.4 Values.
+pub(crate) fn figure_text(n: &Number) -> String {
+    if in_percent(n) {
+        lit_txt(&Lit::Num(n.clone()))
+    } else {
+        n.text.clone()
     }
 }
 
@@ -243,7 +265,7 @@ pub(super) fn lit_txt(lit: &Lit) -> String {
             .map(|t| (t.base.clone(), t.power.clone()))
             .collect();
         if let Ok((u, _)) = Unit::from_syntax(terms) {
-            return format!("{} {}", n.text, u.text());
+            return beside_unit(n, &u.text());
         }
     }
     lit.text()
@@ -373,86 +395,6 @@ pub(super) fn covered_spans(e: Option<&Expr>, out: &mut std::collections::BTreeS
         if let Expr::Covered(pair) = next {
             out.insert(span_text(&pair.1));
         }
-        stack.extend(children(next));
-    }
-}
-
-/// The expressions directly under `e`, for a walk over a whole tree.
-pub(crate) fn children(e: &Expr) -> Vec<&Expr> {
-    let mut out = Vec::new();
-    match e {
-        Expr::If(parts, _) => out.extend(parts.iter()),
-        Expr::Or(terms) | Expr::And(terms) => out.extend(terms.iter()),
-        Expr::Not(inner)
-        | Expr::Neg(inner)
-        | Expr::Paren(inner)
-        | Expr::AsIf(inner, _)
-        | Expr::LegOf(inner, _)
-        | Expr::To(inner, _) => out.push(inner),
-        Expr::Cmp(cmp) => out.extend([&cmp.0, &cmp.2]),
-        Expr::In(test) => {
-            out.extend([&test.member, &test.set]);
-            out.extend(test.on.as_ref());
-        }
-        Expr::Sum(first, rest) => {
-            out.push(first);
-            out.extend(rest.iter().map(|(_, term)| term));
-        }
-        Expr::Prod(first, rest) => {
-            out.push(first);
-            out.extend(rest.iter().map(|(_, factor)| factor));
-        }
-        Expr::Record(fields) => {
-            for field in fields {
-                match field {
-                    Field::Named(_, FieldValue::Expr(value)) => out.push(value),
-                    Field::Named(
-                        _,
-                        FieldValue::Lit(_) | FieldValue::Hole(_) | FieldValue::None,
-                    ) => {}
-                    Field::Leg(leg) => out.extend([&leg.from, &leg.to, &leg.amount]),
-                }
-            }
-        }
-        Expr::Flows(flows) => out.push(&flows.target),
-        Expr::Post(base, posts) => {
-            out.push(base);
-            for post in posts {
-                if let Postfix::Keys(keys) = post {
-                    out.extend(keys.iter().filter_map(key_expr));
-                }
-            }
-        }
-        Expr::Call(call) => out.extend(call.args.iter()),
-        Expr::Agg(agg) => out.extend(agg.term.as_ref()),
-        Expr::Last(pair) => out.extend([&pair.0, &pair.1]),
-        Expr::Bal(bal) => {
-            out.push(&bal.place);
-            out.extend(bal.args.iter());
-        }
-        Expr::Covered(pair) => out.push(&pair.0),
-        Expr::Value(value) => out.extend([&value.place, &value.day]),
-        Expr::Lit(_)
-        | Expr::Str(_)
-        | Expr::Name(_)
-        | Expr::None
-        | Expr::Never
-        | Expr::Cut
-        | Expr::List(_)
-        | Expr::Calendar(_)
-        | Expr::Query(_)
-        | Expr::Crps(_)
-        | Expr::DistFn(_)
-        | Expr::Dist(_)
-        | Expr::Prorata(_) => {}
-    }
-    out
-}
-
-/// A key position's expression, unless it is `*`.
-fn key_expr(key: &Key) -> Option<&Expr> {
-    match key {
-        Key::Star => None,
-        Key::Expr(e) => Some(e),
+        stack.extend(crate::eval::expr_parts(next));
     }
 }

@@ -1,0 +1,34 @@
+model p
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+  note "the same with the pinned input a hole in the model, and in a diff"
+
+source s "invented"
+
+index ks = [a, b, c]
+
+input w[k in ks]: num
+
+input n: num
+
+input h: num
+
+ask hole_mean: k for k in 1 .. h step 1 with h = mean(w[j] for j in ks)
+
+ask hole_sum: k for k in 1 .. h step 1 with h = sum(w[j] for j in ks) / 3
+
+ask total_mean: count(k in 1 .. n step 1) with n = mean(w[j] for j in ks)
+
+ask twice: k, i for k in 1 .. n step 1, i in 1 .. n step 1 with n = share(w[j] > 1 for j in ks) + 1
+
+version v0
+  cite s
+  governs always
+  known 2025-12-01
+  n = 1
+  h = ?"how many"
+  w[a] = 2
+  w[b] = 3
+  w[c] = 4

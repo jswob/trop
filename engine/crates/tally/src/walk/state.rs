@@ -26,6 +26,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
 
 use super::agenda::Act;
+use super::ends::RefusedLegs;
 use super::instance::{Amount, Dated, HoleSrc, Inst, LegVal, Order};
 use super::order::{CycleItem, Run};
 use super::plan::invariant;
@@ -253,6 +254,18 @@ pub enum Progress {
 /// (L §5.10 The sign rule; E §4.2 step 5).
 pub type Group = BTreeMap<(String, String), Vec<(String, LegVal)>>;
 
+/// How far a day's first batch has come: its readings at the start, its observations and its
+/// plans. L §5.10, E §4.2 step 5.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Batch {
+    /// Open: the legs booked so far.
+    Open(Group),
+    /// Checked by the sign rule, what it refused still to be read by the batch's own plans.
+    Tested,
+    /// Read to the end: what the day refuses later reaches none of it.
+    Settled,
+}
+
 /// The day being walked, kept so a walk that unwinds past the counted depth resumes where it
 /// stopped (R-16).
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -270,8 +283,12 @@ pub struct Today {
     /// The order of an unordered cycle's instances due that day, once judged, so a day cut
     /// short past the counted depth runs the rest of it as judged (L §5.14.2).
     pub cycle: Option<Vec<CycleItem>>,
-    /// The legs of the day's first batch, while it is open.
-    pub batch: Option<Group>,
+    /// How far the day's first batch has come.
+    pub batch: Batch,
+    /// How much the walk had refused when the first batch's plans were last read again; none
+    /// before the first reading. A day cut short past the counted depth reads on from it
+    /// (R-16; E §4.2 step 5).
+    pub batch_read: Option<usize>,
     /// The closing readings' legs, once the day's end is reached.
     pub closing: Option<Group>,
     /// The instant of each anchored reading (an opening included) that joined a group of the
@@ -325,8 +342,8 @@ pub struct Walk {
     pub(crate) cycles_run: BTreeSet<(String, Day)>,
     /// The adjustments with a remainder, per place, from their day (L §8.2 `adjustment:`).
     pub(crate) adj_regs: BTreeMap<String, Vec<(Day, EntryId)>>,
-    /// The legs the walk refused, by (movement, leg) (E §4.2 step 5).
-    pub(crate) bad_legs: BTreeMap<(String, String), Refusal>,
+    /// The legs the walk refused, with their points (E §4.2 step 5).
+    pub(crate) refused: RefusedLegs,
     /// The warnings it met (L §8.5).
     pub(crate) warnings: Vec<(Warn, String)>,
     /// Whether each (place, unit) ended its last day below zero (`WARN-NEGATIVE`).
@@ -371,9 +388,6 @@ pub struct Walk {
     /// The pads this walk booked or refused, each at its point, in the order it met them
     /// (refcore's `pads`; E §6.1): the members of a binding over pads.
     pub(crate) pads: Vec<(crate::book::Pad, At)>,
-    /// A walk up to a day: that day, past which its plan pass listed no plan's instance
-    /// (refcore's prefix walk; E §3.2, §4.1); none for a main walk or a projection's.
-    pub(crate) upto: Option<Day>,
 }
 
 /// A stated reading's gap, as the walk met it: the reading less the booked balance at its
@@ -472,6 +486,14 @@ impl Projected {
 }
 
 impl Walk {
+    /// The adjustments' register lines `listed`, each at its place from its day. L §8.2.
+    pub(super) fn list_changes(&mut self, listed: Vec<(String, (Day, EntryId))>) {
+        for (place, line) in listed {
+            let at_place = self.adj_regs.entry(place).or_insert_with(Vec::new);
+            at_place.push(line);
+        }
+    }
+
     /// The last day the walk plans a movement on: a projection's read's last day, else its
     /// end (E §4.3 step 2, §4.1).
     #[must_use]
@@ -479,6 +501,13 @@ impl Walk {
         self.proj
             .as_ref()
             .map_or(self.end, |p| p.through.min(self.end))
+    }
+
+    /// The walk a projection's walk continues, and the point it starts after: up to that point
+    /// a day's state, its entries and its runs are that walk's, and after it this one's. None
+    /// for a main walk. E §4.3 step 1.
+    pub(super) fn continues(&self) -> Option<(usize, At)> {
+        self.proj.as_ref().map(|p| (p.base, p.point))
     }
 
     /// The walk freed when its scope ends, a projection's read: it keeps nothing, and a read
@@ -535,7 +564,7 @@ impl Walk {
             reads: None,
             cycles_run: BTreeSet::new(),
             adj_regs: BTreeMap::new(),
-            bad_legs: BTreeMap::new(),
+            refused: RefusedLegs::default(),
             warnings: Vec::new(),
             negative: BTreeMap::new(),
             conserved: BTreeMap::new(),
@@ -553,7 +582,6 @@ impl Walk {
             gaps: BTreeMap::new(),
             same_waiting: BTreeMap::new(),
             pads: Vec::new(),
-            upto: None,
         }
     }
 
@@ -883,23 +911,6 @@ impl Walk {
             }
         }
         super::ends::refusal_read(&read)
-    }
-
-    /// What the walk's refusals of movement `movement` rest on: its `bad` entries' reads, at
-    /// every place (L §8.2 One read set, a refusal's like a value's; B1 on #241).
-    #[must_use]
-    pub(crate) fn refused_reads(&self, movement: &str) -> Collected {
-        let mut out = Collected::default();
-        for log in self.logs.values() {
-            for e in &log.ents {
-                let refused =
-                    matches!(e.change, Change::Bad(_)) && e.mv.as_deref() == Some(movement);
-                if refused && let Some(c) = &e.coll {
-                    out.merge(c);
-                }
-            }
-        }
-        out
     }
 
     /// Takes back a leg the sign rule refuses: its entries at `place` that `holds` matches are

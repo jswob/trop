@@ -1,0 +1,50 @@
+
+
+model c
+  tally 2
+  on 2026-01-01
+  start 2026-01-01
+  end 2026-12-31
+  note "a rule's forecast inside another's leaves out only what depends on itself; its answer doesn't leak into the outer one"
+
+ask d: bal(k, 2026-04-10) from 2026-03-10
+
+ask b_: zq02mv.cash.amount, zq01mv.cash.amount
+
+ask a: bal(k, 2026-12-31), bal(sav, 2026-12-31)
+
+move zq01mv: transfers
+  on c
+  reads k
+  leg cash from sav to world amount bal(k, c) from b
+
+move zq02mv: transfers
+  on b
+  reads bro
+  leg cash from k to world amount bal(bro, c) from b
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  opening[k] = 100 PLN at 2026-01-01 start
+  opening[sav] = 300 PLN at 2026-01-01 start
+  opening[bro] = 60 PLN at 2026-01-01 start
+  b = 2026-03-10
+  c = 2026-04-10
+
+input c: date
+
+input b: date
+
+place world: outside lives 1900-01-01..
+
+place bro: accounts PLN lives 2026-01-01..
+
+place sav: accounts PLN lives 2026-01-01..
+
+place k: accounts PLN lives 2026-01-01..
+
+unit PLN: currency minor 0.01
+
+source s "invented"

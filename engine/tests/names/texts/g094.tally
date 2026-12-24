@@ -1,0 +1,79 @@
+model g
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+  note "generated"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+place world: outside lives 1900-01-01..
+
+place pa: accounts PLN lives 2026-01-01..
+
+place pb: accounts PLN lives 2026-01-01..
+
+place pc: accounts PLN lives 2026-01-01..
+
+input buf: money PLN
+
+input nil: money PLN
+
+input bill: money PLN
+
+input dd: date
+
+input later: date
+
+input ed: date
+
+input billday: date
+
+move billpay: transfers
+  on billday
+  leg cash from pa to world amount bill
+
+move ra: transfers
+  on dd
+  reads pc
+  leg cash from world to pa amount max(nil, min(buf, bal(pc)))
+
+move rb: transfers
+  on dd
+  reads pb
+  leg cash from world to pc amount max(nil, (bal(pb, ed) from dd) - buf)
+
+move rc: transfers
+  on dd
+  reads pb
+  leg cash from world to pb amount max(nil, buf - bal(pb))
+
+move rd: transfers
+  on dd
+  reads pb
+  leg cash from pa to pc amount max(nil, bal(pb) - buf)
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  buf = 500.00 PLN
+  nil = 0.00 PLN
+  bill = 700.00 PLN
+  dd = 2026-04-01
+  later = 2026-04-15
+  ed = 2026-04-30
+  billday = 2026-04-28
+  opening[pa] = 10.00 PLN at 2026-01-01 start
+  opening[pb] = -300.00 PLN at 2026-01-01 start
+  opening[pc] = 700.00 PLN at 2026-01-01 start
+
+ask qa: bal(pa, 2026-12-01)
+
+ask qb: bal(pb, 2026-12-01)
+
+ask qc: bal(pc, 2026-12-01)
+
+ask paid: ra.cash.amount, rb.cash.amount, rc.cash.amount, rd.cash.amount

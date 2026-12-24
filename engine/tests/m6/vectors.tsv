@@ -1193,6 +1193,10 @@ fixes/g5b/walk_modelled/qa	fixes-g5b		engine/tests/m6/fixes/g5b	engine/tests/m6/
 fixes/g5b/walk_modelled/qb	fixes-g5b		engine/tests/m6/fixes/g5b	engine/tests/m6/fixes/g5b/walk_modelled.tally	qb		M7
 fixes/g5b/walk_residuals/qa	fixes-g5b		engine/tests/m6/fixes/g5b	engine/tests/m6/fixes/g5b/walk_residuals.tally	qa		-
 fixes/g5b/walk_residuals/qb	fixes-g5b		engine/tests/m6/fixes/g5b	engine/tests/m6/fixes/g5b/walk_residuals.tally	qb		M7
+fixes/g5b/given_in/qb	fixes-g5b		engine/tests/m6/fixes/g5b	engine/tests/m6/fixes/g5b/given_in.tally engine/tests/m6/fixes/g5b/given_in_scen.tally	qb		M7
+fixes/g5b/given_asif/qb	fixes-g5b		engine/tests/m6/fixes/g5b	engine/tests/m6/fixes/g5b/given_asif.tally engine/tests/m6/fixes/g5b/given_asif_scen.tally	qb		M7
+fixes/g5b/given_diff/qb	fixes-g5b		engine/tests/m6/fixes/g5b	engine/tests/m6/fixes/g5b/given_diff.tally engine/tests/m6/fixes/g5b/given_diff_scen.tally	qb		M7
+fixes/g5b/given_stack/qb	fixes-g5b		engine/tests/m6/fixes/g5b	engine/tests/m6/fixes/g5b/given_stack.tally engine/tests/m6/fixes/g5b/given_stack_scen.tally engine/tests/m6/fixes/g5b/given_stack_scen_over.tally	qb		M7
 fixes/i275/axis_in/qa	fixes-i275		engine/tests/m6/fixes/i275	engine/tests/m6/fixes/i275/axis_in.tally	qa		-
 fixes/i275/axis_in/qb	fixes-i275		engine/tests/m6/fixes/i275	engine/tests/m6/fixes/i275/axis_in.tally	qb		-
 fixes/i275/axis_int	fixes-i275		engine/tests/m6/fixes/i275	engine/tests/m6/fixes/i275/axis_int.tally			-

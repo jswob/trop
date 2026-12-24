@@ -1,0 +1,34 @@
+model m
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "L §7.3: a multiple of u is itself, whatever the function and the step, so it prints plain; a value halfway between two multiples goes to the even one. Perfect roots past 2^53 are found exactly. Before: the roots of a square and a cube past 2^53 printed an interval, the two ties were RUN-UNDECIDED."
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input root: num
+input half: num
+input third: num
+input two: num
+input zero: num
+input quart: num
+
+ask q1: sqrt(root * root) to 1, pow(root * root * root, third) to 1
+ask q2: sqrt((root + half) * (root + half)) to 1
+ask q3: sqrt((root + two - half) * (root + two - half)) to 1
+ask q4: sqrt(two + quart) to 1, sqrt(two + two + two + quart) to 1
+ask q5: exp(zero) to 2, cdf(normal(zero, two), zero) to 1, quantile(normal(two + quart, two), half) to 0.1
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  root = 12345678901234567890
+  half = 0.5
+  third = 1/3
+  two = 2
+  zero = 0
+  quart = 0.25

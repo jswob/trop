@@ -286,6 +286,139 @@ The M4p run keeps more values under ids and changes no printed byte. Group `fixe
 - **Held for #284:** `reopened` `later`, `later_own`: a doubt before a statement comes back in a balance read `from` a later day, on refcore and in the engine's own walk, not in its shared one. No answer is claimed.
 - **Held for #273:** `shared` `both` (item 11: what a read lists depends on the one before it), `edges` `past_anchor` (item 12, after an anchor), `samemodel` `after` (refcore's, its spec answer gating). The sort's `stopped` and `edges` `flow_after` are `quirk` `month_before` and `spans` `past_absent`, held already.
 
+## tally 2.3.2, group 1: the walk, the circles, the keys, the literal 1 (#287)
+
+247 vectors of refcore's bytes and one written answer, `m4/fixes/t232g1/`, on the round's first pin (7d0cdef1). The plan's probes (`tmp/spec-2.3.2/inputs/plan.md` §13), the writer's test texts and T's own beside them, one vector per ask.
+
+| Group | Rule | Texts |
+|---|---|---|
+| `fixes-t232walk` (123) | R7: one finished walk answers every read (L §8 What a result reads, E §4.2 step 5) | the plan's `w1`, `c3` to `c5`, `f1`, `f2`, `f4`, `h1`, `h3`, `early2`; the writer's `attr`, `dayex`; T's `readers`, `stated`, `worlds`, `clauses` |
+| `fixes-t232circle` (16) | `RUN-CYCLE` for projections that come back; a finite nest answers | `c6`, `n3`, `n3v`, `n3t`, `n3s`, `n276a` |
+| `fixes-t232keys` (52) | N280, N273.7, N273.10: a key names the member it equals (L §2.5) | the plan's `k1`, `k10h`; the writer's `listkey`, `movekey`, `rangekey`; T's `fulfil` |
+| `fixes-t232one` (56), `spec-t232one` (1) | T1: beside a `num %` a bare 1 is `100 %` (L §7.1) | the plan's `op1`, `pct`, `k7`; the writer's `beside`; T's `whole`, `table`, `bracket` |
+
+**What reads a refused leg,** each reader once at least:
+
+| Reader | Held by |
+|---|---|
+| a movement's field, `sum`, `flows`, `count` in an ask | `w1`, `readers` |
+| a movement booked before the refusal; in its batch; after it | `readers`; `early2` |
+| an attribute of a later movement | `attr` |
+| a key bind's `where` | `dayex` |
+| a statement (`anchor`) after it | `stated` |
+| a `with` pin, `as if`, a scenario, `diff` | `worlds` |
+| a decision (`reads`) | `h1`, `h3` |
+| a projection, `from t` | `c3` to `c5`, `f1`, `f2`, `f4`, `h1`, `h3` |
+| `partial` and `as known`, beside a hole; `as if {known d}`, `with known d` | `clauses`; `partial` in a circle: `c6` |
+
+**The order** (#279). A text's `rev` row asks its asks in reverse order; `<text>_back.tally` has each line's parts the other way round and runs whole. `m4_fixes_t232_order_changes_no_answer` holds the stored bytes to the law: no answer differs from the same ask alone. The group tests hold the engine to those bytes.
+
+**The household** (#279; `m4_fixes_t232_household_in_any_order`): 6 760.19 PLN before the settlement, after it and alone. Refcore can't answer it within 8 GB, so no stored vector: the runner holds the engine to the plan's value. The smallest form that keeps the fault ends at 2027-12-31 with the day, month and year indexes cut to 2028 (2 s and 194 MB on the quick build, 9 s in debug); an earlier end makes the balance a hole.
+
+**Held** (`held.tsv`):
+
+- Until the second pin, #287, for the engine's part of group 2: `keys/k1` `b6` to `b8` (a pin at a key past the range pins nothing); `one/pct` `b5` (a value printed in its item's type).
+- Until the second pin, #287: `one/pct` `c5` (the bounds in `RUN-SOLVE`'s message); `one/pct` `c4`, refcore's bytes beside `spec/t232g1/pct/c4`.
+- #277: `walk/w1` `b5`, `explain` of a payment the walk computes.
+
+**Released:** `m4p/readorder` `alone` and `after` (#279: both refused, `RUN-PLACE`); `m4p/f1_forms` `a1` and `a2` (#273: one member, 250 three times).
+
+**`ask-1`** (whether a bare 1 as the whole value of a `num %` is refused) waits for the user. A yes turns `one/whole` and `one/k7` `q4` alone.
+
+## tally 2.3.2, groups 2 and 3, and group 1's review (#287)
+
+On the round's second pin (769518d4): 611 vectors of refcore's bytes in `m4/fixes/t232g2/`, `t232g3/` and `t232g1/review/`, one per ask. The texts are the plan's probes (§13's tables), the writer's, his critic's and the review's, cut to the asks that show a rule, and T's own: `open_more`, `in_more`, `dated`, `start`, `argument`, `pinned_one`, `ends`. Each answer was read against the text; where the engine agrees with refcore that is no evidence.
+
+| Group | Rule | Texts | Held |
+|---|---|---|---|
+| `fixes-t232review` (81) | G1's review, B1 to B4 forwards, reversed and each ask alone, N1, N2, N3 (rulings 24 to 26) | `absent`, `argument`, `as_if`, `attr`, `ends`, `gap`, `pinned_one`, `projected`, `start`, `whole`, `worlds`, `worlds_def` | until the third pin: 10 |
+| `fixes-t232bound` (183) | R2, R3: a printed bound holds the real value (L §7.3); `open_if`, `open_more`: ruling 19 | `along`, `band`, `decided`, `dist`, `eleven`, `families`, `far`, `form`, `gamma`, `halfway`, `list`, `mirrored`, `multiple`, `near`, `open_if`, `open_more`, `operations`, `order`, `power`, `printed`, `share`, `ties`, `unbounded`, `value` | 17 |
+| `fixes-t232types` (129) | R4: a value takes its item's type; `x in [a, b]` is `==` (ruling 18); a key past its end beside `none` | `in_list`, `in_more`, `in_types`, `index`, `keys`, `kpast`, `list_days`, `list_values`, `min_max`, `past_end`, `pin_if`, `pins`, `point`, `rates`, `sample_pin`, `scenario`, `to_load`, `to_no`, `to_read`, `to_yes`, `value_type` | 18 |
+| `fixes-t232order` (25) | what is checked first; `RUN-WEIGHTS` for `crps` | `level`, `params`, `weights` |  |
+| `fixes-t232solve` (16) | per cents: a `solve`'s bracket and step (ruling 22), a `check`'s difference | `bracket`, `check`, `digits`, `minor`, `percent`, `vtype` |  |
+| `fixes-t232rules` (39) | R5: a rule is a read, by its id and its version | `before`, `both`, `cited`, `thing`, `version` |  |
+| `fixes-t232clauses` (98) | R6: the order of an ask's clauses, and per tuple (ruling 28) | `axes`, `crew`, `dated`, `domain`, `law_key`, `nested`, `order`, `projection`, `slot`, `span`, `tuple`, `undated`, `wording`, `world` |  |
+| `fixes-t232diff` (23) | T2: a line with an unknown on a side | `partial`, `read_set`, `sides` |  |
+| `fixes-t232adjust` (17) | the adjustment on a refused leg (ruling 17) | `refused`, `settled` |  |
+
+- **The bounds** have a second method, the writer's `t2/truth2.py` (50-digit decimals, no code of either interpreter): all 44 bounds of `tr1` hold the true value on refcore; five `crps` bounds are wider than the hull, since a list's `crps` passes its interval operation by operation (ruling 20).
+- **The order** (#279): a text with a `rev` ask of its own has its reversed row under `turned`. `m4_fixes_t232_order_changes_no_answer` covers these texts too; refcore breaks it nowhere.
+- **Held:** 31 for #267 and 4 for #268 item 23 (`bound/gamma` g3, g4, g6, g8), each a query over a random fact or a density the engine refuses with exit 69 until M7. Ten for #287, until the third pin: `review/whole`, a bare 1 as a def's whole value, which ruling 34 (the user, 2026-12-23) refuses at load from the next pin on, as it will C1's `one/beside` and `one/whole` (`pinned_one` keeps the pin's part, which stays 1 %); and `review/ends`, a band row's ends written bare over a `num %`: L §7.1 puts a lone figure in a band row in the declared unit, 50 for 50 %, both interpreters read 5 000 %, so neither is evidence and the text has to say.
+- **Released:** `keys/k1` b6 to b8 and `one/pct` b5, c4, c5 (#287); `m4p/lawcut` by_known and `m4p/worldkeys` law_each (#273); the five of `t231g3fix` (#268 item 40), four of them stamped again with their register (ruling 16).
+- **#273's 14:** eight held for #261 (which rows a register lists), six engine faults held for M5a (ruling 6).
+- **`one/pct` c5** prints its bounds as `[0, 0.01]`, a plain number of a `num %`, as `[0 /year, 0.01 /year]` is stored elsewhere; L §2.4 would write `[0 %, 1 %]`. The value is right; the layout is a point for the writer.
+
+## tally 2.3.2, the third pin: chance, the listings, the lone figure (#287)
+
+On the round's third pin (c8c275b7): 1111 vectors in six groups of `m4/fixes/t232g1/names/`, `t232g2/{figure,given,fields}/`, `t232g5/lists/` and `t232g4/chance/`, one per ask, with each text whole and, for `names` and `fields`, its asks reversed; and 56 twins `<text>_named.tally` beside the round's texts. The texts are the reviews' probes, the writer's tests, the blind reading's stories and T's own (`mixed`, `below`, `operation`, `year_if`, `year_key_if`, `unlike`, `unlike_money`, `figures_if`, `open_field`, `nested_pin`).
+
+| Group | Rule | Texts | Held |
+|---|---|---|---|
+| `fixes-t232names` (179) | neither a movement's name nor its place in the text decides what reaches it (rulings 40 to 42): the review's texts for F1 and F2, a chain of 40 links | `A`, `C40`, `D`, `adjusted`, `by_def`, `by_sum`, `chain`, `control`, `decide`, `existence`, `leg`, `legs`, `long`, `observed`, `past`, `r3`, `sameday`, `t04`, `t10`, `t11`, `t12`, `t13`, `t14`, `u6` | 5 |
+| `fixes-t232figure` (356) | a lone figure is in its declared unit wherever it stands, a figure an operation gives is a plain number, a bare 1 in a rule is refused (rulings 34 to 39, 45) | `ag`, `ag_c1`, `ag_c2`, `ag_c3`, `ag_c4`, `args`, `asif`, `asif_a11`, `asif_a2`, `asif_a4`, `asif_a5`, `asif_a7`, `asif_a8`, `below`, `beside`, `branch`, `deep`, `figures_if`, `finer`, `fl`, `giv`, `giv_a3`, `giv_b8`, `giv_d3`, `if_pin`, `ifrec`, `kept`, `ma`, `max_of`, `messages`, `mixed`, `money_field`, `operation`, `operation_money`, `pin_key`, `places`, `places_deep`, `places_obs`, `printed`, `record`, `record_pin`, `rule`, `scenario`, `second`, `stays`, `through`, `trial`, `typ`, `typ_a1`, `typ_c6`, `typ_d8`, `typ_e4`, `typ_f1`, `unlike`, `unlike_money`, `version`, `year_if`, `year_key_if`, `yk`, `yk_a1`, `yr` | 15 |
+| `fixes-t232given` (186) | what gives an item its value gives one of its type; G2's review B1, B2, A1, N1; the bounds of `sum` and `fill` (rulings 29, 30) | `cls`, `dates_hole`, `dates_none`, `end`, `field_hole`, `fill`, `hand`, `in_dates`, `in_message`, `list_units`, `member`, `min_max`, `mode`, `no_cell`, `num_cur`, `open_range`, `percent`, `prorata`, `range_years`, `term`, `worked_out` | 32 |
+| `fixes-t232fields` (119) | a pin of a record's field pins that field alone; the register lists the pins a read took (rulings 31, 44, 46) | `b2`, `fp`, `made`, `nested`, `nested_pin`, `oif`, `open_field`, `open_if`, `pins`, `typed` | 23 |
+| `fixes-t232lists` (41) | what a listing prints: what a refusal rests on, `to u` in `explain`, `check`'s sides, `orient` (ruling 43) | `orient`, `orient_random`, `refused`, `side`, `to_u` | 10 |
+| `fixes-t232chance` (230) | a query without `paths` by its courses (L §5.16), the six stories and their questions; M7's | `crps`, `days`, `dist_percent`, `estimate_forms`, `estimate_named`, `example`, `forms_for_a_writer`, `intervals`, `limit`, `nested`, `pins`, `q_B16`, `q_B17`, `q_B18`, `q_C01`, `q_C02`, `refused`, `scen_given`, `story_B16`, `story_B17`, `story_B18`, `story_C01`, `story_C02`, `story_D01` | 229 |
+
+- **The text's answers.** Refcore's third pin is wrong in 41 of these rows, so `m4/spec.tsv` holds the text's answer (`spec-t232…`) and refcore's bytes are held for #287 until the closing pin: a pin no read takes is listed, a year in a record's pin is read as a number, an open `if` of records with a refused pin or a refusal in it, an `if` of records with money beside a `num PLN`, and a movement that a hole and a refusal both reach (`t10`), which was wrong on both engines.
+- **The names** (rulings 40 to 42): each twin's movements are renamed so that their order turns, and its sections stand the other way round. `m4_fixes_t232_names_change_no_answer` puts the names back and asks for the same first line and the same lines under it. Refcore breaks it nowhere (56 twins, 314 answers).
+- **A second method** for the exact figures: `chance`'s texts by plain enumeration of the courses in fractions, 71 figures with their counts of courses, none differs; the stories by their own keys, worked out by separate programs, 103 figures; the bounds of `sum` and `fill`, 26 intervals, each holding the true value. An estimate by paths has no second method: its draws are refcore's generator's.
+- **Held:** 249 for #267, 13 for #273, 52 for #287. #267 is M7's chance, M5's `fill` and a sample pin; #273 a pin over a range that ends at an earlier key (ruling 33); #277 `w1_named`, as `w1`'s b5; #287, beside the answers above, three forms a row can't hold yet (exit 69, before the round too): a hole in a record's field, a record in a record, an observed row's attribute that is a record.
+- **Released:** `review/ends` and `review/whole` (rulings 35, 34).
+- **`one/beside` and `one/whole`** hold no bare 1 in a rule any more, since ruling 34 refuses the whole text; the refused rules are `figure/mixed`, `figure/below` and `figure/branch`.
+- **Chance's long runs** are `m4/load/chance.tsv`'s (`m4/load/chance.py`): 15 asks refcore takes more than 10 s on, `limit16` (65 536 courses) among them. No tool reads it until M7's run list does.
+
+## tally 2.3.2, the closing pin: forecasts, `where`, cuts, names, chance (#287)
+
+On the round's closing pin (7c26c803) and its finished engine (e0ef595b): 462 vectors in five groups of `m4/fixes/t232c/`, one per ask, each text whole and with its asks reversed, and a twin `<text>_named` where a movement's name could decide. The texts are the last reviews' (`inputs/close/`), and eight cross two rulings: `day_where`, `diff_where`, `adjust_tuple`, `past_day`, `keyed`, `keyed_late`, `per_tuple`, `limits/range_pct`.
+
+| Group | Rule | Texts | Held |
+|---|---|---|---|
+| `fixes-t232ahead` (116) | a forecast reads the days before its start from the walk it continues, and a day's start before that day's movements; it counts what its first day hasn't run; a circle that isn't one; what may move a place with a sign rule (#292; rulings 60, 64, 75, 83) | `cyc1`, `cycle`, `cycle_1124`, `cycle_1139`, `cycle_1191`, `day_start`, `day_where`, `holeday`, `leak2`, `max0`, `min0_plan`, `minv`, `past2`, `past_day`, `tax_on_refused`, `two` | 6 |
+| `fixes-t232left` (116) | a `where` is asked at its own bind and in its tuple's world, and a tuple it leaves out takes its later domains along (rulings 70, 79, 81); `diff` says `unchanged` only of what is the same (71); a number compared with a list's key is one of its keys (58) | `bandr`, `diff_where`, `dom1`, `dom2`, `dom3`, `dom4`, `dom5`, `dom6`, `dompin`, `dompin2`, `e3`, `key_ask4`, `key_rule`, `keys_whr`, `later`, `one`, `part1`, `wh2`, `wherehole` | 4 |
+| `fixes-t232cut` (108) | an adjustment is read at the ask's own cut (72, 80); a key in a clause makes the clause per tuple (73); one ask's parts in both orders; `as if` round a bound movement's field | `adjk`, `adjust_tuple`, `asif`, `b1`, `b2`, `b3settle`, `k1`, `keyed`, `keyed_late`, `per_tuple`, `perl`, `s1`, `s1next`, `s2`, `s3`, `s4` | 12 |
+| `fixes-t232turned` (68) | rules of one day that read each other (83): five households whose amounts turned with their rules' names in 2.3.1; an account that ends, as 2.3.1 has it (#295, ruling 78: `m1`, `latef`, `nest_end`) | `component`, `deep`, `fee_small_after`, `h060`, `h061`, `h081`, `h180`, `h184`, `latef`, `load_order`, `m1`, `nest_end`, `twice` |  |
+| `fixes-t232odds` (54) | chance as M7's paper check left it (#290 items 1 to 4 and 6 to 10; rulings 54 to 56, 62, 68, 69, 77, 82) | `adjust`, `adjust_mixed`, `day_start`, `decision`, `future_by_leg`, `known_terms`, `later_day`, `layer`, `leg_read`, `loss_adj`, `loss_plan`, `modelled`, `overlap`, `pin_in_rule`, `pinned`, `projection`, `running`, `settled`, `settled_plan`, `share`, `share_form`, `share_scenario`, `shared`, `shared_form`, `stood_in`, `zero_factor`, `zero_form`, `zero_in_rule` | 54 |
+
+- **Names turned round:** a gate at the closing pin, a report since the pin after it (below).
+- **Chance has a second method:** `m4/odds.py` works each of the 54 rows from L §5.16's words, by plain enumeration of the courses in fractions, the count of courses too; it reads the stored bytes and nothing of either interpreter. The rows are held for #267.
+- **The text's answers** (`spec-t232c`, 9): a leg's place on the day its law names (`holeday`: refcore gives a hole), a `where` over a hole beside other asks (`wherehole`: refcore refuses one of them, `ENGINE-INVARIANT`), and a per cent range in a message (`limits/range_pct`, ruling 85: refcore says `0 .. 1`). M1's `spec/fixes/g13/r_agent_w_model_with_r_agent_w_p2` is the fourth kind, `p at 2 %`. The two laws of the third pin (names, order) read the text's answer where refcore's is held.
+- **Held:** `key_rule` and `keys_whr` k0, keys of two currencies, which the engine refuses to compare (#280); `s1`, `s1next`, a movement keyed by a decision's movements (#291); `perl`, whose `explain` leaves two rows out on both sides (#261, as `m4p/perline` a1 and c2; `per_tuple` holds its values).
+- **Stamped:** `power/p6` (ruling 62: the refusal says what to write), `nested` n8, fwd, rev and `nested_pin` b7 with its two spec rows (ruling 46: a pin no read takes isn't listed). `spec/m4p/perline/a1` isn't: its new `unfulfilled:` line follows from L §5.18, the two rows it loses don't.
+- **Released:** the 41 answers refcore's third pin had wrong, now the text's on both; `field_hole`, `places_obs` and `places_deep` (a hole or a record in a row's field, built since); `m4p/booked` line and `list_values` a4 to a7 (#273); `w1` b5 and `w1_named` (#277); `p07_same` b and c2 (#260). `p07_same` a and c stay: refcore still refuses May there with a false `RUN-CYCLE`; k differs in its register alone (#261).
+- `held.tsv` then had 597 rows: 355 #267, 90 #262, 87 #261, 18 #273, 15 #260, 10 #287, 6 #259, 4 #268, 4 #291, 2 #277, 2 #284, 2 #280, 1 #211, 1 #252.
+
+## tally 2.3.2, the pin after the tag: a rule's name decides again (#287, #296)
+
+The gate's review broke ruling 83's mend: where one forecast starts inside another, a rule the outer one left out was counted again. It came out of both interpreters (ruling 86; the engine at 0b2c6664, refcore at fa881fba), so where rules due on one day read each other, some answers depend on their names, as in 2.3.1.
+
+- **The right figures have a method of their own:** `names/ring.py` walks the days by the words of E §4.2, §4.3 and L §5.14.1 and reads neither interpreter; `names/ring.tsv` holds its 134 figures over 17 texts. Today both interpreters give all of them for n1, n1_used, n2, p1, h060, h061, h184 and `fee_small_after`, under those texts' own names.
+- **`fixes-t232gate`** (63; `m4/fixes/t232c/gate/`, `lost/`). The review's n1, p1, n2 and z1, and `n1_used`, whose rule pays the def less a goal: the figures that are the text's today gate, whatever a later mend does. `m4_fixes_t232_gate_find_is_one_figure` holds that the def asked alone, asked in the whole run, `explain`'s figure at the rule's point and what the rule used are one.
+- **z1 gates for the ask of February alone** (`a5`, 1 120.00 PLN). Its rule `save[2026-02]` sees 1 080.00 (`a4`'s `explain`), so the ask doesn't show what the decision saw. `cap` hides it: with `keep` at 950.00 the plan books 61.60 PLN for the text's 69.60, in 2.3.1 as well. Its later months turn with the names, and what both print today isn't the text's: `spare` in March and April is 932.00 and 750.40 PLN, not 950.40 and 753.34. a1 to a4, fwd and rev are held for #296.
+- **Three false refusals** (the master's answer 19: a debt, not a rule), n0475, n0686, n0755: `RUN-CYCLE` since ruling 60. The balances they refuse are held for #296 with their right figures; the ones they answer gate. **`names/deep` is a fourth:** f0 and f1 are refused, where 2.3.1's engine gave f1's right 500.00 PLN (its f0, 2 995.00, was wrong: 2 495.00).
+- **`deep` a0 and m2 are wrong under every order of the names:** 2 995.00 and 995.00 PLN for 2 495.00 and 495.00. No check by turned names can see them.
+- **`fixes-t232turned`:** 33 rows stamped as both print now; every row whose own answer turns is held for #296, with the text's answer in `spec-t232c` where today's isn't it.
+- **The names check is a report** (the master's answer 18): `names/names.tsv` lists 44 texts, 410 orders. 22 turn on the engine and 23 on refcore, `g144` on refcore alone; `known` says where, `in 2.3.1` whether they turned there. All did but `deep`. The runner's `names` says each known one, each new one and each that turns no more, and fails on none.
+- **Outside these texts,** of the 237 of M1, M2 and M4 with two decisions or more that the engine runs, one more amount turns: M1's `fixes/g10/p_d2`, a rule that adds up another's payments of its own day, 20.00 PLN or 15.00 by the names, in 2.3.1 as well. It stays as stored, the text's 20.00.
+- **`n1_p17`** (ruling 85): `a rate states its period: 5 %`, the text's own number, is in `spec-t232c`; refcore's `5` is held for #261. The three M1 rows of ruling 87 are held for it too: refcore prints a second `WARN-NEGATIVE` that L §8 asks for.
+- **The re-run on that refcore:** the 864 vectors whose texts hold two decisions or more. 33 moved, the red ones, and eight of the frozen links (#262), as before. With their names in reverse order 249 texts give the same answers on both interpreters but in classes on record (#262, chance, `holeday`).
+- `held.tsv` then had 738 rows: 355 #267, 134 #296, 94 #261, 90 #262, 18 #273, 15 #260, 10 #287, 6 #259, 4 #268, 4 #291, 2 #277, 2 #284, 2 #280, 1 #211, 1 #252.
+
+## tally 2.3.2, the planted faults a text can kill (#287, #302, #303)
+
+The mutation run on 0b2c6664 scored 88.2 %. The builder found an input for 31 of its unlisted survivors; each answer was worked again here from the spec, and both interpreters were run on it.
+
+- **`fixes-t232mutants`** (19, one per text; `m4/fixes/t232c/mutants/`): every row gates, and the 28 faults it stands for each print something else.
+- **Held back, three faults:** `change_row` and `change_day`. A payment reads a leg the walk refused, and a later version changes its fee. By E §5 step 1 and L §5.14.3 a booking that was refused is never measured again, so there is no change to read: both interpreters answer 0.00 PLN so where a division by zero refused it. Here both print the refusal, as ruling 17 has it. The text and the ruling part, so no row holds either.
+- **Three rest on a line the text leaves open:** `attr`, `attr_changes` and `change_plain`, 50.00, 50.00 and the question. The figures are the text's. That no `WARN-NEGATIVE` prints beside them is how both interpreters read E §3.3's "only if" (as 74 rows stored before), so they move with ruling 87's issue if that goes the other way.
+- **`b1s` is right for another reason than the sort gives:** the payment of 6 April isn't listed because its amount is 0.00, which books nothing (E §4.1), not because it is before the forecast's start; `d1[2026-02]` is before it too, and is listed.
+- **`fixes-t232known`** (38; `m4/fixes/t232c/known/`), what the sort found on the way. Held: an attribute read through a binding keeps a refused leg's 50.00 PLN (#302, ruling 88; 4 rows, and refcore's side of `unsure_flows`, whose right answer is in `spec-t232c`), and a day's batch is checked without the amounts a lifespan refused (#303, ruling 89, new in the round; 7 rows). Beside them 26 rows gate: a leg refused on an earlier day leaves the balance unknown, so nothing is tested against it (`card`, `card60`, `gone_early`, `everyday`), nor is a hole (`asked`); one refused by the same day's batch counts (`card_day`).
+- `held.tsv` then had 750 rows: 355 #267, 134 #296, 94 #261, 90 #262, 18 #273, 15 #260, 10 #287, 7 #303, 6 #259, 5 #302, 4 #268, 4 #291, 2 #277, 2 #284, 2 #280, 1 #211, 1 #252.
+
+**#303 is mended** (b81edfa3): a day's batch is tested as if none of it were refused. Its 7 rows (`batch_alone`, `gone_day`) are released as stored, and `fixes-t232known` has 56. The 18 new ones are its other ways in, each worked from E §4.2 step 5 before it was run: a payment out of an account that ended (`gone_out`), into one not open yet (`gone_before`), and an observed one (`gone_seen`). Each is copied that day by a payment of 50.00 PLN from three accounts that also pay 30.00: with 10.00 and with 60.00 in it both are refused, the copy counted, and with 100.00 the 30.00 is paid. The engine before the mend was wrong in the first two of each text.
+- `held.tsv` now has 743 rows: 355 #267, 134 #296, 94 #261, 90 #262, 18 #273, 15 #260, 10 #287, 6 #259, 5 #302, 4 #268, 4 #291, 2 #277, 2 #284, 2 #280, 1 #211, 1 #252.
+
 ## Row 6: the performance groups' guard (chunk C5)
 
 U1 put P8-L10's fix inside M4 (`tmp/m4/perf-plan.md`: G6a `lists`, G6b `registers`, G6c `narrow` with fence F7, G6d `constant`); no printed byte may move. The plan's §5 items 1 to 4 are invented texts, one vector per ask, refcore's bytes (plain refcore on PyPy; CPython's refcore gives the same 48). Group `fixes-g6` (`m4/fixes/g6/`, `m4_fixes_g6`) and group `fixes-narrow` (`m4/narrow/`, `m4_fixes_narrow`):

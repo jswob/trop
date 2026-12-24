@@ -43,6 +43,9 @@ pub struct Number {
     pub four: bool,
     /// Whether it was written as a fraction `a/b` (L §2.1).
     pub fraction: bool,
+    /// The declared type of what the figure is given to as its whole value, which load marks by
+    /// the figure's place; none where it is a part of an operation (L §7.1).
+    pub given_to: LoadType,
 }
 
 /// A literal (L §2.3 `lit`).
@@ -90,6 +93,24 @@ impl Lit {
             Lit::Bool(value) => value.to_string(),
             Lit::Inf { neg } => if *neg { "-inf" } else { "inf" }.to_owned(),
             Lit::Nominal(_) => "nominal".to_owned(),
+        }
+    }
+
+    /// The literal as an expression: a word is a name. L §2.3 (`atom`).
+    #[must_use]
+    pub fn expr(&self) -> Expr {
+        match self {
+            Lit::Name(name) => Expr::Name(name.clone()),
+            Lit::Num(_)
+            | Lit::Day(_)
+            | Lit::Month(..)
+            | Lit::Quarter(..)
+            | Lit::MonthDay(..)
+            | Lit::Key(_)
+            | Lit::Cur(_)
+            | Lit::Bool(_)
+            | Lit::Inf { .. }
+            | Lit::Nominal(_) => Expr::Lit(self.clone()),
         }
     }
 }
@@ -211,11 +232,14 @@ impl Expr {
 
 /// The type load's checker gave a node, kept for the run (L §7.1, §3.2; pick P36): an empty
 /// aggregate's zero is 0 in its load type, a bare figure beside an `if`'s other branch takes
-/// the `if`'s. Set while load checks the node (the last check's type stands, as `Tok`'s mark
-/// does), read at run; never part of the node's identity, so two nodes alike are equal
-/// whatever their checks gave.
+/// the `if`'s, a lone figure the type of what it is given to. Set while load checks the node
+/// (the last check's type stands, as `Tok`'s mark does), read at run; never part of the node's
+/// identity, so two nodes alike are equal whatever their checks gave.
 #[derive(Debug, Clone, Default)]
-pub struct LoadType(RefCell<Option<Ty>>);
+pub struct LoadType {
+    /// The type.
+    ty: RefCell<Option<Box<Ty>>>,
+}
 
 impl PartialEq for LoadType {
     fn eq(&self, _: &LoadType) -> bool {
@@ -228,15 +252,16 @@ impl Eq for LoadType {}
 impl LoadType {
     /// Keeps `ty` as the node's type; a slot borrowed elsewhere keeps its type.
     pub fn set(&self, ty: &Ty) {
-        if let Ok(mut slot) = self.0.try_borrow_mut() {
-            *slot = Some(ty.clone());
+        if let Ok(mut slot) = self.ty.try_borrow_mut() {
+            *slot = Some(Box::new(ty.clone()));
         }
     }
 
     /// The type load gave the node; none where load never checked it.
     #[must_use]
     pub fn get(&self) -> Option<Ty> {
-        self.0.try_borrow().ok().and_then(|slot| slot.clone())
+        let slot = self.ty.try_borrow().ok()?;
+        slot.as_deref().cloned()
     }
 }
 
@@ -264,7 +289,7 @@ pub enum Expr {
     /// `not e`.
     Not(Box<Expr>),
     /// `a op b`.
-    Cmp(Box<(Expr, CmpOp, Expr)>),
+    Cmp(Box<(Expr, CmpOp, Expr, LoadType)>),
     /// `a in b [on d]`.
     In(Box<In>),
     /// `a ± b ± …`.
@@ -285,8 +310,8 @@ pub enum Expr {
     Paren(Box<Expr>),
     /// A record, `(a: 1, b: x)`.
     Record(Vec<Field>),
-    /// A key list, `[a, b]`.
-    List(Vec<Lit>),
+    /// A list, `[a, b]`: literals alone (L §2.3), a name among them read as any name is.
+    List(Vec<Expr>),
     /// An aggregate.
     Agg(Box<Agg>),
     /// `last(x, d)`, a reading's carry.
@@ -545,6 +570,22 @@ pub struct In {
     pub site: Site,
 }
 
+impl In {
+    /// The members of a list written as the set, `[a, b]` through any brackets; none for a kind
+    /// or a value. L §5.11 Logic.
+    #[must_use]
+    pub fn members(&self) -> Option<&[Expr]> {
+        let mut set = &self.set;
+        while let Expr::Paren(inner) = set {
+            set = inner;
+        }
+        if let Expr::List(items) = set {
+            return Some(items);
+        }
+        None
+    }
+}
+
 /// A call: a built-in's name or a band's id, with the prefixes that name a band.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Call {
@@ -797,7 +838,7 @@ pub enum Governs {
     /// `always`.
     Always,
     /// A span.
-    Span(LSpan),
+    Span(Box<LSpan>),
 }
 
 /// A type (L §3.1).
@@ -1161,7 +1202,7 @@ pub enum IndexForm {
         /// The first key.
         lo: Lit,
         /// The last key.
-        hi: Lit,
+        hi: Box<Lit>,
         /// `by n`.
         by: Option<Num>,
         /// `from MMDD` or `from n`.
@@ -1432,7 +1473,7 @@ pub enum AskBody {
     /// `readers-of ref`.
     ReadersOf(Expr),
     /// `check a == b`.
-    Check(Expr, Expr),
+    Check(Expr, Expr, LoadType),
     /// `solve …`.
     Solve(Box<Solve>),
     /// `diff(e [for binds]) in s against b`.

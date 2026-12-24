@@ -1,0 +1,77 @@
+model nested_pin
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "a field read asks for its whole path, as deep as the type is written, and takes the pin that wins there: the innermost, then the narrower"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index ks = int 1..2
+
+input i1: num
+
+input five: num
+
+input z: int
+
+input off[k in ks]: num
+
+input h: num
+
+input base: money PLN
+
+def rec: (a num, c (u num %, v num, w (x num, y num))) = (a: i1, c: (u: i1, v: five, w: (x: i1, y: five)))
+
+def keyed[k in ks]: (a num, c (u num %, v num, w (x num, y num))) = rec
+
+def user: num = rec.c.v + rec.c.w.y
+
+ask a1: rec.c.v with rec.c.u = off[z]
+
+ask a2: rec.c.w.y with rec.c.w.x = off[z]
+
+ask a3: rec.c.w.y, rec.c.w.x with rec.c.w.x = five
+
+ask a4: rec.c.v with rec.c.w = (x: off[z], y: i1)
+
+ask a5: rec.c.w.y with rec.c.w = (x: off[z], y: i1)
+
+ask a6: user with rec.c.u = off[z], rec.c.w.x = off[z]
+
+ask a7: keyed[1].c.v, keyed[2].c.v with keyed[*].c.u = off[z], keyed[2].c.v = 9
+
+ask b1: (rec.c.u as if {rec.c.u = five}) with rec.c = (u: off[z], v: i1, w: (x: i1, y: i1))
+
+ask b2: rec.c.v with rec.c = (u: i1, v: i1, w: (x: i1, y: i1)), rec.c.u = five
+
+ask b3: rec.c.u with rec.c = (u: i1, v: i1, w: (x: i1, y: i1)), rec.c.u = five
+
+ask b4: rec.c.u, base * rec.c.u with rec.c.u = 20
+
+ask b5: rec.c.u with rec.c.u = max(0, 1)
+
+ask b6: rec.c with rec.c.w.x = h
+
+ask b7: rec.c.w.y with rec.c.w.x = h
+
+ask b8: (rec.c.w.y as if {rec.c.w.x = off[z]}) with rec.c.w.y = 8
+
+ask b9: rec.c with rec.c.u = off[z]
+
+ask c1: rec.a with rec.c = (u: off[z], v: i1, w: (x: i1, y: i1))
+
+ask c2: explain user with rec.c.u = off[z]
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  i1 = 1
+  five = 5
+  off[*] = 1
+  z = 7
+  h = ? "h?"
+  base = 100.00 PLN

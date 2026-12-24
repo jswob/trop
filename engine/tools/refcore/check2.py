@@ -12,6 +12,7 @@ from . import ty as T
 from .ty import Ty
 from .errors import LoadError, Unspecified, NotYet
 from .node import walk, Node
+from .outside import advice
 from .values import CURRENCIES
 
 CONT = ('normal', 'lognormal', 'exponential', 'gamma', 'uniform')
@@ -81,7 +82,7 @@ def m_sample_type(self, kind, info, ty):
     ix = self.discrete_index(kind, info)
     if ix is not None:
         return T.key(ix)
-    return T.num(ty.u or ())
+    return T.pct() if ty.n == 'pct' else T.num(ty.u or (), ty.scale)
 
 
 def m_discrete_index(self, kind, info):
@@ -126,6 +127,7 @@ def m_discrete_index(self, kind, info):
 def m_t_to(self, n, sc, expect):
     inner = strip(n.e)
     inner._under_to = True
+    inner._to = n.unit
     k = inner.k
     if k == 'dist':
         t = self.tc(inner, sc, expect if expect is not None and expect.k == 'dist' else None)
@@ -351,6 +353,11 @@ def m_c_accrue(self, n, sc, expect):
 
 # -- distributions (L §5.16) --------------------------------------------------------------------
 
+# the power of the unit each parameter is a quantity of; one of no unit (a chance, a count, a shape, lognormal's of the
+# log) is a plain number (L §5.16)
+PARAM_UNITS = {'normal': (1, 1), 'uniform': (1, 1), 'exponential': (-1,), 'gamma': (0, 1)}
+
+
 def m_t_dist(self, n, sc, expect):
     fn = n.fn
     want = expect.u if expect is not None and expect.k == 'dist' else None
@@ -379,7 +386,7 @@ def m_t_dist(self, n, sc, expect):
              'binomial': 2, 'negbin': 2}[fn]
     if len(n.args) != arity:
         raise LoadError('LOAD-PARSE', 'cannot parse: %s takes %d parameters' % (fn, arity), n.loc)
-    ts = [self.tc(a, sc.child()) for a in n.args]
+    ts = [self.figure(a, self.tc(a, sc.child()), sc) for a in n.args]
 
     def unit_of(t, what):
         c = self.numcls(t)
@@ -416,12 +423,27 @@ def m_t_dist(self, n, sc, expect):
         u = ()
         if want:
             raise uerr('%s gives counts, not a dist %s' % (fn, U.fmt(want)), n.loc)
+    if want is not None and expect.scale != 1:
+        # over `dist %` a lone figure of a quantity is in it, as a value's is, and a rate's per it (L §7.1; ruling 39)
+        for a, p in zip(n.args, PARAM_UNITS.get(fn, ())):
+            if p:
+                self.flex_to(a, T.num(want if p > 0 else U.inv(want), expect.scale ** p), whole=True)
     if want is not None and U.conv(u, want) is None:
         raise uerr('%s of %s for a dist %s' % (fn, U.fmt(u) or 'num', U.fmt(want) or 'num'), n.loc)
     n._unit = want if want is not None else u
     if getattr(n, '_affx', False):
         return T.num(n._unit)
     return Ty('dist', u=n._unit)
+
+
+def m_figure(self, node, t, sc):
+    """A four-digit figure where a number is expected is that number, no year (L §2.1)."""
+    if t is None or t.k != 'year4':
+        return t
+    x = strip(node)
+    self.lit_rule(sc, x, 'num', x.v)
+    x._t = node._t = T.flex(x.v)
+    return node._t
 
 
 def m_dist_whole(self, node, loc, where):
@@ -506,8 +528,8 @@ def m_t_distfn(self, n, sc, expect):
             raise uerr('%s of an affine form of a distribution over keys' % fn, n.loc)
         if fn == 'pdf':
             raise uerr('pdf of a discrete distribution', n.loc)
-        yt = self.tc(y, sc, expect=T.key(xt.ix))
-        self.assign(T.key(xt.ix), y, n.loc, 'the point of %s' % fn)
+        # the point is a key position (L §2.5): a four-digit figure at a year index is that year
+        n._yconv = self.key_pos(y, ('index', xt.ix), sc)
         n._x = x
         n._keys = xt.ix
         return T.NUM1
@@ -532,6 +554,8 @@ def m_t_distfn(self, n, sc, expect):
             raise uerr('%s at %s for a value of unit %s' % (fn, T.show(yt), U.fmt(u) or 'num'), n.loc)
     n._x = x
     n._keys = None
+    if strip(x).k != 'dist' and not getattr(n, '_under_to', False):
+        self.need_to.append((n, fn, strip(x)))
     xs = strip(x)
     if xs.k == 'to':
         xs = strip(xs.e)
@@ -576,6 +600,7 @@ def m_t_query_random(self, n, sc, expect):
         if not self.is_bool(wt):
             raise uerr('where of %s is %s, not bool' % (n.fn, T.show(wt)), n.loc)
     self.queries.append((n, sc.item, sc.where))
+    n._inner = getattr(sc, 'in_query', False)       # a query inside a query, a number of its own (L §5.16)
     n._qitem = sc.item
     if n.fn == 'share':
         if not self.is_bool(tt):
@@ -664,6 +689,7 @@ def m_t_crps(self, n, sc, expect):
                 raise uerr('crps of %s' % T.show(et), n.loc)
             u = et.u if c in ('num', 'money') else ()
             n._form = 'paths'
+            n._inner = getattr(sc, 'in_query', False)
             self.queries.append((n, sc.item, sc.where))
     else:
         sc2 = sc.child()
@@ -694,7 +720,7 @@ def m_t_crps(self, n, sc, expect):
 
 # -- random cone and closed forms (E §3.1 step 10) ----------------------------------------------------
 
-def m_random_cone(self, with_proj=True):
+def m_random_cone(self, with_proj=True, clauses=False):
     """Items that reach a sample of a random fact (L §5.16 lifting).  A dist fact whose distribution reads a
     sample is random too: its distribution changes with the path.
 
@@ -708,10 +734,17 @@ def m_random_cone(self, with_proj=True):
     through every place a random movement books into: a balance or a projection of such a place is in the cone". A
     projection with a random clause of its own reads the amounts after t as the question of L §5.16 ("which reads no
     sample and is the same on every path"), so it is left out; with_proj=False leaves out every projection, the cone
-    for an ask line whose own random clause gives each projection it reaches that clause (L §5.18)."""
+    for an ask line whose own random clause gives each projection it reaches that clause (L §5.18). Its start is still
+    what the random movements before t booked, known to be random only at the run: with clauses the cone holds what
+    such a start may reach, the items a course or a path reads as its own (tally 2.3.2, ruling 52)."""
     m = self.m
     ITEMS = ('input', 'def', 'fill', 'move', 'moveon')
     rand = set()
+    walk, drawn = self.walk_only(), self.drawn_items()      # the walk's query takes what is booked from its path
+
+    def holds_adjustments(r):
+        return any(t[0] == 'kind' and 'bind' in rels and 'adjustments' in m.kinds[t[1]].subtree(m)
+                   for t, rels in self.edges.get(r, {}).items())
     rplaces = set()
     rkinds = set()
 
@@ -725,6 +758,10 @@ def m_random_cone(self, with_proj=True):
     def mark_hit(item):
         if with_proj:
             for tgt in self.proj_nc.get(item, ()):
+                if place_hit(tgt):
+                    return True
+        if clauses:
+            for tgt in self.proj_c.get(item, ()):
                 if place_hit(tgt):
                     return True
         for what, tgt in self.marks.get(item, ()):
@@ -777,27 +814,43 @@ def m_random_cone(self, with_proj=True):
                 continue
             for t, rels in ts.items():
                 if t in rand and (rels - {'pin', 'query'}):
-                    if any(roles == {'query'} for tt, roles in self.rand_edges.get(r, {}).items() if tt == t):
+                    if self.rand_edges.get(r, {}).get(t) == {'query'} and (r not in walk or t in drawn):
                         continue
                     add(r)
                     changed = True
                     break
         # running reads of the places random moves book, and of random moves
         if rplaces or rkinds:
-            for r in list(self.marks):
+            for r in set(self.marks) | set(self.proj_c if clauses else ()):
                 if r in rand or r[0] not in ITEMS:
                     continue
                 if mark_hit(r):
                     add(r)
                     changed = True
-    if not with_proj:
+        # bindings over the adjustments of random moves
+        if self.adjusts_random(rand):
+            for r in list(self.edges):
+                if r not in rand and r[0] in ITEMS and holds_adjustments(r):
+                    add(r)
+                    changed = True
+    if clauses or not with_proj:
         return rand, rplaces, rkinds
     self.random_items = rand
     self.random_places = (set(rplaces), set(rkinds))
-    m.random_items = set(x[1] for x in rand if x[0] == 'def') | set(x[1] for x in rand if x[0] == 'input')
-    m.random_fills = set(x[1] for x in rand if x[0] == 'fill')
-    m.random_moves = set(x[1] for x in rand if x[0] in ('move', 'moveon'))
+    self.may_items = may = self.random_cone(clauses=True)[0]
+    m.random_items = set(x[1] for x in may if x[0] in ('def', 'input'))
+    m.random_fills = set(x[1] for x in may if x[0] == 'fill')
+    m.random_moves = set(x[1] for x in may if x[0] in ('move', 'moveon'))
     return rand
+
+
+def m_may_random(self, e):
+    """Whether e is random, or may be by the start of a projection with a random clause, in a def as in e itself."""
+    saved, self.random_items = self.random_items, self.may_items
+    try:
+        return self.is_random(e) or reads_balances(e)
+    finally:
+        self.random_items = saved
 
 
 def m_line_random(self, e, a):
@@ -818,8 +871,13 @@ def m_line_random(self, e, a):
             return True
     finally:
         self.random_items = saved
+    return self.walk_random(e, self.random_items if a.random is None else self._cone_base[0], rplaces, rkinds,
+                            ('bal', 'balnow', 'flows') + (('proj',) if a.random is None else ()))
+
+
+def m_walk_random(self, e, rand, rplaces, rkinds, reads):
+    """Whether an expression reads, by one of the running reads named, what a random movement books, outside a query."""
     m = self.m
-    rand = self.random_items if a.random is None else self._cone_base[0]
 
     def hit(tgt):
         if tgt[0] == 'move':
@@ -846,9 +904,8 @@ def m_line_random(self, e, a):
         ct = getattr(x, '_ctgt', None)
         if ct is not None:
             what, tgt = ct
-            if what in ('bal', 'balnow', 'flows') or (what == 'proj' and a.random is None):
-                if hit(tgt):
-                    return True
+            if what in reads and hit(tgt):
+                return True
         for k2, b in x.__dict__.items():
             if k2 in ('loc',) or k2.startswith('_'):
                 continue
@@ -917,9 +974,42 @@ def dist_support_max(v, m=None):
     return None
 
 
-def m_is_random(self, e):
-    """Whether an expression's value changes with the path: a sample read, a read of a random item, outside
-    the queries and path scores that take it over the paths."""
+def m_adjusts_random(self, rand):
+    """Whether a binding over `adjustments` can hold a random one: a random plan's, since a decision's movements and a
+    settlement's have none (E §5)."""
+    moves = self.m.moves
+    return any(r[0] in ('move', 'moveon') and r[1] in moves and not moves[r[1]].decision and
+               not getattr(moves[r[1]], 'fulfils_adj', False) for r in rand)
+
+
+def m_drawn_items(self):
+    """The inputs, defs and fills that reach a sample themselves, through their defs, and not only through what a random
+    movement books."""
+    if self._drawn is None:
+        kinds = ('input', 'def', 'fill')
+        out = {r for r, ts in self.rand_edges.items() if r[0] in kinds and any('sample' in roles for roles in ts.values())}
+        readers = {}
+        for r, ts in self.edges.items():
+            for t, rels in ts.items():
+                if r[0] in kinds and t[0] in kinds and rels - {'pin', 'query'} and \
+                        self.rand_edges.get(r, {}).get(t) != {'query'}:
+                    readers.setdefault(t, []).append(r)
+        stack = list(out)
+        while stack:
+            for r in readers.get(stack.pop(), ()):
+                if r not in out:
+                    out.add(r)
+                    stack.append(r)
+        self._drawn = out
+    return self._drawn
+
+
+def m_is_random(self, e, booked=True):
+    """Whether an expression's value changes with the path: a sample read, a read of a random item, a binding over the
+    adjustments of random moves, outside the queries and path scores that take it over the paths. Not booked: what a
+    random movement books, read here or in a def, is known."""
+    adj = None if booked else False
+    items = self.random_items if booked else self.drawn_items()
     stack = [e]
     while stack:
         x = stack.pop()
@@ -936,11 +1026,16 @@ def m_is_random(self, e):
             continue
         if getattr(x, '_sample', False):
             return True
+        dom = getattr(x, '_dom', None)
+        if type(dom) is tuple and dom and dom[0] == 'event' and 'adjustments' in self.m.kinds[dom[1]].subtree(self.m):
+            if adj is None:
+                adj = self.adjusts_random(self.random_items)
+            if adj:
+                return True
         r = getattr(x, '_r', None)
-        if r is not None and isinstance(r, tuple) and r and r[0] == 'read' and (r[1], r[2]) in self.random_items:
+        if r is not None and isinstance(r, tuple) and r and r[0] == 'read' and (r[1], r[2]) in items:
             return True
-        if r is not None and isinstance(r, tuple) and r and r[0] == 'fillread' and ('fill', r[1]) in \
-                self.random_items:
+        if r is not None and isinstance(r, tuple) and r and r[0] == 'fillread' and ('fill', r[1]) in items:
             return True
         for a, b in x.__dict__.items():
             if a in ('loc',) or a.startswith('_'):
@@ -948,6 +1043,58 @@ def m_is_random(self, e):
             if isinstance(b, Node) or isinstance(b, (list, tuple)):
                 stack.append(b)
     return False
+
+
+def m_unknown(self, e):
+    """Whether a query's term is no known number (L §5.16 Closed forms): random itself, or read from what a random
+    movement books: a balance, `flows`, a leg, a binding over movements that can hold one. What a movement's rule reads
+    so of a day the walk has reached is known, "what has been booked by then has been drawn", and a later day is refused
+    at the read (tally 2.3.2, rulings 62 and 63), as a projection is that meets what is random after its start and states
+    no `random` (ruling 66); so is a binding over `adjustments`, and each of these read in a def (ruling 68)."""
+    if self.is_random(e, booked=not self.query_held):
+        return True
+    if self.query_held:
+        return False
+    if self.walk_random(e, self.random_items, *self.random_places, ('bal', 'flows', 'proj')):
+        return True
+    kinds = self.random_places[1]
+    stack = [e]
+    while stack:
+        x = stack.pop()
+        if isinstance(x, (list, tuple)):
+            stack.extend(x)
+        if not isinstance(x, Node) or x.k == 'query' and x.binds is None:
+            continue
+        r, dom = getattr(x, '_r', None), getattr(x, '_dom', None)
+        if type(r) is tuple and r and r[0] == 'moveref' and ('move', r[1]) in self.random_items or \
+                type(dom) is tuple and dom and dom[0] == 'event' and kinds & set(self.m.kinds[dom[1]].subtree(self.m)):
+            return True
+        stack.extend(b for a, b in x.__dict__.items() if a != 'loc' and not a.startswith('_') and
+                     isinstance(b, (Node, list, tuple)))
+    return False
+
+
+def m_walk_only(self):
+    """The movements, plans and decisions, and the arrival rules, and the defs and fills that nothing else reaches: their
+    reads are the walk's (L §5.14.1; ruling 68). One an ask reads too is left out, whose balances are random; an ask about
+    the item itself (`explain`) reads it at the walk's points, if the walk reads it. One nothing reads has no figure."""
+    if self._walk_only is None:
+        def reach(roots):
+            seen, stack = set(), list(roots)
+            while stack:
+                x = stack.pop()
+                if x not in seen:
+                    seen.add(x)
+                    stack.extend(t for t, rels in self.edges.get(x, {}).items() if t[0] in ('def', 'fill') and
+                                 rels - {'pin'})
+            return seen
+        walk = reach([(k, q) for q in self.m.moves for k in ('move', 'moveon')] +
+                     list(getattr(self.m, 'arrival_items', ())))
+        about = {('ask', a.id) for a in self.m.asks if a.form in ('explain', 'inputs-of', 'readers-of')}
+        rest = {r for r in self.edges if r[0] not in ('def', 'fill')} - walk - about
+        unread = {('def', q) for q in self.m.defs} | {('fill', q) for q in self.m.fills}
+        self._walk_only = (walk | unread - reach(about)) - reach(rest)
+    return self._walk_only
 
 
 def m_affine(self, e):
@@ -962,7 +1109,7 @@ def m_affine(self, e):
         x = strip(x)
         if is_fact(x):
             return [x]
-        if not self.is_random(x):
+        if not self.unknown(x):
             return []
         if x.k == 'neg':
             return go(x.e)
@@ -973,13 +1120,13 @@ def m_affine(self, e):
                 return None
             return l + r
         if x.k == 'bin' and x.op == '*':
-            if not self.is_random(x.l):
+            if not self.unknown(x.l):
                 return go(x.r)
-            if not self.is_random(x.r):
+            if not self.unknown(x.r):
                 return go(x.l)
             return None
         if x.k == 'bin' and x.op == '/':
-            if self.is_random(x.r):
+            if self.unknown(x.r):
                 return None
             return go(x.l)
         return None
@@ -999,7 +1146,7 @@ def m_closed_form(self, n):
     if fn == 'share':
         if arg.k != 'cmp' or arg.op not in ('<', '<=', '>', '>=', '==', '!='):
             raise LoadError('LOAD-RANDOM', '%s has no closed form; state paths N seed S' % q, n.loc)
-        lr, rr = self.is_random(arg.l), self.is_random(arg.r)
+        lr, rr = self.unknown(arg.l), self.unknown(arg.r)
         if lr and rr:
             raise LoadError('LOAD-RANDOM', '%s has no closed form (random values on both sides); state paths N '
                             'seed S' % q, n.loc)
@@ -1009,6 +1156,8 @@ def m_closed_form(self, n):
             raise LoadError('LOAD-RANDOM', '%s has no closed form (one random fact, read directly, in an affine '
                             'form, is needed); state paths N seed S' % q, n.loc)
         n._closed = ('share', xs, 'l' if lr else 'r')
+        if not getattr(n, '_under_to', False):
+            self.need_to.append((n, 'share', xs[0]))
     else:
         xs = self.affine(arg)
         if xs is None or not xs:
@@ -1034,14 +1183,14 @@ def m_finish_random(self):
     asks = {('ask', a.id): a for a in m.asks}
     for n, item, where in self.queries:
         a = asks.get(item)
+        self.query_held = n._held = item in self.walk_only()
         if a is None and n.k == 'query':
             # L §5.16: "A query that has no closed form is a statistic over paths: it stands only in an ask line that
             # states paths N seed S (LOAD-ASKONLY elsewhere)"; one the table gives in closed form is computed so in a
             # rule too ("a query around the read, mean(…) or quantile(…, q), computed in closed form"); L §8.4
             # LOAD-ASKONLY `<query> has no closed form outside an ask`
             n._qmode = 'closed'
-            if not self.is_random(n.arg) and (n.where is None or not self.is_random(n.where)) and \
-                    not reads_balances(n.arg):
+            if not self.may_random(n.arg) and (n.where is None or not self.is_random(n.where)):
                 raise LoadError('LOAD-RANDOM', '%s of a value that is not random: a query is asked of a random '
                                 'value (L §5.16)' % n.fn, n.loc)
             try:
@@ -1049,19 +1198,25 @@ def m_finish_random(self):
             except LoadError as e:
                 if e.code != 'LOAD-RANDOM':
                     raise
-                raise LoadError('LOAD-ASKONLY', '%s has no closed form outside an ask' % _c()._txt(n), n.loc)
+                raise LoadError('LOAD-ASKONLY', '%s has no closed form outside an ask%s' % (
+                    _c()._txt(n), advice(self, n, item)), n.loc)
             continue
-        if a is not None and a.paths is not None:
+        if a is not None and a.paths is not None and not n._inner:
             n._qmode = 'paths'
             continue
         if item[0] != 'ask' and n.k == 'crps':
-            raise LoadError('LOAD-RANDOM', 'crps of a random value outside a paths ask', n.loc)
-        n._qmode = 'closed'
-        if n.k == 'query' and not self.is_random(n.arg) and (n.where is None or not self.is_random(n.where)) and \
-                not reads_balances(n.arg):
+            raise LoadError('LOAD-RANDOM', 'crps of a random value outside an ask', n.loc)
+        x, w = (n.arg, n.where) if n.k == 'query' else (n.e, None)
+        if not self.may_random([x, w]):
             raise LoadError('LOAD-RANDOM', '%s of a value that is not random: a query is asked of a random value '
-                            '(L §5.16)' % n.fn, n.loc)
-        self.closed_form(n)
+                            '(L §5.16)' % (n.fn if n.k == 'query' else 'crps'), n.loc)
+        try:
+            n._qmode = 'closed'
+            self.closed_form(n)
+        except LoadError as e:
+            if e.code != 'LOAD-RANDOM':
+                raise
+            n._qmode, n._closed = 'courses', None       # answered by its courses (L §5.16)
     for a in m.asks:
         exprs = []
         if a.form == 'exprs':
@@ -1105,7 +1260,9 @@ def reads_balances(e):
             continue
         if not isinstance(x, Node):
             continue
-        if x.k in ('bal', 'flows', 'value'):
+        r = getattr(x, '_r', None)
+        if x.k in ('bal', 'flows', 'value') or type(r) is tuple and r and r[0] == 'moveref' or \
+                (getattr(x, '_dom', None) or ('',))[0] in ('event', 'obs'):
             return True
         for a, b in x.__dict__.items():
             if a in ('loc',) or a.startswith('_'):
@@ -1136,22 +1293,65 @@ def m_reaches_any(self, start, targets):
 
 def m_check_dist_rows(self):
     m = self.m
-    for qid, inf in m.inputs.items():
+    for kind, qid, inf, rows in [('input', q, x, x.rows) for q, x in m.inputs.items()] + \
+            [('def', q, x, x.givens) for q, x in m.defs.items()]:
         if inf.type is None or inf.type.k != 'dist':
             continue
-        for r in inf.rows:
+        for r in rows:
             v = r.val
             if not (isinstance(v, tuple) and v and v[0] == 'node'):
                 continue
             node = v[1]
             check = _c()
-            sc = check.Scope(self, ('input', qid), inf.regime, 'row')
+            sc = check.Scope(self, (kind, qid), inf.regime, 'row')
             sc.allow_lit = True
             sc.dist_role = True
             t = self.tc(node, sc, expect=inf.type)
             if t.k != 'dist' or U.conv(t.u or (), inf.type.u or ()) is None:
                 raise uerr('a row of %s gives %s, not %s' % (qid, T.show(t), T.show(inf.type)), r.loc)
             self.dist_whole(node, r.loc, 'a row of %s' % qid)
+
+
+def m_check_need_to(self):
+    """L §8.3 LOAD-TO: a `share`, cdf, pdf or pmf of a fact with no `to u`, refused at load where the rules of the fact
+    and of the defs between it and its distribution all give a family that needs one and no text of the run (a pin,
+    an `as if`, a `given`, a `replace rule`) replaces any of them; else the read decides (tally 2.3.2, N268.17)."""
+    from . import dists as D
+    needs = {'cdf': D.NEEDS_TO_CDF, 'share': D.NEEDS_TO_CDF, 'pdf': D.NEEDS_TO_PDF, 'pmf': D.NEEDS_TO_PMF}
+    for n, fn, x in self.need_to:
+        fams = self.families(x, set())
+        if fams and all(f in needs[fn] for f in fams):
+            raise LoadError('LOAD-TO', '%s needs to u' % fn, n.loc)
+
+
+def m_families(self, x, seen):
+    """The families the distribution x can have, as the text of the defs shows; None where a row or a text of the run
+    gives one."""
+    x = strip(x)
+    if x.k in ('to', 'asif'):
+        return self.families(x.e, seen)
+    if x.k == 'dist':
+        return {x.fn}
+    if x.k == 'if':
+        a, b = self.families(x.a, seen), self.families(x.b, seen)
+        return None if a is None or b is None else a | b
+    r = getattr(x, '_r', None)
+    if r is None or r[0] != 'read' or r[1] != 'def' or r[2] in self.pinned_defs:
+        return None
+    d = self.m.defs[r[2]]
+    if d.givens or any(('replaced', x) in self.m.elsewhere for x in d.id.split('.')):
+        return None
+    out = set()
+    if d.id in seen:
+        return out
+    seen.add(d.id)
+    for vers in d.rules.values():
+        for rv in vers:
+            f = None if rv.replace or rv.node.value.k == 'hole' else self.families(rv.node.value, seen)
+            if f is None:
+                return None
+            out |= f
+    return out
 
 
 # -- scenario expression rows (L §6.4) -----------------------------------------------------------------
@@ -1197,7 +1397,7 @@ def m_check_scen_rows(self):
             sc = check.Scope(self, item, inf.regime, 'row')
             sc.allow_lit = True
             self.edge(check.Scope(self, (kind, qid), inf.regime, 'row'), item)
-            self.tc(node, sc, expect=inf.type)
+            (self.tc_dist if inf.type.k == 'dist' else self.tc)(node, sc, expect=inf.type)
             self.assign(inf.type, node, r.loc, 'a row of %s' % qid)
 
 
@@ -1258,6 +1458,7 @@ def m_sample_pin(self, p, sc):
             p.keyconv.append(self.key_pos(kn, b.dom, sc))
     p.pkind = 'sample'
     p.info = info
+    self.pinned_defs.add(info.id)
     p.kindname = kind
     p.ufield = bool(fields)
     sc2 = sc.child()
@@ -1272,6 +1473,7 @@ def m_sample_pin(self, p, sc):
         st = self.sample_type(kind, info, info.type)
         p.ty = st
         if not self.pin_literal(p.value, st, sc2):
+            self.given_keys(p.value, st)
             self.tc(p.value, sc2, expect=st)
             self.assign(st, p.value, p.loc, 'the sample pin of %s' % info.id, pin=True)
     self.edge(sc, (kind, info.id), 'pin')
@@ -1323,6 +1525,12 @@ def m_check_solve(self, s, sc, deftype, loc):
     vals = []
     for b in (s.lo, s.hi):
         if not self.pin_literal(b, vt, sc2):
+            x = strip(b)
+            while x.k == 'neg':
+                x = strip(x.e)
+            if x.k in ('name', 'index', 'field'):
+                # the bracket holds literals (L §2.3 slit), and a bare name is one as a key only
+                raise LoadError('LOAD-KEY', 'ambiguous key %s for the bracket of solve' % _c()._txt(x), loc)
             t = self.tc(b, sc2, expect=vt)
             self.assign(vt, b, loc, 'the bracket of solve')
         vals.append(_lit_value(b, vt))
@@ -1339,6 +1547,14 @@ def m_check_solve(self, s, sc, deftype, loc):
     else:
         vu = vt.u if vt.k in ('num', 'money') else ()
         self.step_check(u, vu, sc2, s)
+        if vt.k == 'num' and u.k == 'num' and not u.unit:
+            u._val = T.bare(u._val, vt)     # a bare step is in v's type, as the bracket's figures are
+        sv = getattr(u, '_val', None)
+        if sv is not None and vt.k == 'money' and (sv / CURRENCIES[vt.cur]).denominator != 1:
+            # u takes v's type, as the bracket does (L §5.18)
+            raise LoadError('LOAD-PRECISION', '%s is finer than the minor unit' % u.text, loc)
+        if sv is not None and vt.k == 'int' and sv.denominator != 1:
+            raise uerr('%s is not an int' % u.text, loc)
     # the grid lo + i u holds lo and hi (L §5.18)
     lo, hi = vals
     step = getattr(u, '_val', None)
@@ -1371,6 +1587,8 @@ def _lit_value(b, vt):
     u = getattr(x, '_u', ())
     if vt.k == 'rate' and not u:
         return None
+    if vt.k == 'num' and not x.unit:
+        v = T.bare(v, vt)
     return (Fraction(v) * sign, u)
 
 

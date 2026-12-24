@@ -20,7 +20,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use super::same::Groups;
 use crate::base::{Code, Refusal, Run, Warn};
-use crate::eval::{Collected, Engine, Rows};
+use crate::eval::{Collected, Engine, RowSeen, Rows};
 use crate::model::{Fulfils, InputInfo, KeyVal, MvRef, MvSrc, Reality, Span, Value, World};
 use crate::syntax::{Expr, Key, Stop};
 use crate::time::Day;
@@ -165,7 +165,7 @@ impl Engine {
         let mut met = Collected::default();
         met.note_version(&o.version);
         if let Some(seen) = o.coll.rows().and_then(|r| r.get(&id)) {
-            met.note_row(&id, &seen.version, seen.locator.as_ref());
+            met.note_row(&id, seen.clone());
         }
         let day = Some(o.day);
         self.absorb(&met);
@@ -842,8 +842,8 @@ fn seen_observations(
             }
             let mut seen = observation(o)?;
             // the row as `inputs-of` lists it, kept by an engine answering one (E §10)
-            if rows == Rows::Kept {
-                seen.coll.note_row(&seen.id, &o.version, o.locator.as_ref());
+            if rows != Rows::Unkept {
+                seen.coll.note_row(&seen.id, RowSeen::of_observed(o, rows));
             }
             out.push(seen);
         }

@@ -10,6 +10,7 @@
 //! place written, every place of a keyed place or of a kind, or a place load can't see, each
 //! once in the order met.
 
+use super::binds::mark_lone_figures;
 use super::check::{Checker, MoveFacts, Scope, Stands, invariant, law_date};
 use super::keys::{KeyLit, keyed_place_thing};
 use super::moves::own_day_reads;
@@ -17,7 +18,7 @@ use super::reads::{is_move_type, is_place_type};
 use super::types::{is_date, refused, uerr};
 use crate::base::{Code, Load};
 use crate::model::{
-    ExistenceReads, KindSpec, Mark, MoveInfo, NameKind, Node, NodeKind, Reality, Rel, Target, Ty,
+    KindSpec, Mark, MoveInfo, NameKind, Node, NodeKind, PartReads, Reality, Rel, Target, Ty,
 };
 use crate::syntax::{Expr, Key, Leg, Lit, Order, Postfix, Sign, Stop};
 use std::collections::{BTreeMap, BTreeSet};
@@ -25,7 +26,7 @@ use std::collections::{BTreeMap, BTreeSet};
 impl Checker {
     /// Sets item `item`'s marks and reads apart, so what one part of it reads is seen alone:
     /// a move's existence, its keys' `where`s and its `when` (E §3.1 step 7; tally 2.3.1
-    /// rulings 19 D).
+    /// rulings 19 D), and each of its attributes (L §8 What a result reads).
     fn reads_apart(&mut self, item: &Node) -> Apart {
         Apart {
             marks: self.graph.marks.remove(item),
@@ -36,7 +37,7 @@ impl Checker {
     /// Puts item `item`'s marks and reads set apart back, those made since after them, as
     /// they would have stood; returns those made since: the marks and the items read (E §3.1
     /// step 7; tally 2.3.1 rulings 19 D).
-    fn reads_back(&mut self, item: &Node, apart: Apart) -> ExistenceReads {
+    fn reads_back(&mut self, item: &Node, apart: Apart) -> PartReads {
         let marks = self.graph.marks.remove(item).unwrap_or_else(Vec::new);
         let edges = self.graph.edges.remove(item).unwrap_or_else(BTreeMap::new);
         if let Some(held) = apart.marks {
@@ -81,6 +82,9 @@ impl Checker {
         for bind in &mv.binds {
             keys.push(self.move_key(m, &mut scope, &bind.node)?);
         }
+        let vars = mv.binds.iter().filter_map(|bind| scope.vars.get(&bind.var));
+        let types = vars.map(|var| var.ty.clone()).collect();
+        self.graph.key_types.insert(mv.id.clone(), types);
         let mut existence = self.reads_back(&scope.item, keys_apart);
         self.key_reads.insert(mv.id.clone(), keys);
         scope.keyvars = mv.binds.iter().map(|bind| bind.var.clone()).collect();
@@ -192,7 +196,12 @@ impl Checker {
                     mv.id
                 )));
             };
+            let apart = self.reads_apart(&scope.item);
+            mark_lone_figures(ty, value)?;
             let t = self.expr(m, &scope.on_line(line), value, Some(ty), 0)?;
+            let reads = self.reads_back(&scope.item, apart);
+            let key = (mv.id.clone(), attr.clone());
+            self.graph.attr_reads.insert(key, reads);
             let what = format!("attribute {attr} of {}", mv.id);
             self.assign(m, scope, ty, value, &t, &what)
                 .map_err(|stop| scope.place(stop))?;

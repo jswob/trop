@@ -1,0 +1,52 @@
+# L §7.1, §2.5 (tally 2.3.2, ruling 58): a number written at a list's or a stepped range's key is a key literal of it,
+# whatever its digits, its unit or its sign, found by its value. It was refused, LOAD-LITERAL.
+=== m.tally
+model ky
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+source s "invented"
+unit PLN: currency minor 0.01
+unit EUR: currency minor 0.01
+input tm[g in [1 month, 12 month]]: num
+input lp[g in [2 %, 3 %, 100 %]]: num
+input lm[g in [2.50 PLN, 3 PLN]]: num
+input ln[g in [-1, -0.5, 0.25, 2]]: num
+input li[g in [1, 2, 12]]: num
+input m25: money PLN
+input yr: num year
+def in_rule: num = lm[2.5 PLN] + tm[4 quarter] + ln[-0.5]
+ask a: lm[2.50 PLN], lm[2.5 PLN], lp[2 %], lp[0.02]
+ask b: tm[12 month], tm[1 year], tm[4 quarter], ln[-0.5], li[2.0]
+ask c: in_rule
+ask d: lm[if yr > yr then 2.50 PLN else 3 PLN], ln[(0.250)], lm[if yr > yr then m25 else 3.00 PLN]
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  tm[1 month] = 1
+  tm[12 month] = 12
+  lp[2 %] = 2
+  lp[3 %] = 3
+  lp[100 %] = 100
+  lm[2.50 PLN] = 25
+  lm[3 PLN] = 30
+  ln[-1] = 10
+  ln[-0.5] = 5
+  ln[0.25] = 4
+  ln[2] = 20
+  li[1] = 1
+  li[2] = 2
+  li[12] = 12
+  m25 = 2.50 PLN
+  yr = 1 year
+=== expect
+a: (25, 25, 2, 2)
+  cut 2026-06-30
+b: (12, 12, 12, 5, 2)
+  cut 2026-06-30
+c: 42
+  cut 2026-06-30
+d: (30, 4, 30)
+  cut 2026-06-30

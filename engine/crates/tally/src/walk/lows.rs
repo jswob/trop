@@ -10,10 +10,11 @@
 //! the projection day by day, as projection.rs does.
 //! Invariants: a read is answered here only where the projection's walk would book nothing at
 //! x in the window but whole plan legs in x's unit, inside both ends' lifespans and sign
-//! rules, and run no decision; it then gives that walk's value and register, and every other
-//! read is the walk's; one tree per (place, unit, moves left out) in a timeline, built from the
-//! instances at the read's cut, held for reads at that cut, and gathered again at any other
-//! cut, updated in place where x's days are the same; a read is the walk's wherever that walk
+//! rules, none reading a leg some walk has refused or may refuse, and run no decision; it then
+//! gives that walk's value and register, and every other read is the walk's; one tree per
+//! (place, unit, moves left out) in a timeline, built from the instances at the read's cut, held
+//! for reads at that cut, and gathered again at any other cut, updated in place where x's days
+//! are the same; a read is the walk's wherever that walk
 //! could take a number past the cap at any place (its start balances and every leg the cut
 //! books, bounded in bits; it books no reading), since that walk then refuses it
 //! (L §7.1, pick P54, #127): whether a walk is kept never decides it (F6); the sums are whole
@@ -49,6 +50,7 @@ use std::cmp::Ordering;
 use std::collections::{BTreeMap, BTreeSet};
 
 use super::agenda::{left_out_day, left_out_lines, one_more_left_out};
+use super::day::before_from;
 use super::instance::{Amount, Dated, End, Exists, Inst, LegVal, Status};
 use super::plan::{invariant, qty_value};
 use super::point::At;
@@ -126,6 +128,9 @@ struct Tree {
     left_out: Vec<EntryId>,
     /// The days of each left-out move's instances (L §8.2 `left out:`, E §4.3 step 3).
     counted: BTreeMap<String, Vec<Day>>,
+    /// What the counted moves with a leg at x read a leg of: a read from a walk that refused one
+    /// before its start is the walk's (L §8 What a result reads).
+    reads: BTreeSet<String>,
 }
 
 impl Tree {
@@ -147,6 +152,7 @@ impl Tree {
             runs: BTreeSet::new(),
             left_out: Vec::new(),
             counted: BTreeMap::new(),
+            reads: BTreeSet::new(),
         }
     }
 
@@ -629,7 +635,11 @@ impl Engine {
             .built
             .get(&key)
             .ok_or_else(|| invariant("a tree just built"))?;
-        if !tree.common(t, counts, last) {
+        if !tree.common(t, counts, last)
+            || !self
+                .refused_among((base, Some(point)), &tree.reads)?
+                .is_empty()
+        {
             return Ok(None);
         }
         // the projection's own walk refuses a read once a number passes the cap at any place
@@ -745,6 +755,9 @@ impl Engine {
         };
         for mv in m.moves_in(world) {
             let insts = self.move_instances(m, mv, cut)?;
+            if !mv.decision && !left_out.contains(&mv.id) {
+                self.doubt_reads(m, (cut, world), (&mv.id, &insts, place), &mut got)?;
+            }
             for inst in insts.iter() {
                 if left_out.contains(&mv.id) {
                     count_left_out(&mut got.tree, mv, inst);
@@ -754,24 +767,91 @@ impl Engine {
                     let places = self.decided_places(m, mv, inst, cut)?;
                     got.decided(inst, (place, unit), &places);
                 } else {
-                    got.judge_plan(m, (place, unit), (cut, world), inst)?;
+                    let coll = self.carried_by(m, world, inst)?;
+                    got.judge_plan(m, (place, unit), (cut, world), (inst, &coll))?;
                 }
             }
         }
         got.finish(m, place, (cut, world), &mut self.entries)
+    }
+
+    /// The register instance `inst`'s legs carry in `world`: its own reads' and, where one is a
+    /// fact of a scenario whose `from` is later, its `before from:` entry, as the walk books
+    /// them ([`Engine::book_leg`]). L §8.2 `before from:`, E §9 item 3.
+    fn carried_by(&mut self, m: &Reality, world: World, inst: &Inst) -> Result<Collected, Stop> {
+        let mut coll = inst.coll.clone();
+        if let Some(day) = inst.day.as_ref().and_then(Dated::day)
+            && let Some(entry) = before_from(m, world, (&inst.move_id, day), &inst.coll)
+        {
+            coll.note(self.entry_id(entry)?);
+        }
+        Ok(coll)
+    }
+
+    /// What plan move `mv`'s legs at x read a leg of, kept with the tree `got`; the legs' days
+    /// acts the sums don't hold, where the projection's own walk may refuse one of those: the
+    /// movement that reads it is refused with it. L §8 What a result reads; E §4.3.
+    fn doubt_reads(
+        &mut self,
+        m: &Reality,
+        seen: (Day, World),
+        (mv, insts, place): (&str, &[Inst], &str),
+        got: &mut Gathered,
+    ) -> Result<(), Stop> {
+        let legs = insts.iter().flat_map(|i| &i.legs);
+        let at_x: Vec<&LegVal> = legs.filter(|lg| at_place(lg, place)).collect();
+        if at_x.is_empty() {
+            return Ok(());
+        }
+        let behind = self.legs_behind(m, mv);
+        if self.may_refuse(m, seen, &behind)? {
+            let days = at_x.iter().filter_map(|lg| lg.day.day());
+            got.tree.acts.extend(days);
+        }
+        got.tree.reads.extend(behind.iter().cloned());
+        Ok(())
+    }
+
+    /// Whether the projection's own walk may refuse a leg of the moves `of`: a decision's, or a
+    /// planned one with an end the walk doesn't book as it stands, at any place; one dated
+    /// before the cut is no walk's from there, the walk it continues has it. E §4.2 step 5.
+    fn may_refuse(
+        &mut self,
+        m: &Reality,
+        (cut, world): (Day, World),
+        of: &BTreeSet<String>,
+    ) -> Result<bool, Stop> {
+        for id in of {
+            let Some(mv) = m.moves.get(id) else {
+                continue;
+            };
+            if mv.decision {
+                return Ok(true);
+            }
+            for inst in self.move_instances(m, mv, cut)?.iter() {
+                let books = |lg: &LegVal| match lg.day {
+                    Dated::Day(d) => d < cut || ends_book(m, lg, d, (cut, world)),
+                    Dated::Hole(_) => true,
+                };
+                if !inst.legs.iter().all(books) {
+                    return Ok(true);
+                }
+            }
+        }
+        Ok(false)
     }
 }
 
 impl Gathered {
     /// A plan instance of a move the projection counts, as its walk schedules it by status
     /// (refcore's `prepare`, its plans): left out, a mark, a hole or a refusal, or its legs
-    /// booked. E §4.1 step 3, §4.2, L §8.2.
+    /// booked, each with register `coll`. E §4.1 step 3, §4.2, L §8.2.
     fn judge_plan(
         &mut self,
         m: &Reality,
         (place, unit): (&str, &str),
         seen: (Day, World),
-        inst: &Inst,
+        (inst, coll): (&Inst, &Collected),
     ) -> Result<(), Stop> {
         let day = inst.day.as_ref().and_then(Dated::day);
         // every leg with a number, at any place and whatever the walk does with it, for the cap
@@ -788,7 +868,7 @@ impl Gathered {
             Status::Hole => self.hole(inst, day, place),
             Status::Past | Status::Plan => {
                 for lg in &inst.legs {
-                    self.leg(m, (place, unit), seen, lg, &inst.coll)?;
+                    self.leg(m, (place, unit), seen, lg, coll)?;
                 }
             }
             Status::Modelled
@@ -1194,6 +1274,76 @@ version rise
                 "{id}: the twin walks it once"
             );
         }
+    }
+
+    /// A payment follows each purchase by its amount; one purchase is dated before the shop's
+    /// first day, which no walk of the run books.
+    const FOLLOWS: &str = r#"model follows
+  tally 2
+  on 2026-03-15
+  start 2026-01-01
+  end 2026-12-31
+
+source card "invented"
+
+unit DUK: currency minor 0.01
+
+kind buys: transfers
+
+place konto: accounts DUK lives 2026-01-01..
+
+place shop: accounts DUK lives 2026-01-01..
+
+place bank: accounts DUK lives 2026-01-01..
+
+input price: money DUK
+
+input wait: int
+
+input early: month
+
+input before: date
+
+input last: month
+
+move buy[m in months where m <= last]: buys
+  on if m == early then before else start_of(m)
+  leg cash from konto to shop amount price
+
+move pay[e in buys over ..]: transfers
+  on add_days(e.day, wait)
+  leg cash from konto to bank amount e.cash.amount
+
+ask followed: bal(bank, 2026-07-30) from 2026-04-10
+
+version v
+  cite card
+  governs always
+  known 2025-11-01
+  price = 10.00 DUK
+  wait = 3
+  early = 2026-02
+  before = 2025-12-20
+  last = 2026-06
+  opening[konto] = 500.00 DUK at 2026-01-01 start
+  opening[shop] = 0.00 DUK at 2026-01-01 start
+  opening[bank] = 0.00 DUK at 2026-01-01 start
+"#;
+
+    #[test]
+    fn a_leg_dated_before_the_cut_leaves_the_read_to_the_tree() {
+        // L §8 What a result reads: a projection takes only the refusals before its start, so a
+        // leg dated before it is refused by the walk it continues or by none
+        let files = parse_reality(&[Source {
+            path: "follows.tally".to_owned(),
+            text: FOLLOWS.to_owned(),
+        }])
+        .expect("parses");
+        let m = load(files).expect("loads");
+        let (tree, walks, trees) = read(&m, "followed", Lows::Tree);
+        let (walk, ..) = read(&m, "followed", Lows::Walk);
+        assert_eq!(tree, walk, "the same value");
+        assert_eq!((walks, trees), (0, 1), "the tree's");
     }
 
     /// Asks `ids` read in order by one engine reading a projection's common case as `lows`

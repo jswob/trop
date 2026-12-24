@@ -1,4 +1,5 @@
-# L §5.16: "A query with where has no closed form": without paths, LOAD-RANDOM.
+# L §5.16 Closed forms: a query with `where` is answered by its courses; u01 has no finite list of values, so
+# RUN-COURSES names it (tally 2.3.2; until then LOAD-RANDOM).
 === m.tally
 model t
   tally 2
@@ -31,4 +32,5 @@ version v
 
 ask a: mean(u01 where u01 > lvl) law 2026-06-30
 === expect
-refused: LOAD-RANDOM ...
+a: refused: RUN-COURSES mean(u01 where u01 > lvl): u01 has no finite list of values; state paths N seed S
+  law date 2026-06-30, cut 2026-12-31

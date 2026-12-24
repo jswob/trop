@@ -7,6 +7,389 @@ or unclear it refuses `REFCORE-UNSPECIFIED <section>: <what>` (the list is `UNSP
 interpreter doesn't build refuses `REFCORE-NOT-YET <construct>`. Nothing may crash: an internal error becomes
 `REFCORE-NOT-YET an input this interpreter can't handle (...)` unless `REFCORE_DEBUG` is set.
 
+## tally 2.3.2, the last faults (issue #287; 2 084 tests)
+
+- **A ring's points** (no row; 2.3.1's answers): `run_group` puts its instances at the act that runs it (`key[3]`), not at the
+  ring's first name, which may not be due that day: `_act_after` then took an act for a later one, a false `RUN-CYCLE`.
+- **Left, in 2.3.1 too** (its issue): in a ring of rules due on one day a forecast goes on by the rules' names, and the
+  components (`check3`, `order_groups`) are the loops a search by name meets, so a name can decide an amount. A mend
+  (-102, -106, in the tag) broke a forecast inside a forecast, and came out.
+- **Who an adjustment is read by** (ruling 80, row -103): `Mv.listed` marks the key of a movement the walk books
+  (`m_move_tuples`); `m_not_known_yet` lets it alone read a change before its version is known, `def_cell` gives it a cell
+  of its own, and `check_key` refuses any other (`RUN-KEY`).
+- **`as if` round a bound movement** (row -104): `Engine.met_in`, which an ask's own world used already (`ask.met_in`),
+  finds the movements an `as if`'s body names again in its world.
+- **What reads no world** (ruling 81, row -105): `node.WORLDLESS`, the engine's `FACTLESS`; `Asker.gone` raises a refusal
+  of the `where` itself.
+
+## tally 2.3.2, the form a refusal prints (issue #287; 2 074 tests)
+
+- **`outside.py`** prints a form only if each reader gets the query's own figure from it, put in the query's place as
+  printed; else `NoForm` says what to write. `form` puts it in parentheses where its outer sign is `+ - * /`.
+- **`Checker.sample_pins`** lists each `as if` that gives a sample, with its item and the expression it stands round;
+  `pinned` asks whether one of them, or an ask's `with sample`, gives a share's own draw. With a scenario file in the run
+  it says yes: the base loads without seeing it (ruling 82).
+- **`_src`** on a parsed call, sum or balance is its tokens: `form_txt` prints it as the text writes it.
+- `to` stays on the query: it takes no sum, so only an amount on the step of `to` can leave a rounded query.
+
+## tally 2.3.2, what G3's review found (issue #287; 2 064 tests)
+
+- **`feeding`** (`check3.py`) starts from the place asked and from every place with a sign rule, or whose kind has owners:
+  a decision that can move one is run by the forecast, whatever place is asked (row 2.3.2-94).
+- **`met_in`** (`ask.py`) gives a line's bound movements as the line's own world has them, found by id, once and untraced.
+  `line_world` reads each clause so, in the world set so far; `diff_worlds` does it for each side.
+- **`Asker.gone`** asks a `where` at its own bind (`members`' `gone`), before the next domain and whatever the clauses give.
+  A clause that names a later key, or fails, is a hole there; at an unknown cut only a `where` that `reads_nothing` counts.
+- **`Coll.found`** holds the members a binding found and the movements read, only while a `diff` is asked (`FOUND`).
+  `read_set` compares it, and each line's known part, worked out as `partial` would.
+- **`not_known_yet`** (`mreads.py`): an ask at a cut before an adjustment's version finds none; the walk still does.
+- What `movements_of` keeps carries `upto_tag`: a walk up to a day knows the changes up to it alone.
+- Left: `RUN-CYCLE the adjustments read themselves` for a projection over a decision that sums adjustments; a `diff` with
+  `for` and an axis in a clause is `REFCORE-NOT-YET`. A forecast tests a place's end only where it moved the place (#295).
+
+## tally 2.3.2, a query beside what is booked, the class closed (issue #287; 2 052 tests)
+
+- **`walk_only`** (`check2.py`) starts from every movement, plan or decision, and the arrival rules; a def nothing reads is
+  in it too. A query there is held (`query_held`): `unknown` asks `is_random(e, booked=False)`, which passes over what a
+  random movement books, `adjustments` included, and takes for random only the defs of **`drawn_items`**, those that
+  reach a sample themselves. `random_cone` follows a held query's reads of the others, so a def that holds one is worked
+  out per path.
+- **`outside.py`** writes the tail of `LOAD-ASKONLY`: the ask that reads the def (`reader`) and the form with what is
+  booked outside the query (`form`; the section on the form a refusal prints).
+- The machine check is the reviewer's generator (`tmp/`, untracked): each refused text rewritten as its own message says,
+  every reader's figure against a listing of the outcomes.
+
+## tally 2.3.2, a number compared with a list's key (issue #287; 2 033 tests)
+
+- **`key_cmp`** (`check.py`) marks a four-digit number too, over a list of four-digit numbers (`_atlist`); the literal
+  rule at the end of load passes it where it was read as a number. **`cmp_values`** holds two keys of one list in
+  different currencies unequal.
+
+## tally 2.3.2, a circle is the movement's that closes it (issue #287; 2 032 tests)
+
+- **`feeding(m, place)`** (`check3.py`) gives the decisions a place's balance rests on, from the declared `reads` and what
+  each decision's legs can move, as the strata do. The walk of a forecast a decision reads runs only those (`w.only`, in
+  the walk's key); an ask's forecast runs all. One whose legs compute their places, or whose day is refused or a hole, is
+  never left out: it can refuse every place. The set also keeps nested forecasts cheap: two monthly decisions over five
+  months took over 20 s without it, 0.6 s with it.
+- **`dec_body`** (`walk.py`) refuses a decision that is open already (`RUN-CYCLE`) as it refuses any other: `run.err`, with
+  the places its legs name. Raised before that, it failed the whole walk from that day.
+- **`Walk.meeting`** keeps in `w.met` which open decisions the walk came back to, those of the walks read inside it
+  included; a decision takes itself out when it ends. `m_proj_walk` hands a kept walk on only while all of `w.met` is
+  open, else walks anew; the old walk stays under a key of its own, since cells are keyed by their walk's `id`.
+- **A forecast from the start of day t** climbs to the walk that holds that instant: past every walk whose point follows
+  it, not only past those of a later day.
+
+## tally 2.3.2, a decision's own forecast is known in its query (issue #287; 2 028 tests)
+
+- **`unknown`** keeps for a `_held` query only what is random itself. A projection that meets something random after its
+  start with no `random` clause is refused at the read (`RUN-FUTURE`), beside a query as in one.
+
+## tally 2.3.2, what a decision reads of the past is known in its query (issue #287; 2 028 tests)
+
+- **`walk_only`** (`check2.py`) is the decisions, the arrival rules and the defs nothing else reaches; an ask that
+  explains a def isn't counted as its reader. A query there is marked `_held`, and for it `unknown` keeps only what is
+  random itself and a projection. A later day is refused at the read.
+- **`exact_query`** (`eval2.py`) reads such a query on the path of the walk, where an ask's drops the path. With a factor
+  of 0, or a fact the rule pins, `held_stat` runs the fact through its own list and holds all else: courses would draw a
+  plan's random leg again. Its terms go through `course_stat`, which takes them as an argument.
+
+## tally 2.3.2, the running balance in a decision's query is known (issue #287; 2 024 tests)
+
+- **`unknown`** leaves out the running reads `balnow`, `bal(x)` with no day: only a decision and its defs hold one, and an
+  ask that reaches one is `LOAD-READS`, so it is read only at a decision's own moment, a projection's decisions included.
+  Every other random balance (`bal`, `flows`, `proj`), a leg and a count stay unknown.
+- **`pow`** without `to u` says what to write after L §8.4's words, `pow needs to u: write pow(x, h) to u`.
+
+## tally 2.3.2, a per-cent key's print, a hole in a record (issue #287; 2 019 tests)
+
+- **`_range_type`** sits on a stepped range's binding and on its range node, and every print of its key reads it:
+  `Row.keys_text` through `Row.pct` (set by `type_range_lits`, which renames the rows' ids), `Engine.origin`,
+  `ask.fmt_bind`, `range_txt`. `pay[2 %]` over a record's or a kind's key is not among them.
+- **`field_holes(v, '', False)`** turns a row's record, its fields' holes stored as `('hole', text)`, into one that prints
+  and has a key: `given:`, `fmt_rowval` and `diff`'s read set go through it.
+
+## tally 2.3.2, numbers as keys; the first refusal; a leg under an axis (issue #287; 2 015 tests)
+
+- **A number at a key.** `written_num` is the number a key position holds as written, its sign with it, never a fraction.
+  `key_pos` resolves one at a list's or a stepped range's position (`resolve_key_literal`, by text, then by value), and
+  marks the ones it reaches through brackets and an `if` (`_atkey`), which `lit_rule` lets pass. `key_cmp` does it for a
+  comparison with a bound key of either (`_keycmp`; `Engine.list_num` gives the key's number). One the list lacks is
+  LOAD-KEY. A computed value compared with a key of a written list of money, per cents or decimals stays LOAD-UNIT.
+- **`refused_turn`** gives an aggregate's refused member its turn: a term before it that is refused refuses first. What
+  is read to see that is dropped from the listing.
+- **`fan_for`.** `Checker.reach_axes(('balances',))` is what the timeline reads (`Model.walk_axes`). A line that reads a
+  leg and gives no option of one of them raises `NeedsAxis` where some option's walk refuses a leg; the ask is then
+  answered again, fanned out over it. Where no option refuses one, the plan's figure stands and the line names no axis.
+
+## tally 2.3.2, a forecast reads the past from the walk it continues (issues #287, #292; 2 007 tests)
+
+- **`Walk.holding(key)`** answers which walk holds an instant, and the instant there: a projection's walk holds what
+  follows the point it starts after, the walk it continues everything up to it (E §4.3 step 1). `m_read_state`,
+  `m_partial_bal` and `eng_bal_of` ask it, so every balance, `value` and part does. A walk's own booking doesn't: it
+  starts from the balance at that point. A new read of a day's state must ask it too.
+- **`Walk.chain()`** gives a walk and those it continues, each with the point up to which it is read: the pads a binding
+  over `pads` finds, and the units a place of any unit has held.
+- The fault was the state alone: a projection's own log answered a day before its start with the starting balance. The
+  memo's keys hold the walk and the point already.
+
+## tally 2.3.2, a projection in a def; a = 0; a key by its literal (issues #287, #290; 1 995 tests)
+
+- **Two cones.** `random_items` holds what must be random, and refuses a bare read. `may_items` adds what may be, by the
+  start of a projection with a clause (`proj_c`, `random_cone(clauses=True)`): a query may ask it, and a course or a path
+  keeps its cells as its own (`Model.random_items`, `random_fills`, `random_moves`). Taking the first cone for the second
+  kept one figure over all courses, a wrong number.
+- **`m_e_distfn` with a = 0** compares b with y, once the fact is known to have a finite list.
+- **`given_keys`** marks each lone year, month, quarter or day a value gives to a key, wherever a value is given (a def's
+  rule, a band's row, an attribute, a pin, a sample pin); `given_key` judges it: `LOAD-LITERAL` in a rule, else that key.
+- **Not mended (#290):** a leg reads the whole of its day, not only as far as its own booking (ruling 53): `mean` of the
+  first of three sales of a day is 8 courses, not 2. A walk would have to stop inside a day and go on, more than counting.
+- A move bound over `adjustments` with a decision that looks ahead reads which adjustments exist, so a draw without a
+  finite list behind one refuses the query, `RUN-COURSES`, in a def as in the rule.
+
+## tally 2.3.2, a draw is made where it is read; a pin's layer (issues #287, #290; 1 985 tests)
+
+- **Unread instances.** On a course `insts_of_tuples` gives each planned movement whose move can draw (`m_draws`) with its
+  day alone; one a row stands in for by its row's name and day (`by_row`). `Inst.__getattr__` reads a field that is
+  missing when something asks for it (`_unread`), through `m_draw_inst`: on the course that listed it, in its world, as
+  the list would have. So nothing is taken out of a computation to save a draw. A decision's run waits the same way
+  (`RUN_FIELDS`, `draw_run`) where a row stands in for it.
+- **The walk** reads the plans of a day when it comes to that day (`wait_plan`, `read_plans`), and the changes a version
+  makes on the day it is known (`read_changes`). A row that names an adjustment judges that adjustment itself
+  (`m_judge_adj_link`). A list or a flow skips an unread movement by its day alone.
+- **What is still read before it is needed:** the day of every listed movement of a move, to know which reads it is in; and
+  for a move bound over `adjustments`, which of them exist, which reads the movements they change. Either can raise a
+  count, or refuse `RUN-COURSES`; it can't move a figure.
+- **Pins by layer.** `Ctx.decision()` is the day of the decision and the deepest layer of pins it is run under; `sample_read`
+  gives a pin outside that layer to the decision only from the day the outcome shows, and one inside it always.
+- **`shown_by_now`:** what a movement was drawn from is kept with it (`('drawn', law, address, layer)`), so a decision that
+  reads its leg, day or attribute is refused as if it read the draw. A balance isn't: it is what is booked.
+
+## tally 2.3.2, T's last texts; a statistic's one unit (issues #287, #290; 1 974 tests)
+
+- `Walk.attr` reads a plan whose `when` is a hole as of its booking too: a refusal its legs meet outranks the hole.
+- `unify` types two records field by field, whatever the fields; `e_if` under a hole goes through `equal_but_refused`,
+  which joins the intervals of each field.
+- `eval2.in_one_unit`: before a mean or a quantile over courses or paths, a plain 0 (a sum of no changes) takes the unit
+  of the others, and units that don't convert are refused.
+
+## tally 2.3.2, a move keyed by a decision's movements (issues #287, #291; 1 969 tests)
+
+- **Listed, then settled.** `Walk.prepare` lists every decision's instances before any runs. `move_tuples` marks a binding
+  over an event kind as `listing`, which `movement_members` takes: `movements_of` then gives a decision's movements by
+  their planned days, no walk read, and a row that fulfils one stays beside it (`at_point`). A `where` of such a tuple
+  drops it only where it is false as planned.
+- **At its point** `run_one_body` reads the tuple once more (`tuple_at`), its members those the walk has run; one of a later
+  point, or of the same stratum, is a refused member.
+- **`NotRun`** (`RUN-ORDER`) is what a read of a decision's leg, or a list of its movements, gives while the walk hasn't run
+  it. It is true for that reader alone, so `def_cell` doesn't keep it.
+
+## tally 2.3.2, what a course doesn't draw; a closed form's other terms (issues #287, #290; 1 952 tests)
+
+- **A course reads one instance** where one is named (`find_inst`, `mv_by_id` through `tuple_inst`), and a list with
+  `_body_upto` set, so an instance a row stands in for has no body (`m_eval_inst_seen`: `modelled`, no legs).
+- **`walk_at`** is the main walk for a balance at an instant: the start of d is the walk through the day before, with d's
+  start readings (`Walk.start_day`) on a walk of its own where it has any.
+- **Adjustments on a course** draw the instances dated before the last version read. A change known after the days a walk
+  reads is left out, and `Walk.next_day` is its day, so a later read takes another walk.
+- **`unknown`** is a closed form's test of its other terms: random, or read from what a random movement books. A factor of
+  0 is known at run alone: `ZeroFactor` sends the query to its courses, and `asking` keeps a decision's query there a view
+  of the distribution.
+
+## tally 2.3.2, chance: adjustments, sample pins as claims, a decision's view (issues #287, #290; 1 945 tests)
+
+- **The cone's third way.** `random_cone` adds each item whose binding ranges over `adjustments` once a plan is random
+  (`adjusts_random`: a decision and a settlement have none), and `is_random` sees such a binding written in a line.
+- **Sample pins** carry their layer and go through `best_pin`, as ordinary ones do (`sample_claim`); two of one set on one
+  cell are `check.pin_ties`' at load, a `sampleconflict` at run. A pin of the distribution is another cell.
+- **`ctx.dday`** is the day of the decision that reads a cell which carries no walk point; only a def that is random, or any
+  def under a sample pin, keeps it. `sample_read` takes a pin after it has settled what the reader may know: not for a
+  decision before the outcome's day, nor for a decision's projection past its start. A decision's query stays closed.
+
+## tally 2.3.2, a field read asks for its path (issue #287; 1 934 tests)
+
+- **`_fieldof`** on a node is what is asked of it, `(path, whole)`: `e_field` sets it on its object, and each form that
+  passes a record on (brackets, `if`, `as if`) sets it on what it evaluates, just before it does. `read_cell` hands it to
+  `pin_value` through `self.asked`, which takes it once, so a read made on the way asks for the whole. `field_pins`
+  builds the path alone: a record it gives a field read may lack the other fields.
+- **An open `if`** read for a field is `open_if_of`: the branches whole, a refused field held in the record.
+- **`m_inv5`** skips an instance with a refused leg.
+- Left: a movement's attribute lists what its movement's legs read (`m1.att` lists the pin of `rec.a` its leg takes).
+
+## tally 2.3.2, names decide nothing; a list key's unit (issue #287; 1 928 tests)
+
+- **Names.** A refused result lists what was read before the refusal, and a sum over movements reads them by day, then id:
+  so on one day a rename can change which `unfulfilled:` lines stand under a refusal, or which of two refusals prints
+  (L §8, the first in its order). A group stated `same` is listed by its first side, by id. No value changes.
+- **`resolve_text`** gives a figure with a unit its unit, so a list's keys are figure and unit; `resolve_key_literal` takes
+  the member a literal equals (`12 month` in `[1 year]`); `key_order` compares quantities.
+- Left: outside a pin, a key of a `num %` range prints as a plain number (`c1 (p = 0.02)`, `pay[0.02]`, `fac at 0.03: no
+  value`), since the key carries no type there. A refused leg read by name also lists what it read as planned.
+
+## tally 2.3.2, a distribution over a percentage, members in years, refused reads' registers (issue #287; 1 922 tests)
+
+- **A `dist` carries its unit's scale** as a `num` does; `m_t_dist` gives it to the parameters `PARAM_UNITS` names, a rate
+  inversely, and `sample_type` to samples and queries.
+- **`whole_figures`** marks the lone figures of a pin's value (an `if`'s branch, a record's field) before they are typed,
+  so `t_num` types them as it does a 1. `unify` joins two records field by field where one holds a lone figure.
+- **`_kv`** keys a quantity of time in months, so `1 year` is the member `12 month`; the pin's key already was.
+- **`Walk.reread`** keeps what a refusal rests on in `bad_reads`, for the leg and its places; `Walk.attr` and
+  `adj_refusal` merge it. `attr` holds for an instance with no status too: one read at a past booking's own cut.
+- Left: a distribution prints its parameters as plain numbers (`pinned: a = normal(-0.01, 0.07)` over a `dist %`), and a
+  mean over paths its standard error, over any unit.
+
+## tally 2.3.2, the reader's findings (issue #287; 1 916 tests)
+
+- **`m_check_dist_rows`** types a def's `given` of a distribution as it does an input's row.
+- **`range_txt`** prints a stepped range in a message in the type its values print in; a `solve`'s bracket goes through
+  `fmt_typed`.
+- Left: `REQ-PATHS` refuses its ask alone, though E §11 and O §2.1 say the whole request (the lead has it for M7).
+
+## tally 2.3.2, lone figures in their declared unit (issue #287; 1 914 tests)
+
+- **`ty.bare`** is the one reading of a figure written without a unit that gives a value to something declared. The type
+  carries its unit's `scale` (1/100 for `num %` and `num %/year`; `decl_type` sets it). Literals the loader reads come
+  through `convert_value`, a `solve`'s bracket and step through `check2`, all others through `flex_to(whole=True)`, which
+  goes into brackets, an `if`'s branches and a record's fields, and `evaluate.typed`. A figure beside an operand has no
+  scale.
+- **`fmt_typed`** prints a record's fields each by its type; `explain`'s def lines, `held:` and `HOLE-SAME` go through it.
+- **`field_holes`** makes a field stated as a hole one; **`hulls.power`** measures the power it would hold.
+- Left then, and mended since: an `if` in a pin between plain figures over money, or between two records; `normal(4, 9)`
+  over a `dist %`.
+
+## tally 2.3.2, mends from G2's review (issue #287; 1 908 tests)
+
+- **Pins of a record's fields** (`Engine.field_pins`): each field takes the pin that holds for it (`best_pin`: the innermost
+  layer, then the narrower), a pin of the whole record holding for every field; the rows or rules (`input_rows`,
+  `def_rules`, `last_row`) are read only where a field has no pin. A field that is a refusal sits in the `Rec`; `e_field`
+  marks the reads under it (`fields_of`), and any other read of the record raises it (`sound`).
+- **`range_open`**: a stepped range's end, start or step that reads an earlier key a pin leaves open (`*`) or a hole one.
+- **`in_dates`** reads the days first; **`m_e_prorata`** reads its mode before it returns a hole.
+- **`check.unify`** keeps `%` only where both sides have it.
+- Left: a false `assumed:` line for a range's end that a pin's key read (N2 of the review).
+
+## tally 2.3.2, the refusal of a bare 1 (T1, the user's yes; issue #287; 1 900 tests)
+
+- **`check.no_bare_one`** runs after a rule of a `num %` def is typed, so on rules alone; a pin, a row, an argument and an
+  attribute go through `assign`, which reads their bare 1 as 1 %.
+
+## tally 2.3.2, G5: the listings (N268.14, .18, .19, .41; issue #287; 1 893 tests)
+
+- **A `to u` under `explain`** (`eval2.m_e_to`) is a trace node of kind `to`, unless it is a def's whole expression
+  (`Engine.trace_whole`). Its `ident` is its text, the values of the names in it and the context, so the same step met
+  again in one world is a reference.
+- **`ask.with_orient`** ends every result of an ask that states `orient`, whatever its form.
+- **`check.whole_txt`** names a side of `check` and a step of `explain`: `crps`, the distributions and `cdf`, `pdf`,
+  `pmf` written out, which a refusal still says by the bare word. An aggregate is `sum(...)` everywhere, and `prorata`,
+  `covered`, a record, a calendar and `of p` print by a stand-in word.
+
+## tally 2.3.2, mends after G4 (issue #287; 1 889 tests)
+
+- **A term ≈ 0 beside an unknown membership** stays among a `sum`'s terms (`e_agg`: `zeros` for a refused membership);
+  an exact 0 is left out as before.
+- **A `fill`'s takes and what they leave** carry intervals (`eval2`, `simulate.step`): `min` end by end, then the two
+  subtractions as interval arithmetic, so a bound can be wider than the exact hull, as everywhere (L §7.3).
+- **`pin_to_key`** gives `NO_CELL` for a computed key that is no key of its index: the pin is dropped, and its value isn't
+  worked out. A `solve`'s own key still refuses.
+- **`check._txt`** writes a figure's `%`.
+
+## tally 2.3.2, G4: chance by courses (R8; issue #287; 1 884 tests)
+
+- **`courses.py`** runs a query's argument once a course, on a context whose `path` is the course's tag; the sample
+  reader (`eval2`) asks `Course.draw`. A draw is a place on the line from 0 to 1, narrowed as it is read, so one draw
+  under two distributions splits where the two part. Load picks `closed`, `courses` or `paths`
+  (`check2.m_finish_random`); a query inside a query (`_inner`) never runs paths.
+- **A course's cells go with it** (`drop_course`): a key that holds its tag, or a walk of its own.
+- **A course's walk** (`course_walk`) runs through the day its reader reads. A later movement that may draw
+  (`random_moves`) stays a stub, status `later`: its day alone is read. A read past the first stub walks again.
+- **The limit:** after 256 courses, `past_cap` follows random courses; the product of how many ways each had is, on
+  average, the number of courses (Knuth). It says "too many" only with a chance under 1 in 10^24 of being wrong; not
+  sure, every course is run and it stops at the 100 001st. An engine may count another way: the answer is the same.
+- **Order of the refusals:** more than 100 000 courses, then a draw without a finite list, then a course's own
+  refusal, then its hole. A course ends at its first draw without a list.
+- **Two marks travel in the read set,** so no memo hides them: `('paths', N)`, put there by an estimate that was made,
+  and `('approx',)`, put there by what decides on an ≈ value (`Engine.decides_on`). The register prints neither;
+  `ask.paths_tail` ends a line with the first.
+
+## tally 2.3.2, mends from G1's review (rulings 22, 24, 26; issue #287; 1 837 tests)
+
+- **A bare figure over a `num %`** is per cent in a `solve`'s step too (`check2.m_check_solve`), not only its bracket.
+- **Another world's leg** (`mreads.world_of`: pins, axes, wording, scenario; not the cut): `m_refusals_seen` gives no
+  walk where the reader's world differs from the walk's. `Engine.plan_world` is the world the plan pass plans, so
+  `keep_legs` notes only its legs for `Walk.reread`.
+- **`Engine.deciding` is emptied while the main walk runs** (`m_main_walk`): only projections nest.
+- **A key list of numbers, days or amounts:** `evaluate.list_key` finds the member a value equals; `keyval` turns a
+  member into its value on entering a def; `model._kv` keys movements by what a member is, not how it is written.
+
+## tally 2.3.2, G3: rules read, an ask's clauses, `diff` (R5, R6, T2, N273.1, N273.14; issue #287; 1 830 tests)
+
+- **R5:** `Coll.rules` holds each rule whose `when` or value was evaluated, by its id and its version's
+  (`Engine.read_rule`); it merges as `rows` does. `walk.before_from` and `moves.step_versions` read both.
+- **R6** (`ask.py`): `ClausePlan` says, per ask, the order of its cut and law date and which clauses are set for each
+  tuple; `line_world` sets them, once for the domains and again for a tuple that needs it; `answer_lines` runs every
+  form but `diff`. `check` sets `_known_dated`, a cut that reads something law-dated: it alone is read after `law`.
+- **`ask_K` moves only through `at_cut`,** which drops the memo: a cell kept under another cut holds that cut's `held:`.
+- **T2:** a `diff` line is (key, value, `read_set`), each world's clauses set in it (`diff_worlds`, `diff_lines`).
+  Where the two worlds' dates differ the last line prints both; that layout is this interpreter's.
+- **An adjustment that reads a refused leg:** `AdjMv.measured` keeps the legs that each of its two states read as
+  planned; `Walk.adj_refusal` reads those states again as of the adjusted booking. Every reader of a change asks
+  `mreads.adj_refusal`; `a.err` alone is the refusal the plan pass knew.
+
+## tally 2.3.2, G2: bounds and types (R1 to R4, N268.10, .16, .17; issue #287; 1 814 tests)
+
+- **R1, the interval** (`hulls.py`). `Num.enc` is (lo, hi), or `UNB`; every value that carries one goes through
+  `hulls.kept`, which holds an end as E §3.2 says. Arithmetic is `evaluate.enc_arith`; a function's hull is taken at the
+  points where its least and greatest value stand (each hull's docstring says how they are found), then widened by half
+  a step (`hulls.settled`). `eval2.round_real(..., over=fn)` takes the function that gives those points.
+- **A distribution carries its parameters' intervals** in `Dist.encs` (`box()`), a discrete one its weights'.
+- **An end no step rounds** (`pow(b, k)`, k whole but ≈) is a real held by its leading bits (`hulls.real_at`), as the
+  engine's `Ends::around` rounds it: 128 bits, then four times as many.
+- **A normal's quantile** at an interval's end is found by Newton's steps and proved by two comparisons
+  (`hulls.newton`), kept by q: a sampled run asks for it at every path.
+- **What is decided carries nothing:** `values.nkey` (a key without the interval), `range_member`, `compare`, `in`.
+- **An `if` left open by a hole** whose branches are one number carries both branches' intervals (`e_if`).
+- **A list's `crps`** passes intervals on operation by operation (`crps_enclosure`), so its bound may exceed the hull.
+- **R2:** `reals` rounds a multiple of u to itself and a tie to the even one; a far tail is a fixed-point sum
+  (`dists._far_tail`). The digit cap doesn't reach a `solve`'s step (L §7.1).
+- **`x in [a, b]`** is `==` with each member, typed by `check.t_pair` as a comparison is and decided by
+  `evaluate.in_list` as `any` is (L §5.11 Logic).
+- **R3:** arguments are read and checked left to right; `crps` checks its weights as `prorata` does.
+- **R4:** `evaluate.as_type(v, t, what)` is the one way in for a rule, a pin, a scenario's row, a band row and a record's
+  field. A refused pin is kept in its `PinVal` and raised at the read. `check.need_to` says where load sees that a `to`
+  is needed; a def that a scenario or a pin replaces is left to the read.
+
+## tally 2.3.2, G1: one walk answers every read (R7; issue #287; 1 779 tests)
+
+- **One walk per timeline.** No read starts a walk inside a cell any more: the guarded walk, its journal
+  (`evaluate.JournalDict`) and the walk up to a leg's day are gone. `mreads.prefix_walk` stays for invariant 3 alone.
+- **Whose refusals a read sees** is one field, `Engine.sees`, read by `mreads.refusals_seen`: None at an ask (the
+  finished walk, `ask_walk`), `moves.AS_PLANNED` in the plan pass (none), `(walk, point)` for a movement (its walk's
+  refusals before its booking). The walk sets it (`walk.seeing`, `run_one_body`); a method whose result is kept for the
+  timeline is `@as_planned`, so what it keeps never depends on who asked first.
+- **A cell that reaches a leg** (`def_axes` None) adds `sees_key` to its memo key: nothing at an ask, else the walk and
+  how many refusals its reader sees. The count is enough, since a walk only adds to them.
+- **A refusal keeps its point** (`Walk.refuse_leg`, `bad_at`), and `Walk.refusal` gives those before a point, here and,
+  before the projection's start, in the walk it continues.
+- **A plan is read again on its day** (`Walk.reread`) if a leg it read as planned (`Coll.legs`) is refused by then; its
+  day and existence stay. `Walk.settle_batch` does the same after the batch's sign rule, until nothing more is refused.
+- **A decision's own legs** aren't there for `partial`: it reads the base before them (`Walk.base_point`).
+- **RUN-CYCLE for projections:** `Engine.deciding` holds the decisions being evaluated, by instance, cut and pins.
+- **An attribute** that read a leg is read again the same way (`Inst.attr_legs`, `Walk.attr`): only day and existence stay.
+- A plan whose day is a hole books at no day, so it isn't read again: it stays the hole it was.
+
+## tally 2.3.2, G1: the literals and the keys (issue #287; 1 769 tests)
+
+- **T1, a bare 1 beside a `num %` is 100 %.** `check.pct_flex` is gone, and `flex_to` leaves a figure alone where its
+  target is `num %`, so it stays the plain number 1. Only a whole value (`assign`: a def's, a pin's, through an `if`)
+  and a `round`'s step call it with `whole`, and those are in per cent.
+- **N280, a key names the member it equals.** `evaluate.range_member` returns that member, of the type of a + s
+  (`values.range_num`, `check.range_type`), and every reader of a key takes it: inputs, defs, joint members, pins
+  (`pin_key`), movements (`mreads.move_keys`). `model._kv` compares keys by value, a money as its `num CUR`; movement
+  keys are compared by it too, which is what ended the crash on `pay[2].cash.amount`. A key written in a row, a
+  `fulfils` or a `same` line takes the range's type once load knows it (`check.type_range_lits`).
+- **N273.10, a key list's decimals.** `evaluate.list_key`: a number names the listed key it equals, else `RUN-KEY`.
+- A `round` of a `num %` still prints as a `num` (1.04, not 104 %), as before.
+
 ## tally 2.3, household A's speed and reads (T's re-run of the first pin; issue #247; 1 610 tests)
 
 - **The cause of A-13's 14× was C13, not C-4:** `partswalk.phole_day_legs` put every hole-day leg at a parts place

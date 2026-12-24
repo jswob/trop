@@ -395,7 +395,8 @@ def m_residuals(self, place, span, by, ctx, unit=None):
             seen.update(o.id for o in os)
             sgn = (1 if isinstance(a.leg.to, Thing) and a.leg.to.name == place else 0) - \
                 (1 if isinstance(a.leg.frm, Thing) and a.leg.frm.name == place else 0)
-            dl = a.delta
+            err = self.adj_refusal(a, ctx)
+            dl = a.delta if err is None else err
             if isinstance(dl, TallyError):
                 raise dl
             mdl = dl if isinstance(dl, Hole) else sgn * dl.q

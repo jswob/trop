@@ -1,0 +1,61 @@
+# L §7.3 (tally 2.3.2, R1): a power's bound is the hull over its base's and its exponent's intervals; an exponent whose
+# number is whole needs no `to`, its bound the reals' around it; one that isn't whole needs it, a root that is exact
+# too. A whole power of an interval over 0 starts at 0.
+=== m.tally
+model m
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input a: num
+input b: num
+input four: num
+input half: num
+input c: num
+input two: int
+input n18: int
+input rr: rate
+
+def e: num = ln(a) to 0.01
+def tiny: num = ln(c) to 0.1
+
+ask p1: pow(b, e) to 1e-6, pow(e, e) to 1e-6
+ask p2: pow(b, sqrt(a) to 1)
+ask p3: pow(e, two), pow(e - 1, two), pow(tiny, two)
+ask p4: exp(e) to 1e-6, ln(e) to 1e-6
+ask p5: factor(rr * e, n18, month, effective) to 1e-6, periodic(rr * e, month, effective) to 1e-6
+ask p6: pow(four, half)
+ask p7: pow(four, half) to 1
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  a = 3
+  b = 2
+  four = 4
+  half = 0.5
+  c = 1.02
+  two = 2
+  n18 = 18
+  rr = 5 %/year
+=== expect
+p1: (≈ 2.143547 ± 0.0075, ≈ 1.110534 ± 0.0062)
+  cut 2026-06-30
+p2: ≈ 4 ± 1.7
+  cut 2026-06-30
+p3: (≈ 1.21 ± 0.012, ≈ 0.01 ± 0.0011, ≈ 0 ± 0.0025)
+  cut 2026-06-30
+p4: (≈ 3.004166 ± 0.016, ≈ 0.09531 ± 0.0046)
+  cut 2026-06-30
+p5: (≈ 1.083624 ± 0.00039, ≈ 0.004472 ± 0.000021)
+  cut 2026-06-30
+p6: refused: RUN-DOMAIN pow needs to u: write pow(x, h) to u
+  cut 2026-06-30
+p7: 2
+  cut 2026-06-30

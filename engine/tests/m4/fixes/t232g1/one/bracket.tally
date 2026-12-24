@@ -1,0 +1,40 @@
+model bracket
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "a lone figure in a solve's bracket is in per cent; the 1 beside a per cent on its side is the whole"
+
+source s "invented"
+
+input rise: num %
+
+input low: num %
+
+input high: num %
+
+input share: num %
+
+input nought: num
+
+ask a: solve (rise - low) * (rise - high) == nought for rise in [0, 1] to 0.01
+
+ask b: solve share + rise == 1 for rise in [0 %, 100 %] to 1 %
+
+ask c: solve 1 - rise == share for rise in [0 %, 100 %] to 1 %
+
+ask d: solve (rise - low) * (rise - high) == nought for rise in [0 %, 1 %] to 0.01 %
+
+ask e: solve (rise - low) * (rise - high) == nought for rise in [0, 1] to 0.01 %
+
+ask f: solve (rise - low) * (rise - high) == nought for rise in [0 %, 1 %] to 0.01
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  rise = 4.1
+  low = 0.5
+  high = 50
+  share = 60
+  nought = 0

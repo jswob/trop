@@ -316,10 +316,12 @@ impl Engine {
                     .ok_or_else(|| invariant("a lifespan ending before the first day"))?,
             ),
         };
-        Ok(Value::Record(vec![
+        let lives = Value::Record(vec![
             ("from".to_owned(), Value::Day(from)),
             ("to".to_owned(), to),
-        ]))
+        ]);
+        self.note_found(&["lifespan", &name, &lives.text(m).map_err(num_stop)?]);
+        Ok(lives)
     }
 
     /// `abs(x)` (refcore's `c_abs`). L §5.11.
@@ -547,11 +549,17 @@ fn abs_value(v: &Value) -> Result<Value, Stop> {
             "abs of a value that is no number, met at run",
         ));
     };
+    // an int once taken: `abs(-1)` is no bare figure (L §2.4, §7.1)
+    let class = if n.class == Class::Flex {
+        Class::Int
+    } else {
+        n.class.clone()
+    };
     if n.bound.is_none() && !n.q.is_negative() {
-        return Ok(v.clone());
+        return Ok(Value::Number(Number { class, ..n.clone() }));
     }
     let size = n.approx().checked_abs().map_err(num_stop)?;
-    Ok(Value::Number(Number::of(size, n.class.clone())))
+    Ok(Value::Number(Number::of(size, class)))
 }
 
 /// `base^k` for a whole `k`, as refcore's `c_pow` screens and computes it: past the digits its

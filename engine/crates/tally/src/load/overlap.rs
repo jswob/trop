@@ -390,10 +390,7 @@ enum Compare {
 fn rank(m: &Reality, domain: &Domain, key: &KeyVal, compare: Compare) -> Option<Rank> {
     match domain {
         Domain::Index(id) => m.indexes.get(id)?.pos(key).map(Rank::Pos),
-        Domain::List(keys) => {
-            let text = key.text();
-            keys.iter().position(|k| k.text() == text).map(Rank::Pos)
-        }
+        Domain::List(keys) => crate::eval::place_in_list(m, keys, key).map(Rank::Pos),
         Domain::Kind(_) => {
             let KeyVal::Thing(name) = key else {
                 return None;
@@ -404,8 +401,8 @@ fn rank(m: &Reality, domain: &Domain, key: &KeyVal, compare: Compare) -> Option<
         Domain::Range => match key {
             KeyVal::Int(n) => Some(Rank::Num(Num::int(*n))),
             KeyVal::Value(v) => {
-                if let Value::Number(n) = &v.value {
-                    Some(Rank::Num(n.q.clone()))
+                if let Value::Number(_) = &v.value {
+                    Some(Rank::Num(v.number.clone()))
                 } else {
                     None
                 }

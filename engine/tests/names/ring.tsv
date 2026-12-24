@@ -1,0 +1,135 @@
+text	ask	figure
+m4/fixes/t232c/gate/n1.tally	a1	120.00 PLN
+m4/fixes/t232c/gate/n1.tally	a2	(30.00 PLN, 30.00 PLN)
+m4/fixes/t232c/gate/n1.tally	a3	(100.00 PLN, 100.00 PLN)
+m4/fixes/t232c/gate/n1.tally	a4	120.00 PLN
+m4/fixes/t232c/gate/n1_used.tally	u1	120.00 PLN
+m4/fixes/t232c/gate/n1_used.tally	u2	120.00 PLN
+m4/fixes/t232c/gate/n1_used.tally	u3	120.00 PLN
+m4/fixes/t232c/gate/p1.tally	a1	(30.00 PLN, 30.00 PLN, 30.00 PLN, 30.00 PLN)
+m4/fixes/t232c/gate/p1.tally	a2	(70.00 PLN, 20.00 PLN, 30.00 PLN, 30.00 PLN)
+m4/fixes/t232c/gate/p1.tally	a3	(120.00 PLN, 90.00 PLN)
+m4/fixes/t232c/gate/p1.tally	a4	120.00 PLN
+m4/fixes/t232c/gate/n2.tally	a1	120.00 PLN
+m4/fixes/t232c/gate/n2.tally	a2	(30.00 PLN, 30.00 PLN)
+m4/fixes/t232c/gate/n2.tally	a3	(100.00 PLN, 100.00 PLN)
+m4/fixes/t232c/gate/n2.tally	a4	120.00 PLN
+m4/fixes/t232c/gate/z1.tally	a1 (m = 2026-02)	(200.00 PLN, 440.00 PLN, 44.00 PLN)
+m4/fixes/t232c/gate/z1.tally	a1 (m = 2026-03)	(200.00 PLN, 92.00 PLN, 53.20 PLN)
+m4/fixes/t232c/gate/z1.tally	a1 (m = 2026-04)	(150.40 PLN, 18.40 PLN, 55.04 PLN)
+m4/fixes/t232c/gate/z1.tally	a2	(601.84 PLN, 550.40 PLN)
+m4/fixes/t232c/gate/z1.tally	a3 (m = 2026-02)	1 120.00 PLN
+m4/fixes/t232c/gate/z1.tally	a3 (m = 2026-03)	932.00 PLN
+m4/fixes/t232c/gate/z1.tally	a3 (m = 2026-04)	750.40 PLN
+m4/fixes/t232c/gate/z1.tally	a4	1 120.00 PLN
+m4/fixes/t232c/gate/z1.tally	a5	1 120.00 PLN
+m4/fixes/t232c/lost/n0475.tally	f_k (t = 2026-01-01)	60.00 PLN
+m4/fixes/t232c/lost/n0475.tally	f_k (t = 2026-03-24)	60.00 PLN
+m4/fixes/t232c/lost/n0475.tally	f_k (t = 2026-04-06)	60.00 PLN
+m4/fixes/t232c/lost/n0475.tally	f_k (t = 2026-05-10)	60.00 PLN
+m4/fixes/t232c/lost/n0475.tally	f_o1 (t = 2026-01-01)	0.00 PLN
+m4/fixes/t232c/lost/n0475.tally	f_o1 (t = 2026-03-24)	0.00 PLN
+m4/fixes/t232c/lost/n0475.tally	f_o1 (t = 2026-04-06)	0.00 PLN
+m4/fixes/t232c/lost/n0475.tally	f_o1 (t = 2026-05-10)	0.00 PLN
+m4/fixes/t232c/lost/n0475.tally	f_o2 (t = 2026-01-01)	60.00 PLN
+m4/fixes/t232c/lost/n0475.tally	f_o2 (t = 2026-03-24)	60.00 PLN
+m4/fixes/t232c/lost/n0475.tally	f_o2 (t = 2026-04-06)	60.00 PLN
+m4/fixes/t232c/lost/n0475.tally	f_o2 (t = 2026-05-10)	60.00 PLN
+m4/fixes/t232c/lost/n0475.tally	f_sav (t = 2026-01-01)	30.00 PLN
+m4/fixes/t232c/lost/n0475.tally	f_sav (t = 2026-03-24)	30.00 PLN
+m4/fixes/t232c/lost/n0475.tally	f_sav (t = 2026-04-06)	30.00 PLN
+m4/fixes/t232c/lost/n0475.tally	f_sav (t = 2026-05-10)	30.00 PLN
+m4/fixes/t232c/lost/n0475.tally	f_x (t = 2026-01-01)	160.00 PLN
+m4/fixes/t232c/lost/n0475.tally	f_x (t = 2026-03-24)	160.00 PLN
+m4/fixes/t232c/lost/n0475.tally	f_x (t = 2026-04-06)	160.00 PLN
+m4/fixes/t232c/lost/n0475.tally	f_x (t = 2026-05-10)	160.00 PLN
+m4/fixes/t232c/lost/n0475.tally	p_k	60.00 PLN
+m4/fixes/t232c/lost/n0475.tally	p_o1	0.00 PLN
+m4/fixes/t232c/lost/n0475.tally	p_o2	60.00 PLN
+m4/fixes/t232c/lost/n0475.tally	p_sav	30.00 PLN
+m4/fixes/t232c/lost/n0475.tally	p_x	160.00 PLN
+m4/fixes/t232c/lost/n0686.tally	f_k (t = 2026-01-01)	70.00 PLN
+m4/fixes/t232c/lost/n0686.tally	f_k (t = 2026-03-23)	70.00 PLN
+m4/fixes/t232c/lost/n0686.tally	f_k (t = 2026-04-25)	70.00 PLN
+m4/fixes/t232c/lost/n0686.tally	f_k (t = 2026-05-05)	70.00 PLN
+m4/fixes/t232c/lost/n0686.tally	f_o1 (t = 2026-01-01)	0.00 PLN
+m4/fixes/t232c/lost/n0686.tally	f_o1 (t = 2026-03-23)	0.00 PLN
+m4/fixes/t232c/lost/n0686.tally	f_o1 (t = 2026-04-25)	0.00 PLN
+m4/fixes/t232c/lost/n0686.tally	f_o1 (t = 2026-05-05)	0.00 PLN
+m4/fixes/t232c/lost/n0686.tally	f_o2 (t = 2026-01-01)	30.00 PLN
+m4/fixes/t232c/lost/n0686.tally	f_o2 (t = 2026-03-23)	30.00 PLN
+m4/fixes/t232c/lost/n0686.tally	f_o2 (t = 2026-04-25)	30.00 PLN
+m4/fixes/t232c/lost/n0686.tally	f_o2 (t = 2026-05-05)	30.00 PLN
+m4/fixes/t232c/lost/n0686.tally	f_sav (t = 2026-01-01)	0.00 PLN
+m4/fixes/t232c/lost/n0686.tally	f_sav (t = 2026-03-23)	0.00 PLN
+m4/fixes/t232c/lost/n0686.tally	f_sav (t = 2026-04-25)	0.00 PLN
+m4/fixes/t232c/lost/n0686.tally	f_sav (t = 2026-05-05)	0.00 PLN
+m4/fixes/t232c/lost/n0686.tally	f_x (t = 2026-01-01)	40.00 PLN
+m4/fixes/t232c/lost/n0686.tally	f_x (t = 2026-03-23)	40.00 PLN
+m4/fixes/t232c/lost/n0686.tally	f_x (t = 2026-04-25)	40.00 PLN
+m4/fixes/t232c/lost/n0686.tally	f_x (t = 2026-05-05)	40.00 PLN
+m4/fixes/t232c/lost/n0686.tally	p_k	70.00 PLN
+m4/fixes/t232c/lost/n0686.tally	p_o1	0.00 PLN
+m4/fixes/t232c/lost/n0686.tally	p_o2	30.00 PLN
+m4/fixes/t232c/lost/n0686.tally	p_sav	0.00 PLN
+m4/fixes/t232c/lost/n0686.tally	p_x	40.00 PLN
+m4/fixes/t232c/lost/n0755.tally	f_k (t = 2026-01-01)	30.00 PLN
+m4/fixes/t232c/lost/n0755.tally	f_k (t = 2026-03-24)	30.00 PLN
+m4/fixes/t232c/lost/n0755.tally	f_k (t = 2026-04-22)	30.00 PLN
+m4/fixes/t232c/lost/n0755.tally	f_k (t = 2026-05-11)	30.00 PLN
+m4/fixes/t232c/lost/n0755.tally	f_o1 (t = 2026-01-01)	0.00 PLN
+m4/fixes/t232c/lost/n0755.tally	f_o1 (t = 2026-03-24)	0.00 PLN
+m4/fixes/t232c/lost/n0755.tally	f_o1 (t = 2026-04-22)	0.00 PLN
+m4/fixes/t232c/lost/n0755.tally	f_o1 (t = 2026-05-11)	0.00 PLN
+m4/fixes/t232c/lost/n0755.tally	f_o2 (t = 2026-01-01)	0.00 PLN
+m4/fixes/t232c/lost/n0755.tally	f_o2 (t = 2026-03-24)	0.00 PLN
+m4/fixes/t232c/lost/n0755.tally	f_o2 (t = 2026-04-22)	0.00 PLN
+m4/fixes/t232c/lost/n0755.tally	f_o2 (t = 2026-05-11)	0.00 PLN
+m4/fixes/t232c/lost/n0755.tally	f_sav (t = 2026-01-01)	10.00 PLN
+m4/fixes/t232c/lost/n0755.tally	f_sav (t = 2026-03-24)	10.00 PLN
+m4/fixes/t232c/lost/n0755.tally	f_sav (t = 2026-04-22)	10.00 PLN
+m4/fixes/t232c/lost/n0755.tally	f_sav (t = 2026-05-11)	10.00 PLN
+m4/fixes/t232c/lost/n0755.tally	f_x (t = 2026-01-01)	30.00 PLN
+m4/fixes/t232c/lost/n0755.tally	f_x (t = 2026-03-24)	30.00 PLN
+m4/fixes/t232c/lost/n0755.tally	f_x (t = 2026-04-22)	30.00 PLN
+m4/fixes/t232c/lost/n0755.tally	f_x (t = 2026-05-11)	30.00 PLN
+m4/fixes/t232c/lost/n0755.tally	p_k	30.00 PLN
+m4/fixes/t232c/lost/n0755.tally	p_o1	0.00 PLN
+m4/fixes/t232c/lost/n0755.tally	p_o2	0.00 PLN
+m4/fixes/t232c/lost/n0755.tally	p_sav	10.00 PLN
+m4/fixes/t232c/lost/n0755.tally	p_x	30.00 PLN
+m4/fixes/t232c/names/h060.tally	qc	200.00 PLN
+m4/fixes/t232c/names/h060.tally	qk	500.00 PLN
+m4/fixes/t232c/names/h060.tally	qs	1 300.00 PLN
+m4/fixes/t232c/names/h061.tally	qc	200.00 PLN
+m4/fixes/t232c/names/h061.tally	qk	500.00 PLN
+m4/fixes/t232c/names/h061.tally	qs	1 300.00 PLN
+m4/fixes/t232c/names/h081.tally	qc	0.00 PLN
+m4/fixes/t232c/names/h081.tally	qk	500.00 PLN
+m4/fixes/t232c/names/h081.tally	qs	1 500.00 PLN
+m4/fixes/t232c/names/h180.tally	qc	700.00 PLN
+m4/fixes/t232c/names/h180.tally	qk	800.00 PLN
+m4/fixes/t232c/names/h180.tally	qs	500.00 PLN
+m4/fixes/t232c/names/h184.tally	qc	200.00 PLN
+m4/fixes/t232c/names/h184.tally	qk	500.00 PLN
+m4/fixes/t232c/names/h184.tally	qs	1 300.00 PLN
+m4/fixes/t232c/names/twice.tally	a_end	70.00 PLN
+m4/fixes/t232c/names/twice.tally	b_end	50.00 PLN
+m4/fixes/t232c/names/twice.tally	paid	(70.00 PLN, 60.00 PLN)
+m4/fixes/t232c/names/twice.tally	seen	50.00 PLN
+m4/fixes/t232c/names/component.tally	f_a1	100.00 PLN
+m4/fixes/t232c/names/component.tally	f_b1	-50.00 PLN
+m4/fixes/t232c/names/component.tally	f_c1	refused: RUN-NEG -50.00
+m4/fixes/t232c/names/component.tally	q_a1	100.00 PLN
+m4/fixes/t232c/names/component.tally	q_b1	-50.00 PLN
+m4/fixes/t232c/names/component.tally	q_c1	refused: RUN-NEG -50.00
+m4/fixes/t232c/names/deep.tally	a0	2 495.00 PLN
+m4/fixes/t232c/names/deep.tally	a1	500.00 PLN
+m4/fixes/t232c/names/deep.tally	f0	2 495.00 PLN
+m4/fixes/t232c/names/deep.tally	f1	500.00 PLN
+m4/fixes/t232c/names/deep.tally	m0	0.00 PLN
+m4/fixes/t232c/names/deep.tally	m1	500.00 PLN
+m4/fixes/t232c/names/deep.tally	m2	495.00 PLN
+m4/fixes/t232c/names/fee_small_after.tally	k	500.00 PLN
+m4/fixes/t232c/names/fee_small_after.tally	p	(1 500.00 PLN, 5.00 PLN, 5.00 PLN)
+m4/fixes/t232c/names/fee_small_after.tally	v1	1 495.00 PLN

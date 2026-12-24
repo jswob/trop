@@ -1,0 +1,48 @@
+# E §4.3 step 1 (tally 2.3.2, ruling 60, #292): a forecast reads the days before its start from the walk it continues.
+# The fee of 20 June is worked out from the 2 units held on 31 January, booked and forecast alike: 880 - 20 = 860. It was 760.
+=== m.tally
+model past2
+  tally 2
+  on 2026-01-01
+  start 2026-01-01
+  end 2026-12-31
+source src "invented"
+unit PLN: currency minor 0.01
+unit etf "a unit"
+kind buys: event certain
+  leg cash: PLN
+  leg units: etf
+place konto: accounts PLN lives 2026-01-01..
+place u: holdings etf lives 2026-01-01..
+place world: outside lives 1900-01-01..
+input price: num PLN/etf
+input each: money PLN
+input dom: int
+input fee_day: date
+input seen_day: date
+move buy[m in months]: buys
+  on day_of(m, dom)
+  leg cash from konto to world amount each
+  leg units from world to u amount each / price
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  opening[konto] = 1000 PLN at 2026-01-01 start
+  opening[u] = 0 at 2026-01-01 start
+  price = 10
+  each = 20 PLN
+  dom = 10
+  seen_day = 2026-01-31
+  fee_day = 2026-06-20
+move leg_direct: transfers
+  on fee_day
+  reads u
+  leg cash from konto to world amount round(bal(u, seen_day) * price, minor(PLN), half-up)
+ask total_booked: bal(konto, 2026-06-19) - bal(konto, 2026-06-20)
+ask total_from_june: bal(konto, 2026-06-19) from 2026-06-15, bal(konto, 2026-06-20) from 2026-06-15
+=== expect
+total_booked: 20.00 PLN
+  cut 2026-01-01
+total_from_june: (880.00 PLN, 860.00 PLN)
+  cut 2026-01-01

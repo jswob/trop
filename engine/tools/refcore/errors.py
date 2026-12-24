@@ -51,6 +51,23 @@ class NotYet(TallyError):
         TallyError.__init__(self, 'REFCORE-NOT-YET', construct, loc)
 
 
+class NeedsAxis(Exception):
+    """A leg the line reads may be refused under an option of an axis the line didn't know it reads: the line is answered
+    again, fanned out over it (L §5.5: the axes an evaluation reads are found at run time)."""
+
+    def __init__(self, axis):
+        Exception.__init__(self, axis)
+        self.axis = axis
+
+
+class NotRun(Refusal):
+    """A read of a decision's movement before the walk has run it: true for this reader alone, so no cell keeps it."""
+
+
+class ZeroFactor(Exception):
+    """a = 0 in a query's a * X + b: no closed form applies (L §5.16), so the query goes by its courses."""
+
+
 class RandomLine(Refusal):
     """LOAD-RANDOM that refcore finds only at a read (a random value with no query and no path, reached through a
     balance or a projection: E §3.1 step 10, L §5.16). Inside a walk it is a value's refusal, like any other, so a

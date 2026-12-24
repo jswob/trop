@@ -1,0 +1,20 @@
+model hf
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "L §5.3: a record's field stated as a hole is a hole where that field is read, and the other fields are read as ever; the whole record prints it."
+source s "invented"
+input h: (r num %, n int)
+def d: (r num %, n int) = h
+ask q1: h.r
+ask q2: h.n
+ask q3: h
+ask q4: d.r, d.n
+ask q5: d
+ask q6: explain h
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  h = (r: ?"what", n: 1)

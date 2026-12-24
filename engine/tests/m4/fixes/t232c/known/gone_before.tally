@@ -1,0 +1,59 @@
+model gone_before
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "into an account that opens in May: refused that day, and copied by a payment of each account beside one of its own (E §4.2 step 5)"
+source s "invented"
+unit PLN: currency minor 0.01
+kind pot: place PLN min 0
+place savings: accounts PLN lives 2026-01-01..
+place card: accounts PLN lives 2026-05-01..
+place shop: accounts PLN lives 2026-01-01..
+place low: pot lives 2026-01-01..
+place mid: pot lives 2026-01-01..
+place full: pot lives 2026-01-01..
+input d: date
+input after: date
+input rent: money PLN
+input top: money PLN
+move topup: transfers
+  on d
+  leg cash from savings to card amount top
+move copy_low: transfers
+  on d
+  leg cash from low to shop amount topup.cash.amount
+move rent_low: transfers
+  on d
+  leg cash from low to shop amount rent
+move copy_mid: transfers
+  on d
+  leg cash from mid to shop amount topup.cash.amount
+move rent_mid: transfers
+  on d
+  leg cash from mid to shop amount rent
+move copy_full: transfers
+  on d
+  leg cash from full to shop amount topup.cash.amount
+move rent_full: transfers
+  on d
+  leg cash from full to shop amount rent
+ask paid_low: rent_low.cash.amount
+ask end_low: bal(low, after)
+ask paid_mid: rent_mid.cash.amount
+ask end_mid: bal(mid, after)
+ask paid_full: rent_full.cash.amount
+ask end_full: bal(full, after)
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  d = 2026-03-10
+  after = 2026-04-01
+  rent = 30.00 PLN
+  top = 50.00 PLN
+  opening[savings] = 200.00 PLN at 2026-01-01 start
+  opening[shop] = 0.00 PLN at 2026-01-01 start
+  opening[low] = 10.00 PLN at 2026-01-01 start
+  opening[mid] = 60.00 PLN at 2026-01-01 start
+  opening[full] = 100.00 PLN at 2026-01-01 start

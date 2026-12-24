@@ -1,0 +1,62 @@
+# L §2.5 Keys (tally 2.3.2): a decimal, a day or an amount written in a key list is that value: a computed one names it,
+# and a def or a movement keyed by the list computes with it.
+=== m.tally
+model lk
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+unit PLN: currency minor 0.01
+
+place acct: accounts PLN lives 2026-01-01..
+place shop: accounts PLN lives 2026-01-01..
+
+index ks = int 1..2
+
+input half: num
+input d1: date
+input pn: num PLN
+input tierd[t in [2026-01-05, 2026-02-05]]: num
+def dt[t in [0.5, 1, 1.5]]: num = t * t
+
+move pt[t in [0.5, 1, 1.5]]: transfers
+  on d1
+  leg cash from acct to shop amount round(t * pn, minor(PLN), half-up)
+
+ask a1: tierd[d1], tierd[2026-01-05], tierd[2026-02-05]
+ask a2: dt[half]
+ask a4: pt[half].cash.amount
+ask a5: pt[half + half].cash.amount, pt[half].day
+ask a6: flows(pt[half], 2026)
+ask a7: bal(shop, 2026-06-30)
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  half = 0.5
+  d1 = 2026-01-05
+  pn = 2 PLN
+  tierd[2026-01-05] = 70
+  tierd[2026-02-05] = 71
+  opening[acct] = 500.00 PLN at 2026-01-01 start
+  opening[shop] = 0.00 PLN at 2026-01-01 start
+=== expect
+a1: (70, 70, 71)
+  cut 2026-06-30
+a2: 0.25
+  cut 2026-06-30
+a4: 1.00 PLN
+  cut 2026-06-30
+a5: (2.00 PLN, 2026-01-05)
+  cut 2026-06-30
+a6: 1.00 PLN
+  unfulfilled: pt[0.5]
+  cut 2026-06-30
+a7: 6.00 PLN
+  unfulfilled: pt[0.5]
+  unfulfilled: pt[1.5]
+  unfulfilled: pt[1]
+  cut 2026-06-30

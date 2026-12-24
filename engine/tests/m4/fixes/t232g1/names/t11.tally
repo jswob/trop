@@ -1,0 +1,65 @@
+model x
+  tally 2
+  on 2027-01-01
+  start 2027-01-01
+  end 2027-12-31
+
+source s "invented"
+unit PLN: currency minor 0.01
+kind pot: place PLN min 0
+kind outs: event certain
+  leg cash: PLN
+  attr amt: money PLN
+kind two: event certain
+  leg cash: PLN
+  leg more: PLN
+  attr amt: money PLN
+kind notes: event certain
+  attr amt: money PLN
+kind dues: event certain
+  leg cash: PLN
+  attr due: date
+
+input take: money PLN
+input fee: money PLN
+input d1: date
+input d2: date
+input d3: date
+input yy: year
+input unk: money PLN
+input tru: bool
+
+place acct: accounts PLN lives 2027-01-01..
+place sav: pot lives 2027-01-01..
+place shop: accounts PLN lives 2027-01-01..
+place bar: accounts PLN lives 2027-01-01..
+
+version v
+  cite s
+  governs always
+  known 2027-01-01
+  take = 50.00 PLN
+  fee = 7.00 PLN
+  tru = true
+  d1 = 2027-02-10
+  d2 = 2027-03-10
+  d3 = 2027-04-10
+  yy = 2027
+  opening[acct] = 500.00 PLN at 2027-01-01 start
+  opening[sav] = 20.00 PLN at 2027-01-01 start
+  opening[shop] = 0.00 PLN at 2027-01-01 start
+  opening[bar] = 0.00 PLN at 2027-01-01 start
+
+move op: transfers
+  on d1
+  leg cash from sav to acct amount take
+input ukb: bool
+
+move pb: transfers
+  when ukb
+  on d2
+  leg cash from acct to shop amount op.cash.amount
+
+ask a1: pb.cash.amount
+ask a2: bal(shop, 2027-05-01)
+ask a4: pb.cash.amount as if {ukb = true}

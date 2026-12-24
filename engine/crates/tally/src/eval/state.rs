@@ -18,26 +18,68 @@ use std::rc::Rc;
 use crate::Days;
 use crate::base::{Code, Refusal, Run, Warn};
 use crate::book::{Adjustment, Coverage, Linked, Measured, Obs};
-use crate::model::{Domain, Node, NodeKind, Reality, Thing, UnitError, Value, World};
+use crate::model::{Domain, Node, NodeKind, Reality, Row, Thing, Ty, UnitError, Value, World};
 use crate::num::NumError;
 use crate::syntax::{Ask, AskBody, Expr, Stop};
 use crate::time::Day;
 use crate::walk::{At, Inst, ProjKey, Walk, WalkAt};
 
-use super::register::{Collected, Entries, Entry, EntryId};
+use super::register::{Collected, Entries, Entry, EntryId, RowSeen};
 
 use super::arith::stated;
-use super::bindings::{names_walked, reads_name};
+use super::bindings::{names_walked, reads_var};
 use super::context::{Layer, Layers};
 use super::ids::{Ids, KeyId, Keys};
 use super::memo::{CellId, Cells, Frame, Memo, Open, Reads};
-use super::timelines::Timelines;
+use super::timelines::{InProgress, TimelineKey, Timelines};
 
 /// The deepest chain of def cells computed by plain calls; past it the cell demanded waits on
 /// the work stack (R-16, BUILDER §4). U-15, measured at S: a debug build uses about 19 KB of
 /// stack per def cell, so 32 cells take about 0.6 MB of the 2 MiB thread T's runner gives a
 /// run, leaving the rest for expressions between cells and the walk's frames.
 pub(super) const DEPTH_LIMIT: u32 = 32;
+
+/// Whose refusals a read of a leg meets (L §8 What a result reads; E §3.2). It is part of the
+/// name of a cell that reaches a leg, so a movement's cells are never the asks': a walk run
+/// while an ask's cell is open meets none of the asks' (E §3.3 step 3).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Legs {
+    /// The finished walk's: an ask's read.
+    Finished,
+    /// None: a movement's read as planned, nothing it reaches refused by then.
+    Planned,
+    /// Those of a walk so far: the read of a movement as it is booked there.
+    Booked {
+        /// The walk, by its place in its timeline's list.
+        walk: usize,
+        /// Its timeline: inside a scope that changes it, no walk books the movement, which is
+        /// as planned there.
+        timeline: TimelineKey,
+        /// In a cell's name, which of the legs the cell reaches the walk has refused, by the
+        /// set's number (`Engine::refused_no`); none in a read's own context.
+        refused: Option<u32>,
+        /// The point its refusals are read before; none for all it has made so far. An
+        /// adjustment is read as of the booking it adjusts (L §8 What a result reads).
+        before: Option<At>,
+    },
+}
+
+impl Legs {
+    /// What tells it from another in a cell's name: whether it is an ask's, or the walk and
+    /// which legs it refused. The timeline is told by the context's layer and world, whose pins
+    /// a cell that reaches a leg keeps ([`crate::walk::walk_reads`]). E §3.2.
+    pub(super) fn named(self) -> LegsName {
+        match self {
+            Legs::Finished => (true, None),
+            Legs::Planned => (false, None),
+            Legs::Booked { walk, refused, .. } => (false, Some((walk, refused))),
+        }
+    }
+}
+
+/// Whose refusals a cell's legs meet, in its name: whether an ask's; a walk's, by its place in
+/// its timeline's list, and which legs it refused, by their set's number. E §3.2.
+pub(super) type LegsName = (bool, Option<(usize, Option<u32>)>);
 
 /// A read's context (refcore's `Ctx`, the parts S builds).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -61,6 +103,9 @@ pub struct Ctx {
     /// The world read in: the reality's whole stack of scenarios, or the layers under one of
     /// them (L §6.4; refcore's `Ctx.world`). A timeline's contexts take the timeline's.
     pub world: World,
+    /// Whose refusals its reads of a leg meet, but in a decision, which reads the walk it runs
+    /// in at its point (`at`). A timeline's contexts read as planned.
+    pub legs: Legs,
 }
 
 /// A walk-bound def's cells by the walk that read them and the def at its keys as a figure
@@ -68,25 +113,15 @@ pub struct Ctx {
 /// (refcore's `walk_cells`). E §10, §3.2.
 pub(crate) type WalkCells = BTreeMap<(usize, String), BTreeMap<At, Result<Value, Refusal>>>;
 
-/// The walks up to a day of one timeline (refcore's `prefix_walks`, `plan_list`'s cache and
-/// `_walk_blocked`). E §3.2, §4.1, §4.2 step 5.
+/// Fence F7's narrow reads in one timeline (P8-L10; `walk/narrow.rs`). E §4.1.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub(crate) struct Prefixes {
-    /// Each walk up to a day, by (cut, its last day), by its place in the walks.
-    pub(crate) walks: BTreeMap<(Day, Day), usize>,
-    /// Each plan move's instances dated on or before a day, by (move, cut, day).
-    pub(crate) plans: BTreeMap<(String, Day, Day), Rc<Vec<Inst>>>,
-    /// The cells in progress when each cut's main walk was last given up: while one of them
-    /// still is, a leg's read takes the walk up to its day without trying the main walk.
-    pub(crate) blocked: BTreeMap<Day, BTreeSet<CellId>>,
-    /// Fence F7's narrow reads: each plan move's binding tuples at a past booking cut, with the
-    /// instances and days read of them, by (move, cut), kept like the lists (P8-L10;
-    /// `walk/narrow.rs`).
-    pub(crate) narrow: BTreeMap<(String, Day), crate::walk::Narrowed>,
+pub(crate) struct NarrowReads {
+    /// Each plan move's binding tuples at a past booking cut, with the instances and days read
+    /// of them, by (move, cut), kept like the lists.
+    pub(crate) tuples: BTreeMap<(String, Day), crate::walk::Narrowed>,
     /// At which cuts each move's cone lets a narrow read take it: none where it reaches the
-    /// move's own plan, else those before the first link to another move in it is known
-    /// (`walk/narrow.rs`).
-    pub(crate) narrows: BTreeMap<String, crate::walk::Narrows>,
+    /// move's own plan, else those before the first link to another move in it is known.
+    pub(crate) reach: BTreeMap<String, crate::walk::Narrows>,
 }
 
 impl Ctx {
@@ -102,7 +137,15 @@ impl Ctx {
             partial: false,
             layer: Layer::BASE,
             world: World::Whole,
+            legs: Legs::Finished,
         }
+    }
+
+    /// The context at law date `law` and cut `cut`, all else as it is: what a movement's body
+    /// reads in, at its booking cut (E §5 step 1).
+    #[must_use]
+    pub(crate) fn booked_at(self, law: Option<Day>, cut: Day) -> Ctx {
+        Ctx { law, cut, ..self }
     }
 
     /// The context of a `partial` ask line (L §5.18 Partial answers).
@@ -188,6 +231,8 @@ pub(super) struct DefShare {
     pub(super) bindings: Vec<Rc<Binding>>,
     /// Whether an index of its keys is `assumed`, which every read of it notes (L §5.6).
     pub(super) assumed: bool,
+    /// What it reads of the walk: no leg for a def every reader shares the cells of (E §3.2).
+    pub(super) walk: crate::walk::WalkReads,
 }
 
 /// A bound variable: its binding, and the value it has.
@@ -286,7 +331,7 @@ impl Env {
                 None => var.value.clone(),
             };
             let name = var.binding.name.clone();
-            out.insert(name, value.text(m).map_err(num_stop)?);
+            out.insert(name, value.typed_text(m).map_err(num_stop)?);
         }
         Ok(out)
     }
@@ -313,11 +358,22 @@ impl Env {
         }
     }
 
+    /// This scope as binding `name` leaves it: its variable and those bound before it, which
+    /// are what its `where` may read. L §5.6.
+    #[must_use]
+    pub(crate) fn through(&self, name: &str) -> Env {
+        let mut out = self.clone();
+        while out.vars.last().is_some_and(|v| v.binding.name != name) {
+            out.vars.pop();
+        }
+        out
+    }
+
     /// Whether expression `e` may read a variable of this scope (refcore's `_pertuple`'s
     /// test: a binding in scope whose variable the expression names).
     #[must_use]
     pub(crate) fn read_by(&self, e: &Expr) -> bool {
-        self.vars.iter().any(|v| reads_name(e, &v.binding.name))
+        self.vars.iter().any(|v| reads_var(e, &v.binding.name))
     }
 
     /// The written bindings in scope that `parts`, a pin's value then its keys, name, each
@@ -370,12 +426,14 @@ pub(crate) enum ThingRead {
     Member,
 }
 
-/// Whether the collectors keep the rows read: an engine answering `inputs-of` keeps them,
-/// any other doesn't (E §10).
+/// Whether the collectors keep the rows read: an engine answering `inputs-of` keeps them, one
+/// answering a `diff` with what each says, any other doesn't (E §10, L §5.18).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Rows {
     /// The rows read are kept with what each read met.
     Kept,
+    /// They are, each with what it says, and the rules read among them.
+    Said,
     /// They aren't.
     Unkept,
 }
@@ -402,6 +460,8 @@ pub(super) struct Task {
     pub keys: Keys,
     /// The cell's context, its law date set by the def's `at`.
     pub ctx: Ctx,
+    /// What its timeline had in progress when it was demanded.
+    pub inside: InProgress,
     /// The cells in progress that unwound so it could be computed from depth 0: they stay in
     /// progress until it is, then the read waiting on it replays them.
     pub unwound: Vec<CellId>,
@@ -452,8 +512,13 @@ pub struct Engine {
     /// The cells demanded past the counted depth, the latest last (R-16).
     pub(super) work: Vec<Task>,
     /// The ask's cut, past which a row read for a later day is `held` (L §8.2). No cell's key
-    /// names it: `move_ask_cut`, the one place it changes, lets go of all that is kept.
+    /// names it: `move_ask_cut`, the one place it changes, lays aside all that is kept.
     pub(crate) ask_cut: Day,
+    /// The cut the engine was made for: the model's `on`, at which an ask's clauses are read
+    /// (L §5.18).
+    pub(super) on: Day,
+    /// What the ask read under one other cut (`move_ask_cut`).
+    pub(super) aside: Option<super::timelines::Aside>,
     /// The walks, by their place in the list (E §3.3).
     pub(crate) walks: Vec<Walk>,
     /// The main walk of each cut's timeline, by its place in `walks`.
@@ -467,21 +532,20 @@ pub struct Engine {
     pub(crate) plans: BTreeMap<(String, Day), Rc<Vec<Inst>>>,
     /// The moves whose instances are being computed (RUN-CYCLE).
     pub(crate) plan_active: BTreeSet<(String, Day)>,
-    /// Each plan move's measure per cut and list (the whole, or a walk up to a day's): its
-    /// adjustments and the hole bookings answered (E §5, §3.2).
-    pub(crate) adjustments: BTreeMap<(String, Day, Option<Day>), Measured>,
-    /// The moves whose adjustments are being computed, by cut and list (RUN-CYCLE).
-    pub(crate) adjust_active: BTreeSet<(String, Day, Option<Day>)>,
-    /// The cells in progress when a leg's read started its walk: a walk that needs one of them
-    /// is given up for the walk up to the leg's day (refcore's `guarded_walk`).
-    pub(crate) guarded: Option<BTreeSet<CellId>>,
-    /// The walks up to a day in the timeline in force, what their plan passes list, and the
-    /// cells that last made a cut's main walk be given up (refcore's `prefix_walks`,
-    /// `plan_list`, `_walk_blocked`; E §3.2, §4.1).
-    pub(crate) prefixes: Prefixes,
-    /// While a walk up to a day plans: that day, past which its plan pass lists no plan's
-    /// instance (refcore's `_body_upto`). E §4.1.
-    pub(crate) body_upto: Option<Day>,
+    /// The decision instances whose bodies are being computed in the main walk or the chain of
+    /// projections being walked, by their walk's cut: a projection that comes back to one is a
+    /// circle (RUN-CYCLE; E §4.3 Nesting).
+    pub(crate) deciding: BTreeSet<(String, Day)>,
+    /// Each plan move's measure per cut: its adjustments and the hole bookings answered (E §5,
+    /// §3.2).
+    pub(crate) adjustments: BTreeMap<(String, Day), Measured>,
+    /// The moves whose adjustments are being computed, by cut (RUN-CYCLE).
+    pub(crate) adjust_active: BTreeSet<(String, Day)>,
+    /// What each plan move reads a leg of, itself or through what it reads, and the moves
+    /// among those in turn (`Engine::legs_behind`).
+    pub(crate) legs_behind: BTreeMap<String, Rc<BTreeSet<String>>>,
+    /// Fence F7's narrow reads in the timeline in force (`walk/narrow.rs`).
+    pub(crate) narrow_reads: NarrowReads,
     /// The warnings of the walks done, in the order met (L §8.5).
     pub(crate) walk_warnings: Vec<(Warn, String)>,
     /// The projections' walks, by what makes each (E §4.3).
@@ -545,7 +609,7 @@ pub struct Engine {
     /// The keys among `booked` that the lists still being made booked first, in the order
     /// booked: a list that stops takes back its own, so nothing booked from a list that stopped
     /// stays in the walk (E §9 item 5, §4.1; P40).
-    pub(crate) booked_open: Vec<(String, Day, Option<Day>)>,
+    pub(crate) booked_open: Vec<(String, Day)>,
     /// Each main walk's signature once it is done, by its place in `walks` (E §9 item 4).
     pub(crate) signatures: BTreeMap<usize, crate::invariant::Signature>,
     /// Each walk-bound def's cells a decision read at its point of a main walk (E §10).
@@ -582,10 +646,6 @@ pub struct Engine {
     /// The ask line's context outside its `with` pins, where it has any: an `explain`'s
     /// derivation outside them (E §10; refcore's `_outside_ctx`).
     pub(crate) unpinned: Option<Ctx>,
-    /// The scope of the ask's own binding tuple, where its `as known`, `law` or a `with` pin
-    /// names a variable of its `for`: the line, its cut, its law and its pins are each formed
-    /// in it (L §5.18, §5.11); empty otherwise.
-    pub(crate) ask_env: Env,
     /// The axis whose option the last read of an axis found unset, which stopped it
     /// (`UNSET_AXIS`; refcore's guard's `axis`): an `explain` outside its pins fans out over
     /// it (E §10, L §5.5).
@@ -678,17 +738,19 @@ impl Engine {
             depth: 0,
             work: Vec::new(),
             ask_cut,
+            on: ask_cut,
+            aside: None,
             walks: Vec::new(),
             main_walks: BTreeMap::new(),
             walking: BTreeSet::new(),
             days: Days::Events,
             plans: BTreeMap::new(),
             plan_active: BTreeSet::new(),
+            deciding: BTreeSet::new(),
             adjustments: BTreeMap::new(),
             adjust_active: BTreeSet::new(),
-            guarded: None,
-            prefixes: Prefixes::default(),
-            body_upto: None,
+            legs_behind: BTreeMap::new(),
+            narrow_reads: NarrowReads::default(),
             walk_warnings: Vec::new(),
             proj_walks: BTreeMap::new(),
             lows: crate::walk::Lows::Tree,
@@ -728,7 +790,6 @@ impl Engine {
             keep_rows: Rows::Unkept,
             trace: None,
             unpinned: None,
-            ask_env: Env::empty(),
             unset_axis: None,
             pins_read: PinsRead::default(),
             def_shares: BTreeMap::new(),
@@ -794,19 +855,11 @@ impl Engine {
                 | AskBody::Residuals(_)
                 | AskBody::ReadersOf(_)
                 | AskBody::Check(..)
-                | AskBody::Solve(_)
-                | AskBody::Diff(_) => Rows::Unkept,
+                | AskBody::Solve(_) => Rows::Unkept,
+                // two unknowns are one only where what they read says the same (L §5.18)
+                AskBody::Diff(_) => Rows::Said,
             },
             keep_walk_cells: matches!(ask.body, AskBody::Explain(_)),
-            ..self
-        }
-    }
-
-    /// The engine with the scope `env` of the ask's own binding tuple (L §5.18, §5.11).
-    #[must_use]
-    pub fn in_tuple(self, env: &Env) -> Engine {
-        Engine {
-            ask_env: env.clone(),
             ..self
         }
     }
@@ -914,15 +967,39 @@ impl Engine {
         }
     }
 
-    /// Records that row `sid` of `version`, with its `locator`, was read, in the innermost
-    /// collector of an engine answering `inputs-of` (E §10).
-    pub(super) fn note_row(&mut self, sid: &str, version: &str, locator: Option<&String>) {
-        if self.keep_rows == Rows::Unkept {
-            return;
-        }
+    /// Records that row `sid`, `seen`, was read, in the innermost collector of an engine that
+    /// keeps its rows (E §10).
+    pub(super) fn note_row(&mut self, sid: &str, seen: RowSeen) {
         if let Some(top) = self.stack.last_mut() {
-            top.note_row(sid, version, locator);
+            top.note_row(sid, seen);
         }
+    }
+
+    /// Records what `found` names as read, where the engine answers a `diff`: a key or a thing
+    /// a binding or a membership test found, a thing's lifespan. L §5.18; E §3.2.
+    pub(super) fn note_found(&mut self, found: &[&str]) {
+        if self.keep_rows == Rows::Said {
+            let item = found.join(" ");
+            self.note_row(&item, RowSeen::of_member(&item));
+        }
+    }
+
+    /// Records that row `row` of an input or a def's givens, of type `ty`, was read, where the
+    /// engine keeps its rows (E §10).
+    ///
+    /// # Errors
+    ///
+    /// As [`RowSeen::of_row`].
+    pub(super) fn note_stated(
+        &mut self,
+        m: &Reality,
+        (row, ty): (&Row, Option<&Ty>),
+    ) -> Result<(), Stop> {
+        if self.keep_rows != Rows::Unkept {
+            let seen = RowSeen::of_row(m, (row, ty), self.keep_rows)?;
+            self.note_row(&row.sid, seen);
+        }
+        Ok(())
     }
 
     /// Marks that a `missing(…)` read in the innermost collector held (L §8.2 `missing`).

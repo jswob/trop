@@ -1,0 +1,45 @@
+model long_chain_is_no_circle
+  tally 2
+  on 2027-02-12
+  start 2027-01-01
+  end 2028-06-30
+  note "E §4.3: a circle is only a chain that comes back to itself. dec reads left[dd], 320 links from gap(acct, 10 February), which the walk decides: 10.00 PLN, as with one link, and no RUN-CYCLE."
+
+source s "invented"
+unit PLN: currency minor 0.01
+input dr: date
+input dz: date
+input dd: date
+input de: date
+index ds = day 2027-03-01..2028-01-31
+place acct: accounts PLN lives 2027-01-01..
+place shop: accounts PLN lives 2027-01-01..
+
+def left[x in ds]: money PLN
+  rule first = gap(acct, dr) when x == dz
+  rule next = left[x - 1 day] when x > dz
+
+move dec: transfers
+  on dd
+  reads acct
+  leg cash from acct to shop amount min(bal(acct), left[dd])
+
+ask q: bal(shop, de)
+ask p: dec.cash.amount
+
+version v
+  cite s
+  governs always
+  known 2027-01-01
+  dz = 2027-03-01
+  dr = 2027-02-10
+  dd = 2028-01-15
+  de = 2028-02-10
+  opening[acct] = 500.00 PLN at 2027-01-01 start
+  opening[shop] = 0.00 PLN at 2027-01-01 start
+version ww
+  cite s
+  governs always
+  known 2027-02-10
+  anchor acct
+  stated[acct] = 510.00 PLN at 2027-02-10 end

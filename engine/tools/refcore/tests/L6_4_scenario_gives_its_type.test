@@ -1,0 +1,71 @@
+# L §6.4, §5.11 (tally 2.3.2, R4; #268 items 17, 38, 40): a scenario's row gives a value of its item's type, or is refused
+# where it is read; and a rule a scenario replaces is a text of the run, so whether a cdf needs `to u` is the read's.
+=== m.tally
+model m
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input n: int
+input one: num
+input half: num
+input two: int
+input tier: key ks
+input cnt: int
+
+index ks = int 1..3
+def fact: dist = normal(one, one) to 1e-3 at reader
+
+ask q1: tier
+ask q2: tier in sc law 2026-06-30
+ask q3: cnt in sc law 2026-06-30
+ask q4: n in sc law 2026-06-30
+ask q5: cdf(fact, one) law 2026-06-30
+ask q6: cdf(fact, one) in sc law 2026-06-30
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  n = 3
+  one = 1
+  half = 0.5
+  two = 2
+  tier = 1
+  cnt = 2
+=== s.tally
+scenario sc over m
+  tally 2
+  from 2026-01-01
+
+source t "a guess"
+
+version sv
+  cite t
+  governs 2026-01-01..
+  known 2026-01-01
+  replace tier = n + 1
+  replace cnt = n / 2
+  replace rule fact.base = binomial(two, half)
+=== expect
+q1: 1
+  cut 2026-06-30
+q2: refused: RUN-KEY 4 is outside ks
+  world: sc
+  law date 2026-06-30, cut 2026-06-30
+q3: refused: RUN-NOT-INT 1.5 is not an integer
+  world: sc
+  law date 2026-06-30, cut 2026-06-30
+q4: 3
+  world: sc
+  law date 2026-06-30, cut 2026-06-30
+q5: refused: RUN-DOMAIN cdf needs to u
+  law date 2026-06-30, cut 2026-06-30
+q6: 0.75
+  world: sc
+  law date 2026-06-30, cut 2026-06-30

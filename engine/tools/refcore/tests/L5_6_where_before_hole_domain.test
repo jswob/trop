@@ -1,0 +1,48 @@
+# L §5.6 "each `where` filters at its own bind", §5.18 (ruling 70): and before the next
+# domain is a hole. At a cut that is itself a hole (a3), a `where` that reads a fact is not known.
+=== m.tally
+model o
+  tally 2
+  on 2026-12-31
+  start 2026-01-01
+  end 2026-12-31
+
+source s "s"
+
+index ks = int 1..2
+
+kind crew: parties
+
+input fee: num
+
+input open: int
+
+input n[k in ks]: num
+
+input d[k in ks]: date
+
+ask a1: n[k] for k in ks where k >= open, p in crew on d[k]
+ask a2: fee for k in ks where k >= open, p in crew on d[k] with fee = n[k]
+ask a3: fee for k in ks where k >= open, p in crew on d[k] as known d[k]
+ask a4: fee for k in ks where k > 1, p in crew on d[k] with fee = n[k]
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  fee = 5
+  open = 2
+  n = 7
+  d[1] = ? "not yet moved in"
+  d[2] = 2026-02-01
+  crew + [ola] lives 2026-01-01..
+=== expect
+a1 (k = 2, p = ola): 7
+  cut 2026-12-31
+a2 (k = 2, p = ola): 7
+  pinned: fee = 7
+  cut 2026-12-31
+a3: ?"not yet moved in" (d[1])
+a4 (k = 2, p = ola): 7
+  pinned: fee = 7
+  cut 2026-12-31

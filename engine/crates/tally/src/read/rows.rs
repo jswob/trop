@@ -31,8 +31,9 @@ pub struct Clocks {
     pub cut: Day,
     /// The ask's cut, past which a row read for a later day is `held` (L §8.2).
     pub ask_cut: Day,
-    /// The day a `wording D for […]` pin names the item read with: only rows that entered
-    /// into force by D are its candidates (L §4.3); none outside such a pin.
+    /// The day the `wording D for […]` pins name the item read with, the earliest of several:
+    /// only rows that entered into force by each are its candidates (L §4.3, §4.6 step 1);
+    /// none outside such a pin.
     pub wording: Option<Day>,
     /// The world read in: a row, a key or an entry of a scenario above it isn't seen (L §6.4).
     pub world: World,
@@ -245,10 +246,7 @@ fn rank_le(a: &Rank, b: &Rank) -> Option<bool> {
 fn rank(m: &Reality, domain: &Domain, key: &KeyVal) -> Option<Rank> {
     match domain {
         Domain::Index(id) => m.indexes.get(id)?.pos(key).map(Rank::Pos),
-        Domain::List(keys) => {
-            let text = key.text();
-            keys.iter().position(|k| k.text() == text).map(Rank::Pos)
-        }
+        Domain::List(keys) => crate::eval::place_in_list(m, keys, key).map(Rank::Pos),
         Domain::Kind(_) => {
             let KeyVal::Thing(name) = key else {
                 return None;
@@ -259,8 +257,8 @@ fn rank(m: &Reality, domain: &Domain, key: &KeyVal) -> Option<Rank> {
         Domain::Range => match key {
             KeyVal::Int(n) => Some(Rank::Num(Num::int(*n))),
             KeyVal::Value(v) => {
-                if let Value::Number(n) = &v.value {
-                    Some(Rank::Num(n.q.clone()))
+                if let Value::Number(_) = &v.value {
+                    Some(Rank::Num(v.number.clone()))
                 } else {
                     None
                 }

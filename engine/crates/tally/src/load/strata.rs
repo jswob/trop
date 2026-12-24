@@ -19,7 +19,7 @@ use super::across::{
 };
 use super::check::{Files, ShiftRead, walk};
 use super::cone::{check_path_lines, finish_random};
-use super::lawdates::{check_lawdates, check_move_lawdates, dated_wheres};
+use super::lawdates::{check_lawdates, check_move_lawdates, dated_clauses, dated_wheres};
 use super::parts::{arrival_reads, parts_walk_bound};
 use super::pins::{ask_files, check_forks};
 use super::srows::check_srow_reads;
@@ -76,6 +76,7 @@ impl Loader {
         same_key_cycles(&self.m, &self.sections, &walked.graph)?;
         recurrences(&self.m, &walked.graph, &walked.shifts)?;
         let dated = check_lawdates(&self.m, &walked, &files)?;
+        (self.m.asks_dated_cut, self.m.asks_dated_where) = dated_clauses(&self.m, &walked, &dated);
         walked.graph.ask_axes = check_forks(&self.m, &walked.graph, &files)?;
         walked.graph.ask_files = ask_files(&self.m, &files)?;
         let unread_items = unread(&self.m, &walked.graph);
@@ -90,6 +91,8 @@ impl Loader {
         graph.walk_bound = bound;
         graph.left_out = left_out(&graph);
         self.m.graph = graph;
+        self.m.graph.leg_attrs = crate::walk::leg_attrs(&self.m);
+        self.members_fulfilled()?;
         self.strata()?;
         arrival_reads(&self.m, &self.m.graph, &files)?;
         check_seen_days(&self.m, &walked.day_reads, &files, self.how)?;

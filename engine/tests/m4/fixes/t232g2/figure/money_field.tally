@@ -1,0 +1,46 @@
+model unlike_money_field
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "an if of a record with money beside one with a num PLN, field by field as an if of the two fields"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input yes: bool
+
+input no: bool
+
+input open: bool
+
+input rec: (r num %, n int)
+
+input rp: (r num, n int)
+
+input rq: (r num, n int)
+
+input rm: (m money PLN, r num %)
+
+input rn: (m num PLN, r num %)
+
+input base: money PLN
+
+ask a1: if yes then rm.m else rn.m
+
+ask a2: base + (if yes then rm.m else rn.m)
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  yes = true
+  no = false
+  open = ? "which?"
+  rec = (r: 10.4, n: 5)
+  rp = (r: 0.3, n: 6)
+  rq = (r: 0.104, n: 5)
+  rm = (m: 5, r: 2)
+  rn = (m: 7, r: 3)
+  base = 100.00 PLN

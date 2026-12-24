@@ -1,0 +1,82 @@
+
+
+model holeday
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+  note "a decision whose day is a hole makes a hole only of the places it can move (L 5.14); the others stand"
+
+ask q6: bal(jar[k1], 2026-12-31) from 2026-03-01
+
+ask q5: bal(konto, 2026-12-31) from 2026-03-01
+
+ask q4: bal(third, 2026-06-30)
+
+ask q3: bal(jar[k2], 2026-06-30)
+
+ask q2: bal(jar[k1], 2026-06-30)
+
+ask q1: bal(konto, 2026-06-30)
+
+version w
+  cite s
+  governs always
+  known 2026-01-01
+  lawd = 2026-02-01
+  nov = 2026-11-01
+  dd = ? "which day"
+  hole_at = ? "which law"
+  opening[konto] = 100.00 PLN at 2026-01-01 start
+  opening[third] = 1.00 PLN at 2026-01-01 start
+  opening[jar[k1]] = 10.00 PLN at 2026-01-01 start
+  opening[jar[k2]] = 20.00 PLN at 2026-01-01 start
+
+version v
+  cite s
+  governs 2026-01-01..
+  known 2026-01-01
+  top = 5.00 PLN
+  next[k1] = k2
+  next[k2] = k1
+  dom = 5
+
+move zq02mv: transfers
+  on nov
+  at nov
+  reads konto
+  leg cash from konto to third amount min(top, bal(konto))
+
+move zq01mv: transfers
+  on dd
+  at lawd
+  reads konto
+  leg cash from konto to jar[nxt[k1]] amount min(top, bal(konto))
+
+def nxt[k in ks]: key ks = next[k] at reader
+
+place jar[k in ks]: accounts PLN lives 2026-01-01..
+
+place third: accounts PLN lives 2026-01-01..
+
+place konto: accounts PLN lives 2026-01-01..
+
+input nov: date
+
+input lawd: date
+
+input dom: int
+
+input next[k in ks]: key ks
+
+input hole_at: date
+
+input dd: date
+
+input top: money PLN
+
+index ks = [k1, k2]
+
+unit PLN: currency minor 0.01
+
+source s "invented"

@@ -1,0 +1,22 @@
+model p
+  tally 2
+  on 2030-12-31
+  start 2030-01-01
+  end 2030-12-31
+  note "L §5.18 `check`: each side is named by its text, a `to u` too: `exp(x) to 0.01 = …`, where `to = …` was printed."
+source src "own"
+unit PLN: currency minor 0.01
+index ks = [a, b]
+input m: money PLN
+input x: num
+input w[k in ks]: num
+version v
+  cite src
+  governs always
+  known 2030-01-01
+  m = 5.00 PLN
+  x = 1
+  w[*] = 2
+ask c1: check crps(normal(x, x), x) to 0.01 == cdf(normal(x, x), x) to 0.1 % orient lower
+ask c2: check ln(x) to 1e-3 == ln(x - x) to 1e-3
+ask c4: check exp(x) to 0.01 == exp(x) to 0.001

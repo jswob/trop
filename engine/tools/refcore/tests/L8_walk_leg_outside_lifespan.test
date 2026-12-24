@@ -1,0 +1,55 @@
+# L §8 What a result reads (tally 2.3.2, N279): a leg refused for its place's lifespan is refused for its readers, as one
+# the sign rule refuses is. old ends on 2027-03-31 and op moves out of it on 2027-04-10; p reads op's leg, and pay books p.
+# 2.3.1 printed 80.00 PLN for p after a balance (a2) and ENGINE-INVARIANT for the balance after p (a3).
+=== m.tally
+model f1
+  tally 2
+  on 2027-01-01
+  start 2027-01-01
+  end 2027-12-31
+
+source s "invented"
+unit PLN: currency minor 0.01
+
+place acct: accounts PLN lives 2027-01-01..
+place old: accounts PLN lives 2027-01-01..2027-03-31
+place bank: outside lives 2027-01-01..
+
+input d1: date
+input d2: date
+input q: money PLN
+input top: money PLN
+
+def p: money PLN = top - op.cash.amount
+
+move op: transfers
+  on d1
+  leg cash from old to acct amount q
+
+move pay: transfers
+  on d2
+  leg cash from acct to bank amount p
+
+ask a1: p
+
+ask a2: bal(acct, 2027-06-30), p
+
+ask a3: p, bal(acct, 2027-06-30)
+
+version v
+  cite s
+  governs always
+  known 2027-01-01
+  d1 = 2027-04-10
+  d2 = 2027-05-10
+  q = 20.00 PLN
+  top = 100.00 PLN
+  opening[acct] = 500.00 PLN at 2027-01-01 start
+  opening[old] = 50.00 PLN at 2027-01-01 start
+=== expect
+a1: refused: RUN-LIFESPAN op.cash moves into or out of old outside its lifespan
+  cut 2027-01-01
+a2: (refused: RUN-LIFESPAN op.cash moves into or out of old outside its lifespan, refused: RUN-LIFESPAN op.cash moves into or out of old outside its lifespan)
+  cut 2027-01-01
+a3: (refused: RUN-LIFESPAN op.cash moves into or out of old outside its lifespan, refused: RUN-LIFESPAN op.cash moves into or out of old outside its lifespan)
+  cut 2027-01-01

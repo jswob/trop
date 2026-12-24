@@ -24,6 +24,8 @@ use super::instance::{Amount, Dated, End, Exists, Inst, LegVal, Order, Status};
 use super::plan::{invariant, scenario_from};
 use super::point::{At, Step};
 use super::state::{ALL, Walk};
+use super::tuples::Law;
+use crate::base::{Code, Load};
 use crate::eval::{Collected, Engine, Entries, Entry};
 use crate::model::{KeyVal, MoveInfo, Reality, Value, World};
 use crate::syntax::Stop;
@@ -33,9 +35,9 @@ use crate::time::Day;
 /// (refcore's `dec_hole`). E §4.2 Holes in the walk.
 type HolePlaces = Option<BTreeSet<String>>;
 
-/// What names a plan in its timeline: its cut, the day a walk up to a day lists its plans
-/// through, and the moves its projection leaves out, none for a main walk's. E §4.1, §4.3.
-type PlanKey = (Day, Option<Day>, BTreeSet<String>);
+/// What names a plan in its timeline: its cut, and the moves its projection leaves out, none
+/// for a main walk's. E §4.1, §4.3.
+type PlanKey = (Day, BTreeSet<String>);
 
 /// The plans a timeline keeps, for as long as it keeps the lists they name: a plan holds an
 /// instance by its place in its move's list, so the lists, kept for each cut read, outweigh it.
@@ -165,7 +167,7 @@ struct Uncounted {
 }
 
 /// The walk that reads what a plan noted: its first day, and for a projection's walk the day
-/// its first plan pass planned through; none for a main walk or one up to a day. E §4.3.
+/// its first plan pass planned through; none for a main walk. E §4.3.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) struct Reader {
     /// Its first day.
@@ -575,13 +577,13 @@ impl Engine {
         seen: (Day, World),
         without: BTreeSet<String>,
     ) -> Result<Rc<CutPlan>, Stop> {
-        let key = (seen.0, self.body_upto, without);
+        let key = (seen.0, without);
         if let Some(kept) = self.cut_plans.get(&key).map(Rc::clone)
             && self.lists_stand(m, seen, &kept)?
         {
             return Ok(kept);
         }
-        let plan = Rc::new(self.make_cut_plan(m, seen, &key.2)?);
+        let plan = Rc::new(self.make_cut_plan(m, seen, &key.1)?);
         self.cut_plans.insert(key, Rc::clone(&plan));
         Ok(plan)
     }
@@ -591,7 +593,7 @@ impl Engine {
     ///
     /// # Errors
     ///
-    /// As [`Engine::plan_list`].
+    /// As [`Engine::move_instances`].
     fn lists_stand(
         &mut self,
         m: &Reality,
@@ -603,7 +605,7 @@ impl Engine {
             return Ok(false);
         }
         for (mv, list) in moves.into_iter().zip(&kept.lists) {
-            if !Rc::ptr_eq(&self.plan_list(m, mv, cut)?, list) {
+            if !Rc::ptr_eq(&self.move_instances(m, mv, cut)?, list) {
                 return Ok(false);
             }
         }
@@ -630,7 +632,7 @@ impl Engine {
         let mut rank: u32 = 0;
         for mv in m.moves_in(world) {
             // the list the plan pass keeps, shared, never copied (P §3.5)
-            let list = self.plan_list(m, mv, cut)?;
+            let list = self.move_instances(m, mv, cut)?;
             let every = (0..list.len()).map(|ix| Planned::new(&list, ix));
             if mv.decision {
                 plan.decided.extend(every);
@@ -707,10 +709,11 @@ impl Engine {
     }
 
     /// The places the legs of decision instance `inst`, whose day is a hole, name, read at the
-    /// cut as its day is: each a hole from the walk's start, the others standing; a leg whose
-    /// place is itself a hole books nothing known. None where they can't be read here: a key
-    /// the hole left unbound, a place that is refused or no thing (refcore's `dec_hole`).
-    /// E §4.2 Holes in the walk, L §5.14.
+    /// cut and at its law date as its day is: each a hole from the walk's start, the others
+    /// standing; a leg whose place is itself a hole books nothing known. None where they can't
+    /// be read here: a key the hole left unbound, a place that is refused or no thing, one read
+    /// at a law date that is a hole (refcore's `dec_hole`, which reads them at no law date).
+    /// E §4.2 Holes in the walk, L §5.14, §4.3.
     fn hole_places(
         &mut self,
         m: &Reality,
@@ -721,11 +724,20 @@ impl Engine {
         if mv.decl.binds.iter().any(|b| inst.env.get(&b.var).is_none()) {
             return Ok(None);
         }
-        let ctx = self.timeline_ctx(None, cut);
+        let ctx = self.timeline_ctx(inst.law.day(), cut);
         let mut places = BTreeSet::new();
         for leg in &mv.decl.legs {
             for end in [&leg.from, &leg.to] {
-                match self.read_or_refused(m, end, &inst.env, ctx)? {
+                let read = match self.read_or_refused(m, end, &inst.env, ctx) {
+                    Err(Stop::Refused(r))
+                        if matches!(inst.law, Law::Hole(_))
+                            && r.code() == Code::Load(Load::LawDate) =>
+                    {
+                        return Ok(None);
+                    }
+                    read => read?,
+                };
+                match read {
                     Some(Value::Key(KeyVal::Thing(p))) => {
                         places.insert(p);
                     }
@@ -748,6 +760,7 @@ impl Walk {
     /// `ENGINE-INVARIANT` for an instance its plan lacks.
     pub(super) fn take_plan(
         &mut self,
+        m: &Reality,
         plan: &Rc<CutPlan>,
         entries: &mut Entries,
     ) -> Result<(), Stop> {
@@ -759,7 +772,7 @@ impl Walk {
                 .and_then(Planned::inst)
                 .ok_or_else(|| invariant("a plan instance its list lacks"))?;
             if !plan.leaves_out(&inst.move_id) {
-                self.put_plan(plan, (Mv(ix), inst), entries)?;
+                self.put_plan((m, plan), (Mv(ix), inst), entries)?;
             }
         }
         for mv in &plan.decisions {
@@ -774,7 +787,7 @@ impl Walk {
     /// the last day it plans. E §4.1 step 3, §4.2, §4.3 step 2.
     fn put_plan(
         &mut self,
-        plan: &CutPlan,
+        (m, plan): (&Reality, &CutPlan),
         (mv, inst): (Mv, &Inst),
         entries: &mut Entries,
     ) -> Result<(), Stop> {
@@ -783,8 +796,8 @@ impl Walk {
             Status::None => self.put_absent(plan, inst),
             Status::Modelled => self.put_open(plan, inst, entries),
             Status::Refused if !outside => self.put_refused(plan, mv, inst),
-            Status::Hole if !outside => self.put_hole(plan, mv, inst),
-            Status::Past | Status::Plan if !outside => self.put_legs(plan, mv, inst),
+            Status::Hole if !outside => self.put_hole((m, plan), mv, inst),
+            Status::Past | Status::Plan if !outside => self.put_legs((m, plan), mv, inst),
             Status::Refused
             | Status::Hole
             | Status::Past
@@ -864,9 +877,14 @@ impl Walk {
     }
 
     /// A hole instance's legs: from the walk's start where its day is the hole, every place's
-    /// where it has no leg; else on its day (refcore's `sched_hole`, `sched_leg_hole`).
-    /// E §4.2 Holes in the walk.
-    fn put_hole(&mut self, plan: &CutPlan, mv: Mv, inst: &Inst) -> Result<(), Stop> {
+    /// where it has no leg; else on its day, then its attributes where any reaches a leg
+    /// (refcore's `sched_hole`, `sched_leg_hole`). E §4.2 Holes in the walk.
+    fn put_hole(
+        &mut self,
+        (m, plan): (&Reality, &CutPlan),
+        mv: Mv,
+        inst: &Inst,
+    ) -> Result<(), Stop> {
         if let Some(Dated::Hole(h)) = &inst.day {
             let at = At::before(self.start);
             for leg in 0..inst.legs.len() {
@@ -891,19 +909,32 @@ impl Walk {
             }
             self.at(at, Act::LegHole(mv, leg, unknown.clone()));
         }
+        // a refusal reaches an attribute where a hole does too (L §8 What an operation decides)
+        if m.graph.leg_attrs.contains_key(&inst.move_id) {
+            self.at(at, Act::Attrs(mv));
+        }
         Ok(())
     }
 
-    /// A booked instance's legs on its day, a known one, where the walk reaches it; before the
-    /// walk's start they are in the state a projection's walk starts from (refcore's
-    /// `sched_leg`). E §4.2 step 2, §4.3 step 1.
-    fn put_legs(&mut self, plan: &CutPlan, mv: Mv, inst: &Inst) -> Result<(), Stop> {
+    /// A booked instance's legs on its day, a known one, where the walk reaches it, then its
+    /// attributes where any reaches a leg; before the walk's start they are in the state a
+    /// projection's walk starts from (refcore's `sched_leg`). E §4.2 step 2, §4.3 step 1;
+    /// L §8 What a result reads.
+    fn put_legs(
+        &mut self,
+        (m, plan): (&Reality, &CutPlan),
+        mv: Mv,
+        inst: &Inst,
+    ) -> Result<(), Stop> {
         let Some(day) = known_day(inst).filter(|d| *d >= self.start) else {
             return Ok(());
         };
         let at = plan.point(inst, day)?;
         for leg in 0..inst.legs.len() {
             self.at(at, Act::Leg(mv, leg));
+        }
+        if m.graph.leg_attrs.contains_key(&inst.move_id) {
+            self.at(at, Act::Attrs(mv));
         }
         Ok(())
     }
@@ -1184,11 +1215,17 @@ ask q_end: bal(konto, 2026-12-31)
 
     /// `walk` with the acts of every instance of `plan`, each asked for its own, as a walk
     /// that sorts nothing out beforehand puts them.
-    fn visiting_all(mut walk: Walk, plan: &Rc<CutPlan>, entries: &mut Entries) -> Walk {
+    fn visiting_all(
+        m: &Reality,
+        mut walk: Walk,
+        plan: &Rc<CutPlan>,
+        entries: &mut Entries,
+    ) -> Walk {
         for (ix, planned) in plan.plans.iter().enumerate() {
             let inst = planned.inst().expect("an instance");
             if !plan.leaves_out(&inst.move_id) {
-                walk.put_plan(plan, (Mv(ix), inst), entries).expect("put");
+                walk.put_plan((m, plan), (Mv(ix), inst), entries)
+                    .expect("put");
             }
         }
         let (first, last) = (walk.start, walk.plans_through());
@@ -1232,9 +1269,9 @@ ask q_end: bal(konto, 2026-12-31)
             let mut entries = Entries::default();
             let mut check = |walk: Walk| {
                 let window = (walk.start, walk.plans_through());
-                let all = visiting_all(walk.clone(), &plan, &mut entries);
+                let all = visiting_all(&m, walk.clone(), &plan, &mut entries);
                 let mut sliced = walk;
-                sliced.take_plan(&plan, &mut entries).expect("taken");
+                sliced.take_plan(&m, &plan, &mut entries).expect("taken");
                 let last = window.1;
                 assert_eq!(
                     acts(&sliced, last),
@@ -1300,7 +1337,7 @@ version facts";
         let m = loaded(text.replace("  a = 10.00\n", ROWS));
         let plan = plan(&mut Engine::new(m.on), &m, &[]);
         let mut walk = Walk::new(m.on, (m.start, m.end), World::Whole);
-        walk.take_plan(&plan, &mut Entries::default())
+        walk.take_plan(&m, &plan, &mut Entries::default())
             .expect("taken");
         let june = walk.agenda.get(&day(6, 30)).expect("June's last day");
         let at_konto = |act: &Act| matches!(act, Act::Mark(place, ..) if place == "konto");
@@ -1415,15 +1452,7 @@ version facts";
     fn a_kept_plan_serves_while_every_list_is_the_one_it_was_made_from() {
         let m = reality();
         let mut engine = Engine::new(m.on);
-        // a walk up to a day lists the plans through it, and the whole list once one is made
-        engine.body_upto = Some(day(4, 1));
-        let upto = plan(&mut engine, &m, &[]);
-        engine.body_upto = None;
         let first = plan(&mut engine, &m, &[]);
-        assert!(upto.plans.len() < first.plans.len(), "a shorter list");
-        engine.body_upto = Some(day(4, 1));
-        assert_eq!(plan(&mut engine, &m, &[]), first, "made again, whole");
-        engine.body_upto = None;
         assert!(Rc::ptr_eq(&first, &plan(&mut engine, &m, &[])), "kept");
         // other moves left out: another plan, beside it
         let apart = plan(&mut engine, &m, &["sweep"]);
@@ -1438,6 +1467,102 @@ version facts";
         engine.plans.insert(key, Rc::new(list));
         let anew = plan(&mut engine, &m, &[]);
         assert!(!Rc::ptr_eq(&first, &anew), "made again");
-        assert_eq!(engine.cut_plans.len(), 3, "in the old one's place");
+        assert_eq!(engine.cut_plans.len(), 2, "in the old one's place");
+    }
+
+    /// A sweep whose day is a hole and whose place is a def read at its law date.
+    const LAWED: &str = r#"model holeday
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index ks = [k1, k2]
+
+input top: money PLN
+
+input dd: date
+
+input next[k in ks]: key ks
+
+input lawd: date
+
+input nov: date
+
+place konto: accounts PLN lives 2026-01-01..
+
+place third: accounts PLN lives 2026-01-01..
+
+place jar[k in ks]: accounts PLN lives 2026-01-01..
+
+def nxt[k in ks]: key ks = next[k] at reader
+
+move save: transfers
+  on dd
+  at lawd
+  reads konto
+  leg cash from konto to jar[nxt[k1]] amount min(top, bal(konto))
+
+move late: transfers
+  on nov
+  at nov
+  reads konto
+  leg cash from konto to third amount min(top, bal(konto))
+
+version v
+  cite s
+  governs 2026-01-01..
+  known 2026-01-01
+  top = 5.00 PLN
+  next[k1] = k2
+  next[k2] = k1
+
+version w
+  cite s
+  governs always
+  known 2026-01-01
+  lawd = 2026-02-01
+  nov = 2026-11-01
+  dd = ? "which day"
+  opening[konto] = 100.00 PLN at 2026-01-01 start
+  opening[third] = 1.00 PLN at 2026-01-01 start
+  opening[jar[k1]] = 10.00 PLN at 2026-01-01 start
+  opening[jar[k2]] = 20.00 PLN at 2026-01-01 start
+"#;
+
+    #[test]
+    fn a_decision_of_an_unknown_day_names_its_places_at_its_law_date() {
+        // E §4.2 Holes in the walk: its places are holes from the walk's start, the others
+        // stand; they're read at its law date, and where that is a hole every place is one
+        let known = LAWED.to_owned();
+        let unknown = LAWED.replace("lawd = 2026-02-01", "lawd = ? \"which law\"");
+        for (model, q2) in [
+            (known, "q2: 10.00 PLN"),
+            (unknown, "q2: ?\"which law\" (lawd)"),
+        ] {
+            let asks = "ask q1: bal(jar[k2], 2026-06-30)\n\nask q2: bal(jar[k1], 2026-06-30)\n";
+            let given = crate::api::Given {
+                path: "lawed.tally".to_owned(),
+                bytes: Some(format!("{model}\n{asks}").into_bytes()),
+            };
+            let every = crate::api::Request::new(crate::api::Asks::Every);
+            let answer = crate::api::run(crate::api::Files::new(vec![given]), &every);
+            let answer = answer.expect("an answer");
+            let heads: Vec<&str> = answer
+                .lines()
+                .iter()
+                .map(String::as_str)
+                .filter(|l| l.starts_with('q'))
+                .collect();
+            let [first, second] = heads.as_slice() else {
+                panic!("two answers: {heads:?}");
+            };
+            assert!(first.starts_with("q1: ?"), "the place it names: {first}");
+            assert_eq!(*second, q2, "the other place");
+        }
     }
 }

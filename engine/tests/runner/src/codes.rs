@@ -247,8 +247,8 @@ mod tests {
             .collect();
         assert_eq!(
             (vs.len(), codes.len()),
-            (257, 52),
-            "243 fixtures of 52 codes"
+            (258, 52),
+            "244 fixtures of 52 codes"
         );
     }
 

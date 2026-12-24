@@ -1,0 +1,66 @@
+# L §8 What a result reads (tally 2.3.2, N279): a projection takes from the walk it continues only the refusals before its
+# start. As known on 2027-06-01, q is 50.00 PLN and op's leg is refused on 2027-02-10 (sav 20 - 50 = -30.00), so pay, which
+# reads it, is refused (a2; 2.3.1: 50.00 PLN). From 2027-01-15, q was 5.00 PLN: the projection books op itself, so pay is
+# 100 - 5 = 95.00 PLN (a1) and sav is 20 - 5 = 15.00 PLN (a3).
+=== m.tally
+model f2
+  tally 2
+  on 2027-06-01
+  start 2027-01-01
+  end 2027-12-31
+
+source s "invented"
+unit PLN: currency minor 0.01
+
+kind pot: place PLN min 0
+
+place acct: accounts PLN lives 2027-01-01..
+place sav: pot lives 2027-01-01..
+place shop: accounts PLN lives 2027-01-01..
+
+input d1: date
+input d2: date
+input q: money PLN
+input top: money PLN
+
+def p: money PLN = top - op.cash.amount
+
+move op: transfers
+  on d1
+  leg cash from sav to acct amount q
+
+move pay: transfers
+  on d2
+  leg cash from acct to shop amount p
+
+ask a1: bal(shop, 2027-03-31) from 2027-01-15
+
+ask a2: bal(shop, 2027-03-31)
+
+ask a3: bal(sav, 2027-03-31) from 2027-01-15
+
+version v
+  cite s
+  governs always
+  known 2027-01-01
+  d1 = 2027-02-10
+  d2 = 2027-03-10
+  q = 5.00 PLN
+  top = 100.00 PLN
+  opening[acct] = 500.00 PLN at 2027-01-01 start
+  opening[sav] = 20.00 PLN at 2027-01-01 start
+  opening[shop] = 0.00 PLN at 2027-01-01 start
+
+version w
+  cite s
+  governs always
+  known 2027-02-01
+  replace q = 50.00 PLN
+=== expect
+a1: 95.00 PLN
+  cut 2027-06-01
+a2: refused: RUN-PLACE sav is -30.00 PLN after the day's observations and plans of 2027-02-10
+  unfulfilled: op
+  cut 2027-06-01
+a3: 15.00 PLN
+  cut 2027-06-01

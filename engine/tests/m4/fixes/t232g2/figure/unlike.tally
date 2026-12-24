@@ -1,0 +1,66 @@
+model unlike
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "an if of two records types each field as an if of that field would: a num % beside a num is a plain number, whichever branch is taken"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input yes: bool
+
+input no: bool
+
+input open: bool
+
+input rec: (r num %, n int)
+
+input rp: (r num, n int)
+
+input rq: (r num, n int)
+
+input fifth: num
+
+input tenth: num
+
+input base: money PLN
+
+def low: (r num, n int) = if yes then rec else rp
+
+def high: (r num %, n int) = if yes then rp else rec
+
+ask a1: (if yes then rec else rp).r, (if yes then rp else rec).r
+
+ask a2: round((if yes then rec else rp).r, 1, half-up), round(if yes then rec.r else rp.r, 1, half-up)
+
+ask a3: round((if no then rec else rp).r, 1, half-up), round((if yes then rec else rec).r, 1, half-up)
+
+ask a4: 1 + (if yes then rec else rp).r, 1 + (if yes then rec else rec).r
+
+ask a5: if yes then rec else rp, if yes then rp else rec
+
+ask b1: low, low.r, round(low.r, 1, half-up)
+
+ask b2: high, high.r, round(high.r, 1, half-up)
+
+ask b3: (if open then rec else rq).r, (if open then rec else rq)
+
+ask b7: (if yes then rec else rp).r * base with rec.r = 20
+
+ask b8: ((if yes then rec else rp).r in [fifth, tenth]) with rec.r = 20
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  yes = true
+  no = false
+  open = ? "which?"
+  rec = (r: 10.4, n: 5)
+  rp = (r: 0.3, n: 6)
+  rq = (r: 0.104, n: 5)
+  fifth = 0.2
+  tenth = 0.1
+  base = 100.00 PLN

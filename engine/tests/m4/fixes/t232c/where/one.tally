@@ -1,0 +1,39 @@
+model o
+  tally 2
+  on 2026-12-31
+  start 2026-01-01
+  end 2026-12-31
+  note "a cut that is a hole makes a hole of the tuple's line, and of the ask with a second bind; a where of keys alone reads no world"
+
+source s "s"
+
+index ks = int 1..2
+
+kind crew: parties
+
+input fee: num
+
+input open: int
+
+input n[k in ks]: num
+
+input d[k in ks]: date
+
+ask b1: fee for k in ks where k >= open as known d[k]
+
+ask b2: fee for k in ks where k > 1 as known d[k]
+
+ask b3: fee for k in ks where k >= open, p in crew on d[k] as known d[k]
+
+ask b4: fee for k in ks where k > 1, p in crew on d[k] as known d[k]
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  fee = 5
+  open = 2
+  n = 7
+  d[1] = ? "not yet moved in"
+  d[2] = 2026-02-01
+  crew + [ola] lives 2026-01-01..

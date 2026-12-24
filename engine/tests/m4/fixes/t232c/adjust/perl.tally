@@ -1,0 +1,48 @@
+model perl
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "explain of a bound movement under clauses that name it"
+
+source s "x"
+
+unit PLN: currency minor 0.01
+
+index month = month 2026-01..2026-12
+
+index ks = [k1, k2]
+
+place konto: accounts PLN lives 2026-01-01..
+
+place world: outside lives 1900-01-01..
+
+input perm[m in month]: money PLN
+
+input dd: int
+
+def mk[e in transfers]: money PLN = e.cash.amount at e.day
+
+move pay[m in month]: transfers
+  on day_of(m, dd)
+  leg cash from world to konto amount perm[m]
+
+version ver
+  cite s
+  governs always
+  known 2025-01-01
+  perm = 50.00 PLN
+  dd = 10
+  opening[konto] = 0.00 PLN at 2026-01-01 start
+
+ask a1: explain mk[e] for e in transfers over 2026-02, k in ks with known e.day law 2026-03-01
+
+ask a2: explain mk[e] for e in transfers over 2026-02, k in ks law 2026-03-01 as known e.day
+
+ask a3: explain e.cash.amount for e in transfers over 2026-02, k in ks as known e.day
+
+ask a4: explain mk[pay[2026-02]] for k in ks law 2026-03-01 as known 2026-02-10
+
+ask a5: explain mk[e] for k in ks, e in transfers over 2026-02 law 2026-03-01 as known e.day
+
+ask a6: explain mk[e] for e in transfers over 2026-02 with known e.day law 2026-03-01

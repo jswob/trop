@@ -1,0 +1,82 @@
+# L §5.14 Postings and reach by kind (tally 2.3.2, ruling 51, #291 item 1): one instance per movement reached, where the
+# movement is a decision's too. Its day waits for what lapse books, which no list of days can know: refused, not left out.
+=== m.tally
+model keyed_day
+  tally 2
+  on 2026-01-01
+  start 2026-01-01
+  end 2026-12-31
+source s "own"
+unit XXX: currency minor 0.01
+index ms = month 2026-05..2026-07
+input dom: int
+input slice[m in ms]: money XXX
+kind lapses: event certain
+  leg cash: XXX
+place echo: accounts XXX lives 2026-01-01..
+place jar: accounts XXX lives 2026-01-01..
+place tin: accounts XXX lives 2026-01-01..
+place world: outside lives 2026-01-01..
+input day_x: date
+input size: money XXX
+input least: money XXX
+input most: money XXX
+input rate: num
+input few: int
+input one: num day
+input two: num day
+input three: num day
+input five: num day
+input forty: num day
+input bank: observed
+move lapse[m in ms]: lapses
+  on day_of(m, dom)
+  reads echo
+  leg cash from echo to world amount min(bal(echo), slice[m])
+move to_jar[l in lapses over ..]: transfers
+  on if l.cash.amount > least then l.day else l.day + one
+  reads lapse
+  leg cash from world to jar amount l.cash.amount
+
+ask n_l: count(l in lapses over ..)
+ask n_t: count(t in transfers over ..)
+ask s_t: sum(t.cash.amount for t in transfers over ..)
+ask f_t: flows(jar, 2026)
+ask b_t: bal(jar, 2026-12-31)
+ask b_e: bal(echo, 2026-12-31)
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  day_x = 2026-06-01
+  opening[echo] = 100 XXX at 2026-01-01 start
+  opening[jar] = 0 XXX at 2026-01-01 start
+  opening[tin] = 0 XXX at 2026-01-01 start
+  size = 100 XXX
+  least = 50 XXX
+  most = 500 XXX
+  rate = 0.5
+  few = 2
+  one = 1 day
+  two = 2 day
+  three = 3 day
+  five = 5 day
+  forty = 40 day
+  dom = 10
+  slice[2026-05] = 30 XXX
+  slice[2026-06] = 60 XXX
+  slice[2026-07] = 40 XXX
+=== expect
+b_e: refused: RUN-ORDER decision lapse[2026-05] is read before it has run
+  cut 2026-01-01
+b_t: refused: RUN-ORDER decision lapse[2026-05] is read before it has run
+  cut 2026-01-01
+f_t: refused: RUN-ORDER decision lapse[2026-05] is read before it has run
+  cut 2026-01-01
+n_l: 3
+  cut 2026-01-01
+n_t: refused: RUN-ORDER decision lapse[2026-05] is read before it has run
+  cut 2026-01-01
+s_t: refused: RUN-ORDER decision lapse[2026-05] is read before it has run
+  cut 2026-01-01

@@ -8,7 +8,7 @@
 //! it); a keyed place inside a key is resolved one level deep, never recursively.
 
 use super::steps::{Loader, refuse};
-use super::texts::text;
+use super::texts::{lit_txt, text};
 use crate::base::Load;
 use crate::eval::How;
 use crate::model::{BindInfo, Domain, IndexForm, IndexInfo, KeyVal, NameKind, Reality};
@@ -93,9 +93,10 @@ pub(super) fn lit_of_expr(expr: &Expr) -> Option<Lit> {
     None
 }
 
-/// A literal's text, as a message names it (refcore's `_lit_text`, `resolve_text`).
+/// A literal's text, as a message names it and a list's keys are told apart, a number with its
+/// unit: `1 month`, `1 year` (refcore's `_lit_text`, `resolve_text`). L §2.5 Keys.
 pub(super) fn lit_text(lit: &Lit) -> String {
-    lit.text()
+    lit_txt(lit)
 }
 
 /// A key's source text: the text that names it in its index (refcore's `key_source_text`).
@@ -168,22 +169,15 @@ pub(super) fn resolve_key(
                     line,
                 ));
             };
-            let text = lit_text(lit);
-            if !keys.iter().any(|k| lit_text(k) == text) {
-                return Err(refuse(
-                    Load::Key,
-                    format!("{text} is not a key of the list"),
-                    file,
-                    line,
-                ));
-            }
-            Ok(int_of(lit).map_or_else(
-                || KeyVal::Key {
-                    index: "[list]".to_owned(),
-                    name: text.clone(),
-                },
-                KeyVal::Int,
-            ))
+            // the key it is, `12 month` the list's `1 year`, by the lookup the run makes
+            let member = crate::eval::listed_key(m, lit)
+                .and_then(|given| crate::eval::list_member(m, keys, &given))
+                .map_err(|stop| at_line(stop, file, line))?;
+            member.ok_or_else(|| {
+                let text = lit_text(lit);
+                let message = format!("{text} is not a key of the list");
+                refuse(Load::Key, message, file, line)
+            })
         }
         Domain::Range => range_key_of(m, key, file, line),
     }
@@ -271,12 +265,26 @@ pub(super) fn range_key_of(
     let KeyLit::Lit(lit) = key else {
         return Err(not_a_range_value(key, file, line));
     };
-    match crate::eval::range_literal_key(m, lit) {
-        Ok(found) => found.ok_or_else(|| not_a_range_value(key, file, line)),
-        Err(Stop::Refused(refusal)) => Err(Stop::Refused(
-            refusal.placed(crate::base::Place::Line(file.to_owned(), line)),
-        )),
-        Err(stop) => Err(stop),
+    value_literal(m, lit, file, line)?.ok_or_else(|| not_a_range_value(key, file, line))
+}
+
+/// A row's key literal as the key of its value, a number, money, a day or a period; none for
+/// a name (refcore's `range_literal`). L §2.5.
+///
+/// # Errors
+///
+/// The literal's unit's refusal, at the row.
+fn value_literal(m: &Reality, lit: &Lit, file: &str, line: u32) -> Result<Option<KeyVal>, Stop> {
+    crate::eval::range_literal_key(m, lit).map_err(|stop| at_line(stop, file, line))
+}
+
+/// A stop with its refusal placed at `file:line`. L §8.3.
+fn at_line(stop: Stop, file: &str, line: u32) -> Stop {
+    match stop {
+        Stop::Refused(refusal) => {
+            Stop::Refused(refusal.placed(crate::base::Place::Line(file.to_owned(), line)))
+        }
+        other @ (Stop::NotBuilt(_) | Stop::Deep) => other,
     }
 }
 
@@ -511,10 +519,7 @@ pub(super) fn keyed_place_thing(
 pub(super) fn key_order(m: &Reality, key: &KeyVal, domain: &Domain) -> Option<usize> {
     match domain {
         Domain::Index(id) => m.indexes.get(id).and_then(|ix| ix.pos(key)),
-        Domain::List(keys) => {
-            let text = key.text();
-            keys.iter().position(|k| lit_text(k) == text)
-        }
+        Domain::List(keys) => crate::eval::place_in_list(m, keys, key),
         Domain::Kind(_) | Domain::Axis(_) | Domain::Range => None,
     }
 }

@@ -1,0 +1,96 @@
+# L §5.14.3 (tally 2.3.2): a def reads another movement's leg. The movement booked before that leg is refused reads its
+# amount under the version, 50.00 PLN, and its adjustment is 40.00 PLN; the one booked after it can't be booked, so its
+# adjustment is refused, and a balance that reads it.
+=== m.tally
+model adj
+  tally 2
+  on 2027-06-30
+  start 2027-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+kind pot: place PLN min 0
+
+kind befs: event certain
+  leg cash: PLN
+kind afts: event certain
+  leg cash: PLN
+
+input take: money PLN
+input fee: money PLN
+input by_op: bool
+input d1: date
+input d2: date
+input d3: date
+input yy: year
+
+place sav: pot lives 2027-01-01..
+place acct: accounts PLN lives 2027-01-01..
+place shop: accounts PLN lives 2027-01-01..
+
+move op: transfers
+  on d2
+  leg cash from sav to acct amount take
+
+def due: money PLN = if by_op then op.cash.amount else fee
+
+move before: befs
+  on d1
+  at d1
+  leg cash from acct to shop amount due
+
+move after: afts
+  on d3
+  at d3
+  leg cash from acct to shop amount due
+
+ask op_leg: op.cash.amount
+ask chg_before: sum(a.change for a in adjustments over yy where a.adjusts in befs)
+ask chg_after: sum(a.change for a in adjustments over yy where a.adjusts in afts)
+ask n: count(a in adjustments over yy)
+ask shop_end: bal(shop, 2027-06-30)
+ask shop_apr: bal(shop, 2027-04-15)
+
+version v
+  cite s
+  governs always
+  known 2027-01-01
+  take = 50.00 PLN
+  fee = 10.00 PLN
+  by_op = false
+  d1 = 2027-02-01
+  d2 = 2027-03-01
+  d3 = 2027-04-01
+  yy = 2027
+  opening[sav] = 20.00 PLN at 2027-01-01 start
+  opening[acct] = 500.00 PLN at 2027-01-01 start
+  opening[shop] = 0.00 PLN at 2027-01-01 start
+
+version later
+  cite s
+  governs always
+  known 2027-05-01
+  replace by_op = true
+=== expect
+chg_after: refused: RUN-PLACE sav is -30.00 PLN after the day's observations and plans of 2027-03-01
+  unfulfilled: op
+  cut 2027-06-30
+chg_before: 40.00 PLN
+  cut 2027-06-30
+n: 2
+  cut 2027-06-30
+op_leg: refused: RUN-PLACE sav is -30.00 PLN after the day's observations and plans of 2027-03-01
+  unfulfilled: op
+  cut 2027-06-30
+shop_apr: 20.00 PLN
+  unfulfilled: after
+  unfulfilled: before
+  cut 2027-06-30
+shop_end: refused: RUN-PLACE sav is -30.00 PLN after the day's observations and plans of 2027-03-01
+  adjustment: before by 40.00 PLN on 2027-05-01 (version later), remaining 40.00 PLN
+  unfulfilled: after
+  unfulfilled: before
+  cut 2027-06-30

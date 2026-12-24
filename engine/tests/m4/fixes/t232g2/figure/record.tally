@@ -1,0 +1,46 @@
+model rec
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+input bare: (r num %, n int)
+
+input marked: (r num %, n int)
+
+input one: (r num %, n int)
+
+input plain: num %
+
+input base: num
+
+def made: (r num %, n int)
+  rule here = (r: plain, n: 1)
+
+ask a1: bare.r
+
+ask a2: marked.r
+
+ask a3: one.r
+
+ask a4: made.r
+
+ask a5: bare.r with bare = (r: 20, n: 1)
+
+ask a6: bare.r with bare.r = 20
+
+ask a7: plain with plain = 20
+
+ask a8: base * bare.r
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  bare = (r: 10.4, n: 5)
+  marked = (r: 10.4 %, n: 5)
+  one = (r: 1, n: 5)
+  plain = 10.4
+  base = 1000

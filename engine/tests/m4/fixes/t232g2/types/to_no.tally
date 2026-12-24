@@ -1,0 +1,24 @@
+model lt
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "nothing in the run replaces the normal, so a cdf without its step is refused at load"
+
+source s "invented"
+
+input alt: dist
+input two: num
+input yy: num
+
+def nd: dist = normal(two, yy) to 1e-3
+
+ask q: cdf(nd, yy)
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  alt = binomial(3, 0.5)
+  two = 2
+  yy = 1

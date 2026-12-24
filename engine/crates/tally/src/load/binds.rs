@@ -5,7 +5,8 @@
 //! id, of a variable in scope or of a key of its own domain), §5.7 and §5.14.3 (a binding over
 //! a kind or over movements needs `on` or `over`), §5.19 (an aggregate of observations is
 //! guarded by `covered()`), §3.1–§3.2 and §7.1 (a value of a declared type, a bare figure's
-//! precision), §8.3 (`LOAD-SHADOW`, `LOAD-NAME`, `LOAD-ALIVE`, `LOAD-DOMAIN`, `LOAD-KEY`,
+//! precision, a whole `if`'s bare figures in the declared unit, a bare 1 of a `num %` rule), §8.3
+//! (`LOAD-SHADOW`, `LOAD-NAME`, `LOAD-ALIVE`, `LOAD-DOMAIN`, `LOAD-KEY`, `LOAD-LITERAL`,
 //! `LOAD-COVERED`, `LOAD-UNIT`, `LOAD-PRECISION`, `LOAD-FIELD`).
 //! Twin: engine/tools/refcore/check.py (`bind`, `bind_finish`, `range_type`, `assign`);
 //! check3.py (`m_bind_movements`, its `LOAD-ALIVE` and `LOAD-COVERED`).
@@ -21,8 +22,9 @@ use super::types::{
     period_kind, uerr, unit_of,
 };
 use crate::base::{Code, Load, Refusal};
-use crate::model::{KindSpec, NameKind, Node, NodeKind, PeriodWord, Reality, Rel, Shown, Ty};
-use crate::syntax::{Bind, Domain as Written, Expr, Lit, Stop};
+use crate::model::{KindSpec, Lone, NameKind, Node, NodeKind, PeriodWord, Reality, Rel, Ty};
+use crate::num::Num;
+use crate::syntax::{Bind, Domain as Written, Expr, Field, FieldValue, Lit, Number, Stop};
 use crate::time::PeriodKind;
 
 /// How a binding is checked: as any binding, or as a fill's key bind, which is defined for
@@ -400,8 +402,9 @@ impl Checker {
         }
     }
 
-    /// A stepped range's type: its ends of one type, ordered; a range of quantities states a
-    /// step of their unit, a range of dates a duration (refcore's `range_type`). L §5.6.
+    /// A stepped range's type, that of its start and its step: its ends of one type, ordered; a
+    /// range of quantities states a step of their unit, a range of dates a duration (refcore's
+    /// `range_type`). L §5.6, §2.5 Keys.
     pub(super) fn range_type(
         &mut self,
         m: &Reality,
@@ -452,15 +455,16 @@ impl Checker {
             }
             return Ok(Ty::Date);
         }
-        let u = unify(m, &at, &bt)?;
+        unify(m, &at, &bt)?;
         let as_num = |t: &Ty| -> Result<Ty, Stop> {
             if matches!(t, Ty::Money(_)) {
-                return Ok(Ty::Num(unit_of(t)?, Shown::Plain));
+                return Ok(Ty::Num(unit_of(t)?, Lone::Plain));
             }
             Ok(t.clone())
         };
-        unify(m, &as_num(&u)?, &as_num(&st)?)?;
-        Ok(u)
+        unify(m, &as_num(&at)?, &as_num(&st)?)?;
+        // money only where both are (tally 2.3.2, N280)
+        unify(m, &at, &st)
     }
 
     /// An expression of type `target`: typed where `target` is expected, then assigned to it.
@@ -473,6 +477,7 @@ impl Checker {
         what: &str,
         depth: u32,
     ) -> Typed {
+        mark_lone_figures(target, e)?;
         let t = self.expr(m, scope, e, Some(target), depth)?;
         self.assign(m, scope, target, e, &t, what)
             .map_err(|stop| scope.place(stop))?;
@@ -519,6 +524,92 @@ impl Checker {
         }
         assign_type(m, target, t, what)
     }
+}
+
+/// What load does at a lone figure: a number with no unit that is the whole value given to
+/// something declared. L §7.1.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum AtLone {
+    /// Marks it with the type of what it is given to.
+    Mark,
+    /// Refuses a bare 1 or -1.
+    NoBareOne,
+}
+
+impl AtLone {
+    /// The figure `n`, given to something declared `ty`, its sign turned by the minuses over it
+    /// where `negated`. L §7.1.
+    fn figure(self, (n, ty, negated): (&Number, &Ty, bool)) -> Result<(), Stop> {
+        if self == AtLone::Mark {
+            n.given_to.set(ty);
+            return Ok(());
+        }
+        if n.value != Num::int(1) && n.value != Num::int(-1) {
+            return Ok(());
+        }
+        let sign = if n.value.is_negative() == negated {
+            ""
+        } else {
+            "-"
+        };
+        let message = format!("a bare {sign}1 in a num % rule; write {sign}100 % or {sign}1 %");
+        Err(refused(Load::Literal, message))
+    }
+}
+
+/// Each lone figure of `value`, given to something declared `target`, as `at` takes it: by its
+/// place alone, through brackets, a minus, an `if`'s branches, an `as if` and a record's fields.
+/// There, and only there, a figure is a value of the declared type; one an operation gives is a
+/// plain number, whatever it is given to (tally 2.3.2, ruling 45). L §7.1.
+fn at_lone_figures(at: AtLone, target: &Ty, value: &Expr) -> Result<(), Stop> {
+    let mut work = vec![(target, value, false)];
+    while let Some((ty, node, negated)) = work.pop() {
+        if let Expr::Paren(inner) | Expr::AsIf(inner, _) = node {
+            work.push((ty, inner, negated));
+        } else if let Expr::Neg(inner) = node {
+            work.push((ty, inner, !negated));
+        } else if let Expr::If(parts, _) = node {
+            let [_, yes, no] = parts.as_ref();
+            work.extend([(ty, no, negated), (ty, yes, negated)]);
+        } else if let Expr::Record(fields) = node {
+            for field in fields {
+                let Field::Named(name, given) = field else {
+                    continue;
+                };
+                let Some(field_ty) = ty.field(name) else {
+                    continue;
+                };
+                if let FieldValue::Expr(e) = given {
+                    work.push((field_ty, e, negated));
+                } else if let FieldValue::Lit(Lit::Num(n)) = given
+                    && n.unit.is_none()
+                {
+                    at.figure((n, field_ty, negated))?;
+                }
+            }
+        } else if let Expr::Lit(Lit::Num(n)) = node
+            && n.unit.is_none()
+        {
+            at.figure((n, ty, negated))?;
+        }
+    }
+    Ok(())
+}
+
+/// Marks each lone figure of `value` with the declared type it is given to, before `value` is
+/// typed: load types it so, and the run reads it so, as a row's figure is read; a bare 1 of a
+/// `num %` is 1 %, and anywhere else beside a `num %` it is 100 % (refcore's `whole_figures`;
+/// tally 2.3.2, T1, ruling 45). L §7.1.
+pub(super) fn mark_lone_figures(target: &Ty, value: &Expr) -> Result<(), Stop> {
+    at_lone_figures(AtLone::Mark, target, value)
+}
+
+/// `LOAD-LITERAL`: a bare 1 or -1 as the whole value of a rule of a `num %` def, `ty`, which is
+/// 1 % and which a reader may take for 100 %: the first in the text's order. A row, a pin, a
+/// scenario's row, an argument and a record's field keep 1 % (refcore's `no_bare_one`; the user,
+/// 2026-12-23). L §7.1.
+pub(super) fn no_bare_one(ty: &Ty, value: &Expr) -> Result<(), Stop> {
+    at_lone_figures(AtLone::NoBareOne, ty, value)
 }
 
 /// `LOAD-COVERED`: a def's binding over observations names its span in a `covered()` guard
@@ -788,6 +879,55 @@ mod tests {
         Bind {
             on: Some(Expr::Cut),
             ..bind(var, id)
+        }
+    }
+
+    /// What load says of `def share: num % = rule`, by its code and message, `kept` where it
+    /// takes the rule.
+    fn ruled(rule: &str) -> String {
+        let text = format!(
+            "model m\n  tally 2\n  on 2026-03-01\n  start 2026-01-01\n  end 2026-12-31\n\n\
+             source s \"invented\"\n\ninput rise: num %\n\ninput yes: bool\n\n\
+             def share: num % = {rule}\n\ndef pair: (r num %, n int) = (r: 1, n: 1)\n\n\
+             def plain: num = if yes then 1 else rise\n\nversion v\n  cite s\n  governs always\n  \
+             known 2026-01-01\n  rise = 1\n  yes = true\n"
+        );
+        let files = parse_reality(&[Source {
+            path: "a.tally".to_owned(),
+            text,
+        }])
+        .expect("it parses");
+        match load(files) {
+            Err(Stop::Refused(refusal)) => refusal.text(),
+            Err(stop @ (Stop::NotBuilt(_) | Stop::Deep)) => format!("{stop:?}"),
+            Ok(_) => "kept".to_owned(),
+        }
+    }
+
+    #[test]
+    fn a_bare_one_as_the_whole_of_a_per_cents_rule_is_refused() {
+        // L §7.1 (the user, 2026-12-23): 1 % and 100 % are both what a reader may take it for;
+        // through brackets, a minus, an `if` and an `as if`, its sign worked out; a 0, a part
+        // of an expression, a record's field and another type's rule stay
+        let one = "LOAD-LITERAL a bare 1 in a num % rule; write 100 % or 1 % (a.tally:13)";
+        let minus = "LOAD-LITERAL a bare -1 in a num % rule; write -100 % or -1 % (a.tally:13)";
+        for (rule, want) in [
+            ("1", one),
+            ("((1))", one),
+            ("-1", minus),
+            ("-(-1)", one),
+            ("if yes then rise else 1", one),
+            ("-(if yes then (if yes then rise else 1) else rise)", minus),
+            ("if yes then -1 else 1", minus),
+            ("(if yes then 1 else rise) as if {yes = false}", one),
+            ("0", "kept"),
+            ("1 %", "kept"),
+            ("-100 %", "kept"),
+            ("1 + rise", "kept"),
+            ("max(1, rise)", "kept"),
+            ("rise * (if yes then 1 else rise)", "kept"),
+        ] {
+            assert_eq!(ruled(rule), want, "{rule}");
         }
     }
 

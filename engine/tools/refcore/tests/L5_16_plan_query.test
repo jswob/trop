@@ -1,0 +1,48 @@
+# L §5.16 Decisions and projections, "what has been booked by then has been drawn" (ruling 68): a plan's query
+# beside a movement's leg is its twin with the leg outside, 10.00 and 50.00 PLN.
+=== m.tally
+model ch
+  tally 2
+  on 2026-01-05
+  start 2026-01-01
+  end 2026-03-31
+source src "own"
+unit PLN: currency minor 0.01
+place konto: accounts PLN lives 2026-01-01..
+place sav: accounts PLN lives 2026-01-01..
+place world: outside lives 1900-01-01..
+input rain: dist
+input wet: dist
+input gs: money PLN
+input da: date
+input db: date
+input dw: date
+def r1: dist = rain at da
+def w1: dist = wet at dw
+move sale: transfers
+  on da
+  leg cash from world to konto amount round(gs * r1, minor(PLN), half-up)
+move act: transfers
+  on db
+  leg cash from world to sav amount round(mean(sale.cash.amount + gs * w1), minor(PLN), half-up)
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  opening[konto] = 100 PLN at 2026-01-01 start
+  opening[sav] = 0 PLN at 2026-01-01 start
+  rain = binomial(1, 0.5)
+  wet = binomial(1, 0.25)
+  gs = 40 PLN
+  da = 2026-01-10
+  db = 2026-01-20
+  dw = 2026-02-10
+ask p1: bal(sav, 2026-03-31) paths 10 seed 7 path 1
+ask p2: bal(sav, 2026-03-31) paths 10 seed 7 path 2
+=== expect
+p1: 10.00 PLN
+  sample: r1 = 0 (u = 0.35766605490368251054418731460504687902357545681297779083251953125 (0.357666054903683))
+  cut 2026-01-05
+p2: 50.00 PLN
+  sample: r1 = 1 (u = 0.77758881106734800163688726970523390491507598198950290679931640625 (0.777588811067348))
+  cut 2026-01-05

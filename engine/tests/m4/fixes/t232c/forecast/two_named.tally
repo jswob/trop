@@ -1,0 +1,61 @@
+
+
+model c
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "the same forecast from any day before the rules gives the plan's own balance"
+
+ask g: bal(s2, 2026-12-31) as known 2026-01-20
+
+ask f: zq02mv.cash.amount, zq01mv.cash.amount
+
+ask e: bal(s0, 2026-12-31) from 2026-02-09
+
+ask d: bal(s0, 2026-12-31) from 2026-01-10
+
+ask c: bal(s2, 2026-12-31) from 2026-01-01
+
+ask b: bal(s0, 2026-12-31) from 2026-01-01
+
+ask a: bal(s0, 2026-12-31), bal(s2, 2026-12-31)
+
+move zq01mv: transfers
+  on d7
+  reads s0
+  leg cash from s2 to world amount bal(s0, d7) from d1
+
+move zq02mv: transfers
+  on d7
+  reads bro
+  leg cash from s0 to world amount bal(bro, d7) from d2
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  opening[s0] = 100 PLN at 2026-01-01 start
+  opening[s2] = 300 PLN at 2026-01-01 start
+  opening[bro] = 60 PLN at 2026-01-01 start
+  d1 = 2026-01-10
+  d2 = 2026-02-09
+  d7 = 2026-05-09
+
+input d7: date
+
+input d2: date
+
+input d1: date
+
+place world: outside lives 1900-01-01..
+
+place bro: accounts PLN lives 2026-01-01..
+
+place s2: accounts PLN lives 2026-01-01..
+
+place s0: accounts PLN lives 2026-01-01..
+
+unit PLN: currency minor 0.01
+
+source s "invented"

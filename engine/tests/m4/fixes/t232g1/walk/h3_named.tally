@@ -1,0 +1,72 @@
+
+
+model x
+  tally 2
+  on 2027-01-01
+  start 2027-01-01
+  end 2027-12-31
+
+version v
+  cite s
+  governs always
+  known 2027-01-01
+  fee = 100.00 PLN
+  pay = 500.00 PLN
+  d0 = 2027-02-01
+  d1 = 2027-02-10
+  d2 = 2027-02-20
+  d3 = 2027-05-01
+  yy = 2027
+  opening[acct] = -50.00 PLN at 2027-01-01 start
+  opening[sav] = 120.00 PLN at 2027-01-01 start
+
+ask a3: owed, bal(sav, 2027-02-28), bal(acct, 2027-06-30)
+
+ask a2: bal(sav, 2027-02-28), owed
+
+ask a1: owed
+
+move zq03mv: transfers
+  on d3
+  leg cash from acct to bank amount owed
+
+move zq02mv: transfers
+  on d0
+  reads acct
+  leg cash from sav to acct amount max(0, 0 PLN - bal(acct, d2) from d0)
+
+move zq01mv: transfers
+  on d2
+  leg cash from bank to acct amount pay
+
+move zq04mv: transfers
+  on d1
+  leg cash from sav to bank amount fee
+
+def owed: money PLN = flows(zq04mv, yy)
+
+place bank: outside lives 2027-01-01..
+
+place sav: pot lives 2027-01-01..
+
+place acct: accounts PLN lives 2027-01-01..
+
+input yy: year
+
+input d3: date
+
+input d2: date
+
+input d1: date
+
+input d0: date
+
+input pay: money PLN
+
+input fee: money PLN
+
+kind pot: place PLN min 0
+
+unit PLN: currency minor 0.01
+
+source s "invented"

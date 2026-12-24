@@ -1,0 +1,41 @@
+# L §7.3, §5.11 (tally 2.3.2, R1): an `if` whose condition is a hole answers where both branches are one number; neither
+# branch is decided, so its interval holds both of theirs, an exact one's point too.
+=== m.tally
+model m
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input c: num
+input flag: bool
+input e3: num
+
+def e1: num = ln(c) to 0.1
+def e2: num = ln(c) to 0.05
+
+ask i1: if flag then e1 else e2
+ask i2: if flag then e2 else e1
+ask i3: if flag then e3 else e1
+ask i4: if flag then e3 else e3
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  c = 1.105
+  flag = ?"which?"
+  e3 = 0.1
+=== expect
+i1: ≈ 0.1 ± 0.05
+  cut 2026-06-30
+i2: ≈ 0.1 ± 0.05
+  cut 2026-06-30
+i3: ≈ 0.1 ± 0.05
+  cut 2026-06-30
+i4: 0.1
+  cut 2026-06-30

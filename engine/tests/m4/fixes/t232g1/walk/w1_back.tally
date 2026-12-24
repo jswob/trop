@@ -1,0 +1,82 @@
+model x
+  tally 2
+  on 2027-01-01
+  start 2027-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+kind pot: place PLN min 0
+
+kind ovs: event certain
+  leg cash: PLN
+
+input q[m in months]: money PLN
+
+input base: money PLN
+
+input km: month
+
+place acct: accounts PLN lives 2027-01-01..
+
+place sav: pot lives 2027-01-01..
+
+place bank: outside lives 2027-01-01..
+
+def p[m in months]: money PLN = if pos(m) == 1 then base else p[m - 1] - sum(o.cash.amount for o in ovs over m)
+
+def pd[m in months]: money PLN = p[m]
+
+move pay[m in months]: transfers
+  on start_of(m)
+  leg cash from acct to bank amount p[m]
+
+move op[m in months]: ovs
+  on start_of(m)
+  leg cash from sav to acct amount q[m]
+
+ask a1: p[2027-04]
+
+ask a2: p[2027-03], p[2027-02]
+
+ask a3: p[2027-04], bal(acct, 2027-01-31)
+
+ask a4: p[2027-04], bal(acct, 2027-06-30)
+
+ask a5: bal(acct, 2027-01-31), p[2027-04]
+
+ask a6: bal(acct, 2027-03-31), bal(acct, 2027-02-28), bal(acct, 2027-01-31), pd[2027-04]
+
+ask a7: p[km + 1], p[km]
+
+ask a8: p[2027-04], bal(acct, 2027-04-30) from 2027-01-01
+
+ask a9: p[m] for m in months where m <= 2027-05
+
+ask b1: sum(o.cash.amount for o in ovs over 2027-03), sum(o.cash.amount for o in ovs over 2027-02)
+
+ask b2: op[2027-02].cash.amount, sum(o.cash.amount for o in ovs over 2027-02), bal(acct, 2027-01-31)
+
+ask b3: flows(acct, 2027-02), flows(op, 2027-02), flows(sav, 2027-02)
+
+ask b4: flows(op, 2027-02), bal(acct, 2027-01-31)
+
+ask b6: bal(sav, 2027-02-28), bal(sav, 2027-01-31)
+
+ask b7: p[2027-04] as if {q[*] = 0 PLN}, p[2027-04]
+
+ask b8: p[2027-04], p[2027-04] as if {q[*] = 0 PLN}
+
+ask b9: p[2027-04] with q[*] = 0 PLN
+
+version v
+  cite s
+  governs always
+  known 2027-01-01
+  base = 1000.00 PLN
+  km = 2027-03
+  q = 20.00 PLN
+  opening[acct] = 5000.00 PLN at 2027-01-01 start
+  opening[sav] = 25.00 PLN at 2027-01-01 start

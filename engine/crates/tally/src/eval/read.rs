@@ -15,7 +15,7 @@
 
 use super::arith::{Op, arith};
 use super::builtin::read_parts;
-use super::convert::{ConvertFor, Converted, convert_read};
+use super::convert::{ConvertFor, Converted, FieldOf, convert_read, named_fields};
 use super::ids::Keys;
 use super::keys::Given;
 use super::memo::{CellId, LawClass, Read, may_hold, rows_class};
@@ -168,11 +168,31 @@ impl Engine {
         // kept read is always an unpinned one
         if !ctx.layer.is_base() {
             self.index_assumed(m, &input.binds)?;
+            if let Some(value) = self.fields_held(m, (&input.id, keys), &[], ctx)? {
+                return Ok(value);
+            }
             if let Some(pinned) = self.pin_of(&input.id, keys, ctx)? {
                 let value = pinned_at(pinned, &input.binds, keys)?;
                 return Ok(Self::pinned_window(value, &origin(&input.id, keys)));
             }
         }
+        self.input_unpinned(m, input, keys, ctx, asked)
+    }
+
+    /// A read of input `input` at `keys` from its rows, whatever pins it: the read the memo
+    /// keeps, or its rows read now (refcore's `input_rows`). L §4.6, §5.11; E §3.2.
+    ///
+    /// # Errors
+    ///
+    /// The refusals of the read rule and of the row's value.
+    pub(super) fn input_unpinned(
+        &mut self,
+        m: &Reality,
+        input: &InputInfo,
+        keys: &Keys,
+        ctx: Ctx,
+        asked: Asked,
+    ) -> Result<Value, Stop> {
         #[cfg(feature = "counters")]
         self.counts
             .read(format!("{}|{}", origin(&input.id, keys), ctx.key()));
@@ -499,6 +519,11 @@ impl Engine {
         past: Past,
         ctx: Ctx,
     ) -> Result<Result<Latest, Value>, Stop> {
+        if past != Past::Since && self.field_pinned(&input.id, &keys, ctx)? {
+            return Err(Stop::NotBuilt(
+                "`last` of an input a field of which is pinned",
+            ));
+        }
         if past != Past::Since
             && let Some(pinned) = self.pin_of(&input.id, &keys, ctx)?
         {
@@ -661,7 +686,7 @@ impl Engine {
     ) -> Result<Value, Stop> {
         let figure = figure.to_owned();
         self.note_version(&row.version);
-        self.note_row(&row.sid, &row.version, row.locator.as_ref());
+        self.note_stated(m, (row, input.ty.as_ref()))?;
         if m.scenarios.of(&row.version).is_some() {
             self.note_listed(&row.version, &input.id);
         }
@@ -679,7 +704,10 @@ impl Engine {
         // the row's node under a trace, its value once known (E §10)
         let traced = self.trace_row(m, row);
         let value = if let Written::Expr(e) = &row.value {
-            self.row_expr(m, (row, e, input.ty.as_ref()), &figure, at)
+            {
+                let target = input.ty.as_ref().map(|ty| (ty, input.id.as_str()));
+                self.row_expr(m, (row, e, target), &figure, at)
+            }
         } else {
             row_value(m, (input, row, keys), &figure)
         };
@@ -829,16 +857,16 @@ fn held_text(m: &Reality, row: &Row, v: &Value) -> Result<String, Stop> {
     match (v, &row.value) {
         (Value::Hole(_), Written::Expr(_)) => Ok("?".to_owned()),
         (Value::Hole(h), _) => Ok(h.text()),
-        _ => v.text(m).map_err(num_stop),
+        _ => v.typed_text(m).map_err(num_stop),
     }
 }
 
-/// A value as a register entry shows it: a hole as `?` (L §8.2).
+/// A value as a register entry shows it, in its item's declared type: a hole as `?` (L §8.2, §2.4).
 pub(super) fn shown(m: &Reality, v: &Value) -> Result<String, Stop> {
     if let Value::Hole(_) = v {
         return Ok("?".to_owned());
     }
-    v.text(m).map_err(num_stop)
+    v.typed_text(m).map_err(num_stop)
 }
 
 /// Whether a unit has a term `$v`, a bound variable's key (L §3.2).
@@ -865,7 +893,7 @@ fn row_value(
             .ok_or_else(|| invariant("a balance reading load didn't type"))?,
         (None, ..) => return Err(Stop::NotBuilt("the value of an observed row")),
     };
-    let of = ConvertFor::row(&input.unit_factor, ty, &input.binds, &row.pattern);
+    let of = ConvertFor::row(ty, &input.binds, &row.pattern);
     let value = match convert_read(m, &row.value, ty, &input.id, &of)? {
         Converted::Hole(text) => Value::Hole(Hole::asked(&text, figure)),
         Converted::Value(Value::Window(mut w)) => {
@@ -875,7 +903,7 @@ fn row_value(
             Value::Window(w)
         }
         Converted::Value(Value::Number(n)) => Value::Number(at_keys(n, &input.binds, keys)?),
-        Converted::Value(v) => v,
+        Converted::Value(v) => named_fields(v, figure, FieldOf::Item),
     };
     Ok(value)
 }

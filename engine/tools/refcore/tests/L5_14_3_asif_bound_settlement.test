@@ -1,0 +1,194 @@
+# L §4.5, §5.14, ruling 72: `as if {known D}` round a field of a bound movement keyed by an adjustment D doesn't know:
+# no such movement, RUN-NONE (a3, a7, b4); a8 reads the amount the pin gives.
+=== m.tally
+model o
+  tally 2
+  on 2026-12-31
+  start 2026-01-01
+  end 2026-12-31
+source s "s"
+unit PLN: currency minor 0.01
+index ks = int 1..2
+kind evs: event certain
+  leg cash: PLN
+  leg cash: PLN
+place world: outside lives 1900-01-01..
+place c: accounts PLN lives 2026-01-01..
+place d: accounts PLN lives 2026-01-01..
+input g[k in ks]: date
+input amt: money PLN
+input yy: year
+input lag: num day
+def chg[a in adjustments]: money PLN
+  rule base = a.change
+def two_[a in adjustments]: money PLN
+  rule base = amt
+def tg[p in transfers]: money PLN
+  rule base = amt
+def tgr[p in transfers]: money PLN
+  rule base = p.cash.amount
+def tot: money PLN
+  rule base = sum(a.change for a in adjustments over yy)
+move pay[k in ks]: evs
+  on g[k]
+  leg cash from world to c amount amt * k
+move echo[a in adjustments over yy]: transfers
+  on a.adjusts.day + lag
+  fulfils a
+  leg cash from world to d amount a.change
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  amt = 10.00 PLN
+  yy = 2026
+  lag = 5 day
+  g[1] = 2026-02-10
+  g[2] = 2026-04-10
+  opening[c] = 100.00 PLN at 2026-01-01 start
+  opening[d] = 0.00 PLN at 2026-01-01 start
+version w
+  cite s
+  governs always
+  known 2026-06-01
+  replace amt = 13.00 PLN
+version u
+  cite s
+  governs always
+  known 2026-08-01
+  replace amt = 12.00 PLN
+
+ask a1: (m.cash.amount as if {known 2026-03-01}) for m in evs over 2026
+ask a2: m.cash.amount for m in evs over 2026
+ask a3: (p.cash.amount as if {known 2026-07-01}) for p in transfers over 2026
+ask a4: p.cash.amount for p in transfers over 2026 as known 2026-12-01
+ask a5: p.cash.amount for p in transfers over 2026 with known 2026-03-01
+ask a6: p.cash.amount for p in transfers over 2026 with known p.day
+ask a7: (p.day as if {known 2026-03-01}) for p in transfers over 2026
+ask a8: (p.cash.amount as if {amt = 20.00 PLN}) for p in evs over 2026
+ask b1: (echo[a].cash.amount as if {known 2026-03-01}) for a in adjustments over 2026
+ask b2: sum(p.cash.amount for p in transfers over 2026)
+ask b3: (sum(p.cash.amount for p in transfers over 2026) as if {known 2026-03-01})
+ask b4: sum((p.cash.amount as if {known 2026-07-01}) for p in transfers over 2026)
+ask b5: sum((p.cash.amount as if {known 2026-03-01}) for p in evs over 2026)
+=== expect
+a1 (m = pay[1]): 10.00 PLN
+  pinned: known 2026-03-01
+  unfulfilled: pay[1]
+  cut 2026-12-31
+a1 (m = pay[2]): 20.00 PLN
+  pinned: known 2026-03-01
+  unfulfilled: pay[2]
+  cut 2026-12-31
+a2 (m = pay[1]): 10.00 PLN
+  unfulfilled: pay[1]
+  cut 2026-12-31
+a2 (m = pay[2]): 20.00 PLN
+  unfulfilled: pay[2]
+  cut 2026-12-31
+a3 (p = echo[adjustments[pay[1].cash, w]]): 3.00 PLN
+  pinned: known 2026-07-01
+  unfulfilled: echo[adjustments[pay[1].cash, w]]
+  cut 2026-12-31
+a3 (p = echo[adjustments[pay[1].cash, u]]): refused: RUN-NONE echo[adjustments[pay[1].cash, u]] doesn't exist: a field read of it
+  pinned: known 2026-07-01
+  unfulfilled: echo[adjustments[pay[1].cash, u]]
+  cut 2026-12-31
+a3 (p = echo[adjustments[pay[2].cash, w]]): 6.00 PLN
+  pinned: known 2026-07-01
+  unfulfilled: echo[adjustments[pay[2].cash, w]]
+  cut 2026-12-31
+a3 (p = echo[adjustments[pay[2].cash, u]]): refused: RUN-NONE echo[adjustments[pay[2].cash, u]] doesn't exist: a field read of it
+  pinned: known 2026-07-01
+  unfulfilled: echo[adjustments[pay[2].cash, u]]
+  cut 2026-12-31
+a4 (p = echo[adjustments[pay[1].cash, w]]): 3.00 PLN
+  unfulfilled: echo[adjustments[pay[1].cash, w]]
+  cut 2026-12-01
+a4 (p = echo[adjustments[pay[1].cash, u]]): refused: RUN-NEG negative amount -1.00 PLN for leg cash of echo[adjustments[pay[1].cash, u]]
+  unfulfilled: echo[adjustments[pay[1].cash, u]]
+  cut 2026-12-01
+a4 (p = echo[adjustments[pay[2].cash, w]]): 6.00 PLN
+  unfulfilled: echo[adjustments[pay[2].cash, w]]
+  cut 2026-12-01
+a4 (p = echo[adjustments[pay[2].cash, u]]): refused: RUN-NEG negative amount -2.00 PLN for leg cash of echo[adjustments[pay[2].cash, u]]
+  unfulfilled: echo[adjustments[pay[2].cash, u]]
+  cut 2026-12-01
+a6 (p = echo[adjustments[pay[1].cash, w]]): refused: RUN-NONE echo[adjustments[pay[1].cash, w]] doesn't exist: a field read of it
+  pinned: known p.day = 2026-02-15
+  unfulfilled: echo[adjustments[pay[1].cash, w]]
+  cut 2026-02-15
+a6 (p = echo[adjustments[pay[1].cash, u]]): refused: RUN-NONE echo[adjustments[pay[1].cash, u]] doesn't exist: a field read of it
+  pinned: known p.day = 2026-02-15
+  unfulfilled: echo[adjustments[pay[1].cash, u]]
+  cut 2026-02-15
+a6 (p = echo[adjustments[pay[2].cash, w]]): refused: RUN-NONE echo[adjustments[pay[2].cash, w]] doesn't exist: a field read of it
+  pinned: known p.day = 2026-04-15
+  unfulfilled: echo[adjustments[pay[2].cash, w]]
+  cut 2026-04-15
+a6 (p = echo[adjustments[pay[2].cash, u]]): refused: RUN-NONE echo[adjustments[pay[2].cash, u]] doesn't exist: a field read of it
+  pinned: known p.day = 2026-04-15
+  unfulfilled: echo[adjustments[pay[2].cash, u]]
+  cut 2026-04-15
+a7 (p = echo[adjustments[pay[1].cash, w]]): refused: RUN-NONE echo[adjustments[pay[1].cash, w]] doesn't exist: a field read of it
+  pinned: known 2026-03-01
+  unfulfilled: echo[adjustments[pay[1].cash, w]]
+  cut 2026-12-31
+a7 (p = echo[adjustments[pay[1].cash, u]]): refused: RUN-NONE echo[adjustments[pay[1].cash, u]] doesn't exist: a field read of it
+  pinned: known 2026-03-01
+  unfulfilled: echo[adjustments[pay[1].cash, u]]
+  cut 2026-12-31
+a7 (p = echo[adjustments[pay[2].cash, w]]): refused: RUN-NONE echo[adjustments[pay[2].cash, w]] doesn't exist: a field read of it
+  pinned: known 2026-03-01
+  unfulfilled: echo[adjustments[pay[2].cash, w]]
+  cut 2026-12-31
+a7 (p = echo[adjustments[pay[2].cash, u]]): refused: RUN-NONE echo[adjustments[pay[2].cash, u]] doesn't exist: a field read of it
+  pinned: known 2026-03-01
+  unfulfilled: echo[adjustments[pay[2].cash, u]]
+  cut 2026-12-31
+a8 (p = pay[1]): 20.00 PLN
+  pinned: amt = 20.00 PLN
+  unfulfilled: pay[1]
+  cut 2026-12-31
+a8 (p = pay[2]): 40.00 PLN
+  pinned: amt = 20.00 PLN
+  unfulfilled: pay[2]
+  cut 2026-12-31
+b1 (a = adjustments[pay[1].cash, w]): refused: RUN-NONE echo[adjustments[pay[1].cash, w]] doesn't exist: a field read of it
+  pinned: known 2026-03-01
+  cut 2026-12-31
+b1 (a = adjustments[pay[2].cash, w]): refused: RUN-NONE echo[adjustments[pay[2].cash, w]] doesn't exist: a field read of it
+  pinned: known 2026-03-01
+  cut 2026-12-31
+b1 (a = adjustments[pay[1].cash, u]): refused: RUN-NONE echo[adjustments[pay[1].cash, u]] doesn't exist: a field read of it
+  pinned: known 2026-03-01
+  cut 2026-12-31
+b1 (a = adjustments[pay[2].cash, u]): refused: RUN-NONE echo[adjustments[pay[2].cash, u]] doesn't exist: a field read of it
+  pinned: known 2026-03-01
+  cut 2026-12-31
+b2: refused: RUN-NEG negative amount -1.00 PLN for leg cash of echo[adjustments[pay[1].cash, u]]
+  unfulfilled: echo[adjustments[pay[1].cash, u]]
+  unfulfilled: echo[adjustments[pay[1].cash, w]]
+  unfulfilled: echo[adjustments[pay[2].cash, u]]
+  unfulfilled: echo[adjustments[pay[2].cash, w]]
+  cut 2026-12-31
+b3: 0
+  pinned: known 2026-03-01
+  cut 2026-12-31
+b4: refused: RUN-NONE echo[adjustments[pay[1].cash, u]] doesn't exist: a field read of it
+  pinned: known 2026-07-01
+  unfulfilled: echo[adjustments[pay[1].cash, u]]
+  unfulfilled: echo[adjustments[pay[1].cash, w]]
+  unfulfilled: echo[adjustments[pay[2].cash, u]]
+  unfulfilled: echo[adjustments[pay[2].cash, w]]
+  cut 2026-12-31
+b5: 30.00 PLN
+  pinned: known 2026-03-01
+  unfulfilled: pay[1]
+  unfulfilled: pay[2]
+  cut 2026-12-31
+warning: WARN-UNREAD def chg is read by nothing
+warning: WARN-UNREAD def tg is read by nothing
+warning: WARN-UNREAD def tgr is read by nothing
+warning: WARN-UNREAD def tot is read by nothing
+warning: WARN-UNREAD def two_ is read by nothing

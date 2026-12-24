@@ -1,0 +1,26 @@
+scenario sc over base
+  tally 2
+  from 2026-03-01
+
+input dsc[p in crew]: date
+
+version sv
+  cite s
+  governs 2026-03-01..
+  known 2026-02-01
+  replace other = 20.00 PLN
+  crew + [jan] lives 2026-04-01..
+
+version sv2
+  cite s
+  governs always
+  known 2026-02-01
+  dsc = 2026-06-01
+
+ask a1: fee in sc with fee = other law 2026-06-01
+
+ask a2: diff(fee) in sc against base with fee = other law 2026-06-01
+
+ask a3: fee for p in crew on 2026-11-01 in sc with fee = other law dsc[p]
+
+ask a4: diff(fee) in sc against base for p in crew on 2026-11-01 with fee = other law day_of_p[p]

@@ -1,0 +1,111 @@
+model c01
+  tally 2
+  on 2032-10-31
+  start 2032-11-01
+  end 2033-03-31
+
+source story "C01: Five uncertain winter months"
+
+unit EUR: currency minor 0.01
+
+index sizes = [good, fair, poor]
+
+kind costs: transfers
+
+kind fees: transfers
+
+kind refills: transfers
+
+kind sweeps: transfers
+
+place current: accounts EUR lives 2000-01-01..
+
+place reserve: accounts EUR lives 2000-01-01..
+
+place world: outside lives 1900-01-01..
+
+input chance[s in sizes]: num
+
+input fee_dom: int
+
+input fee_of[s in sizes]: money EUR
+
+input fill_to: money EUR
+
+input keep_most: money EUR
+
+input living: money EUR
+
+input living_dom: int
+
+input rent: money EUR
+
+input rent_dom: int
+
+input rule_dom: int
+
+def fee_size[m in months]: dist = discrete(chance[s] for s in sizes) at day_of(m, fee_dom)
+
+move fee[m in months]: fees
+  on day_of(m, fee_dom)
+  leg cash from world to current amount fee_of[fee_size[m]]
+
+move pay_living[m in months]: costs
+  on day_of(m, living_dom)
+  leg cash from current to world amount living
+
+move pay_rent[m in months]: costs
+  on day_of(m, rent_dom)
+  leg cash from current to world amount rent
+
+move refill[m in months]: refills
+  on day_of(m, rule_dom)
+  when bal(current) < fill_to
+  reads current, reserve
+  leg cash from reserve to current amount min(fill_to - bal(current), bal(reserve))
+
+move sweep[m in months]: sweeps
+  on day_of(m, rule_dom)
+  when bal(current) > keep_most
+  reads current
+  before refill
+  leg cash from current to reserve amount bal(current) - keep_most
+
+ask q1_current: round(mean(bal(current, 2033-03-31)), minor(EUR), half-up)
+
+ask q1_reserve: round(mean(bal(reserve, 2033-03-31)), minor(EUR), half-up)
+
+ask q2: share(any(bal(reserve, d) == 0 EUR for d in 2032-11-25 .. 2033-03-25 step 1 day))
+
+ask q3: share(any(bal(current, d) < 0 EUR for d in 2032-11-01 .. 2033-03-31 step 1 day))
+
+ask q4_below: share(any(bal(current, d) < 0 EUR for d in 2032-11-01 .. 2033-03-31 step 1 day)) with fill_to = 900 EUR
+
+ask q4_higher: share((bal(reserve, 2033-03-31) as if {fill_to = 900 EUR}) > bal(reserve, 2033-03-31))
+
+ask q5_below: share(any(bal(current, d) < 0 EUR for d in 2033-02-01 .. 2033-03-31 step 1 day) where fee_size[2032-11] == poor and fee_size[2032-12] == fair and fee_size[2033-01] == fair)
+
+ask q5_reserve: round(mean(bal(reserve, 2033-03-31) where fee_size[2032-11] == poor and fee_size[2032-12] == fair and fee_size[2033-01] == fair), minor(EUR), half-up)
+
+version facts
+  cite story
+  governs always
+  known 2032-10-31
+  anchor current
+  anchor reserve
+  chance[fair] = 0.3
+  chance[good] = 0.5
+  chance[poor] = 0.2
+  fee_dom = 20
+  fee_of[fair] = 1100 EUR
+  fee_of[good] = 2100 EUR
+  fee_of[poor] = 350 EUR
+  fill_to = 1200 EUR
+  keep_most = 2000 EUR
+  living = 400 EUR
+  living_dom = 10
+  opening[current] = 1500 EUR at 2032-11-01 start
+  opening[reserve] = 900 EUR at 2032-11-01 start
+  rent = 800 EUR
+  rent_dom = 1
+  rule_dom = 25

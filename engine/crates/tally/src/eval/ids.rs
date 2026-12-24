@@ -23,11 +23,11 @@ use core::ops::Deref;
 use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
 
-use super::state::{Ctx, invariant};
+use super::state::{Ctx, Engine, LegsName, invariant};
 use crate::model::{BindInfo, Domain, KeyVal, Reality, World, lookup_order};
 use crate::syntax::Stop;
 use crate::time::Day;
-use crate::walk::At;
+use crate::walk::{At, RefusedSet};
 
 /// A key's number: the table that holds the key, and its place there.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -188,14 +188,25 @@ impl Keys {
     }
 }
 
-/// Whether the lookup's order tells `key` from every key that isn't `==` to it. An index's key
-/// or an option, a thing, a day and an integer are all the order compares. A period is ordered
-/// by its days, not its kind and step; a movement by its id, not the day it is read at; a
-/// stepped range's value by its text, not its type (`1.25 PLN` is money or a number).
+/// Whether the lookup's order tells `key` from every key that isn't `==` to it, or prints
+/// otherwise. An index's key or an option, a thing and a day are all the order compares. A period
+/// is ordered by its days, not its kind and step; a movement by its id, not the day it is read
+/// at; a stepped range's or a key list's value and an integer by its number and unit, not its
+/// type or its print (`100 %` is 1).
 fn told_apart(key: &KeyVal) -> bool {
     match key {
-        KeyVal::Key { .. } | KeyVal::Thing(_) | KeyVal::Day(_) | KeyVal::Int(_) => true,
-        KeyVal::Period(_) | KeyVal::Mv(_) | KeyVal::Value(_) => false,
+        KeyVal::Key { .. } | KeyVal::Thing(_) | KeyVal::Day(_) => true,
+        KeyVal::Int(_) | KeyVal::Period(_) | KeyVal::Mv(_) | KeyVal::Value(_) => false,
+    }
+}
+
+/// Whether two keys that are one print as one: a stepped range's value prints in its own
+/// range's type (L §2.5 Keys), every other key in one form.
+fn prints_alike((one, other): (&KeyVal, &KeyVal)) -> bool {
+    match (one, other) {
+        (KeyVal::Value(v), KeyVal::Value(other_v)) => v.text == other_v.text,
+        (KeyVal::Value(v), whole) | (whole, KeyVal::Value(v)) => v.text == whole.text(),
+        _ => true,
     }
 }
 
@@ -220,13 +231,21 @@ struct TupleAt {
     read: bool,
 }
 
-/// A key found by its value, in the order an index looks its keys up (R-47: no output).
+/// A key found by its value, in the order an index looks its keys up (R-47: no output); an
+/// adjustment the walk books a movement for apart from the same one any other binding gives,
+/// for a cell that reads it at an earlier cut finds it for the walk alone (L §4.5, §5.14.3).
 #[derive(Debug, Clone)]
 struct ByValue(KeyVal);
 
 impl Ord for ByValue {
     fn cmp(&self, other: &ByValue) -> Ordering {
-        lookup_order(&self.0, &other.0)
+        let order = lookup_order(&self.0, &other.0);
+        match (&self.0, &other.0) {
+            (KeyVal::Mv(one), KeyVal::Mv(two)) => {
+                order.then_with(|| one.listed_at().cmp(&two.listed_at()))
+            }
+            _ => order,
+        }
     }
 }
 
@@ -245,8 +264,16 @@ impl PartialEq for ByValue {
 impl Eq for ByValue {}
 
 /// A context's parts as numbers: the cut, the walk and its point, `with uncertain`,
-/// `partial`, the pins' layer, the world's layers (none: every one).
-type ContextParts = (Day, Option<(usize, At)>, (bool, bool), u32, Option<usize>);
+/// `partial`, whose refusals its legs meet, the pins' layer, the world's layers (none: every
+/// one).
+type ContextParts = (
+    Day,
+    Option<(usize, At)>,
+    (bool, bool),
+    LegsName,
+    u32,
+    Option<usize>,
+);
 
 /// The numbers one engine has given. A trace's own memo and an ask's cut moved keep them, so
 /// a cell in progress has one name throughout.
@@ -266,6 +293,26 @@ pub(super) struct Ids {
     contexts_made: u32,
     /// The context read last, tried first.
     last: Option<(Ctx, ContextId)>,
+    /// Each set of refused legs a movement's cell was named by (L §8 What a result reads).
+    refused: BTreeMap<RefusedSet, u32>,
+}
+
+impl Engine {
+    /// The number of the set `legs` of refused legs, one number a set. E §3.2; L §8 What a
+    /// result reads.
+    ///
+    /// # Errors
+    ///
+    /// `ENGINE-INVARIANT` past 2^32 sets.
+    pub(crate) fn refused_no(&mut self, legs: RefusedSet) -> Result<u32, Stop> {
+        let sets = &mut self.ids.refused;
+        if let Some(no) = sets.get(&legs) {
+            return Ok(*no);
+        }
+        let no = u32::try_from(sets.len()).map_err(|_| invariant("the sets of refused legs"))?;
+        sets.insert(legs, no);
+        Ok(no)
+    }
 }
 
 impl Ids {
@@ -283,6 +330,7 @@ impl Ids {
             contexts: BTreeMap::new(),
             contexts_made: 0,
             last: None,
+            refused: BTreeMap::new(),
         }
     }
 
@@ -302,6 +350,7 @@ impl Ids {
             ctx.cut,
             ctx.at.map(|at| (at.walk, at.point)),
             (ctx.unc, ctx.partial),
+            ctx.legs.named(),
             ctx.layer.number(),
             match ctx.world {
                 World::Whole => None,
@@ -405,6 +454,7 @@ impl Ids {
         let kept = self.tuple_mut(tuple)?;
         if let Some(list) = &kept.list
             && list.vals == vals
+            && list.vals.iter().zip(&vals).all(prints_alike)
         {
             let list = Rc::clone(list);
             return Ok(Keys { tuple, list });
@@ -504,6 +554,7 @@ mod tests {
     use super::{Ids, KeyId, Keys, TupleId};
     use crate::eval::state::Ctx;
     use crate::model::{KeyVal, MvRef, MvSrc, RangeValue, Reality, Value, World};
+    use crate::num::Num;
     use crate::time::{Day, Period, PeriodKind, Step};
 
     /// Two indexes with a key of one name, and a def keyed by both.
@@ -675,27 +726,37 @@ ask qa: cap[a, c] law 2026-03-01
                 src: MvSrc::Obs,
             }))
         };
-        let shown = |value| {
+        let shown = |text: &str| {
             KeyVal::Value(Box::new(RangeValue {
-                value,
-                text: "1.25 PLN".to_owned(),
+                value: Value::int(1),
+                text: text.to_owned(),
+                number: Num::int(1),
+                same: "1 PLN".to_owned(),
             }))
         };
         let pairs = [
             (year(Step::Months(12)), year(Step::Days(364))),
             (mv(day(3, 1)), mv(day(4, 1))),
-            (shown(Value::Text("a".to_owned())), shown(Value::None)),
+            (shown("1 PLN"), shown("1.00 PLN")),
+            (KeyVal::Int(1), shown("100 %")),
         ];
         let m = reality();
         let mut ids = Ids::new();
         for (one, other) in pairs {
-            assert_ne!(one, other, "two keys");
+            assert!(
+                one != other || one.text() != other.text(),
+                "two keys, or one that prints two ways"
+            );
             let one = ids.keys(&m, &[], vec![one]).expect("numbered");
             let other = ids.keys(&m, &[], vec![other]).expect("numbered");
             assert_eq!(one.tuple(), other.tuple(), "with one number");
+            assert!(
+                *one != *other || one.first().map(KeyVal::text) != other.first().map(KeyVal::text),
+                "each list as it was given"
+            );
             assert!(!one.alone() && !other.alone(), "{one:?} isn't alone");
         }
-        for key in [KeyVal::Day(day(3, 1)), KeyVal::Int(3), key("tenant", "a")] {
+        for key in [KeyVal::Day(day(3, 1)), key("tenant", "a")] {
             let keys = ids.keys(&m, &[], vec![key]).expect("numbered");
             assert!(keys.alone(), "{keys:?} has its number alone");
         }

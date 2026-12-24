@@ -1,0 +1,121 @@
+
+
+model g
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "the refusal is the negative amount of m0's leg, not a circle"
+
+ask f3: bal(p2, 2026-06-20) from u for u in [2026-01-01, 2026-02-10, 2026-03-20, 2026-05-10]
+
+ask f2: bal(p3, 2026-06-20) from u for u in [2026-01-01, 2026-02-10, 2026-03-20, 2026-05-10]
+
+ask f1: bal(p0, 2026-06-20) from u for u in [2026-01-01, 2026-02-10, 2026-03-20, 2026-05-10]
+
+ask f0: bal(p1, 2026-06-20) from u for u in [2026-01-01, 2026-02-10, 2026-03-20, 2026-05-10]
+
+ask a3: bal(p2, 2026-06-20)
+
+ask a2: bal(p3, 2026-06-20)
+
+ask a1: bal(p0, 2026-06-20)
+
+ask a0: bal(p1, 2026-06-20)
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  d1 = 2026-02-10
+  d2 = 2026-03-10
+  d3 = 2026-04-10
+  d4 = 2026-05-10
+  d5 = 2026-06-10
+  d6 = 2026-06-15
+  e = 2026-06-20
+  five = 5 PLN
+  two = 2
+  lim = 60 PLN
+  opening[p1] = 30 PLN at 2026-01-01 start
+  opening[p0] = 1 PLN at 2026-01-01 start
+  opening[p3] = 32 PLN at 2026-01-01 start
+  opening[p2] = 6 PLN at 2026-01-01 start
+
+move zq01mv: transfers
+  on d3
+  reads p2
+  leg cash from world to p3 amount bal(p2, e) from d3
+
+move zq04mv: transfers
+  on d5
+  leg cash from p1 to p2 amount five
+
+move zq08mv: transfers
+  on d3
+  reads p1
+  leg cash from p1 to world amount bal(p1)
+
+move zq02mv: transfers
+  on d2
+  leg cash from p0 to world amount five
+
+move zq03mv: transfers
+  on d1
+  leg cash from p1 to p3 amount five
+
+move zq05mv: transfers
+  on d3
+  when (bal(p0, e) from d3) > lim
+  reads p0, p3
+  leg cash from p3 to p1 amount bal(p3, e) from d3
+
+move zq06mv: transfers
+  on d4
+  when (bal(p0, e) from d4) > lim
+  reads p0
+  leg cash from p2 to world amount five
+
+move zq07mv: transfers
+  on d5
+  when (bal(p3, e) from d5) < lim
+  reads p0, p3
+  leg cash from p0 to p1 amount bal(p0)
+
+input lim: money PLN
+
+input five: money PLN
+
+input e: date
+
+input two: num
+
+input d6: date
+
+input d5: date
+
+input d4: date
+
+input d3: date
+
+input d2: date
+
+input d1: date
+
+place world: outside lives 1900-01-01..
+
+place p2: accounts PLN lives 2026-01-01..
+
+place p3: accounts PLN lives 2026-01-01..
+
+place p0: accounts PLN lives 2026-01-01..
+
+place p1: savings lives 2026-01-01..
+
+kind debts2: place PLN max 0
+
+kind savings: place PLN min 0
+
+unit PLN: currency minor 0.01
+
+source s "x"

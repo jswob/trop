@@ -78,7 +78,7 @@ pub(super) fn balance_line(
         whole: false,
         alone: false,
         met,
-        laws: None,
+        sides: None,
         unknown: super::check::hole_days(&[&item]),
     })
 }
@@ -461,15 +461,16 @@ fn reading_text(
     let Some((sid, seen)) = rows.and_then(|r| r.iter().next()) else {
         return Ok(format!("{word} = {value}"));
     };
+    let version = seen.stated_by()?;
     let cite = &m
         .versions
-        .get(&seen.version)
+        .get(version)
         .ok_or_else(|| invariant("a reading of a version load didn't build"))?
         .cite;
     let mut s = format!(
         "{word} {sid} = {value}, {} (version {}, source {cite}",
         reading_instant(m, sid)?,
-        seen.version
+        version
     );
     if let Some(l) = &seen.locator {
         s = format!("{s}, locator \"{l}\"");
@@ -489,7 +490,7 @@ fn reading_text(
         return Ok(s);
     };
     let gap_shown = gap_text(m, &gap.gap, unit)?;
-    let role = match m.versions.get(&seen.version) {
+    let role = match m.versions.get(version) {
         Some(v) => v
             .gap_roles
             .iter()

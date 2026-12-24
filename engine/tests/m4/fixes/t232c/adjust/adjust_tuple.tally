@@ -1,0 +1,54 @@
+model m
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+  note "a pin read at a cut that names the tuple is set per tuple, else the domains read it (rulings 72 and 73)"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+place world: outside lives 1900-01-01..
+
+place c: accounts PLN lives 2026-01-01..
+
+index ks = [a, b]
+
+input w[k in ks]: num
+
+input n: num
+
+input fee: money PLN
+
+input dd: date
+
+input late: date
+
+move pay: transfers
+  on dd
+  leg cash from world to c amount fee
+
+ask t1: x.change for x in adjustments over 2026, j in 1 .. n step 1 with n = mean(w[i] for i in ks) as known x.adjusts.day
+
+ask t2: x.change for x in adjustments over 2026, j in 1 .. n step 1 with n = mean(w[i] for i in ks) as known late
+
+ask t4: n for x in adjustments over 2026, j in ks with n = w[j] as known x.adjusts.day
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  fee = 5.00 PLN
+  dd = 2026-03-01
+  late = 2026-08-01
+  n = 1
+  w[a] = 1
+  w[b] = 3
+  opening[c] = 0.00 PLN at 2026-01-01 start
+
+version v2
+  cite s
+  governs always
+  known 2026-07-01
+  replace fee = 11.00 PLN

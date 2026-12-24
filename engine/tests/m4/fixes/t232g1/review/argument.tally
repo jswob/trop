@@ -1,0 +1,46 @@
+model argument
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "a bare 1 passed to a num % parameter is a lone figure, 1 %; beside a per cent inside the argument it is the whole; a number an operation made is no bare figure"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input rise: num %
+
+band tier(x: num %): num %
+
+band flat(x: num): num
+
+band toll(x: num %): money PLN
+
+ask a1: tier(1), tier(1 %), tier(100 %), tier(-1)
+
+ask a3: tier(1 - rise), tier(rise), tier(min(1, rise))
+
+ask a4: flat(1), flat(1 %), flat(rise)
+
+ask a5: toll(1), toll(100 %)
+
+ask a6: marginal(tier, 1), marginal(tier, 100 %)
+
+ask a7: abs(-1) + rise, abs(1) + rise, (0 + 1) + rise, 1 + rise
+
+ask a8: tier(1) with rise = 1
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  rise = 4.1
+  tier: [-100 %, 0 %) = 9
+  tier: [0 %, 1 %) = 3
+  tier: [1 %, 50 %) = 5
+  tier: [50 %, inf) = 7
+  flat: [0, 1) = 0.5
+  flat: [1, inf) = 2
+  toll: [0 %, 50 %) = 1 PLN
+  toll: [50 %, inf) = 2 PLN

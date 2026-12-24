@@ -1,0 +1,53 @@
+# E §4.3 step 1 (tally 2.3.2, ruling 60, #292): a forecast reads the days before its start from the walk it continues.
+# A past balance `with uncertain`: 1000 + 2 * 10 + 10 = 1030, forecast as planned. It was 1040.
+=== m.tally
+model past_unc
+  tally 2
+  on 2026-01-01
+  start 2026-01-01
+  end 2026-12-31
+source s "own"
+unit PLN: currency minor 0.01
+kind gifts: transfers uncertain
+place konto: accounts PLN lives 2026-01-01..
+place sav: accounts PLN lives 2026-01-01..
+place world: outside lives 1900-01-01..
+input d10: date
+input d5: date
+input seen: date
+input each: money PLN
+move gift: gifts
+  on d5
+  leg cash from world to konto amount each
+move wage[m in months]: transfers
+  on day_of(m, five)
+  leg cash from world to konto amount each
+input five: int
+move look: transfers
+  on d10
+  reads konto
+  leg cash from konto to sav amount bal(konto, seen) with uncertain
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  d10 = 2026-04-10
+  d5 = 2026-02-05
+  seen = 2026-02-28
+  five = 5
+  each = 10 PLN
+  opening[konto] = 1000 PLN at 2026-01-01 start
+  opening[sav] = 0 PLN at 2026-01-01 start
+ask a: bal(sav, 2026-05-01), bal(sav, 2026-05-01) from 2026-04-01, bal(sav, 2026-05-01) from 2026-01-01
+ask b: bal(sav, 2026-05-01) from 2026-04-01
+ask c: bal(konto, 2026-05-01) with uncertain, bal(konto, 2026-05-01) from 2026-04-01 with uncertain, bal(konto, 2026-05-01) from 2026-01-01 with uncertain
+=== expect
+a: (1 030.00 PLN, 1 030.00 PLN, 1 030.00 PLN)
+  uncertain: gift
+  cut 2026-01-01
+b: 1 030.00 PLN
+  uncertain: gift
+  cut 2026-01-01
+c: (20.00 PLN, 10.00 PLN, 20.00 PLN)
+  uncertain: gift
+  cut 2026-01-01

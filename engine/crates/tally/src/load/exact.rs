@@ -11,10 +11,9 @@
 use super::calls::arity;
 use super::check::{Checker, Scope, invariant};
 use super::random::strip;
-use super::texts::text;
+use super::texts::{figure_text, text};
 use super::types::{
-    Typed, converts, key_value_kind, lit_expr, num, numcls, refused, uerr, unit_error, unit_of,
-    unit_stop,
+    Typed, converts, key_value_kind, num, numcls, refused, uerr, unit_error, unit_of, unit_stop,
 };
 use crate::base::Load;
 use crate::model::{CodeKind, NameKind, Node, NodeKind, Reality, Rel, Ty, Unit};
@@ -150,7 +149,7 @@ impl Checker {
                 if value.is_zero() || value.is_negative() {
                     return Err(refused(
                         Load::Domain,
-                        format!("to {}: a step that is not positive", n.text),
+                        format!("to {}: a step that is not positive", figure_text(n)),
                     ));
                 }
                 return Ok(Some(value));
@@ -653,7 +652,7 @@ impl Checker {
         } else {
             ft
         };
-        self.cmp(m, scope, &s.left, CmpOp::Eq, &s.right, depth)?;
+        self.cmp_sides(m, scope, &s.left, CmpOp::Eq, &s.right, depth)?;
         let side = |t: &Ty| numcls(m, t).is_some() || matches!(t, Ty::Hole | Ty::Unseen);
         if !side(&ft) || !side(&gt) {
             return Err(uerr(format!(
@@ -666,7 +665,7 @@ impl Checker {
         bracketed.allow_lit = true;
         let mut ends = Vec::new();
         for end in [&s.lo, &s.hi] {
-            let e = lit_expr(end);
+            let e = end.expr();
             if !super::pins::pin_literal(m, &bracketed, &e, &vt)? {
                 let t = self.expr(m, &bracketed, &e, Some(&vt), depth)?;
                 self.assign(m, &bracketed, &vt, &e, &t, "the bracket of solve")?;
@@ -700,8 +699,13 @@ impl Checker {
             Some((n.value.checked_mul(&factor).map_err(unit_stop)?, su))
         } else {
             let vu = num_unit(m, &vt)?;
-            self.step_check(m, &bracketed, &s.unit, &vu, depth)?
-                .map(|value| (value, vu))
+            let value = self.step_check(m, &bracketed, &s.unit, &vu, depth)?;
+            let bare = matches!(&s.unit, Step::Number(n) if n.unit.is_none());
+            let value = match value {
+                Some(value) if bare => Some(lone(&value, &vt)?),
+                value => value,
+            };
+            value.map(|value| (value, vu))
         };
         if let Ty::Money(cur) = &vt {
             minor_step(m, cur, &s.unit, step.as_ref().map(|(value, _)| value))?;
@@ -776,6 +780,15 @@ fn not_a_target(e: &Expr) -> Stop {
     )
 }
 
+/// The value of `figure`, a lone one in the bracket or the step of a `solve` for an item of type
+/// `vt`: in the type's unit, so per cent in a `num %` (tally 2.3.2 rulings 22). L §5.18, §7.1.
+fn lone(figure: &Num, vt: &Ty) -> Result<Num, Stop> {
+    let Ty::Num(_, lone) = vt else {
+        return Ok(figure.clone());
+    };
+    lone.quantity(figure).map_err(unit_stop)
+}
+
 /// A bracket literal's value and unit, when it is a number literal; a rate's needs its
 /// period (refcore's `_lit_value`). L §5.18.
 fn lit_value(end: &Lit, vt: &Ty) -> Result<Option<(Num, Unit)>, Stop> {
@@ -786,7 +799,7 @@ fn lit_value(end: &Lit, vt: &Ty) -> Result<Option<(Num, Unit)>, Stop> {
         if *vt == Ty::Rate {
             return Ok(None);
         }
-        return Ok(Some((n.value.clone(), Unit::one())));
+        return Ok(Some((lone(&n.value, vt)?, Unit::one())));
     };
     let terms = unit
         .terms

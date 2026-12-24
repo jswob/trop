@@ -1,0 +1,65 @@
+model c
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "a forecast inside a forecast that ends is no circle (E 4.3; rulings 47, 64)"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+place x: accounts PLN lives 2026-01-01..
+
+place y: accounts PLN lives 2026-01-01..
+
+place z: accounts PLN lives 2026-01-01..
+
+place world: outside lives 1900-01-01..
+
+input ten: money PLN
+
+input half: num
+
+input d0: date
+
+input d1: date
+
+input d2: date
+
+input d3: date
+
+input d4: date
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  opening[x] = 100 PLN at 2026-01-01 start
+  opening[y] = 200 PLN at 2026-01-01 start
+  opening[z] = 300 PLN at 2026-01-01 start
+  ten = 10 PLN
+  half = 0.5
+  d0 = 2026-01-01
+  d1 = 2026-02-10
+  d2 = 2026-03-10
+  d3 = 2026-04-10
+  d4 = 2026-05-10
+
+move late: transfers
+  on d4
+  reads x
+  leg cash from y to world amount (bal(x, d4 start) from d0) - (bal(x, d3) from d0)+ ten
+
+move early: transfers
+  on d3
+  reads y
+  leg cash from z to world amount bal(y, d4) from d1
+
+move other: transfers
+  on d2
+  leg cash from world to x amount ten
+
+ask plan: bal(y, 2026-12-31), bal(z, 2026-12-31)
+
+ask fore: bal(y, 2026-12-31) from t, bal(z, 2026-12-31) from t for t in [2026-01-01, 2026-01-02, 2026-02-10, 2026-03-11]

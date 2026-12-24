@@ -1209,6 +1209,54 @@ version card_2026
   rate[q2] = 0 "the card"
   opening[konto] = 500.00 PLN at 2026-01-01 start "the card"
 ,,1:1,81:refused: LOAD-LITERAL figure 100.00 PLN in a rule; make it a row (base.tally:32)
+,17:basic/literal-one,12:LOAD-LITERAL,5:basic,32:run base.tally --ask zz_m0_probe,1079:10:base.tally,1059:model basic
+  tally 2
+  on 2026-03-01
+  start 2026-01-01
+  end 2026-12-31
+  note "T's base for M0's load-code fixtures (invented): it loads clean; each fixture of codes/m0/edits.tsv changes one line"
+
+source card "T's fixture card (invented)"
+
+unit PLN: currency minor 0.01
+
+index qs = [q1, q2]
+
+input amt: money PLN
+
+input day: date
+
+input rate[k in qs]: num
+
+def fee[k in qs]: money PLN
+  rule base v card_2026 = round(amt * rate[k], minor(PLN), half-up)
+  rule waived beats base v card_2026 = 0 PLN when rate[k] == 0
+
+def total: money PLN = sum(fee[k] for k in qs)
+
+def growth: num %
+  rule whole v card_2026 = 1
+
+place konto: accounts PLN lives 2026-01-01..
+
+place world: outside lives 1900-01-01..
+
+move pay: transfers
+  on day
+  leg cash from konto to world amount fee[q1]
+
+ask q: total, bal(konto, 2026-12-31)
+
+version card_2026
+  cite card
+  governs always
+  known 2026-01-01
+  amt = 100.00 PLN "the card"
+  day = 2026-02-10 "the card"
+  rate[q1] = 0.1 "the card"
+  rate[q2] = 0 "the card"
+  opening[konto] = 500.00 PLN at 2026-01-01 start "the card"
+,,1:1,83:refused: LOAD-LITERAL a bare 1 in a num % rule; write 100 % or 1 % (base.tally:27)
 ,13:basic/governs,12:LOAD-GOVERNS,5:basic,111:run base.tally --ask L §5.3, §8.3 LOAD-GOVERNS: a version whose rows have no time of their own and no governs,1013:10:base.tally,994:model basic
   tally 2
   on 2026-03-01
@@ -5629,7 +5677,7 @@ version card_2026
   rate[q2] = 0 "the card"
   opening[konto] = 500.00 PLN at 2026-01-01 start "the card"
 ,,1:1,91:refused: LOAD-PRICE value(st) in PLN holds units in etf_u and states no by (base.tally:30)
-,19:basic/random-closed,11:LOAD-RANDOM,5:basic,32:run base.tally --ask zz_m0_probe,1103:10:base.tally,1083:model basic
+,18:basic/random-plain,11:LOAD-RANDOM,5:basic,32:run base.tally --ask zz_m0_probe,1044:10:base.tally,1024:model basic
   tally 2
   on 2026-03-01
   start 2026-01-01
@@ -5645,8 +5693,6 @@ index qs = [q1, q2]
 input amt: money PLN
 
 input day: date
-
-input u4: dist
 
 input rate[k in qs]: num
 
@@ -5664,7 +5710,7 @@ move pay: transfers
   on day
   leg cash from konto to world amount fee[q1]
 
-ask q: total, bal(konto, 2026-12-31), mean(u4 * u4)
+ask q: total, bal(konto, 2026-12-31), mean(total)
 
 version card_2026
   cite card
@@ -5672,11 +5718,10 @@ version card_2026
   known 2026-01-01
   amt = 100.00 PLN "the card"
   day = 2026-02-10 "the card"
-  u4 = uniform(0, 4) to 0.001 "the card"
   rate[q1] = 0.1 "the card"
   rate[q2] = 0 "the card"
   opening[konto] = 500.00 PLN at 2026-01-01 start "the card"
-,,1:1,92:refused: LOAD-RANDOM mean(u4 * u4) has no closed form; state paths N seed S (base.tally:36)
+,,1:1,119:refused: LOAD-RANDOM mean of a value that is not random: a query is asked of a random value (L §5.16) (base.tally:34)
 ,16:basic/random-cdf,11:LOAD-RANDOM,5:basic,32:run base.tally --ask zz_m0_probe,1114:10:base.tally,1094:model basic
   tally 2
   on 2026-03-01

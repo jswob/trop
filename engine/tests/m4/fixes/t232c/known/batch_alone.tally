@@ -1,0 +1,40 @@
+model batch_alone
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+source s "invented"
+unit PLN: currency minor 0.01
+kind pot: place PLN min 0
+place acct: accounts PLN lives 2026-01-01..
+place shop: accounts PLN lives 2026-01-01..
+place gone: accounts PLN lives 2026-01-01..2026-01-31
+place box: pot lives 2026-01-01..
+input d: date
+input e: date
+input take: money PLN
+input more: money PLN
+move op: transfers
+  on d
+  leg cash from gone to acct amount take
+move pay: transfers
+  on d
+  leg cash from box to shop amount op.cash.amount
+move also: transfers
+  on d
+  leg cash from box to acct amount more
+ask also_moves: also.cash.amount
+ask boxed: bal(box, d)
+ask later_on: bal(box, e)
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  d = 2026-03-10
+  e = 2026-05-01
+  take = 50.00 PLN
+  opening[acct] = 500.00 PLN at 2026-01-01 start
+  opening[shop] = 0.00 PLN at 2026-01-01 start
+  opening[gone] = 0.00 PLN at 2026-01-01 start
+  more = 30.00 PLN
+  opening[box] = 10.00 PLN at 2026-01-01 start

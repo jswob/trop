@@ -10,17 +10,24 @@ still fall in (HOLE-IMPRECISE), and the refusal that holds from a refused leg on
 Installed as Engine methods (`m_<name>` -> `<name>`).
 """
 import bisect
+import contextlib
+import copy
 import datetime
+import functools
 
 from .dates import ONE_DAY, next_day
-from .moves import item_in_world, order_key, same_groups
+from .moves import item_in_world, order_key, same_groups, at_point
 from .errors import TallyError, Refusal, LoadError, Unspecified, NotYet, load_now, RandomLine
 from .model import key_text, SameDiffers, in_world
-from .values import Num, Money, Hole, Thing, Mv, Iv, Rec, Text, NONE, CURRENCIES, fmt, fmt_hole, vkey, day_text
+from .values import Num, Money, Hole, Thing, Mv, Iv, Rec, Text, NONE, CURRENCIES, fmt, fmt_hole, vkey, nkey, day_text
 from .evaluate import carry_hole, imprecise_hole
+from .courses import on_course
 from .moves import Leg, Inst, ObsMv, AdjMv, PadMv, qty, unit_of_value, day_lo, day_hi, instant_text, merge
 
 EMPTY = frozenset()
+# what a decision's run has once its move is read at its point (Walk.dec_body)
+RUN_FIELDS = frozenset(('exists', 'legs', 'attrs', 'forp', 'fulfils', 'err', 'coll', 'attr_legs', 'when_coll', 'exist_coll',
+                        'read_places', 'live_places', 'changed', 'tspan'))
 
 
 def install(E):
@@ -52,6 +59,23 @@ def K_before(d):
 
 def kday(key):
     return datetime.date.fromordinal(key[0])
+
+
+def booked_by(key):
+    """The point up to which a plan booked at key reads the walk: its day's first batch, checked, included."""
+    return key[0], 3
+
+
+def seeing(fn):
+    """A step of a walk: what it evaluates sees the refusals the walk has made so far (mreads.m_refusals_seen)."""
+    @functools.wraps(fn)
+    def step(self, *a):
+        prev, self.eng.sees = self.eng.sees, (self, None)
+        try:
+            return fn(self, *a)
+        finally:
+            self.eng.sees = prev
+    return step
 
 
 # A decision's entry key holds its move id and its instance as two terms, compared each as its own type (E §4.1:
@@ -217,10 +241,14 @@ class Walk:
         self.base = base
         self.point = point          # the base point a projection starts after
         self.leftout = leftout
+        self.only = None            # the decisions it runs, where one place is read of it (m_proj_walk); None: all
         self.proj = proj
         self.unc = unc
         self.logs = {}
         self.joint_lo = {}          # place -> [(key, register entry)]: the joint model's own unlinked movements there
+        self.failed = None
+        self.due = {}               # on a course, day -> the plans its walk reads there (Walk.wait_plan)
+        self.changes_to = start - ONE_DAY   # on a course, the day through which the changes are read (read_changes)
         self.done = start - ONE_DAY
         self.sched = {}
         self.decs = {}              # decision instance id -> its run in this walk
@@ -235,6 +263,8 @@ class Walk:
         self.neg = {}
         self.touched = set()
         self.adj_regs = {}
+        self.adj_ents = {}          # adjustment id -> its lines in adj_regs, (place, line)
+        self.adj_bad = set()        # the adjustments the walk refused (adj_refusal)
         self.leftout_regs = {}
         self.leftout_by_place = {}
         self.later_by_place = {}
@@ -250,9 +280,26 @@ class Walk:
         self.post_e = []            # the instances dated after E, which flows counts (E §2; tally 2.1.7 S1, #93)
         self.bad_legs = {}          # (movement id, leg) -> the refusal of a leg the walk refused (E §4.2 step 5)
         self.bad_reads = {}         # (movement id, leg) -> what the sign rule's refusal of it rests on (P35)
-        self.hole_legs = {}         # (movement id, leg) -> the hole of a window leg its lifespan test leaves open
-        self.hole_flows = {}        # (movement id, leg) -> the hole a test some days of a window pass gives its reads
+        self.bad_at = {}            # (movement id, leg) -> the point of the walk it was refused at
+        self.bad_points = []        # those points, in order
+        self.rereads = {}           # (instance id, refusals seen) -> a plan read again as of its booking
         self.running = False
+        self.met = set()            # the open decisions its days came back to (Walk.meeting; tally 2.3.2, ruling 64)
+        self.busy = 0
+
+    @contextlib.contextmanager
+    def meeting(self):
+        """Keep which open decisions the walk comes back to while it is walked: what it holds then is right only for a
+        reader inside them (E §4.3 Nesting is finite: "still being evaluated"; tally 2.3.2, ruling 64)."""
+        eng = self.eng
+        outer, eng.met = eng.met, self.met
+        self.busy += 1
+        try:
+            yield
+        finally:
+            self.busy -= 1
+            eng.met = outer
+            outer |= self.met
 
     # -- E §9 invariant 2: worth moves only at the boundary or at an anchor ---------------------------------------
     def inside(self, place):
@@ -329,7 +376,7 @@ class Walk:
 
     def default(self, place, unit):
         if self.base is not None:
-            b = self.base.pstate(place, unit, self.point, raw=True)
+            b = self.base.pstate(place, unit, self.base_point(), raw=True)
             return St(b.val, b.hole, b.perm, b.imp, b.bad, -1, b.pbad)
         if place == '*' or unit == '*':
             return St(Num(0), rst=-1) if place == '*' else St(None)
@@ -444,6 +491,8 @@ class Walk:
     def at(self, key, kind, obj):
         self.sched.setdefault(key[0], []).append((key, kind, obj))
 
+    @seeing
+
     def prepare(self):
         eng = self.eng
         m = self.m
@@ -548,51 +597,10 @@ class Walk:
                             self.defer[pid][o] = k
         # plans
         for i in eng.plan_insts(ctx):
-            if i.move.id in self.leftout:
-                if i.status not in ('none',):
-                    self.count_leftout(i)
-                continue
-            st = i.status
-            if st == 'leftout':
-                self.note_leftout(i)
-                self.note_post_e(i, day_lo(i.day))
-                continue
-            if st in ('none', 'modelled'):
-                if st == 'none':
-                    self.note_none(i, ctx, S)
-                if st == 'modelled':
-                    self.modelled.append(i)
-                    if getattr(i, 'day_coll', None) is not None:
-                        # a covered leg: a balance before its day doesn't count it either, so the reads that decided
-                        # its day are in that balance's read set (L §8.2; tally 2.2.1 P35, N1)
-                        for lg in i.legs:
-                            if isinstance(lg.day, datetime.date):
-                                for p in (lg.frm, lg.to):
-                                    if isinstance(p, Thing):
-                                        self.later_by_place.setdefault(p.name, []).append((lg.day, i.day_coll))
-                    if not i.obs and not self.same_observed(i):
-                        # a planned instance in a covered span that nothing fulfils: open (L §5.19); one stated same
-                        # as an observed row is that observed movement (L §6.1), as for unfulfilled (TX-F1)
-                        for lg in i.legs:
-                            if isinstance(lg.day, datetime.date) and lg.day >= S:
-                                for p in (lg.frm, lg.to):
-                                    if isinstance(p, Thing):
-                                        self.at((lg.day.toordinal(), 2, 0, plan_key(i), 0), 'mark',
-                                                (p.name, lg.unit, ('open', i.id), i.coll))
-                continue
-            if st == 'uncertain':
-                self.uncertain.append(i)
-                continue
-            # a projection counts each leg by its own day, t through d, whatever the movement's (L §5.14.1, E §4.3
-            # step 2; tally 2.1.8 R16, #183): sched_leg leaves out the legs dated before its start
-            if st == 'refused':
-                self.sched_refused(i)
-                continue
-            if st == 'hole':
-                self.sched_hole(i)
-                continue
-            for lg in i.legs:
-                self.sched_leg(i, lg, 2)
+            if i.unread:
+                self.wait_plan(i)
+            else:
+                self.plan(i)
         # decisions
         for qid in sorted(m.moves):
             mi = m.moves[qid]
@@ -605,6 +613,8 @@ class Walk:
             for i in eng.decision_instances(mi, ctx):
                 d = i.day
                 if i.exists is False:
+                    continue
+                if self.only is not None and qid not in self.only and isinstance(d, datetime.date):
                     continue
                 # tally 2.1.7 R2 (#104): a decision instance refused before its point (its key's `where`) is scheduled
                 # at its point like any other, where run_one_body reads its legs' places and refuses those from there
@@ -646,13 +656,113 @@ class Walk:
                         continue
                     self.at(K_before(S), 'global_bad', i.err)
         # adjustments: HOLE-CHANGED and remainders (E §5 step 5)
-        if not self.proj:
+        if not self.proj and not on_course(ctx):
             for a in eng.adjustments(ctx):
                 if isinstance(a.exists, Hole):
                     # a hole-day instance's adjustment (E §5 step 1, C-4): its places are the hole on every day
                     # already; only a binding over adjustments reads it
                     continue
                 self.sched_adj(a)
+
+    def plan(self, i):
+        """Put a plan's instance in the walk by its status (E §4.2 step 2)."""
+        if i.move.id in self.leftout:
+            if i.status not in ('none',):
+                self.count_leftout(i)
+            return
+        eng, ctx, S = self.eng, self.tctx, self.start
+        st = eng.status(i, ctx) if i.status is None else i.status
+        if st == 'leftout':
+            self.note_leftout(i)
+            self.note_post_e(i, day_lo(i.day))
+            return
+        if st in ('none', 'modelled'):
+            if st == 'none':
+                self.note_none(i, ctx, S)
+            if st == 'modelled':
+                self.modelled.append(i)
+                if getattr(i, 'day_coll', None) is not None:
+                    # a covered leg: a balance before its day doesn't count it either, so the reads that decided
+                    # its day are in that balance's read set (L §8.2; tally 2.2.1 P35, N1)
+                    for lg in i.legs:
+                        if isinstance(lg.day, datetime.date):
+                            for p in (lg.frm, lg.to):
+                                if isinstance(p, Thing):
+                                    self.later_by_place.setdefault(p.name, []).append((lg.day, i.day_coll))
+                if not i.obs and not self.same_observed(i):
+                    # a planned instance in a covered span that nothing fulfils: open (L §5.19); one stated same
+                    # as an observed row is that observed movement (L §6.1), as for unfulfilled (TX-F1)
+                    for lg in i.legs:
+                        if isinstance(lg.day, datetime.date) and lg.day >= S:
+                            for p in (lg.frm, lg.to):
+                                if isinstance(p, Thing):
+                                    self.at((lg.day.toordinal(), 2, 0, plan_key(i), 0), 'mark',
+                                            (p.name, lg.unit, ('open', i.id), i.coll))
+            return
+        if st == 'uncertain':
+            self.uncertain.append(i)
+            return
+        # a projection counts each leg by its own day, t through d, whatever the movement's (L §5.14.1, E §4.3
+        # step 2; tally 2.1.8 R16, #183): sched_leg leaves out the legs dated before its start
+        if st == 'refused':
+            self.sched_refused(i)
+            return
+        if st == 'hole':
+            self.sched_hole(i)
+            return
+        for lg in i.legs:
+            self.sched_leg(i, lg, 2)
+
+    def wait_plan(self, i):
+        """On a course, a plan not read yet: read when the walk comes to its day, which makes its draws (L §5.16), so one
+        dated outside the days walked makes none. One whose day the walk doesn't come to is read at once."""
+        eng, ctx = self.eng, self.tctx
+        if i.move.id in self.leftout:
+            if eng.may_exist(i):
+                self.count_leftout(i)
+            return
+        if i.by_row:
+            self.modelled.append(i)
+            return
+        d = i.day
+        if not isinstance(d, datetime.date) or d < self.start and not self.proj:
+            self.plan(i)
+            return
+        if d < self.start:
+            return      # booked before the projection starts, which reads it in its starting balance alone
+        self.due.setdefault(d.toordinal(), []).append(i)
+        if any(r[0] == 'pinned' or r[0] == 'assumed' for r in i.day_coll.reg):
+            # a balance before its day reads what placed it there (L §8.2)
+            for pn in eng.places_of(i, ctx):
+                self.later_by_place.setdefault(pn, []).append((d, i.day_coll))
+
+    def read_plans(self, days):
+        """Read the plans that wait for these days, no reader's reads."""
+        for o in days:
+            for i in self.due.pop(o, ()):
+                self.eng.stack.append(_coll())
+                try:
+                    self.plan(i)
+                finally:
+                    self.eng.stack.pop()
+
+    def read_changes(self, day):
+        """On a course, read the changes known after the last day read, through `day` (E §5 step 5)."""
+        eng = self.eng
+        last = min(day, self.K)
+        if self.proj or not on_course(self.tctx) or \
+                not any(self.changes_to < c <= last for c, _vs in eng.known_dates()):
+            return
+        prev, eng._body_upto = eng.__dict__.get('_body_upto'), (None, last)
+        eng.stack.append(_coll())
+        try:
+            for a in eng.adjustments(self.tctx):
+                if a.day > self.changes_to and not isinstance(a.exists, Hole):
+                    self.sched_adj(a)
+        finally:
+            eng.stack.pop()
+            eng._body_upto = prev
+        self.changes_to = last
 
     def dec_hole(self, i, key, h, ctx):
         """A decision instance whose day is a hole (or a window no clause fixes) is a hole movement: both ends of its
@@ -744,7 +854,10 @@ class Walk:
         if first is None or (isinstance(d, datetime.date) and (not known or d < first)):
             first = d
         self.leftout_regs[mid] = (n + 1, first)
-        places = [p.name for lg in i.legs for p in (lg.frm, lg.to) if isinstance(p, Thing)]
+        if i.unread and not i.decision:
+            places = self.eng.places_of(i, self.tctx) if self.eng.may_exist(i) else ()
+        else:
+            places = [p.name for lg in i.legs for p in (lg.frm, lg.to) if isinstance(p, Thing)]
         if scen and not i.legs and getattr(i.move, 'decision', False):
             # a decision left out never runs, so its legs are the places they name: a scenario's decision before its
             # from is left out like any move (L §6.4; tally 2.2.1 P39)
@@ -826,6 +939,9 @@ class Walk:
             self.at(K_before(d), 'global_bad', i.err)
 
     def sched_adj(self, a):
+        if a.measured:
+            # a state it is measured between read a leg, which the walk may refuse by then (adj_refusal)
+            self.at(K_before(max(a.day, self.start)), 'adjread', a)
         if a.err is not None:
             # tally 2.1.2 (issue #34): a refused adjustment refuses the adjusted leg's places from V.known, where an
             # unsettled one makes them the HOLE-CHANGED hole (L §5.14.3 Detection, L §8.4 a refusal outranks a hole)
@@ -851,9 +967,12 @@ class Walk:
                 self.at(K_before(d), 'changed', (p.name, a.leg.unit, q, a))
         if txt is not None:
             for p in ends:
-                self.adj_regs.setdefault(p.name, []).append((a.day, ('adjustment', txt[len('adjustment: '):])))
+                ent = (a.day, ('adjustment', txt[len('adjustment: '):]))
+                self.adj_regs.setdefault(p.name, []).append(ent)
+                self.adj_ents.setdefault(a.id, []).append((p.name, ent))
 
     # -- the walk ---------------------------------------------------------------------------------------------------
+    @seeing
     def run_to(self, day):
         """Walk through `day`. A walk that failed on day D refuses the reads of D or later and answers an earlier
         day's from the days it walked (tally 2.1.7 R1, #127: a read of day d reads the walk's prefix through d, so the
@@ -866,19 +985,38 @@ class Walk:
             if fd is None or day >= fd:
                 raise self.failed
             return
+        d = self.done + ONE_DAY
         try:
-            while self.done < day:
-                d = self.done + ONE_DAY
-                self.walk_day(d)
-                self.done = d
+            with self.meeting():
+                if self.done < day:
+                    self.read_changes(day)
+                while self.done < day:
+                    d = self.done + ONE_DAY
+                    self.walk_day(d)
+                    self.done = d
         except TallyError as e:
             self.failed = e
             self.failed_day = d
             raise
 
+    def start_day(self, d):
+        """What stands at the start of d, its start readings, and nothing d books (mreads.m_walk_at)."""
+        self.touched, self.batch_legs = set(), {}
+        self.read_changes(d)
+        for key, kind, obj in sorted(self.sched.pop(d.toordinal(), []), key=lambda a: a[0]):
+            if key[1] <= 0:
+                self.act(key, kind, obj)
+        self.parts_flush((d.toordinal(), 0, 999))
+
     def walk_day(self, d):
+        self.read_plans([d.toordinal()])
         acts = self.sched.pop(d.toordinal(), [])
         acts.sort(key=lambda a: a[0])
+        # the day's plans, read as of their booking: what earlier days refused, then what the batch itself does
+        plans = [(k, obj[0], obj[1]) for k, kind, obj in acts if kind in ('leg', 'legq') and k[1] <= 2]
+        for k, i, lg, err in [(k, i, lg, self.reread(i, lg, k)) for k, i, lg in plans]:
+            if err is not None:
+                self.refuse_leg(i, lg, err, k)
         self.touched = set()
         self.batch_legs = {}
         batch_open = True
@@ -896,6 +1034,7 @@ class Walk:
                 # the day's first batch ends: its sign rule, taken together (L §5.10 point 1)
                 batch_open = False
                 self.check_batch(d, (d.toordinal(), 2, 9, '\uffff', 9))
+                self.settle_batch(plans, (d.toordinal(), 2, 9, '\uffff', 9))
                 self.parts_flush((o_, 2, 999))
             if closing is None and key[1] >= 4:
                 # the readings at the day's end: their pads are tested together (L §5.10 point 3; E §4.2 step 5)
@@ -911,6 +1050,7 @@ class Walk:
             self.parts_flush((o_, 0, 999))
         if batch_open:
             self.check_batch(d, (d.toordinal(), 2, 9, '\uffff', 9))
+            self.settle_batch(plans, (d.toordinal(), 2, 9, '\uffff', 9))
             self.parts_flush((o_, 2, 999))
         if closing is not None:
             self.grp_legs = None
@@ -973,7 +1113,7 @@ class Walk:
             for mv, lg in bl[(place, u)]:
                 if (mv.id, lg.name) in self.bad_legs:
                     continue
-                self.bad_legs[(mv.id, lg.name)] = err
+                self.refuse_leg(mv, lg, err, key)
                 c = _coll()
                 if rc is not None:
                     c.merge(rc)
@@ -1048,12 +1188,19 @@ class Walk:
             self.book_obs_leg(o, lg, key)
         elif kind == 'leg':
             i, lg = obj
+            if (i.id, lg.name) in self.bad_legs:
+                # it read a leg an earlier day refused (reread)
+                self.leg_bad(i, lg, self.bad_legs[(i.id, lg.name)], key)
+                return
             reg = ()
             if i.status == 'past' and not i.obs and not self.same_observed(i):
                 reg = (('unfulfilled', i.id),)
             self.book_leg(i, lg, key, reg=reg, coll=i.coll)
         elif kind == 'legq':
             i, lg, qs = obj
+            if (i.id, lg.name) in self.bad_legs:
+                self.leg_bad(i, lg, self.bad_legs[(i.id, lg.name)], key)
+                return
             q = set(qs)
             if isinstance(lg.amount, Hole):
                 q |= lg.amount.qs
@@ -1074,8 +1221,20 @@ class Walk:
             for p in (lg.frm, lg.to):
                 if isinstance(p, Thing):
                     self.add(p.name, lg.unit or '*', Ent(key, 'perm', qs=qs, mv=i, coll=i.coll, flow=Hole(qs)))
+        elif kind == 'adjread':
+            err = self.adj_refusal(obj) if obj.err is None else None
+            if err is not None:
+                # as sched_adj's refused one: no hole beside it, and no remainder to list
+                self.adj_bad.add(obj.id)
+                for p, ent in self.adj_ents.get(obj.id, ()):
+                    self.adj_regs[p].remove(ent)
+                for p in (obj.leg.frm, obj.leg.to):
+                    if isinstance(p, Thing):
+                        self.add(p.name, '*', Ent(key, 'bad', err=err, mv=obj))
         elif kind == 'changed':
             place, unit, q, a = obj
+            if a.id in self.adj_bad:
+                return
             self.add(place, unit or '*', Ent(key, 'perm', qs=q, mv=a, coll=a.coll, note='changed'))
         elif kind == 'mark':
             place, unit, r, c = obj
@@ -1094,6 +1253,154 @@ class Walk:
             place, err, i = obj
             self.add(place, '*', Ent(key, 'bad', err=err, mv=i))
 
+    # -- the refused legs, and the movements that read them (L §8 What a result reads; E §4.2 step 5) -------------
+    def refuse_leg(self, mv, lg, err, key):
+        """Keep a leg's refusal, with the point of the walk that made it."""
+        self.bad_legs[(mv.id, lg.name)] = err
+        self.bad_at[(mv.id, lg.name)] = key
+        bisect.insort(self.bad_points, key)
+
+    def base_point(self):
+        """The point up to which a projection reads the walk it continues: a decision's, before its own legs."""
+        p = self.point
+        return p[:4] + (p[4] - 1,) if p is not None and p[1] == 3 else p
+
+    def holding(self, key):
+        """The walk that holds an instant, and the instant there (E §4.3 step 1; tally 2.3.2, ruling 60): a
+        projection's walk holds what follows the point it starts after, the walk it continues everything up to it. Every
+        read of a day's state asks it; a walk's own booking doesn't, which starts from the balance at that point."""
+        w = self
+        while w.base is not None and w.point is not None and (key[0] < w.point[0] or key <= w.point):
+            key = min(key, w.base_point())
+            w = w.base
+        return w, key
+
+    def chain(self):
+        """This walk and those it continues, each with the point up to which it is read (None: all of it)."""
+        w, cut = self, None
+        while w is not None:
+            yield w, cut
+            if w.point is not None:
+                cut = w.point if cut is None else min(cut, w.point)
+            w = w.base
+
+    def before_start(self, point):
+        """Of the walk a projection continues, a reader takes only the refusals before the projection's start."""
+        return self.point if point is None or self.point is None else min(point, self.point)
+
+    def refusal(self, mid, leg, point=None):
+        """A leg's refusal made before point (None: so far), here or in the walk this one continues, and its reads."""
+        w = self
+        while w is not None:
+            at = w.bad_at.get((mid, leg))
+            if at is not None and (point is None or at < point):
+                return w.bad_legs[(mid, leg)], w.bad_reads.get((mid, leg))
+            point = w.before_start(point)
+            w = w.base
+        return None, None
+
+    def refusals(self, point=None):
+        """How many legs are refused before point (None: so far), in the walk this one continues too."""
+        n = len(self.bad_points) if point is None else bisect.bisect_left(self.bad_points, point)
+        return n + (self.base.refusals(self.before_start(point)) if self.base is not None else 0)
+
+    def reread(self, i, lg, key):
+        """The refusal of a plan's leg once the plan is read again as of its booking, or None: refused where its amount
+        reads a leg this walk has refused, or where anything else of the plan does. Its day and existence stay as
+        planned."""
+        legs = i.coll.legs if i.coll is not None else None
+        point = booked_by(key)
+        if not legs or isinstance(lg.amount, TallyError) or not self.refusals(point):
+            return None
+        if not any(self.refusal(mid, x, point)[0] is not None for mid, x in legs):
+            return None
+        for mid, x in sorted(i.key_legs or ()):
+            # its keys' where, which decided that it exists, isn't read again: a leg it read refuses it
+            err, c = self.refusal(mid, x, point)
+            if err is not None:
+                self.bad_reads[(i.id, lg.name)] = c
+                return err
+        j = self.read_again(i, point)
+        err = j.err if j.err is not None else next(
+            (x.amount for x in j.legs if x.name == lg.name and isinstance(x.amount, TallyError)), None)
+        if err is not None:
+            self.bad_reads[(i.id, lg.name)] = j.coll        # what it rests on, for a read of the leg (E §8.2)
+        return err
+
+    def read_again(self, i, point, cut=None):
+        """Plan i evaluated with the refusals before point, at its booking cut, or at a later version's (adj_refusal)."""
+        k = (i.id, self.refusals(point), cut)
+        if k not in self.rereads:
+            ans = getattr(i, 'answered', None)
+            exists0 = getattr(i, 'exists0', True) if cut is None else True
+            at_cut = cut if cut is not None else ans[0] if ans is not None else None
+            self.rereads[k] = self.eng.eval_inst(i.move, i.env, i.keys, self.tctx, exists0, at_cut=at_cut,
+                                                 sees=(self, point))
+        return self.rereads[k]
+
+    def attr(self, i, name, point):
+        """An attribute of plan i, which read a leg, for a reader that sees the refusals before point (None: all): as
+        planned until i is booked, from then on read as of its booking. At a past booking's own cut i has no status yet.
+        One whose existence is a hole has its day, and a refusal outranks its hole (L §8.4; ruling 42)."""
+        if not isinstance(i.day, datetime.date) or i.status not in (None, 'past', 'plan', 'hole') or i.day > self.end:
+            return i.attrs[name]
+        at = booked_by(K_start(i.day))
+        if (point is not None and point < at) or \
+                not any(self.refusal(mid, x, at)[0] is not None for mid, x in i.attr_legs[name]):
+            return i.attrs[name]
+        j = self.read_again(i, at)
+        if j.coll is not None:
+            self.eng.cur.merge(j.coll)      # what the refusal it met read, too (E §8.2; as a refused leg's read)
+        if name not in j.attrs:
+            raise j.err
+        return j.attrs[name]
+
+    def adj_refusal(self, a, point=None):
+        """The refusal of an adjustment's change for a reader that sees the refusals before point (None: all), or None:
+        each state it is measured between is read as of the adjusted booking (L §8 What a result reads), and one whose
+        leg's amount is refused there refuses the change (L §5.14.3 Detection; tally 2.3.2)."""
+        i = a.inst
+        if not a.measured or not isinstance(i.day, datetime.date):
+            return None
+        at = booked_by(K_start(i.day))
+        if point is not None and point < at:
+            return None
+        for mid, x in sorted(i.key_legs or ()):
+            err, c = self.refusal(mid, x, at)
+            if err is not None:
+                if c is not None:
+                    self.eng.cur.merge(c)
+                return err
+        for cut, legs in a.measured:
+            if any(self.refusal(mid, x, at)[0] is not None for mid, x in legs):
+                j = self.read_again(i, at, cut)
+                if j is None:
+                    continue
+                err = j.err if j.err is not None else next(
+                    (x.amount for x in j.legs if x.name == a.leg.name and isinstance(x.amount, TallyError)), None)
+                if err is not None:
+                    if j.coll is not None:
+                        self.eng.cur.merge(j.coll)
+                    return err
+        return None
+
+    def settle_batch(self, plans, key):
+        """After the day's first batch is checked: a leg it refused is refused for every read of it, the batch's own
+        amounts included, until no more is (E §4.2 step 5). The day's plans that read one aren't booked either."""
+        o = key[0]
+        while True:
+            new = [(i, lg, err) for k, i, lg in plans if (i.id, lg.name) not in self.bad_legs
+                   for err in [self.reread(i, lg, k)] if err is not None]
+            if not new:
+                return
+            for i, lg, err in new:
+                self.refuse_leg(i, lg, err, key)
+                for p in (lg.frm, lg.to):
+                    if isinstance(p, Thing):
+                        self.unbook(p.name, lg.unit, i, lg, lambda k: k[0] == o and k[1] <= 2)
+            for i, lg, err in new:
+                self.leg_bad(i, lg, err, key)
+
     def leg_bad(self, mv, lg, err, key, kind='bad'):
         """A refused leg refuses its places from key; a leg whose amount is refused has no unit of its own, so it is
         kept at its place's unit, where the place's next reading ends it (tally 2.1.8 R11), or at every unit of a
@@ -1101,7 +1408,7 @@ class Walk:
         for p in (lg.frm, lg.to):
             if isinstance(p, Thing):
                 u = lg.unit or (self.m.place_unit(self.m.things[p.name]) if p.name in self.m.things else None)
-                self.add(p.name, u or '*', Ent(key, kind, err=err, mv=mv))
+                self.add(p.name, u or '*', Ent(key, kind, err=err, mv=mv, coll=self.bad_reads.get((mv.id, lg.name))))
 
     # -- same lines and consolidation (L §6.1, §5.19 SF-25) -----------------------------------------------------
     def same_pairs(self):
@@ -1435,6 +1742,9 @@ class Walk:
             return sc is not None and in_world(v) and froms.get(sc) is not None and day < froms[sc]
         items = set(getattr(r.target, 'id', r.target) for r in coll.rows.values()
                     if changed(getattr(r, 'version', None)))
+        # a rule by its id, a fact of the version that holds it (L §8.2; tally 2.3.2, R5)
+        items |= set(i for (i, _v), r in (coll.rules or {}).items()
+                     if changed(r.version if r.version is not None else r.v))
         for e in coll.reg:
             if e[0] == 'lifeof' and e[1] in self.m.things and \
                     any(changed(getattr(x, 'version', None)) for x in self.m.things[e[1]].entries):
@@ -1512,9 +1822,6 @@ class Walk:
         day = kday(key)
         u = lg.unit
         err = None
-        if wid is not None and (mv.id, lg.name) in self.hole_legs:
-            # its lifespan test came out both ways over the window, from the window's first day (imp_tests)
-            return
         for si, (p, s, on) in enumerate(sides):
             if not on or not isinstance(p, Thing):
                 continue
@@ -1562,7 +1869,7 @@ class Walk:
         if err is not None:
             # "the place's balance is refused from that point ... and so is every read of the refused leg itself
             # (flows of its move over a span that holds it)" (E §4.2 step 5, round 10)
-            self.bad_legs[(mv.id, lg.name)] = err
+            self.refuse_leg(mv, lg, err, key)
             # a lifespan's refusal reads no balance, so it stands beside a window's hole; the sign rule's reads the
             # balance and stays the hole (tally 2.2.1 P41, F6)
             life = 'own' if getattr(err, 'code', None) == 'RUN-LIFESPAN' else None
@@ -1745,7 +2052,7 @@ class Walk:
             hold = m.things[place].base in m.kinds['holdings'].subtree(m)
             err = refuse('RUN-PLACE', '%s takes %s %s' % (pad.id, place, 'above 0' if m.kind_sign(
                 m.things[place].base) == 'max0' else 'below 0' + (' units' if hold else '')))
-            self.bad_legs[(pad.id, lg.name)] = err
+            self.refuse_leg(pad, lg, err, key)
             for p in (frm, to):
                 self.add(p.name, unit, Ent(key, 'bad', err=err, mv=pad))
         else:
@@ -1883,7 +2190,6 @@ class Walk:
     def refused_run(self, i, key, err):
         """A decision instance refused before it runs (RUN-ORDER): every read of it is refused too, flows of its move
         over a span that holds it included (E §4.2 step 5; L §8.4 a refusal spreads to what reads it)."""
-        import copy
         run = copy.copy(i)
         run._mv = None
         run.legs = []
@@ -2068,7 +2374,7 @@ class Walk:
         for x in sorted(bad, key=rank):
             # an instance the order refuses: a link to it is refused with it (moves' fulfils read; rulings 15, 16 Q1)
             self.__dict__.setdefault('order_bad', {})[info[x][0].id] = bad[x]
-            k = key[:3] + (dec_text(g[0], '%06d' % seq, info[x][0].move.id), 0)
+            k = key[:3] + (dec_text(key[3], '%06d' % seq, info[x][0].move.id), 0)
             seq += 1
             ch = info[x][1]
             # the refusal rests on what the decisions due that day read to be ordered (their days, keys, places and
@@ -2084,7 +2390,7 @@ class Walk:
                 self.add('*', '*', Ent(k, 'bad', err=bad[x], coll=rc))
             self.refused_run(info[x][0], k, bad[x])
         for x in order:
-            k = key[:3] + (dec_text(g[0], '%06d' % seq, info[x][0].move.id), 0)
+            k = key[:3] + (dec_text(key[3], '%06d' % seq, info[x][0].move.id), 0)
             seq += 1
             self.run_one(info[x][0], k)
 
@@ -2104,7 +2410,7 @@ class Walk:
             for v in x[0]:
                 if isinstance(v, Hole):
                     raise refuse('RUN-TIE', '%s: its ties by is a hole' % mi.id)
-                ks.append(vkey(v))
+                ks.append(nkey(v))
             return ks
         out.sort(key=cmpkey)
         for a, b in zip(out, out[1:]):
@@ -2136,57 +2442,30 @@ class Walk:
 
     def run_one_body(self, inst, key):
         """Run a decision instance at its point (E §4.2 step 3): its when and legs with running reads here."""
-        import copy
         eng = self.eng
         m = self.m
         mi = inst.move
         t = inst.day
         run = copy.copy(inst)
         run._mv = None
-        run.legs = []
-        run.attrs = {}
         run.ran = True
         run.point = key
-        run.read_places = set()
-        run.live_places = set()
-        run.changed = set()
-        run.coll = _coll()
-        run.coll.merge(inst.coll)
-        self.decs[inst.id] = run
-        self.cur_dec = mi.id
-        ctx = self.tctx.but(cut=min(t, self.K), walk=self, wp=key)
-        old = self.wp, self.reads, getattr(self, 'less_obs', None), self.live
-        self.wp = key
-        self.reads = run.read_places
-        self.live = run.live_places
-        # its own observations booked before its day (step 1), which its computation doesn't see (E §4.2 step 3)
-        # with the ends each booked (an end another version's row books, as a row stated same, isn't its own; L §5.19)
-        self.less_obs = self.own_obs(inst.id, t)
-        eng.stack.append(run.coll)
-        # its reads are traced where the walk is built; their span is kept, so a decision's flows lists only the runs
-        # it counts (L §8.2 One read set; tally 2.3.1 R2, P18)
-        tpar = eng.trace_stack[-1] if eng.trace_stack else None
-        t0 = len(tpar.children) if tpar is not None else 0
-        try:
-            try:
-                if inst.err is not None:
-                    # refused before its point (its key's `where`): nothing of its body is read but its places
-                    raise inst.err
-                b = eng.inst_body(mi, inst.env, run, ctx.but(law=inst.law), inst.exists)
-                run.exists, run.legs, run.attrs, run.forp, run.fulfils = b
-            except TallyError as e:
-                if load_now(e):
-                    raise
-                run.err = e
-                if not run.legs and mi.legs:
-                    # tally 2.1.7 R2 (#104): a refused instance's day and legs' places are still read, at its point
-                    # (L §8.4), so the refusal reaches the places its legs give
-                    run.legs = eng.refused_places(mi, inst.env, run, ctx)
-        finally:
-            # the trace children this run added, so a flows that doesn't count it can drop them (mreads.flows_move)
-            run.tspan = (tpar, [id(c) for c in tpar.children[t0:]]) if tpar is not None else None
-            eng.stack.pop()
-            self.wp, self.reads, self.less_obs, self.live = old
+        if not self.proj and on_course(self.tctx) and mi.id in m.random_moves:
+            run.obs = eng.obs_links_for(inst.id, self.tctx)
+            if run.obs:
+                # its rows are booked in its place, by the name alone, so on a course it isn't read, nor drawn, unless
+                # something else reads it (L §5.19, §5.16)
+                for f in RUN_FIELDS:
+                    run.__dict__.pop(f, None)
+                held = eng.course, eng.plan_world
+                run._unread = RUN_FIELDS, lambda r, _name: self.draw_run(inst, r, key, held)
+                self.decs[inst.id] = run
+                run.status, run.modelled = 'modelled', True
+                self.modelled.append(run)
+                self.book_own_obs(run, key)
+                self.same_release(run, key)
+                return run
+        self.dec_body(inst, run, key)
         # what this decision books at its point from here is one group for the sign rule (L §5.10 point 2)
         self.grp_legs = {}
         run.obs = eng.obs_links_for(inst.id, self.tctx)
@@ -2251,6 +2530,101 @@ class Walk:
         self.book_own_obs(run, key)
         self.same_release(run, key)
         return run
+
+    def draw_run(self, inst, run, key, held):
+        """Read a decision its rows stand in for, as it would have run at its point: the walk keeps every balance by its
+        point, so it reads what it would have read then (E §4.2 step 3)."""
+        eng = self.eng
+        if ('run', id(self), inst.id) in eng.inst_active:
+            raise refuse('RUN-CYCLE', '%s reads its own instances' % inst.move.id)
+        prev = eng.course, eng.plan_world, eng.day_span, eng.listing, eng.__dict__.get('_body_upto'), eng.deciding, \
+            getattr(self, 'cur_dec', None), self.decs[inst.id]
+        (eng.course, eng.plan_world), eng.day_span, eng.listing, eng._body_upto = held, None, None, None
+        eng.deciding = set()
+        eng.inst_active.add(('run', id(self), inst.id))
+        new = copy.copy(inst)
+        new.ran, new.point = True, key
+        try:
+            self.dec_body(inst, new, key)
+        finally:
+            eng.inst_active.discard(('run', id(self), inst.id))
+            (eng.course, eng.plan_world, eng.day_span, eng.listing, eng._body_upto, eng.deciding, self.cur_dec,
+             self.decs[inst.id]) = prev
+        for lg in new.legs if new.err is None else ():
+            new.changed |= set(p.name for p in (lg.frm, lg.to) if isinstance(p, Thing))
+        del run._unread
+        for f in RUN_FIELDS:
+            if f in new.__dict__:
+                run.__dict__[f] = new.__dict__[f]
+        if run.exists is False:
+            run.status = 'none'
+
+    def dec_body(self, inst, run, key):
+        """What a decision's instance gives at its point: its when and legs with running reads there."""
+        eng, m, mi, t = self.eng, self.m, inst.move, inst.day
+        run.legs = []
+        run.attrs = {}
+        run.read_places = set()
+        run.live_places = set()
+        run.changed = set()
+        run.coll = _coll()
+        run.coll.merge(inst.coll)
+        # a chain of projections that comes back to a decision still being evaluated at the same cut and pins (L §5.14.1,
+        # E §4.3 Nesting is finite)
+        open_ = (inst.id,) + eng.wkey(self.tctx)[:2]
+        back = open_ in eng.deciding
+        self.decs[inst.id] = run
+        self.cur_dec = mi.id
+        ctx = self.tctx.but(cut=min(t, self.K), walk=self, wp=key)
+        if back:
+            eng.met.add(open_)
+        eng.deciding.add(open_)
+        sees, eng.sees = eng.sees, (self, key)
+        old = self.wp, self.reads, getattr(self, 'less_obs', None), self.live
+        self.wp = key
+        self.reads = run.read_places
+        self.live = run.live_places
+        # its own observations booked before its day (step 1), which its computation doesn't see (E §4.2 step 3)
+        # with the ends each booked (an end another version's row books, as a row stated same, isn't its own; L §5.19)
+        self.less_obs = self.own_obs(inst.id, t)
+        eng.stack.append(run.coll)
+        # its reads are traced where the walk is built; their span is kept, so a decision's flows lists only the runs
+        # it counts (L §8.2 One read set; tally 2.3.1 R2, P18)
+        tpar = eng.trace_stack[-1] if eng.trace_stack else None
+        t0 = len(tpar.children) if tpar is not None else 0
+        try:
+            try:
+                if inst.err is not None:
+                    # refused before its point (its key's `where`): nothing of its body is read but its places
+                    raise inst.err
+                if back:
+                    # this movement alone is refused, so its places are, and no other place of the walk (tally 2.3.2,
+                    # ruling 64)
+                    raise refuse('RUN-CYCLE', '%s reads itself through a projection' % inst.id)
+                ex = inst.exists
+                if any(at_point(k) for k in inst.keys):
+                    ex = eng.tuple_at(inst, self, key)
+                    if isinstance(ex, TallyError):
+                        raise ex
+                b = eng.inst_body(mi, inst.env, run, ctx.but(law=inst.law), ex)
+                run.exists, run.legs, run.attrs, run.forp, run.fulfils = b
+            except TallyError as e:
+                if load_now(e):
+                    raise
+                run.err = e
+                if not run.legs and mi.legs:
+                    # tally 2.1.7 R2 (#104): a refused instance's day and legs' places are still read, at its point
+                    # (L §8.4), so the refusal reaches the places its legs give
+                    run.legs = eng.refused_places(mi, inst.env, run, ctx)
+        finally:
+            # the trace children this run added, so a flows that doesn't count it can drop them (mreads.flows_move)
+            run.tspan = (tpar, [id(c) for c in tpar.children[t0:]]) if tpar is not None else None
+            eng.stack.pop()
+            if not back:
+                eng.deciding.discard(open_)
+                eng.met.discard(open_)
+            eng.sees = sees
+            self.wp, self.reads, self.less_obs, self.live = old
 
     def book_own_obs(self, run, key):
         if self.proj:
@@ -2336,8 +2710,11 @@ def gtext(gap):
 
 # -- engine side: timelines and walks ---------------------------------------------------------------------------------
 
-def m_main_walk(self, ctx):
-    """The main walk of a context's timeline, from S to E (E §3.3, §4.2)."""
+def m_main_walk(self, ctx, day=None):
+    """The main walk of a context's timeline, from S to E (E §3.3, §4.2); on a course, as far as `day`, the last day
+    its reader reads (L §5.16)."""
+    if on_course(ctx):
+        return self.course_walk(ctx, day)
     tctx = self.tctx(ctx)
     wk = ('walk',) + self.wkey(tctx)
     w = self.walks.get(wk)
@@ -2360,6 +2737,9 @@ def m_main_walk(self, ctx):
     c = _coll()
     self.stack.append(c)
     w.running = True
+    # the main walk is no projection: what is open where it is first read isn't open for it (E §4.3 Nesting is finite)
+    deciding, self.deciding = self.deciding, set()
+    upto, self._body_upto = getattr(self, '_body_upto', None), None
     try:
         w.prepare()
         w.run_to(m.E)
@@ -2368,6 +2748,7 @@ def m_main_walk(self, ctx):
         w.failed = e
         raise
     finally:
+        self.deciding, self._body_upto = deciding, upto
         w.running = False
         self.stack.pop()
     for x in w.warnings:
@@ -2399,8 +2780,8 @@ def m_inv3(self, w, tctx):
         return
     finally:
         set_world(old)
-    if bw is None:
-        # the prefix walk was refused (mreads keeps None for it): nothing to list or check
+    if getattr(bw, 'failed', None) is not None:
+        # the prefix walk was refused: nothing to list or check
         return
     key = K_end(last)
     # L §8.2 before from: (tally 2.1.7 R7, #121; P46): a movement of the base booked before from that this branch
@@ -2439,9 +2820,12 @@ def m_inv3(self, w, tctx):
             sc, place, fmt(a), last, fmt(b)))
 
 
-def m_proj_walk(self, ctx, t, leftout, clauses):
+def m_proj_walk(self, ctx, t, leftout, clauses, place=None):
     """The walk of a projection from day t (E §4.3): from the main walk's state at the start of t, or at the reading
-    decision's point on t; every movement as known on t, those that depend on the holder left out."""
+    decision's point on t; every movement as known on t, those that depend on the holder left out. One a decision reads
+    runs the decisions its place rests on alone: another could change nothing there, and would forecast in its turn
+    (tally 2.3.2, ruling 64)."""
+    from .check3 import feeding
     K0 = ctx.walk.K if ctx.walk is not None else ctx.cut
     c = min(t, K0)
     base = ctx.walk
@@ -2453,13 +2837,14 @@ def m_proj_walk(self, ctx, t, leftout, clauses):
     elif base is not None and ctx.wp is not None:
         if t > kday(ctx.wp):
             raise refuse('RUN-FUTURE', 'a decision on %s reads a projection from %s, after its day' % (kday(ctx.wp), t))
-        while base.proj and base.base is not None and t < base.start:
-            # a projection from a day before the start of the one it is read in: that walk "continues the walk it
-            # starts from", and its days before its start are that walk's (E §4.3 step 1; tally 2.2.1, #206)
+        while base.proj and base.base is not None and K_start(t) < base.point:
+            # a projection from before the point where the one it is read in starts: that walk "continues the walk it
+            # starts from", and what precedes its start is that walk's (E §4.3 step 1; tally 2.2.1, #206), on its first
+            # day too, or what that day had booked by then is counted twice (tally 2.3.2, ruling 64)
             base = base.base
         point = K_start(t)
     else:
-        base = self.main_walk(ctx.but(cut=K0))
+        base = self.main_walk(ctx.but(cut=K0), t)
         point = K_start(t)
     if t < self.m.S:
         # L §5.14.1 (round 12): "a t before S is a hole, HOLE-PRERUN: nothing before S is walked"
@@ -2473,31 +2858,45 @@ def m_proj_walk(self, ctx, t, leftout, clauses):
     # the projection's start rides with its clause: facts after t read at the clause (L §5.16); a decision's
     # projection carries the decision's day, since "An ask line's own projection is no decision" (L §5.16)
     dec = kday(ctx.wp) if (ctx.walk is not None and ctx.wp is not None) else None
-    prnd = ('proj', rnd[0] if rnd else None, rnd[1] if rnd else None, t, dec)
+    # with how deep the pins it is run under go: those are supposed outside it (L §5.16 Pins)
+    prnd = ('proj', rnd[0] if rnd else None, rnd[1] if rnd else None, t, None if dec is None else ctx.decision())
     tctx = self.tctx(ctx).but(cut=c, rnd=prnd)
-    wk = ('proj', id(base), point, c, leftout, rnd, unc) + self.wkey(tctx)
+    only = feeding(self.m, place) if place is not None and ctx.walk is not None and ctx.wp is not None else None
+    wk = ('proj', id(base), point, c, leftout, rnd, unc, only) + self.wkey(tctx)
     w = self.walks.get(wk)
+    if w is not None and not w.busy and not w.met <= self.deciding:
+        # walked inside a decision that has ended since, which it came back to: walked anew for this reader, and the
+        # old one stays under a key of its own, since cells are keyed by their walk (tally 2.3.2, ruling 64)
+        self.walks[('left', id(w)) + wk] = w
+        w = None
+    if w is not None:
+        self.met |= w.met
     if w is not None and getattr(w, 'failed', None) is not None and getattr(w, 'failed_day', None) is None:
         # its plan pass failed: every read of it is refused; a failure on a day refuses only the reads from that day
         # (Walk.run_to)
         raise w.failed
     if w is None:
         w = Walk(self, tctx, t, self.m.E, base=base, point=point, leftout=leftout, proj=True, unc=unc)
+        w.only = only
         self.walks[wk] = w
         cc = _coll()
         self.stack.append(cc)
+        upto, self._body_upto = getattr(self, '_body_upto', None), None
         try:
-            w.prepare()
+            with w.meeting():
+                w.prepare()
             if point is not None and point[1] >= 1:
                 # read at a point of the walk: what that day has booked so far is in the start; only what follows
                 # it counts (L §5.14.1)
                 acts = w.sched.get(t.toordinal(), [])
+                w.due.pop(t.toordinal(), None)
                 w.sched[t.toordinal()] = [a for a in acts if _act_after(a[0], point) and a[1] in ('decday',)]
         except TallyError as e:
             w.failed = e
             raise
         finally:
             self.stack.pop()
+            self._body_upto = upto
     return w
 
 

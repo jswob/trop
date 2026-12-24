@@ -1,0 +1,57 @@
+model f
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+  note "a fee on the same day's saving, written after it"
+
+source src "x"
+
+unit PLN: currency minor 0.01
+
+place world: outside lives 1900-01-01..
+
+place konto: accounts PLN lives 2026-01-01..
+
+place sav: accounts PLN lives 2026-01-01..
+
+input buf: money PLN
+
+input five: money PLN
+
+input dd: date
+
+input later: date
+
+move save: transfers
+  on dd
+  reads konto
+  leg cash from konto to sav amount max(five, bal(konto) - buf)
+
+move fee: transfers
+  on dd
+  after save
+  reads save
+  leg cash from konto to world amount min(five, save.cash.amount)
+
+move topup: transfers
+  on later
+  reads konto
+  leg cash from sav to konto amount max(five - five, buf - bal(konto))
+
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  buf = 500.00 PLN
+  five = 5.00 PLN
+  dd = 2026-04-01
+  later = 2026-04-15
+  opening[konto] = 2000.00 PLN at 2026-01-01 start
+  opening[sav] = 0.00 PLN at 2026-01-01 start
+
+ask k: bal(konto, 2026-12-01)
+
+ask v1: bal(sav, 2026-12-01)
+
+ask p: save.cash.amount, fee.cash.amount, topup.cash.amount

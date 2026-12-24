@@ -12,16 +12,17 @@
 //! refuses nothing; a four-digit literal's reading is decided where refcore decides it, and
 //! its literal rule waits for the checker's end as refcore's does.
 
-use super::check::{Checker, Reading, Scope};
+use super::across::bare;
+use super::check::{Arms, Checker, Reading, Scope};
 use super::defs::tested_vars;
 use super::texts::covered_spans;
 use super::types::{
     Op, Sides, Typed, converts, input_read, int_flex, is_bool, is_date, is_duration, key_pk,
-    key_value_kind, no_order, num, numcls, refused, uerr, unit_error, unit_of,
+    key_value_kind, no_order, num, number_key, numcls, refused, uerr, unit_error, unit_of,
 };
 use crate::base::{Code, Load};
 use crate::eval::{num_stop, periods_of};
-use crate::model::{IndexInfo, KeyVal, NameKind, PeriodWord, Reality, Rel, Shown, Ty, Unit};
+use crate::model::{IndexInfo, KeyVal, Lone, NameKind, PeriodWord, Reality, Rel, Ty, Unit};
 use crate::num::Num;
 use crate::syntax::{Agg, AggFn, Expr, Lit, Stop};
 use crate::time::{PeriodKind, Step};
@@ -89,8 +90,8 @@ fn key_duration_whole(m: &Reality, ix: &str, op: Op, sides: &Sides) -> Result<()
 }
 
 /// Whether `t` is `num %`.
-fn is_pct(t: &Ty) -> bool {
-    matches!(t, Ty::Num(unit, Shown::Percent) if unit.is_one())
+pub(super) fn is_pct(t: &Ty) -> bool {
+    matches!(t, Ty::Num(unit, Lone::Percent) if unit.is_one())
 }
 
 /// The types no arithmetic takes (refcore's `_arith`, its list).
@@ -442,7 +443,8 @@ impl Checker {
     ) -> Typed {
         let [c, a, b] = parts;
         // a kind test of the condition narrows throughout it and the `then` branch (L §5.7)
-        let narrowed = scope.narrowed(m, Some(c));
+        let mut narrowed = scope.narrowed(m, Some(c));
+        narrowed.arms = Arms::Figures;
         let ct = self.expr(m, &narrowed, c, None, depth)?;
         if !is_bool(&ct) {
             return Err(uerr(format!("if of {}", ct.show())));
@@ -452,6 +454,13 @@ impl Checker {
         for branch in [&mut yes, &mut no] {
             covered_spans(Some(c), &mut branch.covered);
             branch.guards.extend(tested_vars(c, &scope.keyvars));
+        }
+        for (branch, arm) in [(&mut yes, a), (&mut no, b)] {
+            // an arm at a key stands where the whole stands (L §2.5 Keys)
+            if !matches!(bare(arm), Expr::If(..)) {
+                branch.arms = Arms::Figures;
+            }
+            branch.allow_lit |= scope.arms == Arms::Keys && number_key(arm)?.is_some();
         }
         let mut at = self.expr(m, &yes, a, expect, depth)?;
         let mut bt = self.expr(m, &no, b, expect, depth)?;
@@ -588,7 +597,7 @@ fn additive(op: Op, lt: &Ty, rt: &Ty) -> Typed {
         return Ok(lt.clone());
     }
     if is_pct(lt) && is_pct(rt) {
-        return Ok(Ty::Num(Unit::one(), Shown::Percent));
+        return Ok(Ty::Num(Unit::one(), Lone::Percent));
     }
     if lk == "rate" || rk == "rate" {
         if lk == rk {
@@ -737,8 +746,14 @@ pub(super) fn unify(m: &Reality, a: &Ty, b: &Ty) -> Typed {
     if matches!(a, Ty::Unseen) || matches!(b, Ty::Unseen) {
         return Ok(Ty::Unseen);
     }
+    if let (Ty::Record(x), Ty::Record(y)) = (a, b)
+        && let Some(ty) = unify_records(m, x, y)
+    {
+        return Ok(ty);
+    }
     if a == b {
-        return Ok(a.clone());
+        // a `num %` only where both are: beside a `num` it is that `num` (L §2.4 Values)
+        return Ok(if is_pct(a) { b.clone() } else { a.clone() });
     }
     if let (Some(ka), Some(kb)) = (numcls(m, a), numcls(m, b)) {
         return unify_numbers(a, b, ka, kb);
@@ -762,6 +777,26 @@ pub(super) fn unify(m: &Reality, a: &Ty, b: &Ty) -> Typed {
         a.show(),
         b.show()
     )))
+}
+
+/// Two records of the same fields unified, each field as an `if` of that field alone has it (a
+/// `num %` beside a `num` a plain `num`, a bare figure the other's type; tally 2.3.2, ruling 45);
+/// none where their names differ or a field's types do. L §3.1, §2.4 Values.
+fn unify_records(m: &Reality, a: &[(String, Ty)], b: &[(String, Ty)]) -> Option<Ty> {
+    if a.len() != b.len() {
+        return None;
+    }
+    let mut out = Vec::with_capacity(a.len());
+    for ((name, at), (other, bt)) in a.iter().zip(b) {
+        let Ok(ty) = unify(m, at, bt) else {
+            return None;
+        };
+        if name != other {
+            return None;
+        }
+        out.push((name.clone(), ty));
+    }
+    Some(Ty::Record(out))
 }
 
 /// Two numbers unified (refcore's `unify`, its number arm).

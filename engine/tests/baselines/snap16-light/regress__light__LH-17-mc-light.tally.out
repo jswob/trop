@@ -27,21 +27,21 @@ chk_hand_v: ok
   law date 2026-10-19, cut 2026-10-19
 chk_lam_mu: ok
   law date 2026-10-19, cut 2026-10-19
-chk_life_mean: ok
+chk_life_mean: ok (256 paths; horizon 2026-10-19)
   law date 2026-10-19, cut 2026-10-19
-chk_median: ok
+chk_median: ok (256 paths; horizon 2026-10-19)
   law date 2026-10-19, cut 2026-10-19
 chk_mw: ok
   law date 2026-10-19, cut 2026-10-19
 chk_oracle_key: ok
   law date 2026-10-19, cut 2026-10-19
-chk_ruin: ok
+chk_ruin: ok (256 paths; horizon 2026-10-19)
   assumed: the root of the step: steps of 1/9 year, whose normal sd sigma / 3 = 0.04 is exact; the key bounds the bias such a step leaves at 0.0019 (rdt)
   law date 2026-10-19, cut 2026-10-19
-chk_spv_mean: ok
+chk_spv_mean: ok (256 paths; horizon 2026-10-19)
   assumed: the root of the step: steps of 1/9 year, whose normal sd sigma / 3 = 0.04 is exact; the key bounds the bias such a step leaves at 0.0019 (rdt)
   law date 2026-10-19, cut 2026-10-19
-chk_surv: ok
+chk_surv: ok (256 paths; horizon 2026-10-19)
   law date 2026-10-19, cut 2026-10-19
 q_distinct: (false, ≈ 6.1551844 ± 0.0000000005, ≈ 3325178211699222851/703125000000000000 (4.72914234552778) ± 0.00000000038)
   assumed: the root of the step: steps of 1/9 year, whose normal sd sigma / 3 = 0.04 is exact; the key bounds the bias such a step leaves at 0.0019 (rdt)

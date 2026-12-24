@@ -1,0 +1,16 @@
+row	run	cwd	files	asks	sha256
+M7	limit16/a	engine/tests/m4/fixes/t232g4/chance	limit16.tally	a	45dfe878eaaee69d5e40436569c204e295134c51148f0b29d01d43b2c2628fcb
+M7	q_B17/q6	engine/tests/m4/fixes/t232g4/chance	q_B17.tally	q6	75d3398fbb44b857f9e6568e2eff19be91ca581941e237d4a485c1e98db88fe5
+M7	q_C02/q3_est	engine/tests/m4/fixes/t232g4/chance	q_C02.tally	q3_est	bd216863833064149d60fb457c877a6971260f926a114073d65a433dd8d7ed59
+M7	q_C02/q4_est	engine/tests/m4/fixes/t232g4/chance	q_C02.tally	q4_est	e85a7c2a551a1f2330101d63b302a4086bf2980e7ab2f2b71dcdec83ab30e3bb
+M7	story_B17/q4	engine/tests/m4/fixes/t232g4/chance	story_B17.tally	q4	f919c9bb2e043759f108dbdbe47c41be37446e1b2c2b616e333457bf257f2091
+M7	story_B17/q6_higher	engine/tests/m4/fixes/t232g4/chance	story_B17.tally	q6_higher	7418dc68e3b0d5486b3f399179a54ce857bd0c77ce7142630e181b7c0a91c0a3
+M7	story_B17/q6_higher_rounded	engine/tests/m4/fixes/t232g4/chance	story_B17.tally	q6_higher_rounded	92ba86820d80944e7cfb6a9d80655af738da1852d3dea1de1580cc212c7e689c
+M7	story_B17/q6_lower	engine/tests/m4/fixes/t232g4/chance	story_B17.tally	q6_lower	045fd8304b2e7a6d89970995209cf5c0de8fa1ce34465f78935f64a638a88629
+M7	story_B17/q6_lower_rounded	engine/tests/m4/fixes/t232g4/chance	story_B17.tally	q6_lower_rounded	c1f0a0feab7b2ff8d5fda5a61c7414bfcf025704dcfc22cbe707fc562e2444f3
+M7	story_B17/q6_mean	engine/tests/m4/fixes/t232g4/chance	story_B17.tally	q6_mean	637b8f259477d2d0dc937bceb94e21983793220818fa5de0605b13737a255f8b
+M7	story_B18/q2	engine/tests/m4/fixes/t232g4/chance	story_B18.tally	q2	1a7e0f1cb57437bb55c6b21c4b90998b5f0b323262e34dc152fd4ef2c9f64ea5
+M7	story_B18/q3	engine/tests/m4/fixes/t232g4/chance	story_B18.tally	q3	369b7c8ce92e5e2cf2cc9bc67087ffdd87b84edfd4441257fee59e7af09beaaf
+M7	story_B18/q4	engine/tests/m4/fixes/t232g4/chance	story_B18.tally	q4	8648bfe7414ce283837a61db0083ff73ccede79685b680e7fb6ebf44fa733f41
+M7	story_C02/q3_estimate	engine/tests/m4/fixes/t232g4/chance	story_C02.tally	q3_estimate	c58113094228c03488efe8d12cfe44f0c6b9ffa5e82f3979bfc65db987009e29
+M7	story_C02/q4_estimate	engine/tests/m4/fixes/t232g4/chance	story_C02.tally	q4_estimate	20a1894351694e7300c1e1e495ccad5e78c1587f5999c28a54c11c0ba74e2d01

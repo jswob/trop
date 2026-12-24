@@ -62,7 +62,7 @@ pub(super) fn instance_line(
         whole: false,
         alone: false,
         met,
-        laws: None,
+        sides: None,
         unknown: super::check::hole_days(&[&item]),
     })
 }
@@ -150,6 +150,7 @@ fn instance_lines(
     }
     for adj in engine.all_adjustments(m, ctx.cut)? {
         if adj.inst_id == inst.id {
+            let adj = engine.change_as_read(m, adj, ctx)?;
             out.push(adjustment_text(m, &adj)?);
         }
     }
@@ -312,7 +313,6 @@ fn booked_derivation(
         keys: inst.keys.clone(),
         exists: Exists::Yes,
         at_cut: Some(cut),
-        upto: None,
     };
     let tctx = engine.timeline_ctx(None, ctx.cut);
     engine.begin_trace();

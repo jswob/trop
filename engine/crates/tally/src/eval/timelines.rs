@@ -14,24 +14,26 @@
 //! walk reaches, so a pin no move reaches shares its reader's timeline; a scope that changes
 //! the key enters its timeline and leaving it brings the one before back; a decision's
 //! running read never changes timeline; a parked timeline freed with its layer is checked
-//! first (asks move no money); no walk outlives the ask's cut it was walked under.
+//! first (asks move no money); a walk is read only under the ask's cut it was walked under,
+//! and what one other cut of the ask read waits for it to come back.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
 
 use super::context::Layer;
-use super::state::{Ctx, Engine, invariant};
+use super::memo::Cells;
+use super::state::{Ctx, Engine, Legs, invariant};
 use crate::base::{Refusal, Warn};
 use crate::book::{Adjustment, Coverage, Linked, Measured, Obs};
 use crate::model::{Reality, World};
 use crate::syntax::Stop;
 use crate::time::Day;
-use crate::walk::{Bookings, CutPlans, Inst, Parked, ProjKey, Trees, Walk};
+use crate::walk::{Bookings, CutPlans, Inst, Parked, ProjKey, Refused, Trees, Walk};
 
 /// A timeline's key: the world its walks are walked in and the pins on items they reach
 /// (E §3.3). It has no order of its own (R-47): timelines are found by equality.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) struct TimelineKey {
+pub struct TimelineKey {
     /// The world (L §6.4).
     pub(crate) world: World,
     /// The pins and wording pins on items the walk reaches.
@@ -44,6 +46,29 @@ impl TimelineKey {
         world: World::Whole,
         pins: Layer::BASE,
     };
+}
+
+/// What a timeline has in progress: the walks being walked, the lists of instances, the
+/// decisions, the links and the adjustments being made. A cell past the counted depth waits
+/// with it, since it is computed inside it (R-16). E §3.2, §3.3, §4.3 Nesting.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) struct InProgress {
+    /// The timeline.
+    timeline: TimelineKey,
+    /// The walks being walked.
+    walking: BTreeSet<usize>,
+    /// The moves whose instances are being computed.
+    plan_active: BTreeSet<(String, Day)>,
+    /// How many plan lists are being made.
+    plans_making: usize,
+    /// The decision instances whose bodies are being computed.
+    deciding: BTreeSet<(String, Day)>,
+    /// The moves whose adjustments are being computed.
+    adjust_active: BTreeSet<(String, Day)>,
+    /// The cuts whose adjustments are being measured.
+    adjust_all_active: BTreeSet<Day>,
+    /// The links being judged.
+    link_active: BTreeSet<(Day, String)>,
 }
 
 /// One timeline's walk state, as the engine's walk fields hold it while it is in force
@@ -60,12 +85,14 @@ pub(crate) struct Timeline {
     plans: BTreeMap<(String, Day), Rc<Vec<Inst>>>,
     /// The moves whose instances are being computed.
     plan_active: BTreeSet<(String, Day)>,
+    /// The decision instances whose bodies are being computed.
+    deciding: BTreeSet<(String, Day)>,
     /// How many plan lists are being made.
     plans_making: usize,
-    /// Each plan move's measure per cut and list.
-    adjustments: BTreeMap<(String, Day, Option<Day>), Measured>,
+    /// Each plan move's measure per cut.
+    adjustments: BTreeMap<(String, Day), Measured>,
     /// The moves whose adjustments are being computed.
-    adjust_active: BTreeSet<(String, Day, Option<Day>)>,
+    adjust_active: BTreeSet<(String, Day)>,
     /// The projections' walks.
     proj_walks: BTreeMap<ProjKey, usize>,
     /// Fence F5's trees.
@@ -96,23 +123,23 @@ pub(crate) struct Timeline {
     unsettled: BTreeMap<Day, Vec<Adjustment>>,
     /// The cuts whose adjustments are being measured.
     adjust_all_active: BTreeSet<Day>,
-    /// Each booked plan instance's amount by (instance, booking cut, a walk's limit).
+    /// Each booked plan instance's amount by (instance, booking cut).
     booked: Bookings,
     /// The keys the lists being made booked first.
-    booked_open: Vec<(String, Day, Option<Day>)>,
+    booked_open: Vec<(String, Day)>,
     /// Each main walk's signature once it is done.
     signatures: BTreeMap<usize, crate::invariant::Signature>,
     /// Each walk-bound def's cells a decision read at its point of a main walk.
     walk_cells: super::state::WalkCells,
-    /// The walks up to a day.
-    prefixes: super::state::Prefixes,
+    /// Fence F7's narrow reads.
+    narrow_reads: super::state::NarrowReads,
     /// The legs each combination's main walk of a cut refused, where the main walk read an
     /// axis the timeline sets no option of.
     each_refused: BTreeMap<Day, Vec<LegRefusals>>,
 }
 
 /// The legs a walk refused, by (move, leg).
-pub(crate) type LegRefusals = BTreeMap<(String, String), Refusal>;
+pub(crate) type LegRefusals = BTreeMap<(String, String), Refused>;
 
 /// Every combination of positions in lists of `counts` options, the first list slowest
 /// (refcore's `combos`); `None` past `cap` combinations, counted as they are made, so a
@@ -146,18 +173,24 @@ pub(crate) fn combinations(counts: &[usize], cap: usize) -> Option<Vec<Vec<usize
 /// `NotBuilt` where two walks differ on it, which only a read outside its ask's line meets
 /// (its `law`, `as known` or `with` pins), as an axis read there does (refcore's interpreter
 /// guard).
-fn agreed(each: &[LegRefusals], wanted: &(String, String)) -> Result<Option<Refusal>, Stop> {
-    let mut seen: Option<Option<&Refusal>> = None;
-    for legs in each {
-        let got = legs.get(wanted);
-        if seen.is_some_and(|first| first != got) {
-            return Err(Stop::NotBuilt(
-                "a leg's refusal that differs by an axis, read outside its ask's line",
-            ));
+fn agreed(each: &[LegRefusals], wanted: &(String, String)) -> Result<Option<Refused>, Stop> {
+    let mut walks = each.iter().map(|legs| legs.get(wanted));
+    let mut answer = walks.next().flatten().cloned();
+    for got in walks {
+        match (&mut answer, got) {
+            (None, None) => {}
+            // the answer rests on what each combination's walk read
+            (Some(why), Some(other)) if why.refusal == other.refusal => {
+                why.read.merge(&other.read);
+            }
+            (Some(_), _) | (None, Some(_)) => {
+                return Err(Stop::NotBuilt(
+                    "a leg's refusal that differs by an axis, read outside its ask's line",
+                ));
+            }
         }
-        seen = Some(got);
     }
-    Ok(seen.flatten().cloned())
+    Ok(answer)
 }
 
 impl Timeline {
@@ -166,14 +199,42 @@ impl Timeline {
         Timeline::default()
     }
 
-    /// The timeline as no ask has walked it: only the booked amounts stay, as they do from one
-    /// ask to the next, whatever the ask's cut (E §9 item 5).
-    fn unwalked(self) -> Timeline {
+    /// The timeline as no ask has walked it: only the booked amounts go on to it, as they do
+    /// from one ask to the next, whatever the ask's cut (E §9 item 5).
+    fn unwalked(&mut self) -> Timeline {
         Timeline {
-            booked: self.booked,
+            booked: core::mem::take(&mut self.booked),
             ..Timeline::fresh()
         }
     }
+}
+
+/// Puts timeline `walked` of key `key` back among `timelines`, with the amounts booked since
+/// it was laid aside. E §3.3, §9 item 5.
+fn walked_before(
+    timelines: &mut Vec<(TimelineKey, Timeline)>,
+    key: TimelineKey,
+    mut walked: Timeline,
+) {
+    match timelines.iter_mut().find(|(k, _)| *k == key) {
+        Some((_, now)) => {
+            walked.booked = core::mem::take(&mut now.booked);
+            *now = walked;
+        }
+        None => timelines.push((key, walked)),
+    }
+}
+
+/// What an ask read under another of its cuts than the one in force: its memo and every
+/// timeline with its key (L §5.18, §8.2 `held`; E §3.3).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) struct Aside {
+    /// The cut.
+    cut: Day,
+    /// The memo.
+    cells: Cells,
+    /// The timelines, the one in force then among them.
+    timelines: Vec<(TimelineKey, Timeline)>,
 }
 
 /// The timeline in force, the keys of those the open scopes left, and the parked ones.
@@ -199,14 +260,30 @@ impl Default for Timelines {
 
 impl Engine {
     /// A context of the timeline in force: law date `law`, cut `cut`, its world and the pins
-    /// its walks reach (E §3.2, §3.3; L §6.4).
+    /// its walks reach, a leg read as planned (E §3.2, §3.3; L §6.4).
     #[must_use]
     pub(crate) fn timeline_ctx(&self, law: Option<Day>, cut: Day) -> Ctx {
         let key = self.timelines.now;
         Ctx {
             layer: key.pins,
             world: key.world,
+            legs: Legs::Planned,
             ..Ctx::new(law, cut)
+        }
+    }
+
+    /// The context of the timeline in force a movement is read in as walk `walk` books it: a
+    /// leg that walk has refused by then is refused (L §8 What a result reads; E §3.2).
+    #[must_use]
+    pub(crate) fn walk_ctx(&self, walk: usize, law: Option<Day>, cut: Day) -> Ctx {
+        Ctx {
+            legs: Legs::Booked {
+                walk,
+                timeline: self.timelines.now,
+                refused: None,
+                before: None,
+            },
+            ..self.timeline_ctx(law, cut)
         }
     }
 
@@ -246,20 +323,56 @@ impl Engine {
         Ok(())
     }
 
-    /// The timeline of a task replayed from the work stack: its context's, whatever scope it
-    /// unwound through (R-16). E §3.3.
+    /// What the timeline in force has in progress now, for a cell that waits on the work stack
+    /// (R-16). E §3.2, §3.3.
+    pub(super) fn in_progress(&self) -> InProgress {
+        InProgress {
+            timeline: self.timelines.now,
+            walking: self.walking.clone(),
+            plan_active: self.plan_active.clone(),
+            plans_making: self.plans_making,
+            deciding: self.deciding.clone(),
+            adjust_active: self.adjust_active.clone(),
+            adjust_all_active: self.adjust_all_active.clone(),
+            link_active: self.link_active.clone(),
+        }
+    }
+
+    /// Enters the timeline of a task replayed from the work stack, with what it had in progress
+    /// when the task was demanded; what it has in progress now, for `come_back` (R-16).
+    /// E §3.2, §3.3.
+    pub(super) fn go_inside(&mut self, inside: InProgress) -> InProgress {
+        self.timelines.before.push(self.timelines.now);
+        self.use_timeline(inside.timeline);
+        self.put_in_progress(inside)
+    }
+
+    /// Leaves the timeline a task was replayed in, `outside` in progress there again (R-16).
+    /// E §3.3.
     ///
     /// # Errors
     ///
-    /// `ENGINE-INVARIANT` for a freed layer.
-    pub(crate) fn replay_timeline(&mut self, m: &Reality, ctx: Ctx) -> Result<(), Stop> {
-        let key = TimelineKey {
-            world: ctx.world,
-            pins: self.walk_pins(m, ctx.layer)?,
-        };
-        self.timelines.before.push(self.timelines.now);
-        self.use_timeline(key);
-        Ok(())
+    /// As [`Engine::leave_timeline`].
+    pub(super) fn come_back(&mut self, outside: InProgress) -> Result<(), Stop> {
+        self.put_in_progress(outside);
+        self.leave_timeline()
+    }
+
+    /// Puts `next` in progress in the timeline in force; what was. E §3.2.
+    fn put_in_progress(&mut self, next: InProgress) -> InProgress {
+        InProgress {
+            timeline: self.timelines.now,
+            walking: core::mem::replace(&mut self.walking, next.walking),
+            plan_active: core::mem::replace(&mut self.plan_active, next.plan_active),
+            plans_making: core::mem::replace(&mut self.plans_making, next.plans_making),
+            deciding: core::mem::replace(&mut self.deciding, next.deciding),
+            adjust_active: core::mem::replace(&mut self.adjust_active, next.adjust_active),
+            adjust_all_active: core::mem::replace(
+                &mut self.adjust_all_active,
+                next.adjust_all_active,
+            ),
+            link_active: core::mem::replace(&mut self.link_active, next.link_active),
+        }
     }
 
     /// Leaves the timeline the innermost scope entered: the one in force before it is back.
@@ -284,7 +397,7 @@ impl Engine {
         &self,
         wanted: &(String, String),
         cut: Day,
-    ) -> Option<Result<Option<Refusal>, Stop>> {
+    ) -> Option<Result<Option<Refused>, Stop>> {
         Some(agreed(self.each_refused.get(&cut)?, wanted))
     }
 
@@ -292,12 +405,11 @@ impl Engine {
     /// `cut` in the timeline in force stopped at `stop`, an axis it sets no option of: the
     /// main walk of each combination of the axes the walk reaches and it sets none of, each
     /// walked once for every leg read here, their refused legs kept with the timeline. They
-    /// must agree, so the line reads no option (P48); a walk that refuses refuses none of its
-    /// legs to this read, as at the ask's own timeline (refcore's `leg_refused`). These walks
-    /// are a check, not the line's: a warning every combination's walk gives reads none of
-    /// the axes and is the run's, as refcore's walk to the leg's day meets it before its
-    /// guard (its `guarded_walk`, `prefix_walk`); one that only some give is dropped, as
-    /// refcore warns nothing past its guard. Their timelines are freed with their layers.
+    /// must agree, so the line reads no option (P48); a walk that refuses gives the legs it
+    /// refused before it stopped, as at the ask's own timeline (refcore's `leg_refused`). These
+    /// walks are a check, not the line's: a warning every combination's walk gives reads none of
+    /// the axes and is the run's; one that only some give is dropped. Their timelines are freed
+    /// with their layers.
     /// E §3.3, §4.2 step 5; L §5.5, §8.5.
     ///
     /// # Errors
@@ -311,7 +423,7 @@ impl Engine {
         wanted: &(String, String),
         cut: Day,
         stop: Stop,
-    ) -> Result<Option<Refusal>, Stop> {
+    ) -> Result<Option<Refused>, Stop> {
         let unset = self.unset_walk_axes(m, self.timelines.now.pins)?;
         if unset.is_empty() {
             return Err(stop);
@@ -342,19 +454,10 @@ impl Engine {
             }
             let inside = self.with_options(here, &named)?;
             self.open_layer(m, inside)?;
-            let outer = self.guarded.replace(self.active.clone());
-            let built = self.main_walk(m, cut);
-            self.guarded = outer;
             // a main walk continues no other walk: its own refused legs are its chain's
-            let legs = match built {
-                Ok(id) => self.walk(id).map(|w| w.bad_legs.clone()),
-                Err(Stop::Refused(_)) => Ok(BTreeMap::new()),
-                Err(Stop::NotBuilt(why)) if why == super::GUARDED => Err(Stop::NotBuilt(
-                    "a leg's refusal over the walk's axes whose walk needs a cell still being \
-                     computed",
-                )),
-                Err(other) => Err(other),
-            };
+            let legs = self
+                .walk_or_failed(m, cut)
+                .and_then(|id| Ok(self.walk(id)?.refused.by_leg()));
             self.end_layer(inside.layer, legs.as_ref().err())?;
             let met: Vec<(Warn, String)> =
                 self.walk_warnings.iter().skip(warned).cloned().collect();
@@ -408,11 +511,14 @@ impl Engine {
         Ok(())
     }
 
-    /// Moves the ask's cut to `cut`, an ask's `with known`: the memo and every timeline's walks
-    /// are let go, since what they keep was read under the cut before, whose `held` entries
-    /// are that cut's (L §8.2 `held`: "K is the ask's cut, also for a read made at an earlier
-    /// cut"); the walks are checked first, as when the ask ends (E §9 item 4). So nothing kept
-    /// outlives one ask's cut.
+    /// Moves the ask's cut to `cut`, its `as known` or `with known`, or back to the cut the
+    /// clauses are read at: the memo and every timeline's walks are laid aside, since what they
+    /// keep was read under the cut before, whose `held` entries are that cut's (L §8.2 `held`:
+    /// "K is the ask's cut, also for a read made at an earlier cut"); the walks are checked
+    /// first, as when the ask ends (E §9 item 4). What one other cut read is kept, the model's
+    /// `on` before any: an ask whose cut names a key of the line reads its clauses there for
+    /// each tuple (L §5.18), and tuples of one cut come one after another. The booked amounts
+    /// go on, whatever the cut (E §9 item 5).
     ///
     /// # Errors
     ///
@@ -422,14 +528,50 @@ impl Engine {
             return Ok(());
         }
         self.asks_moved_no_money()?;
+        let fresh = self.cells.emptied();
+        let mut read = Aside {
+            cut: self.ask_cut,
+            cells: core::mem::replace(&mut self.cells, fresh),
+            timelines: core::mem::take(&mut self.timelines.parked),
+        };
+        let now = self.timelines.now;
+        let in_force = self.park();
+        read.timelines.push((now, in_force));
+        let mut next: Vec<(TimelineKey, Timeline)> = read
+            .timelines
+            .iter_mut()
+            .map(|(key, timeline)| (*key, timeline.unwalked()))
+            .collect();
+        self.aside = match self.aside.take() {
+            Some(kept) if kept.cut == cut => {
+                self.cells = kept.cells;
+                for (key, timeline) in kept.timelines {
+                    walked_before(&mut next, key, timeline);
+                }
+                Some(read)
+            }
+            Some(kept) if read.cut != self.on => Some(kept),
+            Some(_) | None => Some(read),
+        };
         self.ask_cut = cut;
-        self.cells = self.cells.emptied();
-        let now = self.park();
-        self.unpark(now.unwalked());
-        for (_, timeline) in &mut self.timelines.parked {
-            *timeline = core::mem::take(timeline).unwalked();
+        let (current, parked) = next.into_iter().partition(|(key, _)| *key == now);
+        self.timelines.parked = parked;
+        for (_, timeline) in current {
+            self.unpark(timeline);
         }
         Ok(())
+    }
+
+    /// Lets go of what the cut laid aside read in the layers numbered in `freed`, whose
+    /// contexts are numbered in `contexts` (P §3.5); its walks were checked as they were laid
+    /// aside.
+    pub(super) fn free_aside(&mut self, freed: &BTreeSet<u32>, contexts: &BTreeSet<u32>) {
+        if let Some(aside) = &mut self.aside {
+            aside.cells.free(contexts);
+            aside
+                .timelines
+                .retain(|(key, _)| !freed.contains(&key.pins.number()));
+        }
     }
 
     /// The booked plan amounts of the reality's own timeline, handed on to the run's next ask
@@ -481,6 +623,7 @@ impl Engine {
             walking: core::mem::take(&mut self.walking),
             plans: core::mem::take(&mut self.plans),
             plan_active: core::mem::take(&mut self.plan_active),
+            deciding: core::mem::take(&mut self.deciding),
             plans_making: core::mem::take(&mut self.plans_making),
             adjustments: core::mem::take(&mut self.adjustments),
             adjust_active: core::mem::take(&mut self.adjust_active),
@@ -503,7 +646,7 @@ impl Engine {
             booked_open: core::mem::take(&mut self.booked_open),
             signatures: core::mem::take(&mut self.signatures),
             walk_cells: core::mem::take(&mut self.walk_cells),
-            prefixes: core::mem::take(&mut self.prefixes),
+            narrow_reads: core::mem::take(&mut self.narrow_reads),
         }
     }
 
@@ -515,6 +658,7 @@ impl Engine {
         self.walking = t.walking;
         self.plans = t.plans;
         self.plan_active = t.plan_active;
+        self.deciding = t.deciding;
         self.plans_making = t.plans_making;
         self.adjustments = t.adjustments;
         self.adjust_active = t.adjust_active;
@@ -537,6 +681,80 @@ impl Engine {
         self.booked_open = t.booked_open;
         self.signatures = t.signatures;
         self.walk_cells = t.walk_cells;
-        self.prefixes = t.prefixes;
+        self.narrow_reads = t.narrow_reads;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::state::Engine;
+    use crate::time::Day;
+
+    /// One payment of 5.00 PLN on 2026-03-01.
+    const ONE: &str = r#"model one
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input dd: date
+
+place world: outside lives 1900-01-01..
+
+place a: accounts PLN lives 2026-01-01..
+
+move pay: transfers
+  on dd
+  leg cash from world to a amount fee
+
+input fee: money PLN
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  dd = 2026-03-01
+  fee = 5.00 PLN
+  opening[a] = 0.00 PLN at 2026-01-01 start
+"#;
+
+    /// The cuts whose main walk engine `engine` holds, in force.
+    fn walked(engine: &Engine) -> Vec<Day> {
+        engine.main_walks.keys().copied().collect()
+    }
+
+    #[test]
+    fn a_cut_come_back_to_finds_what_it_read() {
+        // L §5.18: an ask whose cut names a key of the line reads its clauses at `on` for each
+        // tuple, and its line at the tuple's own cut; nothing read at one is seen at the other
+        let files = crate::syntax::parse_reality(&[crate::api::Source {
+            path: "one.tally".to_owned(),
+            text: ONE.to_owned(),
+        }])
+        .expect("parses");
+        let m = crate::load::load(files).expect("loads");
+        let cut = |month| Day::from_ymd(2026, month, 1).expect("a day");
+        let (june, july) = (cut(6), cut(7));
+        let mut engine = Engine::new(m.on);
+        engine.main_walk(&m, m.on).expect("a walk");
+        for (to, held) in [
+            (june, vec![]),
+            (m.on, vec![m.on]),
+            // the next tuple of the same cut
+            (june, vec![june]),
+            // another tuple's cut met while the clauses' waits: theirs goes on waiting
+            (july, vec![]),
+            (m.on, vec![m.on]),
+            (june, vec![]),
+        ] {
+            engine.move_ask_cut(to).expect("moves");
+            assert_eq!(walked(&engine), held, "at {to:?}");
+            engine.main_walk(&m, to).expect("a walk");
+            assert_eq!(walked(&engine), [to], "walked at {to:?}");
+        }
     }
 }

@@ -1,0 +1,43 @@
+model card
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+source s "invented"
+unit PLN: currency minor 0.01
+kind pot: place PLN min 0
+place savings: pot lives 2026-01-01..
+place konto: pot lives 2026-01-01..
+place card: accounts PLN lives 2026-01-01..
+place shop: accounts PLN lives 2026-01-01..
+input m: month
+input d1: date
+input d10: date
+input top: money PLN
+input rent: money PLN
+move topup: transfers
+  on d1
+  leg cash from savings to card amount top
+move back: transfers
+  on d10
+  leg cash from konto to card amount topup.cash.amount
+move rents: transfers
+  on d10
+  leg cash from konto to shop amount rent
+ask rent_paid: rents.cash.amount
+ask shop_got: flows(rents.cash, m)
+ask shop_end: bal(shop, 2026-04-01)
+ask konto_end: bal(konto, 2026-04-01)
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  m = 2026-03
+  d1 = 2026-03-01
+  d10 = 2026-03-10
+  top = 50.00 PLN
+  rent = 30.00 PLN
+  opening[savings] = 20.00 PLN at 2026-01-01 start
+  opening[konto] = 10.00 PLN at 2026-01-01 start
+  opening[card] = 0.00 PLN at 2026-01-01 start
+  opening[shop] = 0.00 PLN at 2026-01-01 start

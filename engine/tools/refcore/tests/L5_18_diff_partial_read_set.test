@@ -1,0 +1,77 @@
+# L §5.18 diff (tally 2.3.2, T2): the same under `partial`, both sides with their known part (d7), and at a balance (d5).
+=== m.tally
+model dif
+  tally 2
+  on 2026-12-31
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+place konto: accounts PLN lives 2026-01-01..
+place other: accounts PLN lives 2026-01-01..
+place world: outside lives 1900-01-01..
+
+input h: money PLN
+input x: money PLN
+input u: money PLN
+input z: num
+input dd: date
+
+move a: transfers
+  on dd
+  leg cash from world to konto amount h
+move b: transfers
+  on dd
+  at dd
+  leg cash from world to other amount x
+
+def hx: money PLN at reader
+  rule base = h + x
+def hu: money PLN at reader
+  rule base = h + u
+def rz: num at reader
+  rule base = 1 / z
+
+ask d2: diff(hx) in sc against dif law 2026-06-30
+ask d5: diff(bal(konto, 2026-06-30)) in sc against dif
+ask d7: diff(hx) in sc against dif law 2026-06-30 partial
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  h = ? "h"
+  x = 5 PLN
+  u = 6 PLN
+  z = 0
+  dd = 2026-03-01
+=== s.tally
+scenario sc over dif
+  tally 2
+  from 2026-01-01
+
+version sv
+  cite s
+  governs 2026-01-01..
+  known 2026-01-01
+  replace x = 7 PLN "s"
+  replace u = 6 PLN "s"
+=== expect
+d2: diff in sc against dif: 1 changed, 0 added, 0 removed, 0 unchanged
+  changed hx: ?"h" (h) against ?"h" (h)
+  world: dif
+  world: sc
+  law date 2026-06-30, cut 2026-12-31
+d5: diff in sc against dif: 0 changed, 0 added, 0 removed, 1 unchanged
+  world: dif
+  world: sc
+  unfulfilled: a
+  cut 2026-12-31
+d7: diff in sc against dif: 1 changed, 0 added, 0 removed, 0 unchanged
+  changed hx: 7.00 PLN + 1 × ?"h" (h) against 5.00 PLN + 1 × ?"h" (h)
+  world: dif
+  world: sc
+  law date 2026-06-30, cut 2026-12-31

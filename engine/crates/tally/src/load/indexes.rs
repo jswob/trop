@@ -104,7 +104,7 @@ impl Loader {
                         id: decl.id.clone(),
                         period: period.clone(),
                         lo: lo.clone(),
-                        hi: hi.clone(),
+                        hi: hi.as_ref().clone(),
                         by,
                         from: from.clone(),
                         file: file.clone(),

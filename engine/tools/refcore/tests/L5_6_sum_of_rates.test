@@ -1,0 +1,35 @@
+# L §5.6, §5.11 (tally 2.3.2; #268 item 27): a sum of rates over keys is their sum; over no keys it is refused, for a rate
+# carries its period.
+=== m.tally
+model m
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input r: rate
+input w[k in ks]: num
+input three: num
+
+index ks = [k1, k2]
+
+ask q1: sum(r * w[k] for k in ks), mean(r * w[k] for k in ks)
+ask q2: sum(r * w[k] for k in ks where three < w[k])
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  r = 5 %/year
+  w[k1] = 1
+  w[k2] = -1.5
+  three = 3
+=== expect
+q1: (-0.025 /year, -0.0125 /year)
+  cut 2026-06-30
+q2: refused: RUN-DOMAIN the sum of rates over no keys (a rate carries its period)
+  cut 2026-06-30

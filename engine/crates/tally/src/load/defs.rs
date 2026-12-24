@@ -1,8 +1,9 @@
 //! Load's checker, its defs: a def's scope, its rules' `when` and value, their labels and `beats`, and the key offsets of its arithmetic.
 //! Spec: L §5.11 (a def's rules: `when` a bool, the value of the def's type, labels, `beats`
 //! naming a rule of the def and never in a cycle, a rule's guards), §5.9 (a band row's
-//! value), §4.3 (what an `at` reads), §7.1 (a key variable's integer offsets), §8.3
-//! (`LOAD-UNIT`, `-LABEL`, `-CYCLE`).
+//! value), §4.3 (what an `at` reads), §7.1 (a key variable's integer offsets; a bare 1 as a
+//! `num %` rule's whole value), §8.3
+//! (`LOAD-UNIT`, `-LABEL`, `-CYCLE`, `-LITERAL`).
 //! Twin: engine/tools/refcore/check.py (`def_scope`, `check_def` with its labels, `at_reads`,
 //! `when_vars`, `guard` and `item_offsets`, `_beats_cycle`, `tested_vars`); check3.py
 //! (`m_check_move`'s `when`).
@@ -10,13 +11,16 @@
 //! check names; a `beats` cycle is named from the first label in text order, its walk a
 //! worklist, never a recursion.
 
+use super::bands::version_file;
+use super::binds::{mark_lone_figures, no_bare_one};
 use super::check::{Checker, Offsets, Scope, Stands, law_date};
+use super::ops::is_pct;
 use super::random::dist_whole;
 use super::steps::refuse;
-use super::texts::{children, covered_spans};
+use super::texts::covered_spans;
 use super::types::{is_bool, refused, uerr};
 use crate::base::{Code, Load, Place as At, Refusal};
-use crate::model::{DefInfo, Node, NodeKind, Reality, Rel, Ty};
+use crate::model::{DefInfo, Node, NodeKind, Reality, Rel, RuleVer, Ty};
 use crate::syntax::{Expr, LawDate, Lit, RuleValue, Stop};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -84,9 +88,37 @@ impl Checker {
                 }
                 let what = format!("rule {label} of {}", def.id);
                 self.rule_value(m, &scope, &rule.value, &def.ty, &what)?;
+                self.whole_one(m, def, version, file)?;
             }
         }
         Ok(())
+    }
+
+    /// `LOAD-LITERAL` for a bare 1 or -1 as the whole value of `version`, a rule of `def`, where
+    /// the def is a `num %` (`no_bare_one`): at the figure, which a scenario's `replace rule`
+    /// writes in its own file, else in the def's, `file`. L §7.1.
+    fn whole_one(
+        &mut self,
+        m: &Reality,
+        def: &DefInfo,
+        version: &RuleVer,
+        file: &str,
+    ) -> Result<(), Stop> {
+        let RuleValue::Expr(e) = &version.rule.value else {
+            return Ok(());
+        };
+        if !is_pct(&def.ty) {
+            return Ok(());
+        }
+        let Err(stop) = no_bare_one(&def.ty, e) else {
+            return Ok(());
+        };
+        let written = match &version.version {
+            Some(id) => version_file(m, id)?,
+            None => file.to_owned(),
+        };
+        let place = (written.as_str(), version.rule.line);
+        Err(self.def_scope(m, def, Stands::Rule, place)?.place(stop))
     }
 
     /// A `when`: a bool, typed in `scope` as a `when` is (`missing()` allowed in a cited
@@ -143,6 +175,7 @@ impl Checker {
                         .map_err(|stop| scope.place(stop))?;
                     return dist_whole(e, what).map_err(|stop| scope.place(stop));
                 }
+                mark_lone_figures(ty, e)?;
                 let t = self.expr(m, scope, e, Some(ty), 0)?;
                 self.assign(m, scope, ty, e, &t, what)
                     .map_err(|stop| scope.place(stop))
@@ -293,10 +326,10 @@ pub(super) fn tested_vars(e: &Expr, keyvars: &[String]) -> BTreeSet<String> {
                 {
                     out.insert(name.clone());
                 }
-                below.extend(children(x));
+                below.extend(crate::eval::expr_parts(x));
             }
         }
-        stack.extend(children(next));
+        stack.extend(crate::eval::expr_parts(next));
     }
     out
 }
@@ -338,7 +371,7 @@ fn key_offsets(def: &DefInfo) -> Offsets {
                 out.insert(var.clone(), BTreeSet::from([offset]));
             }
         }
-        todo.extend(children(e));
+        todo.extend(crate::eval::expr_parts(e));
     }
     out
 }

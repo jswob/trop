@@ -1,0 +1,83 @@
+# L §8 What a result reads (tally 2.3.2, N279): no read starts a walk that ends before the run does. topup's projection
+# looks past rent's day to the wage: acct -50 + 500 = 450.00 PLN, so it tops up nothing, sav pays rent's 100.00 out of
+# 120.00, and owed is 100.00 PLN. 2.3.1 walked to rent's day alone, didn't see the wage, and refused owed (RUN-PLACE).
+# sav is 20.00 PLN, and acct -50 + 500 - 100 = 350.00 PLN.
+=== m.tally
+model x
+  tally 2
+  on 2027-01-01
+  start 2027-01-01
+  end 2027-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+kind pot: place PLN min 0
+
+input fee: money PLN
+
+input pay: money PLN
+
+input d0: date
+
+input d1: date
+
+input d2: date
+
+input d3: date
+
+input yy: year
+
+place acct: accounts PLN lives 2027-01-01..
+
+place sav: pot lives 2027-01-01..
+
+place bank: outside lives 2027-01-01..
+
+def owed: money PLN = flows(rent, yy)
+
+move rent: transfers
+  on d1
+  leg cash from sav to bank amount fee
+
+move wage: transfers
+  on d2
+  leg cash from bank to acct amount pay
+
+move topup: transfers
+  on d0
+  reads acct
+  leg cash from sav to acct amount max(0, 0 PLN - bal(acct, d2) from d0)
+
+move settle: transfers
+  on d3
+  leg cash from acct to bank amount owed
+
+ask a1: owed
+
+ask a2: bal(sav, 2027-02-28), owed
+
+ask a3: owed, bal(sav, 2027-02-28), bal(acct, 2027-06-30)
+
+version v
+  cite s
+  governs always
+  known 2027-01-01
+  fee = 100.00 PLN
+  pay = 500.00 PLN
+  d0 = 2027-02-01
+  d1 = 2027-02-10
+  d2 = 2027-02-20
+  d3 = 2027-05-01
+  yy = 2027
+  opening[acct] = -50.00 PLN at 2027-01-01 start
+  opening[sav] = 120.00 PLN at 2027-01-01 start
+=== expect
+a1: 100.00 PLN
+  cut 2027-01-01
+a2: (20.00 PLN, 100.00 PLN)
+  cut 2027-01-01
+a3: (100.00 PLN, 20.00 PLN, 350.00 PLN)
+  cut 2027-01-01
+warning: WARN-NEGATIVE acct is below zero from 2027-01-01

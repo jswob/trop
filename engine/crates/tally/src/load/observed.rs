@@ -12,8 +12,10 @@ use super::check::invariant;
 use super::keys::{KeyLit, lit_text, resolve_key};
 use super::places::Written;
 use super::steps::{Loader, num_stop, refuse};
+use super::texts::figure_text;
 use super::values::at_row;
 use crate::base::{Load, Place};
+use crate::eval::{FieldOf, named_fields};
 use crate::model::{
     Fulfils, KeyVal, KindSpec, MvRef, MvSrc, NameKind, ObsLeg, Observation, Unit, UnitError,
     Value as ModelValue,
@@ -278,7 +280,7 @@ impl Loader {
         ty: &Type,
         at: &At,
     ) -> Result<Option<String>, Stop> {
-        let (ty, _) = self.decl_type(ty, &[], &at.file, at.line)?;
+        let ty = self.decl_type(ty, &[], &at.file, at.line)?;
         if let crate::model::Ty::Key(kind) = &ty
             && self.m.kind(kind).is_some()
             && self.m.subtree("events").contains(kind)
@@ -292,7 +294,7 @@ impl Loader {
     /// refusal with no place of its own is at the row's line (refcore's `convert_value` with
     /// the row's `loc`, `_obs_attr`). L §5.19, §3.1, §8.3.
     fn attr_value(&self, value: &FieldValue, ty: &Type, at: &At) -> Result<ModelValue, Stop> {
-        let (ty, _) = self.decl_type(ty, &[], &at.file, at.line)?;
+        let ty = self.decl_type(ty, &[], &at.file, at.line)?;
         let written = match value {
             FieldValue::Lit(lit) | FieldValue::Expr(Expr::Lit(lit)) => Value::Lit(lit.clone()),
             FieldValue::Expr(Expr::Name(word)) => Value::Lit(Lit::Name(word.clone())),
@@ -300,6 +302,8 @@ impl Loader {
             // a text attribute, `payee: "BIEDRONKA"` (L §3.1 text)
             FieldValue::Expr(Expr::Str(text)) => Value::Str(text.clone()),
             FieldValue::None | FieldValue::Expr(Expr::None) => Value::None,
+            // a record attribute, `rr: (r: 10.4, n: 1)` (L §3.1)
+            FieldValue::Expr(Expr::Record(fields)) => Value::Record(fields.clone()),
             FieldValue::Expr(e) if no_row_value(e) => {
                 return Err(at.refuse(
                     Load::Unit,
@@ -312,12 +316,54 @@ impl Loader {
                 ));
             }
         };
-        let converted = crate::eval::convert_row(&self.m, &written, &ty)
+        let converted = crate::eval::convert_row(&self.m, &written, &ty, &at.sid)
             .map_err(|stop| at_row(stop, &at.file, at.line))?;
         match converted {
-            Ok(v) => Ok(v),
+            Ok(v) => Ok(named_fields(v, &at.sid, FieldOf::Row)),
             Err(text) => Ok(ModelValue::Hole(crate::hole::Hole::asked(&text, &at.sid))),
         }
+    }
+
+    /// Each row's `fulfils` at a stepped range names the member in the range's own type, as its
+    /// instance is named: `pay[2 PLN]` where the range is a `num PLN`'s, a year in a range of
+    /// months its 12 months. L §2.5 Keys, §5.19.
+    pub(super) fn members_fulfilled(&mut self) -> Result<(), Stop> {
+        let mut named = Vec::new();
+        for (id, input) in self.m.inputs.entries().filter(|(_, i)| i.observed) {
+            for (at, o) in input.observations.iter().enumerate() {
+                let member = match &o.fulfils {
+                    Some(Fulfils::Instance(mv, keys)) => {
+                        Fulfils::Instance(mv.clone(), self.members(mv, keys)?)
+                    }
+                    Some(Fulfils::Adjustment(mv, keys, leg, version)) => Fulfils::Adjustment(
+                        mv.clone(),
+                        self.members(mv, keys)?,
+                        leg.clone(),
+                        version.clone(),
+                    ),
+                    None => continue,
+                };
+                named.push((id.clone(), at, member));
+            }
+        }
+        for (id, at, member) in named {
+            let input = self.m.inputs.get_mut(&id);
+            if let Some(o) = input.and_then(|i| i.observations.get_mut(at)) {
+                o.fulfils = Some(member);
+            }
+        }
+        Ok(())
+    }
+
+    /// The keys of move `mv`, each a stepped range's in the range's type. L §2.5 Keys.
+    fn members(&self, mv: &str, keys: &[KeyVal]) -> Result<Vec<KeyVal>, Stop> {
+        let Some(types) = self.m.graph.key_types.get(mv) else {
+            return Ok(keys.to_vec());
+        };
+        let typed = keys.iter().zip(types);
+        typed
+            .map(|(key, ty)| crate::eval::key_typed(&self.m, key, ty))
+            .collect()
     }
 
     /// Each movement an observation's attribute names is an observed row of the attribute's
@@ -477,7 +523,10 @@ impl Loader {
         let [(base, 1)] = unit.terms() else {
             return Err(at.refuse(
                 Load::Leg,
-                format!("leg {leg} of {sid}: {} is not a unit of a leg", number.text),
+                format!(
+                    "leg {leg} of {sid}: {} is not a unit of a leg",
+                    figure_text(number)
+                ),
             ));
         };
         let mut fits = if leg_unit == "any" {

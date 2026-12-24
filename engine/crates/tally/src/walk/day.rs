@@ -18,14 +18,17 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
 
 use super::agenda::{Act, Mv, Planned};
+use super::ends::Refused;
 use super::instance::{Amount, Dated, End, Inst, LegVal, Status};
 use super::plan::{invariant, qty_value};
 use super::point::At;
 use super::readings::{Alone, Broke};
-use super::state::{ALL, Change, Ent, Group, HoleLeg, Progress, Taken, Today, Walk, WalkObs};
+use super::state::{
+    ALL, Batch, Change, Ent, Group, HoleLeg, Progress, Taken, Today, Walk, WalkObs,
+};
 use crate::base::{Code, Refusal, Run, Warn};
 use crate::book::Member;
-use crate::eval::{Collected, Engine, Entry, EntryId, GUARDED};
+use crate::eval::{Collected, Engine, Entry, EntryId};
 use crate::hole::{Hole, spread};
 use crate::model::{Reality, World};
 use crate::num::Num;
@@ -123,10 +126,8 @@ impl Engine {
             };
             match step {
                 Ok(()) => {}
-                // a walk cut short past the counted depth resumes where it stopped; one
-                // given up for a cell outside it (`GUARDED`) is walked on when read again
+                // a walk cut short past the counted depth resumes where it stopped
                 Err(Stop::Deep) => return Err(Stop::Deep),
-                Err(Stop::NotBuilt(why)) if why == GUARDED => return Err(Stop::NotBuilt(why)),
                 Err(stop) => {
                     let failed = self.walk_mut(id)?;
                     let on = match failed.progress {
@@ -146,16 +147,11 @@ impl Engine {
     /// A walked walk's close, once: its warnings, its signature, and a scenario's E §9 item 3
     /// (refcore's `m_main_walk`); done only once all three hold, so a close cut short past the
     /// counted depth runs again on replay (R-16), and its refusal refuses every read of the
-    /// walk. A walk up to a day keeps its warnings, since its days are the timeline's first
-    /// days and a place's warning is its walk's, whichever read reached it (E §4.2 step 5);
-    /// it has no signature and no item 3: it is no timeline's walk, only what a leg's read
-    /// needs (refcore's `prefix_walk`). E §9 items 3 and 4, L §8.5, E §3.2.
+    /// walk. E §9 items 3 and 4, L §8.5.
     fn close_walk(&mut self, m: &Reality, id: usize) -> Result<(), Stop> {
         self.gather_warnings(id)?;
-        if self.walk(id)?.upto.is_none() {
-            self.keep_signature(id)?;
-            self.scenario_unchanged(m, id)?;
-        }
+        self.keep_signature(id)?;
+        self.scenario_unchanged(m, id)?;
         self.walk_mut(id)?.progress = Progress::Done;
         Ok(())
     }
@@ -209,7 +205,8 @@ impl Engine {
                 next_inst: 0,
                 runs: Vec::new(),
                 cycle: None,
-                batch: Some(Group::new()),
+                batch: Batch::Open(Group::new()),
+                batch_read: None,
                 closing: None,
                 anchors: BTreeMap::new(),
                 touched: BTreeSet::new(),
@@ -230,8 +227,10 @@ impl Engine {
             let Some((at, act)) = today.acts.get(today.next).cloned() else {
                 break;
             };
-            if !at.in_first_batch() && today.batch.is_some() {
+            if !at.in_first_batch() {
                 self.check_batch(m, id, day)?;
+            } else if self.today(id)?.next == 0 {
+                self.read_batch(m, id, day)?;
             }
             if at.at_or_after_end() && self.today(id)?.closing.is_none() {
                 self.today_mut(id)?.closing = Some(Group::new());
@@ -251,9 +250,7 @@ impl Engine {
             open.cycle = None;
         }
         let day = self.today(id)?.day;
-        if self.today(id)?.batch.is_some() {
-            self.check_batch(m, id, day)?;
-        }
+        self.check_batch(m, id, day)?;
         if let Some(closing) = self.today_mut(id)?.closing.take() {
             let at = At::closing_end(day);
             self.check_group(m, id, &closing, at, Taken::Closing(day), &Broke::Closing)?;
@@ -265,10 +262,23 @@ impl Engine {
         Ok(())
     }
 
-    /// One act of the day (refcore's `act`). E §4.2 steps 0–2, Holes in the walk, E §5 step 5.
+    /// One act of the day; a plan's leg that reads a leg refused before the day is refused, as the
+    /// reading of its batch found (`read_batch`; refcore's `act`, `walk_day`). E §4.2 steps 0–2
+    /// and 5, Holes in the walk, E §5 step 5; L §8 What a result reads.
     fn act(&mut self, m: &Reality, id: usize, at: At, act: Act) -> Result<(), Stop> {
+        if let Some((mv, Some(leg))) = act.planned() {
+            let planned = self.movement(id, mv)?;
+            let (movement, lg) = planned.leg(leg)?;
+            let refused = &self.walk(id)?.refused;
+            if let Some(why) = refused.of(&movement.id, &lg.name).cloned() {
+                let read = (movement.id.as_str(), lg);
+                return self.walk_mut(id)?.refuse_leg(m, read, &why, at);
+            }
+        }
         match act {
             Act::Read(reading) => self.apply_reading(m, id, at, &reading),
+            // an attribute books nothing: the reading of the batch refuses it
+            Act::Attrs(_) => Ok(()),
             Act::Obs(ix, leg) => self.book_obs_leg(m, id, ix, leg, at),
             Act::Mark(place, unit, entry, coll) => {
                 let mut ent = Ent::new(at, Change::Mark);
@@ -338,16 +348,8 @@ impl Engine {
                     &movement.coll,
                 )
             }
-            Act::Changed(place, unit, h, coll) => {
-                let mut ent = Ent::new(at, Change::Perm(h));
-                ent.coll = Some(coll);
-                self.walk_mut(id)?.add(m, &place, &unit, ent)
-            }
-            Act::ChangeRefused(place, err, adj) => {
-                let mut ent = Ent::new(at, Change::Bad(err));
-                ent.mv = Some(adj);
-                self.walk_mut(id)?.add(m, &place, ALL, ent)
-            }
+            Act::Changed(place, unit, ent) => self.walk_mut(id)?.add(m, &place, &unit, *ent),
+            Act::Change(adj) => self.book_change(m, id, at, *adj),
             Act::PlaceHole(place, h, movement, coll) => {
                 let mut ent = Ent::new(at, Change::Perm(h));
                 ent.mv = Some(movement);
@@ -368,7 +370,7 @@ impl Engine {
 
     /// A movement of the walk, where its plan pass's list holds it: a leg is read there, never
     /// from a copy. E §4.2.
-    fn movement(&self, id: usize, mv: Mv) -> Result<Planned, Stop> {
+    pub(super) fn movement(&self, id: usize, mv: Mv) -> Result<Planned, Stop> {
         self.walk(id)?
             .plan
             .planned(mv)
@@ -530,8 +532,9 @@ impl Engine {
             self.counts.add(crate::Unit::Leg);
         }
         let walk = self.walk_mut(id)?;
-        if let Some(e) = err {
-            return walk.refuse_leg(m, (movement, lg, coll), &e, at);
+        if let Some(refusal) = err {
+            let read = coll.clone();
+            return walk.refuse_leg(m, (movement, lg), &Refused { refusal, read }, at);
         }
         let whole = !dropped || mask.whole;
         for (p, sign) in &on {
@@ -837,7 +840,7 @@ pub(super) fn ends(lg: &LegVal) -> Vec<&str> {
 /// under each result whose reads reach the leg, in that branch and every branch over it; none
 /// for any other leg (refcore's `before_from`). L §8.2 `before from:`, §6.4; E §9 item 3
 /// (tally 2.1.7 R7).
-fn before_from(
+pub(super) fn before_from(
     m: &Reality,
     world: World,
     (move_id, day): (&str, Day),
@@ -977,5 +980,115 @@ version v
             "out"
         );
         assert_eq!(signed(&Num::int(4), 1).expect("signed"), Num::int(4), "in");
+    }
+
+    /// A payment of March whose amount a scenario from April changes by a rule, by a band's
+    /// table or by a row, whichever is written in for `CHANGE`.
+    const BRANCH: &str = r#"model branch
+  tally 2
+  on 2026-06-01
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input amt: money PLN
+
+input extra: money PLN
+
+input dd: date
+
+input day: date
+
+place konto: accounts PLN lives 2026-01-01..
+
+place world: outside lives 1900-01-01..
+
+band fee(x: money PLN): money PLN
+
+def due: money PLN at reader
+  rule base = amt + fee(amt)
+
+move pay: transfers
+  on dd
+  at day
+  leg cash from konto to world amount due
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  dd = 2026-03-10
+  day = 2026-04-15
+  amt = 100.00 PLN
+  extra = 9.00 PLN
+  fee: (-inf, inf) = 1.00 PLN
+  opening[konto] = 500.00 PLN at 2026-01-01 start
+
+ask e: extra
+"#;
+
+    const BRANCHED: &str = r"scenario sc over branch
+  tally 2
+  from 2026-04-01
+
+version sv
+  cite s
+  governs 2026-04-01..
+  known 2026-02-01
+  replace CHANGE
+
+ask walk: bal(konto, 2026-06-01) in sc
+
+ask tree: bal(konto, 2026-06-01) from 2026-02-15 in sc
+
+ask twin: bal(konto, 2026-06-01) from 2026-02-15 with uncertain in sc
+
+ask after: bal(konto, 2026-06-01) from 2026-04-01 in sc
+
+ask short: bal(konto, 2026-03-01) from 2026-02-15 in sc
+";
+
+    /// Ask `ask` of [`BRANCHED`] over [`BRANCH`], `change` the scenario's row.
+    fn branched(change: &str, ask: &str) -> Vec<String> {
+        let sc = BRANCHED.replace("CHANGE", change);
+        let files = [("branch.tally", BRANCH), ("sc.tally", sc.as_str())];
+        let given = files.map(|(path, text)| Given {
+            path: path.to_owned(),
+            bytes: Some(text.as_bytes().to_vec()),
+        });
+        let request = Request::new(Asks::Named(vec![ask.to_owned()]));
+        let answer = run(Files::new(given.to_vec()), &request).expect("an answer");
+        answer.lines().to_vec()
+    }
+
+    #[test]
+    fn a_payment_before_a_scenarios_from_lists_the_rule_or_band_that_changed_it() {
+        // L §8.2 `before from:`, an item being a row by its target or a rule by its id: under
+        // the balance, under its projection from the tree and under the tree's plain twin
+        for (change, item, left) in [
+            ("rule due.base = amt + extra", "due.base", "391.00 PLN"),
+            ("fee: (-inf, inf) = 3.00 PLN", "fee", "397.00 PLN"),
+            ("amt = 200.00 PLN", "amt", "299.00 PLN"),
+        ] {
+            for ask in ["walk", "tree", "twin", "after"] {
+                let got = branched(change, ask);
+                assert_eq!(
+                    got.first(),
+                    Some(&format!("{ask}: {left}")),
+                    "{ask} of {item}"
+                );
+                let listed = format!("  before from: pay on 2026-03-10 reads {item}");
+                assert!(got.contains(&listed), "{ask} of {item}: {got:?}");
+            }
+            let got = branched(change, "short");
+            assert_eq!(
+                got,
+                ["short: 500.00 PLN", "  world: sc", "  cut 2026-06-01"],
+                "{item}: before the payment"
+            );
+        }
     }
 }

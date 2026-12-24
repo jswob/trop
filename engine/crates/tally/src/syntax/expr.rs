@@ -261,7 +261,8 @@ impl P<'_> {
             let right = self.sum(ends)?;
             self.force(&right, right_from, Under::Comparison);
             self.no_chain()?;
-            return Ok(Expr::Cmp(Box::new((left, op, right))));
+            let beside = LoadType::default();
+            return Ok(Expr::Cmp(Box::new((left, op, right, beside))));
         }
         let world = self.ask_for && self.depth_is_zero() && self.world_in();
         if self.at("in", 0) && ends != Ends::AtIn && !world {
@@ -569,6 +570,7 @@ impl P<'_> {
                 text,
                 four: false,
                 fraction: false,
+                given_to: LoadType::default(),
             }));
         }
         match tok.kind {
@@ -788,7 +790,7 @@ impl P<'_> {
                 let items = self.lits_until("]")?;
                 self.expect("]")?;
                 self.close()?;
-                Ok(Expr::List(items))
+                Ok(Expr::List(items.iter().map(Lit::expr).collect()))
             }
             "?" => Err(self.cannot("a hole stands only as a whole value")),
             _ => Err(self.err("an expression")),

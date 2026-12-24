@@ -1,0 +1,123 @@
+# L §8.2 `adjustment:` and HOLE-CHANGED (tally 2.3.2, R5): the versions of the step are printed, every id in ASCII
+# order, a replace rule's version (r2) as a row's (r1).
+=== m.tally
+model r
+  tally 2
+  on 2026-06-01
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+kind pays: event certain
+  leg cash: PLN
+
+input amt: money PLN
+
+input extra: money PLN
+
+input dd: date
+
+input log: money PLN
+
+input bank: observed
+
+place konto: accounts PLN lives 2026-01-01..
+
+place world: outside lives 1900-01-01..
+
+def due: money PLN at reader
+  rule base = amt
+
+move pay: pays
+  on dd
+  at dd
+  leg cash from konto to world amount due
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  dd = 2026-03-10
+  opening[konto] = 500.00 PLN at 2026-01-01 start
+
+version vb
+  cite s
+  governs 2026-01-01..
+  known 2026-01-01
+  amt = 100.00 PLN
+  extra = 9.00 PLN
+
+version r1
+  cite s
+  governs 2026-01-01..
+  known 2026-03-20
+  replace amt = 150.00 PLN
+
+version r2
+  cite s
+  governs 2026-01-01..
+  known 2026-03-20
+  assumed "r2 is a guess"
+  replace rule due.base = amt + extra
+
+ask a1: bal(konto, 2026-06-01)
+
+ask a2: flows(pay, 2026-03-10..2026-03-25)
+
+ask a3: bal(konto, 2026-03-15)
+
+ask a4: sum(a.change for a in adjustments over 2026)
+
+ask a5: due law 2026-03-10
+
+ask a6: due law 2026-08-01
+
+ask a8: inputs-of due law 2026-03-10
+
+ask a9: due as if {wording 2026-03-01 for [due]} law 2026-03-10
+
+ask b1: due as if {wording 2026-03-01 for [due, amt]} law 2026-03-10
+
+ask b2: due as if {known 2026-03-01} law 2026-03-10
+
+
+=== expect
+a1: ?"pay on 2026-03-10 changed after it was paid (version r1, r2); is back pay due, and when?" (pay)
+  assumed: r2 is a guess (due.base)
+  adjustment: pay by 59.00 PLN on 2026-03-20 (version r1, r2), remaining 59.00 PLN
+  unfulfilled: pay
+  cut 2026-06-01
+a2: ?"pay on 2026-03-10 changed after it was paid (version r1, r2); is back pay due, and when?" (pay)
+  unfulfilled: pay
+  cut 2026-06-01
+a3: 400.00 PLN
+  unfulfilled: pay
+  cut 2026-06-01
+a4: 59.00 PLN
+  assumed: r2 is a guess (due.base)
+  cut 2026-06-01
+a5: 159.00 PLN
+  assumed: r2 is a guess (due.base)
+  law date 2026-03-10, cut 2026-06-01
+a6: 159.00 PLN
+  assumed: r2 is a guess (due.base)
+  held: amt = 150.00 PLN (r1), read for 2026-08-01
+  held: extra = 9.00 PLN (vb), read for 2026-08-01
+  law date 2026-08-01, cut 2026-06-01
+a8:
+  r1:amt (source s "invented")
+  vb:extra (source s "invented")
+  assumed: r2 is a guess (due.base)
+  law date 2026-03-10, cut 2026-06-01
+a9: 150.00 PLN
+  pinned: wording 2026-03-01 for [due]
+  law date 2026-03-10, cut 2026-06-01
+b1: 100.00 PLN
+  pinned: wording 2026-03-01 for [due, amt]
+  law date 2026-03-10, cut 2026-06-01
+b2: 100.00 PLN
+  pinned: known 2026-03-01
+  law date 2026-03-10, cut 2026-06-01

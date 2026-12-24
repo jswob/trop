@@ -293,7 +293,7 @@ mod tests {
         code_as_refcore("LOAD-LIMIT");
     }
 
-    /// `LOAD-LITERAL`: `basic/literal-amount`.
+    /// `LOAD-LITERAL`: `basic/literal-amount`, `basic/literal-one`.
     #[test]
     fn m0_code_load_literal() {
         code_as_refcore("LOAD-LITERAL");
@@ -379,7 +379,7 @@ mod tests {
         code_as_refcore("LOAD-PRICE");
     }
 
-    /// `LOAD-RANDOM`: `basic/random`, `basic/random-closed`, `basic/random-cdf`,
+    /// `LOAD-RANDOM`: `basic/random`, `basic/random-plain`, `basic/random-cdf`,
     /// `basic/random-path`.
     #[test]
     fn m0_code_load_random() {

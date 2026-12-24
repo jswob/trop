@@ -1,0 +1,91 @@
+model k
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input cap: money PLN
+
+input ncap: num PLN
+
+input pn: num PLN
+
+input pm: money PLN
+
+input ph: money PLN
+
+input pz: money PLN
+
+input third: num PLN
+
+input fee[g in 0 PLN .. cap step 1 PLN]: num
+
+input nfee[g in ncap .. cap step 1 PLN]: num
+
+def dg[g in 0 PLN .. cap step 1 PLN]: num PLN = g / 1
+
+def dn[g in ncap .. cap step 1 PLN]: num PLN = g + g
+
+ask a1: fee[pn]
+
+ask a2: fee[pm], fee[200 PLN], fee[pm + 0 PLN]
+
+ask a3: fee[ph]
+
+ask a4: fee[pz]
+
+ask a5: fee[third]
+
+ask a6: dg[pn], dg[pm], dg[pn]
+
+ask a7: fee[pm + pm] with fee[pm + pm] = 0
+
+ask a8: fee[pm + pm] with fee[pn + pn] = 0
+
+ask a9: fee[pn + pn] with fee[pn + pn] = 0
+
+ask b1: nfee[pn], nfee[pm], nfee[200 PLN]
+
+ask b2: dn[pn], dn[pm], dn[pn]
+
+ask b3: fee[50 PLN], fee[200 PLN] with cap = 100 PLN
+
+ask b4: fee[50 PLN] with cap = 100 PLN, fee[200 PLN] = 5
+
+ask b5: fee[200 PLN] with cap = 100 PLN, fee[200 PLN] = 5
+
+ask b6: fee[1000 PLN] with fee[1000 PLN] = 5
+
+ask b7: fee[1000 PLN] with cap = 2000 PLN, fee[1000 PLN] = 5
+
+ask b8: fee[50 PLN] with fee[1000 PLN] = 5
+
+ask c1: count(g in 0 PLN .. cap step 1 PLN where g == pn)
+
+ask c2: fee[if pm > 0 PLN then pm else pn]
+
+ask c3: fee[round(pn, minor(PLN), half-up)]
+
+ask c4: pn == pm
+
+ask c5: fee[max(pn, pm)]
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  cap = 900 PLN
+  ncap = 0 PLN
+  pn = 200 PLN
+  pm = 200 PLN
+  ph = ? "which amount?"
+  pz = none
+  third = 200/3 PLN
+  fee = 10
+  fee[200 PLN] = 12
+  nfee = 20
+  nfee[200 PLN] = 22

@@ -1,0 +1,39 @@
+model o
+  tally 2
+  on 2026-12-31
+  start 2026-01-01
+  end 2026-12-31
+  note "a second bind over a day the clause sets: a where that reads a fact needs its tuple's world (ruling 79)"
+
+source s "s"
+
+index ks = int 1..2
+
+kind crew: parties
+
+input fee: num
+
+input open: int
+
+input n[k in ks]: num
+
+input d[k in ks]: date
+
+ask a1: n[k] for k in ks where k >= open, p in crew on d[k]
+
+ask a2: fee for k in ks where k >= open, p in crew on d[k] with fee = n[k]
+
+ask a3: fee for k in ks where k >= open, p in crew on d[k] as known d[k]
+
+ask a4: fee for k in ks where k > 1, p in crew on d[k] with fee = n[k]
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  fee = 5
+  open = 2
+  n = 7
+  d[1] = ? "not yet moved in"
+  d[2] = 2026-02-01
+  crew + [ola] lives 2026-01-01..

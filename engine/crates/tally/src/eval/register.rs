@@ -4,7 +4,8 @@
 //! met), E §1 (the run stores nothing: the table of entries lives for one run, handed to each
 //! ask's engine), §3.2 (each cell's result keeps what its evaluation met), §5 step 4 (the
 //! versions an adjustment names), §9 item 3 (the read set a movement is listed by), §10 (the
-//! rows `inputs-of` lists); P §3.5 (the memo's memory: a register shared, not copied; the perf
+//! rows `inputs-of` lists), L §5.18 (what each row and rule a `diff`'s line read says; tally
+//! 2.3.2, T2); P §3.5 (the memo's memory: a register shared, not copied; the perf
 //! plan's G6b, issue #252).
 //! Twin: engine/tools/refcore/evaluate.py (`Coll`: its `reg`, `rows`, `missing`).
 //! Invariants: an entry's text is kept once, in the run's table, under an id given in the
@@ -21,8 +22,9 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
 
-use super::state::invariant;
-use crate::syntax::Stop;
+use super::state::{Rows, invariant};
+use crate::model::{BandRow, Observation, Pat, Reality, Row, RuleVer, Ty, Value};
+use crate::syntax::{Expr, Instant, RuleValue, Stop, Value as Written};
 
 /// A register entry a read meets (L §8.2): its word (`assumed`, `held`, `given`, `missing`),
 /// its text and the figure it was met at.
@@ -349,17 +351,166 @@ pub struct Collected {
     listed: Facts,
     /// The rows read, by stable id, each with its version and locator: an input's, a given,
     /// a band row, a reading and an observed row, the walk's counted movements' included
-    /// (refcore's `Coll.rows`). Kept only by an engine answering `inputs-of` (E §3.2, §10).
+    /// (refcore's `Coll.rows`). Kept only by an engine answering `inputs-of` (E §3.2, §10),
+    /// and by one answering a `diff`, with the rules read among them (L §5.18).
     rows: Option<Rc<BTreeMap<String, RowSeen>>>,
 }
 
-/// A row read, as `inputs-of` lists it: its version and its locator (E §10).
+/// A row read, as `inputs-of` lists it: its version and its locator (E §10); in a `diff`,
+/// what it says too.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RowSeen {
-    /// The version that states it.
-    pub version: String,
+    /// The version that states it; none for a rule the def itself states, held by no version.
+    pub version: Option<String>,
     /// Its locator, where it states one.
     pub locator: Option<String>,
+    /// Its item and what it says, kept by an engine answering a `diff` (L §5.18).
+    pub said: Option<Rc<(String, Said)>>,
+}
+
+/// What a row or a rule says, as a `diff` compares it: its keys and its value, never its
+/// version, its place in the text or its locator, so a row restated alike says the same
+/// (refcore's `read_set`). L §5.18 (tally 2.3.2, T2).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Said {
+    /// An input's row, a given or a balance reading: its keys, its instant and its value.
+    Row(Vec<Pat>, Option<Instant>, Figure),
+    /// A band's row, its ends and its value: a figure by its type, as a row's is, else as written.
+    Band(Box<BandRow>, Option<Value>),
+    /// An observed row.
+    Observed(Box<Observation>),
+    /// A key a version enters in an index, a thing or a movement a binding found (E §3.2).
+    Member,
+    /// A rule, its `when` and its value.
+    Rule(Option<Expr>, RuleValue),
+}
+
+/// A row's value as two rows are compared by it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Figure {
+    /// The value, of its item's type: 5 PLN and 5.00 PLN are one.
+    Typed(Value),
+    /// A stated hole, a distribution or a scenario's expression, as written.
+    Written(Written),
+}
+
+impl Figure {
+    /// The value of `row`, a row of an item of type `ty`. L §5.8.
+    fn of(m: &Reality, row: &Row, ty: Option<&Ty>) -> Result<Figure, Stop> {
+        let written = || Figure::Written(row.value.clone());
+        let (Some(ty), false) = (
+            ty,
+            matches!(
+                row.value,
+                Written::Expr(_) | Written::Dist(_) | Written::Hole(_)
+            ),
+        ) else {
+            return Ok(written());
+        };
+        Ok(super::convert::convert_row(m, &row.value, ty, &row.target)?
+            .map_or_else(|_| written(), Figure::Typed))
+    }
+}
+
+impl RowSeen {
+    /// The version that states the row, by its id. E §10 (`inputs-of`), L §3.7.
+    ///
+    /// # Errors
+    ///
+    /// An invariant: only a `diff` keeps a rule, which no version may hold.
+    pub(crate) fn stated_by(&self) -> Result<&String, Stop> {
+        let version = self.version.as_ref();
+        version.ok_or_else(|| invariant("a row read that no version states"))
+    }
+
+    /// Row `row` of an input, a def's givens or a place's readings, whose values are of type
+    /// `ty`, kept as `rows` says.
+    ///
+    /// # Errors
+    ///
+    /// The refusals its value's conversion makes, which load has made before.
+    pub(crate) fn of_row(
+        m: &Reality,
+        (row, ty): (&Row, Option<&Ty>),
+        rows: Rows,
+    ) -> Result<RowSeen, Stop> {
+        let said = if rows == Rows::Said {
+            let says = Said::Row(row.pattern.clone(), row.instant, Figure::of(m, row, ty)?);
+            Some(Rc::new((row.target.clone(), says)))
+        } else {
+            None
+        };
+        Ok(RowSeen {
+            version: Some(row.version.clone()),
+            locator: row.locator.clone(),
+            said,
+        })
+    }
+
+    /// Member `item` a binding found, which only a `diff` keeps among the rows.
+    pub(crate) fn of_member(item: &str) -> RowSeen {
+        RowSeen {
+            version: None,
+            locator: None,
+            said: Some(Rc::new((item.to_owned(), Said::Member))),
+        }
+    }
+
+    /// Row `row` of band figure `figure`, in version `version`'s table, kept as `rows` says,
+    /// with its value `typed` where it is a figure.
+    pub(crate) fn of_band(
+        (figure, row, typed): (&str, &BandRow, Option<Value>),
+        version: &str,
+        rows: Rows,
+    ) -> RowSeen {
+        let says = || {
+            let mut bare = BandRow {
+                locator: None,
+                replace: false,
+                line: 0,
+                ..row.clone()
+            };
+            if typed.is_some() {
+                bare.value = RuleValue::Hole(String::new());
+            }
+            Said::Band(Box::new(bare), typed)
+        };
+        RowSeen {
+            version: Some(version.to_owned()),
+            locator: row.locator.clone(),
+            said: (rows == Rows::Said).then(|| Rc::new((figure.to_owned(), says()))),
+        }
+    }
+
+    /// Observed row `o`, kept as `rows` says.
+    pub(crate) fn of_observed(o: &Observation, rows: Rows) -> RowSeen {
+        let says = || {
+            Said::Observed(Box::new(Observation {
+                version: String::new(),
+                own_known: None,
+                locator: None,
+                replace: false,
+                assumed: None,
+                line: 0,
+                ..o.clone()
+            }))
+        };
+        RowSeen {
+            version: Some(o.version.clone()),
+            locator: o.locator.clone(),
+            said: (rows == Rows::Said).then(|| Rc::new((o.input.clone(), says()))),
+        }
+    }
+
+    /// Rule `rule` of def `def`, which only a `diff` keeps among the rows.
+    pub(crate) fn of_rule(def: &str, rule: &RuleVer) -> RowSeen {
+        let says = Said::Rule(rule.rule.when.clone(), rule.rule.value.clone());
+        RowSeen {
+            version: rule.holder().cloned(),
+            locator: None,
+            said: Some(Rc::new((format!("{def}.{}", rule.label), says))),
+        }
+    }
 }
 
 impl Collected {
@@ -399,8 +550,8 @@ impl Collected {
             self.rows = Some(Rc::clone(theirs));
             return;
         };
-        let held = |(sid, seen): (&String, &RowSeen)| ours.get(sid) == Some(seen);
-        if Rc::ptr_eq(ours, theirs) || theirs.iter().all(held) {
+        // a stable id names one row of the run
+        if Rc::ptr_eq(ours, theirs) || theirs.keys().all(|sid| ours.contains_key(sid)) {
             return;
         }
         let into = Rc::make_mut(ours);
@@ -521,16 +672,36 @@ impl Collected {
         self.listed.as_deref()
     }
 
-    /// Records row `sid` of `version` with its `locator` as read (E §10 `inputs-of`).
-    pub(crate) fn note_row(&mut self, sid: &str, version: &str, locator: Option<&String>) {
+    /// Records row `sid`, `seen`, as read (E §10 `inputs-of`; L §5.18 the `diff` row).
+    pub(crate) fn note_row(&mut self, sid: &str, seen: RowSeen) {
         let rows = self.rows.get_or_insert_with(Rc::default);
-        Rc::make_mut(rows).insert(
-            sid.to_owned(),
-            RowSeen {
-                version: version.to_owned(),
-                locator: locator.cloned(),
-            },
-        );
+        Rc::make_mut(rows).insert(sid.to_owned(), seen);
+    }
+
+    /// Whether every row and rule these reads met says the same as one `other` met, and every
+    /// one of `other`'s as one of these: by its item, its keys and its value, whatever version
+    /// states it (refcore's `read_set`, its rows and rules). L §5.18 (tally 2.3.2, T2).
+    #[must_use]
+    pub(crate) fn rows_say_the_same(&self, other: &Collected) -> bool {
+        let (ours, theirs) = (self.said(), other.said());
+        ours.len() == theirs.len()
+            && ours.iter().all(|(item, says)| {
+                theirs.get(item).is_some_and(|others| {
+                    says.iter().all(|s| others.contains(s))
+                        && others.iter().all(|s| says.contains(s))
+                })
+            })
+    }
+
+    /// What the rows and rules read say, by their item.
+    fn said(&self) -> BTreeMap<&str, Vec<&Said>> {
+        let mut out: BTreeMap<&str, Vec<&Said>> = BTreeMap::new();
+        for seen in self.rows.iter().flat_map(|rows| rows.values()) {
+            if let Some((item, says)) = seen.said.as_deref() {
+                out.entry(item).or_default().push(says);
+            }
+        }
+        out
     }
 
     /// The rows read, by stable id (E §10 `inputs-of`); none where it read none.

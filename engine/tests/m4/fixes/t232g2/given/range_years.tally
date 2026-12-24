@@ -1,0 +1,39 @@
+model range_key_years
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "L §2.5 Keys: the cell, the row and the pin are the member's, a year the member of its 12 months: the row ages[1 year] is the member 12 month (a), yages[24 month] the member 2 year (b), and the pins (c, d)."
+source s "invented"
+input m0: num month
+input m24: num month
+input m1: num month
+input y1: num year
+input y3: num year
+input ys: num year
+input age: num year
+input ages[g in m0 .. m24 step m1]: num
+input yages[g in y1 .. y3 step ys]: num
+input mo: num month
+ask a: ages[age], ages[age + age], ages[m24], ages[m1]
+ask b: yages[y1], yages[age + age], yages[mo], yages[y3]
+ask c: yages[mo], yages[24 month] with yages[24 month] = 7
+ask d: ages[m24], ages[age + age] with ages[2 year] = 8
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  m0 = 0 month
+  m24 = 24 month
+  m1 = 1 month
+  y1 = 1 year
+  y3 = 3 year
+  ys = 1 year
+  mo = 24 month
+  age = 1 year
+  ages = 1
+  ages[1 year] = 2
+  ages[24 month] = 3
+  yages = 1
+  yages[24 month] = 5
+  yages[3 year] = 6

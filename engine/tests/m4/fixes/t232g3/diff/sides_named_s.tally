@@ -1,0 +1,10 @@
+scenario sc over dif
+  tally 2
+  from 2026-01-01
+
+version sv
+  cite s
+  governs 2026-01-01..
+  known 2026-01-01
+  replace x = 7 PLN "s"
+  replace u = 6 PLN "s"

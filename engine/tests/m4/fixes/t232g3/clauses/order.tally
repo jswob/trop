@@ -1,0 +1,48 @@
+model o
+  tally 2
+  on 2026-12-31
+  start 2026-01-01
+  end 2026-12-31
+  note "L §5.18 The world of an ask, the clauses' order: a cut that reads something law-dated is read at the line's law date (q1, q2); else the law date is read at the cut (q7: `law cut`). A pin is read at both, however they are written (q3, q4), and without the other pins (q5). A clause that names no key is set before the tuples are bound, so their domains read it (q6: 1 .. cap, cap pinned)."
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+input fee: money PLN
+
+input other: money PLN
+
+input dd: date
+
+input cap: int
+
+ask q1: fee law 2026-08-01 as known dd
+
+ask q2: fee with law 2026-08-01, known dd
+
+ask q3: fee with fee = other law 2026-08-01
+
+ask q4: fee with law 2026-08-01, fee = other
+
+ask q5: fee, other with fee = other, other = fee law 2026-08-01
+
+ask q6: g for g in 1 .. cap step 1 with cap = 2 law 2026-08-01
+
+ask q7: fee law cut as known 2026-04-01
+
+version v1
+  cite s
+  governs 2026-01-01..
+  known 2026-01-01
+  fee = 1.00 PLN
+  other = 10.00 PLN
+  dd = 2026-03-01
+  cap = 4
+
+version v2
+  cite s
+  governs 2026-06-01..
+  known 2026-05-01
+  replace fee = 2.00 PLN
+  replace other = 20.00 PLN

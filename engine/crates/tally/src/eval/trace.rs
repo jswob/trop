@@ -25,7 +25,7 @@ use std::collections::{BTreeMap, BTreeSet};
 mod parts;
 pub(crate) use parts::{Keep, Part};
 
-use super::arith::picked;
+use super::arith::as_num;
 use super::memo::{CellId, Cells, Open};
 use super::stack::Item;
 use super::state::{Ctx, Engine, Env, invariant};
@@ -410,10 +410,10 @@ impl Trace {
 }
 
 impl Engine {
-    /// Whether the ask is traced or lists its inputs, an `explain` or an `inputs-of`, whatever
-    /// is evaluating now (E §10).
+    /// Whether the ask is traced or keeps the rows it reads, an `explain`, an `inputs-of` or a
+    /// `diff`, whatever is evaluating now (E §10, L §5.18).
     pub(crate) fn explaining(&self) -> bool {
-        self.trace.is_some() || self.keep_rows == super::Rows::Kept
+        self.trace.is_some() || self.keep_rows != super::Rows::Unkept
     }
 
     /// Whether a read now is traced: an `explain` is being traced and no shared structure is
@@ -1032,7 +1032,7 @@ impl Engine {
         // money beside a `num` of its currency gives the result as that `num` (L §3.2)
         let mut won = None;
         for (term, env, v) in terms.iter().filter(|(_, _, v)| !open(v)) {
-            if v == result || picked(m, v.clone())? == *result {
+            if v == result || as_num(m, v.clone())? == *result {
                 won = Some((*term, *env));
                 break;
             }

@@ -30,9 +30,10 @@ use super::windows::End;
 use crate::base::{Code, Refusal, Run};
 use crate::book::Reading;
 use crate::hole::{Hole, spread};
-use crate::model::{Class, Number, Reality, Ty, Value, Window, currency_id};
+use crate::model::{Class, MvSrc, Number, ReadAt, Reality, Shown, Ty, Value, Window, currency_id};
 use crate::num::{Money, Num};
 use crate::syntax::{Agg, AggFn, Bind, Expr, Stop};
+use crate::time::Day;
 use crate::walk::lowest_shape;
 use std::rc::Rc;
 
@@ -343,10 +344,12 @@ impl Engine {
                     continue;
                 }
                 Tuple::Refused(stop, env) => {
-                    if self.adds_zero(m, agg, env.as_ref(), ctx)? {
-                        continue;
-                    }
-                    return Err(stop.clone());
+                    let env = env.as_ref();
+                    let Some((env, zero)) = env.zip(self.zero_term(m, agg, env, ctx)?) else {
+                        return Err(stop.clone());
+                    };
+                    terms.extend(is_approx(&zero).then_some((env, zero)));
+                    continue;
                 }
             };
             let Some(t) = self.member_term(m, agg, member, ctx)? else {
@@ -357,6 +360,7 @@ impl Engine {
             };
             if let Some(unknown) = &member.unknown {
                 if agg.func == AggFn::Sum && is_zero(&t) {
+                    terms.extend(is_approx(&t).then_some((&member.env, t)));
                     continue;
                 }
                 unknown_member = true;
@@ -434,29 +438,29 @@ impl Engine {
         Ok(extreme)
     }
 
-    /// Whether a `sum` tuple refused at run adds 0: its scope `env` is known, its term there is
-    /// known and 0 (tally 2.3.1, rulings 17 statement A: "a `sum` member whose term is known 0
-    /// adds 0 whatever its `where`"). L §5.11, §8.
-    fn adds_zero(
+    /// The 0 a `sum` tuple refused at run adds: none unless its scope `env` is known and its
+    /// term there is known and 0 (tally 2.3.1, rulings 17 statement A: "a `sum` member whose
+    /// term is known 0 adds 0 whatever its `where`"). L §5.11, §8.
+    fn zero_term(
         &mut self,
         m: &Reality,
         agg: &Agg,
         env: Option<&Env>,
         ctx: Ctx,
-    ) -> Result<bool, Stop> {
+    ) -> Result<Option<Value>, Stop> {
         let (AggFn::Sum, Some(term), Some(env)) = (agg.func, &agg.term, env) else {
-            return Ok(false);
+            return Ok(None);
         };
         match self.ev(m, term, env, ctx) {
-            Ok(t) => Ok(is_zero(&t)),
-            Err(Stop::Refused(r)) if a_terms_refusal(&r) => Ok(false),
+            Ok(t) => Ok(is_zero(&t).then_some(t)),
+            Err(Stop::Refused(r)) if a_terms_refusal(&r) => Ok(None),
             Err(stop) => Err(stop),
         }
     }
 
     /// Member `member`'s term of aggregate `agg` (its bare key where it has none); none for a
-    /// `sum` member whose `where` is a hole and whose term is refused: a hole member, its
-    /// `where` read first (tally 2.3.1, rulings 17 statement A). L §5.11, §8.
+    /// member whose `where` is a hole and whose term is refused: a hole member, its status the
+    /// first of the two not plainly known (tally 2.3.1, rulings 17 statement A). L §5.11, §8.
     fn member_term(
         &mut self,
         m: &Reality,
@@ -468,11 +472,7 @@ impl Engine {
             return bare_key(agg, &member.env).map(Some);
         };
         match self.ev(m, term, &member.env, ctx) {
-            Err(Stop::Refused(r))
-                if agg.func == AggFn::Sum && member.unknown.is_some() && a_terms_refusal(&r) =>
-            {
-                Ok(None)
-            }
+            Err(Stop::Refused(r)) if member.unknown.is_some() && a_terms_refusal(&r) => Ok(None),
             read => read.map(Some),
         }
     }
@@ -841,7 +841,7 @@ impl Engine {
             // nothing in (an index's key, a thing)
             let inner = env.and(Var {
                 binding: Rc::clone(&binding),
-                value: stated(m, value)?,
+                value: booked_from(stated(m, value)?, ctx.cut),
                 key: keys.next(),
             });
             self.push();
@@ -895,7 +895,7 @@ impl Engine {
 
 /// Whether refusal `r` of a tuple's domain, `where` or term is one a member is read as: every
 /// run refusal; a load refusal and a broken invariant stop the read (L §8, §5.11).
-fn a_terms_refusal(r: &Refusal) -> bool {
+pub(super) fn a_terms_refusal(r: &Refusal) -> bool {
     !matches!(r.code(), Code::Load(_) | Code::EngineInvariant)
 }
 
@@ -930,6 +930,12 @@ fn none_term(m: &Reality, term: Option<&Expr>, env: &Env, word: &str) -> Stop {
     }
 }
 
+/// Whether a term carries an error interval: an unknown member's ≈ 0 adds its own to a sum,
+/// which then holds the sum with that member and the one without (L §7.3).
+fn is_approx(v: &Value) -> bool {
+    matches!(v, Value::Number(n) if n.bound.is_some())
+}
+
 /// Whether a term is zero: an unknown member's 0 adds nothing to a sum (L §5.11).
 fn is_zero(v: &Value) -> bool {
     if let Value::Number(n) = v {
@@ -956,6 +962,12 @@ fn sum_terms(m: &Reality, agg: &Agg, terms: Vec<Value>) -> Result<Value, Stop> {
     for t in it {
         acc = arith(m, Op::Add, &acc, &t)?;
     }
+    // money an `if` picked beside a `num CUR` is that `num` in a sum, of one term too
+    if let Value::Number(n) = &mut acc
+        && let Class::Num(_, shown @ Shown::Picked) = &mut n.class
+    {
+        *shown = Shown::Plain;
+    }
     Ok(acc)
 }
 
@@ -981,9 +993,9 @@ fn zero_in(m: &Reality, ty: &Ty) -> Result<Value, Stop> {
         {
             Ok(Value::int(0))
         }
-        Ty::Num(unit, shown) => Ok(Value::Number(Number {
+        Ty::Num(unit, lone) => Ok(Value::Number(Number {
             q: Num::zero(),
-            class: Class::Num(unit.clone(), *shown),
+            class: Class::Num(unit.clone(), lone.shown()),
             bound: None,
         })),
         Ty::Int | Ty::Flex(_) | Ty::Year4 | Ty::Key(_) | Ty::KeyLit(_) | Ty::Dyn => {
@@ -1016,6 +1028,18 @@ fn zero_in(m: &Reality, ty: &Ty) -> Result<Value, Stop> {
             "a sum over no keys of a type load's checker doesn't work out",
         )),
     }
+}
+
+/// Value `v` as the key of a movement the walk books: an adjustment keeps the cut `list` whose
+/// list gave it, where its movement finds it again if it is booked before the adjustment's
+/// version is known. L §5.14.3 (a settlement dated on the instance's own day), E §5 step 5.
+fn booked_from(mut v: Value, list: Day) -> Value {
+    if let Value::Mv(mv) = &mut v
+        && let MvSrc::Adj { read, .. } = &mut mv.src
+    {
+        *read = ReadAt(Some(list));
+    }
+    v
 }
 
 /// Two unknown-member holes as one.
@@ -1207,5 +1231,184 @@ version v
         );
         assert_eq!(joined(Some(a.clone()), None), Some(a), "one side");
         assert_eq!(joined(None, None), None, "a member");
+    }
+
+    /// Sums whose term is ≈ 0, ln(1.045) = 0.0440 rounded to 0.1, and members nobody can tell
+    /// in or out: a `where` that is a hole, and one refused.
+    const NEAR_ZERO: &str = r#"model near_zero
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented values"
+
+index ks = int 1..3
+
+input c: num
+input w[k in ks]: num
+input t[k in ks]: num
+input on_[k in ks]: bool
+input off[k in ks]: bool
+
+def z: num = ln(c) to 0.1
+
+ask exact: sum(w[k] - w[k] for k in ks where on_[k])
+ask one: sum(z for k in ks where on_[k])
+ask out: sum(z for k in ks where off[k])
+ask refused: sum(z for k in ks where 1 / t[k] > 0)
+ask weighed: sum(w[k] * z for k in ks where on_[k])
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  c = 1.045 "s"
+  w[1] = 1 "s"
+  w[2] = 2 "s"
+  w[3] = 3 "s"
+  t[1] = 1 "s"
+  t[2] = 0 "s"
+  t[3] = 1 "s"
+  on_[1] = true "s"
+  on_[2] = ? "the second"
+  on_[3] = ? "the third"
+  off[*] = false "s"
+"#;
+
+    /// Aggregates over a member nobody can tell, `there[2]`, whose term is refused, and over
+    /// one that is there.
+    const UNTOLD: &str = r#"model untold
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+index ks = 1..3
+
+input there[k in ks]: bool
+input val[k in ks]: num
+input z: num
+
+def bad[k in ks]: num = if k == 2 then val[k] / z else val[k]
+
+ask least: min(bad[k] for k in ks where there[k])
+ask most: max(bad[k] for k in ks where there[k])
+ask total: sum(bad[k] for k in ks where there[k])
+ask which: argmin(bad[k] for k in ks where there[k]) ties by k
+ask some: any(bad[k] > 0 for k in ks where there[k])
+ask told: min(bad[k] for k in ks where k != 3)
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  there[*] = true
+  there[2] = ? "second?"
+  val[*] = 4
+  z = 0
+"#;
+
+    #[test]
+    fn a_member_nobody_can_tell_makes_its_refused_term_a_hole() {
+        // L §5.11, §8 (tally 2.3.2, the spec writer's note on turn 6): nobody knows that the
+        // term is met, so `min`, `max` and `argmin` are the hole as a `sum` is; a term that is
+        // met refuses
+        let given = vec![Given {
+            path: "untold.tally".to_owned(),
+            bytes: Some(UNTOLD.as_bytes().to_vec()),
+        }];
+        let answer = run(Files::new(given), &Request::new(Asks::Every)).expect("an answer");
+        let lines = answer.lines().iter().filter(|line| !line.starts_with("  "));
+        let lines: Vec<&str> = lines.map(String::as_str).collect();
+        assert_eq!(
+            lines,
+            [
+                "least: ?\"second?\" (there[2])",
+                "most: ?\"second?\" (there[2])",
+                "some: true",
+                "told: refused: RUN-DIV division by zero",
+                "total: ?\"second?\" (there[2])",
+                "which: ?\"second?\" (there[2])",
+            ],
+            "the member's question, not its term's refusal"
+        );
+    }
+
+    #[test]
+    fn a_member_nobody_can_tell_adds_the_interval_of_its_zero() {
+        // L §5.11, §7.3: such a member's 0 adds 0, and an ≈ 0's interval with it, for the sum
+        // with that member and the one without: with every member in, `one` is truly 0.132 and
+        // `weighed` 0.264, past the 0.05 each printed
+        let given = vec![Given {
+            path: "near_zero.tally".to_owned(),
+            bytes: Some(NEAR_ZERO.as_bytes().to_vec()),
+        }];
+        let ran = run(Files::new(given), &Request::new(Asks::Every)).expect("an answer");
+        let lines = ran.lines().iter().filter(|line| !line.starts_with("  "));
+        let lines: Vec<&str> = lines.map(String::as_str).collect();
+        assert_eq!(
+            lines,
+            [
+                "exact: 0",
+                "one: ≈ 0 ± 0.15",
+                "out: 0",
+                "refused: ≈ 0 ± 0.15",
+                "weighed: ≈ 0 ± 0.3",
+            ],
+            "every member's interval"
+        );
+    }
+
+    /// Money an `if` picks beside a `num PLN`, alone and summed.
+    const PICKED: &str = r#"model picked
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+unit PLN: currency minor 0.01
+index ks = 1..2
+
+input here[k in ks]: bool
+input fee: money PLN
+input rate: num PLN
+
+ask alone: if here[1] then fee else rate
+ask one: sum(if here[k] then fee else rate for k in ks where here[k])
+ask two: sum(if here[k] then fee else rate for k in ks)
+ask money: sum(fee for k in ks where here[k])
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  here[1] = true
+  here[2] = false
+  fee = 5.00 PLN
+  rate = 3 PLN
+"#;
+
+    #[test]
+    fn a_sum_of_one_picked_term_is_of_the_sums_type() {
+        // L §3.2: the sum's type is `num PLN` whether one term is met or two
+        let given = vec![Given {
+            path: "picked.tally".to_owned(),
+            bytes: Some(PICKED.as_bytes().to_vec()),
+        }];
+        let answer = run(Files::new(given), &Request::new(Asks::Every)).expect("an answer");
+        let lines = answer.lines().iter().filter(|line| !line.starts_with("  "));
+        assert_eq!(
+            lines.collect::<Vec<_>>(),
+            [
+                "alone: 5.00 PLN",
+                "money: 5.00 PLN",
+                "one: 5 PLN",
+                "two: 8 PLN"
+            ],
+            "one term as two"
+        );
     }
 }

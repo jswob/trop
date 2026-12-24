@@ -1,0 +1,84 @@
+model k
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "keys computed, pinned and past their index; a key spelled like a thing"
+
+source s "invented"
+
+kind job
+
+index mark = [y, z, k]
+
+index slot = [a, b]
+
+index ks = 1..3
+
+index qs = month 2026-01..2026-12 by 3
+
+input q[i in mark, j in slot]: num
+
+input w[i in job]: num
+
+input n: int
+
+input nk: num
+
+input mk: key mark
+
+input fk[i in ks]: num
+
+input fq[i in qs]: num
+
+input dd: date
+
+def tier: key ks = n
+
+def tier2: key ks = if n > 0 then n else 1
+
+ask a0: q[y, a]
+
+ask a1: w[y]
+
+ask a2: count(i in mark where i == y)
+
+ask a3: q[mk, a], mk == y, mk
+
+ask a4: q[y, a] with q[y, a] = 5
+
+ask b1: tier
+
+ask b2: tier + n
+
+ask b3: fk[tier]
+
+ask b4: tier2 == n
+
+ask b5: fk[nk], fk[nk / n]
+
+ask b6: fk[tier] with n = 2
+
+ask b7: tier with tier = n
+
+ask b8: tier with tier = n + n
+
+ask c1: fq[dd], fq[month_of(dd)]
+
+ask c3: fq[dd] with fq[dd] = 9
+
+ask c4: fq[2026-04] with fq[month_of(dd)] = 9
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  job + [y] lives 2026-01-01..
+  q = 10
+  w = 7
+  n = 4
+  nk = 2
+  mk = y
+  fk = 3
+  fq = 1
+  dd = 2026-05-10

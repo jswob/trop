@@ -1,0 +1,57 @@
+
+
+model x
+  tally 2
+  on 2027-01-01
+  start 2027-01-01
+  end 2029-12-31
+
+version v
+  cite s
+  governs always
+  known 2027-01-01
+  q = 20.00 PLN
+  opening[acct] = 5000.00 PLN at 2027-01-01 start
+  opening[sav] = 500.00 PLN at 2027-01-01 start
+
+ask a5: before[2029], bal(acct, 2029-06-30), bal(acct, 2027-06-30)
+
+ask a4: bal(acct, 2028-06-30)
+
+ask a3: settle[2027], bal(acct, 2028-06-30)
+
+ask a2: bal(acct, 2027-06-30), sum(settle[y] for y in years)
+
+ask a1: sum(settle[y] for y in years), bal(acct, 2027-06-30)
+
+move zq02mv[y in years]: back
+  on end_of(y)
+  leg cash from acct to bank amount settle[y] + before[y]
+
+move zq01mv[m in months]: ovs
+  on start_of(m)
+  leg cash from sav to acct amount q[m]
+
+def before[y in years]: money PLN = sum(settle[z] for z in years where z < y)
+
+def settle[y in years]: money PLN = sum(o.cash.amount for o in ovs over y)
+
+place bank: outside lives 2027-01-01..
+
+place sav: pot lives 2027-01-01..
+
+place acct: accounts PLN lives 2027-01-01..
+
+input q[m in months]: money PLN
+
+kind back: event certain
+  leg cash: PLN
+
+kind ovs: event certain
+  leg cash: PLN
+
+kind pot: place PLN min 0
+
+unit PLN: currency minor 0.01
+
+source s "invented"

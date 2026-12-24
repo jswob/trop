@@ -1,0 +1,33 @@
+model ends
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "a band over a num %: its rows' ends, written bare, are in per cent as its values are; band_hi says which end was read"
+
+source s "invented"
+
+band bare(x: num %): num %
+
+band marked(x: num %): num %
+
+input hi: num %
+
+input lo: num %
+
+ask a1: bare(hi), marked(hi)
+
+ask a2: band_hi(bare, lo), band_hi(marked, lo)
+
+ask a3: marginal(bare, hi), marginal(marked, hi)
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  bare: [0, 50) = 1
+  bare: [50, inf) = 2
+  marked: [0 %, 50 %) = 1
+  marked: [50 %, inf) = 2
+  hi = 60
+  lo = 10

@@ -1,0 +1,52 @@
+model m
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+index ks = int 1..3
+unit PLN: currency minor 0.01
+place world: outside lives 1900-01-01..
+place acc: accounts PLN lives 2026-01-01..
+kind pay: transfers
+  attr u: num %
+  attr w: num %
+input rise: num %
+input on_[k in ks]: bool
+input yes: bool
+input open: bool
+input m: money PLN
+input dd: date
+band bb(x: num %): num %
+band bc(x: num %): num %
+def c: num % = 1 - max(if on_[k] then 1 else 0 for k in ks)
+def e: num % = max(if on_[k] then 1 else 0 for k in ks) + 0
+def g: bool = max(if on_[k] then 1 else 0 for k in ks) == 1
+def h: num % = (if g then rise else 1 %)
+move m1: pay
+  on dd
+  leg cash from world to acc amount m
+  attr u = max(if on_[k] then 1 else 0 for k in ks)
+  attr w = abs(if yes then 1 else 0)
+
+ask a: m1.u, m1.w
+ask b: bb(max(0, 1)), bb(abs(1)), bb(1), bc(rise)
+ask c1: c, e, g, h
+ask d: rise with rise = if open then 1 else 1
+ask d2: rise with rise = if yes then max(1, 0) else rise
+ask d3: rise with rise = mean(if on_[k] then 1 else 0 for k in ks)
+ask d4: rise with rise = first(k in ks where on_[k]) * 1
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  rise = 1
+  on_[*] = true
+  yes = true
+  open = ? "which?"
+  m = 100.00 PLN
+  dd = 2026-02-02
+  bb: (-inf, inf) = x
+  bc: (-inf, inf) = max(0, 1)

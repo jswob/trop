@@ -1,0 +1,75 @@
+model g
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+source s "x"
+unit PLN: currency minor 0.01
+index ns = [p1, p2]
+place o1: accounts PLN lives 2026-01-01..2026-06-18
+place o2: accounts PLN lives 2026-01-01..
+place k: accounts PLN lives 2026-01-01..
+place sav: accounts PLN lives 2026-01-01..
+place x: accounts PLN lives 2026-01-01..
+place world: outside lives 1900-01-01..
+input five: money PLN
+input nought: money PLN
+input ed: date
+input zeta_d: date
+input tip_d: date
+input close_d[n in ns]: date
+input alfa_d: date
+input pd: date
+input pay: money PLN
+move zeta: transfers
+  on zeta_d
+  reads o1
+  leg cash from o1 to x amount max(nought, bal(o1, ed) from zeta_d)
+move tip: transfers
+  on tip_d
+  when (bal(x, ed) from tip_d) > five
+  reads sav, x
+  leg cash from world to k amount max(nought, bal(sav, ed) from tip_d)
+move close[n in ns]: transfers
+  on close_d[n]
+  when (bal(k, ed) from close_d[n]) > five
+  reads k, o1
+  ties by pos(n)
+  leg cash from o1 to k amount max(nought, bal(o1, ed) from close_d[n])
+move alfa: transfers
+  on alfa_d
+  when (bal(x, ed) from alfa_d) > five
+  reads sav, x
+  leg cash from world to x amount max(nought, bal(sav, ed) from alfa_d)
+move plain: transfers
+  on pd
+  leg cash from world to o1 amount pay
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  five = 5 PLN
+  nought = 0 PLN
+  opening[o1] = 60 PLN at 2026-01-01 start
+  opening[o2] = 60 PLN at 2026-01-01 start
+  opening[k] = 30 PLN at 2026-01-01 start
+  opening[sav] = 30 PLN at 2026-01-01 start
+  opening[x] = 60 PLN at 2026-01-01 start
+  ed = 2026-06-18
+  zeta_d = 2026-06-18
+  tip_d = 2026-04-06
+  close_d[p1] = 2026-03-24
+  close_d[p2] = 2026-04-06
+  alfa_d = 2026-04-06
+  pd = 2026-06-18
+  pay = 10 PLN
+ask p_o1: bal(o1, 2026-06-18)
+ask f_o1: bal(o1, 2026-06-18) from t for t in [2026-01-01, 2026-03-24, 2026-04-06, 2026-05-10]
+ask p_o2: bal(o2, 2026-12-31)
+ask f_o2: bal(o2, 2026-12-31) from t for t in [2026-01-01, 2026-03-24, 2026-04-06, 2026-05-10]
+ask p_k: bal(k, 2026-12-31)
+ask f_k: bal(k, 2026-12-31) from t for t in [2026-01-01, 2026-03-24, 2026-04-06, 2026-05-10]
+ask p_sav: bal(sav, 2026-12-31)
+ask f_sav: bal(sav, 2026-12-31) from t for t in [2026-01-01, 2026-03-24, 2026-04-06, 2026-05-10]
+ask p_x: bal(x, 2026-12-31)
+ask f_x: bal(x, 2026-12-31) from t for t in [2026-01-01, 2026-03-24, 2026-04-06, 2026-05-10]

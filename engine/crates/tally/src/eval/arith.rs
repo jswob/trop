@@ -80,10 +80,20 @@ impl Operand {
     }
 }
 
+/// A key of a written key list as the number it is, which a rule keyed by the list computes
+/// with; any other value as it is. L §2.5 Keys, §3.2.
+pub(super) fn as_number(v: &Value) -> &Value {
+    if let Value::Key(KeyVal::Value(key)) = v {
+        return &key.value;
+    }
+    v
+}
+
 /// The value of a number or money as an operand, or `None` for any other value; money with an
-/// error bound is money, and money picked beside a `num` of its currency is that `num`
-/// (L §3.2, §7.3).
+/// error bound is money, money picked beside a `num` of its currency is that `num`, and a key of
+/// a written key list the number it is (L §3.2, §7.3, §2.5 Keys).
 pub(super) fn operand(m: &Reality, v: &Value) -> Result<Option<Operand>, Stop> {
+    let v = as_number(v);
     if let Value::Money(money) = v {
         return Ok(Some(Operand {
             value: Approx::exact(money_num(m, money).map_err(num_stop)?),
@@ -178,12 +188,32 @@ pub(super) fn picked(m: &Reality, v: Value) -> Result<Value, Stop> {
     }))
 }
 
+/// Value `v` that a `min`, a `max` or an `if` gives where an operand is a plain `num`: a plain
+/// `num`, money of that currency and a `num %` no longer shown as such; any other value is
+/// itself. L §3.2 (the table's first row), §2.4 (`%` is kept where every operand has it).
+pub(super) fn as_num(m: &Reality, v: Value) -> Result<Value, Stop> {
+    let v = picked(m, v)?;
+    if let Value::Number(n) = v {
+        let class = match n.class {
+            Class::Num(unit, _) => Class::Num(unit, Shown::Plain),
+            class @ (Class::Int | Class::Rate(_) | Class::Flex) => class,
+        };
+        return Ok(Value::Number(Number { class, ..n }));
+    }
+    Ok(v)
+}
+
 /// Whether `v` is a `num` in its type, money picked beside one among them, not money. L §3.2.
 pub(super) fn is_num(v: &Value) -> bool {
     matches!(v, Value::Number(n) if matches!(
         n.class,
         Class::Num(_, Shown::Plain | Shown::Percent | Shown::Picked)
     ))
+}
+
+/// Whether `v` is a `num %` in its type. L §2.4, §3.2.
+pub(super) fn is_percent(v: &Value) -> bool {
+    matches!(v, Value::Number(n) if matches!(n.class, Class::Num(_, Shown::Percent)))
 }
 
 /// `a op b` as L §8.4's refusal names it, `5 + true`.
@@ -204,6 +234,7 @@ pub(super) fn shown(m: &Reality, a: &Value, op: Op, b: &Value) -> Result<String,
 /// The refusal of L §8.4 the operation meets (`RUN-DIV`, `RUN-NOT-INT`, `RUN-KEY`,
 /// `RUN-DOMAIN`, `RUN-DIGITS`), or the unit refusal refcore raises (`LOAD-UNIT`).
 pub fn arith(m: &Reality, op: Op, lhs: &Value, rhs: &Value) -> Result<Value, Stop> {
+    let (lhs, rhs) = (as_number(lhs), as_number(rhs));
     if matches!(lhs, Value::Window(_)) || matches!(rhs, Value::Window(_)) {
         // the evaluator's arithmetic takes a window (`windows.rs`); a sum or a walk doesn't yet
         return Err(Stop::NotBuilt(
@@ -219,7 +250,7 @@ pub fn arith(m: &Reality, op: Op, lhs: &Value, rhs: &Value) -> Result<Value, Sto
         return Err(refuse_load(Load::Unit, shown(m, lhs, op, rhs)?));
     };
     let out = match op {
-        Op::Add | Op::Sub => add_sub(m, op, x, y, (lhs, rhs))?,
+        Op::Add | Op::Sub => add_sub(m, op, (&x, &y), (lhs, rhs))?,
         Op::Mul | Op::Div => mul_div(m, op, x, y, (lhs, rhs))?,
     };
     if let Value::Number(n) = &out
@@ -278,17 +309,16 @@ fn unit_keys(m: &Reality, v: &Value) -> Result<Vec<String>, Stop> {
     Ok(Vec::new())
 }
 
-/// `a ± b` (L §3.2): a bare figure takes the other operand's class (`%` beside a `num %`,
-/// L §7.1), money meets money of its currency or a `num CUR`, rates meet rates of their
-/// period; the values as written for a refusal's text.
+/// `a ± b` (L §3.2): a bare figure takes the other operand's class, its number as it stands
+/// beside a `num %`, `%` being a scale and no unit (`1 + rise` is 104.1 %; L §7.1), money
+/// meets money of its currency or a `num CUR`, rates meet rates of their period; the values as
+/// written for a refusal's text.
 fn add_sub(
     m: &Reality,
     op: Op,
-    lhs: Operand,
-    rhs: Operand,
+    (lhs, rhs): (&Operand, &Operand),
     values: (&Value, &Value),
 ) -> Result<Value, Stop> {
-    let (lhs, rhs) = pct_flex(lhs, rhs)?;
     let kind = match (&lhs.kind, &rhs.kind) {
         (Kind::Plain(Class::Flex), Kind::Plain(Class::Flex)) => {
             if lhs.int_flex() && rhs.int_flex() {
@@ -332,7 +362,7 @@ fn add_sub(
     };
     let factor = match (&lhs.kind, &rhs.kind) {
         (Kind::Plain(Class::Flex), _) | (_, Kind::Plain(Class::Flex)) => Num::int(1),
-        _ => convert(m, &rhs, &lhs, values)?,
+        _ => convert(m, rhs, lhs, values)?,
     };
     let scaled = rhs.value.scaled(&factor).map_err(num_stop)?;
     let value = match op {
@@ -381,23 +411,6 @@ fn convert(
         return Ok(Num::int(1));
     }
     Err(different_units(m, values)?)
-}
-
-/// A bare figure beside a `num %` takes its unit: `1` is 1 % (L §7.1, refcore's `pct_flex`).
-fn pct_flex(a: Operand, b: Operand) -> Result<(Operand, Operand), Stop> {
-    let pct = |o: &Operand| matches!(o.kind, Kind::Plain(Class::Num(_, Shown::Percent)));
-    let hundredth = Num::ratio(1, 100).map_err(num_stop)?;
-    if a.kind == Kind::Plain(Class::Flex) && pct(&b) {
-        let value = a.value.scaled(&hundredth).map_err(num_stop)?;
-        let kind = b.kind.clone();
-        return Ok((Operand { value, kind }, b));
-    }
-    if b.kind == Kind::Plain(Class::Flex) && pct(&a) {
-        let value = b.value.scaled(&hundredth).map_err(num_stop)?;
-        let kind = a.kind.clone();
-        return Ok((a, Operand { value, kind }));
-    }
-    Ok((a, b))
 }
 
 /// A bare figure in `*` or `/` is dimensionless: an int when it is one (L §3.2).
@@ -731,6 +744,15 @@ pub fn same_value(m: &Reality, lhs: &Value, rhs: &Value) -> Result<bool, Stop> {
         };
         let scaled = l.value.q.checked_mul(&factor).map_err(num_stop)?;
         return Ok(scaled == r.value.q);
+    }
+    if let (Value::Record(l), Value::Record(r)) = (lhs, rhs) {
+        // field by field, so two fields of one number are equal whatever their intervals
+        for ((a, x), (b, y)) in l.iter().zip(r) {
+            if a != b || !same_value(m, x, y)? {
+                return Ok(false);
+            }
+        }
+        return Ok(l.len() == r.len());
     }
     Ok(lhs == rhs)
 }

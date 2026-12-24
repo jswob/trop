@@ -1,0 +1,91 @@
+# L §5.16 Closed forms (tally 2.3.2, ruling 49, items 9 and 10 of #290): a closed form is taken only where every other
+# term is known and the factor isn't 0; any other query goes by its courses. With a = 0 the answer is b's (a1 to a5), in
+# a def and in a decision too (a6, a7: coin 2 shows only in June); a fact with no finite list has no courses (a8).
+=== m.tally
+model closed_zero_factor
+  tally 2
+  on 2026-02-20
+  start 2026-01-01
+  end 2026-06-30
+source src "own"
+unit PLN: currency minor 0.01
+index is = 1..3
+kind sales: transfers
+  attr mark: num
+place konto: accounts PLN lives 2026-01-01..
+place sav: accounts PLN lives 2026-01-01..
+place world: outside lives 1900-01-01..
+input rain[m in months]: dist
+input coin[i in is]: dist
+input nd: dist
+input chance: num
+input gain: money PLN
+input bill: money PLN
+input dom: int
+input bdom: int
+input z: num
+input two: num
+input half: num
+input shown: date
+input bank: observed
+move sale[m in months]: sales
+  on day_of(m, dom)
+  leg cash from world to konto amount round(gain * rain[m], minor(PLN), half-up)
+  attr mark = rain[m]
+move bills[m in months]: transfers
+  on day_of(m, bdom)
+  leg cash from konto to world amount bill
+def none_of: num = quantile(z * coin[1], half)
+def late: dist = binomial(1, chance) at shown
+move save[m in months]: transfers
+  on day_of(m, bdom)
+  reads konto
+  leg cash from konto to sav amount min(bal(konto), round(quantile(two * (1 PLN) + z * late * (1 PLN), half), minor(PLN), half-up))
+
+ask a1: quantile(z * coin[1], 50 %)
+ask a2: share(z * coin[1] >= 0)
+ask a3: share(coin[1] * 0 >= 0)
+ask a4: quantile(two + z * coin[1], 50 %)
+ask a5: share(z * coin[1] > two) with z = 0
+ask a6: none_of
+ask a7: mean(bal(sav, 2026-01-31))
+ask a8: share(z * nd >= 0)
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  opening[konto] = 100 PLN at 2026-01-01 start
+  opening[sav] = 0 PLN at 2026-01-01 start
+  rain[*] = binomial(1, chance)
+  coin[*] = binomial(1, 0.5)
+  nd = normal(0, 1) to 1e-9
+  chance = 0.25
+  gain = 100 PLN
+  bill = 30 PLN
+  dom = 10
+  bdom = 25
+  z = 0
+  two = 2
+  shown = 2026-06-01
+  half = 0.5
+=== expect
+a1: 0 (exact; 2 courses; horizon none)
+  cut 2026-02-20
+a2: 1 (exact; 2 courses; horizon none)
+  cut 2026-02-20
+a3: 1 (exact; 2 courses; horizon none)
+  cut 2026-02-20
+a4: 2 (exact; 2 courses; horizon none)
+  cut 2026-02-20
+a5: 0 (exact; 2 courses; horizon none)
+  pinned: z = 0
+  cut 2026-02-20
+a6: 0
+  cut 2026-02-20
+a7: 2 PLN (exact; 2 courses; horizon 2026-06-01)
+  unfulfilled: bills[2026-01]
+  unfulfilled: sale[2026-01]
+  unfulfilled: save[2026-01]
+  cut 2026-02-20
+a8: refused: RUN-COURSES share(z * nd >= 0): nd has no finite list of values; state paths N seed S
+  cut 2026-02-20

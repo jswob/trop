@@ -1,0 +1,67 @@
+model typ
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+unit PLN: currency minor 0.01
+unit hour "an hour"
+index ks = int 1..3
+index names = [red, blue]
+place world: outside lives 1900-01-01..
+place acc: accounts PLN lives 2026-01-01..
+
+input yes: bool
+input h: bool
+input m: money PLN
+input mn: num PLN
+input plain: num
+input pct: num %
+input wage: num PLN/hour
+input g: num %/year
+input rt: rate
+input y: year
+input mo: month
+input k: key ks
+input nm: key names
+input i: int
+input c: num
+input r2: (y year, k key names, m money PLN, w num PLN/hour, t rate, n num PLN)
+band bk(x: num): key names
+band bm(x: num): money PLN
+band bn(x: num): num PLN
+band by_(x: money PLN): num
+band bw(x: num PLN): num PLN/hour
+
+def near: num = ln(c) to 0.1
+
+ask d8: wage with wage = if yes then 30 else wage
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  yes = true
+  h = ? "h?"
+  m = 100.00 PLN
+  mn = 7
+  plain = 0.05
+  pct = 10
+  wage = 25
+  g = 3
+  rt = 5 %/year
+  y = 2026
+  mo = 2026-01
+  k = 1
+  nm = red
+  i = 3
+  c = 1.105
+  r2 = (y: 2026, k: red, m: 1, w: 2, t: 5 %/year, n: 4)
+  bk: (-inf, 1) = blue
+  bk: [1, inf) = red
+  bm: (-inf, inf) = 20
+  bn: (-inf, inf) = 20
+  by_: (-inf, 100) = 1
+  by_: [100, inf) = 2
+  bw: (-inf, 5) = 1
+  bw: [5, inf) = 2

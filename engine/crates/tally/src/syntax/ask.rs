@@ -9,7 +9,9 @@
 use super::expr::Ends;
 use super::lex::{Kind, Line};
 use super::parse::{P, Stop};
-use super::tree::{Ask, AskBody, Diff, Expr, Orient, PRef, Pin, PinForm, Residuals, Solve};
+use super::tree::{
+    Ask, AskBody, Diff, Expr, LoadType, Orient, PRef, Pin, PinForm, Residuals, Solve,
+};
 
 /// An ask's body expression; `in ID` after it names the world unless a comma or `on`
 /// follows (parse rule 4).
@@ -44,7 +46,7 @@ fn ask_body(p: &mut P<'_>) -> Result<AskBody, Stop> {
         p.expect("==")?;
         let right = p.sum(Ends::AtIn)?;
         p.no_chain()?;
-        return Ok(AskBody::Check(left, right));
+        return Ok(AskBody::Check(left, right, LoadType::default()));
     }
     if p.accept("residuals")? {
         let place = p.reference()?;

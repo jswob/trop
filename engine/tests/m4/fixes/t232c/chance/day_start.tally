@@ -1,0 +1,93 @@
+model course_day_start
+  tally 2
+  on 2026-02-20
+  start 2026-01-01
+  end 2026-06-30
+  note "L §5.16 Courses: what isn't read isn't drawn. A balance at the start of d reads the walk through the day before, with what stands at that instant (the opening, a2; a statement's figure, a8). March's rain has no finite list: the start of its day doesn't meet it (a5), its end does (a6)."
+
+source src "own"
+
+unit PLN: currency minor 0.01
+
+index is = 1..3
+
+kind sales: transfers
+  attr mark: num
+
+place konto: accounts PLN lives 2026-01-01..
+
+place sav: accounts PLN lives 2026-01-01..
+
+place world: outside lives 1900-01-01..
+
+input rain[m in months]: dist
+
+input coin[i in is]: dist
+
+input nd: dist
+
+input chance: num
+
+input gain: money PLN
+
+input bill: money PLN
+
+input dom: int
+
+input bdom: int
+
+input z: num
+
+input two: num
+
+move sale[m in months]: sales
+  on day_of(m, dom)
+  leg cash from world to konto amount round(gain * rain[m], minor(PLN), half-up)
+  attr mark = rain[m]
+
+move bills[m in months]: transfers
+  on day_of(m, bdom)
+  leg cash from konto to world amount bill
+
+ask a1: mean(bal(konto, 2026-01-10 start))
+
+ask a2: mean(bal(konto, 2026-01-01 start))
+
+ask a3: mean(bal(konto, 2026-01-10))
+
+ask a4: mean(bal(konto, 2026-02-10 start))
+
+ask a5: mean(bal(konto, 2026-03-10 start))
+
+ask a6: mean(bal(konto, 2026-03-10))
+
+ask a7: mean(bal(konto, 2026-02-10 start) + bal(konto, 2026-02-10))
+
+ask a8: mean(bal(konto, 2026-01-20 start))
+
+ask a9: mean(bal(konto, 2026-01-19))
+
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  opening[konto] = 100 PLN at 2026-01-01 start
+  opening[sav] = 0 PLN at 2026-01-01 start
+  rain[*] = binomial(1, chance)
+  coin[*] = binomial(1, 0.5)
+  nd = normal(0, 1) to 1e-9
+  chance = 0.25
+  gain = 100 PLN
+  bill = 30 PLN
+  dom = 10
+  bdom = 25
+  z = 0
+  two = 2
+  rain[2026-03] = poisson(2)
+
+version st
+  cite src
+  governs 2026-01
+  known 2026-02-01
+  anchor konto
+  stated[konto] = 150 PLN at 2026-01-20 start

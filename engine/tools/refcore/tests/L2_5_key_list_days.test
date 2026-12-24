@@ -1,0 +1,55 @@
+# L §2.5 Keys (tally 2.3.2): a key list of days or of amounts, read, pinned and in the keys of a movement.
+=== m.tally
+model lk2
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+unit PLN: currency minor 0.01
+
+place acct: accounts PLN lives 2026-01-01..
+place shop: accounts PLN lives 2026-01-01..
+
+input d1: date
+input m1: money PLN
+input fee[t in [2026-01-05, 2026-02-05]]: money PLN
+input tierm[t in [1 PLN, 2.5 PLN]]: num
+
+move pt[t in [2026-01-05, 2026-02-05]]: transfers
+  on t
+  leg cash from acct to shop amount fee[t]
+
+ask a1: pt[d1].cash.amount, pt[2026-02-05].cash.amount
+ask a2: flows(pt[d1], 2026), flows(pt[2026-02-05], 2026), flows(pt, 2026)
+ask a3: sum(tierm[t] for t in [1 PLN, 2.5 PLN])
+ask a4: tierm[m1], tierm[m1 - m1]
+ask a5: fee[d1] with fee[d1] = 9 PLN
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  d1 = 2026-01-05
+  m1 = 5 PLN
+  fee[2026-01-05] = 7 PLN
+  fee[2026-02-05] = 8 PLN
+  tierm[1 PLN] = 60
+  tierm[2.5 PLN] = 61
+  opening[acct] = 500.00 PLN at 2026-01-01 start
+  opening[shop] = 0.00 PLN at 2026-01-01 start
+=== expect
+a1: (7.00 PLN, 8.00 PLN)
+  cut 2026-06-30
+a2: (7.00 PLN, 8.00 PLN, 15.00 PLN)
+  unfulfilled: pt[2026-01-05]
+  unfulfilled: pt[2026-02-05]
+  cut 2026-06-30
+a3: 121
+  cut 2026-06-30
+a4: (refused: RUN-KEY 5.00 PLN is not a key of its list, refused: RUN-KEY 0.00 PLN is not a key of its list)
+  cut 2026-06-30
+a5: 9.00 PLN
+  pinned: fee[2026-01-05] = 9.00 PLN
+  cut 2026-06-30
