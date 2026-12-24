@@ -203,6 +203,23 @@ impl Precision {
         Num::from_big(low.to_big().add(&self.half()?)?)
     }
 
+    /// The step itself. L §7.1.
+    pub(super) fn value(&self) -> &BigRat {
+        &self.0
+    }
+
+    /// `steps` of it as the rounding of a number that isn't there itself, with its bound ± u/2.
+    /// L §7.3.
+    ///
+    /// # Errors
+    ///
+    /// `NumError::Digits` for a value past the cap.
+    pub(super) fn rounding(&self, steps: Big) -> Result<Approx, NumError> {
+        let at = self.0.mul(&BigRat::integer(steps))?;
+        let ends = Ends::point(at.clone()).widened(&self.half()?)?;
+        Approx::bounded(Num::from_big(at)?, Some(ends))
+    }
+
     /// Half of it. L §7.3.
     fn half(&self) -> Result<BigRat, NumError> {
         self.0.mul(&BigRat::from_reduced_i128(1, 2))
@@ -215,6 +232,16 @@ impl Precision {
 }
 
 impl Bound {
+    /// The bound of an interval, or of none. L §7.3.
+    pub(super) fn of(ends: Option<Ends>) -> Bound {
+        Bound(ends)
+    }
+
+    /// Its interval, none where it is unbounded. L §7.3.
+    pub(super) fn ends(&self) -> Option<&Ends> {
+        self.0.as_ref()
+    }
+
     /// How far the true value can be from the value `q`, each times `scale`, in two significant
     /// digits rounded up, with the value's `unit` after them, `0.05 PLN`; `unbounded` where no
     /// interval holds it, and none where the distance is 0: `q` is the true value. L §7.3.
@@ -239,7 +266,7 @@ impl Bound {
 
 impl Ends {
     /// The interval of one point. L §7.3.
-    fn point(q: BigRat) -> Ends {
+    pub(super) fn point(q: BigRat) -> Ends {
         Ends {
             lo: q.clone(),
             hi: q,
@@ -301,7 +328,7 @@ impl Ends {
     }
 
     /// The sums of a value of each. L §7.3.
-    fn plus(&self, o: &Ends) -> Result<Option<Ends>, NumError> {
+    pub(super) fn plus(&self, o: &Ends) -> Result<Option<Ends>, NumError> {
         Ok(Some(Ends {
             lo: self.lo.add(&o.lo)?,
             hi: self.hi.add(&o.hi)?,
@@ -332,7 +359,7 @@ impl Ends {
     }
 
     /// The negations. L §7.3.
-    fn negated(&self) -> Result<Ends, NumError> {
+    pub(super) fn negated(&self) -> Result<Ends, NumError> {
         Ok(Ends {
             lo: self.hi.neg()?,
             hi: self.lo.neg()?,

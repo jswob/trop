@@ -460,6 +460,7 @@ pub mod num {
     mod stats;
     mod text;
 
+    pub use beta::{quantile_error, rank};
     pub use bound::{Approx, Bound, Extreme, Function, Precision};
     pub use hull::{Family, Law, Reading};
     pub use money::{Currency, Money};
@@ -468,8 +469,10 @@ pub mod num {
     pub use rational::{Num, NumError};
     pub use real::{CAP_BITS, Real, Rounded};
     pub use round::Mode;
+    pub use sampler::{Uniform, sample};
     pub use score::crps;
     pub use split::{Largest, SplitError, Tie, Weights};
+    pub use stats::{Total, mean, mean_error, share_error};
 }
 
 #[cfg(all(feature = "fault-injection", not(debug_assertions)))]
