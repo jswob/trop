@@ -110,9 +110,9 @@ Each recipe is a few lines of Tally text or one command. Every example runs on t
     jobs + [bolt] lives 2026-11-01..
     pay_dom[bolt] = 12 "umowa, § 5"
   ```
-  A figure that changes, or was wrong, is a `replace` row in a new version where an earlier row states the same keys (`LOAD-OVERLAP` without it; at other keys none is needed, `LOAD-REPLACE` with it). Where it reaches instances already booked, CHG-3 follows.
+  A figure that changes, or was wrong, is a `replace` row in a new version where an earlier row states the same keys (`LOAD-OVERLAP` without it; at other keys none is needed, `LOAD-REPLACE` with it). Where it reaches payments already due, CHG-3 follows.
 - **CHG-2, add a law version.** A version with `replace` rows where a figure changes, and `replace rule d.r` where a formula does (`LANGUAGE.md` §6.2, §6.5 change 2).
-- **CHG-3, the back pay a change opens.** Run after a version that reaches back (`raise_oct`: `salary[acme] = 7 500.00 PLN`, `governs 2026-10`, `known 2026-11-04`). Each booked instance it changed prints as a hole, `?"wage[2026-10, acme] on 2026-10-10 changed after it was paid (version raise_oct); is back pay due, and when?"`, with the register line `adjustment: wage[2026-10, acme] by 500.00 PLN on 2026-11-04 (version raise_oct), remaining 500.00 PLN`. The answer is a move that fulfils the adjustment, or one with no legs that waives it (`LANGUAGE.md` §6.5 change 3).
+- **CHG-3, the back pay a change opens.** After a version that reaches back (`raise_oct`: `salary[acme] = 7 500.00 PLN`, `governs 2026-10`, `known 2026-11-04`) a payment asks for the new sum on its own day: `bal(konto, 2026-10-31)` is 8 500.00 PLN. Where back pay has a day of its own, or none is due, the caller adds a move that fulfils the change, or one with no legs (`LANGUAGE.md` §6.5 change 3). Where a row had paid the old sum, the rest is over for an `expected` kind; an `owed` one asks for it, `?"did 500.00 PLN more move since 2026-10-10?" (wage[2026-10, acme])`.
 - **CHG-4, what a new thing leaves unanswered.** Run after the entry. The reads at the new keys print as holes with their questions (`HOLE-UNGOVERNED`; after `bolt.tally`, `?"Ile wynosi pensja z tej pracy w tym miesiącu?" (salary[bolt, 2026-11], salary[bolt, 2026-12])`) or as `RUN-NO-RULE`; a closed-world row is restated with `replace` (`LANGUAGE.md` §6.2).
 - **CHG-5, end something.** A thing a version entered ends by its lifespan, `replace jobs + [acme] lives 2020-02-01..2026-11-30`, with rows `none` where a fact stops. A place a `place` section declares ends by rewriting that section's `lives`, an edit the store holds (§4, CHG-10). A place ends only empty (else `RUN-LIFESPAN konto ends on 2026-11-30 holding 15 000.00 PLN`), and a leg outside a thing's lifespan is `RUN-LIFESPAN` too.
 - **CHG-6, add structure.** New sections in a new file (`LANGUAGE.md` §6.5 change 5).
@@ -146,7 +146,7 @@ Each recipe is a few lines of Tally text or one command. Every example runs on t
     held: salary[acme, 2026-12] = 7 000.00 PLN (home), read for 2026-12
     cut 2026-11-05
   ```
-- **SCN-3, make a what-if real.** Copy its versions into a file of the reality with `known` the day it became real (`on` moved there if needed). The scenario file goes (SCN-4, the store's): its rows are the reality's now. An expression row is refused outside a scenario (`LOAD-SCENARIO`): write its value, read from a run in it. A later `known` gives adjustments the scenario didn't (`LANGUAGE.md` §6.4).
+- **SCN-3, make a what-if real.** Copy its versions into a file of the reality with `known` the day it became real (`on` moved there if needed). The scenario file goes (SCN-4, the store's): its rows are the reality's now. An expression row is refused outside a scenario (`LOAD-SCENARIO`): write its value, read from a run in it. A later `known` can change payments already due that the scenario didn't (`LANGUAGE.md` §6.4).
 
 ### 3.5 Bank statements
 
@@ -169,7 +169,8 @@ Each recipe is a few lines of Tally text or one command. Every example runs on t
   ```
 - **IMP-2, duplicates, corrections, card holds.** The key is the bank's row id, so a row already written isn't written again. A correction restates the key in a later version that also `covers` the place (`LOAD-COVERS` otherwise): `replace bank[r1] = (…)`; a row that never happened, or a hold that never booked, `replace bank[r2] = none`; a hold that books restates the hold's key.
 - **IMP-3, a statement's closing balance.** The `stated` reading. Every balance read after it prints `anchor: konto 2026-10-31 end, stated 7 900.00 PLN, difference 20.00 PLN`; `residuals` prints the same gap.
-- **IMP-4, match bank rows to planned movements.** The caller reads `residuals` (`unexplained bank[r1]`) and the register's `open:` lines, and writes `fulfils` on the row: in the statement or a later `replace` (IMP-2). The engine checks each link in `residuals` and proposes none; a run with no `residuals` ask is silent on a dead link.
+- **IMP-4, match bank rows to planned movements.** The caller reads the lines `unexplained` and `expected but missing` of `residuals` and the register's `not said:` lines, and writes `fulfils` on the row: in the statement or a later `replace` (IMP-2). The engine checks each link in `residuals` and proposes none; a run with no `residuals` ask is silent on a dead link.
+- **What no row shows.** The caller asks the person a hole's question, `did 700.00 PLN move since 2026-01-05?`, and writes the answer as a row of `said` (`LANGUAGE.md` §5.14.4).
 
 ### 3.6 Law
 
@@ -257,7 +258,7 @@ A change file's diff shows its lines in place; the caller writes them in a new f
 |---|---|---|
 | 1 | `facts/2027.tally`: client C's entry, fee and terms; `on` 2027-01-20 | the changed values; no new hole: client C's rows are stated |
 | 2 | a law part: two sources, two versions, one known before `on`; `on` 2026-12-18 | the values that read the 2027 minimum and projected wage |
-| 3 | a law part: the source, an input, the waiving move, the retroactive health version; `on` 2027-06-15 | the changed health payments; no `HOLE-CHANGED`: the waiver fulfils them |
+| 3 | a law part: the source, an input, the waiving move, the retroactive health version; `on` 2027-06-15 | the changed health payments: the waiver says their changes never move |
 | 4 | `facts/2028.tally`: Ola's birth; later the 800+ claim and the move settling its back pay; `on` 2028-05-14, then 2028-06-02 | Ola's keys in every ask over persons; the May benefit's back pay, settled |
 | 5 | `abroad.tally`, the stub law part `law/de/employment.tally`, `facts/2029.tally`; `on` 2029-05-01 | the stub's question at every result that needs the German law |
 | 6 | `facts/2027.tally` (new, or change 1's): the car loan's version, later the overpayment's; `on` 2027-04-02, then 2028-01-08 | the loan's instalments and its end; the shorter term |
@@ -334,4 +335,4 @@ q_dec: 22 000.00 PLN
 q_in: refused: LOAD-REPLACE replace salary[acme]: no earlier row to replace (acme_stops.tally:9)
 warning: WARN-UNREAD input unused is read by nothing
 ```
-Not shown by it: `unfulfilled:` is a planned instance nothing observed fulfils yet, `held:` a row carried past the cut K, `cut` K itself (`LANGUAGE.md` §8.2); an id given twice prints twice; a `differs:` is an answer, exit 0.
+Not shown by it: `unfulfilled:` is a payment that has passed and counts as planned, since no bank was read, `held:` a row carried past the cut K, `cut` K itself (`LANGUAGE.md` §8.2); an id given twice prints twice; a `differs:` is an answer, exit 0.
