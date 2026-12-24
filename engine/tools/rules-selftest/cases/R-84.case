@@ -102,7 +102,7 @@ tool: run
 exit: any
 expect: m4_checks is selected, m4_items is left out of both
 --- replace tools/milestones.toml
-release_only = ["m6_light"]
+release_only = ["m6_light", "m7_light"]
 --- with
 release_only = ["m4_items"]
 --- run

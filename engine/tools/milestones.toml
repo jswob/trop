@@ -48,7 +48,8 @@ mutants_leave_out = ["m0_load"]
 # on the other binaries. `check commit`, `check full`'s dev run, the next milestone's report
 # (which names them) and the mutation runs leave them out. M6's two light models, 24 of its 36
 # checks: over a minute on the quick binary, each ask loading its model afresh
-release_only = ["m6_light"]
+# M7's LH-17-mc-light since 2026-12-24 (pick P9, issue #289): slow for the same reason, 21 asks
+release_only = ["m6_light", "m7_light"]
 # The fences' equivalence tests (R-130), catchers of a local mutation batch only, with
 # `mutants-local --fences` (R-88; pick P55, issue #108, 2026-11-09): once a fence answers T's
 # reads, only its equivalence test reaches its plain twin. Not the mutants shards' or their
