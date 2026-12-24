@@ -12457,3 +12457,9 @@ Ruling 89, the master's answer 20: `batch_alone` and `gone_day` printed 30.00 PL
 **Exceptions:** none, delta 0. **STOP-REPORTs:** none.
 
 **Checks:** `check commit: green, 24 steps (195s)`. Only this line was written after it.
+
+## 2026-12-24 tally 2.3.2, the gate: the last three survivor rows (R-87, issues #281, #300)
+
+Ruling 90: of the 31 mutants sorted for T, 28 have their row in T's tests. The other three are listed as missed, held for #300: `Engine::ledger` (`legs`) and `Engine::count_move` (`<` to `<=`, `<` to `==`). Their texts, `change_row` and `change_day`, change a movement whose own booking read a refused leg: both interpreters refuse, E §5 step 1 says 0.00 PLN. So of the round's 55 names 27 are T's, 2 equivalent and 26 missed. #303's mend took out `Today::leave_batch`, whose rows went with it, and moved or renamed no function that another row names. No code changed.
+
+**Exceptions:** none, delta 0. **STOP-REPORTs:** none. **Checks:** `check commit: green, 24 steps (127s)`. Only this line was written after it.
