@@ -15,7 +15,7 @@ M7 is built after M6 and before M5a. A rules step moves it in `engine/tools/mile
 | 1 | BUILD-ORDER § M7's 21 checks | in `m7/vectors.tsv`, groups `checks-…` 20 and `light-asks` 1 (§ Row 1); beside them P8-4's short run, `checks-load` 2 | `m7_checks` (6 tests), `m7_light` (1 test) | 1, 3 | 7 green, 12 red, 2 held for M5a; P8-4's two red |
 | 2 | six households, 38 questions, their keys written blind | 59, groups `cases-…`: `m7/cases/`, `m7/keys/` (§ Row 2) | `m7_cases` (9 tests) | 1, 5 | 59 red |
 | 3 | the corners of M7's constructs | 591: 582 of T's small texts in `m7/constructs/`, groups `constructs-…`; `paper-closed` 7; `later-…` 2 (§ Row 3) | `m7_constructs` (18 tests) | 1, 5 | 31 green, 519 red, 41 held |
-| 4 | § M7's properties | law 6, `courses`: 119 texts, 920 asks in `properties/m7.corpus`; laws 1, 5, 7, 8: 237 texts in `properties/m7_chance.corpus` (§ Row 4). Laws 2, 3, 4 need the engine | `m7_laws` (7 tests) | 6 | red |
+| 4 | § M7's properties | law 6, `courses`: 119 texts, 920 asks in `properties/m7.corpus`; laws 1, 5, 7, 8: 237 texts in `properties/m7_chance.corpus` (§ Row 4). Laws 2, 3, 4 need the engine | `m7_laws` (9 tests) | 6 | 356 texts, all red |
 | 5 | where the text is clear and refcore differs or never ends: the text's answers | 47 in `m7/spec.tsv`, groups `spec-…` (§ Row 5) | `m7_spec` (10 tests) | 1, 8 | 47 red |
 | 6 | earlier milestones' vectors held for M7 | 351, in their own stores (§ Row 6) | `m2_fixes`, `m4_checks`, `m4_fixes`, `m6_fixes` | 1 | held |
 | 7 | the full-size runs, the budgets, the hindcasts H0, H6, H7 | P8-4, P8-6 and the floor's text in `m7/load/`; the rest is T's later chunk (§ Row 7) | by hand | 7 | not run |
@@ -87,7 +87,7 @@ Every text is invented, about ten lines, and shows one behaviour; its note says 
 | `m7_courses_beside_bank_rows_are_their_enumeration` | `stood`, `settled`, `busy`, `first`, `changes` | G3 |
 | `m7_courses_of_rules_are_their_enumeration` | `supposed`, `future`, `looked` | C |
 
-Held, each line as the text has it in `properties/m7.text`: the seven `busy` texts (#290 item 6), `dates-05`, `future-01` and `supposed-03` (#290 item 12, pick P14), and `first-00`, `-01`, `-06` (a forecast that starts on the day of a bank row; `t-chunks/news-c6d5a2e6.md`, its issue still to be filed). The engine is held to those lines.
+Held, each line as the text has it in `properties/m7.text`: the seven `busy` texts (#290 item 6), `dates-05`, `future-01` and `supposed-03` (#290 item 12, pick P14), and `first-00`, `-01`, `-06` (a forecast that starts on the day of a bank row, #293). The engine is held to those lines.
 
 **The laws on a path** (`properties/chance_m7.py`, corpus `m7_chance`): 237 texts on refcore, each line held to a second method, 0 breaking a law. Eight planted faults, each caught.
 

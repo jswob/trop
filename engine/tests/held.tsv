@@ -785,3 +785,16 @@ constructs/pins/sample/uzero	m7_constructs	#290	item 22: refcore's bytes stand, 
 constructs/pins/sample/uone	m7_constructs	#290	item 22: refcore's bytes stand, the text's answer is spec/constructs/pins/sample/uone
 I:B:b12_zero_tax@k5	m7_checks	#289	waits for M5a: its tax reads the keyed fill pit_ded (the coordinator's pick P2)
 I:B:b12_tax@k5	m7_checks	#289	waits for M5a: its tax reads the keyed fill pit_ded (the coordinator's pick P2)
+courses-busy-00	m7_laws	#290	item 6: a leg reads the walk as far as its own booking, refcore the whole day; the text's lines are in properties/m7.text
+courses-busy-01	m7_laws	#290	item 6: a leg reads the walk as far as its own booking, refcore the whole day; the text's lines are in properties/m7.text
+courses-busy-02	m7_laws	#290	item 6: a leg reads the walk as far as its own booking, refcore the whole day; the text's lines are in properties/m7.text
+courses-busy-03	m7_laws	#290	item 6: a leg reads the walk as far as its own booking, refcore the whole day; the text's lines are in properties/m7.text
+courses-busy-04	m7_laws	#290	item 6: a leg reads the walk as far as its own booking, refcore the whole day; the text's lines are in properties/m7.text
+courses-busy-05	m7_laws	#290	item 6: a leg reads the walk as far as its own booking, refcore the whole day; the text's lines are in properties/m7.text
+courses-busy-06	m7_laws	#290	item 6: a leg reads the walk as far as its own booking, refcore the whole day; the text's lines are in properties/m7.text
+courses-future-01	m7_laws	#290	item 12: a balance's horizon counts the draws at every place (pick P14); the text's lines are in properties/m7.text
+courses-supposed-03	m7_laws	#290	item 12: a balance's horizon counts the draws at every place (pick P14); the text's lines are in properties/m7.text
+courses-first-00	m7_laws	#293	a forecast that starts on the day of a bank row leaves the row out, against L §5.14.1; the text's lines are in properties/m7.text
+courses-first-01	m7_laws	#293	a forecast that starts on the day of a bank row leaves the row out, against L §5.14.1; the text's lines are in properties/m7.text
+courses-first-06	m7_laws	#293	a forecast that starts on the day of a bank row leaves the row out, against L §5.14.1; the text's lines are in properties/m7.text
+courses-dates-05	m7_laws	#290	item 12: by the text the horizon of q4 is 2030-03-22, the law date of a draw whose amount comes to 0; refcore prints 2030-03-12

@@ -12,6 +12,8 @@
 //!   refcore's runs of `properties/m1.corpus`;
 //! - [`laws_m2`]: M2's three laws (`PROPERTIES.md` § M2), proven the same way on
 //!   refcore's runs of `properties/m2.corpus`;
+//! - [`laws_m7`]: M7's law `courses` (`PROPERTIES.md` § M7), proven on refcore's runs of
+//!   `properties/m7.corpus` by a second method, `properties/laws_m7.py`;
 //! - [`household`]: household X's base as milestone S runs it, and HH4's hand-checked
 //!   vectors restated on it (`hh4/vectors.tsv`), proven on refcore's outputs the same way;
 //! - [`codes`]: T's fixtures of the codes no check prints (`codes/fixtures.tsv`), `LOAD-PATH`
@@ -53,7 +55,7 @@
 //! `milestone/m6_light.rs`, `milestone/m6_constructs.rs`, `milestone/m6_digits.rs`,
 //! `milestone/m6_real.rs` and `milestone/m6_fixes.rs` for M6, `milestone/m7_checks.rs`,
 //! `milestone/m7_light.rs`, `milestone/m7_cases.rs`, `milestone/m7_constructs.rs`,
-//! and `milestone/m7_spec.rs` for M7), with `test = false`:
+//! `milestone/m7_laws.rs` and `milestone/m7_spec.rs` for M7), with `test = false`:
 //! red until their milestone is built. The marker `engine/tools/milestones.toml` gates a
 //! milestone's targets once it is tagged, and `check` reports the next milestone's, never
 //! failing (`MILESTONE-S.md` § Keeping master green). Run one by name:
@@ -71,6 +73,7 @@ pub mod laws;
 pub mod laws_m0;
 pub mod laws_m1;
 pub mod laws_m2;
+pub mod laws_m7;
 pub mod m0;
 pub mod m0_spec_texts;
 pub mod m0_texts;

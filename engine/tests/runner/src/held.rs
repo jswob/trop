@@ -14,7 +14,7 @@ pub const HELD: &str = include_str!("../../held.tsv");
 /// (issue #226), whose targets gate from M3's, M4's (issue #252), whose targets gate from
 /// M4's, M6's (issue #267), whose targets gate from M6's, and M7's (issue #289), whose
 /// targets gate from M7's.
-pub const TARGETS: [&str; 36] = [
+pub const TARGETS: [&str; 37] = [
     "s_kernel",
     "m0_codes",
     "m0_format",
@@ -50,6 +50,7 @@ pub const TARGETS: [&str; 36] = [
     "m7_light",
     "m7_cases",
     "m7_constructs",
+    "m7_laws",
     "m7_spec",
 ];
 
@@ -106,6 +107,7 @@ mod tests {
     use crate::laws_m0::M0_CORPUS;
     use crate::laws_m1::M1_CORPUS;
     use crate::laws_m2::M2_CORPUS;
+    use crate::laws_m7::M7_CORPUS;
     use crate::m0::{FORMAT, LOAD, format_vectors, load_vectors};
     use crate::m1::VECTORS as M1_VECTORS;
     use crate::m2::VECTORS as M2_VECTORS;
@@ -210,6 +212,11 @@ mod tests {
             .chain(vectors(M7_SPEC).expect("m7 spec"))
             .map(|v| v.id)
             .collect();
+        let m7_cases: BTreeSet<String> = records(M7_CORPUS)
+            .expect("m7 corpus")
+            .into_iter()
+            .map(|r| r.case)
+            .collect();
         for h in &rs {
             let store = match h.target.as_str() {
                 "s_kernel" => &kernel,
@@ -227,6 +234,7 @@ mod tests {
                 "m4_checks" | "m4_constructs" | "m4_items" | "m4_fixes" => &m4,
                 "m6_checks" | "m6_light" | "m6_constructs" | "m6_digits" | "m6_fixes" => &m6,
                 "m7_checks" | "m7_light" | "m7_cases" | "m7_constructs" | "m7_spec" => &m7,
+                "m7_laws" => &m7_cases,
                 _ => &cases,
             };
             assert!(
