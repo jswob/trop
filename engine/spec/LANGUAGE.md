@@ -1444,6 +1444,26 @@ January's pay of 5 000.00, due on the 10th, is told as 5 300.00 on 20 January an
 
 **Cost:** O(1) per payment, and one more evaluation per version that changes it. `flows` is O(log Mₓ) with per-place prefix sums (`PERFORMANCE.md` §2.2). A projection costs one walk of its window, memoised per (item, day, cut, clauses). **Cases:** CMP-01, the household, change 5. Decisions: the household, change 5. LH-14 states back pay but books no movement; UL-09 and RC-08 are retroactive law read by defs. The undated illustrations (MP-14, MP-15, CMP-02) are defs (§5.10).
 
+#### 5.14.4 What somebody says
+
+A **saying** answers for what no row shows. It is a row of the built-in input `said`, whose keys are any ids; its version's `cite` is who said it, its `known` when. It changes no plan, a row beats it, and every number that rests on it names it (`said:`, §8.2).
+
+```
+version anna_2026_03_20
+  cite anna
+  known 2026-03-20
+  said[s1] = (of: wage[2026-01], comes: 2026-04-10, amount: 200.00 PLN)
+  said[s2] = (of: gym, over: 2026-02..2026-05, never: all)
+```
+
+- **What it is about,** `of`: a payment, one leg of it (`trip[2026-05].hotel`), every payment of a move, or everything on a place, untold ends (§5.19) included. Of the last two, `over` picks the due days, all without it. It is about what is short or, with `part: above`, about what was paid above, and never about a change learned after it.
+- **What it says,** one of three. `moved: D`: it moved on D. `comes: D`: it moves on D. `never: s`: s of it never moves, what was cut or cancelled since first; about a move or a place it is `never: all`. `planned` in place of D is the money's own day, one still to come as well. Of a window that is one of its days, for `moved` none after the day it was said. Of what was paid above, `moved: planned` is the day it was paid; `comes: planned` gives no day, so it stays not said. Of one payment, `amount` says how much moved or comes; without it, all that is left. A sum is shared out over the payment's parts, the earliest first.
+- **Several answers:** the rows of one version about one thing are one saying: `never` first, then `moved`, then `comes`, each by day, the one without an amount last.
+- **Which one holds:** the narrowest, a payment before a move before a place; of one width the latest, which replaces the one before it whole. Two of one width, known on one day, that differ are refused (`LOAD-OVERLAP`). A `comes` whose day has passed gives way to a wider saying that isn't older; `moved: planned` then means on the promised day.
+- **Its day** is from then on the day of that money (§5.14.3). What is said to have moved on a day that is listed without it only `comes` on that day. No saying makes a `maybe` payment count.
+- **Of a place,** `moved` also says that nothing else moved there on the days nobody listed. It doesn't explain a gap.
+- **Refused:** a sum over what was left when it was said, of what the payment asks for or asked for before a cut or a cancellation (`RUN-RECORD`); `moved` on a stated day after the day it was said, or a field missing or where it can't stand (`LOAD-FIELD`); a day before a scenario's `from` (`LOAD-SCENARIO`). No expression, binding or `readers-of` reads `said` (`LOAD-READS`).
+
 ### 5.15 Scores
 
 | Built-in | Computes |
