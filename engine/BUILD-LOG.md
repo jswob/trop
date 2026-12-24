@@ -12463,3 +12463,39 @@ Ruling 89, the master's answer 20: `batch_alone` and `gone_day` printed 30.00 PL
 Ruling 90: of the 31 mutants sorted for T, 28 have their row in T's tests. The other three are listed as missed, held for #300: `Engine::ledger` (`legs`) and `Engine::count_move` (`<` to `<=`, `<` to `==`). Their texts, `change_row` and `change_day`, change a movement whose own booking read a refused leg: both interpreters refuse, E §5 step 1 says 0.00 PLN. So of the round's 55 names 27 are T's, 2 equivalent and 26 missed. #303's mend took out `Today::leave_batch`, whose rows went with it, and moved or renamed no function that another row names. No code changed.
 
 **Exceptions:** none, delta 0. **STOP-REPORTs:** none. **Checks:** `check commit: green, 24 steps (127s)`. Only this line was written after it.
+
+## 2026-12-24 M7, G1 `closed forms`, first part: steps 1, 2 and 4 of its plan (issues #289, #290)
+
+The groundwork, before the coordinator merges K's module list and T's vectors. No vector of M7 is on this branch yet, so none turned green. The rest of the group follows: the fill stop, the closed forms, #290's items 9, 10, 17, 21, 22, 29 and 30, and load's `LOAD-ASKONLY` messages.
+
+**Built:**
+
+- **The type table** (`c44997c1`). The parser numbers each `if`, comparison, check, aggregate and number over a reality's files; the types load gives them are in `Reality::types`. `LoadType` and its `RefCell`s are gone. A node the engine makes has no number, and no type.
+- **`Stop::Fault`** (`f63b02c9`): a broken invariant no walk may keep. It prints `ENGINE-INVARIANT` in the ask's place, or load's. Nothing raises it yet. Unit tests: a walk that broke one answers no read, not even of the days before; a list of instances doesn't take one as an instance's refusal; the two printed lines. That no other catch in `walk/` and `book/` takes it I read, site by site; a run through them waits for the first draw that raises it.
+- **The cone kept** (`ff3f4328`): `Graph::random`, with the bindings over `adjustments` in it (#290 item 1, L §8.3 item 10). An ask's line over a random plan's adjustments is now refused `LOAD-RANDOM` without a query.
+- **Not built of step 4:** each query's form by its number. What a form holds hangs on which other terms are known (item 9), so it comes with the closed forms, which read it.
+
+**What of the plan no longer holds on the merged code** (its parts 1.2, 1.3 and 3.2), for G2 to G5:
+
+1. **The ten places that drop a refusal** are now `walk/body.rs` 280 and 328, `walk/reads.rs` 200, `walk/flows.rs` 245, `walk/tuples.rs` 274, `book/same.rs` 792, `book/members.rs` 1414, `book/adjust.rs` 309, `book/ledger.rs` 501, `book/same_booking.rs` 481.
+2. **Only seven of them can drop a random movement's refusal.** The two of `body.rs` and the one of `tuples.rs` return a load code first, and `LOAD-RANDOM` is one.
+3. **The other way round, the places that keep a movement's refusal don't keep a load code:** their guard is `!Code::Load(_)`, so a `LOAD-RANDOM` met while a movement is evaluated ends the read of the whole list. The plan's "refused `LOAD-RANDOM` at the places its legs name" must be put on the movement from the graph, before it is evaluated, never raised inside it.
+4. **Refcore has two cones since 2.3.2.** The run's (`m.random_items`, `random_moves`, `random_fills`) also counts what a projection with a `random` clause may start from; load's checks use the smaller one. `Graph::random` is the smaller. They are the same today, since load stops at a projection's `random at` as not built. Whoever builds the clause must keep the larger one for the run, or a cell loses its future.
+5. **A read's context has a field the plan doesn't name,** `Ctx::legs`: whose refusals a read of a leg meets. `Legs::Booked` names its walk by a number inside a timeline and that timeline's key, so a future in the layer names it too.
+6. **State no context names** (row 4): `PinsRead` (`Engine::pins_read`) is new to the list. `narrow_reads` is a timeline's now. `booked` stays on the list: it goes on from one timeline to the next.
+7. **Part 3.2's table:** the `RefCell` row is done. `Rc` is on 41 lines of `eval/register.rs` (plan 35), 9 of `book/adjust.rs` (plan 2) and 7 of `hole/questions.rs` (plan 5); the rest of `eval/` (37) and `walk/` (45) as the plan has them. The parser's `Cell`s are the token's mark and the two counts of `syntax/node.rs`. `Rc<Asked>` still keeps `Reality` and a run's results on one thread.
+
+**Size:** +695 −295 over 47 files, tests in it, against the plan's 1 500 for the group.
+
+**Instructions** (`perf row`, release):
+
+| | Before | After the type table | After all three |
+|---|---|---|---|
+| P8-1 | 2 104.2 M | 2 105.4 M (+0.05 %) | 2 107.2 M (+0.14 %) |
+| P8-L2 `d11_full` | 2 808.0 M | 2 809.2 M (+0.04 %) | 2 827.2 M and 2 822.2 M (+0.7 %, +0.5 %) |
+
+The last column was measured with the Mac at a load of 50 to 90, the others at 20 to 50; whether P8-L2's 0.5 % is the code's or the Mac's isn't settled, and is measured again at the group's end. In that column P8-1's wall time missed its budget, 3.67 s of 2.00 s, on the busy Mac: it was 0.23 s on step 1's code. d11_full's answer is byte-equal each time.
+
+**Exceptions:** none, delta 0. **STOP-REPORTs:** none.
+
+**Checks:** `check quick: green, 11 steps (138s)` on `ff3f4328`; `check commit` waits for the group's last commit. Only this entry was written after it.
