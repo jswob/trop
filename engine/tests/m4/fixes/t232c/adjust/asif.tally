@@ -1,0 +1,47 @@
+model o
+  tally 2
+  on 2026-12-31
+  start 2026-01-01
+  end 2026-12-31
+  note "a pinned input inside a movement's leg or day, in place, bound, in a clause, a sum and a where"
+
+source s "s"
+
+unit PLN: currency minor 0.01
+
+kind evs: event certain
+  leg cash: PLN
+
+place world: outside lives 1900-01-01..
+
+place c: accounts PLN lives 2026-01-01..
+
+input amt: money PLN
+
+input g: date
+
+move pay: evs
+  on g
+  leg cash from world to c amount amt
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  amt = 10.00 PLN
+  g = 2026-02-10
+  opening[c] = 0.00 PLN at 2026-01-01 start
+
+ask hand: pay.cash.amount as if {amt = 20.00 PLN}
+
+ask bound: (p.cash.amount as if {amt = 20.00 PLN}) for p in evs over 2026
+
+ask clause: p.cash.amount for p in evs over 2026 with amt = 20.00 PLN
+
+ask total: sum((p.cash.amount as if {amt = 20.00 PLN}) for p in evs over 2026)
+
+ask filt: p.cash.amount for p in evs over 2026 where (p.cash.amount as if {amt = 20.00 PLN}) > amt
+
+ask handd: pay.day as if {g = 2026-03-01}
+
+ask boundd: (p.day as if {g = 2026-03-01}) for p in evs over 2026

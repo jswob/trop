@@ -1,0 +1,76 @@
+# L §5.14 Postings and reach by kind (tally 2.3.2, ruling 51, #291 item 1): one instance per movement reached, where the
+# movement is a decision's too. lapse's amount is refused: to_jar's is, and jar with it. A count reads no amount.
+=== m.tally
+model keyed_refused
+  tally 2
+  on 2026-01-01
+  start 2026-01-01
+  end 2026-12-31
+source s "own"
+unit XXX: currency minor 0.01
+
+kind lapses: event certain
+  leg cash: XXX
+place echo: accounts XXX lives 2026-01-01..
+place jar: accounts XXX lives 2026-01-01..
+place tin: accounts XXX lives 2026-01-01..
+place world: outside lives 2026-01-01..
+input day_x: date
+input size: money XXX
+input least: money XXX
+input most: money XXX
+input rate: num
+input few: int
+input one: num day
+input two: num day
+input three: num day
+input five: num day
+input forty: num day
+input bank: observed
+move lapse: lapses
+  on day_x
+  reads echo
+  leg cash from echo to world amount round(bal(echo) / (rate - rate), minor(XXX), half-up)
+move to_jar[l in lapses over ..]: transfers
+  on l.day
+  reads lapse
+  leg cash from world to jar amount l.cash.amount
+
+ask n_l: count(l in lapses over ..)
+ask n_t: count(t in transfers over ..)
+ask s_t: sum(t.cash.amount for t in transfers over ..)
+ask f_t: flows(jar, 2026)
+ask b_t: bal(jar, 2026-12-31)
+ask b_e: bal(echo, 2026-12-31)
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  day_x = 2026-06-01
+  opening[echo] = 100 XXX at 2026-01-01 start
+  opening[jar] = 0 XXX at 2026-01-01 start
+  opening[tin] = 0 XXX at 2026-01-01 start
+  size = 100 XXX
+  least = 50 XXX
+  most = 500 XXX
+  rate = 0.5
+  few = 2
+  one = 1 day
+  two = 2 day
+  three = 3 day
+  five = 5 day
+  forty = 40 day
+=== expect
+b_e: refused: RUN-DIV division by zero
+  cut 2026-01-01
+b_t: refused: RUN-DIV division by zero
+  cut 2026-01-01
+f_t: refused: RUN-DIV division by zero
+  cut 2026-01-01
+n_l: 1
+  cut 2026-01-01
+n_t: 1
+  cut 2026-01-01
+s_t: refused: RUN-DIV division by zero
+  cut 2026-01-01

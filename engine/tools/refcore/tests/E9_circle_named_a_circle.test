@@ -1,0 +1,237 @@
+# E §9 invariant 5, L §5.11 (tally 2.3.2, ruling 47): ma2 sums the legs of March, ma6's among them, and ma6's leg is ma2's
+# attribute: RUN-CYCLE. The invariant compares amounts, and a refused one is none, so each ask gives here what it gives
+# alone: the circle's name, or a figure where the circle doesn't reach (a10, a11, a20, a27, a28).
+=== m.tally
+model named_a_circle
+  tally 2
+  on 2027-06-01
+  start 2027-01-01
+  end 2027-12-31
+source s "invented"
+unit PLN: currency minor 0.01
+kind pot: place PLN min 0
+kind outs: event certain
+  leg cash: PLN
+  attr amt: money PLN
+kind notes: event certain
+  attr amt: money PLN
+input take: money PLN
+input fee: money PLN
+input cap: money PLN
+input d1: date
+input d2: date
+input d3: date
+input mm: month
+input ukb: bool
+input unk: money PLN
+index ks = [a, b]
+place acct: accounts PLN lives 2027-01-01..
+place sav: pot lives 2027-01-01..
+place pot2: pot lives 2027-01-01..
+place dead: accounts PLN lives 2027-01-01..2027-01-31
+place shop: accounts PLN lives 2027-01-01..
+place bar: accounts PLN lives 2027-01-01..
+def tot: money PLN = sum(p.amt for p in outs over mm)
+def cashes: money PLN = sum(p.cash.amount for p in outs over mm)
+def via[i in ns]: money PLN
+  rule z = ma0.cash.amount when i == 0
+  rule more = via[i - 1] when i > 0
+index ns = int 0..60
+input top: int
+move ma0: transfers
+  on d2
+  leg cash from sav to acct amount take
+move ma1: outs
+  when ma0.cash.amount > fee
+  on d1
+  attr amt = ma0.cash.amount
+  leg cash from acct to shop amount fee
+move ma2: notes
+  on d2
+  attr amt = cashes
+move ma3: outs
+  on d2
+  attr amt = ma1.amt
+  leg cash from acct to bar amount ma1.cash.amount + ma1.amt
+move ma4: outs
+  on d1
+  attr amt = fee
+  leg cash from acct to bar amount via[top] + ma0.cash.amount
+move ma5: notes
+  when ma4.cash.amount > fee
+  on d2
+  attr amt = tot
+move ma6: outs
+  when ma0.cash.amount > fee
+  on d2
+  attr amt = min(ma3.amt, cap)
+  leg cash from acct to shop amount ma2.amt
+move ma7: transfers
+  on d3
+  reads acct
+  leg cash from acct to bar amount min(bal(acct), ma6.cash.amount)
+ask a0: ma0.cash.amount
+ask a1: ma1.cash.amount
+ask a2: ma3.cash.amount
+ask a3: ma4.cash.amount
+ask a4: ma6.cash.amount
+ask a5: ma7.cash.amount
+ask a6: ma1.amt
+ask a7: ma2.amt
+ask a8: ma3.amt
+ask a9: ma4.amt
+ask a10: ma5.amt
+ask a11: ma6.amt
+ask a12: bal(acct, d2)
+ask a13: bal(acct, 2027-12-31)
+ask a14: bal(pot2, d2)
+ask a15: bal(pot2, 2027-12-31)
+ask a16: bal(shop, d2)
+ask a17: bal(shop, 2027-12-31)
+ask a18: bal(bar, d2)
+ask a19: bal(bar, 2027-12-31)
+ask a20: tot
+ask a21: cashes
+ask a22: via[top]
+ask a23: bal(shop, 2027-12-31) from d2
+ask a24: bal(bar, 2027-12-31) from d3
+ask a25: bal(shop, 2027-12-31) as if {take = 5.00 PLN}
+ask a26: bal(shop, 2027-12-31) as if {known 2027-03-10}
+ask a27: any(p.amt > fee for p in outs over mm)
+ask a28: count(p in outs over 2027)
+ask a29: bal(bar, d2), ma0.cash.amount
+ask a30: via[top], ma4.cash.amount
+ask a31: ma5.amt, bal(shop, d2)
+ask a32: bal(shop, 2027-12-31) as if {take = 5.00 PLN}, bal(acct, d2)
+version v
+  cite s
+  governs always
+  known 2027-01-01
+  take = 50.00 PLN
+  fee = 7.00 PLN
+  cap = 60.00 PLN
+  d1 = 2027-02-10
+  d2 = 2027-03-10
+  d3 = 2027-04-10
+  mm = 2027-03
+  top = 40
+  unk = ? "u?"
+  opening[acct] = 60.00 PLN at 2027-01-01 start
+  opening[sav] = 20.00 PLN at 2027-01-01 start
+  opening[pot2] = 5.00 PLN at 2027-01-01 start
+  opening[dead] = 0.00 PLN at 2027-01-01 start
+  opening[shop] = 0.00 PLN at 2027-01-01 start
+  opening[bar] = 0.00 PLN at 2027-01-01 start
+=== expect
+a0: 50.00 PLN
+  cut 2027-06-01
+a1: 7.00 PLN
+  cut 2027-06-01
+a10: 100.00 PLN
+  cut 2027-06-01
+a11: 50.00 PLN
+  cut 2027-06-01
+a12: refused: RUN-CYCLE cashes reads itself through a computed key
+  unfulfilled: ma0
+  unfulfilled: ma1
+  unfulfilled: ma3
+  unfulfilled: ma4
+  cut 2027-06-01
+a13: refused: RUN-CYCLE cashes reads itself through a computed key
+  unfulfilled: ma0
+  unfulfilled: ma1
+  unfulfilled: ma3
+  unfulfilled: ma4
+  cut 2027-06-01
+a14: refused: RUN-CYCLE cashes reads itself through a computed key
+  cut 2027-06-01
+a15: refused: RUN-CYCLE cashes reads itself through a computed key
+  cut 2027-06-01
+a16: refused: RUN-CYCLE cashes reads itself through a computed key
+  unfulfilled: ma1
+  cut 2027-06-01
+a17: refused: RUN-CYCLE cashes reads itself through a computed key
+  unfulfilled: ma1
+  cut 2027-06-01
+a18: refused: RUN-CYCLE cashes reads itself through a computed key
+  unfulfilled: ma3
+  unfulfilled: ma4
+  cut 2027-06-01
+a19: refused: RUN-CYCLE cashes reads itself through a computed key
+  unfulfilled: ma0
+  unfulfilled: ma1
+  unfulfilled: ma3
+  unfulfilled: ma4
+  cut 2027-06-01
+a2: 57.00 PLN
+  cut 2027-06-01
+a20: 100.00 PLN
+  unfulfilled: ma3
+  unfulfilled: ma6
+  cut 2027-06-01
+a21: refused: RUN-CYCLE ma2 reads its own instances
+  unfulfilled: ma3
+  unfulfilled: ma6
+  cut 2027-06-01
+a22: 50.00 PLN
+  cut 2027-06-01
+a23: refused: RUN-CYCLE cashes reads itself through a computed key
+  unfulfilled: ma1
+  cut 2027-06-01
+a24: refused: RUN-CYCLE cashes reads itself through a computed key
+  unfulfilled: ma0
+  unfulfilled: ma1
+  unfulfilled: ma3
+  unfulfilled: ma4
+  cut 2027-06-01
+a25: refused: RUN-NONE ma1 doesn't exist: a field read of it
+  pinned: take = 5.00 PLN
+  cut 2027-06-01
+a26: refused: RUN-CYCLE ma2 reads its own instances
+  pinned: known 2027-03-10
+  unfulfilled: ma1
+  cut 2027-06-01
+a27: true
+  unfulfilled: ma3
+  unfulfilled: ma6
+  cut 2027-06-01
+a28: 4
+  unfulfilled: ma1
+  unfulfilled: ma3
+  unfulfilled: ma4
+  unfulfilled: ma6
+  cut 2027-06-01
+a29: (refused: RUN-CYCLE cashes reads itself through a computed key, 50.00 PLN)
+  unfulfilled: ma3
+  unfulfilled: ma4
+  cut 2027-06-01
+a3: 100.00 PLN
+  cut 2027-06-01
+a30: (50.00 PLN, 100.00 PLN)
+  cut 2027-06-01
+a31: (100.00 PLN, refused: RUN-CYCLE ma6 reads its own instances)
+  unfulfilled: ma1
+  cut 2027-06-01
+a32: (refused: RUN-NONE ma1 doesn't exist: a field read of it, refused: RUN-CYCLE cashes reads itself through a computed key)
+  pinned: take = 5.00 PLN
+  unfulfilled: ma0
+  unfulfilled: ma1
+  unfulfilled: ma3
+  unfulfilled: ma4
+  cut 2027-06-01
+a4: refused: RUN-CYCLE ma2 reads its own instances
+  cut 2027-06-01
+a5: refused: RUN-CYCLE cashes reads itself through a computed key
+  unfulfilled: ma0
+  unfulfilled: ma1
+  unfulfilled: ma3
+  unfulfilled: ma4
+  cut 2027-06-01
+a6: 50.00 PLN
+  cut 2027-06-01
+a7: refused: RUN-CYCLE cashes reads itself through a computed key
+  cut 2027-06-01
+a8: 50.00 PLN
+  cut 2027-06-01
+a9: 7.00 PLN
+  cut 2027-06-01

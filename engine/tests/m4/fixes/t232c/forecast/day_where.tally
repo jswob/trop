@@ -1,0 +1,49 @@
+model m
+  tally 2
+  on 2026-01-01
+  start 2026-01-01
+  end 2026-12-31
+  note "a where that reads a forecast; its tuple's cut a hole, and a where of keys alone (rulings 60, 70 and 79)"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+place acct: accounts PLN lives 2026-01-01..
+
+place shop: accounts PLN lives 2026-01-01..
+
+index ks = int 1..2
+
+input pay: money PLN
+
+input nil: money PLN
+
+input due[k in ks]: date
+
+input seen[k in ks]: date
+
+move one[k in ks]: transfers
+  on due[k]
+  leg cash from acct to shop amount pay
+
+ask c1: bal(acct, due[k] start) from 2026-01-01 for k in ks where (bal(acct, due[k]) from 2026-01-01) >= nil
+
+ask c2: bal(acct, due[k] start) from 2026-01-01 for k in ks where (bal(acct, due[k]) from 2026-01-01) >= nil as known seen[k]
+
+ask c3: bal(acct, due[k] start) from 2026-01-01 for k in ks where k < 2 as known seen[k]
+
+ask c5: bal(acct, due[k]) from 2026-04-01 for k in ks
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  pay = 30.00 PLN
+  nil = 0.00 PLN
+  due[1] = 2026-03-10
+  due[2] = 2026-04-10
+  seen[1] = 2026-01-01
+  seen[2] = ? "when was it seen"
+  opening[acct] = 40.00 PLN at 2026-01-01 start
+  opening[shop] = 0.00 PLN at 2026-01-01 start

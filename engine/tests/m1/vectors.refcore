@@ -37472,7 +37472,7 @@ version later
   governs always
   known 2026-02-01
   prio = 1
-,,1:0,342:g_a: (refused: RUN-TIE pick: its ties by is a hole, 900.00 DUK, 900.00 DUK, refused: RUN-TIE pick: its ties by is a hole, refused: RUN-TIE pick: its ties by is a hole, refused: RUN-TIE pick: its ties by is a hole)
+,,1:0,308:g_a: (refused: RUN-TIE pick: its ties by is a hole, 900.00 DUK, 900.00 DUK, 900.00 DUK, refused: RUN-TIE pick: its ties by is a hole, refused: RUN-TIE pick: its ties by is a hole)
   unfulfilled: rent_pay[2026-01]
   unfulfilled: salary[2026-01]
   left out: far, 1 instances, first 2027-02-01
@@ -56683,7 +56683,10 @@ version later
   governs always
   known 2026-02-01
   prio = 1
-,,1:0,67:g_f: refused: RUN-TIE pick: its ties by is a hole
+,,1:0,144:g_f: 900.00 DUK
+  unfulfilled: rent_pay[2026-01]
+  unfulfilled: salary[2026-01]
+  left out: far, 1 instances, first 2027-02-01
   cut 2026-04-15
 ,18:fixes/g9/f_reg_g_g,8:fixes-g9,25:run f_reg.tally --ask g_g,2356:11:f_reg.tally,2335:model p
   tally 2
@@ -169759,9 +169762,9 @@ version vp
   p[3 %] = 9 "c"
 
 ask p2: p[pv]
-,,1:0,554:base: (window(2026-03-03, 2026-03-20), window(2026-12-20, 2027-01-10), 5, 2026-01-01)
+,,1:0,553:base: (window(2026-03-03, 2026-03-20), window(2026-12-20, 2027-01-10), 5, 2026-01-01)
   cut 2026-03-01
-p2: ?"p at 0.02: no value" (p[0.02])
+p2: ?"p at 0.02: no value" (p[2 %])
   cut 2026-03-01
 warning: WARN-UNREAD input d2 is read by nothing
 warning: WARN-UNREAD input kh is read by nothing

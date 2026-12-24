@@ -1,0 +1,15 @@
+scenario sc over ch
+  tally 2
+  from 2026-01-06
+
+input extra: money PLN
+
+def sq: num PLN = q + extra
+
+version v2
+  cite src
+  governs always
+  known 2026-01-05
+  extra = 1 PLN
+
+ask s: mean(sq) in sc with sample w1 = 1

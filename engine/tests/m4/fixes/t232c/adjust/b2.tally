@@ -1,0 +1,36 @@
+model p
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+  note "a keyed band's key counts as a name of the line wherever the call stands (ruling 73)"
+
+source s "invented"
+
+index ks = [a, b]
+
+input w[k in ks]: num
+
+input n: num
+
+band tar[k in ks](x: num): num
+
+ask in_sum: n for k in ks with n = sum(tar[k](w[j]) for j in ks)
+
+ask beside: n for k in ks with n = tar[k](1) + sum(w[j] for j in ks)
+
+ask alone: n for k in ks with n = tar[k](1)
+
+ask body: sum(tar[k](w[j]) for j in ks) for k in ks
+
+ask hand_b: n with n = sum(tar[b](w[j]) for j in ks)
+
+version v
+  cite s
+  governs always
+  known 2025-12-01
+  n = 1
+  w[a] = 1
+  w[b] = 3
+  tar[a]: [0, inf) = 100
+  tar[b]: [0, inf) = 200

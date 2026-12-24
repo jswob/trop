@@ -1,0 +1,42 @@
+# E §4.3 step 1 (tally 2.3.2, ruling 60, #292): a forecast reads the days before its start from the walk it continues.
+# The pad of 10 March is known on the 11th: a forecast from 1 March doesn't hold it, one from 1 April reads it from the walk.
+=== m.tally
+model past_pads
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+source s "own"
+unit PLN: currency minor 0.01
+place konto: accounts PLN lives 2026-01-01..
+place sav: accounts PLN lives 2026-01-01..
+place world: outside lives 1900-01-01..
+input s0: date
+input fday: date
+move fix: transfers
+  on fday
+  reads pads
+  leg cash from world to sav amount sum(p.cash.amount for p in pads over s0 .. fday - 1 day)
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  s0 = 2026-01-01
+  fday = 2026-04-05
+  opening[konto] = 100 PLN at 2026-01-01 start
+  opening[sav] = 0 PLN at 2026-01-01 start
+version stmt
+  cite s
+  governs always
+  known 2026-03-11
+  pad konto from world
+  stated[konto] = 140 PLN at 2026-03-10 end
+ask a: bal(sav, 2026-05-01), bal(sav, 2026-05-01) from 2026-04-01
+ask b: bal(sav, 2026-05-01) from 2026-03-01, bal(konto, 2026-05-01) from 2026-03-01
+=== expect
+a: (40.00 PLN, 40.00 PLN)
+  pad: konto 2026-03-10 end, pads:stmt:konto@2026-03-10 end of 40.00 PLN
+  unfulfilled: fix
+  cut 2026-06-30
+b: (0.00 PLN, 100.00 PLN)
+  cut 2026-06-30

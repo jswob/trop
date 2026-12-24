@@ -270,7 +270,8 @@ LOAD-FORKS	L §8.3	M0	*	5	M0	codes/m0/basic/forks
 LOAD-FORKS	L §8.3	M0	ask <q> reaches <n> axis combinations; the cap is 64	5	M0	codes/m0/basic/forks
 LOAD-ASKONLY	L §8.3	M0	*	3	M0	codes/m0/basic/askonly-solve
 LOAD-ASKONLY	L §8.3	M0	solve outside an ask	1	M0	codes/m0/basic/askonly-solve
-LOAD-ASKONLY	L §8.3	M0	<query> has no closed form outside an ask	2	M0	m0/load/U:set/rule/RULE-09/RULE-09#inpath
+LOAD-ASKONLY	L §8.3	M0	<query> has no closed form outside an ask[, and ask <id> reads <def>: <what to write>]	0	-	-
+LOAD-ASKONLY	L §8.3	M0	?	2	M0	m0/load/U:set/rule/RULE-09/RULE-09#inpath
 LOAD-MISSING	L §8.3	M0	*	2	M0	codes/m0/basic/missing
 LOAD-MISSING	L §8.3	M0	missing() outside the when of a cited rule	1	M0	codes/m0/basic/missing
 LOAD-MISSING	L §8.3	M0	missing(<r>): <r> is not a read of an input	1	M0	codes/m0/basic/missing-read
@@ -303,11 +304,11 @@ RUN-NO-RULE	L §8.4	S	no rule applies to <x>[k] on <d>	4	S	kernel/g2/read
 RUN-LABEL	L §8.4	M5b	*	0	-	-
 RUN-LABEL	L §8.4	M5b	the shares of <movement>'s arrival at <place> sum to <s>, not 1	0	-	-
 RUN-LABEL	L §8.4	M5b	the share of <party> in <movement>'s arrival at <place> is below 0	0	-	-
-RUN-TIE	L §8.4	M5b	*	39	S	kernel/g5/order
+RUN-TIE	L §8.4	M5b	*	38	S	kernel/g5/order
 RUN-TIE	L §8.4	M5b	<aggregate, fill, move> has a tie at <keys> that changes the result, and no ties by	22	S	kernel/g5/order
 RUN-TIE	L §8.4	M5b	<outflows> tie for a part of <place> that can't cover both	1	M5b	U:own/OWN-11/p19
 RUN-TIE	L §8.4	M5b	the split of <movement> at <place> ties at <labels>	0	-	-
-RUN-TIE	L §8.4	M5b	?	16	M1	m1/fixes/g10/p_b3
+RUN-TIE	L §8.4	M5b	?	15	M1	m1/fixes/g10/p_b3
 RUN-COURSES	L §8.4	M7	*	0	-	-
 RUN-COURSES	L §8.4	M7	<query>: more than 100 000 courses; state paths N seed S	0	-	-
 RUN-COURSES	L §8.4	M7	<query>: <fact> has no finite list of values; state paths N seed S	0	-	-

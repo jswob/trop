@@ -5967,7 +5967,7 @@ version v
   z = 7
   h = ? "h?"
   base = 100.00 PLN
-,,1:0,1621:a1: 5
+,,1:0,1589:a1: 5
   cut 2026-06-30
 a2: 5
   cut 2026-06-30
@@ -6001,7 +6001,6 @@ b6: (u: 100 %, v: 5, w: (x: ?"h?" (h), y: 5))
   pinned: rec.c.w.x = ?"h?" (h)
   cut 2026-06-30
 b7: 5
-  pinned: rec.c.w.x = ?"h?" (h)
   cut 2026-06-30
 b8: 8
   pinned: rec.c.w.y = 8
@@ -6107,7 +6106,7 @@ version v
   z = 7
   h = ? "h?"
   base = 100.00 PLN
-,,1:0,1621:c2: 10
+,,1:0,1589:c2: 10
   [1] the pins, evaluated outside them
     [2] pin rec.c.u = RUN-KEY
   [3] inside the pins: 10
@@ -6135,7 +6134,6 @@ b8: 8
   pinned: rec.c.w.y = 8
   cut 2026-06-30
 b7: 5
-  pinned: rec.c.w.x = ?"h?" (h)
   cut 2026-06-30
 b6: (u: 100 %, v: 5, w: (x: ?"h?" (h), y: 5))
   pinned: rec.c.w.x = ?"h?" (h)
@@ -7933,4 +7931,5747 @@ b3: refused: RUN-PLACE sav is -30.00 PLN after the day's observations and plans 
 b4: (7.00 PLN, refused: RUN-PLACE sav is -30.00 PLN after the day's observations and plans of 2027-02-10, refused: RUN-PLACE sav is -30.00 PLN after the day's observations and plans of 2027-02-10)
   cut 2027-01-01
 warning: WARN-UNREAD input tru is read by nothing
+,36:spec/fixes/t232c/forecast/holeday/q2,10:spec-t232c,26:run holeday.tally --ask q2,1539:13:holeday.tally,1516:model holeday
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+  note "a decision whose day is a hole makes a hole only of the places it can move (L 5.14); the others stand"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index ks = [k1, k2]
+
+input top: money PLN
+
+input dd: date
+
+input hole_at: date
+
+input next[k in ks]: key ks
+
+input dom: int
+
+input lawd: date
+
+input nov: date
+
+place konto: accounts PLN lives 2026-01-01..
+
+place third: accounts PLN lives 2026-01-01..
+
+place jar[k in ks]: accounts PLN lives 2026-01-01..
+
+def nxt[k in ks]: key ks = next[k] at reader
+
+move save: transfers
+  on dd
+  at lawd
+  reads konto
+  leg cash from konto to jar[nxt[k1]] amount min(top, bal(konto))
+
+move late: transfers
+  on nov
+  at nov
+  reads konto
+  leg cash from konto to third amount min(top, bal(konto))
+
+version v
+  cite s
+  governs 2026-01-01..
+  known 2026-01-01
+  top = 5.00 PLN
+  next[k1] = k2
+  next[k2] = k1
+  dom = 5
+
+version w
+  cite s
+  governs always
+  known 2026-01-01
+  lawd = 2026-02-01
+  nov = 2026-11-01
+  dd = ? "which day"
+  hole_at = ? "which law"
+  opening[konto] = 100.00 PLN at 2026-01-01 start
+  opening[third] = 1.00 PLN at 2026-01-01 start
+  opening[jar[k1]] = 10.00 PLN at 2026-01-01 start
+  opening[jar[k2]] = 20.00 PLN at 2026-01-01 start
+
+ask q1: bal(konto, 2026-06-30)
+
+ask q2: bal(jar[k1], 2026-06-30)
+
+ask q3: bal(jar[k2], 2026-06-30)
+
+ask q4: bal(third, 2026-06-30)
+
+ask q5: bal(konto, 2026-12-31) from 2026-03-01
+
+ask q6: bal(jar[k1], 2026-12-31) from 2026-03-01
+,,1:0,135:q2: 10.00 PLN
+  cut 2026-12-01
+warning: WARN-UNREAD input dom is read by nothing
+warning: WARN-UNREAD input hole_at is read by nothing
+,36:spec/fixes/t232c/forecast/holeday/q4,10:spec-t232c,26:run holeday.tally --ask q4,1539:13:holeday.tally,1516:model holeday
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+  note "a decision whose day is a hole makes a hole only of the places it can move (L 5.14); the others stand"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index ks = [k1, k2]
+
+input top: money PLN
+
+input dd: date
+
+input hole_at: date
+
+input next[k in ks]: key ks
+
+input dom: int
+
+input lawd: date
+
+input nov: date
+
+place konto: accounts PLN lives 2026-01-01..
+
+place third: accounts PLN lives 2026-01-01..
+
+place jar[k in ks]: accounts PLN lives 2026-01-01..
+
+def nxt[k in ks]: key ks = next[k] at reader
+
+move save: transfers
+  on dd
+  at lawd
+  reads konto
+  leg cash from konto to jar[nxt[k1]] amount min(top, bal(konto))
+
+move late: transfers
+  on nov
+  at nov
+  reads konto
+  leg cash from konto to third amount min(top, bal(konto))
+
+version v
+  cite s
+  governs 2026-01-01..
+  known 2026-01-01
+  top = 5.00 PLN
+  next[k1] = k2
+  next[k2] = k1
+  dom = 5
+
+version w
+  cite s
+  governs always
+  known 2026-01-01
+  lawd = 2026-02-01
+  nov = 2026-11-01
+  dd = ? "which day"
+  hole_at = ? "which law"
+  opening[konto] = 100.00 PLN at 2026-01-01 start
+  opening[third] = 1.00 PLN at 2026-01-01 start
+  opening[jar[k1]] = 10.00 PLN at 2026-01-01 start
+  opening[jar[k2]] = 20.00 PLN at 2026-01-01 start
+
+ask q1: bal(konto, 2026-06-30)
+
+ask q2: bal(jar[k1], 2026-06-30)
+
+ask q3: bal(jar[k2], 2026-06-30)
+
+ask q4: bal(third, 2026-06-30)
+
+ask q5: bal(konto, 2026-12-31) from 2026-03-01
+
+ask q6: bal(jar[k1], 2026-12-31) from 2026-03-01
+,,1:0,134:q4: 1.00 PLN
+  cut 2026-12-01
+warning: WARN-UNREAD input dom is read by nothing
+warning: WARN-UNREAD input hole_at is read by nothing
+,36:spec/fixes/t232c/forecast/holeday/q6,10:spec-t232c,26:run holeday.tally --ask q6,1539:13:holeday.tally,1516:model holeday
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+  note "a decision whose day is a hole makes a hole only of the places it can move (L 5.14); the others stand"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index ks = [k1, k2]
+
+input top: money PLN
+
+input dd: date
+
+input hole_at: date
+
+input next[k in ks]: key ks
+
+input dom: int
+
+input lawd: date
+
+input nov: date
+
+place konto: accounts PLN lives 2026-01-01..
+
+place third: accounts PLN lives 2026-01-01..
+
+place jar[k in ks]: accounts PLN lives 2026-01-01..
+
+def nxt[k in ks]: key ks = next[k] at reader
+
+move save: transfers
+  on dd
+  at lawd
+  reads konto
+  leg cash from konto to jar[nxt[k1]] amount min(top, bal(konto))
+
+move late: transfers
+  on nov
+  at nov
+  reads konto
+  leg cash from konto to third amount min(top, bal(konto))
+
+version v
+  cite s
+  governs 2026-01-01..
+  known 2026-01-01
+  top = 5.00 PLN
+  next[k1] = k2
+  next[k2] = k1
+  dom = 5
+
+version w
+  cite s
+  governs always
+  known 2026-01-01
+  lawd = 2026-02-01
+  nov = 2026-11-01
+  dd = ? "which day"
+  hole_at = ? "which law"
+  opening[konto] = 100.00 PLN at 2026-01-01 start
+  opening[third] = 1.00 PLN at 2026-01-01 start
+  opening[jar[k1]] = 10.00 PLN at 2026-01-01 start
+  opening[jar[k2]] = 20.00 PLN at 2026-01-01 start
+
+ask q1: bal(konto, 2026-06-30)
+
+ask q2: bal(jar[k1], 2026-06-30)
+
+ask q3: bal(jar[k2], 2026-06-30)
+
+ask q4: bal(third, 2026-06-30)
+
+ask q5: bal(konto, 2026-12-31) from 2026-03-01
+
+ask q6: bal(jar[k1], 2026-12-31) from 2026-03-01
+,,1:0,135:q6: 10.00 PLN
+  cut 2026-12-01
+warning: WARN-UNREAD input dom is read by nothing
+warning: WARN-UNREAD input hole_at is read by nothing
+,37:spec/fixes/t232c/forecast/holeday/fwd,10:spec-t232c,17:run holeday.tally,1539:13:holeday.tally,1516:model holeday
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+  note "a decision whose day is a hole makes a hole only of the places it can move (L 5.14); the others stand"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index ks = [k1, k2]
+
+input top: money PLN
+
+input dd: date
+
+input hole_at: date
+
+input next[k in ks]: key ks
+
+input dom: int
+
+input lawd: date
+
+input nov: date
+
+place konto: accounts PLN lives 2026-01-01..
+
+place third: accounts PLN lives 2026-01-01..
+
+place jar[k in ks]: accounts PLN lives 2026-01-01..
+
+def nxt[k in ks]: key ks = next[k] at reader
+
+move save: transfers
+  on dd
+  at lawd
+  reads konto
+  leg cash from konto to jar[nxt[k1]] amount min(top, bal(konto))
+
+move late: transfers
+  on nov
+  at nov
+  reads konto
+  leg cash from konto to third amount min(top, bal(konto))
+
+version v
+  cite s
+  governs 2026-01-01..
+  known 2026-01-01
+  top = 5.00 PLN
+  next[k1] = k2
+  next[k2] = k1
+  dom = 5
+
+version w
+  cite s
+  governs always
+  known 2026-01-01
+  lawd = 2026-02-01
+  nov = 2026-11-01
+  dd = ? "which day"
+  hole_at = ? "which law"
+  opening[konto] = 100.00 PLN at 2026-01-01 start
+  opening[third] = 1.00 PLN at 2026-01-01 start
+  opening[jar[k1]] = 10.00 PLN at 2026-01-01 start
+  opening[jar[k2]] = 20.00 PLN at 2026-01-01 start
+
+ask q1: bal(konto, 2026-06-30)
+
+ask q2: bal(jar[k1], 2026-06-30)
+
+ask q3: bal(jar[k2], 2026-06-30)
+
+ask q4: bal(third, 2026-06-30)
+
+ask q5: bal(konto, 2026-12-31) from 2026-03-01
+
+ask q6: bal(jar[k1], 2026-12-31) from 2026-03-01
+,,1:0,313:q1: ?"which day" (dd)
+  cut 2026-12-01
+q2: 10.00 PLN
+  cut 2026-12-01
+q3: ?"which day" (dd)
+  cut 2026-12-01
+q4: 1.00 PLN
+  cut 2026-12-01
+q5: ?"which day" (dd)
+  cut 2026-12-01
+q6: 10.00 PLN
+  cut 2026-12-01
+warning: WARN-UNREAD input dom is read by nothing
+warning: WARN-UNREAD input hole_at is read by nothing
+,37:spec/fixes/t232c/forecast/holeday/rev,10:spec-t232c,41:run holeday.tally --ask q6 q5 q4 q3 q2 q1,1539:13:holeday.tally,1516:model holeday
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+  note "a decision whose day is a hole makes a hole only of the places it can move (L 5.14); the others stand"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index ks = [k1, k2]
+
+input top: money PLN
+
+input dd: date
+
+input hole_at: date
+
+input next[k in ks]: key ks
+
+input dom: int
+
+input lawd: date
+
+input nov: date
+
+place konto: accounts PLN lives 2026-01-01..
+
+place third: accounts PLN lives 2026-01-01..
+
+place jar[k in ks]: accounts PLN lives 2026-01-01..
+
+def nxt[k in ks]: key ks = next[k] at reader
+
+move save: transfers
+  on dd
+  at lawd
+  reads konto
+  leg cash from konto to jar[nxt[k1]] amount min(top, bal(konto))
+
+move late: transfers
+  on nov
+  at nov
+  reads konto
+  leg cash from konto to third amount min(top, bal(konto))
+
+version v
+  cite s
+  governs 2026-01-01..
+  known 2026-01-01
+  top = 5.00 PLN
+  next[k1] = k2
+  next[k2] = k1
+  dom = 5
+
+version w
+  cite s
+  governs always
+  known 2026-01-01
+  lawd = 2026-02-01
+  nov = 2026-11-01
+  dd = ? "which day"
+  hole_at = ? "which law"
+  opening[konto] = 100.00 PLN at 2026-01-01 start
+  opening[third] = 1.00 PLN at 2026-01-01 start
+  opening[jar[k1]] = 10.00 PLN at 2026-01-01 start
+  opening[jar[k2]] = 20.00 PLN at 2026-01-01 start
+
+ask q1: bal(konto, 2026-06-30)
+
+ask q2: bal(jar[k1], 2026-06-30)
+
+ask q3: bal(jar[k2], 2026-06-30)
+
+ask q4: bal(third, 2026-06-30)
+
+ask q5: bal(konto, 2026-12-31) from 2026-03-01
+
+ask q6: bal(jar[k1], 2026-12-31) from 2026-03-01
+,,1:0,313:q6: 10.00 PLN
+  cut 2026-12-01
+q5: ?"which day" (dd)
+  cut 2026-12-01
+q4: 1.00 PLN
+  cut 2026-12-01
+q3: ?"which day" (dd)
+  cut 2026-12-01
+q2: 10.00 PLN
+  cut 2026-12-01
+q1: ?"which day" (dd)
+  cut 2026-12-01
+warning: WARN-UNREAD input dom is read by nothing
+warning: WARN-UNREAD input hole_at is read by nothing
+,43:spec/fixes/t232c/forecast/holeday_named/all,10:spec-t232c,23:run holeday_named.tally,1551:19:holeday_named.tally,1522:
+
+model holeday
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+  note "a decision whose day is a hole makes a hole only of the places it can move (L 5.14); the others stand"
+
+ask q6: bal(jar[k1], 2026-12-31) from 2026-03-01
+
+ask q5: bal(konto, 2026-12-31) from 2026-03-01
+
+ask q4: bal(third, 2026-06-30)
+
+ask q3: bal(jar[k2], 2026-06-30)
+
+ask q2: bal(jar[k1], 2026-06-30)
+
+ask q1: bal(konto, 2026-06-30)
+
+version w
+  cite s
+  governs always
+  known 2026-01-01
+  lawd = 2026-02-01
+  nov = 2026-11-01
+  dd = ? "which day"
+  hole_at = ? "which law"
+  opening[konto] = 100.00 PLN at 2026-01-01 start
+  opening[third] = 1.00 PLN at 2026-01-01 start
+  opening[jar[k1]] = 10.00 PLN at 2026-01-01 start
+  opening[jar[k2]] = 20.00 PLN at 2026-01-01 start
+
+version v
+  cite s
+  governs 2026-01-01..
+  known 2026-01-01
+  top = 5.00 PLN
+  next[k1] = k2
+  next[k2] = k1
+  dom = 5
+
+move zq02mv: transfers
+  on nov
+  at nov
+  reads konto
+  leg cash from konto to third amount min(top, bal(konto))
+
+move zq01mv: transfers
+  on dd
+  at lawd
+  reads konto
+  leg cash from konto to jar[nxt[k1]] amount min(top, bal(konto))
+
+def nxt[k in ks]: key ks = next[k] at reader
+
+place jar[k in ks]: accounts PLN lives 2026-01-01..
+
+place third: accounts PLN lives 2026-01-01..
+
+place konto: accounts PLN lives 2026-01-01..
+
+input nov: date
+
+input lawd: date
+
+input dom: int
+
+input next[k in ks]: key ks
+
+input hole_at: date
+
+input dd: date
+
+input top: money PLN
+
+index ks = [k1, k2]
+
+unit PLN: currency minor 0.01
+
+source s "invented"
+,,1:0,313:q1: ?"which day" (dd)
+  cut 2026-12-01
+q2: 10.00 PLN
+  cut 2026-12-01
+q3: ?"which day" (dd)
+  cut 2026-12-01
+q4: 1.00 PLN
+  cut 2026-12-01
+q5: ?"which day" (dd)
+  cut 2026-12-01
+q6: 10.00 PLN
+  cut 2026-12-01
+warning: WARN-UNREAD input dom is read by nothing
+warning: WARN-UNREAD input hole_at is read by nothing
+,36:spec/fixes/t232c/where/wherehole/fwd,10:spec-t232c,19:run wherehole.tally,910:15:wherehole.tally,886:model wherehole
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+  note "a where that is a hole at one cut and true at a later one: the fee exists then, and nothing booked changed"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index ks = [k1]
+
+input x[k in ks]: int
+
+input low: int
+
+input day: date
+
+input top: money PLN
+
+place konto: accounts PLN lives 2026-01-01..
+
+place shop: outside lives 1900-01-01..
+
+move fee[k in ks where x[k] > low]: transfers
+  on day
+  leg cash from konto to shop amount top
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  x[k1] = ? "is there a fee?"
+  low = 0
+  day = 2026-01-20
+  top = 5.00 PLN
+  opening[konto] = 100.00 PLN at 2026-01-01 start
+
+version w
+  cite s
+  governs always
+  known 2026-03-01
+  replace x[k1] = 1
+
+ask q1: bal(konto, 2026-06-30) as known 2026-02-15
+
+ask q2: bal(konto, 2026-06-30) as known 2026-03-15
+,,1:0,102:q1: ?"is there a fee?" (x[k1])
+  cut 2026-02-15
+q2: 95.00 PLN
+  unfulfilled: fee[k1]
+  cut 2026-03-15
+,36:spec/fixes/t232c/where/wherehole/rev,10:spec-t232c,31:run wherehole.tally --ask q2 q1,910:15:wherehole.tally,886:model wherehole
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+  note "a where that is a hole at one cut and true at a later one: the fee exists then, and nothing booked changed"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+index ks = [k1]
+
+input x[k in ks]: int
+
+input low: int
+
+input day: date
+
+input top: money PLN
+
+place konto: accounts PLN lives 2026-01-01..
+
+place shop: outside lives 1900-01-01..
+
+move fee[k in ks where x[k] > low]: transfers
+  on day
+  leg cash from konto to shop amount top
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  x[k1] = ? "is there a fee?"
+  low = 0
+  day = 2026-01-20
+  top = 5.00 PLN
+  opening[konto] = 100.00 PLN at 2026-01-01 start
+
+version w
+  cite s
+  governs always
+  known 2026-03-01
+  replace x[k1] = 1
+
+ask q1: bal(konto, 2026-06-30) as known 2026-02-15
+
+ask q2: bal(konto, 2026-06-30) as known 2026-03-15
+,,1:0,102:q2: 95.00 PLN
+  unfulfilled: fee[k1]
+  cut 2026-03-15
+q1: ?"is there a fee?" (x[k1])
+  cut 2026-02-15
+,35:spec/fixes/t232c/limits/range_pct/q,10:spec-t232c,27:run range_pct.tally --ask q,1085:15:range_pct.tally,1060:model basic
+  tally 2
+  on 2026-03-01
+  start 2026-01-01
+  end 2026-12-31
+  note "T's base for M0's load-code fixtures (invented): it loads clean; each fixture of codes/m0/edits.tsv changes one line"
+
+source card "T's fixture card (invented)"
+
+unit PLN: currency minor 0.01
+
+index qs = [q1, q2]
+
+input amt: money PLN
+
+input day: date
+
+input rate[k in qs]: num
+
+def fee[k in qs]: money PLN
+  rule base v card_2026 = round(amt * rate[k], minor(PLN), half-up)
+  rule waived beats base v card_2026 = 0 PLN when rate[k] == 0
+
+def total: money PLN = sum(fee[k] for k in qs)
+
+place konto: accounts PLN lives 2026-01-01..
+
+place world: outside lives 1900-01-01..
+
+move pay: transfers
+  on day
+  leg cash from konto to world amount fee[q1]
+
+ask q: total, bal(konto, 2026-12-31)
+
+ask many: max(k for k in 0%..100% step 0.0001%)
+
+version card_2026
+  cite card
+  governs always
+  known 2026-01-01
+  amt = 100.00 PLN "the card"
+  day = 2026-02-10 "the card"
+  rate[q1] = 0.1 "the card"
+  rate[q2] = 0 "the card"
+  opening[konto] = 500.00 PLN at 2026-01-01 start "the card"
+,,1:1,99:refused: LOAD-LIMIT 0 % .. 100 % step 0.0001 % holds more than 1 000 000 keys (range_pct.tally:36)
+,37:spec/fixes/t232c/names/component/f_a1,10:spec-t232c,30:run component.tally --ask f_a1,1705:15:component.tally,1680:model p
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+  note "three rules that read one another over two days: zeta 90.00, close nothing, gas below 0"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+place world: outside lives 1900-01-01..
+
+place a1: accounts PLN lives 2026-01-01..
+
+place b1: accounts PLN lives 2026-01-01..
+
+place c1: accounts PLN lives 2026-01-01..
+
+input ed: date
+
+input five: money PLN
+
+input nought: money PLN
+
+input pay: money PLN
+
+input pd: date
+
+input zeta_d: date
+
+input gas_d: date
+
+input close_d: date
+
+move zeta: transfers
+  on zeta_d
+  when (bal(c1, ed) from zeta_d) > five
+  reads c1
+  leg cash from b1 to a1 amount max(nought, bal(c1, ed) from zeta_d)
+
+move gas: transfers
+  on gas_d
+  when (bal(c1, ed) from gas_d) > five
+  reads b1, c1
+  leg cash from world to c1 amount bal(b1, ed) from gas_d
+
+move close: transfers
+  on close_d
+  when (bal(b1, ed) from close_d) > five
+  reads a1, b1
+  leg cash from world to b1 amount min(pay, max(nought, bal(a1, ed) from close_d))
+
+move plain: transfers
+  on pd
+  leg cash from world to c1 amount pay
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  ed = 2026-06-20
+  five = 5.00 PLN
+  nought = 0.00 PLN
+  pay = 30.00 PLN
+  pd = 2026-04-24
+  zeta_d = 2026-04-24
+  gas_d = 2026-05-27
+  close_d = 2026-04-24
+  opening[a1] = 10.00 PLN at 2026-01-01 start
+  opening[b1] = 40.00 PLN at 2026-01-01 start
+  opening[c1] = 10.00 PLN at 2026-01-01 start
+
+ask q_a1: bal(a1, 2026-12-01)
+
+ask q_b1: bal(b1, 2026-12-01)
+
+ask q_c1: bal(c1, 2026-12-01)
+
+ask f_a1: bal(a1, 2026-12-01) from 2026-03-01
+
+ask f_b1: bal(b1, 2026-12-01) from 2026-03-01
+
+ask f_c1: bal(c1, 2026-12-01) from 2026-03-01
+,,1:0,234:f_a1: 100.00 PLN
+  left out: close, 1 instances, first 2026-04-24
+  left out: gas, 1 instances, first 2026-05-27
+  left out: zeta, 1 instances, first 2026-04-24
+  cut 2026-12-01
+warning: WARN-NEGATIVE b1 is below zero from 2026-04-24
+,37:spec/fixes/t232c/names/component/f_b1,10:spec-t232c,30:run component.tally --ask f_b1,1705:15:component.tally,1680:model p
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+  note "three rules that read one another over two days: zeta 90.00, close nothing, gas below 0"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+place world: outside lives 1900-01-01..
+
+place a1: accounts PLN lives 2026-01-01..
+
+place b1: accounts PLN lives 2026-01-01..
+
+place c1: accounts PLN lives 2026-01-01..
+
+input ed: date
+
+input five: money PLN
+
+input nought: money PLN
+
+input pay: money PLN
+
+input pd: date
+
+input zeta_d: date
+
+input gas_d: date
+
+input close_d: date
+
+move zeta: transfers
+  on zeta_d
+  when (bal(c1, ed) from zeta_d) > five
+  reads c1
+  leg cash from b1 to a1 amount max(nought, bal(c1, ed) from zeta_d)
+
+move gas: transfers
+  on gas_d
+  when (bal(c1, ed) from gas_d) > five
+  reads b1, c1
+  leg cash from world to c1 amount bal(b1, ed) from gas_d
+
+move close: transfers
+  on close_d
+  when (bal(b1, ed) from close_d) > five
+  reads a1, b1
+  leg cash from world to b1 amount min(pay, max(nought, bal(a1, ed) from close_d))
+
+move plain: transfers
+  on pd
+  leg cash from world to c1 amount pay
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  ed = 2026-06-20
+  five = 5.00 PLN
+  nought = 0.00 PLN
+  pay = 30.00 PLN
+  pd = 2026-04-24
+  zeta_d = 2026-04-24
+  gas_d = 2026-05-27
+  close_d = 2026-04-24
+  opening[a1] = 10.00 PLN at 2026-01-01 start
+  opening[b1] = 40.00 PLN at 2026-01-01 start
+  opening[c1] = 10.00 PLN at 2026-01-01 start
+
+ask q_a1: bal(a1, 2026-12-01)
+
+ask q_b1: bal(b1, 2026-12-01)
+
+ask q_c1: bal(c1, 2026-12-01)
+
+ask f_a1: bal(a1, 2026-12-01) from 2026-03-01
+
+ask f_b1: bal(b1, 2026-12-01) from 2026-03-01
+
+ask f_c1: bal(c1, 2026-12-01) from 2026-03-01
+,,1:0,234:f_b1: -50.00 PLN
+  left out: close, 1 instances, first 2026-04-24
+  left out: gas, 1 instances, first 2026-05-27
+  left out: zeta, 1 instances, first 2026-04-24
+  cut 2026-12-01
+warning: WARN-NEGATIVE b1 is below zero from 2026-04-24
+,37:spec/fixes/t232c/names/component/f_c1,10:spec-t232c,30:run component.tally --ask f_c1,1705:15:component.tally,1680:model p
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+  note "three rules that read one another over two days: zeta 90.00, close nothing, gas below 0"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+place world: outside lives 1900-01-01..
+
+place a1: accounts PLN lives 2026-01-01..
+
+place b1: accounts PLN lives 2026-01-01..
+
+place c1: accounts PLN lives 2026-01-01..
+
+input ed: date
+
+input five: money PLN
+
+input nought: money PLN
+
+input pay: money PLN
+
+input pd: date
+
+input zeta_d: date
+
+input gas_d: date
+
+input close_d: date
+
+move zeta: transfers
+  on zeta_d
+  when (bal(c1, ed) from zeta_d) > five
+  reads c1
+  leg cash from b1 to a1 amount max(nought, bal(c1, ed) from zeta_d)
+
+move gas: transfers
+  on gas_d
+  when (bal(c1, ed) from gas_d) > five
+  reads b1, c1
+  leg cash from world to c1 amount bal(b1, ed) from gas_d
+
+move close: transfers
+  on close_d
+  when (bal(b1, ed) from close_d) > five
+  reads a1, b1
+  leg cash from world to b1 amount min(pay, max(nought, bal(a1, ed) from close_d))
+
+move plain: transfers
+  on pd
+  leg cash from world to c1 amount pay
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  ed = 2026-06-20
+  five = 5.00 PLN
+  nought = 0.00 PLN
+  pay = 30.00 PLN
+  pd = 2026-04-24
+  zeta_d = 2026-04-24
+  gas_d = 2026-05-27
+  close_d = 2026-04-24
+  opening[a1] = 10.00 PLN at 2026-01-01 start
+  opening[b1] = 40.00 PLN at 2026-01-01 start
+  opening[c1] = 10.00 PLN at 2026-01-01 start
+
+ask q_a1: bal(a1, 2026-12-01)
+
+ask q_b1: bal(b1, 2026-12-01)
+
+ask q_c1: bal(c1, 2026-12-01)
+
+ask f_a1: bal(a1, 2026-12-01) from 2026-03-01
+
+ask f_b1: bal(b1, 2026-12-01) from 2026-03-01
+
+ask f_c1: bal(c1, 2026-12-01) from 2026-03-01
+,,1:0,287:f_c1: refused: RUN-NEG negative amount -50.00 PLN for leg cash of gas
+  left out: close, 1 instances, first 2026-04-24
+  left out: gas, 1 instances, first 2026-05-27
+  left out: zeta, 1 instances, first 2026-04-24
+  cut 2026-12-01
+warning: WARN-NEGATIVE b1 is below zero from 2026-04-24
+,37:spec/fixes/t232c/names/component/q_a1,10:spec-t232c,30:run component.tally --ask q_a1,1705:15:component.tally,1680:model p
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+  note "three rules that read one another over two days: zeta 90.00, close nothing, gas below 0"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+place world: outside lives 1900-01-01..
+
+place a1: accounts PLN lives 2026-01-01..
+
+place b1: accounts PLN lives 2026-01-01..
+
+place c1: accounts PLN lives 2026-01-01..
+
+input ed: date
+
+input five: money PLN
+
+input nought: money PLN
+
+input pay: money PLN
+
+input pd: date
+
+input zeta_d: date
+
+input gas_d: date
+
+input close_d: date
+
+move zeta: transfers
+  on zeta_d
+  when (bal(c1, ed) from zeta_d) > five
+  reads c1
+  leg cash from b1 to a1 amount max(nought, bal(c1, ed) from zeta_d)
+
+move gas: transfers
+  on gas_d
+  when (bal(c1, ed) from gas_d) > five
+  reads b1, c1
+  leg cash from world to c1 amount bal(b1, ed) from gas_d
+
+move close: transfers
+  on close_d
+  when (bal(b1, ed) from close_d) > five
+  reads a1, b1
+  leg cash from world to b1 amount min(pay, max(nought, bal(a1, ed) from close_d))
+
+move plain: transfers
+  on pd
+  leg cash from world to c1 amount pay
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  ed = 2026-06-20
+  five = 5.00 PLN
+  nought = 0.00 PLN
+  pay = 30.00 PLN
+  pd = 2026-04-24
+  zeta_d = 2026-04-24
+  gas_d = 2026-05-27
+  close_d = 2026-04-24
+  opening[a1] = 10.00 PLN at 2026-01-01 start
+  opening[b1] = 40.00 PLN at 2026-01-01 start
+  opening[c1] = 10.00 PLN at 2026-01-01 start
+
+ask q_a1: bal(a1, 2026-12-01)
+
+ask q_b1: bal(b1, 2026-12-01)
+
+ask q_c1: bal(c1, 2026-12-01)
+
+ask f_a1: bal(a1, 2026-12-01) from 2026-03-01
+
+ask f_b1: bal(b1, 2026-12-01) from 2026-03-01
+
+ask f_c1: bal(c1, 2026-12-01) from 2026-03-01
+,,1:0,275:q_a1: 100.00 PLN
+  unfulfilled: plain
+  unfulfilled: zeta
+  left out: close, 1 instances, first 2026-04-24
+  left out: gas, 1 instances, first 2026-05-27
+  left out: zeta, 1 instances, first 2026-04-24
+  cut 2026-12-01
+warning: WARN-NEGATIVE b1 is below zero from 2026-04-24
+,37:spec/fixes/t232c/names/component/q_b1,10:spec-t232c,30:run component.tally --ask q_b1,1705:15:component.tally,1680:model p
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+  note "three rules that read one another over two days: zeta 90.00, close nothing, gas below 0"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+place world: outside lives 1900-01-01..
+
+place a1: accounts PLN lives 2026-01-01..
+
+place b1: accounts PLN lives 2026-01-01..
+
+place c1: accounts PLN lives 2026-01-01..
+
+input ed: date
+
+input five: money PLN
+
+input nought: money PLN
+
+input pay: money PLN
+
+input pd: date
+
+input zeta_d: date
+
+input gas_d: date
+
+input close_d: date
+
+move zeta: transfers
+  on zeta_d
+  when (bal(c1, ed) from zeta_d) > five
+  reads c1
+  leg cash from b1 to a1 amount max(nought, bal(c1, ed) from zeta_d)
+
+move gas: transfers
+  on gas_d
+  when (bal(c1, ed) from gas_d) > five
+  reads b1, c1
+  leg cash from world to c1 amount bal(b1, ed) from gas_d
+
+move close: transfers
+  on close_d
+  when (bal(b1, ed) from close_d) > five
+  reads a1, b1
+  leg cash from world to b1 amount min(pay, max(nought, bal(a1, ed) from close_d))
+
+move plain: transfers
+  on pd
+  leg cash from world to c1 amount pay
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  ed = 2026-06-20
+  five = 5.00 PLN
+  nought = 0.00 PLN
+  pay = 30.00 PLN
+  pd = 2026-04-24
+  zeta_d = 2026-04-24
+  gas_d = 2026-05-27
+  close_d = 2026-04-24
+  opening[a1] = 10.00 PLN at 2026-01-01 start
+  opening[b1] = 40.00 PLN at 2026-01-01 start
+  opening[c1] = 10.00 PLN at 2026-01-01 start
+
+ask q_a1: bal(a1, 2026-12-01)
+
+ask q_b1: bal(b1, 2026-12-01)
+
+ask q_c1: bal(c1, 2026-12-01)
+
+ask f_a1: bal(a1, 2026-12-01) from 2026-03-01
+
+ask f_b1: bal(b1, 2026-12-01) from 2026-03-01
+
+ask f_c1: bal(c1, 2026-12-01) from 2026-03-01
+,,1:0,275:q_b1: -50.00 PLN
+  unfulfilled: plain
+  unfulfilled: zeta
+  left out: close, 1 instances, first 2026-04-24
+  left out: gas, 1 instances, first 2026-05-27
+  left out: zeta, 1 instances, first 2026-04-24
+  cut 2026-12-01
+warning: WARN-NEGATIVE b1 is below zero from 2026-04-24
+,37:spec/fixes/t232c/names/component/q_c1,10:spec-t232c,30:run component.tally --ask q_c1,1705:15:component.tally,1680:model p
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+  note "three rules that read one another over two days: zeta 90.00, close nothing, gas below 0"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+place world: outside lives 1900-01-01..
+
+place a1: accounts PLN lives 2026-01-01..
+
+place b1: accounts PLN lives 2026-01-01..
+
+place c1: accounts PLN lives 2026-01-01..
+
+input ed: date
+
+input five: money PLN
+
+input nought: money PLN
+
+input pay: money PLN
+
+input pd: date
+
+input zeta_d: date
+
+input gas_d: date
+
+input close_d: date
+
+move zeta: transfers
+  on zeta_d
+  when (bal(c1, ed) from zeta_d) > five
+  reads c1
+  leg cash from b1 to a1 amount max(nought, bal(c1, ed) from zeta_d)
+
+move gas: transfers
+  on gas_d
+  when (bal(c1, ed) from gas_d) > five
+  reads b1, c1
+  leg cash from world to c1 amount bal(b1, ed) from gas_d
+
+move close: transfers
+  on close_d
+  when (bal(b1, ed) from close_d) > five
+  reads a1, b1
+  leg cash from world to b1 amount min(pay, max(nought, bal(a1, ed) from close_d))
+
+move plain: transfers
+  on pd
+  leg cash from world to c1 amount pay
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  ed = 2026-06-20
+  five = 5.00 PLN
+  nought = 0.00 PLN
+  pay = 30.00 PLN
+  pd = 2026-04-24
+  zeta_d = 2026-04-24
+  gas_d = 2026-05-27
+  close_d = 2026-04-24
+  opening[a1] = 10.00 PLN at 2026-01-01 start
+  opening[b1] = 40.00 PLN at 2026-01-01 start
+  opening[c1] = 10.00 PLN at 2026-01-01 start
+
+ask q_a1: bal(a1, 2026-12-01)
+
+ask q_b1: bal(b1, 2026-12-01)
+
+ask q_c1: bal(c1, 2026-12-01)
+
+ask f_a1: bal(a1, 2026-12-01) from 2026-03-01
+
+ask f_b1: bal(b1, 2026-12-01) from 2026-03-01
+
+ask f_c1: bal(c1, 2026-12-01) from 2026-03-01
+,,1:0,328:q_c1: refused: RUN-NEG negative amount -50.00 PLN for leg cash of gas
+  unfulfilled: plain
+  unfulfilled: zeta
+  left out: close, 1 instances, first 2026-04-24
+  left out: gas, 1 instances, first 2026-05-27
+  left out: zeta, 1 instances, first 2026-04-24
+  cut 2026-12-01
+warning: WARN-NEGATIVE b1 is below zero from 2026-04-24
+,36:spec/fixes/t232c/names/component/fwd,10:spec-t232c,19:run component.tally,1705:15:component.tally,1680:model p
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+  note "three rules that read one another over two days: zeta 90.00, close nothing, gas below 0"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+place world: outside lives 1900-01-01..
+
+place a1: accounts PLN lives 2026-01-01..
+
+place b1: accounts PLN lives 2026-01-01..
+
+place c1: accounts PLN lives 2026-01-01..
+
+input ed: date
+
+input five: money PLN
+
+input nought: money PLN
+
+input pay: money PLN
+
+input pd: date
+
+input zeta_d: date
+
+input gas_d: date
+
+input close_d: date
+
+move zeta: transfers
+  on zeta_d
+  when (bal(c1, ed) from zeta_d) > five
+  reads c1
+  leg cash from b1 to a1 amount max(nought, bal(c1, ed) from zeta_d)
+
+move gas: transfers
+  on gas_d
+  when (bal(c1, ed) from gas_d) > five
+  reads b1, c1
+  leg cash from world to c1 amount bal(b1, ed) from gas_d
+
+move close: transfers
+  on close_d
+  when (bal(b1, ed) from close_d) > five
+  reads a1, b1
+  leg cash from world to b1 amount min(pay, max(nought, bal(a1, ed) from close_d))
+
+move plain: transfers
+  on pd
+  leg cash from world to c1 amount pay
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  ed = 2026-06-20
+  five = 5.00 PLN
+  nought = 0.00 PLN
+  pay = 30.00 PLN
+  pd = 2026-04-24
+  zeta_d = 2026-04-24
+  gas_d = 2026-05-27
+  close_d = 2026-04-24
+  opening[a1] = 10.00 PLN at 2026-01-01 start
+  opening[b1] = 40.00 PLN at 2026-01-01 start
+  opening[c1] = 10.00 PLN at 2026-01-01 start
+
+ask q_a1: bal(a1, 2026-12-01)
+
+ask q_b1: bal(b1, 2026-12-01)
+
+ask q_c1: bal(c1, 2026-12-01)
+
+ask f_a1: bal(a1, 2026-12-01) from 2026-03-01
+
+ask f_b1: bal(b1, 2026-12-01) from 2026-03-01
+
+ask f_c1: bal(c1, 2026-12-01) from 2026-03-01
+,,1:0,1353:f_a1: 100.00 PLN
+  left out: close, 1 instances, first 2026-04-24
+  left out: gas, 1 instances, first 2026-05-27
+  left out: zeta, 1 instances, first 2026-04-24
+  cut 2026-12-01
+f_b1: -50.00 PLN
+  left out: close, 1 instances, first 2026-04-24
+  left out: gas, 1 instances, first 2026-05-27
+  left out: zeta, 1 instances, first 2026-04-24
+  cut 2026-12-01
+f_c1: refused: RUN-NEG negative amount -50.00 PLN for leg cash of gas
+  left out: close, 1 instances, first 2026-04-24
+  left out: gas, 1 instances, first 2026-05-27
+  left out: zeta, 1 instances, first 2026-04-24
+  cut 2026-12-01
+q_a1: 100.00 PLN
+  unfulfilled: plain
+  unfulfilled: zeta
+  left out: close, 1 instances, first 2026-04-24
+  left out: gas, 1 instances, first 2026-05-27
+  left out: zeta, 1 instances, first 2026-04-24
+  cut 2026-12-01
+q_b1: -50.00 PLN
+  unfulfilled: plain
+  unfulfilled: zeta
+  left out: close, 1 instances, first 2026-04-24
+  left out: gas, 1 instances, first 2026-05-27
+  left out: zeta, 1 instances, first 2026-04-24
+  cut 2026-12-01
+q_c1: refused: RUN-NEG negative amount -50.00 PLN for leg cash of gas
+  unfulfilled: plain
+  unfulfilled: zeta
+  left out: close, 1 instances, first 2026-04-24
+  left out: gas, 1 instances, first 2026-05-27
+  left out: zeta, 1 instances, first 2026-04-24
+  cut 2026-12-01
+warning: WARN-NEGATIVE b1 is below zero from 2026-04-24
+,36:spec/fixes/t232c/names/component/rev,10:spec-t232c,55:run component.tally --ask q_c1 q_b1 q_a1 f_c1 f_b1 f_a1,1705:15:component.tally,1680:model p
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+  note "three rules that read one another over two days: zeta 90.00, close nothing, gas below 0"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+place world: outside lives 1900-01-01..
+
+place a1: accounts PLN lives 2026-01-01..
+
+place b1: accounts PLN lives 2026-01-01..
+
+place c1: accounts PLN lives 2026-01-01..
+
+input ed: date
+
+input five: money PLN
+
+input nought: money PLN
+
+input pay: money PLN
+
+input pd: date
+
+input zeta_d: date
+
+input gas_d: date
+
+input close_d: date
+
+move zeta: transfers
+  on zeta_d
+  when (bal(c1, ed) from zeta_d) > five
+  reads c1
+  leg cash from b1 to a1 amount max(nought, bal(c1, ed) from zeta_d)
+
+move gas: transfers
+  on gas_d
+  when (bal(c1, ed) from gas_d) > five
+  reads b1, c1
+  leg cash from world to c1 amount bal(b1, ed) from gas_d
+
+move close: transfers
+  on close_d
+  when (bal(b1, ed) from close_d) > five
+  reads a1, b1
+  leg cash from world to b1 amount min(pay, max(nought, bal(a1, ed) from close_d))
+
+move plain: transfers
+  on pd
+  leg cash from world to c1 amount pay
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  ed = 2026-06-20
+  five = 5.00 PLN
+  nought = 0.00 PLN
+  pay = 30.00 PLN
+  pd = 2026-04-24
+  zeta_d = 2026-04-24
+  gas_d = 2026-05-27
+  close_d = 2026-04-24
+  opening[a1] = 10.00 PLN at 2026-01-01 start
+  opening[b1] = 40.00 PLN at 2026-01-01 start
+  opening[c1] = 10.00 PLN at 2026-01-01 start
+
+ask q_a1: bal(a1, 2026-12-01)
+
+ask q_b1: bal(b1, 2026-12-01)
+
+ask q_c1: bal(c1, 2026-12-01)
+
+ask f_a1: bal(a1, 2026-12-01) from 2026-03-01
+
+ask f_b1: bal(b1, 2026-12-01) from 2026-03-01
+
+ask f_c1: bal(c1, 2026-12-01) from 2026-03-01
+,,1:0,1353:q_c1: refused: RUN-NEG negative amount -50.00 PLN for leg cash of gas
+  unfulfilled: plain
+  unfulfilled: zeta
+  left out: close, 1 instances, first 2026-04-24
+  left out: gas, 1 instances, first 2026-05-27
+  left out: zeta, 1 instances, first 2026-04-24
+  cut 2026-12-01
+q_b1: -50.00 PLN
+  unfulfilled: plain
+  unfulfilled: zeta
+  left out: close, 1 instances, first 2026-04-24
+  left out: gas, 1 instances, first 2026-05-27
+  left out: zeta, 1 instances, first 2026-04-24
+  cut 2026-12-01
+q_a1: 100.00 PLN
+  unfulfilled: plain
+  unfulfilled: zeta
+  left out: close, 1 instances, first 2026-04-24
+  left out: gas, 1 instances, first 2026-05-27
+  left out: zeta, 1 instances, first 2026-04-24
+  cut 2026-12-01
+f_c1: refused: RUN-NEG negative amount -50.00 PLN for leg cash of gas
+  left out: close, 1 instances, first 2026-04-24
+  left out: gas, 1 instances, first 2026-05-27
+  left out: zeta, 1 instances, first 2026-04-24
+  cut 2026-12-01
+f_b1: -50.00 PLN
+  left out: close, 1 instances, first 2026-04-24
+  left out: gas, 1 instances, first 2026-05-27
+  left out: zeta, 1 instances, first 2026-04-24
+  cut 2026-12-01
+f_a1: 100.00 PLN
+  left out: close, 1 instances, first 2026-04-24
+  left out: gas, 1 instances, first 2026-05-27
+  left out: zeta, 1 instances, first 2026-04-24
+  cut 2026-12-01
+warning: WARN-NEGATIVE b1 is below zero from 2026-04-24
+,30:spec/fixes/t232c/names/deep/a0,10:spec-t232c,23:run deep.tally --ask a0,1541:10:deep.tally,1521:model h
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+  note "four rules, each on the forecast of what another moves"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+place world: outside lives 1900-01-01..
+
+place konto: accounts PLN lives 2026-01-01..
+
+place sav: accounts PLN lives 2026-01-01..
+
+place p: accounts PLN lives 2026-01-01..
+
+place q: accounts PLN lives 2026-01-01..
+
+input dd: date
+
+input later: date
+
+input ed: date
+
+input nil: money PLN
+
+input buf: money PLN
+
+input one: money PLN
+
+move alfa: transfers
+  on dd
+  reads p
+  leg cash from world to q amount max(nil, buf - (bal(p, ed) from dd))
+
+move bravo: transfers
+  on dd
+  reads q
+  leg cash from world to sav amount max(nil, buf - (bal(q, ed) from dd))
+
+move coda: transfers
+  on dd
+  reads sav
+  leg cash from world to konto amount max(nil, (bal(sav, ed) from dd) - one)
+
+move delta: transfers
+  on later
+  reads konto
+  leg cash from world to p amount bal(konto)
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  dd = 2026-04-01
+  later = 2026-04-20
+  ed = 2026-04-30
+  nil = 0 PLN
+  buf = 500 PLN
+  one = 5 PLN
+  opening[konto] = 2000 PLN at 2026-01-01 start
+  opening[p] = 20 PLN at 2026-01-01 start
+  opening[q] = 0 PLN at 2026-01-01 start
+  opening[sav] = 0 PLN at 2026-01-01 start
+
+ask a0: bal(konto, 2026-12-01)
+
+ask a1: bal(sav, 2026-12-01)
+
+ask f0: bal(konto, 2026-12-01) from 2026-04-01
+
+ask f1: bal(sav, 2026-12-01) from 2026-03-01
+
+ask m0: alfa.cash.amount
+
+ask m1: bravo.cash.amount
+
+ask m2: coda.cash.amount
+,,1:0,172:a0: 2 495.00 PLN
+  unfulfilled: bravo
+  unfulfilled: coda
+  left out: bravo, 1 instances, first 2026-04-01
+  left out: coda, 1 instances, first 2026-04-01
+  cut 2026-12-01
+,30:spec/fixes/t232c/names/deep/f0,10:spec-t232c,23:run deep.tally --ask f0,1541:10:deep.tally,1521:model h
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+  note "four rules, each on the forecast of what another moves"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+place world: outside lives 1900-01-01..
+
+place konto: accounts PLN lives 2026-01-01..
+
+place sav: accounts PLN lives 2026-01-01..
+
+place p: accounts PLN lives 2026-01-01..
+
+place q: accounts PLN lives 2026-01-01..
+
+input dd: date
+
+input later: date
+
+input ed: date
+
+input nil: money PLN
+
+input buf: money PLN
+
+input one: money PLN
+
+move alfa: transfers
+  on dd
+  reads p
+  leg cash from world to q amount max(nil, buf - (bal(p, ed) from dd))
+
+move bravo: transfers
+  on dd
+  reads q
+  leg cash from world to sav amount max(nil, buf - (bal(q, ed) from dd))
+
+move coda: transfers
+  on dd
+  reads sav
+  leg cash from world to konto amount max(nil, (bal(sav, ed) from dd) - one)
+
+move delta: transfers
+  on later
+  reads konto
+  leg cash from world to p amount bal(konto)
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  dd = 2026-04-01
+  later = 2026-04-20
+  ed = 2026-04-30
+  nil = 0 PLN
+  buf = 500 PLN
+  one = 5 PLN
+  opening[konto] = 2000 PLN at 2026-01-01 start
+  opening[p] = 20 PLN at 2026-01-01 start
+  opening[q] = 0 PLN at 2026-01-01 start
+  opening[sav] = 0 PLN at 2026-01-01 start
+
+ask a0: bal(konto, 2026-12-01)
+
+ask a1: bal(sav, 2026-12-01)
+
+ask f0: bal(konto, 2026-12-01) from 2026-04-01
+
+ask f1: bal(sav, 2026-12-01) from 2026-03-01
+
+ask m0: alfa.cash.amount
+
+ask m1: bravo.cash.amount
+
+ask m2: coda.cash.amount
+,,1:0,131:f0: 2 495.00 PLN
+  left out: bravo, 1 instances, first 2026-04-01
+  left out: coda, 1 instances, first 2026-04-01
+  cut 2026-12-01
+,30:spec/fixes/t232c/names/deep/f1,10:spec-t232c,23:run deep.tally --ask f1,1541:10:deep.tally,1521:model h
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+  note "four rules, each on the forecast of what another moves"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+place world: outside lives 1900-01-01..
+
+place konto: accounts PLN lives 2026-01-01..
+
+place sav: accounts PLN lives 2026-01-01..
+
+place p: accounts PLN lives 2026-01-01..
+
+place q: accounts PLN lives 2026-01-01..
+
+input dd: date
+
+input later: date
+
+input ed: date
+
+input nil: money PLN
+
+input buf: money PLN
+
+input one: money PLN
+
+move alfa: transfers
+  on dd
+  reads p
+  leg cash from world to q amount max(nil, buf - (bal(p, ed) from dd))
+
+move bravo: transfers
+  on dd
+  reads q
+  leg cash from world to sav amount max(nil, buf - (bal(q, ed) from dd))
+
+move coda: transfers
+  on dd
+  reads sav
+  leg cash from world to konto amount max(nil, (bal(sav, ed) from dd) - one)
+
+move delta: transfers
+  on later
+  reads konto
+  leg cash from world to p amount bal(konto)
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  dd = 2026-04-01
+  later = 2026-04-20
+  ed = 2026-04-30
+  nil = 0 PLN
+  buf = 500 PLN
+  one = 5 PLN
+  opening[konto] = 2000 PLN at 2026-01-01 start
+  opening[p] = 20 PLN at 2026-01-01 start
+  opening[q] = 0 PLN at 2026-01-01 start
+  opening[sav] = 0 PLN at 2026-01-01 start
+
+ask a0: bal(konto, 2026-12-01)
+
+ask a1: bal(sav, 2026-12-01)
+
+ask f0: bal(konto, 2026-12-01) from 2026-04-01
+
+ask f1: bal(sav, 2026-12-01) from 2026-03-01
+
+ask m0: alfa.cash.amount
+
+ask m1: bravo.cash.amount
+
+ask m2: coda.cash.amount
+,,1:0,81:f1: 500.00 PLN
+  left out: bravo, 1 instances, first 2026-04-01
+  cut 2026-12-01
+,30:spec/fixes/t232c/names/deep/m2,10:spec-t232c,23:run deep.tally --ask m2,1541:10:deep.tally,1521:model h
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+  note "four rules, each on the forecast of what another moves"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+place world: outside lives 1900-01-01..
+
+place konto: accounts PLN lives 2026-01-01..
+
+place sav: accounts PLN lives 2026-01-01..
+
+place p: accounts PLN lives 2026-01-01..
+
+place q: accounts PLN lives 2026-01-01..
+
+input dd: date
+
+input later: date
+
+input ed: date
+
+input nil: money PLN
+
+input buf: money PLN
+
+input one: money PLN
+
+move alfa: transfers
+  on dd
+  reads p
+  leg cash from world to q amount max(nil, buf - (bal(p, ed) from dd))
+
+move bravo: transfers
+  on dd
+  reads q
+  leg cash from world to sav amount max(nil, buf - (bal(q, ed) from dd))
+
+move coda: transfers
+  on dd
+  reads sav
+  leg cash from world to konto amount max(nil, (bal(sav, ed) from dd) - one)
+
+move delta: transfers
+  on later
+  reads konto
+  leg cash from world to p amount bal(konto)
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  dd = 2026-04-01
+  later = 2026-04-20
+  ed = 2026-04-30
+  nil = 0 PLN
+  buf = 500 PLN
+  one = 5 PLN
+  opening[konto] = 2000 PLN at 2026-01-01 start
+  opening[p] = 20 PLN at 2026-01-01 start
+  opening[q] = 0 PLN at 2026-01-01 start
+  opening[sav] = 0 PLN at 2026-01-01 start
+
+ask a0: bal(konto, 2026-12-01)
+
+ask a1: bal(sav, 2026-12-01)
+
+ask f0: bal(konto, 2026-12-01) from 2026-04-01
+
+ask f1: bal(sav, 2026-12-01) from 2026-03-01
+
+ask m0: alfa.cash.amount
+
+ask m1: bravo.cash.amount
+
+ask m2: coda.cash.amount
+,,1:0,150:m2: 495.00 PLN
+  unfulfilled: bravo
+  left out: bravo, 1 instances, first 2026-04-01
+  left out: coda, 1 instances, first 2026-04-01
+  cut 2026-12-01
+,31:spec/fixes/t232c/names/deep/fwd,10:spec-t232c,14:run deep.tally,1541:10:deep.tally,1521:model h
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+  note "four rules, each on the forecast of what another moves"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+place world: outside lives 1900-01-01..
+
+place konto: accounts PLN lives 2026-01-01..
+
+place sav: accounts PLN lives 2026-01-01..
+
+place p: accounts PLN lives 2026-01-01..
+
+place q: accounts PLN lives 2026-01-01..
+
+input dd: date
+
+input later: date
+
+input ed: date
+
+input nil: money PLN
+
+input buf: money PLN
+
+input one: money PLN
+
+move alfa: transfers
+  on dd
+  reads p
+  leg cash from world to q amount max(nil, buf - (bal(p, ed) from dd))
+
+move bravo: transfers
+  on dd
+  reads q
+  leg cash from world to sav amount max(nil, buf - (bal(q, ed) from dd))
+
+move coda: transfers
+  on dd
+  reads sav
+  leg cash from world to konto amount max(nil, (bal(sav, ed) from dd) - one)
+
+move delta: transfers
+  on later
+  reads konto
+  leg cash from world to p amount bal(konto)
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  dd = 2026-04-01
+  later = 2026-04-20
+  ed = 2026-04-30
+  nil = 0 PLN
+  buf = 500 PLN
+  one = 5 PLN
+  opening[konto] = 2000 PLN at 2026-01-01 start
+  opening[p] = 20 PLN at 2026-01-01 start
+  opening[q] = 0 PLN at 2026-01-01 start
+  opening[sav] = 0 PLN at 2026-01-01 start
+
+ask a0: bal(konto, 2026-12-01)
+
+ask a1: bal(sav, 2026-12-01)
+
+ask f0: bal(konto, 2026-12-01) from 2026-04-01
+
+ask f1: bal(sav, 2026-12-01) from 2026-03-01
+
+ask m0: alfa.cash.amount
+
+ask m1: bravo.cash.amount
+
+ask m2: coda.cash.amount
+,,1:0,892:a0: 2 495.00 PLN
+  unfulfilled: bravo
+  unfulfilled: coda
+  left out: bravo, 1 instances, first 2026-04-01
+  left out: coda, 1 instances, first 2026-04-01
+  cut 2026-12-01
+a1: 500.00 PLN
+  unfulfilled: bravo
+  left out: bravo, 1 instances, first 2026-04-01
+  cut 2026-12-01
+f0: 2 495.00 PLN
+  left out: bravo, 1 instances, first 2026-04-01
+  left out: coda, 1 instances, first 2026-04-01
+  cut 2026-12-01
+f1: 500.00 PLN
+  left out: bravo, 1 instances, first 2026-04-01
+  cut 2026-12-01
+m0: 0.00 PLN
+  left out: alfa, 1 instances, first 2026-04-01
+  left out: bravo, 1 instances, first 2026-04-01
+  left out: coda, 1 instances, first 2026-04-01
+  cut 2026-12-01
+m1: 500.00 PLN
+  left out: bravo, 1 instances, first 2026-04-01
+  cut 2026-12-01
+m2: 495.00 PLN
+  unfulfilled: bravo
+  left out: bravo, 1 instances, first 2026-04-01
+  left out: coda, 1 instances, first 2026-04-01
+  cut 2026-12-01
+,31:spec/fixes/t232c/names/deep/rev,10:spec-t232c,41:run deep.tally --ask m2 m1 m0 f1 f0 a1 a0,1541:10:deep.tally,1521:model h
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+  note "four rules, each on the forecast of what another moves"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+place world: outside lives 1900-01-01..
+
+place konto: accounts PLN lives 2026-01-01..
+
+place sav: accounts PLN lives 2026-01-01..
+
+place p: accounts PLN lives 2026-01-01..
+
+place q: accounts PLN lives 2026-01-01..
+
+input dd: date
+
+input later: date
+
+input ed: date
+
+input nil: money PLN
+
+input buf: money PLN
+
+input one: money PLN
+
+move alfa: transfers
+  on dd
+  reads p
+  leg cash from world to q amount max(nil, buf - (bal(p, ed) from dd))
+
+move bravo: transfers
+  on dd
+  reads q
+  leg cash from world to sav amount max(nil, buf - (bal(q, ed) from dd))
+
+move coda: transfers
+  on dd
+  reads sav
+  leg cash from world to konto amount max(nil, (bal(sav, ed) from dd) - one)
+
+move delta: transfers
+  on later
+  reads konto
+  leg cash from world to p amount bal(konto)
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  dd = 2026-04-01
+  later = 2026-04-20
+  ed = 2026-04-30
+  nil = 0 PLN
+  buf = 500 PLN
+  one = 5 PLN
+  opening[konto] = 2000 PLN at 2026-01-01 start
+  opening[p] = 20 PLN at 2026-01-01 start
+  opening[q] = 0 PLN at 2026-01-01 start
+  opening[sav] = 0 PLN at 2026-01-01 start
+
+ask a0: bal(konto, 2026-12-01)
+
+ask a1: bal(sav, 2026-12-01)
+
+ask f0: bal(konto, 2026-12-01) from 2026-04-01
+
+ask f1: bal(sav, 2026-12-01) from 2026-03-01
+
+ask m0: alfa.cash.amount
+
+ask m1: bravo.cash.amount
+
+ask m2: coda.cash.amount
+,,1:0,892:m2: 495.00 PLN
+  unfulfilled: bravo
+  left out: bravo, 1 instances, first 2026-04-01
+  left out: coda, 1 instances, first 2026-04-01
+  cut 2026-12-01
+m1: 500.00 PLN
+  left out: bravo, 1 instances, first 2026-04-01
+  cut 2026-12-01
+m0: 0.00 PLN
+  left out: alfa, 1 instances, first 2026-04-01
+  left out: bravo, 1 instances, first 2026-04-01
+  left out: coda, 1 instances, first 2026-04-01
+  cut 2026-12-01
+f1: 500.00 PLN
+  left out: bravo, 1 instances, first 2026-04-01
+  cut 2026-12-01
+f0: 2 495.00 PLN
+  left out: bravo, 1 instances, first 2026-04-01
+  left out: coda, 1 instances, first 2026-04-01
+  cut 2026-12-01
+a1: 500.00 PLN
+  unfulfilled: bravo
+  left out: bravo, 1 instances, first 2026-04-01
+  cut 2026-12-01
+a0: 2 495.00 PLN
+  unfulfilled: bravo
+  unfulfilled: coda
+  left out: bravo, 1 instances, first 2026-04-01
+  left out: coda, 1 instances, first 2026-04-01
+  cut 2026-12-01
+,30:spec/fixes/t232c/names/h081/qc,10:spec-t232c,23:run h081.tally --ask qc,1387:10:h081.tally,1367:model h
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+  note "clear the card's forecast, then save what is left, then cover the account from the card"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+place world: outside lives 1900-01-01..
+
+place konto: accounts PLN lives 2026-01-01..
+
+place sav: accounts PLN lives 2026-01-01..
+
+place card: accounts PLN lives 2026-01-01..
+
+input buf: money PLN
+
+input nil: money PLN
+
+input rent: money PLN
+
+input dd: date
+
+input d3: date
+
+input ed: date
+
+input rd: date
+
+move rentpay: transfers
+  on rd
+  leg cash from konto to world amount rent
+
+move aa: transfers
+  on dd
+  reads konto
+  leg cash from konto to sav amount max(nil, bal(konto) - buf)
+
+move bb: transfers
+  on dd
+  reads card
+  leg cash from konto to card amount max(nil, -(bal(card, ed) from dd))
+
+move cc: transfers
+  on d3
+  reads konto
+  leg cash from card to konto amount max(nil, buf - (bal(konto, ed) from d3))
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  buf = 500.00 PLN
+  nil = 0.00 PLN
+  rent = 700.00 PLN
+  dd = 2026-04-01
+  d3 = 2026-04-15
+  ed = 2026-04-30
+  rd = 2026-04-28
+  opening[konto] = 2000.00 PLN at 2026-01-01 start
+  opening[sav] = 1000.00 PLN at 2026-01-01 start
+  opening[card] = -300.00 PLN at 2026-01-01 start
+
+ask qk: bal(konto, 2026-12-01)
+
+ask qs: bal(sav, 2026-12-01)
+
+ask qc: bal(card, 2026-12-01)
+,,1:0,234:qc: 0.00 PLN
+  unfulfilled: aa
+  unfulfilled: bb
+  unfulfilled: cc
+  left out: bb, 1 instances, first 2026-04-01
+  left out: cc, 1 instances, first 2026-04-15
+  cut 2026-12-01
+warning: WARN-NEGATIVE card is below zero from 2026-01-01
+,30:spec/fixes/t232c/names/h081/qk,10:spec-t232c,23:run h081.tally --ask qk,1387:10:h081.tally,1367:model h
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+  note "clear the card's forecast, then save what is left, then cover the account from the card"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+place world: outside lives 1900-01-01..
+
+place konto: accounts PLN lives 2026-01-01..
+
+place sav: accounts PLN lives 2026-01-01..
+
+place card: accounts PLN lives 2026-01-01..
+
+input buf: money PLN
+
+input nil: money PLN
+
+input rent: money PLN
+
+input dd: date
+
+input d3: date
+
+input ed: date
+
+input rd: date
+
+move rentpay: transfers
+  on rd
+  leg cash from konto to world amount rent
+
+move aa: transfers
+  on dd
+  reads konto
+  leg cash from konto to sav amount max(nil, bal(konto) - buf)
+
+move bb: transfers
+  on dd
+  reads card
+  leg cash from konto to card amount max(nil, -(bal(card, ed) from dd))
+
+move cc: transfers
+  on d3
+  reads konto
+  leg cash from card to konto amount max(nil, buf - (bal(konto, ed) from d3))
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  buf = 500.00 PLN
+  nil = 0.00 PLN
+  rent = 700.00 PLN
+  dd = 2026-04-01
+  d3 = 2026-04-15
+  ed = 2026-04-30
+  rd = 2026-04-28
+  opening[konto] = 2000.00 PLN at 2026-01-01 start
+  opening[sav] = 1000.00 PLN at 2026-01-01 start
+  opening[card] = -300.00 PLN at 2026-01-01 start
+
+ask qk: bal(konto, 2026-12-01)
+
+ask qs: bal(sav, 2026-12-01)
+
+ask qc: bal(card, 2026-12-01)
+,,1:0,259:qk: 500.00 PLN
+  unfulfilled: aa
+  unfulfilled: bb
+  unfulfilled: cc
+  unfulfilled: rentpay
+  left out: bb, 1 instances, first 2026-04-01
+  left out: cc, 1 instances, first 2026-04-15
+  cut 2026-12-01
+warning: WARN-NEGATIVE card is below zero from 2026-01-01
+,30:spec/fixes/t232c/names/h081/qs,10:spec-t232c,23:run h081.tally --ask qs,1387:10:h081.tally,1367:model h
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+  note "clear the card's forecast, then save what is left, then cover the account from the card"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+place world: outside lives 1900-01-01..
+
+place konto: accounts PLN lives 2026-01-01..
+
+place sav: accounts PLN lives 2026-01-01..
+
+place card: accounts PLN lives 2026-01-01..
+
+input buf: money PLN
+
+input nil: money PLN
+
+input rent: money PLN
+
+input dd: date
+
+input d3: date
+
+input ed: date
+
+input rd: date
+
+move rentpay: transfers
+  on rd
+  leg cash from konto to world amount rent
+
+move aa: transfers
+  on dd
+  reads konto
+  leg cash from konto to sav amount max(nil, bal(konto) - buf)
+
+move bb: transfers
+  on dd
+  reads card
+  leg cash from konto to card amount max(nil, -(bal(card, ed) from dd))
+
+move cc: transfers
+  on d3
+  reads konto
+  leg cash from card to konto amount max(nil, buf - (bal(konto, ed) from d3))
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  buf = 500.00 PLN
+  nil = 0.00 PLN
+  rent = 700.00 PLN
+  dd = 2026-04-01
+  d3 = 2026-04-15
+  ed = 2026-04-30
+  rd = 2026-04-28
+  opening[konto] = 2000.00 PLN at 2026-01-01 start
+  opening[sav] = 1000.00 PLN at 2026-01-01 start
+  opening[card] = -300.00 PLN at 2026-01-01 start
+
+ask qk: bal(konto, 2026-12-01)
+
+ask qs: bal(sav, 2026-12-01)
+
+ask qc: bal(card, 2026-12-01)
+,,1:0,220:qs: 1 500.00 PLN
+  unfulfilled: aa
+  unfulfilled: bb
+  left out: bb, 1 instances, first 2026-04-01
+  left out: cc, 1 instances, first 2026-04-15
+  cut 2026-12-01
+warning: WARN-NEGATIVE card is below zero from 2026-01-01
+,31:spec/fixes/t232c/names/h081/fwd,10:spec-t232c,14:run h081.tally,1387:10:h081.tally,1367:model h
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+  note "clear the card's forecast, then save what is left, then cover the account from the card"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+place world: outside lives 1900-01-01..
+
+place konto: accounts PLN lives 2026-01-01..
+
+place sav: accounts PLN lives 2026-01-01..
+
+place card: accounts PLN lives 2026-01-01..
+
+input buf: money PLN
+
+input nil: money PLN
+
+input rent: money PLN
+
+input dd: date
+
+input d3: date
+
+input ed: date
+
+input rd: date
+
+move rentpay: transfers
+  on rd
+  leg cash from konto to world amount rent
+
+move aa: transfers
+  on dd
+  reads konto
+  leg cash from konto to sav amount max(nil, bal(konto) - buf)
+
+move bb: transfers
+  on dd
+  reads card
+  leg cash from konto to card amount max(nil, -(bal(card, ed) from dd))
+
+move cc: transfers
+  on d3
+  reads konto
+  leg cash from card to konto amount max(nil, buf - (bal(konto, ed) from d3))
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  buf = 500.00 PLN
+  nil = 0.00 PLN
+  rent = 700.00 PLN
+  dd = 2026-04-01
+  d3 = 2026-04-15
+  ed = 2026-04-30
+  rd = 2026-04-28
+  opening[konto] = 2000.00 PLN at 2026-01-01 start
+  opening[sav] = 1000.00 PLN at 2026-01-01 start
+  opening[card] = -300.00 PLN at 2026-01-01 start
+
+ask qk: bal(konto, 2026-12-01)
+
+ask qs: bal(sav, 2026-12-01)
+
+ask qc: bal(card, 2026-12-01)
+,,1:0,597:qc: 0.00 PLN
+  unfulfilled: aa
+  unfulfilled: bb
+  unfulfilled: cc
+  left out: bb, 1 instances, first 2026-04-01
+  left out: cc, 1 instances, first 2026-04-15
+  cut 2026-12-01
+qk: 500.00 PLN
+  unfulfilled: aa
+  unfulfilled: bb
+  unfulfilled: cc
+  unfulfilled: rentpay
+  left out: bb, 1 instances, first 2026-04-01
+  left out: cc, 1 instances, first 2026-04-15
+  cut 2026-12-01
+qs: 1 500.00 PLN
+  unfulfilled: aa
+  unfulfilled: bb
+  left out: bb, 1 instances, first 2026-04-01
+  left out: cc, 1 instances, first 2026-04-15
+  cut 2026-12-01
+warning: WARN-NEGATIVE card is below zero from 2026-01-01
+,31:spec/fixes/t232c/names/h081/rev,10:spec-t232c,29:run h081.tally --ask qs qk qc,1387:10:h081.tally,1367:model h
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+  note "clear the card's forecast, then save what is left, then cover the account from the card"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+place world: outside lives 1900-01-01..
+
+place konto: accounts PLN lives 2026-01-01..
+
+place sav: accounts PLN lives 2026-01-01..
+
+place card: accounts PLN lives 2026-01-01..
+
+input buf: money PLN
+
+input nil: money PLN
+
+input rent: money PLN
+
+input dd: date
+
+input d3: date
+
+input ed: date
+
+input rd: date
+
+move rentpay: transfers
+  on rd
+  leg cash from konto to world amount rent
+
+move aa: transfers
+  on dd
+  reads konto
+  leg cash from konto to sav amount max(nil, bal(konto) - buf)
+
+move bb: transfers
+  on dd
+  reads card
+  leg cash from konto to card amount max(nil, -(bal(card, ed) from dd))
+
+move cc: transfers
+  on d3
+  reads konto
+  leg cash from card to konto amount max(nil, buf - (bal(konto, ed) from d3))
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  buf = 500.00 PLN
+  nil = 0.00 PLN
+  rent = 700.00 PLN
+  dd = 2026-04-01
+  d3 = 2026-04-15
+  ed = 2026-04-30
+  rd = 2026-04-28
+  opening[konto] = 2000.00 PLN at 2026-01-01 start
+  opening[sav] = 1000.00 PLN at 2026-01-01 start
+  opening[card] = -300.00 PLN at 2026-01-01 start
+
+ask qk: bal(konto, 2026-12-01)
+
+ask qs: bal(sav, 2026-12-01)
+
+ask qc: bal(card, 2026-12-01)
+,,1:0,597:qs: 1 500.00 PLN
+  unfulfilled: aa
+  unfulfilled: bb
+  left out: bb, 1 instances, first 2026-04-01
+  left out: cc, 1 instances, first 2026-04-15
+  cut 2026-12-01
+qk: 500.00 PLN
+  unfulfilled: aa
+  unfulfilled: bb
+  unfulfilled: cc
+  unfulfilled: rentpay
+  left out: bb, 1 instances, first 2026-04-01
+  left out: cc, 1 instances, first 2026-04-15
+  cut 2026-12-01
+qc: 0.00 PLN
+  unfulfilled: aa
+  unfulfilled: bb
+  unfulfilled: cc
+  left out: bb, 1 instances, first 2026-04-01
+  left out: cc, 1 instances, first 2026-04-15
+  cut 2026-12-01
+warning: WARN-NEGATIVE card is below zero from 2026-01-01
+,30:spec/fixes/t232c/names/h180/qc,10:spec-t232c,23:run h180.tally --ask qc,1401:10:h180.tally,1381:model h
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+  note "pay the card from savings, then from the account by the savings' forecast, then top up"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+place world: outside lives 1900-01-01..
+
+place konto: accounts PLN lives 2026-01-01..
+
+place sav: accounts PLN lives 2026-01-01..
+
+place card: accounts PLN lives 2026-01-01..
+
+input buf: money PLN
+
+input nil: money PLN
+
+input rent: money PLN
+
+input dd: date
+
+input d3: date
+
+input ed: date
+
+input rd: date
+
+move rentpay: transfers
+  on rd
+  leg cash from konto to world amount rent
+
+move aa: transfers
+  on dd
+  reads sav
+  leg cash from konto to card amount max(nil, min(buf, bal(sav, ed) from dd))
+
+move bb: transfers
+  on dd
+  reads sav
+  leg cash from sav to card amount max(nil, min(buf, bal(sav, ed) from dd))
+
+move cc: transfers
+  on d3
+  reads konto
+  leg cash from sav to konto amount max(nil, buf - (bal(konto, ed) from d3))
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  buf = 500.00 PLN
+  nil = 0.00 PLN
+  rent = 700.00 PLN
+  dd = 2026-04-01
+  d3 = 2026-04-15
+  ed = 2026-04-30
+  rd = 2026-04-28
+  opening[konto] = 2000.00 PLN at 2026-01-01 start
+  opening[sav] = 1000.00 PLN at 2026-01-01 start
+  opening[card] = -300.00 PLN at 2026-01-01 start
+
+ask qk: bal(konto, 2026-12-01)
+
+ask qs: bal(sav, 2026-12-01)
+
+ask qc: bal(card, 2026-12-01)
+,,1:0,218:qc: 700.00 PLN
+  unfulfilled: aa
+  unfulfilled: bb
+  left out: aa, 1 instances, first 2026-04-01
+  left out: bb, 1 instances, first 2026-04-01
+  cut 2026-12-01
+warning: WARN-NEGATIVE card is below zero from 2026-01-01
+,30:spec/fixes/t232c/names/h180/qk,10:spec-t232c,23:run h180.tally --ask qk,1401:10:h180.tally,1381:model h
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+  note "pay the card from savings, then from the account by the savings' forecast, then top up"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+place world: outside lives 1900-01-01..
+
+place konto: accounts PLN lives 2026-01-01..
+
+place sav: accounts PLN lives 2026-01-01..
+
+place card: accounts PLN lives 2026-01-01..
+
+input buf: money PLN
+
+input nil: money PLN
+
+input rent: money PLN
+
+input dd: date
+
+input d3: date
+
+input ed: date
+
+input rd: date
+
+move rentpay: transfers
+  on rd
+  leg cash from konto to world amount rent
+
+move aa: transfers
+  on dd
+  reads sav
+  leg cash from konto to card amount max(nil, min(buf, bal(sav, ed) from dd))
+
+move bb: transfers
+  on dd
+  reads sav
+  leg cash from sav to card amount max(nil, min(buf, bal(sav, ed) from dd))
+
+move cc: transfers
+  on d3
+  reads konto
+  leg cash from sav to konto amount max(nil, buf - (bal(konto, ed) from d3))
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  buf = 500.00 PLN
+  nil = 0.00 PLN
+  rent = 700.00 PLN
+  dd = 2026-04-01
+  d3 = 2026-04-15
+  ed = 2026-04-30
+  rd = 2026-04-28
+  opening[konto] = 2000.00 PLN at 2026-01-01 start
+  opening[sav] = 1000.00 PLN at 2026-01-01 start
+  opening[card] = -300.00 PLN at 2026-01-01 start
+
+ask qk: bal(konto, 2026-12-01)
+
+ask qs: bal(sav, 2026-12-01)
+
+ask qc: bal(card, 2026-12-01)
+,,1:0,241:qk: 800.00 PLN
+  unfulfilled: aa
+  unfulfilled: bb
+  unfulfilled: rentpay
+  left out: aa, 1 instances, first 2026-04-01
+  left out: bb, 1 instances, first 2026-04-01
+  cut 2026-12-01
+warning: WARN-NEGATIVE card is below zero from 2026-01-01
+,31:spec/fixes/t232c/names/h180/fwd,10:spec-t232c,14:run h180.tally,1401:10:h180.tally,1381:model h
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+  note "pay the card from savings, then from the account by the savings' forecast, then top up"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+place world: outside lives 1900-01-01..
+
+place konto: accounts PLN lives 2026-01-01..
+
+place sav: accounts PLN lives 2026-01-01..
+
+place card: accounts PLN lives 2026-01-01..
+
+input buf: money PLN
+
+input nil: money PLN
+
+input rent: money PLN
+
+input dd: date
+
+input d3: date
+
+input ed: date
+
+input rd: date
+
+move rentpay: transfers
+  on rd
+  leg cash from konto to world amount rent
+
+move aa: transfers
+  on dd
+  reads sav
+  leg cash from konto to card amount max(nil, min(buf, bal(sav, ed) from dd))
+
+move bb: transfers
+  on dd
+  reads sav
+  leg cash from sav to card amount max(nil, min(buf, bal(sav, ed) from dd))
+
+move cc: transfers
+  on d3
+  reads konto
+  leg cash from sav to konto amount max(nil, buf - (bal(konto, ed) from d3))
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  buf = 500.00 PLN
+  nil = 0.00 PLN
+  rent = 700.00 PLN
+  dd = 2026-04-01
+  d3 = 2026-04-15
+  ed = 2026-04-30
+  rd = 2026-04-28
+  opening[konto] = 2000.00 PLN at 2026-01-01 start
+  opening[sav] = 1000.00 PLN at 2026-01-01 start
+  opening[card] = -300.00 PLN at 2026-01-01 start
+
+ask qk: bal(konto, 2026-12-01)
+
+ask qs: bal(sav, 2026-12-01)
+
+ask qc: bal(card, 2026-12-01)
+,,1:0,497:qc: 700.00 PLN
+  unfulfilled: aa
+  unfulfilled: bb
+  left out: aa, 1 instances, first 2026-04-01
+  left out: bb, 1 instances, first 2026-04-01
+  cut 2026-12-01
+qk: 800.00 PLN
+  unfulfilled: aa
+  unfulfilled: bb
+  unfulfilled: rentpay
+  left out: aa, 1 instances, first 2026-04-01
+  left out: bb, 1 instances, first 2026-04-01
+  cut 2026-12-01
+qs: 500.00 PLN
+  unfulfilled: bb
+  left out: bb, 1 instances, first 2026-04-01
+  cut 2026-12-01
+warning: WARN-NEGATIVE card is below zero from 2026-01-01
+,31:spec/fixes/t232c/names/h180/rev,10:spec-t232c,29:run h180.tally --ask qs qk qc,1401:10:h180.tally,1381:model h
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+  note "pay the card from savings, then from the account by the savings' forecast, then top up"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+place world: outside lives 1900-01-01..
+
+place konto: accounts PLN lives 2026-01-01..
+
+place sav: accounts PLN lives 2026-01-01..
+
+place card: accounts PLN lives 2026-01-01..
+
+input buf: money PLN
+
+input nil: money PLN
+
+input rent: money PLN
+
+input dd: date
+
+input d3: date
+
+input ed: date
+
+input rd: date
+
+move rentpay: transfers
+  on rd
+  leg cash from konto to world amount rent
+
+move aa: transfers
+  on dd
+  reads sav
+  leg cash from konto to card amount max(nil, min(buf, bal(sav, ed) from dd))
+
+move bb: transfers
+  on dd
+  reads sav
+  leg cash from sav to card amount max(nil, min(buf, bal(sav, ed) from dd))
+
+move cc: transfers
+  on d3
+  reads konto
+  leg cash from sav to konto amount max(nil, buf - (bal(konto, ed) from d3))
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  buf = 500.00 PLN
+  nil = 0.00 PLN
+  rent = 700.00 PLN
+  dd = 2026-04-01
+  d3 = 2026-04-15
+  ed = 2026-04-30
+  rd = 2026-04-28
+  opening[konto] = 2000.00 PLN at 2026-01-01 start
+  opening[sav] = 1000.00 PLN at 2026-01-01 start
+  opening[card] = -300.00 PLN at 2026-01-01 start
+
+ask qk: bal(konto, 2026-12-01)
+
+ask qs: bal(sav, 2026-12-01)
+
+ask qc: bal(card, 2026-12-01)
+,,1:0,497:qs: 500.00 PLN
+  unfulfilled: bb
+  left out: bb, 1 instances, first 2026-04-01
+  cut 2026-12-01
+qk: 800.00 PLN
+  unfulfilled: aa
+  unfulfilled: bb
+  unfulfilled: rentpay
+  left out: aa, 1 instances, first 2026-04-01
+  left out: bb, 1 instances, first 2026-04-01
+  cut 2026-12-01
+qc: 700.00 PLN
+  unfulfilled: aa
+  unfulfilled: bb
+  left out: aa, 1 instances, first 2026-04-01
+  left out: bb, 1 instances, first 2026-04-01
+  cut 2026-12-01
+warning: WARN-NEGATIVE card is below zero from 2026-01-01
+,34:spec/fixes/t232c/names/twice/b_end,10:spec-t232c,27:run twice.tally --ask b_end,1131:11:twice.tally,1110:model p
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+  note "two rules of one day, the second reads what the first moves: 60.00, then 70.00"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+place world: outside lives 1900-01-01..
+
+place a1: accounts PLN lives 2026-01-01..
+
+place b1: accounts PLN lives 2026-01-01..
+
+place c1: accounts PLN lives 2026-01-01..
+
+input ed: date
+
+input dd: date
+
+move close: transfers
+  on dd
+  reads a1
+  leg cash from world to b1 amount bal(a1, ed) from dd
+
+move gas: transfers
+  on dd
+  reads c1
+  leg cash from b1 to a1 amount bal(c1, ed) from dd
+
+move beta: transfers
+  on beta_d
+  reads b1
+  leg cash from world to c1 amount bal(b1, ed) from beta_d
+
+input beta_d: date
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  ed = 2026-06-20
+  dd = 2026-04-24
+  beta_d = 2026-06-22
+  opening[a1] = 10.00 PLN at 2026-01-01 start
+  opening[b1] = 40.00 PLN at 2026-01-01 start
+  opening[c1] = 60.00 PLN at 2026-01-01 start
+
+ask a_end: bal(a1, ed)
+
+ask b_end: bal(b1, ed)
+
+ask paid: close.cash.amount, gas.cash.amount
+
+ask seen: bal(b1, ed) from 2026-03-01
+,,1:0,170:b_end: 50.00 PLN
+  unfulfilled: close
+  unfulfilled: gas
+  left out: close, 1 instances, first 2026-04-24
+  left out: gas, 1 instances, first 2026-04-24
+  cut 2026-12-01
+,33:spec/fixes/t232c/names/twice/paid,10:spec-t232c,26:run twice.tally --ask paid,1131:11:twice.tally,1110:model p
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+  note "two rules of one day, the second reads what the first moves: 60.00, then 70.00"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+place world: outside lives 1900-01-01..
+
+place a1: accounts PLN lives 2026-01-01..
+
+place b1: accounts PLN lives 2026-01-01..
+
+place c1: accounts PLN lives 2026-01-01..
+
+input ed: date
+
+input dd: date
+
+move close: transfers
+  on dd
+  reads a1
+  leg cash from world to b1 amount bal(a1, ed) from dd
+
+move gas: transfers
+  on dd
+  reads c1
+  leg cash from b1 to a1 amount bal(c1, ed) from dd
+
+move beta: transfers
+  on beta_d
+  reads b1
+  leg cash from world to c1 amount bal(b1, ed) from beta_d
+
+input beta_d: date
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  ed = 2026-06-20
+  dd = 2026-04-24
+  beta_d = 2026-06-22
+  opening[a1] = 10.00 PLN at 2026-01-01 start
+  opening[b1] = 40.00 PLN at 2026-01-01 start
+  opening[c1] = 60.00 PLN at 2026-01-01 start
+
+ask a_end: bal(a1, ed)
+
+ask b_end: bal(b1, ed)
+
+ask paid: close.cash.amount, gas.cash.amount
+
+ask seen: bal(b1, ed) from 2026-03-01
+,,1:0,161:paid: (70.00 PLN, 60.00 PLN)
+  unfulfilled: gas
+  left out: close, 1 instances, first 2026-04-24
+  left out: gas, 1 instances, first 2026-04-24
+  cut 2026-12-01
+,33:spec/fixes/t232c/names/twice/seen,10:spec-t232c,26:run twice.tally --ask seen,1131:11:twice.tally,1110:model p
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+  note "two rules of one day, the second reads what the first moves: 60.00, then 70.00"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+place world: outside lives 1900-01-01..
+
+place a1: accounts PLN lives 2026-01-01..
+
+place b1: accounts PLN lives 2026-01-01..
+
+place c1: accounts PLN lives 2026-01-01..
+
+input ed: date
+
+input dd: date
+
+move close: transfers
+  on dd
+  reads a1
+  leg cash from world to b1 amount bal(a1, ed) from dd
+
+move gas: transfers
+  on dd
+  reads c1
+  leg cash from b1 to a1 amount bal(c1, ed) from dd
+
+move beta: transfers
+  on beta_d
+  reads b1
+  leg cash from world to c1 amount bal(b1, ed) from beta_d
+
+input beta_d: date
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  ed = 2026-06-20
+  dd = 2026-04-24
+  beta_d = 2026-06-22
+  opening[a1] = 10.00 PLN at 2026-01-01 start
+  opening[b1] = 40.00 PLN at 2026-01-01 start
+  opening[c1] = 60.00 PLN at 2026-01-01 start
+
+ask a_end: bal(a1, ed)
+
+ask b_end: bal(b1, ed)
+
+ask paid: close.cash.amount, gas.cash.amount
+
+ask seen: bal(b1, ed) from 2026-03-01
+,,1:0,129:seen: 50.00 PLN
+  left out: close, 1 instances, first 2026-04-24
+  left out: gas, 1 instances, first 2026-04-24
+  cut 2026-12-01
+,32:spec/fixes/t232c/names/twice/fwd,10:spec-t232c,15:run twice.tally,1131:11:twice.tally,1110:model p
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+  note "two rules of one day, the second reads what the first moves: 60.00, then 70.00"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+place world: outside lives 1900-01-01..
+
+place a1: accounts PLN lives 2026-01-01..
+
+place b1: accounts PLN lives 2026-01-01..
+
+place c1: accounts PLN lives 2026-01-01..
+
+input ed: date
+
+input dd: date
+
+move close: transfers
+  on dd
+  reads a1
+  leg cash from world to b1 amount bal(a1, ed) from dd
+
+move gas: transfers
+  on dd
+  reads c1
+  leg cash from b1 to a1 amount bal(c1, ed) from dd
+
+move beta: transfers
+  on beta_d
+  reads b1
+  leg cash from world to c1 amount bal(b1, ed) from beta_d
+
+input beta_d: date
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  ed = 2026-06-20
+  dd = 2026-04-24
+  beta_d = 2026-06-22
+  opening[a1] = 10.00 PLN at 2026-01-01 start
+  opening[b1] = 40.00 PLN at 2026-01-01 start
+  opening[c1] = 60.00 PLN at 2026-01-01 start
+
+ask a_end: bal(a1, ed)
+
+ask b_end: bal(b1, ed)
+
+ask paid: close.cash.amount, gas.cash.amount
+
+ask seen: bal(b1, ed) from 2026-03-01
+,,1:0,560:a_end: 70.00 PLN
+  unfulfilled: gas
+  left out: gas, 1 instances, first 2026-04-24
+  cut 2026-12-01
+b_end: 50.00 PLN
+  unfulfilled: close
+  unfulfilled: gas
+  left out: close, 1 instances, first 2026-04-24
+  left out: gas, 1 instances, first 2026-04-24
+  cut 2026-12-01
+paid: (70.00 PLN, 60.00 PLN)
+  unfulfilled: gas
+  left out: close, 1 instances, first 2026-04-24
+  left out: gas, 1 instances, first 2026-04-24
+  cut 2026-12-01
+seen: 50.00 PLN
+  left out: close, 1 instances, first 2026-04-24
+  left out: gas, 1 instances, first 2026-04-24
+  cut 2026-12-01
+,32:spec/fixes/t232c/names/twice/rev,10:spec-t232c,43:run twice.tally --ask seen paid b_end a_end,1131:11:twice.tally,1110:model p
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+  note "two rules of one day, the second reads what the first moves: 60.00, then 70.00"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+place world: outside lives 1900-01-01..
+
+place a1: accounts PLN lives 2026-01-01..
+
+place b1: accounts PLN lives 2026-01-01..
+
+place c1: accounts PLN lives 2026-01-01..
+
+input ed: date
+
+input dd: date
+
+move close: transfers
+  on dd
+  reads a1
+  leg cash from world to b1 amount bal(a1, ed) from dd
+
+move gas: transfers
+  on dd
+  reads c1
+  leg cash from b1 to a1 amount bal(c1, ed) from dd
+
+move beta: transfers
+  on beta_d
+  reads b1
+  leg cash from world to c1 amount bal(b1, ed) from beta_d
+
+input beta_d: date
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  ed = 2026-06-20
+  dd = 2026-04-24
+  beta_d = 2026-06-22
+  opening[a1] = 10.00 PLN at 2026-01-01 start
+  opening[b1] = 40.00 PLN at 2026-01-01 start
+  opening[c1] = 60.00 PLN at 2026-01-01 start
+
+ask a_end: bal(a1, ed)
+
+ask b_end: bal(b1, ed)
+
+ask paid: close.cash.amount, gas.cash.amount
+
+ask seen: bal(b1, ed) from 2026-03-01
+,,1:0,560:seen: 50.00 PLN
+  left out: close, 1 instances, first 2026-04-24
+  left out: gas, 1 instances, first 2026-04-24
+  cut 2026-12-01
+paid: (70.00 PLN, 60.00 PLN)
+  unfulfilled: gas
+  left out: close, 1 instances, first 2026-04-24
+  left out: gas, 1 instances, first 2026-04-24
+  cut 2026-12-01
+b_end: 50.00 PLN
+  unfulfilled: close
+  unfulfilled: gas
+  left out: close, 1 instances, first 2026-04-24
+  left out: gas, 1 instances, first 2026-04-24
+  cut 2026-12-01
+a_end: 70.00 PLN
+  unfulfilled: gas
+  left out: gas, 1 instances, first 2026-04-24
+  cut 2026-12-01
+,27:spec/fixes/t232c/gate/z1/a1,10:spec-t232c,21:run z1.tally --ask a1,1475:8:z1.tally,1458:model z1
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+source s "invented"
+unit PLN: currency minor 0.01
+index ms = month 2026-02..2026-04
+place world: outside lives 1900-01-01..
+place konto: accounts PLN lives 2026-01-01..
+place fund: accounts PLN lives 2026-01-01..
+place broker: accounts PLN lives 2026-01-01..
+input cap: money PLN
+input keep: money PLN
+input nil: money PLN
+input tenth: num %
+input dom: int
+input ed: date
+def spare[m in ms]: money PLN = bal(konto, ed) from day_of(m, dom)
+move save[m in ms]: transfers
+  on day_of(m, dom)
+  reads konto
+  leg cash from konto to fund amount max(nil, min(cap, spare[m] - keep))
+move invest[m in ms]: transfers
+  on day_of(m, dom)
+  reads fund
+  leg cash from fund to broker amount max(nil, bal(fund, ed) from day_of(m, dom))
+move payout[m in ms]: transfers
+  on end_of(m)
+  reads broker
+  leg cash from world to konto amount round(bal(broker) * tenth, minor(PLN), half-up)
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  cap = 200.00 PLN
+  keep = 600.00 PLN
+  nil = 0.00 PLN
+  tenth = 10
+  dom = 10
+  ed = 2026-05-10
+  opening[konto] = 1000 PLN at 2026-01-01 start
+  opening[fund] = 0 PLN at 2026-01-01 start
+  opening[broker] = 0 PLN at 2026-01-01 start
+ask a1: save[m].cash.amount, invest[m].cash.amount, payout[m].cash.amount for m in ms
+ask a2: bal(konto, 2026-12-01), bal(broker, 2026-12-01)
+ask a3: spare[m] for m in ms
+ask a4: explain spare[2026-02]
+ask a5: spare[2026-02]
+,,1:0,1604:a1 (m = 2026-02): (200.00 PLN, 440.00 PLN, 44.00 PLN)
+  unfulfilled: invest[2026-02]
+  unfulfilled: save[2026-02]
+  left out: invest, 1 instances, first 2026-04-10
+  left out: invest, 2 instances, first 2026-03-10
+  left out: invest, 3 instances, first 2026-02-10
+  left out: save, 1 instances, first 2026-04-10
+  left out: save, 2 instances, first 2026-03-10
+  left out: save, 3 instances, first 2026-02-10
+  cut 2026-12-01
+a1 (m = 2026-03): (200.00 PLN, 92.00 PLN, 53.20 PLN)
+  unfulfilled: invest[2026-02]
+  unfulfilled: invest[2026-03]
+  unfulfilled: payout[2026-02]
+  unfulfilled: save[2026-02]
+  unfulfilled: save[2026-03]
+  left out: invest, 1 instances, first 2026-04-10
+  left out: invest, 2 instances, first 2026-03-10
+  left out: invest, 3 instances, first 2026-02-10
+  left out: save, 1 instances, first 2026-04-10
+  left out: save, 2 instances, first 2026-03-10
+  left out: save, 3 instances, first 2026-02-10
+  cut 2026-12-01
+a1 (m = 2026-04): (150.40 PLN, 18.40 PLN, 55.04 PLN)
+  unfulfilled: invest[2026-02]
+  unfulfilled: invest[2026-03]
+  unfulfilled: invest[2026-04]
+  unfulfilled: payout[2026-02]
+  unfulfilled: payout[2026-03]
+  unfulfilled: save[2026-02]
+  unfulfilled: save[2026-03]
+  unfulfilled: save[2026-04]
+  left out: invest, 1 instances, first 2026-04-10
+  left out: invest, 2 instances, first 2026-03-10
+  left out: invest, 3 instances, first 2026-02-10
+  left out: save, 1 instances, first 2026-04-10
+  left out: save, 2 instances, first 2026-03-10
+  left out: save, 3 instances, first 2026-02-10
+  cut 2026-12-01
+warning: WARN-NEGATIVE fund is below zero from 2026-02-10
+,27:spec/fixes/t232c/gate/z1/a2,10:spec-t232c,21:run z1.tally --ask a2,1475:8:z1.tally,1458:model z1
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+source s "invented"
+unit PLN: currency minor 0.01
+index ms = month 2026-02..2026-04
+place world: outside lives 1900-01-01..
+place konto: accounts PLN lives 2026-01-01..
+place fund: accounts PLN lives 2026-01-01..
+place broker: accounts PLN lives 2026-01-01..
+input cap: money PLN
+input keep: money PLN
+input nil: money PLN
+input tenth: num %
+input dom: int
+input ed: date
+def spare[m in ms]: money PLN = bal(konto, ed) from day_of(m, dom)
+move save[m in ms]: transfers
+  on day_of(m, dom)
+  reads konto
+  leg cash from konto to fund amount max(nil, min(cap, spare[m] - keep))
+move invest[m in ms]: transfers
+  on day_of(m, dom)
+  reads fund
+  leg cash from fund to broker amount max(nil, bal(fund, ed) from day_of(m, dom))
+move payout[m in ms]: transfers
+  on end_of(m)
+  reads broker
+  leg cash from world to konto amount round(bal(broker) * tenth, minor(PLN), half-up)
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  cap = 200.00 PLN
+  keep = 600.00 PLN
+  nil = 0.00 PLN
+  tenth = 10
+  dom = 10
+  ed = 2026-05-10
+  opening[konto] = 1000 PLN at 2026-01-01 start
+  opening[fund] = 0 PLN at 2026-01-01 start
+  opening[broker] = 0 PLN at 2026-01-01 start
+ask a1: save[m].cash.amount, invest[m].cash.amount, payout[m].cash.amount for m in ms
+ask a2: bal(konto, 2026-12-01), bal(broker, 2026-12-01)
+ask a3: spare[m] for m in ms
+ask a4: explain spare[2026-02]
+ask a5: spare[2026-02]
+,,1:0,671:a2: (601.84 PLN, 550.40 PLN)
+  unfulfilled: invest[2026-02]
+  unfulfilled: invest[2026-03]
+  unfulfilled: invest[2026-04]
+  unfulfilled: payout[2026-02]
+  unfulfilled: payout[2026-03]
+  unfulfilled: payout[2026-04]
+  unfulfilled: save[2026-02]
+  unfulfilled: save[2026-03]
+  unfulfilled: save[2026-04]
+  left out: invest, 1 instances, first 2026-04-10
+  left out: invest, 2 instances, first 2026-03-10
+  left out: invest, 3 instances, first 2026-02-10
+  left out: save, 1 instances, first 2026-04-10
+  left out: save, 2 instances, first 2026-03-10
+  left out: save, 3 instances, first 2026-02-10
+  cut 2026-12-01
+warning: WARN-NEGATIVE fund is below zero from 2026-02-10
+,27:spec/fixes/t232c/gate/z1/a3,10:spec-t232c,21:run z1.tally --ask a3,1475:8:z1.tally,1458:model z1
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+source s "invented"
+unit PLN: currency minor 0.01
+index ms = month 2026-02..2026-04
+place world: outside lives 1900-01-01..
+place konto: accounts PLN lives 2026-01-01..
+place fund: accounts PLN lives 2026-01-01..
+place broker: accounts PLN lives 2026-01-01..
+input cap: money PLN
+input keep: money PLN
+input nil: money PLN
+input tenth: num %
+input dom: int
+input ed: date
+def spare[m in ms]: money PLN = bal(konto, ed) from day_of(m, dom)
+move save[m in ms]: transfers
+  on day_of(m, dom)
+  reads konto
+  leg cash from konto to fund amount max(nil, min(cap, spare[m] - keep))
+move invest[m in ms]: transfers
+  on day_of(m, dom)
+  reads fund
+  leg cash from fund to broker amount max(nil, bal(fund, ed) from day_of(m, dom))
+move payout[m in ms]: transfers
+  on end_of(m)
+  reads broker
+  leg cash from world to konto amount round(bal(broker) * tenth, minor(PLN), half-up)
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  cap = 200.00 PLN
+  keep = 600.00 PLN
+  nil = 0.00 PLN
+  tenth = 10
+  dom = 10
+  ed = 2026-05-10
+  opening[konto] = 1000 PLN at 2026-01-01 start
+  opening[fund] = 0 PLN at 2026-01-01 start
+  opening[broker] = 0 PLN at 2026-01-01 start
+ask a1: save[m].cash.amount, invest[m].cash.amount, payout[m].cash.amount for m in ms
+ask a2: bal(konto, 2026-12-01), bal(broker, 2026-12-01)
+ask a3: spare[m] for m in ms
+ask a4: explain spare[2026-02]
+ask a5: spare[2026-02]
+,,1:0,1353:a3 (m = 2026-02): 1 120.00 PLN
+  left out: invest, 1 instances, first 2026-04-10
+  left out: invest, 2 instances, first 2026-03-10
+  left out: invest, 3 instances, first 2026-02-10
+  left out: save, 1 instances, first 2026-04-10
+  left out: save, 2 instances, first 2026-03-10
+  left out: save, 3 instances, first 2026-02-10
+  cut 2026-12-01
+a3 (m = 2026-03): 932.00 PLN
+  unfulfilled: invest[2026-02]
+  unfulfilled: payout[2026-02]
+  unfulfilled: save[2026-02]
+  left out: invest, 1 instances, first 2026-04-10
+  left out: invest, 2 instances, first 2026-03-10
+  left out: invest, 3 instances, first 2026-02-10
+  left out: save, 1 instances, first 2026-04-10
+  left out: save, 2 instances, first 2026-03-10
+  left out: save, 3 instances, first 2026-02-10
+  cut 2026-12-01
+a3 (m = 2026-04): 750.40 PLN
+  unfulfilled: invest[2026-02]
+  unfulfilled: invest[2026-03]
+  unfulfilled: payout[2026-02]
+  unfulfilled: payout[2026-03]
+  unfulfilled: save[2026-02]
+  unfulfilled: save[2026-03]
+  left out: invest, 1 instances, first 2026-04-10
+  left out: invest, 2 instances, first 2026-03-10
+  left out: invest, 3 instances, first 2026-02-10
+  left out: save, 1 instances, first 2026-04-10
+  left out: save, 2 instances, first 2026-03-10
+  left out: save, 3 instances, first 2026-02-10
+  cut 2026-12-01
+warning: WARN-NEGATIVE fund is below zero from 2026-02-10
+,28:spec/fixes/t232c/gate/z1/fwd,10:spec-t232c,30:run z1.tally --ask a1 a2 a3 a5,1475:8:z1.tally,1458:model z1
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+source s "invented"
+unit PLN: currency minor 0.01
+index ms = month 2026-02..2026-04
+place world: outside lives 1900-01-01..
+place konto: accounts PLN lives 2026-01-01..
+place fund: accounts PLN lives 2026-01-01..
+place broker: accounts PLN lives 2026-01-01..
+input cap: money PLN
+input keep: money PLN
+input nil: money PLN
+input tenth: num %
+input dom: int
+input ed: date
+def spare[m in ms]: money PLN = bal(konto, ed) from day_of(m, dom)
+move save[m in ms]: transfers
+  on day_of(m, dom)
+  reads konto
+  leg cash from konto to fund amount max(nil, min(cap, spare[m] - keep))
+move invest[m in ms]: transfers
+  on day_of(m, dom)
+  reads fund
+  leg cash from fund to broker amount max(nil, bal(fund, ed) from day_of(m, dom))
+move payout[m in ms]: transfers
+  on end_of(m)
+  reads broker
+  leg cash from world to konto amount round(bal(broker) * tenth, minor(PLN), half-up)
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  cap = 200.00 PLN
+  keep = 600.00 PLN
+  nil = 0.00 PLN
+  tenth = 10
+  dom = 10
+  ed = 2026-05-10
+  opening[konto] = 1000 PLN at 2026-01-01 start
+  opening[fund] = 0 PLN at 2026-01-01 start
+  opening[broker] = 0 PLN at 2026-01-01 start
+ask a1: save[m].cash.amount, invest[m].cash.amount, payout[m].cash.amount for m in ms
+ask a2: bal(konto, 2026-12-01), bal(broker, 2026-12-01)
+ask a3: spare[m] for m in ms
+ask a4: explain spare[2026-02]
+ask a5: spare[2026-02]
+,,1:0,3840:a1 (m = 2026-02): (200.00 PLN, 440.00 PLN, 44.00 PLN)
+  unfulfilled: invest[2026-02]
+  unfulfilled: save[2026-02]
+  left out: invest, 1 instances, first 2026-04-10
+  left out: invest, 2 instances, first 2026-03-10
+  left out: invest, 3 instances, first 2026-02-10
+  left out: save, 1 instances, first 2026-04-10
+  left out: save, 2 instances, first 2026-03-10
+  left out: save, 3 instances, first 2026-02-10
+  cut 2026-12-01
+a1 (m = 2026-03): (200.00 PLN, 92.00 PLN, 53.20 PLN)
+  unfulfilled: invest[2026-02]
+  unfulfilled: invest[2026-03]
+  unfulfilled: payout[2026-02]
+  unfulfilled: save[2026-02]
+  unfulfilled: save[2026-03]
+  left out: invest, 1 instances, first 2026-04-10
+  left out: invest, 2 instances, first 2026-03-10
+  left out: invest, 3 instances, first 2026-02-10
+  left out: save, 1 instances, first 2026-04-10
+  left out: save, 2 instances, first 2026-03-10
+  left out: save, 3 instances, first 2026-02-10
+  cut 2026-12-01
+a1 (m = 2026-04): (150.40 PLN, 18.40 PLN, 55.04 PLN)
+  unfulfilled: invest[2026-02]
+  unfulfilled: invest[2026-03]
+  unfulfilled: invest[2026-04]
+  unfulfilled: payout[2026-02]
+  unfulfilled: payout[2026-03]
+  unfulfilled: save[2026-02]
+  unfulfilled: save[2026-03]
+  unfulfilled: save[2026-04]
+  left out: invest, 1 instances, first 2026-04-10
+  left out: invest, 2 instances, first 2026-03-10
+  left out: invest, 3 instances, first 2026-02-10
+  left out: save, 1 instances, first 2026-04-10
+  left out: save, 2 instances, first 2026-03-10
+  left out: save, 3 instances, first 2026-02-10
+  cut 2026-12-01
+a2: (601.84 PLN, 550.40 PLN)
+  unfulfilled: invest[2026-02]
+  unfulfilled: invest[2026-03]
+  unfulfilled: invest[2026-04]
+  unfulfilled: payout[2026-02]
+  unfulfilled: payout[2026-03]
+  unfulfilled: payout[2026-04]
+  unfulfilled: save[2026-02]
+  unfulfilled: save[2026-03]
+  unfulfilled: save[2026-04]
+  left out: invest, 1 instances, first 2026-04-10
+  left out: invest, 2 instances, first 2026-03-10
+  left out: invest, 3 instances, first 2026-02-10
+  left out: save, 1 instances, first 2026-04-10
+  left out: save, 2 instances, first 2026-03-10
+  left out: save, 3 instances, first 2026-02-10
+  cut 2026-12-01
+a3 (m = 2026-02): 1 120.00 PLN
+  left out: invest, 1 instances, first 2026-04-10
+  left out: invest, 2 instances, first 2026-03-10
+  left out: invest, 3 instances, first 2026-02-10
+  left out: save, 1 instances, first 2026-04-10
+  left out: save, 2 instances, first 2026-03-10
+  left out: save, 3 instances, first 2026-02-10
+  cut 2026-12-01
+a3 (m = 2026-03): 932.00 PLN
+  unfulfilled: invest[2026-02]
+  unfulfilled: payout[2026-02]
+  unfulfilled: save[2026-02]
+  left out: invest, 1 instances, first 2026-04-10
+  left out: invest, 2 instances, first 2026-03-10
+  left out: invest, 3 instances, first 2026-02-10
+  left out: save, 1 instances, first 2026-04-10
+  left out: save, 2 instances, first 2026-03-10
+  left out: save, 3 instances, first 2026-02-10
+  cut 2026-12-01
+a3 (m = 2026-04): 750.40 PLN
+  unfulfilled: invest[2026-02]
+  unfulfilled: invest[2026-03]
+  unfulfilled: payout[2026-02]
+  unfulfilled: payout[2026-03]
+  unfulfilled: save[2026-02]
+  unfulfilled: save[2026-03]
+  left out: invest, 1 instances, first 2026-04-10
+  left out: invest, 2 instances, first 2026-03-10
+  left out: invest, 3 instances, first 2026-02-10
+  left out: save, 1 instances, first 2026-04-10
+  left out: save, 2 instances, first 2026-03-10
+  left out: save, 3 instances, first 2026-02-10
+  cut 2026-12-01
+a5: 1 120.00 PLN
+  left out: invest, 1 instances, first 2026-04-10
+  left out: invest, 2 instances, first 2026-03-10
+  left out: invest, 3 instances, first 2026-02-10
+  left out: save, 1 instances, first 2026-04-10
+  left out: save, 2 instances, first 2026-03-10
+  left out: save, 3 instances, first 2026-02-10
+  cut 2026-12-01
+warning: WARN-NEGATIVE fund is below zero from 2026-02-10
+,28:spec/fixes/t232c/gate/z1/rev,10:spec-t232c,30:run z1.tally --ask a5 a3 a2 a1,1475:8:z1.tally,1458:model z1
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+source s "invented"
+unit PLN: currency minor 0.01
+index ms = month 2026-02..2026-04
+place world: outside lives 1900-01-01..
+place konto: accounts PLN lives 2026-01-01..
+place fund: accounts PLN lives 2026-01-01..
+place broker: accounts PLN lives 2026-01-01..
+input cap: money PLN
+input keep: money PLN
+input nil: money PLN
+input tenth: num %
+input dom: int
+input ed: date
+def spare[m in ms]: money PLN = bal(konto, ed) from day_of(m, dom)
+move save[m in ms]: transfers
+  on day_of(m, dom)
+  reads konto
+  leg cash from konto to fund amount max(nil, min(cap, spare[m] - keep))
+move invest[m in ms]: transfers
+  on day_of(m, dom)
+  reads fund
+  leg cash from fund to broker amount max(nil, bal(fund, ed) from day_of(m, dom))
+move payout[m in ms]: transfers
+  on end_of(m)
+  reads broker
+  leg cash from world to konto amount round(bal(broker) * tenth, minor(PLN), half-up)
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  cap = 200.00 PLN
+  keep = 600.00 PLN
+  nil = 0.00 PLN
+  tenth = 10
+  dom = 10
+  ed = 2026-05-10
+  opening[konto] = 1000 PLN at 2026-01-01 start
+  opening[fund] = 0 PLN at 2026-01-01 start
+  opening[broker] = 0 PLN at 2026-01-01 start
+ask a1: save[m].cash.amount, invest[m].cash.amount, payout[m].cash.amount for m in ms
+ask a2: bal(konto, 2026-12-01), bal(broker, 2026-12-01)
+ask a3: spare[m] for m in ms
+ask a4: explain spare[2026-02]
+ask a5: spare[2026-02]
+,,1:0,3840:a5: 1 120.00 PLN
+  left out: invest, 1 instances, first 2026-04-10
+  left out: invest, 2 instances, first 2026-03-10
+  left out: invest, 3 instances, first 2026-02-10
+  left out: save, 1 instances, first 2026-04-10
+  left out: save, 2 instances, first 2026-03-10
+  left out: save, 3 instances, first 2026-02-10
+  cut 2026-12-01
+a3 (m = 2026-02): 1 120.00 PLN
+  left out: invest, 1 instances, first 2026-04-10
+  left out: invest, 2 instances, first 2026-03-10
+  left out: invest, 3 instances, first 2026-02-10
+  left out: save, 1 instances, first 2026-04-10
+  left out: save, 2 instances, first 2026-03-10
+  left out: save, 3 instances, first 2026-02-10
+  cut 2026-12-01
+a3 (m = 2026-03): 932.00 PLN
+  unfulfilled: invest[2026-02]
+  unfulfilled: payout[2026-02]
+  unfulfilled: save[2026-02]
+  left out: invest, 1 instances, first 2026-04-10
+  left out: invest, 2 instances, first 2026-03-10
+  left out: invest, 3 instances, first 2026-02-10
+  left out: save, 1 instances, first 2026-04-10
+  left out: save, 2 instances, first 2026-03-10
+  left out: save, 3 instances, first 2026-02-10
+  cut 2026-12-01
+a3 (m = 2026-04): 750.40 PLN
+  unfulfilled: invest[2026-02]
+  unfulfilled: invest[2026-03]
+  unfulfilled: payout[2026-02]
+  unfulfilled: payout[2026-03]
+  unfulfilled: save[2026-02]
+  unfulfilled: save[2026-03]
+  left out: invest, 1 instances, first 2026-04-10
+  left out: invest, 2 instances, first 2026-03-10
+  left out: invest, 3 instances, first 2026-02-10
+  left out: save, 1 instances, first 2026-04-10
+  left out: save, 2 instances, first 2026-03-10
+  left out: save, 3 instances, first 2026-02-10
+  cut 2026-12-01
+a2: (601.84 PLN, 550.40 PLN)
+  unfulfilled: invest[2026-02]
+  unfulfilled: invest[2026-03]
+  unfulfilled: invest[2026-04]
+  unfulfilled: payout[2026-02]
+  unfulfilled: payout[2026-03]
+  unfulfilled: payout[2026-04]
+  unfulfilled: save[2026-02]
+  unfulfilled: save[2026-03]
+  unfulfilled: save[2026-04]
+  left out: invest, 1 instances, first 2026-04-10
+  left out: invest, 2 instances, first 2026-03-10
+  left out: invest, 3 instances, first 2026-02-10
+  left out: save, 1 instances, first 2026-04-10
+  left out: save, 2 instances, first 2026-03-10
+  left out: save, 3 instances, first 2026-02-10
+  cut 2026-12-01
+a1 (m = 2026-02): (200.00 PLN, 440.00 PLN, 44.00 PLN)
+  unfulfilled: invest[2026-02]
+  unfulfilled: save[2026-02]
+  left out: invest, 1 instances, first 2026-04-10
+  left out: invest, 2 instances, first 2026-03-10
+  left out: invest, 3 instances, first 2026-02-10
+  left out: save, 1 instances, first 2026-04-10
+  left out: save, 2 instances, first 2026-03-10
+  left out: save, 3 instances, first 2026-02-10
+  cut 2026-12-01
+a1 (m = 2026-03): (200.00 PLN, 92.00 PLN, 53.20 PLN)
+  unfulfilled: invest[2026-02]
+  unfulfilled: invest[2026-03]
+  unfulfilled: payout[2026-02]
+  unfulfilled: save[2026-02]
+  unfulfilled: save[2026-03]
+  left out: invest, 1 instances, first 2026-04-10
+  left out: invest, 2 instances, first 2026-03-10
+  left out: invest, 3 instances, first 2026-02-10
+  left out: save, 1 instances, first 2026-04-10
+  left out: save, 2 instances, first 2026-03-10
+  left out: save, 3 instances, first 2026-02-10
+  cut 2026-12-01
+a1 (m = 2026-04): (150.40 PLN, 18.40 PLN, 55.04 PLN)
+  unfulfilled: invest[2026-02]
+  unfulfilled: invest[2026-03]
+  unfulfilled: invest[2026-04]
+  unfulfilled: payout[2026-02]
+  unfulfilled: payout[2026-03]
+  unfulfilled: save[2026-02]
+  unfulfilled: save[2026-03]
+  unfulfilled: save[2026-04]
+  left out: invest, 1 instances, first 2026-04-10
+  left out: invest, 2 instances, first 2026-03-10
+  left out: invest, 3 instances, first 2026-02-10
+  left out: save, 1 instances, first 2026-04-10
+  left out: save, 2 instances, first 2026-03-10
+  left out: save, 3 instances, first 2026-02-10
+  cut 2026-12-01
+warning: WARN-NEGATIVE fund is below zero from 2026-02-10
+,32:spec/fixes/t232c/lost/n0475/p_o1,10:spec-t232c,26:run n0475.tally --ask p_o1,2375:11:n0475.tally,2354:model g
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+source s "x"
+unit PLN: currency minor 0.01
+index ns = [p1, p2]
+place o1: accounts PLN lives 2026-01-01..2026-06-18
+place o2: accounts PLN lives 2026-01-01..
+place k: accounts PLN lives 2026-01-01..
+place sav: accounts PLN lives 2026-01-01..
+place x: accounts PLN lives 2026-01-01..
+place world: outside lives 1900-01-01..
+input five: money PLN
+input nought: money PLN
+input ed: date
+input zeta_d: date
+input tip_d: date
+input close_d[n in ns]: date
+input alfa_d: date
+input pd: date
+input pay: money PLN
+move zeta: transfers
+  on zeta_d
+  reads o1
+  leg cash from o1 to x amount max(nought, bal(o1, ed) from zeta_d)
+move tip: transfers
+  on tip_d
+  when (bal(x, ed) from tip_d) > five
+  reads sav, x
+  leg cash from world to k amount max(nought, bal(sav, ed) from tip_d)
+move close[n in ns]: transfers
+  on close_d[n]
+  when (bal(k, ed) from close_d[n]) > five
+  reads k, o1
+  ties by pos(n)
+  leg cash from o1 to k amount max(nought, bal(o1, ed) from close_d[n])
+move alfa: transfers
+  on alfa_d
+  when (bal(x, ed) from alfa_d) > five
+  reads sav, x
+  leg cash from world to x amount max(nought, bal(sav, ed) from alfa_d)
+move plain: transfers
+  on pd
+  leg cash from world to o1 amount pay
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  five = 5 PLN
+  nought = 0 PLN
+  opening[o1] = 60 PLN at 2026-01-01 start
+  opening[o2] = 60 PLN at 2026-01-01 start
+  opening[k] = 30 PLN at 2026-01-01 start
+  opening[sav] = 30 PLN at 2026-01-01 start
+  opening[x] = 60 PLN at 2026-01-01 start
+  ed = 2026-06-18
+  zeta_d = 2026-06-18
+  tip_d = 2026-04-06
+  close_d[p1] = 2026-03-24
+  close_d[p2] = 2026-04-06
+  alfa_d = 2026-04-06
+  pd = 2026-06-18
+  pay = 10 PLN
+ask p_o1: bal(o1, 2026-06-18)
+ask f_o1: bal(o1, 2026-06-18) from t for t in [2026-01-01, 2026-03-24, 2026-04-06, 2026-05-10]
+ask p_o2: bal(o2, 2026-12-31)
+ask f_o2: bal(o2, 2026-12-31) from t for t in [2026-01-01, 2026-03-24, 2026-04-06, 2026-05-10]
+ask p_k: bal(k, 2026-12-31)
+ask f_k: bal(k, 2026-12-31) from t for t in [2026-01-01, 2026-03-24, 2026-04-06, 2026-05-10]
+ask p_sav: bal(sav, 2026-12-31)
+ask f_sav: bal(sav, 2026-12-31) from t for t in [2026-01-01, 2026-03-24, 2026-04-06, 2026-05-10]
+ask p_x: bal(x, 2026-12-31)
+ask f_x: bal(x, 2026-12-31) from t for t in [2026-01-01, 2026-03-24, 2026-04-06, 2026-05-10]
+,,1:0,121:p_o1: 0.00 PLN
+  unfulfilled: plain
+  unfulfilled: zeta
+  left out: zeta, 1 instances, first 2026-06-18
+  cut 2026-06-30
+,32:spec/fixes/t232c/lost/n0475/f_o1,10:spec-t232c,26:run n0475.tally --ask f_o1,2375:11:n0475.tally,2354:model g
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+source s "x"
+unit PLN: currency minor 0.01
+index ns = [p1, p2]
+place o1: accounts PLN lives 2026-01-01..2026-06-18
+place o2: accounts PLN lives 2026-01-01..
+place k: accounts PLN lives 2026-01-01..
+place sav: accounts PLN lives 2026-01-01..
+place x: accounts PLN lives 2026-01-01..
+place world: outside lives 1900-01-01..
+input five: money PLN
+input nought: money PLN
+input ed: date
+input zeta_d: date
+input tip_d: date
+input close_d[n in ns]: date
+input alfa_d: date
+input pd: date
+input pay: money PLN
+move zeta: transfers
+  on zeta_d
+  reads o1
+  leg cash from o1 to x amount max(nought, bal(o1, ed) from zeta_d)
+move tip: transfers
+  on tip_d
+  when (bal(x, ed) from tip_d) > five
+  reads sav, x
+  leg cash from world to k amount max(nought, bal(sav, ed) from tip_d)
+move close[n in ns]: transfers
+  on close_d[n]
+  when (bal(k, ed) from close_d[n]) > five
+  reads k, o1
+  ties by pos(n)
+  leg cash from o1 to k amount max(nought, bal(o1, ed) from close_d[n])
+move alfa: transfers
+  on alfa_d
+  when (bal(x, ed) from alfa_d) > five
+  reads sav, x
+  leg cash from world to x amount max(nought, bal(sav, ed) from alfa_d)
+move plain: transfers
+  on pd
+  leg cash from world to o1 amount pay
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  five = 5 PLN
+  nought = 0 PLN
+  opening[o1] = 60 PLN at 2026-01-01 start
+  opening[o2] = 60 PLN at 2026-01-01 start
+  opening[k] = 30 PLN at 2026-01-01 start
+  opening[sav] = 30 PLN at 2026-01-01 start
+  opening[x] = 60 PLN at 2026-01-01 start
+  ed = 2026-06-18
+  zeta_d = 2026-06-18
+  tip_d = 2026-04-06
+  close_d[p1] = 2026-03-24
+  close_d[p2] = 2026-04-06
+  alfa_d = 2026-04-06
+  pd = 2026-06-18
+  pay = 10 PLN
+ask p_o1: bal(o1, 2026-06-18)
+ask f_o1: bal(o1, 2026-06-18) from t for t in [2026-01-01, 2026-03-24, 2026-04-06, 2026-05-10]
+ask p_o2: bal(o2, 2026-12-31)
+ask f_o2: bal(o2, 2026-12-31) from t for t in [2026-01-01, 2026-03-24, 2026-04-06, 2026-05-10]
+ask p_k: bal(k, 2026-12-31)
+ask f_k: bal(k, 2026-12-31) from t for t in [2026-01-01, 2026-03-24, 2026-04-06, 2026-05-10]
+ask p_sav: bal(sav, 2026-12-31)
+ask f_sav: bal(sav, 2026-12-31) from t for t in [2026-01-01, 2026-03-24, 2026-04-06, 2026-05-10]
+ask p_x: bal(x, 2026-12-31)
+ask f_x: bal(x, 2026-12-31) from t for t in [2026-01-01, 2026-03-24, 2026-04-06, 2026-05-10]
+,,1:0,388:f_o1 (t = 2026-01-01): 0.00 PLN
+  left out: zeta, 1 instances, first 2026-06-18
+  cut 2026-06-30
+f_o1 (t = 2026-03-24): 0.00 PLN
+  left out: zeta, 1 instances, first 2026-06-18
+  cut 2026-06-30
+f_o1 (t = 2026-04-06): 0.00 PLN
+  left out: zeta, 1 instances, first 2026-06-18
+  cut 2026-06-30
+f_o1 (t = 2026-05-10): 0.00 PLN
+  left out: zeta, 1 instances, first 2026-06-18
+  cut 2026-06-30
+,31:spec/fixes/t232c/lost/n0475/p_k,10:spec-t232c,25:run n0475.tally --ask p_k,2375:11:n0475.tally,2354:model g
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+source s "x"
+unit PLN: currency minor 0.01
+index ns = [p1, p2]
+place o1: accounts PLN lives 2026-01-01..2026-06-18
+place o2: accounts PLN lives 2026-01-01..
+place k: accounts PLN lives 2026-01-01..
+place sav: accounts PLN lives 2026-01-01..
+place x: accounts PLN lives 2026-01-01..
+place world: outside lives 1900-01-01..
+input five: money PLN
+input nought: money PLN
+input ed: date
+input zeta_d: date
+input tip_d: date
+input close_d[n in ns]: date
+input alfa_d: date
+input pd: date
+input pay: money PLN
+move zeta: transfers
+  on zeta_d
+  reads o1
+  leg cash from o1 to x amount max(nought, bal(o1, ed) from zeta_d)
+move tip: transfers
+  on tip_d
+  when (bal(x, ed) from tip_d) > five
+  reads sav, x
+  leg cash from world to k amount max(nought, bal(sav, ed) from tip_d)
+move close[n in ns]: transfers
+  on close_d[n]
+  when (bal(k, ed) from close_d[n]) > five
+  reads k, o1
+  ties by pos(n)
+  leg cash from o1 to k amount max(nought, bal(o1, ed) from close_d[n])
+move alfa: transfers
+  on alfa_d
+  when (bal(x, ed) from alfa_d) > five
+  reads sav, x
+  leg cash from world to x amount max(nought, bal(sav, ed) from alfa_d)
+move plain: transfers
+  on pd
+  leg cash from world to o1 amount pay
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  five = 5 PLN
+  nought = 0 PLN
+  opening[o1] = 60 PLN at 2026-01-01 start
+  opening[o2] = 60 PLN at 2026-01-01 start
+  opening[k] = 30 PLN at 2026-01-01 start
+  opening[sav] = 30 PLN at 2026-01-01 start
+  opening[x] = 60 PLN at 2026-01-01 start
+  ed = 2026-06-18
+  zeta_d = 2026-06-18
+  tip_d = 2026-04-06
+  close_d[p1] = 2026-03-24
+  close_d[p2] = 2026-04-06
+  alfa_d = 2026-04-06
+  pd = 2026-06-18
+  pay = 10 PLN
+ask p_o1: bal(o1, 2026-06-18)
+ask f_o1: bal(o1, 2026-06-18) from t for t in [2026-01-01, 2026-03-24, 2026-04-06, 2026-05-10]
+ask p_o2: bal(o2, 2026-12-31)
+ask f_o2: bal(o2, 2026-12-31) from t for t in [2026-01-01, 2026-03-24, 2026-04-06, 2026-05-10]
+ask p_k: bal(k, 2026-12-31)
+ask f_k: bal(k, 2026-12-31) from t for t in [2026-01-01, 2026-03-24, 2026-04-06, 2026-05-10]
+ask p_sav: bal(sav, 2026-12-31)
+ask f_sav: bal(sav, 2026-12-31) from t for t in [2026-01-01, 2026-03-24, 2026-04-06, 2026-05-10]
+ask p_x: bal(x, 2026-12-31)
+ask f_x: bal(x, 2026-12-31) from t for t in [2026-01-01, 2026-03-24, 2026-04-06, 2026-05-10]
+,,1:0,214:p_k: 60.00 PLN
+  unfulfilled: alfa
+  unfulfilled: tip
+  left out: alfa, 1 instances, first 2026-04-06
+  left out: tip, 1 instances, first 2026-04-06
+  left out: zeta, 1 instances, first 2026-06-18
+  cut 2026-06-30
+,31:spec/fixes/t232c/lost/n0475/f_k,10:spec-t232c,25:run n0475.tally --ask f_k,2375:11:n0475.tally,2354:model g
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+source s "x"
+unit PLN: currency minor 0.01
+index ns = [p1, p2]
+place o1: accounts PLN lives 2026-01-01..2026-06-18
+place o2: accounts PLN lives 2026-01-01..
+place k: accounts PLN lives 2026-01-01..
+place sav: accounts PLN lives 2026-01-01..
+place x: accounts PLN lives 2026-01-01..
+place world: outside lives 1900-01-01..
+input five: money PLN
+input nought: money PLN
+input ed: date
+input zeta_d: date
+input tip_d: date
+input close_d[n in ns]: date
+input alfa_d: date
+input pd: date
+input pay: money PLN
+move zeta: transfers
+  on zeta_d
+  reads o1
+  leg cash from o1 to x amount max(nought, bal(o1, ed) from zeta_d)
+move tip: transfers
+  on tip_d
+  when (bal(x, ed) from tip_d) > five
+  reads sav, x
+  leg cash from world to k amount max(nought, bal(sav, ed) from tip_d)
+move close[n in ns]: transfers
+  on close_d[n]
+  when (bal(k, ed) from close_d[n]) > five
+  reads k, o1
+  ties by pos(n)
+  leg cash from o1 to k amount max(nought, bal(o1, ed) from close_d[n])
+move alfa: transfers
+  on alfa_d
+  when (bal(x, ed) from alfa_d) > five
+  reads sav, x
+  leg cash from world to x amount max(nought, bal(sav, ed) from alfa_d)
+move plain: transfers
+  on pd
+  leg cash from world to o1 amount pay
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  five = 5 PLN
+  nought = 0 PLN
+  opening[o1] = 60 PLN at 2026-01-01 start
+  opening[o2] = 60 PLN at 2026-01-01 start
+  opening[k] = 30 PLN at 2026-01-01 start
+  opening[sav] = 30 PLN at 2026-01-01 start
+  opening[x] = 60 PLN at 2026-01-01 start
+  ed = 2026-06-18
+  zeta_d = 2026-06-18
+  tip_d = 2026-04-06
+  close_d[p1] = 2026-03-24
+  close_d[p2] = 2026-04-06
+  alfa_d = 2026-04-06
+  pd = 2026-06-18
+  pay = 10 PLN
+ask p_o1: bal(o1, 2026-06-18)
+ask f_o1: bal(o1, 2026-06-18) from t for t in [2026-01-01, 2026-03-24, 2026-04-06, 2026-05-10]
+ask p_o2: bal(o2, 2026-12-31)
+ask f_o2: bal(o2, 2026-12-31) from t for t in [2026-01-01, 2026-03-24, 2026-04-06, 2026-05-10]
+ask p_k: bal(k, 2026-12-31)
+ask f_k: bal(k, 2026-12-31) from t for t in [2026-01-01, 2026-03-24, 2026-04-06, 2026-05-10]
+ask p_sav: bal(sav, 2026-12-31)
+ask f_sav: bal(sav, 2026-12-31) from t for t in [2026-01-01, 2026-03-24, 2026-04-06, 2026-05-10]
+ask p_x: bal(x, 2026-12-31)
+ask f_x: bal(x, 2026-12-31) from t for t in [2026-01-01, 2026-03-24, 2026-04-06, 2026-05-10]
+,,1:0,807:f_k (t = 2026-01-01): 60.00 PLN
+  left out: alfa, 1 instances, first 2026-04-06
+  left out: tip, 1 instances, first 2026-04-06
+  left out: zeta, 1 instances, first 2026-06-18
+  cut 2026-06-30
+f_k (t = 2026-03-24): 60.00 PLN
+  left out: alfa, 1 instances, first 2026-04-06
+  left out: tip, 1 instances, first 2026-04-06
+  left out: zeta, 1 instances, first 2026-06-18
+  cut 2026-06-30
+f_k (t = 2026-04-06): 60.00 PLN
+  left out: alfa, 1 instances, first 2026-04-06
+  left out: tip, 1 instances, first 2026-04-06
+  left out: zeta, 1 instances, first 2026-06-18
+  cut 2026-06-30
+f_k (t = 2026-05-10): 60.00 PLN
+  unfulfilled: alfa
+  unfulfilled: tip
+  left out: alfa, 1 instances, first 2026-04-06
+  left out: tip, 1 instances, first 2026-04-06
+  left out: zeta, 1 instances, first 2026-06-18
+  cut 2026-06-30
+,31:spec/fixes/t232c/lost/n0475/p_x,10:spec-t232c,25:run n0475.tally --ask p_x,2375:11:n0475.tally,2354:model g
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+source s "x"
+unit PLN: currency minor 0.01
+index ns = [p1, p2]
+place o1: accounts PLN lives 2026-01-01..2026-06-18
+place o2: accounts PLN lives 2026-01-01..
+place k: accounts PLN lives 2026-01-01..
+place sav: accounts PLN lives 2026-01-01..
+place x: accounts PLN lives 2026-01-01..
+place world: outside lives 1900-01-01..
+input five: money PLN
+input nought: money PLN
+input ed: date
+input zeta_d: date
+input tip_d: date
+input close_d[n in ns]: date
+input alfa_d: date
+input pd: date
+input pay: money PLN
+move zeta: transfers
+  on zeta_d
+  reads o1
+  leg cash from o1 to x amount max(nought, bal(o1, ed) from zeta_d)
+move tip: transfers
+  on tip_d
+  when (bal(x, ed) from tip_d) > five
+  reads sav, x
+  leg cash from world to k amount max(nought, bal(sav, ed) from tip_d)
+move close[n in ns]: transfers
+  on close_d[n]
+  when (bal(k, ed) from close_d[n]) > five
+  reads k, o1
+  ties by pos(n)
+  leg cash from o1 to k amount max(nought, bal(o1, ed) from close_d[n])
+move alfa: transfers
+  on alfa_d
+  when (bal(x, ed) from alfa_d) > five
+  reads sav, x
+  leg cash from world to x amount max(nought, bal(sav, ed) from alfa_d)
+move plain: transfers
+  on pd
+  leg cash from world to o1 amount pay
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  five = 5 PLN
+  nought = 0 PLN
+  opening[o1] = 60 PLN at 2026-01-01 start
+  opening[o2] = 60 PLN at 2026-01-01 start
+  opening[k] = 30 PLN at 2026-01-01 start
+  opening[sav] = 30 PLN at 2026-01-01 start
+  opening[x] = 60 PLN at 2026-01-01 start
+  ed = 2026-06-18
+  zeta_d = 2026-06-18
+  tip_d = 2026-04-06
+  close_d[p1] = 2026-03-24
+  close_d[p2] = 2026-04-06
+  alfa_d = 2026-04-06
+  pd = 2026-06-18
+  pay = 10 PLN
+ask p_o1: bal(o1, 2026-06-18)
+ask f_o1: bal(o1, 2026-06-18) from t for t in [2026-01-01, 2026-03-24, 2026-04-06, 2026-05-10]
+ask p_o2: bal(o2, 2026-12-31)
+ask f_o2: bal(o2, 2026-12-31) from t for t in [2026-01-01, 2026-03-24, 2026-04-06, 2026-05-10]
+ask p_k: bal(k, 2026-12-31)
+ask f_k: bal(k, 2026-12-31) from t for t in [2026-01-01, 2026-03-24, 2026-04-06, 2026-05-10]
+ask p_sav: bal(sav, 2026-12-31)
+ask f_sav: bal(sav, 2026-12-31) from t for t in [2026-01-01, 2026-03-24, 2026-04-06, 2026-05-10]
+ask p_x: bal(x, 2026-12-31)
+ask f_x: bal(x, 2026-12-31) from t for t in [2026-01-01, 2026-03-24, 2026-04-06, 2026-05-10]
+,,1:0,190:p_x: 160.00 PLN
+  unfulfilled: alfa
+  unfulfilled: plain
+  unfulfilled: zeta
+  left out: alfa, 1 instances, first 2026-04-06
+  left out: zeta, 1 instances, first 2026-06-18
+  cut 2026-06-30
+,31:spec/fixes/t232c/lost/n0475/f_x,10:spec-t232c,25:run n0475.tally --ask f_x,2375:11:n0475.tally,2354:model g
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+source s "x"
+unit PLN: currency minor 0.01
+index ns = [p1, p2]
+place o1: accounts PLN lives 2026-01-01..2026-06-18
+place o2: accounts PLN lives 2026-01-01..
+place k: accounts PLN lives 2026-01-01..
+place sav: accounts PLN lives 2026-01-01..
+place x: accounts PLN lives 2026-01-01..
+place world: outside lives 1900-01-01..
+input five: money PLN
+input nought: money PLN
+input ed: date
+input zeta_d: date
+input tip_d: date
+input close_d[n in ns]: date
+input alfa_d: date
+input pd: date
+input pay: money PLN
+move zeta: transfers
+  on zeta_d
+  reads o1
+  leg cash from o1 to x amount max(nought, bal(o1, ed) from zeta_d)
+move tip: transfers
+  on tip_d
+  when (bal(x, ed) from tip_d) > five
+  reads sav, x
+  leg cash from world to k amount max(nought, bal(sav, ed) from tip_d)
+move close[n in ns]: transfers
+  on close_d[n]
+  when (bal(k, ed) from close_d[n]) > five
+  reads k, o1
+  ties by pos(n)
+  leg cash from o1 to k amount max(nought, bal(o1, ed) from close_d[n])
+move alfa: transfers
+  on alfa_d
+  when (bal(x, ed) from alfa_d) > five
+  reads sav, x
+  leg cash from world to x amount max(nought, bal(sav, ed) from alfa_d)
+move plain: transfers
+  on pd
+  leg cash from world to o1 amount pay
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  five = 5 PLN
+  nought = 0 PLN
+  opening[o1] = 60 PLN at 2026-01-01 start
+  opening[o2] = 60 PLN at 2026-01-01 start
+  opening[k] = 30 PLN at 2026-01-01 start
+  opening[sav] = 30 PLN at 2026-01-01 start
+  opening[x] = 60 PLN at 2026-01-01 start
+  ed = 2026-06-18
+  zeta_d = 2026-06-18
+  tip_d = 2026-04-06
+  close_d[p1] = 2026-03-24
+  close_d[p2] = 2026-04-06
+  alfa_d = 2026-04-06
+  pd = 2026-06-18
+  pay = 10 PLN
+ask p_o1: bal(o1, 2026-06-18)
+ask f_o1: bal(o1, 2026-06-18) from t for t in [2026-01-01, 2026-03-24, 2026-04-06, 2026-05-10]
+ask p_o2: bal(o2, 2026-12-31)
+ask f_o2: bal(o2, 2026-12-31) from t for t in [2026-01-01, 2026-03-24, 2026-04-06, 2026-05-10]
+ask p_k: bal(k, 2026-12-31)
+ask f_k: bal(k, 2026-12-31) from t for t in [2026-01-01, 2026-03-24, 2026-04-06, 2026-05-10]
+ask p_sav: bal(sav, 2026-12-31)
+ask f_sav: bal(sav, 2026-12-31) from t for t in [2026-01-01, 2026-03-24, 2026-04-06, 2026-05-10]
+ask p_x: bal(x, 2026-12-31)
+ask f_x: bal(x, 2026-12-31) from t for t in [2026-01-01, 2026-03-24, 2026-04-06, 2026-05-10]
+,,1:0,604:f_x (t = 2026-01-01): 160.00 PLN
+  left out: alfa, 1 instances, first 2026-04-06
+  left out: zeta, 1 instances, first 2026-06-18
+  cut 2026-06-30
+f_x (t = 2026-03-24): 160.00 PLN
+  left out: alfa, 1 instances, first 2026-04-06
+  left out: zeta, 1 instances, first 2026-06-18
+  cut 2026-06-30
+f_x (t = 2026-04-06): 160.00 PLN
+  left out: alfa, 1 instances, first 2026-04-06
+  left out: zeta, 1 instances, first 2026-06-18
+  cut 2026-06-30
+f_x (t = 2026-05-10): 160.00 PLN
+  unfulfilled: alfa
+  left out: alfa, 1 instances, first 2026-04-06
+  left out: zeta, 1 instances, first 2026-06-18
+  cut 2026-06-30
+,31:spec/fixes/t232c/lost/n0475/fwd,10:spec-t232c,15:run n0475.tally,2375:11:n0475.tally,2354:model g
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+source s "x"
+unit PLN: currency minor 0.01
+index ns = [p1, p2]
+place o1: accounts PLN lives 2026-01-01..2026-06-18
+place o2: accounts PLN lives 2026-01-01..
+place k: accounts PLN lives 2026-01-01..
+place sav: accounts PLN lives 2026-01-01..
+place x: accounts PLN lives 2026-01-01..
+place world: outside lives 1900-01-01..
+input five: money PLN
+input nought: money PLN
+input ed: date
+input zeta_d: date
+input tip_d: date
+input close_d[n in ns]: date
+input alfa_d: date
+input pd: date
+input pay: money PLN
+move zeta: transfers
+  on zeta_d
+  reads o1
+  leg cash from o1 to x amount max(nought, bal(o1, ed) from zeta_d)
+move tip: transfers
+  on tip_d
+  when (bal(x, ed) from tip_d) > five
+  reads sav, x
+  leg cash from world to k amount max(nought, bal(sav, ed) from tip_d)
+move close[n in ns]: transfers
+  on close_d[n]
+  when (bal(k, ed) from close_d[n]) > five
+  reads k, o1
+  ties by pos(n)
+  leg cash from o1 to k amount max(nought, bal(o1, ed) from close_d[n])
+move alfa: transfers
+  on alfa_d
+  when (bal(x, ed) from alfa_d) > five
+  reads sav, x
+  leg cash from world to x amount max(nought, bal(sav, ed) from alfa_d)
+move plain: transfers
+  on pd
+  leg cash from world to o1 amount pay
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  five = 5 PLN
+  nought = 0 PLN
+  opening[o1] = 60 PLN at 2026-01-01 start
+  opening[o2] = 60 PLN at 2026-01-01 start
+  opening[k] = 30 PLN at 2026-01-01 start
+  opening[sav] = 30 PLN at 2026-01-01 start
+  opening[x] = 60 PLN at 2026-01-01 start
+  ed = 2026-06-18
+  zeta_d = 2026-06-18
+  tip_d = 2026-04-06
+  close_d[p1] = 2026-03-24
+  close_d[p2] = 2026-04-06
+  alfa_d = 2026-04-06
+  pd = 2026-06-18
+  pay = 10 PLN
+ask p_o1: bal(o1, 2026-06-18)
+ask f_o1: bal(o1, 2026-06-18) from t for t in [2026-01-01, 2026-03-24, 2026-04-06, 2026-05-10]
+ask p_o2: bal(o2, 2026-12-31)
+ask f_o2: bal(o2, 2026-12-31) from t for t in [2026-01-01, 2026-03-24, 2026-04-06, 2026-05-10]
+ask p_k: bal(k, 2026-12-31)
+ask f_k: bal(k, 2026-12-31) from t for t in [2026-01-01, 2026-03-24, 2026-04-06, 2026-05-10]
+ask p_sav: bal(sav, 2026-12-31)
+ask f_sav: bal(sav, 2026-12-31) from t for t in [2026-01-01, 2026-03-24, 2026-04-06, 2026-05-10]
+ask p_x: bal(x, 2026-12-31)
+ask f_x: bal(x, 2026-12-31) from t for t in [2026-01-01, 2026-03-24, 2026-04-06, 2026-05-10]
+,,1:0,2795:f_k (t = 2026-01-01): 60.00 PLN
+  left out: alfa, 1 instances, first 2026-04-06
+  left out: tip, 1 instances, first 2026-04-06
+  left out: zeta, 1 instances, first 2026-06-18
+  cut 2026-06-30
+f_k (t = 2026-03-24): 60.00 PLN
+  left out: alfa, 1 instances, first 2026-04-06
+  left out: tip, 1 instances, first 2026-04-06
+  left out: zeta, 1 instances, first 2026-06-18
+  cut 2026-06-30
+f_k (t = 2026-04-06): 60.00 PLN
+  left out: alfa, 1 instances, first 2026-04-06
+  left out: tip, 1 instances, first 2026-04-06
+  left out: zeta, 1 instances, first 2026-06-18
+  cut 2026-06-30
+f_k (t = 2026-05-10): 60.00 PLN
+  unfulfilled: alfa
+  unfulfilled: tip
+  left out: alfa, 1 instances, first 2026-04-06
+  left out: tip, 1 instances, first 2026-04-06
+  left out: zeta, 1 instances, first 2026-06-18
+  cut 2026-06-30
+f_o1 (t = 2026-01-01): 0.00 PLN
+  left out: zeta, 1 instances, first 2026-06-18
+  cut 2026-06-30
+f_o1 (t = 2026-03-24): 0.00 PLN
+  left out: zeta, 1 instances, first 2026-06-18
+  cut 2026-06-30
+f_o1 (t = 2026-04-06): 0.00 PLN
+  left out: zeta, 1 instances, first 2026-06-18
+  cut 2026-06-30
+f_o1 (t = 2026-05-10): 0.00 PLN
+  left out: zeta, 1 instances, first 2026-06-18
+  cut 2026-06-30
+f_o2 (t = 2026-01-01): 60.00 PLN
+  cut 2026-06-30
+f_o2 (t = 2026-03-24): 60.00 PLN
+  cut 2026-06-30
+f_o2 (t = 2026-04-06): 60.00 PLN
+  cut 2026-06-30
+f_o2 (t = 2026-05-10): 60.00 PLN
+  cut 2026-06-30
+f_sav (t = 2026-01-01): 30.00 PLN
+  cut 2026-06-30
+f_sav (t = 2026-03-24): 30.00 PLN
+  cut 2026-06-30
+f_sav (t = 2026-04-06): 30.00 PLN
+  cut 2026-06-30
+f_sav (t = 2026-05-10): 30.00 PLN
+  cut 2026-06-30
+f_x (t = 2026-01-01): 160.00 PLN
+  left out: alfa, 1 instances, first 2026-04-06
+  left out: zeta, 1 instances, first 2026-06-18
+  cut 2026-06-30
+f_x (t = 2026-03-24): 160.00 PLN
+  left out: alfa, 1 instances, first 2026-04-06
+  left out: zeta, 1 instances, first 2026-06-18
+  cut 2026-06-30
+f_x (t = 2026-04-06): 160.00 PLN
+  left out: alfa, 1 instances, first 2026-04-06
+  left out: zeta, 1 instances, first 2026-06-18
+  cut 2026-06-30
+f_x (t = 2026-05-10): 160.00 PLN
+  unfulfilled: alfa
+  left out: alfa, 1 instances, first 2026-04-06
+  left out: zeta, 1 instances, first 2026-06-18
+  cut 2026-06-30
+p_k: 60.00 PLN
+  unfulfilled: alfa
+  unfulfilled: tip
+  left out: alfa, 1 instances, first 2026-04-06
+  left out: tip, 1 instances, first 2026-04-06
+  left out: zeta, 1 instances, first 2026-06-18
+  cut 2026-06-30
+p_o1: 0.00 PLN
+  unfulfilled: plain
+  unfulfilled: zeta
+  left out: zeta, 1 instances, first 2026-06-18
+  cut 2026-06-30
+p_o2: 60.00 PLN
+  cut 2026-06-30
+p_sav: 30.00 PLN
+  cut 2026-06-30
+p_x: 160.00 PLN
+  unfulfilled: alfa
+  unfulfilled: plain
+  unfulfilled: zeta
+  left out: alfa, 1 instances, first 2026-04-06
+  left out: zeta, 1 instances, first 2026-06-18
+  cut 2026-06-30
+,32:spec/fixes/t232c/lost/n0686/f_o1,10:spec-t232c,26:run n0686.tally --ask f_o1,2359:11:n0686.tally,2338:model g
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+source s "x"
+unit PLN: currency minor 0.01
+index ns = [p1, p2]
+place o1: accounts PLN lives 2026-01-01..2026-06-14
+place o2: accounts PLN lives 2026-01-01..
+place k: accounts PLN lives 2026-01-01..
+place sav: accounts PLN lives 2026-01-01..
+place x: accounts PLN lives 2026-01-01..
+place world: outside lives 1900-01-01..
+input five: money PLN
+input nought: money PLN
+input ed: date
+input zeta_d: date
+input alfa_d[n in ns]: date
+input close_d: date
+input tip_d: date
+input pd: date
+input pay: money PLN
+move zeta: transfers
+  on zeta_d
+  when (bal(k, ed) from zeta_d) > five
+  reads k, o1
+  leg cash from o1 to x amount max(nought, bal(o1, ed) from zeta_d)
+move alfa[n in ns]: transfers
+  on alfa_d[n]
+  reads o1
+  ties by pos(n)
+  leg cash from x to sav amount max(nought, bal(o1, ed) from alfa_d[n])
+move close: transfers
+  on close_d
+  when (bal(o1, ed) from close_d) > five
+  reads o1
+  leg cash from k to x amount max(nought, bal(o1, ed) from close_d)
+move tip: transfers
+  on tip_d
+  when (bal(sav, ed) from tip_d) > five
+  reads sav
+  leg cash from k to sav amount max(nought, bal(sav, ed) from tip_d)
+move plain: transfers
+  on pd
+  leg cash from world to k amount pay
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  five = 5 PLN
+  nought = 0 PLN
+  opening[o1] = 30 PLN at 2026-01-01 start
+  opening[o2] = 30 PLN at 2026-01-01 start
+  opening[k] = 60 PLN at 2026-01-01 start
+  opening[sav] = 0 PLN at 2026-01-01 start
+  opening[x] = 10 PLN at 2026-01-01 start
+  ed = 2026-06-14
+  zeta_d = 2026-06-14
+  alfa_d[p1] = 2026-04-25
+  alfa_d[p2] = 2026-05-05
+  close_d = 2026-04-25
+  tip_d = 2026-04-25
+  pd = 2026-04-25
+  pay = 10 PLN
+ask p_o1: bal(o1, 2026-06-14)
+ask f_o1: bal(o1, 2026-06-14) from t for t in [2026-01-01, 2026-03-23, 2026-04-25, 2026-05-05]
+ask p_o2: bal(o2, 2026-12-31)
+ask f_o2: bal(o2, 2026-12-31) from t for t in [2026-01-01, 2026-03-23, 2026-04-25, 2026-05-05]
+ask p_k: bal(k, 2026-12-31)
+ask f_k: bal(k, 2026-12-31) from t for t in [2026-01-01, 2026-03-23, 2026-04-25, 2026-05-05]
+ask p_sav: bal(sav, 2026-12-31)
+ask f_sav: bal(sav, 2026-12-31) from t for t in [2026-01-01, 2026-03-23, 2026-04-25, 2026-05-05]
+ask p_x: bal(x, 2026-12-31)
+ask f_x: bal(x, 2026-12-31) from t for t in [2026-01-01, 2026-03-23, 2026-04-25, 2026-05-05]
+,,1:0,409:f_o1 (t = 2026-01-01): 0.00 PLN
+  left out: zeta, 1 instances, first 2026-06-14
+  cut 2026-06-30
+f_o1 (t = 2026-03-23): 0.00 PLN
+  left out: zeta, 1 instances, first 2026-06-14
+  cut 2026-06-30
+f_o1 (t = 2026-04-25): 0.00 PLN
+  left out: zeta, 1 instances, first 2026-06-14
+  cut 2026-06-30
+f_o1 (t = 2026-05-05): 0.00 PLN
+  unfulfilled: plain
+  left out: zeta, 1 instances, first 2026-06-14
+  cut 2026-06-30
+,31:spec/fixes/t232c/lost/n0686/f_k,10:spec-t232c,25:run n0686.tally --ask f_k,2359:11:n0686.tally,2338:model g
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+source s "x"
+unit PLN: currency minor 0.01
+index ns = [p1, p2]
+place o1: accounts PLN lives 2026-01-01..2026-06-14
+place o2: accounts PLN lives 2026-01-01..
+place k: accounts PLN lives 2026-01-01..
+place sav: accounts PLN lives 2026-01-01..
+place x: accounts PLN lives 2026-01-01..
+place world: outside lives 1900-01-01..
+input five: money PLN
+input nought: money PLN
+input ed: date
+input zeta_d: date
+input alfa_d[n in ns]: date
+input close_d: date
+input tip_d: date
+input pd: date
+input pay: money PLN
+move zeta: transfers
+  on zeta_d
+  when (bal(k, ed) from zeta_d) > five
+  reads k, o1
+  leg cash from o1 to x amount max(nought, bal(o1, ed) from zeta_d)
+move alfa[n in ns]: transfers
+  on alfa_d[n]
+  reads o1
+  ties by pos(n)
+  leg cash from x to sav amount max(nought, bal(o1, ed) from alfa_d[n])
+move close: transfers
+  on close_d
+  when (bal(o1, ed) from close_d) > five
+  reads o1
+  leg cash from k to x amount max(nought, bal(o1, ed) from close_d)
+move tip: transfers
+  on tip_d
+  when (bal(sav, ed) from tip_d) > five
+  reads sav
+  leg cash from k to sav amount max(nought, bal(sav, ed) from tip_d)
+move plain: transfers
+  on pd
+  leg cash from world to k amount pay
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  five = 5 PLN
+  nought = 0 PLN
+  opening[o1] = 30 PLN at 2026-01-01 start
+  opening[o2] = 30 PLN at 2026-01-01 start
+  opening[k] = 60 PLN at 2026-01-01 start
+  opening[sav] = 0 PLN at 2026-01-01 start
+  opening[x] = 10 PLN at 2026-01-01 start
+  ed = 2026-06-14
+  zeta_d = 2026-06-14
+  alfa_d[p1] = 2026-04-25
+  alfa_d[p2] = 2026-05-05
+  close_d = 2026-04-25
+  tip_d = 2026-04-25
+  pd = 2026-04-25
+  pay = 10 PLN
+ask p_o1: bal(o1, 2026-06-14)
+ask f_o1: bal(o1, 2026-06-14) from t for t in [2026-01-01, 2026-03-23, 2026-04-25, 2026-05-05]
+ask p_o2: bal(o2, 2026-12-31)
+ask f_o2: bal(o2, 2026-12-31) from t for t in [2026-01-01, 2026-03-23, 2026-04-25, 2026-05-05]
+ask p_k: bal(k, 2026-12-31)
+ask f_k: bal(k, 2026-12-31) from t for t in [2026-01-01, 2026-03-23, 2026-04-25, 2026-05-05]
+ask p_sav: bal(sav, 2026-12-31)
+ask f_sav: bal(sav, 2026-12-31) from t for t in [2026-01-01, 2026-03-23, 2026-04-25, 2026-05-05]
+ask p_x: bal(x, 2026-12-31)
+ask f_x: bal(x, 2026-12-31) from t for t in [2026-01-01, 2026-03-23, 2026-04-25, 2026-05-05]
+,,1:0,217:f_k (t = 2026-01-01): 70.00 PLN
+  cut 2026-06-30
+f_k (t = 2026-03-23): 70.00 PLN
+  cut 2026-06-30
+f_k (t = 2026-04-25): 70.00 PLN
+  cut 2026-06-30
+f_k (t = 2026-05-05): 70.00 PLN
+  unfulfilled: plain
+  cut 2026-06-30
+,33:spec/fixes/t232c/lost/n0686/f_sav,10:spec-t232c,27:run n0686.tally --ask f_sav,2359:11:n0686.tally,2338:model g
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+source s "x"
+unit PLN: currency minor 0.01
+index ns = [p1, p2]
+place o1: accounts PLN lives 2026-01-01..2026-06-14
+place o2: accounts PLN lives 2026-01-01..
+place k: accounts PLN lives 2026-01-01..
+place sav: accounts PLN lives 2026-01-01..
+place x: accounts PLN lives 2026-01-01..
+place world: outside lives 1900-01-01..
+input five: money PLN
+input nought: money PLN
+input ed: date
+input zeta_d: date
+input alfa_d[n in ns]: date
+input close_d: date
+input tip_d: date
+input pd: date
+input pay: money PLN
+move zeta: transfers
+  on zeta_d
+  when (bal(k, ed) from zeta_d) > five
+  reads k, o1
+  leg cash from o1 to x amount max(nought, bal(o1, ed) from zeta_d)
+move alfa[n in ns]: transfers
+  on alfa_d[n]
+  reads o1
+  ties by pos(n)
+  leg cash from x to sav amount max(nought, bal(o1, ed) from alfa_d[n])
+move close: transfers
+  on close_d
+  when (bal(o1, ed) from close_d) > five
+  reads o1
+  leg cash from k to x amount max(nought, bal(o1, ed) from close_d)
+move tip: transfers
+  on tip_d
+  when (bal(sav, ed) from tip_d) > five
+  reads sav
+  leg cash from k to sav amount max(nought, bal(sav, ed) from tip_d)
+move plain: transfers
+  on pd
+  leg cash from world to k amount pay
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  five = 5 PLN
+  nought = 0 PLN
+  opening[o1] = 30 PLN at 2026-01-01 start
+  opening[o2] = 30 PLN at 2026-01-01 start
+  opening[k] = 60 PLN at 2026-01-01 start
+  opening[sav] = 0 PLN at 2026-01-01 start
+  opening[x] = 10 PLN at 2026-01-01 start
+  ed = 2026-06-14
+  zeta_d = 2026-06-14
+  alfa_d[p1] = 2026-04-25
+  alfa_d[p2] = 2026-05-05
+  close_d = 2026-04-25
+  tip_d = 2026-04-25
+  pd = 2026-04-25
+  pay = 10 PLN
+ask p_o1: bal(o1, 2026-06-14)
+ask f_o1: bal(o1, 2026-06-14) from t for t in [2026-01-01, 2026-03-23, 2026-04-25, 2026-05-05]
+ask p_o2: bal(o2, 2026-12-31)
+ask f_o2: bal(o2, 2026-12-31) from t for t in [2026-01-01, 2026-03-23, 2026-04-25, 2026-05-05]
+ask p_k: bal(k, 2026-12-31)
+ask f_k: bal(k, 2026-12-31) from t for t in [2026-01-01, 2026-03-23, 2026-04-25, 2026-05-05]
+ask p_sav: bal(sav, 2026-12-31)
+ask f_sav: bal(sav, 2026-12-31) from t for t in [2026-01-01, 2026-03-23, 2026-04-25, 2026-05-05]
+ask p_x: bal(x, 2026-12-31)
+ask f_x: bal(x, 2026-12-31) from t for t in [2026-01-01, 2026-03-23, 2026-04-25, 2026-05-05]
+,,1:0,200:f_sav (t = 2026-01-01): 0.00 PLN
+  cut 2026-06-30
+f_sav (t = 2026-03-23): 0.00 PLN
+  cut 2026-06-30
+f_sav (t = 2026-04-25): 0.00 PLN
+  cut 2026-06-30
+f_sav (t = 2026-05-05): 0.00 PLN
+  cut 2026-06-30
+,31:spec/fixes/t232c/lost/n0686/f_x,10:spec-t232c,25:run n0686.tally --ask f_x,2359:11:n0686.tally,2338:model g
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+source s "x"
+unit PLN: currency minor 0.01
+index ns = [p1, p2]
+place o1: accounts PLN lives 2026-01-01..2026-06-14
+place o2: accounts PLN lives 2026-01-01..
+place k: accounts PLN lives 2026-01-01..
+place sav: accounts PLN lives 2026-01-01..
+place x: accounts PLN lives 2026-01-01..
+place world: outside lives 1900-01-01..
+input five: money PLN
+input nought: money PLN
+input ed: date
+input zeta_d: date
+input alfa_d[n in ns]: date
+input close_d: date
+input tip_d: date
+input pd: date
+input pay: money PLN
+move zeta: transfers
+  on zeta_d
+  when (bal(k, ed) from zeta_d) > five
+  reads k, o1
+  leg cash from o1 to x amount max(nought, bal(o1, ed) from zeta_d)
+move alfa[n in ns]: transfers
+  on alfa_d[n]
+  reads o1
+  ties by pos(n)
+  leg cash from x to sav amount max(nought, bal(o1, ed) from alfa_d[n])
+move close: transfers
+  on close_d
+  when (bal(o1, ed) from close_d) > five
+  reads o1
+  leg cash from k to x amount max(nought, bal(o1, ed) from close_d)
+move tip: transfers
+  on tip_d
+  when (bal(sav, ed) from tip_d) > five
+  reads sav
+  leg cash from k to sav amount max(nought, bal(sav, ed) from tip_d)
+move plain: transfers
+  on pd
+  leg cash from world to k amount pay
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  five = 5 PLN
+  nought = 0 PLN
+  opening[o1] = 30 PLN at 2026-01-01 start
+  opening[o2] = 30 PLN at 2026-01-01 start
+  opening[k] = 60 PLN at 2026-01-01 start
+  opening[sav] = 0 PLN at 2026-01-01 start
+  opening[x] = 10 PLN at 2026-01-01 start
+  ed = 2026-06-14
+  zeta_d = 2026-06-14
+  alfa_d[p1] = 2026-04-25
+  alfa_d[p2] = 2026-05-05
+  close_d = 2026-04-25
+  tip_d = 2026-04-25
+  pd = 2026-04-25
+  pay = 10 PLN
+ask p_o1: bal(o1, 2026-06-14)
+ask f_o1: bal(o1, 2026-06-14) from t for t in [2026-01-01, 2026-03-23, 2026-04-25, 2026-05-05]
+ask p_o2: bal(o2, 2026-12-31)
+ask f_o2: bal(o2, 2026-12-31) from t for t in [2026-01-01, 2026-03-23, 2026-04-25, 2026-05-05]
+ask p_k: bal(k, 2026-12-31)
+ask f_k: bal(k, 2026-12-31) from t for t in [2026-01-01, 2026-03-23, 2026-04-25, 2026-05-05]
+ask p_sav: bal(sav, 2026-12-31)
+ask f_sav: bal(sav, 2026-12-31) from t for t in [2026-01-01, 2026-03-23, 2026-04-25, 2026-05-05]
+ask p_x: bal(x, 2026-12-31)
+ask f_x: bal(x, 2026-12-31) from t for t in [2026-01-01, 2026-03-23, 2026-04-25, 2026-05-05]
+,,1:0,409:f_x (t = 2026-01-01): 40.00 PLN
+  left out: zeta, 1 instances, first 2026-06-14
+  cut 2026-06-30
+f_x (t = 2026-03-23): 40.00 PLN
+  left out: zeta, 1 instances, first 2026-06-14
+  cut 2026-06-30
+f_x (t = 2026-04-25): 40.00 PLN
+  left out: zeta, 1 instances, first 2026-06-14
+  cut 2026-06-30
+f_x (t = 2026-05-05): 40.00 PLN
+  unfulfilled: plain
+  left out: zeta, 1 instances, first 2026-06-14
+  cut 2026-06-30
+,31:spec/fixes/t232c/lost/n0686/fwd,10:spec-t232c,15:run n0686.tally,2359:11:n0686.tally,2338:model g
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+source s "x"
+unit PLN: currency minor 0.01
+index ns = [p1, p2]
+place o1: accounts PLN lives 2026-01-01..2026-06-14
+place o2: accounts PLN lives 2026-01-01..
+place k: accounts PLN lives 2026-01-01..
+place sav: accounts PLN lives 2026-01-01..
+place x: accounts PLN lives 2026-01-01..
+place world: outside lives 1900-01-01..
+input five: money PLN
+input nought: money PLN
+input ed: date
+input zeta_d: date
+input alfa_d[n in ns]: date
+input close_d: date
+input tip_d: date
+input pd: date
+input pay: money PLN
+move zeta: transfers
+  on zeta_d
+  when (bal(k, ed) from zeta_d) > five
+  reads k, o1
+  leg cash from o1 to x amount max(nought, bal(o1, ed) from zeta_d)
+move alfa[n in ns]: transfers
+  on alfa_d[n]
+  reads o1
+  ties by pos(n)
+  leg cash from x to sav amount max(nought, bal(o1, ed) from alfa_d[n])
+move close: transfers
+  on close_d
+  when (bal(o1, ed) from close_d) > five
+  reads o1
+  leg cash from k to x amount max(nought, bal(o1, ed) from close_d)
+move tip: transfers
+  on tip_d
+  when (bal(sav, ed) from tip_d) > five
+  reads sav
+  leg cash from k to sav amount max(nought, bal(sav, ed) from tip_d)
+move plain: transfers
+  on pd
+  leg cash from world to k amount pay
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  five = 5 PLN
+  nought = 0 PLN
+  opening[o1] = 30 PLN at 2026-01-01 start
+  opening[o2] = 30 PLN at 2026-01-01 start
+  opening[k] = 60 PLN at 2026-01-01 start
+  opening[sav] = 0 PLN at 2026-01-01 start
+  opening[x] = 10 PLN at 2026-01-01 start
+  ed = 2026-06-14
+  zeta_d = 2026-06-14
+  alfa_d[p1] = 2026-04-25
+  alfa_d[p2] = 2026-05-05
+  close_d = 2026-04-25
+  tip_d = 2026-04-25
+  pd = 2026-04-25
+  pay = 10 PLN
+ask p_o1: bal(o1, 2026-06-14)
+ask f_o1: bal(o1, 2026-06-14) from t for t in [2026-01-01, 2026-03-23, 2026-04-25, 2026-05-05]
+ask p_o2: bal(o2, 2026-12-31)
+ask f_o2: bal(o2, 2026-12-31) from t for t in [2026-01-01, 2026-03-23, 2026-04-25, 2026-05-05]
+ask p_k: bal(k, 2026-12-31)
+ask f_k: bal(k, 2026-12-31) from t for t in [2026-01-01, 2026-03-23, 2026-04-25, 2026-05-05]
+ask p_sav: bal(sav, 2026-12-31)
+ask f_sav: bal(sav, 2026-12-31) from t for t in [2026-01-01, 2026-03-23, 2026-04-25, 2026-05-05]
+ask p_x: bal(x, 2026-12-31)
+ask f_x: bal(x, 2026-12-31) from t for t in [2026-01-01, 2026-03-23, 2026-04-25, 2026-05-05]
+,,1:0,1796:f_k (t = 2026-01-01): 70.00 PLN
+  cut 2026-06-30
+f_k (t = 2026-03-23): 70.00 PLN
+  cut 2026-06-30
+f_k (t = 2026-04-25): 70.00 PLN
+  cut 2026-06-30
+f_k (t = 2026-05-05): 70.00 PLN
+  unfulfilled: plain
+  cut 2026-06-30
+f_o1 (t = 2026-01-01): 0.00 PLN
+  left out: zeta, 1 instances, first 2026-06-14
+  cut 2026-06-30
+f_o1 (t = 2026-03-23): 0.00 PLN
+  left out: zeta, 1 instances, first 2026-06-14
+  cut 2026-06-30
+f_o1 (t = 2026-04-25): 0.00 PLN
+  left out: zeta, 1 instances, first 2026-06-14
+  cut 2026-06-30
+f_o1 (t = 2026-05-05): 0.00 PLN
+  unfulfilled: plain
+  left out: zeta, 1 instances, first 2026-06-14
+  cut 2026-06-30
+f_o2 (t = 2026-01-01): 30.00 PLN
+  cut 2026-06-30
+f_o2 (t = 2026-03-23): 30.00 PLN
+  cut 2026-06-30
+f_o2 (t = 2026-04-25): 30.00 PLN
+  cut 2026-06-30
+f_o2 (t = 2026-05-05): 30.00 PLN
+  cut 2026-06-30
+f_sav (t = 2026-01-01): 0.00 PLN
+  cut 2026-06-30
+f_sav (t = 2026-03-23): 0.00 PLN
+  cut 2026-06-30
+f_sav (t = 2026-04-25): 0.00 PLN
+  cut 2026-06-30
+f_sav (t = 2026-05-05): 0.00 PLN
+  cut 2026-06-30
+f_x (t = 2026-01-01): 40.00 PLN
+  left out: zeta, 1 instances, first 2026-06-14
+  cut 2026-06-30
+f_x (t = 2026-03-23): 40.00 PLN
+  left out: zeta, 1 instances, first 2026-06-14
+  cut 2026-06-30
+f_x (t = 2026-04-25): 40.00 PLN
+  left out: zeta, 1 instances, first 2026-06-14
+  cut 2026-06-30
+f_x (t = 2026-05-05): 40.00 PLN
+  unfulfilled: plain
+  left out: zeta, 1 instances, first 2026-06-14
+  cut 2026-06-30
+p_k: 70.00 PLN
+  unfulfilled: plain
+  cut 2026-06-30
+p_o1: 0.00 PLN
+  unfulfilled: plain
+  unfulfilled: zeta
+  left out: zeta, 1 instances, first 2026-06-14
+  cut 2026-06-30
+p_o2: 30.00 PLN
+  cut 2026-06-30
+p_sav: 0.00 PLN
+  cut 2026-06-30
+p_x: 40.00 PLN
+  unfulfilled: plain
+  unfulfilled: zeta
+  left out: zeta, 1 instances, first 2026-06-14
+  cut 2026-06-30
+,32:spec/fixes/t232c/lost/n0755/p_o1,10:spec-t232c,26:run n0755.tally --ask p_o1,2302:11:n0755.tally,2281:model g
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+source s "x"
+unit PLN: currency minor 0.01
+index ns = [p1, p2]
+place o1: accounts PLN lives 2026-01-01..2026-06-20
+place o2: accounts PLN lives 2026-01-01..
+place k: accounts PLN lives 2026-01-01..
+place sav: accounts PLN lives 2026-01-01..
+place x: accounts PLN lives 2026-01-01..
+place world: outside lives 1900-01-01..
+input five: money PLN
+input nought: money PLN
+input ed: date
+input tip_d[n in ns]: date
+input zeta_d[n in ns]: date
+input beta_d: date
+input alfa_d: date
+move tip[n in ns]: transfers
+  on tip_d[n]
+  when (bal(k, ed) from tip_d[n]) > five
+  reads k, o1
+  ties by pos(n)
+  leg cash from o1 to world amount max(nought, bal(o1, ed) from tip_d[n])
+move zeta[n in ns]: transfers
+  on zeta_d[n]
+  when (bal(sav, ed) from zeta_d[n]) > five
+  reads sav
+  ties by pos(n)
+  leg cash from world to k amount max(nought, bal(sav, ed) from zeta_d[n])
+move beta: transfers
+  on beta_d
+  when (bal(o1, ed) from beta_d) > five
+  reads o1
+  leg cash from world to sav amount max(nought, bal(o1, ed) from beta_d)
+move alfa: transfers
+  on alfa_d
+  reads o1
+  leg cash from k to x amount max(nought, bal(o1, ed) from alfa_d)
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  five = 5 PLN
+  nought = 0 PLN
+  opening[o1] = 30 PLN at 2026-01-01 start
+  opening[o2] = 0 PLN at 2026-01-01 start
+  opening[k] = 10 PLN at 2026-01-01 start
+  opening[sav] = 10 PLN at 2026-01-01 start
+  opening[x] = 30 PLN at 2026-01-01 start
+  ed = 2026-06-20
+  tip_d[p1] = 2026-02-01
+  tip_d[p2] = 2026-06-20
+  zeta_d[p1] = 2026-03-24
+  zeta_d[p2] = 2026-05-11
+  beta_d = 2026-05-11
+  alfa_d = 2026-05-11
+ask p_o1: bal(o1, 2026-06-20)
+ask f_o1: bal(o1, 2026-06-20) from t for t in [2026-01-01, 2026-03-24, 2026-04-22, 2026-05-11]
+ask p_o2: bal(o2, 2026-12-31)
+ask f_o2: bal(o2, 2026-12-31) from t for t in [2026-01-01, 2026-03-24, 2026-04-22, 2026-05-11]
+ask p_k: bal(k, 2026-12-31)
+ask f_k: bal(k, 2026-12-31) from t for t in [2026-01-01, 2026-03-24, 2026-04-22, 2026-05-11]
+ask p_sav: bal(sav, 2026-12-31)
+ask f_sav: bal(sav, 2026-12-31) from t for t in [2026-01-01, 2026-03-24, 2026-04-22, 2026-05-11]
+ask p_x: bal(x, 2026-12-31)
+ask f_x: bal(x, 2026-12-31) from t for t in [2026-01-01, 2026-03-24, 2026-04-22, 2026-05-11]
+,,1:0,198:p_o1: 0.00 PLN
+  unfulfilled: tip[p1]
+  left out: tip, 2 instances, first 2026-02-01
+  left out: zeta, 1 instances, first 2026-05-11
+  left out: zeta, 2 instances, first 2026-03-24
+  cut 2026-06-30
+,32:spec/fixes/t232c/lost/n0755/f_o1,10:spec-t232c,26:run n0755.tally --ask f_o1,2302:11:n0755.tally,2281:model g
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+source s "x"
+unit PLN: currency minor 0.01
+index ns = [p1, p2]
+place o1: accounts PLN lives 2026-01-01..2026-06-20
+place o2: accounts PLN lives 2026-01-01..
+place k: accounts PLN lives 2026-01-01..
+place sav: accounts PLN lives 2026-01-01..
+place x: accounts PLN lives 2026-01-01..
+place world: outside lives 1900-01-01..
+input five: money PLN
+input nought: money PLN
+input ed: date
+input tip_d[n in ns]: date
+input zeta_d[n in ns]: date
+input beta_d: date
+input alfa_d: date
+move tip[n in ns]: transfers
+  on tip_d[n]
+  when (bal(k, ed) from tip_d[n]) > five
+  reads k, o1
+  ties by pos(n)
+  leg cash from o1 to world amount max(nought, bal(o1, ed) from tip_d[n])
+move zeta[n in ns]: transfers
+  on zeta_d[n]
+  when (bal(sav, ed) from zeta_d[n]) > five
+  reads sav
+  ties by pos(n)
+  leg cash from world to k amount max(nought, bal(sav, ed) from zeta_d[n])
+move beta: transfers
+  on beta_d
+  when (bal(o1, ed) from beta_d) > five
+  reads o1
+  leg cash from world to sav amount max(nought, bal(o1, ed) from beta_d)
+move alfa: transfers
+  on alfa_d
+  reads o1
+  leg cash from k to x amount max(nought, bal(o1, ed) from alfa_d)
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  five = 5 PLN
+  nought = 0 PLN
+  opening[o1] = 30 PLN at 2026-01-01 start
+  opening[o2] = 0 PLN at 2026-01-01 start
+  opening[k] = 10 PLN at 2026-01-01 start
+  opening[sav] = 10 PLN at 2026-01-01 start
+  opening[x] = 30 PLN at 2026-01-01 start
+  ed = 2026-06-20
+  tip_d[p1] = 2026-02-01
+  tip_d[p2] = 2026-06-20
+  zeta_d[p1] = 2026-03-24
+  zeta_d[p2] = 2026-05-11
+  beta_d = 2026-05-11
+  alfa_d = 2026-05-11
+ask p_o1: bal(o1, 2026-06-20)
+ask f_o1: bal(o1, 2026-06-20) from t for t in [2026-01-01, 2026-03-24, 2026-04-22, 2026-05-11]
+ask p_o2: bal(o2, 2026-12-31)
+ask f_o2: bal(o2, 2026-12-31) from t for t in [2026-01-01, 2026-03-24, 2026-04-22, 2026-05-11]
+ask p_k: bal(k, 2026-12-31)
+ask f_k: bal(k, 2026-12-31) from t for t in [2026-01-01, 2026-03-24, 2026-04-22, 2026-05-11]
+ask p_sav: bal(sav, 2026-12-31)
+ask f_sav: bal(sav, 2026-12-31) from t for t in [2026-01-01, 2026-03-24, 2026-04-22, 2026-05-11]
+ask p_x: bal(x, 2026-12-31)
+ask f_x: bal(x, 2026-12-31) from t for t in [2026-01-01, 2026-03-24, 2026-04-22, 2026-05-11]
+,,1:0,837:f_o1 (t = 2026-01-01): 0.00 PLN
+  left out: tip, 2 instances, first 2026-02-01
+  left out: zeta, 1 instances, first 2026-05-11
+  left out: zeta, 2 instances, first 2026-03-24
+  cut 2026-06-30
+f_o1 (t = 2026-03-24): 0.00 PLN
+  unfulfilled: tip[p1]
+  left out: tip, 2 instances, first 2026-02-01
+  left out: zeta, 1 instances, first 2026-05-11
+  left out: zeta, 2 instances, first 2026-03-24
+  cut 2026-06-30
+f_o1 (t = 2026-04-22): 0.00 PLN
+  unfulfilled: tip[p1]
+  left out: tip, 2 instances, first 2026-02-01
+  left out: zeta, 1 instances, first 2026-05-11
+  left out: zeta, 2 instances, first 2026-03-24
+  cut 2026-06-30
+f_o1 (t = 2026-05-11): 0.00 PLN
+  unfulfilled: tip[p1]
+  left out: tip, 2 instances, first 2026-02-01
+  left out: zeta, 1 instances, first 2026-05-11
+  left out: zeta, 2 instances, first 2026-03-24
+  cut 2026-06-30
+,31:spec/fixes/t232c/lost/n0755/p_k,10:spec-t232c,25:run n0755.tally --ask p_k,2302:11:n0755.tally,2281:model g
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+source s "x"
+unit PLN: currency minor 0.01
+index ns = [p1, p2]
+place o1: accounts PLN lives 2026-01-01..2026-06-20
+place o2: accounts PLN lives 2026-01-01..
+place k: accounts PLN lives 2026-01-01..
+place sav: accounts PLN lives 2026-01-01..
+place x: accounts PLN lives 2026-01-01..
+place world: outside lives 1900-01-01..
+input five: money PLN
+input nought: money PLN
+input ed: date
+input tip_d[n in ns]: date
+input zeta_d[n in ns]: date
+input beta_d: date
+input alfa_d: date
+move tip[n in ns]: transfers
+  on tip_d[n]
+  when (bal(k, ed) from tip_d[n]) > five
+  reads k, o1
+  ties by pos(n)
+  leg cash from o1 to world amount max(nought, bal(o1, ed) from tip_d[n])
+move zeta[n in ns]: transfers
+  on zeta_d[n]
+  when (bal(sav, ed) from zeta_d[n]) > five
+  reads sav
+  ties by pos(n)
+  leg cash from world to k amount max(nought, bal(sav, ed) from zeta_d[n])
+move beta: transfers
+  on beta_d
+  when (bal(o1, ed) from beta_d) > five
+  reads o1
+  leg cash from world to sav amount max(nought, bal(o1, ed) from beta_d)
+move alfa: transfers
+  on alfa_d
+  reads o1
+  leg cash from k to x amount max(nought, bal(o1, ed) from alfa_d)
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  five = 5 PLN
+  nought = 0 PLN
+  opening[o1] = 30 PLN at 2026-01-01 start
+  opening[o2] = 0 PLN at 2026-01-01 start
+  opening[k] = 10 PLN at 2026-01-01 start
+  opening[sav] = 10 PLN at 2026-01-01 start
+  opening[x] = 30 PLN at 2026-01-01 start
+  ed = 2026-06-20
+  tip_d[p1] = 2026-02-01
+  tip_d[p2] = 2026-06-20
+  zeta_d[p1] = 2026-03-24
+  zeta_d[p2] = 2026-05-11
+  beta_d = 2026-05-11
+  alfa_d = 2026-05-11
+ask p_o1: bal(o1, 2026-06-20)
+ask f_o1: bal(o1, 2026-06-20) from t for t in [2026-01-01, 2026-03-24, 2026-04-22, 2026-05-11]
+ask p_o2: bal(o2, 2026-12-31)
+ask f_o2: bal(o2, 2026-12-31) from t for t in [2026-01-01, 2026-03-24, 2026-04-22, 2026-05-11]
+ask p_k: bal(k, 2026-12-31)
+ask f_k: bal(k, 2026-12-31) from t for t in [2026-01-01, 2026-03-24, 2026-04-22, 2026-05-11]
+ask p_sav: bal(sav, 2026-12-31)
+ask f_sav: bal(sav, 2026-12-31) from t for t in [2026-01-01, 2026-03-24, 2026-04-22, 2026-05-11]
+ask p_x: bal(x, 2026-12-31)
+ask f_x: bal(x, 2026-12-31) from t for t in [2026-01-01, 2026-03-24, 2026-04-22, 2026-05-11]
+,,1:0,176:p_k: 30.00 PLN
+  unfulfilled: zeta[p1]
+  unfulfilled: zeta[p2]
+  left out: zeta, 1 instances, first 2026-05-11
+  left out: zeta, 2 instances, first 2026-03-24
+  cut 2026-06-30
+,31:spec/fixes/t232c/lost/n0755/f_k,10:spec-t232c,25:run n0755.tally --ask f_k,2302:11:n0755.tally,2281:model g
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+source s "x"
+unit PLN: currency minor 0.01
+index ns = [p1, p2]
+place o1: accounts PLN lives 2026-01-01..2026-06-20
+place o2: accounts PLN lives 2026-01-01..
+place k: accounts PLN lives 2026-01-01..
+place sav: accounts PLN lives 2026-01-01..
+place x: accounts PLN lives 2026-01-01..
+place world: outside lives 1900-01-01..
+input five: money PLN
+input nought: money PLN
+input ed: date
+input tip_d[n in ns]: date
+input zeta_d[n in ns]: date
+input beta_d: date
+input alfa_d: date
+move tip[n in ns]: transfers
+  on tip_d[n]
+  when (bal(k, ed) from tip_d[n]) > five
+  reads k, o1
+  ties by pos(n)
+  leg cash from o1 to world amount max(nought, bal(o1, ed) from tip_d[n])
+move zeta[n in ns]: transfers
+  on zeta_d[n]
+  when (bal(sav, ed) from zeta_d[n]) > five
+  reads sav
+  ties by pos(n)
+  leg cash from world to k amount max(nought, bal(sav, ed) from zeta_d[n])
+move beta: transfers
+  on beta_d
+  when (bal(o1, ed) from beta_d) > five
+  reads o1
+  leg cash from world to sav amount max(nought, bal(o1, ed) from beta_d)
+move alfa: transfers
+  on alfa_d
+  reads o1
+  leg cash from k to x amount max(nought, bal(o1, ed) from alfa_d)
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  five = 5 PLN
+  nought = 0 PLN
+  opening[o1] = 30 PLN at 2026-01-01 start
+  opening[o2] = 0 PLN at 2026-01-01 start
+  opening[k] = 10 PLN at 2026-01-01 start
+  opening[sav] = 10 PLN at 2026-01-01 start
+  opening[x] = 30 PLN at 2026-01-01 start
+  ed = 2026-06-20
+  tip_d[p1] = 2026-02-01
+  tip_d[p2] = 2026-06-20
+  zeta_d[p1] = 2026-03-24
+  zeta_d[p2] = 2026-05-11
+  beta_d = 2026-05-11
+  alfa_d = 2026-05-11
+ask p_o1: bal(o1, 2026-06-20)
+ask f_o1: bal(o1, 2026-06-20) from t for t in [2026-01-01, 2026-03-24, 2026-04-22, 2026-05-11]
+ask p_o2: bal(o2, 2026-12-31)
+ask f_o2: bal(o2, 2026-12-31) from t for t in [2026-01-01, 2026-03-24, 2026-04-22, 2026-05-11]
+ask p_k: bal(k, 2026-12-31)
+ask f_k: bal(k, 2026-12-31) from t for t in [2026-01-01, 2026-03-24, 2026-04-22, 2026-05-11]
+ask p_sav: bal(sav, 2026-12-31)
+ask f_sav: bal(sav, 2026-12-31) from t for t in [2026-01-01, 2026-03-24, 2026-04-22, 2026-05-11]
+ask p_x: bal(x, 2026-12-31)
+ask f_x: bal(x, 2026-12-31) from t for t in [2026-01-01, 2026-03-24, 2026-04-22, 2026-05-11]
+,,1:0,628:f_k (t = 2026-01-01): 30.00 PLN
+  left out: zeta, 1 instances, first 2026-05-11
+  left out: zeta, 2 instances, first 2026-03-24
+  cut 2026-06-30
+f_k (t = 2026-03-24): 30.00 PLN
+  left out: zeta, 1 instances, first 2026-05-11
+  left out: zeta, 2 instances, first 2026-03-24
+  cut 2026-06-30
+f_k (t = 2026-04-22): 30.00 PLN
+  unfulfilled: zeta[p1]
+  left out: zeta, 1 instances, first 2026-05-11
+  left out: zeta, 2 instances, first 2026-03-24
+  cut 2026-06-30
+f_k (t = 2026-05-11): 30.00 PLN
+  unfulfilled: zeta[p1]
+  left out: zeta, 1 instances, first 2026-05-11
+  left out: zeta, 2 instances, first 2026-03-24
+  cut 2026-06-30
+,33:spec/fixes/t232c/lost/n0755/p_sav,10:spec-t232c,27:run n0755.tally --ask p_sav,2302:11:n0755.tally,2281:model g
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+source s "x"
+unit PLN: currency minor 0.01
+index ns = [p1, p2]
+place o1: accounts PLN lives 2026-01-01..2026-06-20
+place o2: accounts PLN lives 2026-01-01..
+place k: accounts PLN lives 2026-01-01..
+place sav: accounts PLN lives 2026-01-01..
+place x: accounts PLN lives 2026-01-01..
+place world: outside lives 1900-01-01..
+input five: money PLN
+input nought: money PLN
+input ed: date
+input tip_d[n in ns]: date
+input zeta_d[n in ns]: date
+input beta_d: date
+input alfa_d: date
+move tip[n in ns]: transfers
+  on tip_d[n]
+  when (bal(k, ed) from tip_d[n]) > five
+  reads k, o1
+  ties by pos(n)
+  leg cash from o1 to world amount max(nought, bal(o1, ed) from tip_d[n])
+move zeta[n in ns]: transfers
+  on zeta_d[n]
+  when (bal(sav, ed) from zeta_d[n]) > five
+  reads sav
+  ties by pos(n)
+  leg cash from world to k amount max(nought, bal(sav, ed) from zeta_d[n])
+move beta: transfers
+  on beta_d
+  when (bal(o1, ed) from beta_d) > five
+  reads o1
+  leg cash from world to sav amount max(nought, bal(o1, ed) from beta_d)
+move alfa: transfers
+  on alfa_d
+  reads o1
+  leg cash from k to x amount max(nought, bal(o1, ed) from alfa_d)
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  five = 5 PLN
+  nought = 0 PLN
+  opening[o1] = 30 PLN at 2026-01-01 start
+  opening[o2] = 0 PLN at 2026-01-01 start
+  opening[k] = 10 PLN at 2026-01-01 start
+  opening[sav] = 10 PLN at 2026-01-01 start
+  opening[x] = 30 PLN at 2026-01-01 start
+  ed = 2026-06-20
+  tip_d[p1] = 2026-02-01
+  tip_d[p2] = 2026-06-20
+  zeta_d[p1] = 2026-03-24
+  zeta_d[p2] = 2026-05-11
+  beta_d = 2026-05-11
+  alfa_d = 2026-05-11
+ask p_o1: bal(o1, 2026-06-20)
+ask f_o1: bal(o1, 2026-06-20) from t for t in [2026-01-01, 2026-03-24, 2026-04-22, 2026-05-11]
+ask p_o2: bal(o2, 2026-12-31)
+ask f_o2: bal(o2, 2026-12-31) from t for t in [2026-01-01, 2026-03-24, 2026-04-22, 2026-05-11]
+ask p_k: bal(k, 2026-12-31)
+ask f_k: bal(k, 2026-12-31) from t for t in [2026-01-01, 2026-03-24, 2026-04-22, 2026-05-11]
+ask p_sav: bal(sav, 2026-12-31)
+ask f_sav: bal(sav, 2026-12-31) from t for t in [2026-01-01, 2026-03-24, 2026-04-22, 2026-05-11]
+ask p_x: bal(x, 2026-12-31)
+ask f_x: bal(x, 2026-12-31) from t for t in [2026-01-01, 2026-03-24, 2026-04-22, 2026-05-11]
+,,1:0,34:p_sav: 10.00 PLN
+  cut 2026-06-30
+,33:spec/fixes/t232c/lost/n0755/f_sav,10:spec-t232c,27:run n0755.tally --ask f_sav,2302:11:n0755.tally,2281:model g
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+source s "x"
+unit PLN: currency minor 0.01
+index ns = [p1, p2]
+place o1: accounts PLN lives 2026-01-01..2026-06-20
+place o2: accounts PLN lives 2026-01-01..
+place k: accounts PLN lives 2026-01-01..
+place sav: accounts PLN lives 2026-01-01..
+place x: accounts PLN lives 2026-01-01..
+place world: outside lives 1900-01-01..
+input five: money PLN
+input nought: money PLN
+input ed: date
+input tip_d[n in ns]: date
+input zeta_d[n in ns]: date
+input beta_d: date
+input alfa_d: date
+move tip[n in ns]: transfers
+  on tip_d[n]
+  when (bal(k, ed) from tip_d[n]) > five
+  reads k, o1
+  ties by pos(n)
+  leg cash from o1 to world amount max(nought, bal(o1, ed) from tip_d[n])
+move zeta[n in ns]: transfers
+  on zeta_d[n]
+  when (bal(sav, ed) from zeta_d[n]) > five
+  reads sav
+  ties by pos(n)
+  leg cash from world to k amount max(nought, bal(sav, ed) from zeta_d[n])
+move beta: transfers
+  on beta_d
+  when (bal(o1, ed) from beta_d) > five
+  reads o1
+  leg cash from world to sav amount max(nought, bal(o1, ed) from beta_d)
+move alfa: transfers
+  on alfa_d
+  reads o1
+  leg cash from k to x amount max(nought, bal(o1, ed) from alfa_d)
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  five = 5 PLN
+  nought = 0 PLN
+  opening[o1] = 30 PLN at 2026-01-01 start
+  opening[o2] = 0 PLN at 2026-01-01 start
+  opening[k] = 10 PLN at 2026-01-01 start
+  opening[sav] = 10 PLN at 2026-01-01 start
+  opening[x] = 30 PLN at 2026-01-01 start
+  ed = 2026-06-20
+  tip_d[p1] = 2026-02-01
+  tip_d[p2] = 2026-06-20
+  zeta_d[p1] = 2026-03-24
+  zeta_d[p2] = 2026-05-11
+  beta_d = 2026-05-11
+  alfa_d = 2026-05-11
+ask p_o1: bal(o1, 2026-06-20)
+ask f_o1: bal(o1, 2026-06-20) from t for t in [2026-01-01, 2026-03-24, 2026-04-22, 2026-05-11]
+ask p_o2: bal(o2, 2026-12-31)
+ask f_o2: bal(o2, 2026-12-31) from t for t in [2026-01-01, 2026-03-24, 2026-04-22, 2026-05-11]
+ask p_k: bal(k, 2026-12-31)
+ask f_k: bal(k, 2026-12-31) from t for t in [2026-01-01, 2026-03-24, 2026-04-22, 2026-05-11]
+ask p_sav: bal(sav, 2026-12-31)
+ask f_sav: bal(sav, 2026-12-31) from t for t in [2026-01-01, 2026-03-24, 2026-04-22, 2026-05-11]
+ask p_x: bal(x, 2026-12-31)
+ask f_x: bal(x, 2026-12-31) from t for t in [2026-01-01, 2026-03-24, 2026-04-22, 2026-05-11]
+,,1:0,204:f_sav (t = 2026-01-01): 10.00 PLN
+  cut 2026-06-30
+f_sav (t = 2026-03-24): 10.00 PLN
+  cut 2026-06-30
+f_sav (t = 2026-04-22): 10.00 PLN
+  cut 2026-06-30
+f_sav (t = 2026-05-11): 10.00 PLN
+  cut 2026-06-30
+,31:spec/fixes/t232c/lost/n0755/p_x,10:spec-t232c,25:run n0755.tally --ask p_x,2302:11:n0755.tally,2281:model g
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+source s "x"
+unit PLN: currency minor 0.01
+index ns = [p1, p2]
+place o1: accounts PLN lives 2026-01-01..2026-06-20
+place o2: accounts PLN lives 2026-01-01..
+place k: accounts PLN lives 2026-01-01..
+place sav: accounts PLN lives 2026-01-01..
+place x: accounts PLN lives 2026-01-01..
+place world: outside lives 1900-01-01..
+input five: money PLN
+input nought: money PLN
+input ed: date
+input tip_d[n in ns]: date
+input zeta_d[n in ns]: date
+input beta_d: date
+input alfa_d: date
+move tip[n in ns]: transfers
+  on tip_d[n]
+  when (bal(k, ed) from tip_d[n]) > five
+  reads k, o1
+  ties by pos(n)
+  leg cash from o1 to world amount max(nought, bal(o1, ed) from tip_d[n])
+move zeta[n in ns]: transfers
+  on zeta_d[n]
+  when (bal(sav, ed) from zeta_d[n]) > five
+  reads sav
+  ties by pos(n)
+  leg cash from world to k amount max(nought, bal(sav, ed) from zeta_d[n])
+move beta: transfers
+  on beta_d
+  when (bal(o1, ed) from beta_d) > five
+  reads o1
+  leg cash from world to sav amount max(nought, bal(o1, ed) from beta_d)
+move alfa: transfers
+  on alfa_d
+  reads o1
+  leg cash from k to x amount max(nought, bal(o1, ed) from alfa_d)
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  five = 5 PLN
+  nought = 0 PLN
+  opening[o1] = 30 PLN at 2026-01-01 start
+  opening[o2] = 0 PLN at 2026-01-01 start
+  opening[k] = 10 PLN at 2026-01-01 start
+  opening[sav] = 10 PLN at 2026-01-01 start
+  opening[x] = 30 PLN at 2026-01-01 start
+  ed = 2026-06-20
+  tip_d[p1] = 2026-02-01
+  tip_d[p2] = 2026-06-20
+  zeta_d[p1] = 2026-03-24
+  zeta_d[p2] = 2026-05-11
+  beta_d = 2026-05-11
+  alfa_d = 2026-05-11
+ask p_o1: bal(o1, 2026-06-20)
+ask f_o1: bal(o1, 2026-06-20) from t for t in [2026-01-01, 2026-03-24, 2026-04-22, 2026-05-11]
+ask p_o2: bal(o2, 2026-12-31)
+ask f_o2: bal(o2, 2026-12-31) from t for t in [2026-01-01, 2026-03-24, 2026-04-22, 2026-05-11]
+ask p_k: bal(k, 2026-12-31)
+ask f_k: bal(k, 2026-12-31) from t for t in [2026-01-01, 2026-03-24, 2026-04-22, 2026-05-11]
+ask p_sav: bal(sav, 2026-12-31)
+ask f_sav: bal(sav, 2026-12-31) from t for t in [2026-01-01, 2026-03-24, 2026-04-22, 2026-05-11]
+ask p_x: bal(x, 2026-12-31)
+ask f_x: bal(x, 2026-12-31) from t for t in [2026-01-01, 2026-03-24, 2026-04-22, 2026-05-11]
+,,1:0,32:p_x: 30.00 PLN
+  cut 2026-06-30
+,31:spec/fixes/t232c/lost/n0755/f_x,10:spec-t232c,25:run n0755.tally --ask f_x,2302:11:n0755.tally,2281:model g
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+source s "x"
+unit PLN: currency minor 0.01
+index ns = [p1, p2]
+place o1: accounts PLN lives 2026-01-01..2026-06-20
+place o2: accounts PLN lives 2026-01-01..
+place k: accounts PLN lives 2026-01-01..
+place sav: accounts PLN lives 2026-01-01..
+place x: accounts PLN lives 2026-01-01..
+place world: outside lives 1900-01-01..
+input five: money PLN
+input nought: money PLN
+input ed: date
+input tip_d[n in ns]: date
+input zeta_d[n in ns]: date
+input beta_d: date
+input alfa_d: date
+move tip[n in ns]: transfers
+  on tip_d[n]
+  when (bal(k, ed) from tip_d[n]) > five
+  reads k, o1
+  ties by pos(n)
+  leg cash from o1 to world amount max(nought, bal(o1, ed) from tip_d[n])
+move zeta[n in ns]: transfers
+  on zeta_d[n]
+  when (bal(sav, ed) from zeta_d[n]) > five
+  reads sav
+  ties by pos(n)
+  leg cash from world to k amount max(nought, bal(sav, ed) from zeta_d[n])
+move beta: transfers
+  on beta_d
+  when (bal(o1, ed) from beta_d) > five
+  reads o1
+  leg cash from world to sav amount max(nought, bal(o1, ed) from beta_d)
+move alfa: transfers
+  on alfa_d
+  reads o1
+  leg cash from k to x amount max(nought, bal(o1, ed) from alfa_d)
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  five = 5 PLN
+  nought = 0 PLN
+  opening[o1] = 30 PLN at 2026-01-01 start
+  opening[o2] = 0 PLN at 2026-01-01 start
+  opening[k] = 10 PLN at 2026-01-01 start
+  opening[sav] = 10 PLN at 2026-01-01 start
+  opening[x] = 30 PLN at 2026-01-01 start
+  ed = 2026-06-20
+  tip_d[p1] = 2026-02-01
+  tip_d[p2] = 2026-06-20
+  zeta_d[p1] = 2026-03-24
+  zeta_d[p2] = 2026-05-11
+  beta_d = 2026-05-11
+  alfa_d = 2026-05-11
+ask p_o1: bal(o1, 2026-06-20)
+ask f_o1: bal(o1, 2026-06-20) from t for t in [2026-01-01, 2026-03-24, 2026-04-22, 2026-05-11]
+ask p_o2: bal(o2, 2026-12-31)
+ask f_o2: bal(o2, 2026-12-31) from t for t in [2026-01-01, 2026-03-24, 2026-04-22, 2026-05-11]
+ask p_k: bal(k, 2026-12-31)
+ask f_k: bal(k, 2026-12-31) from t for t in [2026-01-01, 2026-03-24, 2026-04-22, 2026-05-11]
+ask p_sav: bal(sav, 2026-12-31)
+ask f_sav: bal(sav, 2026-12-31) from t for t in [2026-01-01, 2026-03-24, 2026-04-22, 2026-05-11]
+ask p_x: bal(x, 2026-12-31)
+ask f_x: bal(x, 2026-12-31) from t for t in [2026-01-01, 2026-03-24, 2026-04-22, 2026-05-11]
+,,1:0,196:f_x (t = 2026-01-01): 30.00 PLN
+  cut 2026-06-30
+f_x (t = 2026-03-24): 30.00 PLN
+  cut 2026-06-30
+f_x (t = 2026-04-22): 30.00 PLN
+  cut 2026-06-30
+f_x (t = 2026-05-11): 30.00 PLN
+  cut 2026-06-30
+,31:spec/fixes/t232c/lost/n0755/fwd,10:spec-t232c,15:run n0755.tally,2302:11:n0755.tally,2281:model g
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+source s "x"
+unit PLN: currency minor 0.01
+index ns = [p1, p2]
+place o1: accounts PLN lives 2026-01-01..2026-06-20
+place o2: accounts PLN lives 2026-01-01..
+place k: accounts PLN lives 2026-01-01..
+place sav: accounts PLN lives 2026-01-01..
+place x: accounts PLN lives 2026-01-01..
+place world: outside lives 1900-01-01..
+input five: money PLN
+input nought: money PLN
+input ed: date
+input tip_d[n in ns]: date
+input zeta_d[n in ns]: date
+input beta_d: date
+input alfa_d: date
+move tip[n in ns]: transfers
+  on tip_d[n]
+  when (bal(k, ed) from tip_d[n]) > five
+  reads k, o1
+  ties by pos(n)
+  leg cash from o1 to world amount max(nought, bal(o1, ed) from tip_d[n])
+move zeta[n in ns]: transfers
+  on zeta_d[n]
+  when (bal(sav, ed) from zeta_d[n]) > five
+  reads sav
+  ties by pos(n)
+  leg cash from world to k amount max(nought, bal(sav, ed) from zeta_d[n])
+move beta: transfers
+  on beta_d
+  when (bal(o1, ed) from beta_d) > five
+  reads o1
+  leg cash from world to sav amount max(nought, bal(o1, ed) from beta_d)
+move alfa: transfers
+  on alfa_d
+  reads o1
+  leg cash from k to x amount max(nought, bal(o1, ed) from alfa_d)
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  five = 5 PLN
+  nought = 0 PLN
+  opening[o1] = 30 PLN at 2026-01-01 start
+  opening[o2] = 0 PLN at 2026-01-01 start
+  opening[k] = 10 PLN at 2026-01-01 start
+  opening[sav] = 10 PLN at 2026-01-01 start
+  opening[x] = 30 PLN at 2026-01-01 start
+  ed = 2026-06-20
+  tip_d[p1] = 2026-02-01
+  tip_d[p2] = 2026-06-20
+  zeta_d[p1] = 2026-03-24
+  zeta_d[p2] = 2026-05-11
+  beta_d = 2026-05-11
+  alfa_d = 2026-05-11
+ask p_o1: bal(o1, 2026-06-20)
+ask f_o1: bal(o1, 2026-06-20) from t for t in [2026-01-01, 2026-03-24, 2026-04-22, 2026-05-11]
+ask p_o2: bal(o2, 2026-12-31)
+ask f_o2: bal(o2, 2026-12-31) from t for t in [2026-01-01, 2026-03-24, 2026-04-22, 2026-05-11]
+ask p_k: bal(k, 2026-12-31)
+ask f_k: bal(k, 2026-12-31) from t for t in [2026-01-01, 2026-03-24, 2026-04-22, 2026-05-11]
+ask p_sav: bal(sav, 2026-12-31)
+ask f_sav: bal(sav, 2026-12-31) from t for t in [2026-01-01, 2026-03-24, 2026-04-22, 2026-05-11]
+ask p_x: bal(x, 2026-12-31)
+ask f_x: bal(x, 2026-12-31) from t for t in [2026-01-01, 2026-03-24, 2026-04-22, 2026-05-11]
+,,1:0,2533:f_k (t = 2026-01-01): 30.00 PLN
+  left out: zeta, 1 instances, first 2026-05-11
+  left out: zeta, 2 instances, first 2026-03-24
+  cut 2026-06-30
+f_k (t = 2026-03-24): 30.00 PLN
+  left out: zeta, 1 instances, first 2026-05-11
+  left out: zeta, 2 instances, first 2026-03-24
+  cut 2026-06-30
+f_k (t = 2026-04-22): 30.00 PLN
+  unfulfilled: zeta[p1]
+  left out: zeta, 1 instances, first 2026-05-11
+  left out: zeta, 2 instances, first 2026-03-24
+  cut 2026-06-30
+f_k (t = 2026-05-11): 30.00 PLN
+  unfulfilled: zeta[p1]
+  left out: zeta, 1 instances, first 2026-05-11
+  left out: zeta, 2 instances, first 2026-03-24
+  cut 2026-06-30
+f_o1 (t = 2026-01-01): 0.00 PLN
+  left out: tip, 2 instances, first 2026-02-01
+  left out: zeta, 1 instances, first 2026-05-11
+  left out: zeta, 2 instances, first 2026-03-24
+  cut 2026-06-30
+f_o1 (t = 2026-03-24): 0.00 PLN
+  unfulfilled: tip[p1]
+  left out: tip, 2 instances, first 2026-02-01
+  left out: zeta, 1 instances, first 2026-05-11
+  left out: zeta, 2 instances, first 2026-03-24
+  cut 2026-06-30
+f_o1 (t = 2026-04-22): 0.00 PLN
+  unfulfilled: tip[p1]
+  left out: tip, 2 instances, first 2026-02-01
+  left out: zeta, 1 instances, first 2026-05-11
+  left out: zeta, 2 instances, first 2026-03-24
+  cut 2026-06-30
+f_o1 (t = 2026-05-11): 0.00 PLN
+  unfulfilled: tip[p1]
+  left out: tip, 2 instances, first 2026-02-01
+  left out: zeta, 1 instances, first 2026-05-11
+  left out: zeta, 2 instances, first 2026-03-24
+  cut 2026-06-30
+f_o2 (t = 2026-01-01): 0.00 PLN
+  cut 2026-06-30
+f_o2 (t = 2026-03-24): 0.00 PLN
+  cut 2026-06-30
+f_o2 (t = 2026-04-22): 0.00 PLN
+  cut 2026-06-30
+f_o2 (t = 2026-05-11): 0.00 PLN
+  cut 2026-06-30
+f_sav (t = 2026-01-01): 10.00 PLN
+  cut 2026-06-30
+f_sav (t = 2026-03-24): 10.00 PLN
+  cut 2026-06-30
+f_sav (t = 2026-04-22): 10.00 PLN
+  cut 2026-06-30
+f_sav (t = 2026-05-11): 10.00 PLN
+  cut 2026-06-30
+f_x (t = 2026-01-01): 30.00 PLN
+  cut 2026-06-30
+f_x (t = 2026-03-24): 30.00 PLN
+  cut 2026-06-30
+f_x (t = 2026-04-22): 30.00 PLN
+  cut 2026-06-30
+f_x (t = 2026-05-11): 30.00 PLN
+  cut 2026-06-30
+p_k: 30.00 PLN
+  unfulfilled: zeta[p1]
+  unfulfilled: zeta[p2]
+  left out: zeta, 1 instances, first 2026-05-11
+  left out: zeta, 2 instances, first 2026-03-24
+  cut 2026-06-30
+p_o1: 0.00 PLN
+  unfulfilled: tip[p1]
+  left out: tip, 2 instances, first 2026-02-01
+  left out: zeta, 1 instances, first 2026-05-11
+  left out: zeta, 2 instances, first 2026-03-24
+  cut 2026-06-30
+p_o2: 0.00 PLN
+  cut 2026-06-30
+p_sav: 10.00 PLN
+  cut 2026-06-30
+p_x: 30.00 PLN
+  cut 2026-06-30
+,34:spec/fixes/t231g3fix/n1/n1_p17/p17,10:spec-t232c,26:run n1_p17.tally --ask p17,739:12:n1_p17.tally,718:model n1x
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "s"
+unit PLN: currency minor 0.01
+unit hour "h"
+index ks = [k1, k2]
+index ms = month 2026-01..2026-12
+input n: int
+input bb: bool
+input w: date
+input mo: month
+input yr: year
+input mk: key ms
+input rr: rate
+input csh: money PLN
+input wage: num PLN/hour
+input ratio: num
+input kv[k in ks]: money PLN
+def dd: int = n + n
+
+ask p17: rr with rr = 5 %
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  n = 3 "s"
+  bb = true "s"
+  w = 2026-02-01 "s"
+  mo = 2026-03 "s"
+  yr = 2026 "s"
+  mk = 2026-04 "s"
+  rr = 2 %/year "s"
+  csh = 10.00 PLN "s"
+  wage = 30 PLN/hour "s"
+  ratio = 1 "s"
+  kv[k1] = 1.00 PLN "s"
+  kv[k2] = 2.00 PLN "s"
+,,1:1,67:refused: LOAD-UNIT a rate states its period: 5 % (n1_p17.tally:25)
+,27:spec/fixes/t232c/gate/z1/a4,10:spec-t232c,21:run z1.tally --ask a4,1475:8:z1.tally,1458:model z1
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+source s "invented"
+unit PLN: currency minor 0.01
+index ms = month 2026-02..2026-04
+place world: outside lives 1900-01-01..
+place konto: accounts PLN lives 2026-01-01..
+place fund: accounts PLN lives 2026-01-01..
+place broker: accounts PLN lives 2026-01-01..
+input cap: money PLN
+input keep: money PLN
+input nil: money PLN
+input tenth: num %
+input dom: int
+input ed: date
+def spare[m in ms]: money PLN = bal(konto, ed) from day_of(m, dom)
+move save[m in ms]: transfers
+  on day_of(m, dom)
+  reads konto
+  leg cash from konto to fund amount max(nil, min(cap, spare[m] - keep))
+move invest[m in ms]: transfers
+  on day_of(m, dom)
+  reads fund
+  leg cash from fund to broker amount max(nil, bal(fund, ed) from day_of(m, dom))
+move payout[m in ms]: transfers
+  on end_of(m)
+  reads broker
+  leg cash from world to konto amount round(bal(broker) * tenth, minor(PLN), half-up)
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  cap = 200.00 PLN
+  keep = 600.00 PLN
+  nil = 0.00 PLN
+  tenth = 10
+  dom = 10
+  ed = 2026-05-10
+  opening[konto] = 1000 PLN at 2026-01-01 start
+  opening[fund] = 0 PLN at 2026-01-01 start
+  opening[broker] = 0 PLN at 2026-01-01 start
+ask a1: save[m].cash.amount, invest[m].cash.amount, payout[m].cash.amount for m in ms
+ask a2: bal(konto, 2026-12-01), bal(broker, 2026-12-01)
+ask a3: spare[m] for m in ms
+ask a4: explain spare[2026-02]
+ask a5: spare[2026-02]
+,,1:0,483:a4: walk-bound, read at 1 walk point
+  spare[2026-02] at (2026-02-10, stratum 1, save[2026-02]): 1 120.00 PLN
+      [1] spare[2026-02] = 1 120.00 PLN
+          rule base: won
+            [2] row v:ed = 2026-05-10
+                version v, source s, "invented", governs always, known 2026-01-01
+            [3] row v:dom = 10
+                version v, source s, "invented", governs always, known 2026-01-01
+  cut 2026-12-01
+warning: WARN-NEGATIVE fund is below zero from 2026-02-10
 ,

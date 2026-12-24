@@ -1,0 +1,74 @@
+# L §4.5, §5.14 (ruling 72): an ask at a cut that does not know the adjustment finds no such
+# instance: a field of it is RUN-NONE, never the change.
+=== m.tally
+model o
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+
+source s "s"
+
+unit PLN: currency minor 0.01
+
+place world: outside lives 1900-01-01..
+
+place c: accounts PLN lives 2026-01-01..
+
+input fee: money PLN
+
+input dd: date
+
+input seen: date
+
+move pay: transfers
+  on dd
+  leg cash from world to c amount fee
+
+ask a1: x.change for x in adjustments over 2026 as known x.adjusts.day
+ask a2: x.change for x in adjustments over 2026 as known seen
+ask a3: sum(x.change for x in adjustments over 2026) as known seen
+ask a4: count(x in adjustments over 2026) as known seen
+ask a5: x.change for x in adjustments over 2026
+ask a6: x.change for x in adjustments over 2026 with known x.adjusts.day
+ask a7: x.adjusts.cash.amount for x in adjustments over 2026 as known x.adjusts.day
+ask a8: x.change as if {known seen} for x in adjustments over 2026
+ask a9: sum(x.change as if {known seen} for x in adjustments over 2026)
+ask b1: x.day for x in adjustments over 2026 as known x.adjusts.day
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  fee = 5.00 PLN
+  dd = 2026-03-01
+  seen = 2026-03-01
+  opening[c] = 0.00 PLN at 2026-01-01 start
+
+version w
+  cite s
+  governs always
+  known 2026-07-01
+  replace fee = 11.00 PLN
+=== expect
+a1 (x = adjustments[pay.cash, w]): refused: RUN-NONE adjustments[pay.cash, w] doesn't exist: a field read of it
+  cut 2026-03-01
+a3: 0
+  cut 2026-03-01
+a4: 0
+  cut 2026-03-01
+a5 (x = adjustments[pay.cash, w]): 6.00 PLN
+  cut 2026-12-01
+a6 (x = adjustments[pay.cash, w]): refused: RUN-NONE adjustments[pay.cash, w] doesn't exist: a field read of it
+  pinned: known x.adjusts.day = 2026-03-01
+  cut 2026-03-01
+a7 (x = adjustments[pay.cash, w]): refused: RUN-NONE adjustments[pay.cash, w] doesn't exist: a field read of it
+  cut 2026-03-01
+a8 (x = adjustments[pay.cash, w]): refused: RUN-NONE adjustments[pay.cash, w] doesn't exist: a field read of it
+  pinned: known seen = 2026-03-01
+  cut 2026-12-01
+a9: refused: RUN-NONE adjustments[pay.cash, w] doesn't exist: a field read of it
+  pinned: known seen = 2026-03-01
+  cut 2026-12-01
+b1 (x = adjustments[pay.cash, w]): refused: RUN-NONE adjustments[pay.cash, w] doesn't exist: a field read of it
+  cut 2026-03-01

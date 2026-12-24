@@ -1,0 +1,44 @@
+# L §5.16 Lifting, §8.3 item 10 (tally 2.3.2, ruling 49, item 1 of #290): a binding over `adjustments` is random where a
+# movement it can hold is. January's sale was 0 with chance 3/4 when booked and is 100 now, so its change averages 75.
+# and through a def.
+=== m.tally
+model adjustment_random_load_def
+  tally 2
+  on 2026-02-20
+  start 2026-01-01
+  end 2026-06-30
+source src "own"
+unit PLN: currency minor 0.01
+index is = 1..3
+place konto: accounts PLN lives 2026-01-01..
+place world: outside lives 1900-01-01..
+input rain[m in months]: dist
+input coin[i in is]: dist
+input gain: money PLN
+input fee: money PLN
+input dom: int
+input yr: year
+move sale[m in months]: transfers
+  on day_of(m, dom)
+  leg cash from world to konto amount round(gain * rain[m], minor(PLN), half-up)
+def by_adj: money PLN = sum(a.change for a in adjustments over yr)
+ask a1: by_adj
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  opening[konto] = 100 PLN at 2026-01-01 start
+  rain[*] = binomial(1, 0.25)
+  coin[*] = binomial(1, 0.5)
+  gain = 100 PLN
+  fee = 30 PLN
+  dom = 10
+  yr = 2026
+version seen
+  cite src
+  governs always
+  known 2026-02-10
+  rain[2026-01] = binomial(1, 1) "seen in January"
+  replace fee = 20 PLN
+=== expect
+refused: LOAD-RANDOM ask a1: by_adj is random; apply a query (m.tally:21)

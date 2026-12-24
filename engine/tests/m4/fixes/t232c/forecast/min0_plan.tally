@@ -1,0 +1,64 @@
+model g
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "a forecast skips a decision only if it moves no place with a sign rule (ruling 75): k ends below 0 in it too"
+
+source s "x"
+
+unit PLN: currency minor 0.01
+
+kind savings: place PLN min 0
+
+place k: savings lives 2026-01-01..
+
+place x: accounts PLN lives 2026-01-01..
+
+place sav: accounts PLN lives 2026-01-01..
+
+place world: outside lives 1900-01-01..
+
+input d1: date
+
+input d2: date
+
+input d3: date
+
+input d4: date
+
+input e: date
+
+input five: money PLN
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  d1 = 2026-02-10
+  d2 = 2026-03-10
+  d3 = 2026-04-10
+  d4 = 2026-05-10
+  e = 2026-06-20
+  five = 5 PLN
+  opening[k] = 100 PLN at 2026-01-01 start
+  opening[x] = 10 PLN at 2026-01-01 start
+  opening[sav] = 0 PLN at 2026-01-01 start
+
+move empty: transfers
+  on d2
+  reads k
+  leg cash from k to world amount bal(k)
+
+move pay: transfers
+  on d3
+  leg cash from k to x amount five
+
+move dec: transfers
+  on d1
+  reads x
+  leg cash from world to sav amount bal(x, e) from d1
+
+ask p: bal(x, 2026-12-31), bal(sav, 2026-12-31), bal(k, 2026-12-31)
+
+ask f: bal(x, 2026-12-31) from d1, bal(sav, 2026-12-31) from d1, bal(k, 2026-12-31) from d1

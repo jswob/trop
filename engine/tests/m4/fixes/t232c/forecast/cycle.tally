@@ -1,0 +1,93 @@
+model g
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "a when, a def and a later rule that read forecasts of one another end: no RUN-CYCLE (rulings 47, 64)"
+
+source s "x"
+
+unit PLN: currency minor 0.01
+
+kind savings: place PLN min 0
+
+kind debts2: place PLN max 0
+
+place p1: accounts PLN lives 2026-01-01..
+
+place p2: savings lives 2026-01-01..
+
+place p0: accounts PLN lives 2026-01-01..
+
+place world: outside lives 1900-01-01..
+
+input d1: date
+
+input d2: date
+
+input d3: date
+
+input d4: date
+
+input d5: date
+
+input d6: date
+
+input two: num
+
+input e: date
+
+input five: money PLN
+
+input lim: money PLN
+
+def v1: num PLN = bal(p0, e) from d1
+
+move m0: transfers
+  on d5
+  when (bal(p1, e) from d5) < lim
+  reads p1
+  leg cash from world to p0 amount five
+
+move m1: transfers
+  on d1
+  reads p0
+  leg cash from world to p2 amount round(v1, minor(PLN), half-up)
+
+move m2: transfers
+  on d3
+  reads p2
+  leg cash from world to p1 amount bal(p2)
+
+move see: transfers
+  on d1
+  reads p0
+  leg cash from world to p1 amount bal(p0, e) from d1
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  d1 = 2026-02-10
+  d2 = 2026-03-10
+  d3 = 2026-04-10
+  d4 = 2026-05-10
+  d5 = 2026-06-10
+  d6 = 2026-06-15
+  e = 2026-06-20
+  five = 5 PLN
+  two = 2
+  lim = 0 PLN
+  opening[p1] = 3 PLN at 2026-01-01 start
+  opening[p2] = 4 PLN at 2026-01-01 start
+  opening[p0] = 5 PLN at 2026-01-01 start
+
+ask plan: bal(p0, 2026-06-20)
+
+ask jan: bal(p0, 2026-06-20) from 2026-01-01
+
+ask d1b: bal(p0, 2026-06-20) from 2026-02-09
+
+ask feb: bal(p0, 2026-06-20) from 2026-02-10
+
+ask feb11: bal(p0, 2026-06-20) from 2026-02-11

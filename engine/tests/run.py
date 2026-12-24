@@ -71,7 +71,7 @@ MAX_JOBS = 4
 BUDGET = 90.0  # the hard budget per run (the user's rule, 4.5f; 60 s before)
 SLOW = 60.0  # the soft line: a check past it is slow
 SLOW_RUNS = 3  # slow in this many uncached runs in a row: a candidate for load or reduction
-TESTS_LINE = '1928 tests, 1928 passed, 0 failed'  # refcore at tally 2.3.2's third pin (c8c275b7, #287); 1837 at its second; 1779 at its first; 1765 at the tag tally-2.3.1; 1668 at tally 2.2.1's last pin (d7cc0526, #241); 1665 at b70993c2; 1648 at the third pin (a02d9aec); 1597 at the second pin (0818f488); 1514 at the window group's pin (bcc49686); 1500 with M3's check at its pin (f62929bd, #226: 17 O2_3_check tests); 1483 for tally 2.2 at its tag (8341b008, #211); 1479 at its pin (b9eb505c); 1550 at G1's pin (892601d1); 1552 for tally 2.1.8 at its final tag (51712a8f); 1551 at 21c79026; 1539 at its earlier tag (T's re-run); 1365 on 2.1.7 (the spec round of 10 rules, after P40 and P41; 1356 after P36, 1345 before); 1251 on 2.1.6 (after T's re-run: P29-P31); 1243 at 2.1.6's first close; 1170 on 2.1.5 (issue #84); 1168 on 2.1.4 (issue #80); 1165 on 2.1.3 (issues #58, #59, #60); 1152 on 2.1.2 (the spec round); 1124 on 2.1.1 (issue #13); 1115 on 2.1 after 7c's fixes, 1105 at tally-2.1 (7b), 950 on 2.0
+TESTS_LINE = '2088 tests, 2088 passed, 0 failed'  # refcore at tally 2.3.2's closing pin (7c26c803, #287); 1928 at its third (c8c275b7); 1837 at its second; 1779 at its first; 1765 at the tag tally-2.3.1; 1668 at tally 2.2.1's last pin (d7cc0526, #241); 1665 at b70993c2; 1648 at the third pin (a02d9aec); 1597 at the second pin (0818f488); 1514 at the window group's pin (bcc49686); 1500 with M3's check at its pin (f62929bd, #226: 17 O2_3_check tests); 1483 for tally 2.2 at its tag (8341b008, #211); 1479 at its pin (b9eb505c); 1550 at G1's pin (892601d1); 1552 for tally 2.1.8 at its final tag (51712a8f); 1551 at 21c79026; 1539 at its earlier tag (T's re-run); 1365 on 2.1.7 (the spec round of 10 rules, after P40 and P41; 1356 after P36, 1345 before); 1251 on 2.1.6 (after T's re-run: P29-P31); 1243 at 2.1.6's first close; 1170 on 2.1.5 (issue #84); 1168 on 2.1.4 (issue #80); 1165 on 2.1.3 (issues #58, #59, #60); 1152 on 2.1.2 (the spec round); 1124 on 2.1.1 (issue #13); 1115 on 2.1 after 7c's fixes, 1105 at tally-2.1 (7b), 950 on 2.0
 LAYERS = ('interpreter', 'unit', 'integration')
 LEFT_OUT = re.compile(r'^\s+left out: ')
 VERDICTS = ('same', 'differ', 'over', 'killed', 'error', 'known', 'fixed', 'ran')
@@ -731,6 +731,12 @@ def self_test(checks):
         # 8w. M4's spec answers (issue #252): spec.vectors is spec.tsv's, its twins refcore's runs
         p = subprocess.run([sys.executable, '-I', '-B', T + 'm4/spec.py', '--check'], capture_output=True, text=True)
         say(p.returncode == 0, p.stdout.strip().split('\n')[-1] if p.stdout.strip() else p.stderr[-200:])
+        # 8w2. The closing turn of tally 2.3.2 (issue #287): the chance rows' figures by a second method; the figures of
+        # the texts a rule's name decides, worked from the spec's words (#296); and which of those turn on refcore, a
+        # report (ruling 86; the engine's side is the runner's `names`)
+        for script in ('m4/odds.py', 'names/ring.py', 'names/names.py'):
+            p = subprocess.run([sys.executable, '-I', '-B', T + script, '--check'], capture_output=True, text=True)
+            say(p.returncode == 0, p.stdout.strip().split('\n')[-1] if p.stdout.strip() else p.stderr[-200:])
         # 8x. M6's vectors (issue #267): refcore's bytes for m6/vectors.tsv; and the text's answers where they
         # differ (#268), written by hand, stored as m6/spec.tsv gives them; the second method's own check; and the
         # corpus m6/digits.py writes from its seed, every printed figure of it proven; and LH-17's whole output with

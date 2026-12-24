@@ -1,0 +1,108 @@
+# L §5.5, §8 (tally 2.3.2, G5's review): a value computed from a leg rests on the walk that books it, and on the axes the
+# walk reads. opa's leg is refused under both options, by 31 and 39 PLN, so c1.amt and the def are. They were 50.00 and 57.00 PLN.
+# With 15 PLN taken it is refused under `high` alone. A line whose legs no option refuses names no axis.
+=== m.tally
+model d1
+  tally 2
+  on 2027-07-31
+  start 2027-01-01
+  end 2027-12-31
+source s "invented"
+unit PLN: currency minor 0.01
+kind pot: place PLN min 0
+kind outs: event certain
+  leg cash: PLN
+  attr amt: money PLN
+input take: money PLN
+input fee: money PLN
+input d1: date
+input d2: date
+place acct: accounts PLN lives 2027-01-01..
+place sava: pot lives 2027-01-01..
+place shop: accounts PLN lives 2027-01-01..
+place bar: accounts PLN lives 2027-01-01..
+move opa: transfers
+  on d1
+  leg cash from sava to acct amount take
+axis how
+  low "l"
+  high "h"
+input size[h in how]: money PLN
+move ha: transfers
+  on d1
+  leg cash from sava to bar amount size[how]
+move c1: outs
+  on d2
+  attr amt = opa.cash.amount
+  leg cash from acct to shop amount fee
+input less: money PLN
+def through: money PLN = opa.cash.amount + fee
+ask a: c1.amt
+ask b: through
+ask c: c1.amt with how = low
+ask d: opa.cash.amount
+ask e: c1.amt with take = less
+ask f: fee, opa.day
+version v
+  cite s
+  governs always
+  known 2027-01-01
+  take = 50.00 PLN
+  fee = 7.00 PLN
+  d1 = 2027-02-10
+  d2 = 2027-03-10
+  size[low] = 1.00 PLN
+  size[high] = 9.00 PLN
+  less = 15.00 PLN
+  opening[acct] = 500.00 PLN at 2027-01-01 start
+  opening[sava] = 20.00 PLN at 2027-01-01 start
+  opening[shop] = 0.00 PLN at 2027-01-01 start
+  opening[bar] = 0.00 PLN at 2027-01-01 start
+=== expect
+a [how = low]: refused: RUN-PLACE sava is -31.00 PLN after the day's observations and plans of 2027-02-10
+  reading: how = low
+  unfulfilled: ha
+  unfulfilled: opa
+  cut 2027-07-31
+a [how = high]: refused: RUN-PLACE sava is -39.00 PLN after the day's observations and plans of 2027-02-10
+  reading: how = high
+  unfulfilled: ha
+  unfulfilled: opa
+  cut 2027-07-31
+b [how = low]: refused: RUN-PLACE sava is -31.00 PLN after the day's observations and plans of 2027-02-10
+  reading: how = low
+  unfulfilled: ha
+  unfulfilled: opa
+  cut 2027-07-31
+b [how = high]: refused: RUN-PLACE sava is -39.00 PLN after the day's observations and plans of 2027-02-10
+  reading: how = high
+  unfulfilled: ha
+  unfulfilled: opa
+  cut 2027-07-31
+c: refused: RUN-PLACE sava is -31.00 PLN after the day's observations and plans of 2027-02-10
+  pinned: how = low
+  unfulfilled: ha
+  unfulfilled: opa
+  cut 2027-07-31
+d [how = low]: refused: RUN-PLACE sava is -31.00 PLN after the day's observations and plans of 2027-02-10
+  reading: how = low
+  unfulfilled: ha
+  unfulfilled: opa
+  cut 2027-07-31
+d [how = high]: refused: RUN-PLACE sava is -39.00 PLN after the day's observations and plans of 2027-02-10
+  reading: how = high
+  unfulfilled: ha
+  unfulfilled: opa
+  cut 2027-07-31
+e [how = low]: 15.00 PLN
+  pinned: take = 15.00 PLN
+  reading: how = low
+  cut 2027-07-31
+e [how = high]: refused: RUN-PLACE sava is -4.00 PLN after the day's observations and plans of 2027-02-10
+  pinned: take = 15.00 PLN
+  reading: how = high
+  unfulfilled: ha
+  unfulfilled: opa
+  cut 2027-07-31
+f: (7.00 PLN, 2027-02-10)
+  cut 2027-07-31

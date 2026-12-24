@@ -34,6 +34,8 @@
 //!   issue #252);
 //! - [`m6`]: milestone M6's vectors, refcore's whole output for each (`m6/vectors.refcore`,
 //!   issue #267), and the text's answers where refcore answers otherwise (`m6/spec.vectors`);
+//! - [`names_texts`]: the texts `milestone/names.rs` runs under every order of their rules' names
+//!   (`names/names.tsv`, #287), by default, so in every loop;
 //! - [`engine`]: a run on the engine, in process;
 //! - [`held`]: the gating vectors T holds "for #n" (`held.tsv`), which the targets leave out.
 //!
@@ -75,4 +77,5 @@ pub mod m3;
 pub mod m3_texts;
 pub mod m4;
 pub mod m6;
+pub mod names_texts;
 pub mod output;

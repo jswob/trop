@@ -1,0 +1,65 @@
+# L §5.16 `discrete`: its values are keys, so `cdf` of one beside a balance is refused.
+=== m.tally
+model ch
+  tally 2
+  on 2026-01-05
+  start 2026-01-01
+  end 2026-03-31
+source src "own"
+unit PLN: currency minor 0.01
+index ns = 1..3
+kind sales: transfers
+  attr mark: num
+place konto: accounts PLN lives 2026-01-01..
+place sav: accounts PLN lives 2026-01-01..
+place idle: accounts PLN lives 2026-01-01..
+place world: outside lives 1900-01-01..
+input rain: dist
+input wet: dist
+input gain: money PLN
+input gs: money PLN
+input off: money PLN
+input goal: money PLN
+input ch[n in ns]: num
+input da: date
+input dp: date
+input db: date
+input dw: date
+def r1: dist = rain at da
+def w1: dist = wet at dw
+move sale: sales
+  on da
+  leg cash from world to konto amount round(gs * r1, minor(PLN), half-up)
+  attr mark = r1
+move act: transfers
+  on db
+  reads idle, konto
+  leg cash from world to sav amount round(off + bal(idle) + (gain * (cdf(bal(konto, dp) + gain * w1, goal))), minor(PLN), half-up)
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  opening[konto] = 100 PLN at 2026-01-01 start
+  opening[sav] = 0 PLN at 2026-01-01 start
+  opening[idle] = 0 PLN at 2026-01-01 start
+  rain = binomial(1, 0.5)
+  wet = discrete(ch[n] for n in ns)
+  ch[1] = 0.5
+  ch[2] = 0.25
+  ch[3] = 0.25
+  gain = 40 PLN
+  gs = 40 PLN
+  off = 500 PLN
+  goal = 200.00 PLN
+  da = 2026-01-10
+  dp = 2026-01-14
+  db = 2026-01-20
+  dw = 2026-02-10
+ask lo: bal(sav, 2026-03-31) paths 10 seed 7 path 1
+ask hi: bal(sav, 2026-03-31) paths 10 seed 7 path 2
+=== expect
+hi: refused: RUN-DOMAIN cdf of a draw of keys: its values are keys, not numbers (L §5.16)
+  sample: r1 = 1 (u = 0.77758881106734800163688726970523390491507598198950290679931640625 (0.777588811067348))
+  cut 2026-01-05
+lo: refused: RUN-DOMAIN cdf of a draw of keys: its values are keys, not numbers (L §5.16)
+  cut 2026-01-05

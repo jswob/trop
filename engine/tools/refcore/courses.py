@@ -4,6 +4,7 @@ A course is one way the draws a query reads can fall. The argument is evaluated 
 is the course's tag, so a random fact's sample asks `Course.draw`; each draw goes on once for each value whose chance
 is above 0. `every_course` walks that tree in depth-first order and keeps each course's value with its exact chance.
 """
+import copy
 import datetime
 import random
 from fractions import Fraction
@@ -27,6 +28,8 @@ def install(E):
             setattr(E, name[2:], fn)
     E.course = None         # the course being run
     E.course_cache = None
+    E.asking = None         # on the courses of a decision's own query: Ctx.decision's depth (eval2.m_exact_query)
+    E.listing = None        # a decision's binding being listed (moves.m_move_tuples), taken by mreads.m_movement_members
     E.day_span = None       # on a course, the days a binding over movements takes (mreads.span_members)
 
 
@@ -260,7 +263,7 @@ def m_one_course(self, c, n, env, ctx, coll):
         del self.stack[depth:]
         self.course, self.sees, self.plan_world, self.day_span, self._body_upto = held
         self.drop_course(c, caches, before)
-    cc.reg = set(e for e in cc.reg if e[0] != 'sample')
+    cc.reg = set(e for e in cc.reg if e[0] not in ('sample', 'drawn'))
     coll.merge(cc)
     if t is not None:
         t.w, t.we, t.at = c.chance(), c.chance_iv(), c.place()
@@ -295,9 +298,12 @@ def m_drop_course(self, c, caches, before):
 
 # -- the statistics -------------------------------------------------------------------------------------------------------
 
-def m_course_stat(self, n, env, ctx, to=None):
-    """share, mean, quantile or crps over the courses: (value, how many `where` kept, how many there were)."""
-    terms = self.every_course(n, env, ctx)
+def m_course_stat(self, n, env, ctx, to=None, terms=None):
+    """share, mean, quantile or crps over the courses, or over the terms given: (value, how many `where` kept, how many
+    there were)."""
+    from .eval2 import in_one_unit
+    if terms is None:
+        terms = self.every_course(n, env, ctx)
     fn = n.fn if n.k == 'query' else 'crps'
     for t in terms:
         if t.err is not None:
@@ -309,6 +315,12 @@ def m_course_stat(self, n, env, ctx, to=None):
     kept = [t for t in terms if t.keep is True]
     if not kept:
         raise refuse('RUN-EMPTY', '%s over no courses: the where leaves none' % fn)
+    vals = [t.v for t in kept]
+    one = in_one_unit(vals)
+    if any(x is not y for x, y in zip(vals, one)):
+        kept = [copy.copy(t) for t in kept]
+        for t, v in zip(kept, one):
+            t.v = v
     if fn == 'crps':
         return self.course_crps(n, kept, env, ctx, to), len(kept), len(terms)
     tot = sum(t.w for t in kept)

@@ -1,0 +1,22 @@
+# L §2.1, §7.1 (tally 2.3.2, ruling 58): a fraction stands only in rows, at a key as elsewhere: LOAD-PARSE.
+=== m.tally
+model ky
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+source s "invented"
+unit PLN: currency minor 0.01
+unit EUR: currency minor 0.01
+input ln[g in [-1, -0.5, 0.25, 2]]: num
+ask a: ln[1/4]
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  ln[-1] = 10
+  ln[-0.5] = 5
+  ln[0.25] = 4
+  ln[2] = 20
+=== expect
+refused: LOAD-PARSE cannot parse: a fraction is allowed only in rows (m.tally:10)

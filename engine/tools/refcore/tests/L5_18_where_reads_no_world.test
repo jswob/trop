@@ -1,0 +1,94 @@
+# L §5.6, §5.18, rulings 79 and 81: a where of keys alone leaves its tuple out whatever its cut is, with every built-in
+# whose value follows from its arguments alone (q1 to q15, m1, m2): no hole of k = 1. An aggregate or an input (f1 to
+# f3) reads the tuple's world, so its line is the hole.
+=== m.tally
+model o
+  tally 2
+  on 2026-12-31
+  start 2026-01-01
+  end 2026-12-31
+source s "s"
+unit PLN: currency minor 0.01
+index ks = int 1..2
+index ms = month 2026-01..2026-02
+kind crew: parties
+input w[k in ks]: num
+input lo: num
+input d[k in ks]: date
+input dm[m in ms]: date
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  lo = 1
+  w[1] = 4
+  w[2] = 5
+  d[1] = ? "no day"
+  d[2] = 2026-02-01
+  dm[2026-01] = ? "no day"
+  dm[2026-02] = 2026-02-01
+  crew + [ola] lives 2026-01-01..
+ask q1: w[k] for k in ks where pos(k) > 1, p in crew on d[k] as known d[k]
+ask q2: w[k] for k in ks where max(k, 1) > 1, p in crew on d[k] as known d[k]
+ask q3: w[k] for k in ks where min(k, k + 1) > 1, p in crew on d[k] as known d[k]
+ask q4: w[k] for k in ks where abs(round(k, 1, down)) > 1, p in crew on d[k] as known d[k]
+ask q5: w[k] for k in ks where (sqrt(pow(k, 1)) to 0.01) > 1, p in crew on d[k] as known d[k]
+ask q6: w[k] for k in ks where (exp(k - 1) to 0.01) > 1 and (ln(k) to 0.01) > 0, p in crew on d[k] as known d[k]
+ask q7: w[k] for k in ks where k * minor(PLN) > minor(PLN), p in crew on d[k] as known d[k]
+ask q8: w[k] for k in ks where k > 1 and unit(k * minor(PLN)) == PLN, p in crew on d[k] as known d[k]
+ask q9: w[k] for k in ks where age(2020-01-01, add_years(2020-01-01, k)) > 1, p in crew on d[k] as known d[k]
+ask q10: w[k] for k in ks where age_months(2020-01-01, add_months(2020-01-01, k)) > 1, p in crew on d[k] as known d[k]
+ask q11: w[k] for k in ks where dcf(2026-01-01, add_days(2026-01-01, k - 1), act365) > 0, p in crew on d[k] as known d[k]
+ask q12: w[k] for k in ks where overlap_days(2026-01-01, add_days(2026-01-01, k - 1), 2026-01) > 1, p in crew on d[k] as known d[k]
+ask q13: w[k] for k in ks where k > 1 and window(2026-01-01, 2026-01-02) < never, p in crew on d[k] as known d[k]
+ask q14: w[k] for k in ks where days_between(2026-01-01, add_days(2026-01-01, k)) > 1, p in crew on d[k] as known d[k]
+ask q15: w[k] for k in ks where (if k > 1 then 1 else 0) == 1, p in crew on d[k] as known d[k]
+ask m1: m for m in ms where end_of(m) > 2026-02-01, p in crew on dm[m] as known dm[m]
+ask m2: m for m in ms where month_of(start_of(m)) == 2026-02, p in crew on dm[m] as known dm[m]
+ask f1: w[k] for k in ks where count(j in ks where j < k) > 0 as known d[k]
+ask f2: w[k] for k in ks where max(j for j in ks where j <= k) > 1 as known d[k]
+ask f3: w[k] for k in ks where max(k, lo) > 1 as known d[k]
+=== expect
+f1 (k = 1): ?"no day" (d[1])
+f1 (k = 2): 5
+  cut 2026-02-01
+f2 (k = 1): ?"no day" (d[1])
+f2 (k = 2): 5
+  cut 2026-02-01
+f3 (k = 1): ?"no day" (d[1])
+f3 (k = 2): 5
+  cut 2026-02-01
+m1 (m = 2026-02, p = ola): 2026-02
+  cut 2026-02-01
+m2 (m = 2026-02, p = ola): 2026-02
+  cut 2026-02-01
+q1 (k = 2, p = ola): 5
+  cut 2026-02-01
+q10 (k = 2, p = ola): 5
+  cut 2026-02-01
+q11 (k = 2, p = ola): 5
+  cut 2026-02-01
+q12 (k = 2, p = ola): 5
+  cut 2026-02-01
+q13 (k = 2, p = ola): 5
+  cut 2026-02-01
+q14 (k = 2, p = ola): 5
+  cut 2026-02-01
+q15 (k = 2, p = ola): 5
+  cut 2026-02-01
+q2 (k = 2, p = ola): 5
+  cut 2026-02-01
+q3 (k = 2, p = ola): 5
+  cut 2026-02-01
+q4 (k = 2, p = ola): 5
+  cut 2026-02-01
+q5 (k = 2, p = ola): 5
+  cut 2026-02-01
+q6 (k = 2, p = ola): 5
+  cut 2026-02-01
+q7 (k = 2, p = ola): 5
+  cut 2026-02-01
+q8 (k = 2, p = ola): 5
+  cut 2026-02-01
+q9 (k = 2, p = ola): 5
+  cut 2026-02-01

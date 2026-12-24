@@ -1,0 +1,52 @@
+model o
+  tally 2
+  on 2026-12-31
+  start 2026-01-01
+  end 2026-12-31
+  note "a where of keys and functions of them reads no world, a count reads one (ruling 81)"
+
+source s "s"
+
+unit PLN: currency minor 0.01
+
+index ks = int 1..2
+
+index ms = month 2026-01..2026-02
+
+kind crew: parties
+
+input fee: num
+
+input n[k in ks]: num
+
+input z[k in ks]: num
+
+input d[k in ks]: date
+
+input dm[m in ms]: date
+
+def top[k in ks]: num
+  rule base = 1 / n[k]
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  fee = 5
+  n[1] = 0
+  n[2] = 1
+  z[1] = 0
+  z[2] = 1
+  d[1] = ? "no day"
+  d[2] = 2026-02-01
+  dm[2026-01] = ? "no day"
+  dm[2026-02] = 2026-02-01
+  crew + [ola] lives 2026-01-01..
+
+ask b1: fee for k in ks where k > 1, p in crew on d[k] as known d[k]
+
+ask b2: fee for k in ks where max(k, 1) > 1, p in crew on d[k] as known d[k]
+
+ask b3: fee for k in ks where round(k, 1, down) > 1, p in crew on d[k] as known d[k]
+
+ask b4: fee for k in ks where count(j in ks where j < k) > 0, p in crew on d[k] as known d[k]

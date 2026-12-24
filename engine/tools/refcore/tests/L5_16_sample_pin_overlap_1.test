@@ -1,0 +1,26 @@
+# L §5.16 Pins, §4.6 Ties (tally 2.3.2, ruling 49, item 3 of #290): two sample pins of one cell are refused at load, a
+# value and a uniform too: two values.
+=== m.tally
+model sample_pin_overlap_1
+  tally 2
+  on 2026-02-20
+  start 2026-01-01
+  end 2026-06-30
+source src "own"
+index is = 1..3
+input coin[i in is]: dist
+input half: num
+input one: int
+input ten: num
+def c1: num = coin[1]
+ask a1: mean(coin[1]) with sample coin[1] = 1, sample coin[1] = 0
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  coin[*] = binomial(1, 0.5)
+  half = 0.5
+  one = 1
+  ten = 10
+=== expect
+refused: LOAD-OVERLAP pins sample coin[1] = 1 and sample coin[1] = 0 of coin overlap at [1] (m.tally:13)

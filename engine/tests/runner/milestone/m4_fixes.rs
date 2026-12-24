@@ -14,7 +14,7 @@ mod tests {
     use tally_runner::corpus::pack;
     use tally_runner::engine::run_args;
     use tally_runner::held::is_held;
-    use tally_runner::kernel::{difference, vectors};
+    use tally_runner::kernel::{Vector, difference, vectors};
     use tally_runner::m4::{SPEC, VECTORS};
 
     /// The groups this target tests, one `#[test]` each: refcore's (`fixes-…`) and the
@@ -102,26 +102,33 @@ mod tests {
     ];
 
     /// tally 2.3.2's groups (#287), a list apart for the same reason.
-    const T232_GROUPS: [&str; 24] = [
+    const T232_GROUPS: [&str; 31] = [
         "fixes-t232adjust",
+        "fixes-t232ahead",
         "fixes-t232bound",
         "fixes-t232chance",
         "fixes-t232circle",
         "fixes-t232clauses",
+        "fixes-t232cut",
         "fixes-t232diff",
         "fixes-t232fields",
         "fixes-t232figure",
+        "fixes-t232gate",
         "fixes-t232given",
         "fixes-t232keys",
+        "fixes-t232left",
         "fixes-t232lists",
         "fixes-t232names",
+        "fixes-t232odds",
         "fixes-t232one",
         "fixes-t232order",
         "fixes-t232review",
         "fixes-t232rules",
         "fixes-t232solve",
+        "fixes-t232turned",
         "fixes-t232types",
         "fixes-t232walk",
+        "spec-t232c",
         "spec-t232fields",
         "spec-t232figure",
         "spec-t232given",
@@ -915,16 +922,160 @@ mod tests {
         group_holds(VECTORS, "fixes-t232chance");
     }
 
-    /// The text's answers where tally 2.3.2's third pin prints another (#287; its rows in
-    /// `fixes-t232names` are held): `t10`: a movement whose `when` is a hole and that reads a
+    /// A forecast reads the days before its start from the walk it continues, a day's start before
+    /// that day's movements, and counts what its first day hasn't run (#287, #292; L §5.14.1;
+    /// rulings 60, 64, 75, 83): `past2`, `day_start`, `leak2`, `two`, `tax_on_refused`; a circle
+    /// that isn't one (`cyc1`, `minv`, `cycle…`); what may move a place with a sign rule (`max0`,
+    /// `min0_plan`, `holeday`); a past day and a day's start in one text (`past_day`,
+    /// `day_where`). `m4/fixes/t232c/forecast/`.
+    #[test]
+    fn m4_fixes_t232ahead() {
+        group_holds(VECTORS, "fixes-t232ahead");
+    }
+
+    /// A `where` is asked at its own bind, in its tuple's world, before the next domain, and a
+    /// tuple it leaves out takes its later domains along (#287; L §5.10, §5.16, §5.18; rulings
+    /// 70, 73, 79, 81): `dom1` to `dom6`, `one`, `later`, `wh2`, `wherehole`, `dompin`; `diff`
+    /// says `unchanged` only of what is the same (71: `part1`, `e3`, `bandr`, `diff_where`); a
+    /// number compared with a list's key is one of its keys (58: `key_rule`, `keys_whr`,
+    /// `key_ask4`). `m4/fixes/t232c/where/`.
+    #[test]
+    fn m4_fixes_t232left() {
+        group_holds(VECTORS, "fixes-t232left");
+    }
+
+    /// An adjustment is read at the ask's own cut, and a key in a clause makes the clause per
+    /// tuple (#287; L §5.12, §5.18; rulings 72, 73, 80): `adjk`, `b1`, `b2`, `b3settle`, `s1` to
+    /// `s4`, `k1`, `adjust_tuple`; one ask's parts in both orders (`keyed`, `keyed_late`: `pair`,
+    /// `riap`); `as if` round a bound movement's field (`asif`), a `known` pin per tuple
+    /// (`per_tuple`, `perl`). `m4/fixes/t232c/adjust/`.
+    #[test]
+    fn m4_fixes_t232cut() {
+        group_holds(VECTORS, "fixes-t232cut");
+    }
+
+    /// Rules due on one day that read each other (#287; L §5.14.1; ruling 83): five households
+    /// whose amounts turned with their rules' names in 2.3.1, `twice`, `component`, `deep`,
+    /// `fee_small_after`, `load_order`. A name still decides there (ruling 86), so a row whose
+    /// answer turns is held for #296 and the text's answer is in `spec-t232c`; the runner's
+    /// `names` reports them. An account that ends (#295, ruling 78: `m1`, `latef`, `nest_end`),
+    /// what 2.3.1 prints. `m4/fixes/t232c/names/`.
+    #[test]
+    fn m4_fixes_t232turned() {
+        group_holds(VECTORS, "fixes-t232turned");
+    }
+
+    /// What the gate's review found on the mend of ruling 83 (#287, #296; L §5.14.1, E §4.3): four
+    /// texts, F1 to F3, whose figures are the text's today and stay (`gate/`; of `z1` the ask of
+    /// February alone: a name decides the rest), and three false `RUN-CYCLE`s since ruling 60,
+    /// held for #296 with their right figures (`lost/`). Every figure is worked by
+    /// `names/ring.py`. `m4/fixes/t232c/{gate,lost}/`.
+    #[test]
+    fn m4_fixes_t232gate() {
+        group_holds(VECTORS, "fixes-t232gate");
+    }
+
+    /// F1 of the gate's review: a def that holds a forecast has one figure (L §5.14.1: "an ask that
+    /// reads the def sees what the decision saw"). In each text the def asked alone, the def asked
+    /// in the whole run, and `explain`'s figure at the point of the rule that read it are one; in
+    /// `n1_used` so is the figure that rule's amount was worked from. An answer's first line is
+    /// read, so no listing decides here. `z1`'s isn't one: its row `a4` is held for #296.
+    #[test]
+    fn m4_fixes_t232_gate_find_is_one_figure() {
+        let all = vectors(VECTORS).expect("m4/vectors.refcore reads");
+        for (text, asks, explained, at, figure) in [
+            (
+                "n1",
+                ["a1"].as_slice(),
+                "a4",
+                "left at (2026-04-24, stratum 1, alfa)",
+                "120.00 PLN",
+            ),
+            (
+                "n1_used",
+                ["u1", "u2"].as_slice(),
+                "u3",
+                "left at (2026-04-24, stratum 1, alfa)",
+                "120.00 PLN",
+            ),
+            (
+                "n2",
+                ["a1"].as_slice(),
+                "a4",
+                "left at (2026-04-24, stratum 1, alfa)",
+                "120.00 PLN",
+            ),
+            (
+                "p1",
+                ["a3"].as_slice(),
+                "a4",
+                "left[1] at (2026-04-01, stratum 1, early)",
+                "120.00 PLN",
+            ),
+        ] {
+            let of = |ask: &str| {
+                let id = format!("fixes/t232c/gate/{text}/{ask}");
+                let v = all.iter().find(|v| v.id == id).expect("a row of the text");
+                run_args(&v.args, &v.files).out
+            };
+            let first = asks.first().expect("the def's own ask");
+            let v = all
+                .iter()
+                .find(|v| v.id == format!("fixes/t232c/gate/{text}/{first}"))
+                .expect("the def's own row");
+            let whole = run_args(v.args.get(..2).expect("run and the file"), &v.files).out;
+            for ask in asks {
+                // `p1` asks the def at both keys: its first part is the one the rule read
+                let line = [format!("{ask}: {figure}\n"), format!("{ask}: ({figure}, ")];
+                assert!(
+                    line.iter().any(|l| of(ask).starts_with(l)),
+                    "{text} {ask} alone is {figure}: {}",
+                    of(ask)
+                );
+                assert!(
+                    line.iter()
+                        .any(|l| whole.starts_with(l) || whole.contains(&format!("\n{l}"))),
+                    "{text} {ask} in the whole run is {figure}: {whole}"
+                );
+            }
+            let said = format!("\n  {at}: {figure}\n");
+            assert!(
+                of(explained).contains(&said) && whole.contains(&said),
+                "{text}: explain says {figure} at that point: {}",
+                of(explained)
+            );
+        }
+    }
+
+    /// Chance as the paper check of M7 left it (#287, #290 items 1 to 4 and 6 to 10; L §5.16;
+    /// rulings 54 to 56, 62, 68, 69, 77, 82): each figure and its count of courses worked again
+    /// by plain enumeration (`m4/odds.py`). M7's, every row held for #267.
+    /// `m4/fixes/t232c/chance/`.
+    #[test]
+    fn m4_fixes_t232odds() {
+        group_holds(VECTORS, "fixes-t232odds");
+    }
+
+    /// The text's answers where refcore's closing pin prints another (#287; its rows in
+    /// `fixes-t232ahead`, `fixes-t232left` and `m0_codes` are held): a leg's place on the day its
+    /// law names (`holeday`), a `where` over a hole beside other asks (`wherehole`), a per cent
+    /// range and a rate in a message (`limits/range_pct`, `n1_p17`; ruling 85). And the answers
+    /// neither interpreter gives while a rule's name decides (ruling 86), each held for #296.
+    #[test]
+    fn m4_fixes_spec_t232c() {
+        group_holds(SPEC, "spec-t232c");
+    }
+
+    /// The text's answers where tally 2.3.2's third pin printed another (#287; its rows in
+    /// `fixes-t232names` hold the same bytes since the closing pin): `t10`: a movement whose `when` is a hole and that reads a
     /// refused leg is refused, and so is what reads it (ruling 42).
     #[test]
     fn m4_fixes_spec_t232names() {
         group_holds(SPEC, "spec-t232names");
     }
 
-    /// The text's answers where tally 2.3.2's third pin prints another (#287; its rows in
-    /// `fixes-t232figure` are held): A year in a record's pin (`yk`, `year_if`, `year_key_if`),
+    /// The text's answers where tally 2.3.2's third pin printed another (#287; its rows in
+    /// `fixes-t232figure` hold the same bytes since the closing pin): A year in a record's pin (`yk`, `year_if`, `year_key_if`),
     /// an `if` of records with money beside a `num PLN` (`unlike_money`), a pin no read takes
     /// (`giv`).
     #[test]
@@ -932,16 +1083,16 @@ mod tests {
         group_holds(SPEC, "spec-t232figure");
     }
 
-    /// The text's answers where tally 2.3.2's third pin prints another (#287; its rows in
-    /// `fixes-t232given` are held): `hand` r1: two records equal in number, each field with both
+    /// The text's answers where tally 2.3.2's third pin printed another (#287; its rows in
+    /// `fixes-t232given` hold the same bytes since the closing pin): `hand` r1: two records equal in number, each field with both
     /// intervals.
     #[test]
     fn m4_fixes_spec_t232given() {
         group_holds(SPEC, "spec-t232given");
     }
 
-    /// The text's answers where tally 2.3.2's third pin prints another (#287; its rows in
-    /// `fixes-t232fields` are held): The pins a read took, and an open `if` of records (rulings
+    /// The text's answers where tally 2.3.2's third pin printed another (#287; its rows in
+    /// `fixes-t232fields` hold the same bytes since the closing pin): The pins a read took, and an open `if` of records (rulings
     /// 44 and 46).
     #[test]
     fn m4_fixes_spec_t232fields() {
@@ -958,6 +1109,14 @@ mod tests {
             }
         }
         asks
+    }
+
+    /// The text's answer to a vector: `m4/spec.vectors`' where refcore prints another, its stored
+    /// run otherwise.
+    fn answer<'a>(spec: &'a [Vector], v: &'a Vector) -> &'a str {
+        spec.iter()
+            .find(|s| s.id.strip_prefix("spec/") == Some(v.id.as_str()))
+            .map_or(v.refcore.out.as_str(), |s| s.refcore.out.as_str())
     }
 
     /// A line `a: (x, y)` as `a: (y, x)`; any other line as it is.
@@ -1003,13 +1162,14 @@ mod tests {
         names.into_iter().collect()
     }
 
-    /// The law of names on the stored answers (ruling 40; L §8 What a result reads, E §4.3): a
+    /// The law of names on the text's answers (ruling 40; L §8 What a result reads, E §4.3): a
     /// text whose movements are renamed so that their order turns, its sections the other way
     /// round (`<text>_named`), answers each ask as the text does, the names put back: the same
     /// first line, and the same lines under it, whose order may follow the names.
     #[test]
     fn m4_fixes_t232_names_change_no_answer() {
         let all = vectors(VECTORS).expect("m4/vectors.refcore reads");
+        let spec = vectors(SPEC).expect("m4/spec.vectors reads");
         let mut looked = 0_usize;
         let mut broken: Vec<String> = Vec::new();
         for v in all.iter().filter(|v| v.id.starts_with("fixes/t232")) {
@@ -1032,14 +1192,14 @@ mod tests {
                 under.sort();
                 (ask.first().map(|l| back(l)), under)
             };
-            for ask in asks_of(&v.refcore.out) {
+            for ask in asks_of(answer(&spec, v)) {
                 let ask = sorted(&ask);
                 let first = ask.0.clone().unwrap_or_default();
                 let id = first.split([':', ' ']).next().unwrap_or_default();
                 let holds = alone
                     .iter()
                     .filter(|o| o.id.strip_prefix(&own) == Some(id))
-                    .any(|o| asks_of(&o.refcore.out).iter().any(|a| sorted(a) == ask));
+                    .any(|o| asks_of(answer(&spec, o)).iter().any(|a| sorted(a) == ask));
                 if !holds {
                     broken.push(format!("{}: {first}", v.id));
                 }
@@ -1055,12 +1215,13 @@ mod tests {
         );
     }
 
-    /// R7's own law on the stored answers (#279: an answer depended on what was read before it):
+    /// R7's own law on the text's answers (#279: an answer depended on what was read before it):
     /// a text's asks in reverse order, and each line's parts the other way round, change no byte
     /// of an answer. The two groups above hold the engine to the same bytes.
     #[test]
     fn m4_fixes_t232_order_changes_no_answer() {
         let all = vectors(VECTORS).expect("m4/vectors.refcore reads");
+        let spec = vectors(SPEC).expect("m4/spec.vectors reads");
         let mine: Vec<_> = all
             .iter()
             .filter(|v| v.id.starts_with("fixes/t232"))
@@ -1075,7 +1236,7 @@ mod tests {
                             && reversed(&v.id).is_none()
                             && v.id.rsplit_once('/').is_some_and(|(t, _)| t == text))
                 })
-                .map(|v| asks_of(&v.refcore.out))
+                .map(|v| asks_of(answer(&spec, v)))
                 .unwrap_or_default()
         };
         let mut looked: Vec<String> = Vec::new();
@@ -1088,7 +1249,7 @@ mod tests {
             } else {
                 continue;
             };
-            for ask in asks_of(&v.refcore.out) {
+            for ask in asks_of(answer(&spec, v)) {
                 let (Some(first), under) = (ask.first(), ask.get(1..).unwrap_or_default()) else {
                     continue;
                 };

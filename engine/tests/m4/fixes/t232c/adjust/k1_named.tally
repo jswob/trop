@@ -1,0 +1,69 @@
+
+
+model p
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+  note "a def keyed by a kind, read with a key that is no member at the cut: RUN-KEY before its body (ruling 80)"
+
+ask k6: thro[x] for x in adjustments over yy as known x.adjusts.day
+
+ask k5: plain[x] for x in adjustments over yy as known x.adjusts.day
+
+ask k4: x.change for x in adjustments over yy as known x.adjusts.day
+
+ask k3: thru[x] for x in transfers over yy as known x.day
+
+ask k2: paid[x] for x in transfers over yy as known x.day
+
+ask k1: x.cash.amount for x in transfers over yy as known x.day
+
+version w
+  cite s
+  governs always
+  known 2026-07-01
+  replace amt = 11.00 PLN
+  replace go = true
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  amt = 5.00 PLN
+  dp = 2026-02-01
+  yy = 2026
+  go = false
+
+def thro[a in adjustments]: money PLN = plain[a]
+
+def plain[a in adjustments]: money PLN = a.change
+
+def thru[m in transfers]: money PLN = paid[m]
+
+def paid[m in transfers]: money PLN = m.cash.amount
+
+move zq02mv: transfers
+  on dp
+  when go
+  leg cash from acct to shop amount amt
+
+move zq01mv: transfers
+  on dp
+  leg cash from acct to shop amount amt
+
+input yy: year
+
+input dp: date
+
+input go: bool
+
+input amt: money PLN
+
+place shop: accounts PLN lives 2026-01-01..
+
+place acct: accounts PLN lives 2026-01-01..
+
+unit PLN: currency minor 0.01
+
+source s "invented"

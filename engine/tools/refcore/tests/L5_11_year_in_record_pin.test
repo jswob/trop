@@ -1,0 +1,57 @@
+# L §5.11 (tally 2.3.2, rulings 45 and 46): "a four-digit figure at a year key that year", the lone figure of a record's
+# field too, through an `if`: d1 to d3 read lim[2027].
+=== m.tally
+model year_in_record_pin
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+index ks = int 1..3
+index yrs = year 2025..2030
+
+input rec: (a int, b num)
+input two: (a int, b num)
+input grid[k in ks]: (a int, b num)
+input deep: (x (a int, b num), y num)
+input rk: (k key yrs, n int)
+input lim[y in yrs]: num
+input n: int
+input half: num
+input yes: bool
+input open: bool
+
+def bad: num = n / half
+def made: (a int, b num) = (a: n, b: half)
+def rb: num = rec.b
+
+ask d1: rk.k, lim[rk.k] with rk = (k: 2027, n: 2)
+ask d2: lim[rk.k] with rk = if yes then (k: 2027, n: 2) else (k: 2028, n: 2)
+ask d3: lim[rk.k] as if {rk = (k: 2027, n: 2)}
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  n = 4
+  half = 2.5
+  yes = true
+  open = ? "which?"
+  rec = (a: 1, b: 2)
+  two = (a: 1, b: 3)
+  grid[*] = (a: 1, b: 2)
+  deep = (x: (a: 1, b: 2), y: 3)
+  rk = (k: 2026, n: 1)
+  lim[*] = 1
+  lim[2027] = 5
+=== expect
+d1: (2027, 5)
+  pinned: rk = (k: 2027, n: 2)
+  cut 2026-06-30
+d2: 5
+  pinned: rk = (k: 2027, n: 2)
+  cut 2026-06-30
+d3: 5
+  pinned: rk = (k: 2027, n: 2)
+  cut 2026-06-30

@@ -1,0 +1,87 @@
+model h
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+  note "a later rule's read of a day before the forecast's start, inside two forecasts on one day (rulings 60 and 83)"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+place world: outside lives 1900-01-01..
+
+place konto: accounts PLN lives 2026-01-01..
+
+place sav: accounts PLN lives 2026-01-01..
+
+place card: accounts PLN lives 2026-01-01..
+
+input buf: money PLN
+
+input nil: money PLN
+
+input rent: money PLN
+
+input before: date
+
+input dd: date
+
+input ed: date
+
+input rd: date
+
+input d3: date
+
+input payday: date
+
+input salary: money PLN
+
+move rentpay: transfers
+  on rd
+  leg cash from konto to world amount rent
+
+move wage: transfers
+  on payday
+  leg cash from world to konto amount salary
+
+move aa: transfers
+  on dd
+  reads konto
+  leg cash from konto to sav amount max(nil, (bal(konto, ed) from dd) - buf)
+
+move bb: transfers
+  on dd
+  reads sav
+  leg cash from sav to card amount max(nil, min(buf, bal(sav, ed) from dd))
+
+move cc: transfers
+  on d3
+  reads konto
+  leg cash from konto to card amount max(nil, min(buf, bal(konto, before)))
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  buf = 500.00 PLN
+  nil = 0.00 PLN
+  rent = 700.00 PLN
+  before = 2026-03-20
+  dd = 2026-04-01
+  ed = 2026-04-30
+  rd = 2026-04-28
+  d3 = 2026-04-15
+  payday = 2026-03-25
+  salary = 1700.00 PLN
+  opening[konto] = 300.00 PLN at 2026-01-01 start
+  opening[sav] = 100.00 PLN at 2026-01-01 start
+  opening[card] = -900.00 PLN at 2026-01-01 start
+
+ask qk: bal(konto, 2026-12-01)
+
+ask qs: bal(sav, 2026-12-01)
+
+ask qc: bal(card, 2026-12-01)
+
+ask paid: aa.cash.amount, bb.cash.amount, cc.cash.amount

@@ -12,7 +12,7 @@ from . import reals as R
 from . import dists as D
 from . import hulls as H
 from .node import walk as _walk
-from .errors import TallyError, Refusal, LoadError, Unspecified, NotYet, load_now, RandomLine, at_run
+from .errors import TallyError, Refusal, LoadError, Unspecified, NotYet, load_now, RandomLine, ZeroFactor, at_run
 from .values import Num, Money, Hole, Key, Code, Special, NONE, NEVER, fmt, fmt_q, fmt_typed, CURRENCIES, Mv, Thing
 from .dates import Period, last_day
 
@@ -212,7 +212,7 @@ def m_trans_call(self, n, vals, to, ctx, env=None):
     x, uo = at({i: vals[i].q for i in idx})
     if name == 'pow' and to is None and vals[1].q.denominator != 1:
         # a power that isn't whole needs its step, a root that comes out exact too (L §7.3)
-        raise refuse('RUN-DOMAIN', 'pow needs to u')
+        raise refuse('RUN-DOMAIN', 'pow needs to u: write pow(x, h) to u')
     ranged = any(vals[i].enc is not None for i in idx)
     return self.round_real(x, to, env, ctx, uo, name, (lambda: self.call_over(n, name, vals)) if ranged else None)
 
@@ -472,9 +472,11 @@ def m_weights(self, binds, node, env, ctx, what, bad, member=None):
             raise refuse('LOAD-UNIT', '%s of %s' % (what, fmt(v)))
         return v
     try:
-        for e2, st in list(self.members(binds, env, ctx)):
+        mem = list(self.members(binds, env, ctx, refused=True))
+        for e2, st in mem:
             if isinstance(st, tuple) and st[0] == 'domainhole':
                 return [], [st[1]]
+        for e2, st in self.refused_turn(mem, [x for x in (member, node) if x is not None], ctx)[0]:
             if isinstance(st, Hole):
                 holes.append(st)
             x = read(member, e2) if member is not None else None
@@ -547,15 +549,27 @@ def m_sample_read(self, info, keys, ctx):
     law = self.address_law(info, keys, ctx)
     self.reg(('hz', law))
     unit = info.type.u or ()
+    r = ctx.rnd
+    proj = r is not None and r[0] == 'proj'
+    # a projection from t reads a random amount of a movement dated after t by its clause, whatever its fact's law
+    # date: the amount's day decides (L §5.16 Decisions and projections, §5.14.1; #212); another read, by the law date
+    mday = r[5] if proj and len(r) > 5 else None
+    after = proj and (mday > r[3] if mday is not None else law is not None and law > r[3])
+    # on the courses of a decision's own query nothing is the decision's to know: it asks the distribution
+    dec = None if self.asking is not None else ctx.decision()
+    future = dec is not None and law is not None and law > dec[0]
     upin = None
-    for p in ctx.pins:
-        if p.kind not in ('sample', 'sampleu') or p.item != info.id:
-            continue
-        if p.keys is not None and any(pk is not None and pk != _kv(k) for pk, k in zip(p.keys, keys)):
-            continue
+    # a decision doesn't know what is supposed outside it, in its query, by its projection's clause, or before the
+    # outcome's day; what its own rule supposes, in a deeper layer, holds (L §5.16 Pins)
+    outside = self.asking if self.asking is not None else dec[1] if future else \
+        r[4][1] if after and r[4] is not None else None
+    p = self.sample_claim(info, keys, ctx, outside)
+    if p is not None:
         if isinstance(p.value, TallyError):
             raise p.value
         self.reg(('pinned sample', p.text))
+        if law is not None:
+            self.reg(('drawn', law, org, p.layer))
         if p.kind == 'sample':
             v = p.value
             if isinstance(v, Num) and v.u and unit and v.u != unit:
@@ -565,23 +579,14 @@ def m_sample_read(self, info, keys, ctx):
                 v = Num(v.q, unit, enc=v.enc)
             return v
         upin = p.value.q
-        break
     d = self.dist_value(info, keys, ctx)
     if isinstance(d, Hole):
         return d
     if not isinstance(d, D.Dist):
         raise refuse('LOAD-UNIT', '%s is not a distribution' % org)
-    r = ctx.rnd
-    if ctx.wp is not None and law is not None and not (r is not None and r[0] == 'proj'):
+    if future and p is None:
         # on a path a decision reads a sample only at a law date on or before its own day (L §5.16)
-        dday = datetime.date.fromordinal(ctx.wp[0])
-        if law > dday:
-            raise refuse('RUN-FUTURE', 'a decision on %s reads the sample of %s at %s, after its day' % (dday, org,
-                                                                                                          law))
-    # a projection from t reads a random amount of a movement dated after t by its clause, whatever its fact's law
-    # date: the amount's day decides (L §5.16 Decisions and projections, §5.14.1; #212); another read, by the law date
-    mday = r[5] if r is not None and r[0] == 'proj' and len(r) > 5 else None
-    after = r is not None and r[0] == 'proj' and (mday > r[3] if mday is not None else law is not None and law > r[3])
+        raise refuse('RUN-FUTURE', 'a decision on %s reads the sample of %s at %s, after its day' % (dec[0], org, law))
     if upin is None and after:
         # a projection from t reads a fact after t at its random clause's value, the same on every path (L §5.16
         # Decisions and projections); without a clause it is refused
@@ -590,7 +595,7 @@ def m_sample_read(self, info, keys, ctx):
             # at load where load sees the projection reach the random fact after the decision's day (LOAD-RANDOM),
             # otherwise at the read (RUN-FUTURE)"; L §8.4 `<decision> on <d> reads <x> at <d'> after its day`
             raise refuse('RUN-FUTURE', 'a decision on %s reads %s at %s after its day (a projection from %s with no '
-                                       'random clause or query)' % (r[4], org, law, r[3]))
+                                       'random clause or query)' % (r[4][0], org, law, r[3]))
         if r[1] is None and ctx.path is None:
             # L §5.16: "An ask line's own projection is no decision: it reads an amount after t by its random clause,
             # by the line's query, or on a path by that path's sample"; with none of them the line is random with no
@@ -625,9 +630,13 @@ def m_sample_read(self, info, keys, ctx):
             from .moves import order_key
             if d.encs is not None:
                 self.reg(('approx',))
+            if law is not None:
+                self.reg(('drawn', law, org, 0))
             return self.course.draw(org, d, (law is not None, law or datetime.date.min, info.id, order_key(order)))
-        seed, p = ctx.path
-        u = D.uniform_of(org, seed, p)
+        seed, path = ctx.path
+        u = D.uniform_of(org, seed, path)
+        if law is not None:
+            self.reg(('drawn', law, org, 0))
     v = self.sample_value(d, u)
     if upin is None:
         tx = fmt(Num(v.q, v.u)) if isinstance(v, Num) else fmt(v)
@@ -638,6 +647,16 @@ def m_sample_read(self, info, keys, ctx):
         self.reg(('sample', (law is not None, law or datetime.date.min, info.id, order_key(order)),
                   '%s = %s (u = %s)' % (org, tx, fmt_q(u))))
     return v
+
+
+def m_sample_claim(self, info, keys, ctx, outside=None):
+    """The sample pin that holds for a random fact's address, or None: a claim of L §4.6 like any other. With outside,
+    of the layers deeper than it alone."""
+    from .model import _kv
+    from .evaluate import SAMPLES
+    hits = [p for p in ctx.pins if p.kind in SAMPLES and p.item == info.id and p.layer > (outside or 0) and (
+        p.keys is None or all(pk is None or pk == _kv(k) for pk, k in zip(p.keys, keys)))]
+    return self.best_pin(info, keys, hits) if hits else None
 
 
 def m_mean_num(self, d):
@@ -758,7 +777,10 @@ def m_e_distfn(self, n, env, ctx, to=None):
         in_ = (lambda k: order(k) <= order(y)) if fn == 'cdf' else (lambda k: order(k) == order(y))
         return self.share_of(d, D.cdf_key(d, y, order) if fn == 'cdf' else D.pmf_key(d, y, order), in_)
     unit = d.unit
+    keys = d.fn == 'discrete' and refuse('LOAD-UNIT', '%s of a draw of keys: its values are keys, not numbers (L §5.16)' % fn)
     if strip(dn) is strip(x):
+        if keys:
+            raise keys
         a, b = Num(1, ()), None
         yq = y.q * (U.conv(y.u, unit) if y.u and unit and y.u != unit else 1)
         t = yq
@@ -767,8 +789,18 @@ def m_e_distfn(self, n, env, ctx, to=None):
         a, b = self.affine_coef(dn, x, env, ctx, unit)
         if isinstance(a, Hole):
             return a
+        if a.q == 0 and fn == 'pdf':
+            raise refuse('RUN-DOMAIN', 'pdf of a * X + b with a = 0: it has no density (L §5.16: a is not 0)')
         if a.q == 0:
-            raise refuse('RUN-DOMAIN', '%s of a * X + b with a = 0 (L §5.16: a is not 0)' % fn)
+            from .check import whole_txt
+            # no form: by the courses X falls into, which all give b (L §5.16; ruling 56)
+            if d.fn in D.CONTINUOUS or d.fn in ('poisson', 'negbin') or d.fn == 'binomial' and d.params[0] >= 100000:
+                raise refuse('RUN-COURSES', '%s: %s has no finite list of values' % (whole_txt(n), whole_txt(x)))
+            hit = self.compare('<=' if fn == 'cdf' else '==', b, y, n, ctx)
+            v = hit if isinstance(hit, Hole) else Num(1 if hit else 0, ())
+            return self.round_exactish(v, to, env, ctx, fn) if to is not None and isinstance(v, Num) else v
+        if keys:
+            raise keys
         f = U.conv(y.u, b.u) if y.u != b.u and y.u and b.u else Fraction(1)
         t = (y.q * (f or 1) - b.q) / a.q
         au = abs(a.q)
@@ -831,11 +863,73 @@ def m_e_query_random(self, n, env, ctx, to=None):
 def m_exact_query(self, n, env, ctx, to=None):
     """A query that states no `paths`, or one inside another, a number of its own (L §5.16): from its closed form, else
     by its courses. Returns (value, how many courses `where` kept, how many there were), None, None for a form."""
-    ctx = ctx.but(path=None)
-    if getattr(n, '_closed', None) is None or any(p.kind in ('sample', 'sampleu') and p.item == x._r[2]
-                                                  for p in ctx.pins for x in n._closed[1]):
+    line, ctx = ctx, ctx.but(path=None)
+    from .evaluate import SAMPLES
+    # a decision's query asks the distribution, whatever is supposed outside the decision, as it does under `where`
+    # (L §5.16 Pins); a projection of its rule is its too
+    dec = ctx.decision()
+    if dec is None and ctx.rnd is not None and ctx.rnd[0] == 'proj':
+        dec = ctx.rnd[4]
+    outside = None if dec is None else dec[1]
+    closed = getattr(n, '_closed', None) is not None
+    form = closed and not any(
+        p.kind in SAMPLES and p.item == x._r[2] and p.layer > (outside or 0) for p in ctx.pins for x in n._closed[1])
+    held = closed and getattr(n, '_held', False)
+    if form:
+        try:
+            # what the walk reads beside the fact was drawn by then (check2.unknown): it reads that on its own path
+            return self.closed_query(n, env, line if held else ctx, to)[0], None, None
+        except ZeroFactor:
+            pass    # no form: a factor of 0
+        except RandomLine:
+            if held:
+                raise
+            # nor with a term load took for known (a projection's start) that reads a draw
+    if held:
+        v = self.held_stat(n, env, line, to, outside)
+        if v is not None:
+            return v, None, None
+    self.asking, old = outside, self.asking
+    try:
         return self.course_stat(n, env, ctx, to)
-    return self.closed_query(n, env, ctx, to)[0], None, None
+    finally:
+        self.asking = old
+
+
+def m_held_stat(self, n, env, ctx, to, outside):
+    """The walk's query (a decision's, an arrival rule's) by its facts' own courses, all else as the path drew it (L
+    §5.16: what has been booked by then has been drawn): each fact is the value of a pin of the rule, one deeper than
+    outside, or runs through its list. None where a fact has no finite list."""
+    from .courses import atoms, Term
+    kind, xs = n._closed[0], n._closed[1]
+    subs = {}
+    for x in xs:
+        info = self.m.inputs[x._r[2]] if x._r[1] == 'input' else self.m.defs[x._r[2]]
+        keys, hole = self.key_values(info, x.keys if x.k == 'index' else [], x._convs, env, ctx)
+        if hole is None and self.sample_claim(info, keys, ctx, outside) is not None:
+            self.asking, old = outside, self.asking
+            try:
+                subs[id(x)] = [(self.ev(x, env, ctx), Fraction(1), None)]
+            finally:
+                self.asking = old
+            continue
+        d, _info = self.fact_dist(x, env, ctx)
+        if isinstance(d, Hole):
+            subs[id(x)] = [(d, Fraction(1), None)]
+        elif d.fn not in ('discrete', 'binomial'):
+            return None
+        elif kind == 'mean':
+            subs[id(x)] = [(self.mean_num(d), Fraction(1), None)]
+        else:
+            subs[id(x)] = [(v if d.fn == 'discrete' else Num(v, d.unit), w, e) for v, w, e in atoms(d)]
+    terms = []
+    for i in range(max(len(s) for s in subs.values())):
+        t = Term()
+        t.keep, t.err, t.at = True, None, i
+        t.v = self.ev_sub(n.arg, env, ctx, {k: s[min(i, len(s) - 1)][0] for k, s in subs.items()})
+        _v, t.w, t.we = next(iter(subs.values()))[i]
+        terms.append(t)
+    return self.course_stat(n, env, ctx, to, terms)[0]
 
 
 def m_dist_value_quantile(self, n, env, ctx, to):
@@ -962,7 +1056,7 @@ def m_closed_query(self, n, env, ctx, to=None):
             if isinstance(a, Hole):
                 return a, None
             if a.q == 0:
-                raise refuse('RUN-DOMAIN', 'quantile of a * X + b with a = 0')
+                raise ZeroFactor()
         qq = q.q if a.q > 0 else 1 - q.q
         ranged = d.encs is not None or q.enc is not None
         qe = iv(q) if a.q > 0 or q.enc is None else H.plus((1, 1), H.neg(q.enc))
@@ -1050,7 +1144,7 @@ def m_closed_query(self, n, env, ctx, to=None):
         if isinstance(a, Hole):
             return a, None
         if a.q == 0:
-            raise refuse('RUN-DOMAIN', 'share of a * X + b op y with a = 0')
+            raise ZeroFactor()
         f = U.conv(y.u, b.u) if y.u and b.u and y.u != b.u else Fraction(1)
         t = (y.q * (f or 1) - b.q) / a.q
         if a.q < 0:
@@ -1104,7 +1198,7 @@ def m_path_terms(self, n, env, ctx):
                 v = self.ev(n.arg if n.k == 'query' else n.e, env, pctx) if keep is not False else None
             finally:
                 self.stack.pop()
-            c.reg = set(e for e in c.reg if e[0] != 'sample')
+            c.reg = set(e for e in c.reg if e[0] not in ('sample', 'drawn'))
             coll.merge(c)
             terms.append((keep, v))
     finally:
@@ -1112,6 +1206,24 @@ def m_path_terms(self, n, env, ctx):
     self.path_cache[key] = (terms, coll)
     self.cur.merge(coll)
     return terms
+
+
+def in_one_unit(vals):
+    """A statistic's terms, one per course or path: a sum of no changes is a plain 0 and takes the unit the others have
+    (L §7.2: the unit is part of the answer); two that no conversion joins are refused as + refuses them."""
+    if not all(isinstance(v, Num) for v in vals):
+        return vals
+    base = next((v for v in vals if v.u or v.q != 0), None)
+    if base is None:
+        return vals
+    out = []
+    for v in vals:
+        if v.u != base.u and U.conv(v.u, base.u) is None:
+            if v.u or v.q != 0:
+                _ev().arith('+', base, v, None, None, None)
+            v = Num(v.q, base.u, money=base.money, rate=base.rate, enc=v.enc)
+        out.append(v)
+    return out
 
 
 def m_path_stat(self, n, env, ctx, to=None):
@@ -1129,6 +1241,7 @@ def m_path_stat(self, n, env, ctx, to=None):
     for v in kept:
         if v is NONE:
             raise refuse('RUN-NONE', 'a term of %s is none on a path' % n.fn)
+    kept = in_one_unit(kept)
     self.reg(('paths', N))      # whatever reads the estimate names its paths (L §5.16 Estimated; ask.print_line)
     st = {'fn': n.fn, 'N': N, 'M': M, 'where': getattr(n, 'where', None) is not None}
     if n.fn == 'share':
@@ -1326,7 +1439,7 @@ def m_query_line(self, e, env, ctx):
     hz = _horizon(c)
     sure = ('approx',) not in c.reg and getattr(v, 'enc', None) is None
     est = [r[1] for r in c.reg if r[0] == 'paths']
-    c.reg = set(r for r in c.reg if r[0] not in ('hz', 'paths'))
+    c.reg = set(r for r in c.reg if r[0] not in ('hz', 'paths', 'drawn'))
     self.cur.merge(c)
     if isinstance(v, Hole):
         return v
@@ -1532,11 +1645,11 @@ def crps_normal_real(z, s):
 
 # -- sample pins (L §5.16 Pins) ----------------------------------------------------------------------------
 
-def m_sample_pin(self, p, env, ctx, pinsv):
+def m_sample_pin(self, p, env, ctx, pinsv, layer):
     """with sample x[k] = v, x[*] = e, x[k].u = 0.37: the pinned expression is evaluated unpinned and must be
     known (L §5.16)."""
     from .model import _kv, key_text
-    from .evaluate import PinVal, Coll
+    from .evaluate import PinVal, Coll, SAMPLES
     info = p.info
     keys = []
     ktexts = []
@@ -1580,28 +1693,32 @@ def m_sample_pin(self, p, env, ctx, pinsv):
         self.stack.pop()
     self.cur.merge(c)
     addr = '%s%s' % (info.id, ('[%s]' % ', '.join(ktexts)) if ktexts else '')
+    pk = tuple(keys) if p.target.keys is not None else None
+
+    def put(kind, text):
+        # two of one set on one cell, their keys given by the run (load refuses the ones it sees, check.pin_ties):
+        # refused where the outcome is read (L §4.6 step 4)
+        same = [q for q in pinsv if q.kind in SAMPLES and q.item == info.id and q.keys == pk and q.layer == layer]
+        if same:
+            pair = ('sample ' + same[0].text, 'sample ' + text)
+            return [q for q in pinsv if q not in same] + [PinVal('sampleconflict', info.id, pk, (), pair, text, layer)]
+        return pinsv + [PinVal(kind, info.id, pk, (), v, text, layer)]
     if isinstance(v, (Hole, TallyError)):
         # L §5.16 Pins: "The pinned expression is evaluated unpinned; a hole pins the hole (§5.11)"; L §5.11: "A value
         # or sample pin whose value is a hole pins that hole" (a uniform that is a hole makes the sample that hole)
         from .values import fmt_hole
         text = '%s%s = %s' % (addr, '.u' if p.ufield else '', fmt_hole(v) if isinstance(v, Hole) else v.code)
-        pv = PinVal('sample', info.id, tuple(keys) if p.target.keys is not None else None, (), v, text)
-        pinsv = [q for q in pinsv if not (q.kind in ('sample', 'sampleu') and q.item == pv.item and q.keys == pv.keys)]
-        pinsv.append(pv)
         if isinstance(v, Hole):
             self.reg(('pinned sample', text))
-        return pinsv
+        return put('sample', text)
     if p.ufield:
         text = '%s.u = %s' % (addr, fmt_q(v.q))
         kind = 'sampleu'
     else:
         text = '%s = %s' % (addr, fmt_typed(v, p.ty))
         kind = 'sample'
-    pv = PinVal(kind, info.id, tuple(keys) if p.target.keys is not None else None, (), v, text)
-    pinsv = [q for q in pinsv if not (q.kind in ('sample', 'sampleu') and q.item == pv.item and q.keys == pv.keys)]
-    pinsv.append(pv)
     self.reg(('pinned sample', text))
-    return pinsv
+    return put(kind, text)
 
 
 # -- solve (L §5.18) ------------------------------------------------------------------------------------

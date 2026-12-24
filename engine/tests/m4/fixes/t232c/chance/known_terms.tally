@@ -1,0 +1,94 @@
+model closed_known_terms
+  tally 2
+  on 2026-02-20
+  start 2026-01-01
+  end 2026-06-30
+  note "L §5.16 Closed forms: a closed form is taken only where every other term is known and the factor isn't 0; any other query goes by its courses. A balance, `flows`, a leg, a count or a sum over movements that rain decides is no known term, written in the line or through a def (a1 to a8). The bills are known, so b1 keeps its form; a continuous fact beside a random balance has no courses (b2)."
+
+source src "own"
+
+unit PLN: currency minor 0.01
+
+index is = 1..3
+
+kind sales: transfers
+  attr mark: num
+
+place konto: accounts PLN lives 2026-01-01..
+
+place sav: accounts PLN lives 2026-01-01..
+
+place world: outside lives 1900-01-01..
+
+input rain[m in months]: dist
+
+input coin[i in is]: dist
+
+input nd: dist
+
+input chance: num
+
+input gain: money PLN
+
+input bill: money PLN
+
+input dom: int
+
+input bdom: int
+
+input z: num
+
+input two: num
+
+input last: date
+
+input bank: observed
+
+move sale[m in months]: sales
+  on day_of(m, dom)
+  leg cash from world to konto amount round(gain * rain[m], minor(PLN), half-up)
+  attr mark = rain[m]
+
+move bills[m in months]: transfers
+  on day_of(m, bdom)
+  leg cash from konto to world amount bill
+
+def by_bal: money PLN = bal(konto, last)
+
+ask a1: mean(bal(konto, 2026-01-10) + coin[1] * (1 PLN))
+
+ask a2: mean(by_bal + coin[1] * (1 PLN))
+
+ask a3: mean(gain * coin[1] + flows(konto, 2026-01))
+
+ask a4: mean(gain * coin[1] + sale[2026-01].cash.amount)
+
+ask a5: share(gain * coin[1] < bal(konto, 2026-01-31))
+
+ask a6: quantile(gain * coin[1] + bal(konto, 2026-01-31), 90 %)
+
+ask a7: mean(coin[1] + count(m in transfers over 2026-01 where m.cash.amount > 0 PLN))
+
+ask a8: mean(bal(konto, 2026-01-31) / gain * coin[1])
+
+ask b1: mean(gain * coin[1] + bills[2026-01].cash.amount)
+
+ask b2: mean(nd * (1 PLN) + bal(konto, 2026-01-31))
+
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  opening[konto] = 100 PLN at 2026-01-01 start
+  opening[sav] = 0 PLN at 2026-01-01 start
+  rain[*] = binomial(1, chance)
+  coin[*] = binomial(1, 0.5)
+  nd = normal(0, 1) to 1e-9
+  chance = 0.25
+  gain = 100 PLN
+  bill = 30 PLN
+  dom = 10
+  bdom = 25
+  z = 0
+  two = 2
+  last = 2026-01-10

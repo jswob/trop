@@ -1,0 +1,84 @@
+# L §5.14 Postings and reach by kind (tally 2.3.2, ruling 51, #291 item 1): one instance per movement reached, where the
+# movement is a decision's too. lapse's amounts are random: 30, 60 and 40 XXX, each with chance 0.5, of 100
+# in all. By hand, 8 courses: 0, 30, 60, 90, 40, 70, 100 and 100 (of 130), so 61.25 in jar and 38.75 left; through June
+# 4 courses, 45.
+=== m.tally
+model keyed_random
+  tally 2
+  on 2026-01-01
+  start 2026-01-01
+  end 2026-12-31
+source s "own"
+unit XXX: currency minor 0.01
+index ms = month 2026-05..2026-07
+input dom: int
+input slice[m in ms]: money XXX
+input rain[m in ms]: dist
+kind lapses: event certain
+  leg cash: XXX
+place echo: accounts XXX lives 2026-01-01..
+place jar: accounts XXX lives 2026-01-01..
+place tin: accounts XXX lives 2026-01-01..
+place world: outside lives 2026-01-01..
+input day_x: date
+input size: money XXX
+input least: money XXX
+input most: money XXX
+input rate: num
+input few: int
+input one: num day
+input two: num day
+input three: num day
+input five: num day
+input forty: num day
+input bank: observed
+move lapse[m in ms]: lapses
+  on day_of(m, dom)
+  reads echo
+  leg cash from echo to world amount min(bal(echo), round(slice[m] * rain[m], minor(XXX), half-up))
+move to_jar[l in lapses over ..]: transfers
+  on l.day
+  reads lapse
+  leg cash from world to jar amount l.cash.amount
+
+ask a1: mean(bal(jar, 2026-12-31)), mean(bal(echo, 2026-12-31))
+ask a2: mean(bal(jar, 2026-12-31))
+ask a3: mean(bal(jar, 2026-06-30))
+ask a4: mean(count(t in transfers over ..))
+ask a5: bal(jar, 2026-12-31), bal(echo, 2026-12-31) paths 9 seed 1 path 3
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  day_x = 2026-06-01
+  opening[echo] = 100 XXX at 2026-01-01 start
+  opening[jar] = 0 XXX at 2026-01-01 start
+  opening[tin] = 0 XXX at 2026-01-01 start
+  size = 100 XXX
+  least = 50 XXX
+  most = 500 XXX
+  rate = 0.5
+  few = 2
+  one = 1 day
+  two = 2 day
+  three = 3 day
+  five = 5 day
+  forty = 40 day
+  dom = 10
+  slice[2026-05] = 30 XXX
+  slice[2026-06] = 60 XXX
+  slice[2026-07] = 40 XXX
+  rain[*] = binomial(1, rate)
+=== expect
+a1: (61.25 XXX (exact; 8 courses; horizon none), 38.75 XXX (exact; 8 courses; horizon none))
+  cut 2026-01-01
+a2: 61.25 XXX (exact; 8 courses; horizon none)
+  cut 2026-01-01
+a3: 45 XXX (exact; 4 courses; horizon none)
+  cut 2026-01-01
+a4: 3 (exact; 8 courses; horizon none)
+  cut 2026-01-01
+a5: (70.00 XXX, 30.00 XXX)
+  sample: rain[2026-05] = 1 (u = 0.84552956277843757977173873296994344173072022385895252227783203125 (0.845529562778438))
+  sample: rain[2026-07] = 1 (u = 0.98765471789170463878478924135695393715650425292551517486572265625 (0.987654717891705))
+  cut 2026-01-01

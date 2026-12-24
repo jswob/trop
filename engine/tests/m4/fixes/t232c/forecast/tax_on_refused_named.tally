@@ -1,0 +1,74 @@
+
+
+model g
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "a plan on the amount of a movement the sign rule refuses, read by a forecast"
+
+ask f: bal(x, 2026-12-31) from u, bal(sav, 2026-12-31) from u for u in [2026-01-01, 2026-02-10, 2026-03-10, 2026-05-10]
+
+ask p: bal(x, 2026-12-31), bal(sav, 2026-12-31)
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  d1 = 2026-02-10
+  d2 = 2026-03-10
+  d3 = 2026-04-10
+  d4 = 2026-05-10
+  e = 2026-06-20
+  five = 5 PLN
+  opening[k] = 100 PLN at 2026-01-01 start
+  opening[x] = 10 PLN at 2026-01-01 start
+  opening[sav] = 0 PLN at 2026-01-01 start
+
+move zq04mv: transfers
+  on d1
+  reads x
+  leg cash from world to sav amount bal(x, e) from d1
+
+move zq01mv: transfers
+  on d4
+  leg cash from world to x amount zq02mv.cash.amount
+
+move zq02mv: transfers
+  on d3
+  leg cash from k to world amount five
+
+move zq03mv: transfers
+  on d2
+  reads k
+  leg cash from k to world amount bal(k)
+
+input five: money PLN
+
+input e: date
+
+input d4: date
+
+input d3: date
+
+input d2: date
+
+input d1: date
+
+place world: outside lives 1900-01-01..
+
+place sav: accounts PLN lives 2026-01-01..
+
+place x: accounts PLN lives 2026-01-01..
+
+place k: savings lives 2026-01-01..
+
+kind fees: transfers
+
+kind debt: place PLN max 0
+
+kind savings: place PLN min 0
+
+unit PLN: currency minor 0.01
+
+source s "x"

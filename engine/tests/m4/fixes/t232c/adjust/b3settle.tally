@@ -1,0 +1,51 @@
+model p
+  tally 2
+  on 2026-12-01
+  start 2026-01-01
+  end 2026-12-31
+  note "only the settlement reads the adjustment from the walk's own list (rulings 72, 80)"
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+place acct: accounts PLN lives 2026-01-01..
+
+place shop: accounts PLN lives 2026-01-01..
+
+input amt: money PLN
+
+input d_pay: date
+
+input d_note: date
+
+move pay: transfers
+  on d_pay
+  leg cash from acct to shop amount amt
+
+move redo[a in adjustments over ..]: transfers
+  on d_note
+  leg cash from acct to shop amount a.change
+  fulfils a
+
+ask shop_march: bal(shop, 2026-04-01) as known 2026-04-15
+
+ask notes: b.cash.amount for b in transfers over 2026-03
+
+ask early: a.change for a in adjustments over .. as known a.adjusts.day
+
+version v
+  cite s
+  governs always
+  known 2025-12-01
+  amt = 5.00 PLN
+  d_pay = 2026-02-01
+  d_note = 2026-03-16
+  opening[acct] = 500.00 PLN at 2026-01-01 start
+  opening[shop] = 0.00 PLN at 2026-01-01 start
+
+version w
+  cite s
+  governs always
+  known 2026-07-01
+  replace amt = 11.00 PLN

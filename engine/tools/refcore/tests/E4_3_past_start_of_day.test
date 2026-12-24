@@ -1,0 +1,53 @@
+# E §4.3 step 1 (tally 2.3.2, ruling 60, #292): a forecast reads the days before its start from the walk it continues.
+# A forecast read at a point of its own first day: b_half, which runs after a_look, reads sav at the start of the day, 200,
+# not at that point, 300. So it takes 100, the forecast is 300 - 100 = 200, and a_look moves 100. It moved 75.
+=== m.tally
+model past_midday
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+source s "own"
+unit PLN: currency minor 0.01
+place konto: accounts PLN lives 2026-01-01..
+place sav: accounts PLN lives 2026-01-01..
+place world: outside lives 1900-01-01..
+input d10: date
+input d30: date
+input half: num
+def ahead: num PLN = bal(sav, d30) from d10
+move wage: transfers
+  on d10
+  leg cash from world to sav amount round(half * two, minor(PLN), half-up)
+move a_look: transfers
+  on d10
+  reads sav
+  before b_half
+  leg cash from konto to world amount round(ahead * half, minor(PLN), half-up)
+move b_half: transfers
+  on d10
+  reads sav
+  leg cash from sav to world amount round(bal(sav, d10 start) * half, minor(PLN), half-up)
+input two: money PLN
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  d10 = 2026-03-10
+  d30 = 2026-03-30
+  half = 0.5
+  two = 200 PLN
+  opening[konto] = 1000 PLN at 2026-01-01 start
+  opening[sav] = 200 PLN at 2026-01-01 start
+ask a: b_half.cash.amount, a_look.cash.amount
+ask b: bal(konto, 2026-04-01), bal(konto, 2026-04-01) from 2026-02-01, bal(konto, 2026-04-01) from 2026-03-10
+=== expect
+a: (100.00 PLN, 100.00 PLN)
+  unfulfilled: wage
+  left out: a_look, 1 instances, first 2026-03-10
+  cut 2026-06-30
+b: (900.00 PLN, 900.00 PLN, 900.00 PLN)
+  unfulfilled: a_look
+  unfulfilled: wage
+  left out: a_look, 1 instances, first 2026-03-10
+  cut 2026-06-30
