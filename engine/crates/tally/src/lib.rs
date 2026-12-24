@@ -437,6 +437,7 @@ pub mod read {
 /// The module's code is its files under `num/`, the kernel's (gate 8); this block only names
 /// them.
 pub mod num {
+    mod beta;
     mod big;
     mod bound;
     mod discrete;
@@ -451,10 +452,12 @@ pub mod num {
     mod rational;
     mod real;
     mod round;
+    mod sampler;
     mod score;
     mod series;
     mod small;
     mod split;
+    mod stats;
     mod text;
 
     pub use bound::{Approx, Bound, Extreme, Function, Precision};
