@@ -731,17 +731,17 @@ fn first_link(m: &Reality, moves: &BTreeSet<String>) -> Result<Option<Day>, Stop
 fn taken(stop: Stop) -> Result<Probe, Stop> {
     match stop {
         Stop::Refused(r) if !matches!(r.code(), Code::Load(_)) => Ok(Probe::Taken),
-        stop @ (Stop::Refused(_) | Stop::NotBuilt(_) | Stop::Deep) => Err(stop),
+        stop @ (Stop::Refused(_) | Stop::NotBuilt(_) | Stop::Fault(_) | Stop::Deep) => Err(stop),
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{Narrows, Plans, narrows};
+    use super::{Narrows, Plans, Probe, narrows, taken};
     use crate::api::{Asks, Files, Given, Request, Source, run_with_how};
     use crate::eval::How;
     use crate::load::load;
-    use crate::syntax::parse_reality;
+    use crate::syntax::{Stop, parse_reality};
     use crate::time::Day;
 
     /// A month's spending, booked on its 25th, reads the loose card spending of the month: the
@@ -1165,6 +1165,21 @@ version feb
             narrows_of("pong"),
             Narrows::No,
             "pong reads ping, which reads pong"
+        );
+    }
+
+    #[test]
+    fn a_broken_invariant_is_never_an_instance_taken_whole() {
+        // a refusal at run is the instance's; a `Fault` ends the list, so no figure is worked
+        // out past a random value read with nothing to draw it (E §9; L §5.16)
+        let refusal = Stop::broken("planted");
+        assert!(
+            matches!(taken(Stop::Refused(refusal)), Ok(Probe::Taken)),
+            "a refusal is the instance's"
+        );
+        assert!(
+            matches!(taken(Stop::Fault("planted")), Err(Stop::Fault("planted"))),
+            "a broken invariant is not"
         );
     }
 }

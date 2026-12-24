@@ -202,6 +202,7 @@ whole = 2
             Ok(v) => format!("= {}", v.typed_text(m).expect("a text")),
             Err(Stop::Refused(r)) => format!("! {}", r.text()),
             Err(Stop::NotBuilt(what)) => format!("~ {what}"),
+            Err(Stop::Fault(what)) => format!("fault: {what}"),
             Err(Stop::Deep) => "~ deep".to_owned(),
         };
         let mut out = vec![format!("{label} {shown}")];

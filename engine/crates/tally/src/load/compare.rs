@@ -20,29 +20,31 @@ use super::types::{
 };
 use crate::base::Load;
 use crate::model::{Domain, KindSpec, NameKind, PeriodWord, Reality, Ty, Unit};
-use crate::syntax::{CmpOp, Expr, In, Lit, LoadType, Stop};
+use crate::syntax::{CmpOp, Expr, In, Lit, NodeNo, Stop};
 use crate::time::PeriodKind;
 
-/// Keeps for the run the type of the side a comparison's written `none` stands beside: a key
-/// past its index's end is refused there (tally 2.3.2). L §4.2 Keys and periods.
-pub(super) fn keep_beside_none(beside: &LoadType, sides: &(Ty, Ty)) {
-    if let (ty, Ty::None) | (Ty::None, ty) = sides {
-        beside.set(ty);
-    }
-}
-
 impl Checker {
+    /// Keeps for the run, at the comparison `no`, the type of the side its written `none`
+    /// stands beside: a key past its index's end is refused there (tally 2.3.2). L §4.2 Keys
+    /// and periods.
+    pub(super) fn keep_beside_none(&mut self, no: NodeNo, sides: &(Ty, Ty)) -> Result<(), Stop> {
+        if let (ty, Ty::None) | (Ty::None, ty) = sides {
+            self.types.set(no, ty.clone())?;
+        }
+        Ok(())
+    }
+
     /// A comparison: its sides typed, a bare key or figure taking the other side's type,
     /// then compared (refcore's `t_cmp`). L §7.1, §5.11.
     pub(super) fn cmp(
         &mut self,
         m: &Reality,
         scope: &Scope,
-        (l, op, r, beside): &(Expr, CmpOp, Expr, LoadType),
+        (l, op, r, no): &(Expr, CmpOp, Expr, NodeNo),
         depth: u32,
     ) -> Typed {
         let sides = self.cmp_sides(m, scope, l, *op, r, depth)?;
-        keep_beside_none(beside, &sides);
+        self.keep_beside_none(*no, &sides)?;
         Ok(Ty::Bool)
     }
 

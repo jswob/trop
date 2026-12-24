@@ -109,6 +109,7 @@ ask q1: pay[ana, 2026-01], code[x1]
         match load_one(text) {
             Err(Stop::Refused(r)) => r.text(),
             Err(Stop::NotBuilt(what)) => format!("not built: {what}"),
+            Err(Stop::Fault(what)) => format!("fault: {what}"),
             Err(Stop::Deep) => "deep".to_owned(),
             Ok(_) => "loaded".to_owned(),
         }
@@ -2686,7 +2687,7 @@ ask qv: solve amt == step_in for step_in in [0 PLN, 500 PLN] to 1 PLN
                     "ask qsh: share(u4 > amt)",
                     "ask qsh: share(u4 > amt where amt > step_in)",
                 )],
-                "LOAD-RANDOM share(u4 > amt where amt > step_in) has no closed form (a query with where); state paths N seed S (a.tally:54)",
+                "loaded",
             ),
             // quantile-two
             (
@@ -2694,12 +2695,12 @@ ask qv: solve amt == step_in for step_in in [0 PLN, 500 PLN] to 1 PLN
                     "ask qq: quantile(u4, 0.9)",
                     "ask qq: quantile(u4 + u4, 0.9)",
                 )],
-                "LOAD-RANDOM quantile(u4 + u4, 0.9) has no closed form (a quantile of more than one random fact); state paths N seed S (a.tally:56)",
+                "loaded",
             ),
             // share-both
             (
                 &[("ask qsh: share(u4 > amt)", "ask qsh: share(u4 > u4)")],
-                "LOAD-RANDOM share(u4 > u4) has no closed form (random values on both sides); state paths N seed S (a.tally:54)",
+                "loaded",
             ),
             // mean-dist
             (
@@ -2746,7 +2747,7 @@ ask qv: solve amt == step_in for step_in in [0 PLN, 500 PLN] to 1 PLN
                     "def picked: dist = discrete(1 for q in qs)",
                     "def picked: dist = discrete(1 for q in qs)\n\ndef sc: num PLN = crps(u4, amt)",
                 )],
-                "LOAD-RANDOM crps of a random value outside a paths ask (a.tally:31)",
+                "LOAD-RANDOM crps of a random value outside an ask (a.tally:31)",
             ),
             // crps-orient
             (

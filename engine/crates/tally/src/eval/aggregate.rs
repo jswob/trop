@@ -952,11 +952,8 @@ fn is_zero(v: &Value) -> bool {
 fn sum_terms(m: &Reality, agg: &Agg, terms: Vec<Value>) -> Result<Value, Stop> {
     let mut it = terms.into_iter();
     let Some(first) = it.next() else {
-        let ty = agg
-            .ty
-            .get()
-            .ok_or_else(|| invariant("a sum load didn't type"))?;
-        return zero_in(m, &ty);
+        let ty = m.types.get(agg.no);
+        return zero_in(m, ty.ok_or_else(|| invariant("a sum load didn't type"))?);
     };
     let mut acc = first;
     for t in it {

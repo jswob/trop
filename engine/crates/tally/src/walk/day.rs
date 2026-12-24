@@ -886,11 +886,13 @@ pub(super) fn signed(q: &Num, sign: i64) -> Result<Num, Stop> {
 
 /// A failed walk's answer to a read through day `last`: the walk as it stood, for a read that
 /// ends before the day the walk failed on; its refusal for one that reaches it, for a read to
-/// the walk's end, and for a failure of no day, its plan pass or its close (pick P54, #127).
+/// the walk's end, and for a failure of no day, its plan pass or its close (pick P54, #127);
+/// a broken invariant of the engine for every read, for no figure of its walk is to be trusted.
 /// E §4.3, L §8.4.
 fn before_failure(stop: &Stop, on: Option<Day>, last: Option<Day>) -> Result<(), Stop> {
+    let broken = matches!(stop, Stop::Fault(_));
     match (on, last) {
-        (Some(failed), Some(read)) if read < failed => Ok(()),
+        (Some(failed), Some(read)) if read < failed && !broken => Ok(()),
         (Some(_) | None, Some(_) | None) => Err(stop.clone()),
     }
 }
@@ -904,9 +906,11 @@ fn accounts_and_cash(m: &Reality) -> BTreeSet<String> {
 
 #[cfg(test)]
 mod tests {
-    use super::signed;
+    use super::{before_failure, invariant, signed};
     use crate::api::{Asks, Files, Given, Request, run};
     use crate::num::Num;
+    use crate::syntax::Stop;
+    use crate::time::Day;
 
     /// A place whose lifespan ends on 30 June, emptied by a movement whose amount is a hole,
     /// and the same pinned to an amount that leaves something (`critic/life_amt`, #248).
@@ -1088,6 +1092,27 @@ ask short: bal(konto, 2026-03-01) from 2026-02-15 in sc
                 got,
                 ["short: 500.00 PLN", "  world: sc", "  cut 2026-06-01"],
                 "{item}: before the payment"
+            );
+        }
+    }
+
+    #[test]
+    fn a_walk_that_broke_an_invariant_answers_no_read() {
+        // a refusal on a day leaves the days before it to be read (pick P54); a `Fault` leaves
+        // none, for no figure of its walk is to be trusted (E §9)
+        let day = |d| Day::from_ymd(2026, 3, d).expect("a day");
+        let refused = invariant("a day's");
+        assert_eq!(
+            before_failure(&refused, Some(day(10)), Some(day(9))),
+            Ok(()),
+            "a refusal: the day before it"
+        );
+        let broken = Stop::Fault("planted");
+        for last in [Some(day(9)), Some(day(10)), None] {
+            assert_eq!(
+                before_failure(&broken, Some(day(10)), last),
+                Err(broken.clone()),
+                "a broken invariant: {last:?}"
             );
         }
     }

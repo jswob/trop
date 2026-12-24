@@ -64,6 +64,7 @@ impl Loader {
         self.m.keyed_checks = core::mem::take(&mut walked.keyed_checks);
         self.m.list_keys = core::mem::take(&mut walked.list_keys);
         self.m.narrow_tests = core::mem::take(&mut walked.narrow_used);
+        self.m.types = core::mem::take(&mut walked.types);
         // a literal read anywhere is load's to check, whatever the asks, after the rows' (R5)
         self.range_keys
             .extend(core::mem::take(&mut walked.range_keys));
@@ -105,17 +106,19 @@ impl Loader {
                 mv.dated_wheres = keys;
             }
         }
-        let (random, shares) = finish_random(
+        let (random, formed) = finish_random(
             &self.m,
             &walked.queries,
             &walked.orient_items,
             &walked.draws,
             &files,
         )?;
-        if let Some(stop) = walked.stepless.iter().chain(&shares).next() {
+        if let Some(stop) = walked.stepless.iter().chain(&formed.shares).next() {
             return Err(stop.clone());
         }
+        self.m.queries = formed.forms;
         check_proj_seen(&self.m, &walked.projs, &random, self.how)?;
+        self.m.graph.random = random;
         check_srow_reads(&self.m, &walked.srows, &walked.read_order)?;
         check_schedules(&self.m, &files, self.how)?;
         check_scenario_moves(&self.m, &files, self.how)?;

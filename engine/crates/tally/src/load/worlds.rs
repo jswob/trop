@@ -337,7 +337,7 @@ fn load_worlds(
                 worlds.refused_asks.extend(declared_asks(&file.text));
                 worlds.refused.insert((*id).to_owned(), refusal);
             }
-            Err(stop @ (Stop::NotBuilt(_) | Stop::Deep)) => return Err(stop),
+            Err(stop @ (Stop::NotBuilt(_) | Stop::Fault(_) | Stop::Deep)) => return Err(stop),
         }
     }
     // a scenario over a refused one is refused with it, though its own world loads (L §8;
@@ -643,7 +643,7 @@ mod tests {
     fn refusal(files: &[(&str, &str)]) -> String {
         match loaded(files) {
             Err(Stop::Refused(r)) => r.text(),
-            Ok(_) | Err(Stop::NotBuilt(_) | Stop::Deep) => String::new(),
+            Ok(_) | Err(Stop::NotBuilt(_) | Stop::Fault(_) | Stop::Deep) => String::new(),
         }
     }
 

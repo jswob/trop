@@ -24,7 +24,9 @@ use super::ty::percent_range;
 use crate::base::Code;
 use crate::hole::{Hole, spread};
 use crate::model::{BindInfo, Class, KeyVal, NameKind, Number, Reality, Shown, Ty, Unit, Value};
-use crate::syntax::{Domain as Over, Expr, Key, Lit, PRef, Pin, PinForm, Stop, Value as Written};
+use crate::syntax::{
+    Domain as Over, Expr, Key, Lit, NodeNo, PRef, Pin, PinForm, Stop, Value as Written,
+};
 use crate::time::Day;
 
 impl Engine {
@@ -548,7 +550,7 @@ impl Engine {
                 node = inner;
             } else if let Expr::If(parts, kept) = node {
                 let [cond, yes, no] = parts.as_ref();
-                match self.pin_condition(m, (cond, yes, no), kept, env, ctx)? {
+                match self.pin_condition(m, (cond, yes, no), *kept, env, ctx)? {
                     Ok(true) => node = yes,
                     Ok(false) => node = no,
                     Err(hole) => return Ok(hole),
@@ -579,7 +581,7 @@ impl Engine {
         &mut self,
         m: &Reality,
         (cond, yes, no): (&Expr, &Expr, &Expr),
-        kept: &crate::syntax::LoadType,
+        kept: NodeNo,
         env: &Env,
         ctx: Ctx,
     ) -> Result<Result<bool, Value>, Stop> {

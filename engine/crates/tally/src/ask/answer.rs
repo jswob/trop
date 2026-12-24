@@ -592,14 +592,12 @@ fn keeps_parts(m: &Reality) -> bool {
 }
 
 /// A form load checks (M0) that the run doesn't evaluate yet, where the ask meets it: a random
-/// ask, a fill, or a joint model's merged reality (L §5.12, §5.16, §5.18, §6.1). A
-/// version's rows and movements stated `same` are built (`eval/read.rs`, `book/same.rs`).
+/// ask, or a joint model's merged reality (L §5.16, §5.18, §6.1); a fill stops the ask that
+/// reads it, where it is read (`eval/expr.rs`, `name`). A version's rows and movements stated
+/// `same` are built (`eval/read.rs`, `book/same.rs`).
 fn unbuilt_at_run(m: &Reality, ask: &Ask) -> Option<&'static str> {
     if ask.random.is_some() || ask.paths.is_some() || ask.path.is_some() {
         return Some("a random ask at run");
-    }
-    if !m.fills.is_empty() {
-        return Some("fills at run");
     }
     if m.joint.is_some() {
         return Some("a joint model's asks at run");
@@ -652,6 +650,7 @@ fn refusal_line(ask: &Ask, lines: Result<Vec<String>, Stop>) -> Result<Vec<Strin
         Err(Stop::Refused(r)) if !matches!(r.code(), Code::Load(_) | Code::Req(_)) => {
             Ok(vec![refused_line(&ask.id, &r)])
         }
+        Err(Stop::Fault(what)) => Ok(vec![refused_line(&ask.id, &Stop::broken(what))]),
         other => other,
     }
 }
@@ -881,8 +880,8 @@ pub(super) fn form_line(
     let (env, ctx) = (setting.env, setting.world.ctx);
     let printed = match &ask.body {
         AskBody::Exprs(exprs) => values_line(m, (ask, exprs), engine, env, ctx),
-        AskBody::Check(left, right, beside) => {
-            check_line(m, engine, (left, right, beside), &ask.id, env, ctx)
+        AskBody::Check(left, right, no) => {
+            check_line(m, engine, (left, right, *no), &ask.id, env, ctx)
         }
         AskBody::Solve(solve) => {
             let (item, met) = engine.solve_line(m, solve, env, ctx)?;
@@ -1053,4 +1052,39 @@ fn ask_engine((ask, on): (&Ask, Day), days: Days, seen: &mut Seen) -> Engine {
     #[cfg(feature = "fault-injection")]
     engine.plant.clone_from(&seen.plant);
     engine
+}
+
+#[cfg(test)]
+mod tests {
+    use super::refusal_line;
+    use crate::syntax::{Ask, AskBody, Stop};
+
+    #[test]
+    fn a_broken_invariant_prints_in_its_asks_place() {
+        // the other asks of the run still answer, each with an engine of its own (E §9)
+        let ask = Ask {
+            id: "q".to_owned(),
+            body: AskBody::Exprs(Vec::new()),
+            binds: Vec::new(),
+            world: None,
+            pins: Vec::new(),
+            law: None,
+            known: None,
+            uncertain: false,
+            random: None,
+            paths: None,
+            path: None,
+            partial: false,
+            orient: None,
+            line: 1,
+        };
+        assert_eq!(
+            refusal_line(&ask, Err(Stop::Fault("a draw read with no future open"))),
+            Ok(vec![
+                "q: refused: ENGINE-INVARIANT unreachable: a draw read with no future open"
+                    .to_owned()
+            ]),
+            "the ask's one line"
+        );
+    }
 }

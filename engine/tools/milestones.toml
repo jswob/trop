@@ -29,10 +29,12 @@
 
 # BUILD-ORDER's milestones, in the order they are built: M6 before M5a since 2026-12-22 (the M6
 # coordinator's pick P7, issue #267), as the M6 brief builds it first. No check of M6 needs a
-# construct of M5a or later: the paper check's scan of the 14 texts behind its 36 checks. The
-# spec's order stays BUILD-ORDER's, and engine/tests/map/placement.py's ORDER with it; no check
-# compares the two lists.
-milestones = ["S", "M0", "M1", "M2", "M3", "M4", "M6", "M5a", "M5b", "M5c", "M7", "M8", "M9"]
+# construct of M5a or later: the paper check's scan of the 14 texts behind its 36 checks. M7
+# before M5a too since 2026-12-24 (the M7 coordinator's pick P16, issue #289): M5 waits for the
+# decision on the payments model, and M7 needs only what is built; the checks that need M5a,
+# b12_zero_tax and b12_tax, are held by name. The spec's order stays BUILD-ORDER's, and
+# engine/tests/map/placement.py's ORDER with it; no check compares the two lists.
+milestones = ["S", "M0", "M1", "M2", "M3", "M4", "M6", "M7", "M5a", "M5b", "M5c", "M8", "M9"]
 # the milestones whose tests gate
 gating = ["S", "M0", "M1", "M2", "M3", "M4", "M6"]
 # the gating targets a mutation run leaves out, from its build as well as its run (R-84,

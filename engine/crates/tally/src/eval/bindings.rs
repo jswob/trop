@@ -990,7 +990,7 @@ mod tests {
         assert_eq!(flat, ["j", "m", "c2", "k", "j", "b2"], "refcore's order");
         // `if a then b else c`: the else first
         let parts = ["a", "b", "c"].map(|n| Expr::Name(n.to_owned()));
-        let choice = Expr::If(Box::new(parts), crate::syntax::LoadType::default());
+        let choice = Expr::If(Box::new(parts), crate::syntax::NodeNo::default());
         let names: Vec<&str> = names_walked(&choice);
         assert_eq!(names, ["c", "b", "a"], "the if's parts, last first");
     }

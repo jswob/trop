@@ -10,7 +10,6 @@
 //! refcore's order, each refusal at the pin's line; a pin's value that is its target's row is
 //! read by the row reader, load's and the run's one (`eval::convert`).
 
-use super::binds::mark_lone_figures;
 use super::check::{Checker, Figure, Files, Scope, Stands};
 use super::random::{dist_whole, sample_type};
 use super::steps::refuse;
@@ -296,7 +295,7 @@ impl Checker {
         } else {
             let st = sample_type(m, &self.files, &pinned, &ty).map_err(|stop| sc.place(stop))?;
             if !pin_literal(m, sc, value, &st)? {
-                mark_lone_figures(&st, value)?;
+                self.mark_lone_figures(&st, value)?;
                 let t = self.expr(m, sc, value, Some(&st), depth)?;
                 let what = format!("the sample pin of {name}");
                 self.assign(m, sc, &st, value, &t, &what)
@@ -431,7 +430,7 @@ impl Checker {
         if crate::eval::pin_row(value, ty) {
             return self.row_pin(m, sc, (name, value), ty, depth);
         }
-        mark_lone_figures(ty, value)?;
+        self.mark_lone_figures(ty, value)?;
         let t = self.expr(m, sc, value, Some(ty), depth)?;
         let what = format!("the pin of {name}");
         self.assign(m, sc, ty, value, &t, &what)
@@ -452,7 +451,7 @@ impl Checker {
         ty: &Ty,
         depth: u32,
     ) -> Result<(), Stop> {
-        mark_lone_figures(ty, value)?;
+        self.mark_lone_figures(ty, value)?;
         let of = ConvertFor::unkeyed();
         let mut work = vec![(value, false)];
         while let Some((node, negative)) = work.pop() {
@@ -467,7 +466,7 @@ impl Checker {
                 if !is_bool(&ct) {
                     return Err(sc.place(uerr(format!("if of {}", ct.show()))));
                 }
-                kept.set(ty);
+                self.types.set(*kept, ty.clone())?;
                 work.extend([(no, negative), (yes, negative)]);
             } else if let Expr::Lit(lit) = node {
                 let row = if negative {
@@ -482,7 +481,9 @@ impl Checker {
                 match convert(m, &Written::Lit(row), ty, name, &of) {
                     // a form the run doesn't build yet is left to the read, as a row's is
                     Ok(_) | Err(Stop::NotBuilt(_)) => {}
-                    Err(stop @ (Stop::Refused(_) | Stop::Deep)) => return Err(sc.place(stop)),
+                    Err(stop @ (Stop::Refused(_) | Stop::Fault(_) | Stop::Deep)) => {
+                        return Err(sc.place(stop));
+                    }
                 }
             } else {
                 return Err(sc.place(super::check::invariant(

@@ -13,7 +13,9 @@ use super::same::SameLine;
 use super::worlds::Among;
 use crate::base::{Code, Interner, Load, Place as At, Refusal, Run, Table, Warn};
 use crate::eval::How;
-use crate::model::{Graph, Joint, Names, PERIODS, Reality, Scenarios, UnitError};
+use crate::model::{
+    Graph, Joint, LoadTypes, Names, PERIODS, QueryForms, Reality, Scenarios, UnitError,
+};
 use crate::num::{Num, NumError};
 use crate::syntax::{File, HeaderKind, Lit, Section, Stop, UnitForm};
 use std::collections::{BTreeMap, BTreeSet};
@@ -247,6 +249,8 @@ impl Loader {
                 keyed_checks: BTreeSet::new(),
                 list_keys: BTreeMap::new(),
                 narrow_tests: BTreeSet::new(),
+                types: LoadTypes::default(),
+                queries: QueryForms::default(),
                 sames: Vec::new(),
                 joint: joint.cloned(),
             },
