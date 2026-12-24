@@ -12499,3 +12499,33 @@ The last column was measured with the Mac at a load of 50 to 90, the others at 2
 **Exceptions:** none, delta 0. **STOP-REPORTs:** none.
 
 **Checks:** `check quick: green, 11 steps (138s)` on `ff3f4328`; `check commit` waits for the group's last commit. Only this entry was written after it.
+
+## 2026-12-24 M7, G1 `closed forms`, paused: steps 3 and 4 done, the design of step 5 (issues #289, #290)
+
+Paused by the coordinator, for the Mac. **Done and pushed:** the fill stop per ask (`3215b0ec`), each query's form by its number (`fb3cc462`, `126e4f6a`). **No code of step 5 is written;** this is its design, judged on the text and refcore, not yet on a build.
+
+**The value of a random fact:**
+
+- `Value::Dist(Box<…>)` in `model/value.rs`: the family with its parameters (`Approx`), or `discrete`'s index and weights; its unit and how it is shown; its step. It prints as refcore's `Dist.text`: `binomial(1, 0.5)`, `… to 0.01`, `discrete(...)`. The evaluator gives one for `Expr::Dist`, and for `Expr::To` over it; a row's `Written::Dist` is evaluated where `Engine::row_value` reads it.
+- The step is kept with its own unit until `convert::given` puts the value in its declared unit: in `normal(100, 10) to 0.01 PLN` the parameters alone don't tell the unit. `given` converts each parameter by `dists.rs`'s `takes`.
+- `Ty::Dist` gets a `Lone` beside its unit, as `Ty::Num` has, so that `dist %` prints per cent. Load marks the lone figures of its parameters by it: normal's and uniform's both, gamma's scale, exponential's rate by the inverse (refcore's `m_t_dist`).
+
+**What a read of one gives:** an optional field of `Env` says it, applied in one place, `Engine::read_item`, whose keys are evaluated without it. With none, the read is a sample and stops `NotBuilt` (G2's). `Itself` gives the distribution, `One` the number 1 in its unit, `Means` its mean, `At(v)` the value v. A def's cell has a scope of its own, and a nested query sets its own, so neither sees the outer one's.
+
+**The forms,** in a new `eval/closed.rs`, reached from `key_query` and `rounded_to` by `m.queries.get(query.no)`; `Courses` stops as not built, that ask alone:
+
+- `mean`: the argument evaluated under `Means`. The evaluator's own order then gives every hole and lets a refusal win (`missing/h_both`, where the spec wins over refcore). A lognormal's mean is rounded to its own step, or refused, `needs to u`.
+- `quantile` and `share`: the argument first under `One`, for its holes and refusals in the text's order; then a and b by a walk over `Neg`, `Sum` and `Prod` to the fact, each known term evaluated once, so that their bounds are the terms' own. With no `to u` the answer is the argument under `At(v)`. With one, a · Q + b is rounded once by `Real::affine`; over approximate parameters its bound is that of Q rounded to u / |a|, times a, plus b.
+- For a below 0: v is at 1 − q; for a count, the largest v with P(D ≥ v) ≥ q. `share` takes the point (y − b) / a and turns the comparison. A `discrete`'s share evaluates the comparison under `At(key)` for each key and gives `Function::Share` of those that hold.
+- The horizon is the latest law date of a direct fact read: a field of `Collected`, merged by the later date, printed by `values_line` alone, after a query that is a whole expression and isn't a hole.
+- `num/` needs no change for any of this.
+
+**To stop as not built, or to decide:** a = 0 (courses); a or b approximate under `quantile … to u`; `<` and `>=` of a count at an approximate point; `random at` (`views/j_clause`), which `unbuilt_at_run` stops whole.
+
+**T's vectors for G1:** 27 of 150 print the stored answer line, compared by hand; `o3_jan` and `o3_feb` match in their first line only. The other 121 stop as not implemented: 114 wait mainly for this step, 7 for #290's items 21 and 30 and the sample pins.
+
+**For G2's estimate:** the preparation (the type table, `Stop::Fault`, the fill stop, the cone, the query forms) cost 0.82 % of the week against the 0.6 % planned for the whole group.
+
+**Next:** `Value::Dist` and `Ty::Dist` with its `Lone`, then `mean` with its horizon, `quantile`, `share`; then `cdf`, `pdf`, `pmf` and `crps` of a fact, #290's items 17, 21, 22 and 30, and the `LOAD-ASKONLY` messages. Still owed at the group's end: P8-1's wall time on `c44997c1` against the head, one after the other.
+
+**Exceptions:** none, delta 0. **STOP-REPORTs:** none. **Checks:** `check quick: green, 11 steps (133s)` on the code of `126e4f6a`; only this entry was written after it, and no check was run on it, for the pause.
