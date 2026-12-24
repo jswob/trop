@@ -12388,3 +12388,29 @@ By class, 65 136 in all (the count takes the late texts too):
 **Red, 17 vectors in 13 tests,** T's, the same as at `f7782ad4`. **Exceptions:** none, delta 0. **Mutants:** none run. **STOP-REPORTs:** none.
 
 **Checks:** `check commit: red at tests`, 13 of 2 015 tests, the 17 vectors (449s); the 14 steps it left out, each by `check step`: green; `check fences: green` (88s). The first of the two commits wasn't checked alone. Only this entry was written after them.
+
+## 2026-12-24 tally 2.3.2, the gate: the survivors sorted (R-87, issues #287, #281, #302)
+
+The whole mutation run 51479961386 left 55 new names without a row (57 mutants; two names stand at two columns each). The 73 of tally 2.3.1 stay on #281, untouched. No code changed.
+
+- **30 names for T** (31 mutants), no row here. Each has a text and an ask that tells it apart, run on the code, the mutant and refcore: the code and refcore print the same bytes, the mutant others.
+  - `book/`: `NamedReads::touched_by`; `Engine::ledger` (`legs`); `Engine::adjustment_at`.
+  - `walk/agenda.rs`, `day.rs`, `ends.rs`: `Engine::schedule_adjustments` (both columns); `Engine::walk_today`; `RefusedLegs::holds`.
+  - `walk/lows.rs`: `Engine::may_refuse`, all six.
+  - `walk/move_flows.rs`: `Engine::count_move`, both; `binds_changes`, both; `reads_pads`, all three; `observed`, all three; `walk_reads`; `Engine::change_as_read`.
+  - `walk/plan.rs`, `projection.rs`, `reads.rs`, `window.rs`: `refusal_read` (`lg.name == leg`); `lowest_shape`; `Engine::walk_or_failed` with false; `up_to`; `Engine::hole_places` (`==` to `!=`, the guard with false).
+- **2 equivalent:** `Engine::mv_record` (`>` to `>=`); `leg_attrs` (`==` to `!=`), whose branch on the pads is dead code: load refuses a plan that reads them. It stays.
+- **23 missed:** 2 held for #302 (`no_leg_refused`, `leg_attrs`' `||`), 1 held on refcore's known fault (`check_booked`), 1 not built, 19 open. 5 of the open are `Today::leave_batch`'s, hidden by the second fault below.
+- **Rows out:** the 17 the job named (the brief said 16). The two of `num/quantile.rs` stay.
+
+**Wrong answers met, none mended (ruling 88):**
+
+- **#302, the cause.** An attribute that reads its key's leg (`attr due = e.cash.amount`) prints a figure where the leg is refused: load records no field read of that key (`key_fields` is empty for it), so `leg_attrs` doesn't take the attribute as one that reads a leg.
+- **New: a leg that breaks the sign rule prints its figure** where another leg at its place was refused in the same batch by what it reads. `box`, a place with `min 0`, holds 10.00. The same day `also` takes 30.00 from it, and `pay` an amount read from a leg refused by its place's lifespan. The engine prints `also.cash.amount` as 30.00 PLN; refcore refuses it (`RUN-PLACE box is -70.00 PLN`). `also` alone takes `box` below 0, so by E §4.2 step 5 it is refused. `check_group` tests only a place whose balance is known, and `pay`'s refusal has made it unknown. `618d63cc` prints the same.
+- **Two labels:** a leg out of a place past its lifespan, asked beside an axis another movement reads, prints as `got:` here and as `got [mode = *]:` in refcore; a stated row that settles in another unit is `LOAD-UNIT` here, and refcore answers the ask.
+
+**How:** a scratch copy of the crates with the 57 mutants behind a switch, one build and two small ones, run over about 23 000 stored texts and some 30 new ones. No `mutants-local` proof: it runs T's tests, which these mutants survive.
+
+**Exceptions:** none, delta 0. **STOP-REPORTs:** none.
+
+**Checks:** `check commit: green, 24 steps (126s)`. Only this line was written after it.
