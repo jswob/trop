@@ -1,0 +1,21 @@
+model m7_error
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "A quantile's standard error by the beta weights: an odd number of paths, an even one, and the ends of the level"
+source src "invented"
+unit PLN: currency minor 0.01
+input unif: dist
+input price: dist PLN
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  unif = uniform(0, 1) to 0.01
+  price = normal(100, 10) to 0.01 PLN
+ask a_two: quantile(unif, 50 %) paths 2 seed 1
+ask b_twenty: quantile(unif, 5 %), quantile(unif, 50 %), quantile(unif, 95 %) paths 20 seed 1
+ask c_forty: quantile(unif, 25 %) paths 40 seed 2
+ask d_money: quantile(price, 90 %), mean(price) paths 20 seed 1
+ask e_all: quantile(unif, 100 %) paths 20 seed 1

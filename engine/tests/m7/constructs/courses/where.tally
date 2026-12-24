@@ -1,0 +1,38 @@
+model m7_where
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "where is read first, keeps the courses it holds on and weighs them again; a course it drops reads no more"
+source src "invented"
+index is = 1..2
+input coin[i in is]: dist
+input die: dist
+input two: num
+input h: num
+input nought: num
+def total: num = coin[1] + coin[2] + die
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  coin[*] = binomial(1, 0.25)
+  die = binomial(2, 0.5)
+  two = 2
+  h = ?"how much?"
+  nought = 0
+ask a_one: mean(total where coin[1] == 1)
+ask b_both: mean(total where coin[1] == 1 and coin[2] == 1)
+ask c_either: mean(total where coin[2] == 1 or coin[1] == 1)
+ask d_quantile: quantile(total where coin[1] == 1, 75 %)
+ask e_turned: share(coin[1] == 1 where total > two)
+ask f_self: mean(coin[1] where coin[1] == 1)
+ask g_known: mean(coin[1] where two > 1)
+ask h_plain: mean(two where coin[1] == 1), share(true where coin[1] == 1)
+ask i_empty: mean(total where coin[1] > 1)
+ask j_never: mean(total where two < 1)
+ask k_hole: mean(total where h > 0)
+ask l_holelate: mean(total where coin[1] == 1 and h > 0)
+ask m_refused: mean(total where coin[1] == 1 and 1 / nought > 0)
+ask n_spared: mean((if coin[1] == 1 then 1 / nought else die) where coin[1] == 0)
+ask o_sparedhole: mean((if coin[1] == 1 then h else die) where coin[1] == 0)

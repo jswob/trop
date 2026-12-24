@@ -1,0 +1,3 @@
+part loads_count
+  tally 2
+ask x: count(m in transfers over 2026-01)

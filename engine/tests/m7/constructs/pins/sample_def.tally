@@ -1,0 +1,4 @@
+part sample_def
+  tally 2
+def twice: num = coin[1] + coin[1]
+ask x: mean(coin[1]) with sample twice = 1

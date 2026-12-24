@@ -1,0 +1,22 @@
+model m7_nested
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "A query inside a query is a number of its own: it knows nothing of the outer one's draws"
+source src "invented"
+index is = 1..2
+input coin[i in is]: dist
+input die: dist
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  coin[*] = binomial(1, 0.25)
+  die = binomial(5, 0.4)
+ask a_off: mean(die - mean(die))
+ask b_times: mean(mean(die) * coin[1])
+ask c_above: share(coin[1] > mean(coin[2]))
+ask d_same: share(coin[1] > mean(coin[1]))
+ask e_level: quantile(die, mean(coin[1]))
+ask f_two: mean(coin[1] + quantile(coin[2], 80 %))

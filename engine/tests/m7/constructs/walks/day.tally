@@ -1,0 +1,36 @@
+model m7_day
+  tally 2
+  on 2026-01-02
+  start 2026-01-01
+  end 2026-03-31
+  note "A day that is itself drawn is drawn to know whether the movement has come, and its amount only where it has"
+source src "invented"
+unit PLN: currency minor 0.01
+place konto: accounts PLN lives 2026-01-01..
+place world: outside lives 1900-01-01..
+input slip: dist
+input coin: dist
+input step30: int
+input due: date
+input fine: money PLN
+move late: transfers
+  on add_days(due, step30 * slip)
+  leg cash from konto to world amount round(fine * (coin + 1), minor(PLN), half-up)
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  opening[konto] = 100 PLN at 2026-01-01 start
+  slip = binomial(2, 0.5)
+  coin = binomial(1, 0.5)
+  step30 = 30
+  due = 2026-01-10
+  fine = 8 PLN
+ask a_before: mean(bal(konto, 2026-01-09))
+ask b_first: mean(bal(konto, 2026-01-10))
+ask c_second: mean(bal(konto, 2026-02-09))
+ask d_all: mean(bal(konto, 2026-03-31))
+ask f_flows: mean(flows(konto, 2026-02))
+ask g_count: mean(count(m in transfers over 2026-02))
+ask h_pinned: mean(bal(konto, 2026-01-15)) with sample slip = 1
+ask i_replay: late.day paths 9 seed 1 path 2

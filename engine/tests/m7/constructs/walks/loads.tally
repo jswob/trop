@@ -1,0 +1,27 @@
+model m7_loads
+  tally 2
+  on 2026-01-02
+  start 2026-01-01
+  end 2026-02-28
+  note "A balance, a flow, a leg or a count that a draw reaches needs a query too, and the refusal names the line"
+source src "invented"
+unit PLN: currency minor 0.01
+place konto: accounts PLN lives 2026-01-01..
+place tin: accounts PLN lives 2026-01-01..
+place world: outside lives 1900-01-01..
+input rain[m in months]: dist
+input gain: money PLN
+input dom: int
+move sale[m in months]: transfers
+  on day_of(m, dom)
+  leg cash from world to konto amount round(gain * rain[m], minor(PLN), half-up)
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  opening[konto] = 100 PLN at 2026-01-01 start
+  opening[tin] = 50 PLN at 2026-01-01 start
+  rain[*] = binomial(1, 0.25)
+  gain = 100 PLN
+  dom = 10
+ask a_untouched: bal(tin, 2026-02-28)

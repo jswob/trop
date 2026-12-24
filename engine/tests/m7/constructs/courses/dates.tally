@@ -1,0 +1,49 @@
+model m7_dates
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "One draw at two law dates is one draw: the two read one place on the line, which splits only where they part"
+source src "invented"
+input dated: dist
+input keyed: dist
+input early_day: date
+input late_day: date
+def a26: num = dated at early_day
+def a27: num = dated at late_day
+index fc = [low, mid, high]
+input w[f in fc]: num
+def k26: key fc = keyed at early_day
+def k27: key fc = keyed at late_day
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  early_day = 2026-03-31
+  late_day = 2026-09-30
+  w[low] = 1
+  w[mid] = 2
+  w[high] = 1
+version first
+  cite src
+  governs 2026-01-01..2026-06-30
+  known 2026-01-01
+  dated = binomial(1, 0.25)
+  keyed = discrete(w[f] for f in fc)
+version second
+  cite src
+  governs 2026-07-01..
+  known 2026-01-01
+  dated = binomial(1, 0.5)
+  keyed = discrete((if f == high then 1 else 0) for f in fc)
+ask a_above: share(a27 > a26)
+ask b_below: share(a26 > a27)
+ask c_sum: mean(a26 + a27)
+ask d_times: mean(a27 * a26)
+ask e_one: mean(a26 * a26)
+ask f_law: mean(dated + a26) law 2026-09-30
+ask g_keys: mean(pos(k27) - pos(k26))
+ask k_keysame: share(k27 == k26)
+ask h_where: share(a26 == 1 where a27 == 1)
+ask i_first: share(a26 == 1 or a27 == 1)
+ask j_never: share(a27 == 1 or a26 == 1)

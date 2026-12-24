@@ -1,0 +1,30 @@
+model m7_views
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "check, solve and partial take a query's courses as a number; a mean by courses keeps the part it knows, a share and a quantile don't"
+source src "invented"
+index is = 1..2
+input coin[i in is]: dist
+input half: num
+input h: num
+input z: num
+def both: num = coin[1] * coin[2]
+def odd: dist = binomial(1, z)
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  coin[*] = binomial(1, 0.25)
+  half = 0.5
+  h = ?"how much?"
+  z = 0.5
+ask a_check: check share(coin[1] == coin[2]) == half
+ask b_solve: solve share(odd == 1 and coin[1] == 0) == half - z * half for z in [0, 1] to 0.01
+ask c_partial: mean(both + h) partial
+ask d_partone: mean(both * h) partial
+ask e_share: share(both + h > 1) partial
+ask f_quantile: quantile(both + h, 50 %) partial
+ask g_outside: mean(both) * h partial
+ask h_where: mean(both + h where coin[1] == 1) partial

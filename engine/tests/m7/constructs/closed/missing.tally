@@ -1,0 +1,33 @@
+model m7_missing
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "A distribution with a parameter nobody knows is a hole; one with a chance of 2 is refused"
+source src "invented"
+input hp: num
+input two: num
+input nought: num
+input coin: dist
+def unsure: dist = binomial(1, hp)
+def wrong: dist = binomial(1, two)
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  hp = ?"what chance?"
+  two = 2
+  nought = 0
+  coin = binomial(1, 0.25)
+ask a_mean: mean(unsure)
+ask b_share: share(unsure == 1)
+ask c_quantile: quantile(unsure, 50 %)
+ask d_sum: mean(unsure + coin)
+ask e_zero: mean(nought * unsure)
+ask f_wrong: mean(wrong)
+ask g_wrongshare: share(wrong == 1)
+ask h_both: mean(unsure + wrong)
+ask i_cdf: cdf(unsure, 0)
+ask j_bothturned: mean(wrong + unsure)
+ask k_plain: hp + 1 / nought
+ask l_courses: mean(coin * coin * unsure + wrong)

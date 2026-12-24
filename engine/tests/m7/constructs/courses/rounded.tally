@@ -1,0 +1,30 @@
+model m7_rounded
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "A value that carries an error bound prints it, and a course decided on such a value takes the word exact away"
+source src "invented"
+input coin: dist
+input two: num
+input less: num
+def e: num = exp(1) to 1e-3
+def under_e: dist = binomial(1, 1 / e)
+def three: num = round(e, 1, half-up)
+def tied: num = if coin == 1 then three + (exp(1) to 0.1) - (exp(1) to 0.1) else three
+def wide: num = if coin == 1 then (exp(1) to 1) else less
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  coin = binomial(1, 0.25)
+  two = 2
+  less = 2.9
+ask a_share: share(under_e + coin >= 1)
+ask b_where: mean(under_e + coin where under_e == 1)
+ask c_decided: mean(if coin * e > two then 1 else 0)
+ask d_undecided: mean(if coin == 1 and e > two then 1 else 0)
+ask e_wide: quantile(wide, 50 %), quantile(wide, 90 %)
+ask f_tied: quantile(tied, 50 %)
+ask g_tiedhigh: quantile(tied, 90 %)
+ask h_mean: mean(tied)

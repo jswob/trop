@@ -1,0 +1,38 @@
+model m7_observed
+  tally 2
+  on 2026-02-05
+  start 2026-01-01
+  end 2026-03-31
+  note "A sale the bank's row stands in for isn't drawn: the balance after it is the bank's"
+source src "invented"
+unit PLN: currency minor 0.01
+place konto: accounts PLN lives 2026-01-01..
+place world: outside lives 1900-01-01..
+input rain[m in months]: dist
+input gain: money PLN
+input dom: int
+input bank: observed
+move sale[m in months]: transfers
+  on day_of(m, dom)
+  leg cash from world to konto amount round(gain * rain[m], minor(PLN), half-up)
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  opening[konto] = 100 PLN at 2026-01-01 start
+  rain[2026-01] = poisson(2)
+  rain[2026-02] = binomial(1, 0.25)
+  rain[2026-03] = binomial(1, 0.25)
+  gain = 100 PLN
+  dom = 10
+version statement
+  cite src
+  governs 2026-01
+  known 2026-02-01
+  covers konto
+  anchor konto
+  bank[b1] = (on: 2026-01-10, kind: transfers, leg cash from world to konto amount 70.00 PLN, fulfils: sale[2026-01])
+ask a_january: mean(bal(konto, 2026-01-31))
+ask b_february: mean(bal(konto, 2026-02-28))
+ask c_flows: mean(flows(konto, 2026-01) + round(gain * rain[2026-03], minor(PLN), half-up))
+ask d_path: bal(konto, 2026-02-28) paths 9 seed 1 path 4

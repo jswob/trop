@@ -1,0 +1,45 @@
+model m7_sample
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "A pinned outcome holds on every course and path and weighs nothing; the narrower key wins inside one layer"
+source src "invented"
+index is = 1..2
+input coin[i in is]: dist
+input norm: dist
+input half: num
+input h: num
+input nought: num
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  coin[*] = binomial(1, 0.25)
+  norm = normal(0, 1) to 1e-6
+  half = 0.5
+  h = ?"how much?"
+  nought = 0
+ask a_one: mean(coin[1] + coin[2]) with sample coin[1] = 1
+ask b_star: mean(coin[1] + coin[2]) with sample coin[*] = 0, sample coin[1] = 1
+ask c_starlast: mean(coin[1] + coin[2]) with sample coin[1] = 1, sample coin[*] = 0
+ask d_both: mean(coin[1] + (coin[1] as if {sample coin[1] = 1}))
+ask e_u: mean(coin[1]) with sample coin[1].u = 0.6
+ask f_udist: mean(coin[1]) with sample coin[1].u = 0.6, coin[1] = binomial(1, half)
+ask g_uedge: mean(coin[1]) with sample coin[1].u = 0.75
+ask h_upast: mean(coin[1]) with sample coin[1].u = 0.7500001
+ask i_utwo: share(coin[1] > (coin[1] as if {coin[1] = binomial(1, half)})) with sample coin[1].u = 0.6
+ask j_norm: mean(norm) with sample norm.u = 0.5
+ask k_normu: mean(norm + coin[1]) with sample norm.u = 0.975
+ask l_paths: mean(coin[1] + coin[2]) with sample coin[1] = 1 paths 9 seed 1
+ask m_replay: coin[1] + coin[2] with sample coin[1] = 1 paths 9 seed 1 path 2
+ask n_unread: mean(coin[2]) with sample coin[1] = 1
+ask o_hole: mean(coin[1] + coin[2]) with sample coin[1] = h
+ask p_refused: mean(coin[1]) with sample coin[1] = 1 / nought
+ask q_refusedunread: mean(coin[2]) with sample coin[1] = 1 / nought
+ask r_key: mean(coin[i]) for i in is with sample coin[i] = i - 1
+ask s_nested: mean(coin[1] + mean(coin[1])) with sample coin[1] = 1
+ask t_dist: mean(coin[1]) with sample coin[1] = 1, coin[1] = binomial(1, half)
+ask u_outside: mean(coin[1]) with sample coin[1] = 7
+ask v_mean: mean(coin[1] + coin[2]) with sample coin[1] = mean(coin[1])
+ask w_holeunread: mean(coin[2]) with sample coin[1] = h

@@ -1,0 +1,45 @@
+part b1_drawn
+  tally 2
+  note "T, M7 (issue #289), the manifest's floor (300 futures over 30 years in 30 minutes, 8 GB) on M4p's heaviest text, b1 (../../m4/load/stages.tsv; ../../integration/amendments/real11/c1/ to 2059-12-31), with one draw: how much more the rent takes, a share of it drawn once and known from 2027-01-15, paid with every rent from 2027-02."
+  note "One draw is enough to make every later day of konto random, and with it the room of each 15th, what goes to IKE and to maklerskie, the units and the net worth. The rule's low point runs from the 15th to the 14th, over every day of a month, so a draw dated inside it would need a random clause: this one is known on the first 15th that reads it."
+  note "The text's own asks (asks/core.tally, m3/changes/asks/c1.tally) are left out: they read konto plain, which is random here."
+
+source drawn_src "invented for the floor's measurement"
+
+input level_from: date
+
+input level_mu: num
+
+input level_paid_from: month
+
+input level_sigma: num
+
+input level_step: num
+
+input worth_day: date
+
+def rent_level: dist = lognormal(level_mu, level_sigma) to level_step at level_from
+
+def worth: money PLN = round(sum(bal(x, worth_day) with uncertain for x in places over .. where not x in outside and ((x in accounts or x in cash or x in claims or x in debts) and unit(x) == PLN)) + sum(value(wunits[w], worth_day) in PLN by etf_price[month_of(worth_day)] for w in wrapper), minor(PLN), half-up) at worth_day
+
+move rent_more[m in month]: transfers
+  on day_of(m, 1)
+  at start_of(m)
+  for m
+  when m >= level_paid_from
+  leg cash from konto to wynajmujacy amount round(rent * rent_level, minor(PLN), half-up)
+
+version drawn_figures
+  cite drawn_src
+  governs always
+  known 2025-12-31
+  level_from = 2027-01-15
+  level_mu = -2.5 "median e^-2.5 = 8 % of the rent"
+  level_paid_from = 2027-02
+  level_sigma = 0.5
+  level_step = 0.0001
+  worth_day = 2059-11-30 "the last whole month: the rule of 2059-12-15 looks past the end, and is refused"
+
+ask p300: mean(worth), quantile(worth, 0.1), quantile(worth, 0.9), mean(bal(konto, worth_day)) paths 300 seed 7
+
+ask p1: worth, bal(konto, worth_day) paths 300 seed 7 path 1

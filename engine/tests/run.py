@@ -744,6 +744,13 @@ def self_test(checks):
         for script in ('m6/vectors.py', 'm6/spec.py', 'm6/second.py', 'm6/digits.py', 'm6/lh17.py'):
             p = subprocess.run([sys.executable, '-I', '-B', T + script, '--check'], capture_output=True, text=True)
             say(p.returncode == 0, p.stdout.strip().split('\n')[-1] if p.stdout.strip() else p.stderr[-200:])
+        # 8y. M7's vectors (issue #289): refcore's bytes for m7/vectors.tsv; the text's answers where they differ (#290);
+        # the household questions held to their blind keys, the small texts to T's own models; and law 6's corpus
+        # (PROPERTIES.md § M7), each query its courses enumerated by m7/courses.py
+        for script in ('m7/vectors.py', 'm7/spec.py', 'm7/keys.py', 'm7/constructs.py', 'properties/laws_m7.py',
+                       'properties/chance_m7.py', 'm7/load/p84.py'):
+            p = subprocess.run([sys.executable, '-I', '-B', T + script, '--check'], capture_output=True, text=True)
+            say(p.returncode == 0, p.stdout.strip().split('\n')[-1] if p.stdout.strip() else p.stderr[-200:])
         # 9. U2 (4.5f): under fast, a check with no baseline runs on refcore (its cache entry is refcore's)
         nb = dict(fast, baseline='')
         _, r, _ = session([nb], checks, **dict(kw, runtimes=['pypy+fast']))

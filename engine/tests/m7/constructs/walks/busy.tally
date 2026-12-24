@@ -1,0 +1,35 @@
+model m7_busy
+  tally 2
+  on 2026-01-02
+  start 2026-01-01
+  end 2026-01-31
+  note "Several movements on one day: a leg reads the walk as far as its own booking, not the rest of the day"
+source src "invented"
+unit PLN: currency minor 0.01
+place konto: accounts PLN lives 2026-01-01..
+place world: outside lives 1900-01-01..
+index is = 1..3
+input coin[i in is]: dist
+input gain: money PLN
+input fair: date
+move first_sale: transfers
+  on fair
+  leg cash from world to konto amount round(gain * coin[1], minor(PLN), half-up)
+move second_sale: transfers
+  on fair
+  leg cash from world to konto amount round(gain * coin[2], minor(PLN), half-up)
+move third_sale: transfers
+  on fair
+  leg cash from world to konto amount round(gain * coin[3], minor(PLN), half-up)
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  opening[konto] = 100 PLN at 2026-01-01 start
+  coin[*] = binomial(1, 0.25)
+  gain = 100 PLN
+  fair = 2026-01-10
+ask a_first: mean(first_sale.cash.amount)
+ask b_second: mean(second_sale.cash.amount)
+ask c_third: mean(third_sale.cash.amount)
+ask d_day: mean(bal(konto, 2026-01-10))

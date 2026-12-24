@@ -1,0 +1,26 @@
+model m7_order
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "The first course in canonical order: by the law date a draw is read at, then by its name, whatever order the text reads them in"
+source src "invented"
+input half: num
+input nought: num
+input early_day: date
+input late_day: date
+def a_late: dist = binomial(1, half) at late_day
+def b_early: dist = binomial(1, half) at early_day
+def c_none: dist = binomial(1, half)
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  half = 0.5
+  nought = 0
+  early_day = 2026-03-31
+  late_day = 2026-09-30
+ask a_dates: mean(if a_late == 1 then (if b_early == 1 then 0 else 1 / nought) else (if b_early == 1 then ln(nought) to 1e-3 else 0))
+ask b_turned: mean(if b_early == 1 then (if a_late == 1 then 0 else ln(nought) to 1e-3) else (if a_late == 1 then 1 / nought else 0))
+ask c_undated: mean(if b_early == 1 then (if c_none == 1 then 0 else 1 / nought) else (if c_none == 1 then ln(nought) to 1e-3 else 0))
+ask d_count: mean(max(a_late, b_early, c_none))

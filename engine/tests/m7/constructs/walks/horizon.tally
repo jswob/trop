@@ -1,0 +1,32 @@
+model m7_horizon
+  tally 2
+  on 2026-01-02
+  start 2026-01-01
+  end 2026-04-30
+  note "The horizon of a balance is the last date at which a sale it counts read its draw"
+source src "invented"
+unit PLN: currency minor 0.01
+place konto: accounts PLN lives 2026-01-01..
+place world: outside lives 1900-01-01..
+input half: num
+input gain: money PLN
+input dom: int
+def rain[m in months]: dist = binomial(1, half) at day_of(m, dom)
+move sale[m in months]: transfers
+  on day_of(m, dom)
+  leg cash from world to konto amount round(gain * rain[m], minor(PLN), half-up)
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  opening[konto] = 100 PLN at 2026-01-01 start
+  half = 0.5
+  gain = 100 PLN
+  dom = 10
+ask a_march: mean(bal(konto, 2026-03-31))
+ask b_early: mean(bal(konto, 2026-01-05))
+ask c_if: mean(if rain[2026-01] == 1 then bal(konto, 2026-01-31) else bal(konto, 2026-04-30))
+ask d_where: mean(rain[2026-02] where rain[2026-04] == 1)
+ask e_two: mean(rain[2026-03]), share(rain[2026-01] > mean(rain[2026-04]))
+ask f_paths: mean(bal(konto, 2026-03-31)) paths 9 seed 1
+ask g_pinned: mean(bal(konto, 2026-03-31)) with sample rain[*] = 0

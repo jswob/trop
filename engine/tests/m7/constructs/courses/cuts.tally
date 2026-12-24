@@ -1,0 +1,44 @@
+model m7_cuts
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "A draw later known, read at two cuts; a chain whose second year is known"
+source src "invented"
+index is = 1..2
+index yrs = year 2026..2028
+index st = [up, down]
+input coin[i in is]: dist
+input go[a in st, b in st]: num
+input told[y in yrs]: key st
+input before: date
+def chain[y in yrs]: dist at start_of(y)
+  rule start = discrete((if s == up then 1 else 0) for s in st) when pos(y) == 1
+  rule next = discrete(go[chain[y - 1], s] for s in st) when pos(y) > 1
+  rule known_now beats start, next = discrete((if s == told[y] then 1 else 0) for s in st) when told[y] != none
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  before = 2026-03-31
+  coin[*] = binomial(1, 0.25)
+  go[up, up] = 0.7
+  go[up, down] = 0.3
+  go[down, up] = 0.4
+  go[down, down] = 0.6
+  told = none "not known yet"
+version seen
+  cite src
+  governs always
+  known 2026-05-01
+  coin[1] = binomial(1, 1) "it came up"
+  told[2027] = down
+ask a_sum: mean(coin[1] + (coin[1] as if {known before}))
+ask b_more: share(coin[1] > (coin[1] as if {known before}))
+ask c_known: mean(coin[1] * coin[2])
+ask d_then: mean(coin[1] * coin[2]) as known 2026-03-31
+ask e_chain: share(chain[2028] == up)
+ask f_chainthen: share(chain[2028] == up) as known 2026-03-31
+ask g_agree: share(chain[2028] == (chain[2028] as if {known before}))
+ask h_onday: share(chain[2028] == up) as known 2026-05-01
+ask i_start: share(chain[2026] == up)

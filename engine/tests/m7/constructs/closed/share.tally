@@ -1,0 +1,33 @@
+model m7_share
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "A share of a form against a known figure: each comparison, a mass at the point, a factor below 0, the figure on either side"
+source src "invented"
+input coin: dist
+input fails: dist
+input norm: dist
+input two: num
+input h: num
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  coin = binomial(1, 0.25)
+  fails = negbin(4, 2)
+  norm = normal(0, 1) to 1e-6
+  two = 2
+  h = ?"how much?"
+ask a_eq: share(coin == 1), share(coin != 1)
+ask b_least: share(fails >= two), share(fails > two)
+ask c_most: share(fails <= two), share(fails < two)
+ask d_minus: share(-fails <= -two), share(-fails < -two)
+ask e_turned: share(two < fails), share(two >= fails)
+ask f_mass: share(fails == two) to 1e-6
+ask g_between: share(two * coin == 1)
+ask h_form: share(two * coin + 1 > two)
+ask i_norm: share(norm > two) to 1e-6
+ask j_half: share(norm > 0) to 1e-6
+ask k_point: share(norm == 0) to 1e-6
+ask l_hole: share(coin > h)

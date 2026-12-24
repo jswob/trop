@@ -1,0 +1,44 @@
+model m7_quantile
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "The smallest value with at least q of the chance: at a step's edge, just past it, with a factor below 0, at both ends of q"
+source src "invented"
+index fc = [low, high]
+input coin: dist
+input fails: dist
+input norm: dist
+input lot: dist
+input two: num
+input nought: num
+input edge: num
+input h: num
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  coin = binomial(1, 0.25)
+  fails = negbin(4, 2)
+  norm = normal(0, 1) to 1e-6
+  lot = discrete((if f == high then 1 else 3) for f in fc)
+  two = 2
+  nought = 0
+  edge = 8/9
+  h = ?"which level?"
+ask a_at: quantile(coin, 75 %)
+ask b_past: quantile(coin, 76 %)
+ask c_top: quantile(coin, 100 %)
+ask d_zero: quantile(coin, nought)
+ask e_over: quantile(coin, two)
+ask f_hole: quantile(coin, h)
+ask g_count: quantile(fails, 90 %)
+ask h_minus: quantile(-fails, 90 %)
+ask i_minusat: quantile(-fails, edge)
+ask j_twice: quantile(two * fails + 1, edge)
+ask k_norm: quantile(norm, 90 %)
+ask l_normminus: quantile(-norm, 90 %)
+ask m_normform: quantile(two * norm + 1, 90 %)
+ask n_key: quantile(lot, 75 %), quantile(lot, 80 %)
+ask o_notop: quantile(fails, 100 %)
+ask p_minustop: quantile(-fails, 100 %)

@@ -1,0 +1,4 @@
+part loads_keylist
+  tally 2
+index lone = [a, b]
+def x: dist = discrete(1 for k in [low, high])

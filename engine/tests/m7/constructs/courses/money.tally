@@ -1,0 +1,26 @@
+model m7_money
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "A query of money is money, and rounding stays inside it"
+source src "invented"
+unit PLN: currency minor 0.01
+index is = 1..2
+input coin[i in is]: dist
+input fee: money PLN
+input two: num
+def cost: money PLN = round(fee * (coin[1] + coin[2]) / two, minor(PLN), half-up)
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  coin[*] = binomial(1, 0.25)
+  fee = 10.01 PLN
+  two = 2
+ask a_mean: mean(cost)
+ask b_quantile: quantile(cost, 90 %)
+ask c_round: round(mean(cost), minor(PLN), half-even)
+ask d_share: share(cost > 0 PLN)
+ask e_check: check mean(cost) == fee
+ask f_top: share(cost == quantile(cost, 100 %))

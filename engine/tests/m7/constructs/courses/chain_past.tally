@@ -1,0 +1,9 @@
+part chain_past
+  tally 2
+input over: dist
+version ov
+  cite src
+  governs always
+  known 2026-01-01
+  over = binomial(3, 0.5)
+ask x: mean(sum(size[s] for s in 1 .. over step 1))

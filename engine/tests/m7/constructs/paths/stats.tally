@@ -1,0 +1,41 @@
+model m7_stats
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "An estimate and its standard error: a mean, a share, a quantile, under where, with one path, with none left"
+source src "invented"
+index is = 1..2
+index fc = [low, high]
+input coin[i in is]: dist
+input lot: dist
+input two: num
+input h: num
+input nought: num
+def total: num = coin[1] + coin[2] + pos(lot)
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  coin[*] = binomial(1, 0.25)
+  lot = discrete((if f == high then 1 else 3) for f in fc)
+  two = 2
+  h = ?"which level?"
+  nought = 0
+ask a_mean: mean(total) paths 7 seed 5
+ask b_quantile: quantile(total, 50 %) paths 7 seed 5
+ask c_share: share(total > two) paths 7 seed 5
+ask d_where: mean(total where coin[1] == 1), share(coin[2] == 1 where coin[1] == 1) paths 7 seed 5
+ask e_wherequantile: quantile(total where coin[1] == 1, 50 %) paths 7 seed 5
+ask f_one: mean(total), quantile(total, 50 %), share(total > two) paths 1 seed 5
+ask g_empty: mean(total where coin[1] + coin[2] > 1) paths 3 seed 5
+ask h_ends: quantile(total, 100 %), quantile(total, 1 %) paths 7 seed 5
+ask i_rounded: mean(total) to 0.01, share(total > two) to 0.01 paths 7 seed 5
+ask j_level: quantile(total, nought) paths 7 seed 5
+ask k_levelhole: quantile(total, h) paths 7 seed 5
+ask l_known: two + 1 paths 7 seed 5
+ask m_sum: mean(total) + 1 paths 7 seed 5
+ask n_nested: share(total > mean(total)) paths 30 seed 1
+ask o_check: check mean(total) == two paths 7 seed 5
+ask p_same: mean(two where coin[1] == 1) paths 7 seed 5
+ask q_key: quantile(lot, 50 %) paths 7 seed 5

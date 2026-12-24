@@ -1,0 +1,3697 @@
+16:courses-twice-00,4:text,1:0,430:q1: 0.7408 (exact; 36 courses; horizon none)
+  cut 2030-06-30
+q2: 0.3 (exact; 18 courses; horizon none)
+  cut 2030-06-30
+q3: 0 (exact; 36 of 38 courses; horizon none)
+  cut 2030-06-30
+q4: 0.655 (exact; 36 courses; horizon none)
+  cut 2030-06-30
+q5: 0.48 (exact; 6 courses; horizon none)
+  cut 2030-06-30
+q6: 1.75 (exact; 2 of 6 courses; horizon none)
+  cut 2030-06-30
+q7: 0.3025 (exact; 26 courses; horizon none)
+  cut 2030-06-30
+,16:courses-twice-01,4:text,1:0,431:q1: 2.59 (exact; 16 courses; horizon none)
+  cut 2030-06-30
+q2: -2.5 (exact; 16 courses; horizon none)
+  cut 2030-06-30
+q3: 0.815 (exact; 16 of 19 courses; horizon none)
+  cut 2030-06-30
+q4: 0.185 (exact; 16 courses; horizon none)
+  cut 2030-06-30
+q5: 0.815 (exact; 4 courses; horizon none)
+  cut 2030-06-30
+q6: 5 (exact; 1 of 4 courses; horizon none)
+  cut 2030-06-30
+q7: 0.6031 (exact; 10 courses; horizon none)
+  cut 2030-06-30
+,16:courses-twice-02,4:text,1:0,454:q1: 2.90625 (exact; 36 courses; horizon none)
+  cut 2030-06-30
+q2: 1.625 (exact; 9 courses; horizon none)
+  cut 2030-06-30
+q3: refused: RUN-EMPTY mean over no courses: the where leaves none
+  cut 2030-06-30
+q4: 0.125 (exact; 9 courses; horizon none)
+  cut 2030-06-30
+q5: 0.5 (exact; 6 courses; horizon none)
+  cut 2030-06-30
+q6: 2.2 (exact; 4 of 6 courses; horizon none)
+  cut 2030-06-30
+q7: 0.03515625 (exact; 11 courses; horizon none)
+  cut 2030-06-30
+,16:courses-twice-03,4:text,1:0,443:q1: 1 (exact; 16 courses; horizon none)
+  cut 2030-06-30
+q2: -2 (exact; 12 courses; horizon none)
+  cut 2030-06-30
+q3: refused: RUN-EMPTY mean over no courses: the where leaves none
+  cut 2030-06-30
+q4: 0.22975 (exact; 24 courses; horizon none)
+  cut 2030-06-30
+q5: 0.25 (exact; 4 courses; horizon none)
+  cut 2030-06-30
+q6: 2 (exact; 1 of 4 courses; horizon none)
+  cut 2030-06-30
+q7: 0.325 (exact; 13 courses; horizon none)
+  cut 2030-06-30
+,16:courses-twice-04,4:text,1:0,442:q1: 5.5 (exact; 64 courses; horizon none)
+  cut 2030-06-30
+q2: 0.45 (exact; 16 courses; horizon none)
+  cut 2030-06-30
+q3: 0 (exact; 64 courses; horizon none)
+  cut 2030-06-30
+q4: 0 (exact; 16 courses; horizon none)
+  cut 2030-06-30
+q5: 0.048 (exact; 8 courses; horizon none)
+  cut 2030-06-30
+q6: 168/17 (9.88235294117647) (exact; 3 of 8 courses; horizon none)
+  cut 2030-06-30
+q7: 0.011664 (exact; 46 courses; horizon none)
+  cut 2030-06-30
+,16:courses-twice-05,4:text,1:0,461:q1: 0 (exact; 16 courses; horizon none)
+  cut 2030-06-30
+q2: 5 (exact; 14 courses; horizon none)
+  cut 2030-06-30
+q3: 2 (exact; 4 of 6 courses; horizon none)
+  cut 2030-06-30
+q4: 8/75 (0.106666666666667) (exact; 14 courses; horizon none)
+  cut 2030-06-30
+q5: 1/3 (0.333333333333333) (exact; 4 courses; horizon none)
+  cut 2030-06-30
+q6: 1.2225 (exact; 3 of 4 courses; horizon none)
+  cut 2030-06-30
+q7: 0.9159 (exact; 16 courses; horizon none)
+  cut 2030-06-30
+,16:courses-twice-06,4:text,1:0,427:q1: 0.959375 (exact; 16 courses; horizon none)
+  cut 2030-06-30
+q2: 9 (exact; 12 courses; horizon none)
+  cut 2030-06-30
+q3: 0.25 (exact; 8 of 9 courses; horizon none)
+  cut 2030-06-30
+q4: 1 (exact; 12 courses; horizon none)
+  cut 2030-06-30
+q5: 0.525 (exact; 4 courses; horizon none)
+  cut 2030-06-30
+q6: 27 (exact; 1 of 4 courses; horizon none)
+  cut 2030-06-30
+q7: 0.990625 (exact; 7 courses; horizon none)
+  cut 2030-06-30
+,16:courses-dates-00,4:text,1:0,665:q1: 0.0625 (exact; 4 courses; horizon 2030-03-25)
+  cut 2030-06-30
+q2: 6.5 (exact; 5 courses; horizon 2030-05-11)
+  cut 2030-06-30
+q3: 0 (exact; 1 of 2 courses; horizon 2030-03-25)
+  cut 2030-06-30
+q4: 18.7 PLN (exact; 4 courses; horizon 2030-03-19)
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: pay[2030-03]
+  cut 2030-06-30
+q5: 0.125 (exact; 3 of 4 courses; horizon 2030-05-11)
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  cut 2030-06-30
+q6: 0.0625 (exact; 4 courses; horizon 2030-02-28)
+  law date 2030-02-28, cut 2030-06-30
+warning: WARN-UNREAD def hit is read by nothing
+warning: WARN-UNREAD place inne is read by nothing
+,16:courses-dates-01,4:text,1:0,606:q1: 0.63 (exact; 5 courses; horizon 2030-05-18)
+  cut 2030-06-30
+q2: 0.118 (exact; 8 courses; horizon 2030-05-18)
+  cut 2030-06-30
+q3: refused: RUN-EMPTY share over no courses: the where leaves none
+  cut 2030-06-30
+q4: 159.6 PLN (exact; 5 of 8 courses; horizon 2030-05-18)
+  unfulfilled: pay[2030-02]
+  unfulfilled: pay[2030-03]
+  cut 2030-06-30
+q5: 0.984375 (exact; 8 courses; horizon 2030-05-18)
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  cut 2030-06-30
+q6: 2 (exact; 5 courses; horizon 2030-02-28)
+  law date 2030-02-28, cut 2030-06-30
+warning: WARN-UNREAD place inne is read by nothing
+,16:courses-dates-02,4:text,1:0,624:q1: 0 (exact; 3 courses; horizon 2030-03-05)
+  cut 2030-06-30
+q2: 0.4 (exact; 4 courses; horizon 2030-05-10)
+  cut 2030-06-30
+q3: refused: RUN-EMPTY quantile over no courses: the where leaves none
+  cut 2030-06-30
+q4: 61.2 PLN (exact; 3 courses; horizon 2030-03-17)
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: pay[2030-03]
+  cut 2030-06-30
+q5: 0.6 (exact; 4 courses; horizon 2030-05-10)
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  cut 2030-06-30
+q6: 18.1 (exact; 3 courses; horizon 2030-02-28)
+  law date 2030-02-28, cut 2030-06-30
+warning: WARN-UNREAD place inne is read by nothing
+,16:courses-dates-03,4:text,1:0,670:q1: 0.637125 (exact; 5 courses; horizon 2030-05-15)
+  cut 2030-06-30
+q2: 2 (exact; 8 courses; horizon 2030-05-15)
+  cut 2030-06-30
+q3: 0 (exact; 2 of 3 courses; horizon 2030-05-15)
+  cut 2030-06-30
+q4: 268471/5097 (52.6723562880126) PLN (exact; 4 of 7 courses; horizon 2030-05-15)
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: pay[2030-03]
+  cut 2030-06-30
+q5: 1141/2960 (0.385472972972973) (exact; 4 of 5 courses; horizon 2030-05-15)
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  cut 2030-06-30
+q6: 0.07 (exact; 5 courses; horizon 2030-05-31)
+  law date 2030-05-31, cut 2030-06-30
+warning: WARN-UNREAD place inne is read by nothing
+,16:courses-dates-04,4:text,1:0,555:q1: 0.125 (exact; 5 courses; horizon 2030-05-06)
+  cut 2030-06-30
+q2: 0.125 (exact; 8 courses; horizon 2030-05-06)
+  cut 2030-06-30
+q3: 1 (exact; 5 of 6 courses; horizon 2030-03-25)
+  cut 2030-06-30
+q4: 0 PLN (exact; 1 of 5 courses; horizon 2030-05-06)
+  cut 2030-06-30
+q5: 29/3500 (0.00828571428571429) (exact; 7 of 8 courses; horizon 2030-05-06)
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  cut 2030-06-30
+q6: 1 (exact; 5 courses; horizon 2030-05-31)
+  law date 2030-05-31, cut 2030-06-30
+warning: WARN-UNREAD place inne is read by nothing
+,16:courses-dates-05,4:text,1:0,546:q1: 0.250047 (exact; 5 courses; horizon 2030-03-12)
+  cut 2030-06-30
+q2: -1.5 (exact; 8 courses; horizon 2030-05-28)
+  cut 2030-06-30
+q3: refused: RUN-EMPTY share over no courses: the where leaves none
+  cut 2030-06-30
+q4: 0 PLN (exact; 1 of 5 courses; horizon 2030-03-12)
+  cut 2030-06-30
+q5: 0 (exact; 1 of 4 courses; horizon 2030-05-28)
+  cut 2030-06-30
+q6: 2.099436 (exact; 5 courses; horizon 2030-02-28)
+  law date 2030-02-28, cut 2030-06-30
+warning: WARN-UNREAD def hit is read by nothing
+warning: WARN-UNREAD place inne is read by nothing
+,16:courses-dates-06,4:text,1:0,641:q1: 0.05 (exact; 3 courses; horizon 2030-05-25)
+  cut 2030-06-30
+q2: 9 (exact; 4 courses; horizon 2030-05-25)
+  cut 2030-06-30
+q3: 4 (exact; 2 of 3 courses; horizon 2030-05-25)
+  cut 2030-06-30
+q4: 124.6 PLN (exact; 1 of 3 courses; horizon 2030-05-25)
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: pay[2030-03]
+  unfulfilled: pay[2030-04]
+  cut 2030-06-30
+q5: 1 (exact; 1 of 2 courses; horizon 2030-05-25)
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  cut 2030-06-30
+q6: 1.35 (exact; 3 courses; horizon 2030-02-28)
+  law date 2030-02-28, cut 2030-06-30
+warning: WARN-UNREAD place inne is read by nothing
+,16:courses-chain-00,4:text,1:0,409:q1: 113/300 (0.376666666666667) (exact; 12 courses; horizon none)
+  cut 2030-06-30
+q2: 3 (exact; 12 courses; horizon none)
+  cut 2030-06-30
+q3: 1/3 (0.333333333333333) (exact; 3 courses; horizon none)
+  cut 2030-06-30
+q4: 0.4304 (exact; 12 courses; horizon none)
+  cut 2030-06-30
+q5: 1 (exact; 6 of 12 courses; horizon none)
+  cut 2030-06-30
+q6: 2.515 (exact; 24 of 26 courses; horizon none)
+  cut 2030-06-30
+,16:courses-chain-01,4:text,1:0,452:q1: 113/300 (0.376666666666667) (exact; 12 courses; horizon 2030-03-28)
+  cut 2030-06-30
+q2: 12 (exact; 12 courses; horizon 2030-03-28)
+  cut 2030-06-30
+q3: 1/3 (0.333333333333333) (exact; 3 courses; horizon 2030-03-28)
+  cut 2030-06-30
+q4: 2 (exact; 12 courses; horizon 2030-03-28)
+  cut 2030-06-30
+q5: 1 (exact; 6 of 12 courses; horizon 2030-03-28)
+  cut 2030-06-30
+q6: refused: RUN-EMPTY mean over no courses: the where leaves none
+  cut 2030-06-30
+,16:courses-chain-02,4:text,1:0,392:q1: 0.40225 (exact; 37 courses; horizon none)
+  cut 2030-06-30
+q2: 2 (exact; 14 of 19 courses; horizon none)
+  cut 2030-06-30
+q3: 1/24 (0.0416666666666667) (exact; 6 courses; horizon none)
+  cut 2030-06-30
+q4: 1.5 (exact; 24 courses; horizon none)
+  cut 2030-06-30
+q5: 0.2 (exact; 6 of 12 courses; horizon none)
+  cut 2030-06-30
+q6: 1 (exact; 12 of 14 courses; horizon none)
+  cut 2030-06-30
+,16:courses-chain-03,4:text,1:0,359:q1: 0.42 (exact; 6 courses; horizon none)
+  cut 2030-06-30
+q2: 0.82 (exact; 6 courses; horizon none)
+  cut 2030-06-30
+q3: 0.54 (exact; 6 courses; horizon none)
+  cut 2030-06-30
+q4: 1.1469 (exact; 12 courses; horizon none)
+  cut 2030-06-30
+q5: 0 (exact; 6 of 12 courses; horizon none)
+  cut 2030-06-30
+q6: 0.5 (exact; 6 courses; horizon none)
+  cut 2030-06-30
+,16:courses-chain-04,4:text,1:0,446:q1: 0.482 (exact; 24 courses; horizon 2030-04-25)
+  cut 2030-06-30
+q2: 1 (exact; 24 courses; horizon 2030-04-25)
+  cut 2030-06-30
+q3: 0.243 (exact; 6 courses; horizon 2030-04-25)
+  cut 2030-06-30
+q4: 0.24975 (exact; 24 courses; horizon 2030-04-25)
+  cut 2030-06-30
+q5: 72/197 (0.365482233502538) (exact; 6 of 12 courses; horizon 2030-03-25)
+  cut 2030-06-30
+q6: refused: RUN-EMPTY quantile over no courses: the where leaves none
+  cut 2030-06-30
+,16:courses-chain-05,4:text,1:0,414:q1: 0.32 (exact; 6 courses; horizon 2030-03-26)
+  cut 2030-06-30
+q2: 6 (exact; 1 of 3 courses; horizon 2030-03-26)
+  cut 2030-06-30
+q3: 0.32 (exact; 5 courses; horizon 2030-03-26)
+  cut 2030-06-30
+q4: 3 (exact; 27 courses; horizon 2030-03-26)
+  cut 2030-06-30
+q5: 1 (exact; 18 of 27 courses; horizon 2030-03-26)
+  cut 2030-06-30
+q6: refused: RUN-EMPTY share over no courses: the where leaves none
+  cut 2030-06-30
+,16:courses-chain-06,4:text,1:0,384:q1: 0.25 (exact; 5 courses; horizon none)
+  cut 2030-06-30
+q2: 6 (exact; 2 of 3 courses; horizon none)
+  cut 2030-06-30
+q3: 0.75 (exact; 3 courses; horizon none)
+  cut 2030-06-30
+q4: 1 (exact; 27 courses; horizon none)
+  cut 2030-06-30
+q5: 0 (exact; 18 of 27 courses; horizon none)
+  cut 2030-06-30
+q6: refused: RUN-EMPTY share over no courses: the where leaves none
+  cut 2030-06-30
+,16:courses-where-00,4:text,1:0,385:q1: refused: RUN-EMPTY mean over no courses: the where leaves none
+  cut 2030-06-30
+q2: 1 (exact; 6 of 8 courses; horizon none)
+  cut 2030-06-30
+q3: 3 (exact; 72 of 77 courses; horizon none)
+  cut 2030-06-30
+q4: 4 (exact; 2 of 4 courses; horizon none)
+  cut 2030-06-30
+q5: refused: RUN-DIV division by zero
+  cut 2030-06-30
+q6: 5 (exact; 6 of 7 courses; horizon none)
+  cut 2030-06-30
+,16:courses-where-01,4:text,1:0,392:q1: -31/15 (-2.06666666666667) (exact; 16 of 19 courses; horizon none)
+  cut 2030-06-30
+q2: -3 (exact; 2 of 4 courses; horizon none)
+  cut 2030-06-30
+q3: 1 (exact; 48 of 52 courses; horizon none)
+  cut 2030-06-30
+q4: 1.5 (exact; 2 of 4 courses; horizon none)
+  cut 2030-06-30
+q5: refused: RUN-DIV division by zero
+  cut 2030-06-30
+q6: 0 (exact; 8 of 9 courses; horizon none)
+  cut 2030-06-30
+,16:courses-where-02,4:text,1:0,421:q1: 1/3 (0.333333333333333) (exact; 3 of 5 courses; horizon none)
+  cut 2030-06-30
+q2: 0 (exact; 1 of 3 courses; horizon none)
+  cut 2030-06-30
+q3: 4 (exact; 36 of 39 courses; horizon none)
+  cut 2030-06-30
+q4: 3.5 (exact; 2 of 4 courses; horizon none)
+  cut 2030-06-30
+q5: 3.5 (exact; 1 of 2 courses; horizon none)
+  cut 2030-06-30
+q6: refused: RUN-EMPTY quantile over no courses: the where leaves none
+  cut 2030-06-30
+,16:courses-where-03,4:text,1:0,417:q1: refused: RUN-EMPTY mean over no courses: the where leaves none
+  cut 2030-06-30
+q2: 0 (exact; 2 of 4 courses; horizon none)
+  cut 2030-06-30
+q3: refused: RUN-EMPTY mean over no courses: the where leaves none
+  cut 2030-06-30
+q4: 1.5 (exact; 3 of 4 courses; horizon none)
+  cut 2030-06-30
+q5: 4 (exact; 1 of 2 courses; horizon none)
+  cut 2030-06-30
+q6: -1 (exact; 14 of 15 courses; horizon none)
+  cut 2030-06-30
+,16:courses-where-04,4:text,1:0,364:q1: 1 (exact; 4 of 5 courses; horizon none)
+  cut 2030-06-30
+q2: 1 (exact; 4 of 6 courses; horizon none)
+  cut 2030-06-30
+q3: 0 (exact; 8 of 10 courses; horizon none)
+  cut 2030-06-30
+q4: 3 (exact; 2 of 3 courses; horizon none)
+  cut 2030-06-30
+q5: refused: RUN-DIV division by zero
+  cut 2030-06-30
+q6: 0.37 (exact; 4 of 5 courses; horizon none)
+  cut 2030-06-30
+,16:courses-where-05,4:text,1:0,420:q1: 0.0405 (exact; 28 courses; horizon none)
+  cut 2030-06-30
+q2: 0.105 (exact; 14 courses; horizon none)
+  cut 2030-06-30
+q3: 599/300 (1.99666666666667) (exact; 504 of 507 courses; horizon none)
+  cut 2030-06-30
+q4: 1 (exact; 2 of 4 courses; horizon none)
+  cut 2030-06-30
+q5: 3 (exact; 1 of 2 courses; horizon none)
+  cut 2030-06-30
+q6: refused: RUN-EMPTY share over no courses: the where leaves none
+  cut 2030-06-30
+,16:courses-where-06,4:text,1:0,384:q1: -3.55 (exact; 18 courses; horizon none)
+  cut 2030-06-30
+q2: -3 (exact; 18 courses; horizon none)
+  cut 2030-06-30
+q3: 1 (exact; 36 of 38 courses; horizon none)
+  cut 2030-06-30
+q4: 3.5 (exact; 2 of 4 courses; horizon none)
+  cut 2030-06-30
+q5: refused: RUN-DIV division by zero
+  cut 2030-06-30
+q6: refused: RUN-EMPTY mean over no courses: the where leaves none
+  cut 2030-06-30
+,16:courses-stops-00,4:text,1:0,608:q1: 1 (exact; 3 courses; horizon none)
+  cut 2030-06-30
+q10: 0.13234375 (exact; 53 courses; horizon none)
+  cut 2030-06-30
+q2: 1 (exact; 7 courses; horizon none)
+  cut 2030-06-30
+q3: refused: RUN-DIV division by zero
+  cut 2030-06-30
+q4: 0.75 (exact; 7 courses; horizon none)
+  cut 2030-06-30
+q5: 15/11 (1.36363636363636) (exact; 3 of 7 courses; horizon none)
+  cut 2030-06-30
+q6: 1 (exact; 5 of 9 courses; horizon none)
+  cut 2030-06-30
+q7: 0.6 (exact; 2 courses; horizon none)
+  cut 2030-06-30
+q8: refused: RUN-DIV division by zero
+  cut 2030-06-30
+q9: 1 (exact; 21 courses; horizon none)
+  cut 2030-06-30
+,16:courses-stops-01,4:text,1:0,674:q1: 0 (exact; 16 courses; horizon none)
+  cut 2030-06-30
+q10: 0.493440941613922119140625 (0.493440941613922) (exact; 161 courses; horizon none)
+  cut 2030-06-30
+q2: 1 (exact; 4 courses; horizon none)
+  cut 2030-06-30
+q3: refused: RUN-DIV division by zero
+  cut 2030-06-30
+q4: 0.4375 (exact; 5 courses; horizon none)
+  cut 2030-06-30
+q5: 9/13 (0.692307692307692) (exact; 3 of 7 courses; horizon none)
+  cut 2030-06-30
+q6: 9/13 (0.692307692307692) (exact; 5 of 9 courses; horizon none)
+  cut 2030-06-30
+q7: 0.63 (exact; 2 courses; horizon none)
+  cut 2030-06-30
+q8: refused: RUN-DIV division by zero
+  cut 2030-06-30
+q9: 0.5 (exact; 12 courses; horizon none)
+  cut 2030-06-30
+,16:courses-stops-02,4:text,1:0,664:q1: 0.06322363696 (exact; 22 courses; horizon none)
+  cut 2030-06-30
+q10: 0.93677636304 (exact; 53 courses; horizon none)
+  cut 2030-06-30
+q2: 0.931508544 (exact; 14 courses; horizon none)
+  cut 2030-06-30
+q3: refused: RUN-DIV division by zero
+  cut 2030-06-30
+q4: 0.0228 (exact; 7 courses; horizon none)
+  cut 2030-06-30
+q5: 51/91 (0.56043956043956) (exact; 3 of 7 courses; horizon none)
+  cut 2030-06-30
+q6: 51/91 (0.56043956043956) (exact; 5 of 9 courses; horizon none)
+  cut 2030-06-30
+q7: 1 (exact; 2 courses; horizon none)
+  cut 2030-06-30
+q8: refused: RUN-DIV division by zero
+  cut 2030-06-30
+q9: 1.106224 (exact; 9 courses; horizon none)
+  cut 2030-06-30
+,16:courses-stops-03,4:text,1:0,644:q1: 1 (exact; 64 courses; horizon none)
+  cut 2030-06-30
+q10: 0.2424012625 (exact; 53 courses; horizon none)
+  cut 2030-06-30
+q2: 0.955 (exact; 5 courses; horizon none)
+  cut 2030-06-30
+q3: refused: RUN-DIV division by zero
+  cut 2030-06-30
+q4: 0.9009 (exact; 9 courses; horizon none)
+  cut 2030-06-30
+q5: 131/91 (1.43956043956044) (exact; 3 of 7 courses; horizon none)
+  cut 2030-06-30
+q6: 131/91 (1.43956043956044) (exact; 5 of 9 courses; horizon none)
+  cut 2030-06-30
+q7: 1 (exact; 2 courses; horizon none)
+  cut 2030-06-30
+q8: refused: RUN-DIV division by zero
+  cut 2030-06-30
+q9: 1.548 (exact; 10 courses; horizon none)
+  cut 2030-06-30
+,16:courses-stops-04,4:text,1:0,639:q1: 0.01874161 (exact; 5 courses; horizon none)
+  cut 2030-06-30
+q10: 0.21381376 (exact; 31 courses; horizon none)
+  cut 2030-06-30
+q2: 1 (exact; 2 courses; horizon none)
+  cut 2030-06-30
+q3: refused: RUN-DIV division by zero
+  cut 2030-06-30
+q4: 0.36 (exact; 5 courses; horizon none)
+  cut 2030-06-30
+q5: 9/14 (0.642857142857143) (exact; 3 of 7 courses; horizon none)
+  cut 2030-06-30
+q6: 9/14 (0.642857142857143) (exact; 5 of 9 courses; horizon none)
+  cut 2030-06-30
+q7: 1 (exact; 2 courses; horizon none)
+  cut 2030-06-30
+q8: refused: RUN-DIV division by zero
+  cut 2030-06-30
+q9: 0.4 (exact; 6 courses; horizon none)
+  cut 2030-06-30
+,16:courses-stops-05,4:text,1:0,639:q1: 1 (exact; 64 courses; horizon none)
+  cut 2030-06-30
+q10: 0.539361856 (exact; 53 courses; horizon none)
+  cut 2030-06-30
+q2: 0.51 (exact; 6 courses; horizon none)
+  cut 2030-06-30
+q3: refused: RUN-DIV division by zero
+  cut 2030-06-30
+q4: 0.108 (exact; 9 courses; horizon none)
+  cut 2030-06-30
+q5: 9/14 (0.642857142857143) (exact; 3 of 7 courses; horizon none)
+  cut 2030-06-30
+q6: 9/14 (0.642857142857143) (exact; 5 of 9 courses; horizon none)
+  cut 2030-06-30
+q7: 0.1 (exact; 2 courses; horizon none)
+  cut 2030-06-30
+q8: refused: RUN-DIV division by zero
+  cut 2030-06-30
+q9: 0.12 (exact; 8 courses; horizon none)
+  cut 2030-06-30
+,16:courses-stops-06,4:text,1:0,639:q1: 0.875 (exact; 4 courses; horizon none)
+  cut 2030-06-30
+q10: 1 (exact; 27 courses; horizon none)
+  cut 2030-06-30
+q2: 0.882351 (exact; 7 courses; horizon none)
+  cut 2030-06-30
+q3: refused: RUN-DIV division by zero
+  cut 2030-06-30
+q4: 0.51 (exact; 7 courses; horizon none)
+  cut 2030-06-30
+q5: 59/79 (0.746835443037975) (exact; 3 of 7 courses; horizon none)
+  cut 2030-06-30
+q6: 59/79 (0.746835443037975) (exact; 5 of 9 courses; horizon none)
+  cut 2030-06-30
+q7: 1 (exact; 2 courses; horizon none)
+  cut 2030-06-30
+q8: refused: RUN-DIV division by zero
+  cut 2030-06-30
+q9: 1.05619 (exact; 13 courses; horizon none)
+  cut 2030-06-30
+,15:courses-walk-00,4:text,1:0,1708:q1: 52.658890125 PLN (exact; 216 courses; horizon none)
+  unfulfilled: bill[2030-01]
+  unfulfilled: bill[2030-02]
+  unfulfilled: bill[2030-03]
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: pay[2030-03]
+  unfulfilled: sweep[2030-01]
+  unfulfilled: sweep[2030-02]
+  unfulfilled: sweep[2030-03]
+  cut 2030-06-30
+q2: 4997/45 (111.044444444444) PLN (exact; 24 of 25 courses; horizon none)
+  unfulfilled: bill[2030-01]
+  unfulfilled: bill[2030-02]
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: sweep[2030-01]
+  cut 2030-06-30
+q3: 1 (exact; 18 courses; horizon none)
+  unfulfilled: bill[2030-01]
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: sweep[2030-01]
+  cut 2030-06-30
+q4: 0.005520625 (exact; 201 courses; horizon none)
+  unfulfilled: bill[2030-01]
+  unfulfilled: bill[2030-02]
+  unfulfilled: bill[2030-03]
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: pay[2030-03]
+  unfulfilled: sweep[2030-01]
+  unfulfilled: sweep[2030-02]
+  unfulfilled: sweep[2030-03]
+  cut 2030-06-30
+q5: 0.994479375 (exact; 176 courses; horizon none)
+  unfulfilled: bill[2030-01]
+  unfulfilled: bill[2030-02]
+  unfulfilled: bill[2030-03]
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: pay[2030-03]
+  unfulfilled: sweep[2030-01]
+  unfulfilled: sweep[2030-02]
+  unfulfilled: sweep[2030-03]
+  cut 2030-06-30
+q6: 53.04505875 PLN (exact; 72 of 76 courses; horizon none)
+  unfulfilled: bill[2030-01]
+  unfulfilled: bill[2030-02]
+  unfulfilled: bill[2030-03]
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: pay[2030-03]
+  unfulfilled: sweep[2030-02]
+  unfulfilled: sweep[2030-03]
+  cut 2030-06-30
+,15:courses-walk-01,4:text,1:0,1553:q1: 18.94 PLN (exact; 8 courses; horizon none)
+  unfulfilled: bill[2030-01]
+  unfulfilled: bill[2030-02]
+  unfulfilled: bill[2030-03]
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: pay[2030-03]
+  unfulfilled: sweep[2030-01]
+  unfulfilled: sweep[2030-02]
+  unfulfilled: sweep[2030-03]
+  cut 2030-06-30
+q2: -2.755 PLN (exact; 2 of 3 courses; horizon none)
+  unfulfilled: bill[2030-01]
+  unfulfilled: bill[2030-02]
+  unfulfilled: pay[2030-02]
+  cut 2030-06-30
+q3: 1 (exact; 4 courses; horizon none)
+  unfulfilled: bill[2030-01]
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: sweep[2030-01]
+  cut 2030-06-30
+q4: 0.7 (exact; 5 courses; horizon none)
+  unfulfilled: bill[2030-01]
+  unfulfilled: bill[2030-02]
+  unfulfilled: bill[2030-03]
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: pay[2030-03]
+  unfulfilled: sweep[2030-01]
+  unfulfilled: sweep[2030-02]
+  unfulfilled: sweep[2030-03]
+  cut 2030-06-30
+q5: 0.3 (exact; 5 courses; horizon none)
+  unfulfilled: bill[2030-01]
+  unfulfilled: bill[2030-02]
+  unfulfilled: bill[2030-03]
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: pay[2030-03]
+  unfulfilled: sweep[2030-01]
+  unfulfilled: sweep[2030-02]
+  unfulfilled: sweep[2030-03]
+  cut 2030-06-30
+q6: 2.7801 PLN (exact; 4 of 5 courses; horizon none)
+  unfulfilled: bill[2030-01]
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: pay[2030-03]
+  unfulfilled: sweep[2030-03]
+  cut 2030-06-30
+warning: WARN-UNREAD input lot is read by nothing
+,15:courses-walk-02,4:text,1:0,1654:q1: 45.05925 PLN (exact; 64 courses; horizon none)
+  unfulfilled: bill[2030-01]
+  unfulfilled: bill[2030-02]
+  unfulfilled: bill[2030-03]
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: pay[2030-03]
+  unfulfilled: sweep[2030-01]
+  unfulfilled: sweep[2030-02]
+  unfulfilled: sweep[2030-03]
+  cut 2030-06-30
+q2: 34.66 PLN (exact; 8 of 9 courses; horizon none)
+  unfulfilled: bill[2030-01]
+  unfulfilled: bill[2030-02]
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: sweep[2030-01]
+  cut 2030-06-30
+q3: 0 (exact; 8 courses; horizon none)
+  unfulfilled: bill[2030-01]
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: sweep[2030-01]
+  cut 2030-06-30
+q4: 0.45 (exact; 64 courses; horizon none)
+  unfulfilled: bill[2030-01]
+  unfulfilled: bill[2030-02]
+  unfulfilled: bill[2030-03]
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: pay[2030-03]
+  unfulfilled: sweep[2030-01]
+  unfulfilled: sweep[2030-02]
+  unfulfilled: sweep[2030-03]
+  cut 2030-06-30
+q5: 0.55 (exact; 49 courses; horizon none)
+  unfulfilled: bill[2030-01]
+  unfulfilled: bill[2030-02]
+  unfulfilled: bill[2030-03]
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: pay[2030-03]
+  unfulfilled: sweep[2030-01]
+  unfulfilled: sweep[2030-02]
+  unfulfilled: sweep[2030-03]
+  cut 2030-06-30
+q6: 0.5625 (exact; 32 of 34 courses; horizon none)
+  unfulfilled: bill[2030-01]
+  unfulfilled: bill[2030-02]
+  unfulfilled: bill[2030-03]
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: pay[2030-03]
+  unfulfilled: sweep[2030-02]
+  unfulfilled: sweep[2030-03]
+  cut 2030-06-30
+,15:courses-walk-03,4:text,1:0,1621:q1: 72.51 PLN (exact; 8 courses; horizon none)
+  unfulfilled: bill[2030-01]
+  unfulfilled: bill[2030-02]
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: pay[2030-03]
+  unfulfilled: sweep[2030-01]
+  unfulfilled: sweep[2030-02]
+  cut 2030-06-30
+q2: 20.3625 PLN (exact; 2 of 3 courses; horizon none)
+  unfulfilled: bill[2030-01]
+  unfulfilled: bill[2030-02]
+  unfulfilled: pay[2030-02]
+  cut 2030-06-30
+q3: 0.9375 (exact; 4 courses; horizon none)
+  unfulfilled: bill[2030-01]
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: sweep[2030-01]
+  cut 2030-06-30
+q4: 0.578125 (exact; 5 courses; horizon none)
+  unfulfilled: bill[2030-01]
+  unfulfilled: bill[2030-02]
+  unfulfilled: bill[2030-03]
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: pay[2030-03]
+  unfulfilled: sweep[2030-01]
+  unfulfilled: sweep[2030-02]
+  unfulfilled: sweep[2030-03]
+  cut 2030-06-30
+q5: 0.421875 (exact; 4 courses; horizon none)
+  unfulfilled: bill[2030-01]
+  unfulfilled: bill[2030-02]
+  unfulfilled: bill[2030-03]
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: pay[2030-03]
+  unfulfilled: sweep[2030-01]
+  unfulfilled: sweep[2030-02]
+  unfulfilled: sweep[2030-03]
+  cut 2030-06-30
+q6: 0.015625 (exact; 8 courses; horizon none)
+  unfulfilled: bill[2030-01]
+  unfulfilled: bill[2030-02]
+  unfulfilled: bill[2030-03]
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: pay[2030-03]
+  unfulfilled: sweep[2030-01]
+  unfulfilled: sweep[2030-02]
+  unfulfilled: sweep[2030-03]
+  cut 2030-06-30
+warning: WARN-UNREAD input lot is read by nothing
+,15:courses-walk-04,4:text,1:0,1582:q1: -51.96 PLN (exact; 8 courses; horizon none)
+  unfulfilled: bill[2030-01]
+  unfulfilled: bill[2030-02]
+  unfulfilled: bill[2030-03]
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: pay[2030-03]
+  unfulfilled: sweep[2030-01]
+  unfulfilled: sweep[2030-02]
+  cut 2030-06-30
+q2: -33.8 PLN (exact; 8 courses; horizon none)
+  unfulfilled: bill[2030-01]
+  unfulfilled: bill[2030-02]
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: sweep[2030-01]
+  cut 2030-06-30
+q3: 0.19 (exact; 7 courses; horizon none)
+  unfulfilled: bill[2030-01]
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: sweep[2030-01]
+  cut 2030-06-30
+q4: 0.981 (exact; 6 courses; horizon none)
+  unfulfilled: bill[2030-01]
+  unfulfilled: bill[2030-02]
+  unfulfilled: bill[2030-03]
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: pay[2030-03]
+  unfulfilled: sweep[2030-01]
+  unfulfilled: sweep[2030-02]
+  unfulfilled: sweep[2030-03]
+  cut 2030-06-30
+q5: 0.019 (exact; 5 courses; horizon none)
+  unfulfilled: bill[2030-01]
+  unfulfilled: bill[2030-02]
+  unfulfilled: bill[2030-03]
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: pay[2030-03]
+  unfulfilled: sweep[2030-01]
+  unfulfilled: sweep[2030-02]
+  unfulfilled: sweep[2030-03]
+  cut 2030-06-30
+q6: 1 (exact; 4 of 5 courses; horizon none)
+  unfulfilled: bill[2030-01]
+  unfulfilled: bill[2030-02]
+  unfulfilled: bill[2030-03]
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: pay[2030-03]
+  unfulfilled: sweep[2030-03]
+  cut 2030-06-30
+,15:courses-walk-05,4:text,1:0,1411:q1: 49.486 PLN (exact; 8 courses; horizon none)
+  unfulfilled: bill[2030-01]
+  unfulfilled: bill[2030-02]
+  unfulfilled: bill[2030-03]
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: pay[2030-03]
+  unfulfilled: sweep[2030-02]
+  cut 2030-06-30
+q2: 49.61 PLN (exact; 4 of 6 courses; horizon none)
+  unfulfilled: bill[2030-01]
+  unfulfilled: bill[2030-02]
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  cut 2030-06-30
+q3: 0.405 (exact; 6 courses; horizon none)
+  unfulfilled: bill[2030-01]
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  cut 2030-06-30
+q4: 0.19 (exact; 8 courses; horizon none)
+  unfulfilled: bill[2030-01]
+  unfulfilled: bill[2030-02]
+  unfulfilled: bill[2030-03]
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: pay[2030-03]
+  unfulfilled: sweep[2030-02]
+  unfulfilled: sweep[2030-03]
+  cut 2030-06-30
+q5: 0.81 (exact; 4 courses; horizon none)
+  unfulfilled: bill[2030-01]
+  unfulfilled: bill[2030-02]
+  unfulfilled: bill[2030-03]
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: pay[2030-03]
+  unfulfilled: sweep[2030-02]
+  unfulfilled: sweep[2030-03]
+  cut 2030-06-30
+q6: 0.45 (exact; 4 of 5 courses; horizon none)
+  unfulfilled: bill[2030-01]
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: pay[2030-03]
+  unfulfilled: sweep[2030-02]
+  unfulfilled: sweep[2030-03]
+  cut 2030-06-30
+,15:courses-walk-06,4:text,1:0,1653:q1: 112.01 PLN (exact; 27 courses; horizon none)
+  unfulfilled: bill[2030-01]
+  unfulfilled: bill[2030-02]
+  unfulfilled: bill[2030-03]
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: pay[2030-03]
+  unfulfilled: sweep[2030-01]
+  unfulfilled: sweep[2030-02]
+  cut 2030-06-30
+q2: 122 PLN (exact; 6 of 7 courses; horizon none)
+  unfulfilled: bill[2030-01]
+  unfulfilled: bill[2030-02]
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: sweep[2030-01]
+  cut 2030-06-30
+q3: 2 (exact; 10 courses; horizon none)
+  unfulfilled: bill[2030-01]
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: sweep[2030-01]
+  cut 2030-06-30
+q4: 0.1 (exact; 27 courses; horizon none)
+  unfulfilled: bill[2030-01]
+  unfulfilled: bill[2030-02]
+  unfulfilled: bill[2030-03]
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: pay[2030-03]
+  unfulfilled: sweep[2030-01]
+  unfulfilled: sweep[2030-02]
+  unfulfilled: sweep[2030-03]
+  cut 2030-06-30
+q5: 0.9 (exact; 19 courses; horizon none)
+  unfulfilled: bill[2030-01]
+  unfulfilled: bill[2030-02]
+  unfulfilled: bill[2030-03]
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: pay[2030-03]
+  unfulfilled: sweep[2030-01]
+  unfulfilled: sweep[2030-02]
+  unfulfilled: sweep[2030-03]
+  cut 2030-06-30
+q6: 187.00 PLN (exact; 18 of 19 courses; horizon none)
+  unfulfilled: bill[2030-01]
+  unfulfilled: bill[2030-02]
+  unfulfilled: bill[2030-03]
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: pay[2030-03]
+  unfulfilled: sweep[2030-01]
+  unfulfilled: sweep[2030-02]
+  unfulfilled: sweep[2030-03]
+  cut 2030-06-30
+,15:courses-days-00,4:text,1:0,1466:q1: 28.75 PLN (exact; 8 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  cut 2030-06-30
+q2: 150.00 PLN (exact; 48 courses; horizon none)
+  unfulfilled: bill[2030-01]
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: sweep[2030-01]
+  cut 2030-06-30
+q3: 337649/240000 (1.40687083333333) PLN (exact; 144 courses; horizon none)
+  unfulfilled: bill[2030-01]
+  unfulfilled: bill[2030-02]
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: sweep[2030-01]
+  unfulfilled: sweep[2030-02]
+  cut 2030-06-30
+q4: -0.8185 PLN (exact; 52 courses; horizon none)
+  unfulfilled: bill[2030-01]
+  unfulfilled: bill[2030-02]
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: sweep[2030-01]
+  cut 2030-06-30
+q5: -29.813625 PLN (exact; 24 of 25 courses; horizon none)
+  unfulfilled: bill[2030-01]
+  unfulfilled: bill[2030-02]
+  unfulfilled: pay[2030-01]
+  unfulfilled: sweep[2030-01]
+  unfulfilled: sweep[2030-02]
+  cut 2030-06-30
+q6: 41183/57600 (0.714982638888889) (exact; 144 courses; horizon none)
+  unfulfilled: bill[2030-01]
+  unfulfilled: bill[2030-02]
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: sweep[2030-01]
+  unfulfilled: sweep[2030-02]
+  cut 2030-06-30
+q7: 41719/57600 (0.724288194444444) (exact; 80 courses; horizon none)
+  unfulfilled: bill[2030-01]
+  unfulfilled: bill[2030-02]
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: sweep[2030-01]
+  cut 2030-06-30
+,15:courses-days-01,4:text,1:0,1482:q1: 0.36 (exact; 15 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  cut 2030-06-30
+q2: 43.940416 PLN (exact; 140 courses; horizon none)
+  unfulfilled: bill[2030-01]
+  unfulfilled: bill[2030-02]
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: sweep[2030-01]
+  unfulfilled: sweep[2030-02]
+  cut 2030-06-30
+q3: 69.159584 PLN (exact; 252 courses; horizon none)
+  unfulfilled: bill[2030-01]
+  unfulfilled: bill[2030-02]
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: sweep[2030-01]
+  unfulfilled: sweep[2030-02]
+  cut 2030-06-30
+q4: 55.9776 PLN (exact; 72 courses; horizon none)
+  unfulfilled: bill[2030-01]
+  unfulfilled: bill[2030-02]
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: sweep[2030-01]
+  cut 2030-06-30
+q5: 35.04 PLN (exact; 56 of 57 courses; horizon none)
+  unfulfilled: bill[2030-01]
+  unfulfilled: bill[2030-02]
+  unfulfilled: pay[2030-01]
+  unfulfilled: sweep[2030-01]
+  unfulfilled: sweep[2030-02]
+  cut 2030-06-30
+q6: 0.598232 (exact; 252 courses; horizon none)
+  unfulfilled: bill[2030-01]
+  unfulfilled: bill[2030-02]
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: sweep[2030-01]
+  unfulfilled: sweep[2030-02]
+  cut 2030-06-30
+q7: 0.793088 (exact; 140 courses; horizon none)
+  unfulfilled: bill[2030-01]
+  unfulfilled: bill[2030-02]
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: sweep[2030-01]
+  unfulfilled: sweep[2030-02]
+  cut 2030-06-30
+,15:courses-days-02,4:text,1:0,1328:q1: 5.549625 PLN (exact; 12 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  cut 2030-06-30
+q2: 0.31334 (exact; 20 courses; horizon none)
+  unfulfilled: bill[2030-01]
+  unfulfilled: bill[2030-02]
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: sweep[2030-02]
+  cut 2030-06-30
+q3: 0.5999664 PLN (exact; 30 courses; horizon none)
+  unfulfilled: bill[2030-01]
+  unfulfilled: bill[2030-02]
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: sweep[2030-02]
+  cut 2030-06-30
+q4: -7.0277454 PLN (exact; 14 courses; horizon none)
+  unfulfilled: bill[2030-01]
+  unfulfilled: bill[2030-02]
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  cut 2030-06-30
+q5: -20.750625 PLN (exact; 10 of 11 courses; horizon none)
+  unfulfilled: bill[2030-01]
+  unfulfilled: bill[2030-02]
+  unfulfilled: pay[2030-01]
+  cut 2030-06-30
+q6: 0.267372 (exact; 30 courses; horizon none)
+  unfulfilled: bill[2030-01]
+  unfulfilled: bill[2030-02]
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: sweep[2030-02]
+  cut 2030-06-30
+q7: 0.017424 (exact; 20 courses; horizon none)
+  unfulfilled: bill[2030-01]
+  unfulfilled: bill[2030-02]
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: sweep[2030-02]
+  cut 2030-06-30
+warning: WARN-UNREAD input lot is read by nothing
+,15:courses-days-03,4:text,1:0,1300:q1: 0.825 (exact; 8 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  cut 2030-06-30
+q2: 0.625 (exact; 24 courses; horizon none)
+  unfulfilled: bill[2030-01]
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  cut 2030-06-30
+q3: 2.375 PLN (exact; 36 courses; horizon none)
+  unfulfilled: bill[2030-01]
+  unfulfilled: bill[2030-02]
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: sweep[2030-02]
+  cut 2030-06-30
+q4: -4.55 PLN (exact; 24 courses; horizon none)
+  unfulfilled: bill[2030-01]
+  unfulfilled: bill[2030-02]
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  cut 2030-06-30
+q5: -8.875 PLN (exact; 18 of 19 courses; horizon none)
+  unfulfilled: bill[2030-01]
+  unfulfilled: bill[2030-02]
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: sweep[2030-02]
+  cut 2030-06-30
+q6: 0.5 (exact; 36 courses; horizon none)
+  unfulfilled: bill[2030-01]
+  unfulfilled: bill[2030-02]
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: sweep[2030-02]
+  cut 2030-06-30
+q7: 0.515625 (exact; 28 courses; horizon none)
+  unfulfilled: bill[2030-01]
+  unfulfilled: bill[2030-02]
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: sweep[2030-02]
+  cut 2030-06-30
+warning: WARN-UNREAD input coin is read by nothing
+,15:courses-days-04,4:text,1:0,1266:q1: 1 (exact; 6 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  cut 2030-06-30
+q2: 0.312 (exact; 12 courses; horizon none)
+  unfulfilled: bill[2030-01]
+  unfulfilled: bill[2030-02]
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  cut 2030-06-30
+q3: 0.73752 PLN (exact; 16 courses; horizon none)
+  unfulfilled: bill[2030-01]
+  unfulfilled: bill[2030-02]
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: sweep[2030-02]
+  cut 2030-06-30
+q4: -6.468 PLN (exact; 8 courses; horizon none)
+  unfulfilled: bill[2030-01]
+  unfulfilled: bill[2030-02]
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  cut 2030-06-30
+q5: -18.06 PLN (exact; 4 of 5 courses; horizon none)
+  unfulfilled: bill[2030-01]
+  unfulfilled: bill[2030-02]
+  unfulfilled: pay[2030-01]
+  cut 2030-06-30
+q6: 0.248 (exact; 16 courses; horizon none)
+  unfulfilled: bill[2030-01]
+  unfulfilled: bill[2030-02]
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: sweep[2030-02]
+  cut 2030-06-30
+q7: 0.1484 (exact; 11 courses; horizon none)
+  unfulfilled: bill[2030-01]
+  unfulfilled: bill[2030-02]
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: sweep[2030-02]
+  cut 2030-06-30
+warning: WARN-UNREAD input lot is read by nothing
+,15:courses-days-05,4:text,1:0,1220:q1: 41.00 PLN (exact; 6 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  cut 2030-06-30
+q2: 52.00 PLN (exact; 16 courses; horizon none)
+  unfulfilled: bill[2030-01]
+  unfulfilled: bill[2030-02]
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: sweep[2030-02]
+  cut 2030-06-30
+q3: 0.00 PLN (exact; 16 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: sweep[2030-02]
+  cut 2030-06-30
+q4: 15.63225 PLN (exact; 12 courses; horizon none)
+  unfulfilled: bill[2030-01]
+  unfulfilled: bill[2030-02]
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  cut 2030-06-30
+q5: -18.6 PLN (exact; 8 of 9 courses; horizon none)
+  unfulfilled: bill[2030-01]
+  unfulfilled: bill[2030-02]
+  unfulfilled: pay[2030-01]
+  cut 2030-06-30
+q6: 0.9006 (exact; 16 courses; horizon none)
+  unfulfilled: bill[2030-01]
+  unfulfilled: bill[2030-02]
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: sweep[2030-02]
+  cut 2030-06-30
+q7: 0.8724 (exact; 15 courses; horizon none)
+  unfulfilled: bill[2030-01]
+  unfulfilled: bill[2030-02]
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  cut 2030-06-30
+warning: WARN-UNREAD input lot is read by nothing
+,15:courses-days-06,4:text,1:0,1091:q1: 0 (exact; 12 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  cut 2030-06-30
+q2: 0.9375 (exact; 36 courses; horizon none)
+  unfulfilled: bill[2030-01]
+  unfulfilled: bill[2030-02]
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  cut 2030-06-30
+q3: 0.00 PLN (exact; 36 courses; horizon none)
+  cut 2030-06-30
+q4: -3.11328125 PLN (exact; 24 courses; horizon none)
+  unfulfilled: bill[2030-01]
+  unfulfilled: bill[2030-02]
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  cut 2030-06-30
+q5: -47 PLN (exact; 24 of 25 courses; horizon none)
+  unfulfilled: bill[2030-01]
+  unfulfilled: bill[2030-02]
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  cut 2030-06-30
+q6: 0.25 (exact; 36 courses; horizon none)
+  unfulfilled: bill[2030-01]
+  unfulfilled: bill[2030-02]
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  cut 2030-06-30
+q7: 0.25 (exact; 33 courses; horizon none)
+  unfulfilled: bill[2030-01]
+  unfulfilled: bill[2030-02]
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  cut 2030-06-30
+warning: WARN-UNREAD input lot is read by nothing
+,15:courses-cuts-00,4:text,1:0,899:q1: -5 (exact; 3 courses; horizon none)
+  cut 2030-01-01
+q2: -9 (exact; 1 courses; horizon none)
+  cut 2030-01-30
+q3: -9 (exact; 1 courses; horizon none)
+  cut 2030-03-01
+q4: 110.00 PLN (exact; 3 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  cut 2030-03-01
+q5: 3 (exact; 5 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  cut 2030-03-01
+q6: ?"pay[2030-01] on 2030-01-06 changed after it was paid (version v2); is back pay due, and when?" (pay[2030-01])
+  adjustment: pay[2030-01] by -40.00 PLN on 2030-01-29 (version v2), remaining -40.00 PLN
+  adjustment: pay[2030-01] by -90.00 PLN on 2030-01-29 (version v2), remaining -90.00 PLN
+  unfulfilled: bill[2030-01]
+  unfulfilled: pay[2030-01]
+  unfulfilled: sweep[2030-01]
+  cut 2030-01-30
+q7: 69.87 PLN (exact; 216 courses; horizon none)
+  cut 2030-01-01
+q8: refused: RUN-EMPTY share over no courses: the where leaves none
+  cut 2030-03-01
+,15:courses-cuts-01,4:text,1:0,1534:q1: -23/30 (-0.766666666666667) (exact; 6 courses; horizon none)
+  cut 2030-01-01
+q2: 0 (exact; 1 courses; horizon none)
+  cut 2030-01-30
+q3: 0 (exact; 1 courses; horizon none)
+  cut 2030-03-01
+q4: 11 PLN (exact; 3 courses; horizon none)
+  unfulfilled: bill[2030-01]
+  unfulfilled: pay[2030-01]
+  unfulfilled: sweep[2030-01]
+  cut 2030-03-01
+q5: 3 (exact; 9 courses; horizon none)
+  unfulfilled: bill[2030-01]
+  unfulfilled: pay[2030-01]
+  unfulfilled: sweep[2030-01]
+  cut 2030-03-01
+q6: ?"pay[2030-01] on 2030-01-02 changed after it was paid (version v2); is back pay due, and when?" (pay[2030-01])
+  adjustment: pay[2030-01] by -35.00 PLN on 2030-01-29 (version v2), remaining -35.00 PLN
+  adjustment: pay[2030-01] by 40.00 PLN on 2030-01-29 (version v2), remaining 40.00 PLN
+  unfulfilled: bill[2030-01]
+  unfulfilled: bill[2030-02]
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: sweep[2030-01]
+  unfulfilled: sweep[2030-02]
+  cut 2030-03-01
+q7: 1/9 (0.111111111111111) (exact; 27 courses; horizon none)
+  cut 2030-01-01
+q8: ?"pay[2030-01] on 2030-01-02 changed after it was paid (version v2); is back pay due, and when?" (pay[2030-01])
+  adjustment: pay[2030-01] by -35.00 PLN on 2030-01-29 (version v2), remaining -35.00 PLN
+  adjustment: pay[2030-01] by 40.00 PLN on 2030-01-29 (version v2), remaining 40.00 PLN
+  unfulfilled: bill[2030-01]
+  unfulfilled: bill[2030-02]
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: sweep[2030-01]
+  unfulfilled: sweep[2030-02]
+  cut 2030-03-01
+,15:courses-cuts-02,4:text,1:0,953:q1: 0.15 (exact; 4 courses; horizon none)
+  cut 2030-01-01
+q2: 0 (exact; 1 courses; horizon none)
+  cut 2030-01-30
+q3: 0 (exact; 1 courses; horizon none)
+  cut 2030-03-01
+q4: 84.00 PLN (exact; 16 courses; horizon none)
+  unfulfilled: bill[2030-01]
+  unfulfilled: pay[2030-01]
+  cut 2030-03-01
+q5: 1 (exact; 24 courses; horizon none)
+  unfulfilled: bill[2030-01]
+  unfulfilled: pay[2030-01]
+  cut 2030-03-01
+q6: ?"bill[2030-01] on 2030-01-14 changed after it was paid (version v2); is back pay due, and when?" (bill[2030-01])
+  adjustment: bill[2030-01] by 26.00 PLN on 2030-01-25 (version v2), remaining 26.00 PLN
+  unfulfilled: bill[2030-01]
+  unfulfilled: bill[2030-02]
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: sweep[2030-01]
+  unfulfilled: sweep[2030-02]
+  cut 2030-03-01
+q7: 27.9059755859375 PLN (exact; 384 courses; horizon none)
+  cut 2030-01-01
+q8: 0.4515625 (exact; 48 of 49 courses; horizon none)
+  cut 2030-01-01
+,15:courses-cuts-03,4:text,1:0,2058:q1: 0 (exact; 3 courses; horizon none)
+  cut 2030-01-01
+q2: 0 (exact; 1 courses; horizon none)
+  cut 2030-01-30
+q3: 0 (exact; 1 courses; horizon none)
+  cut 2030-03-01
+q4: 23.00 PLN (exact; 27 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  unfulfilled: sweep[2030-01]
+  cut 2030-03-01
+q5: 0 (exact; 27 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  unfulfilled: sweep[2030-01]
+  cut 2030-03-01
+q6: ?"bill[2030-02] on 2030-02-16 changed after it was paid (version v3); is back pay due, and when?" (bill[2030-02]) ?"pay[2030-02] on 2030-02-05 changed after it was paid (version v3); is back pay due, and when?" (pay[2030-02]) ?"pay[2030-02] on 2030-02-14 changed after it was paid (version v3); is back pay due, and when?" (pay[2030-02]) ?"pay[2030-02] on 2030-02-23 changed after it was paid (version v3); is back pay due, and when?" (pay[2030-02])
+  adjustment: bill[2030-02] by -27.87 PLN on 2030-02-26 (version v3), remaining -27.87 PLN
+  adjustment: pay[2030-02] by 46.76 PLN on 2030-02-26 (version v3), remaining 46.76 PLN
+  unfulfilled: bill[2030-02]
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: sweep[2030-01]
+  unfulfilled: sweep[2030-02]
+  cut 2030-03-01
+q7: 0.744 (exact; 216 courses; horizon none)
+  cut 2030-01-01
+q8: ?"bill[2030-02] on 2030-02-16 changed after it was paid (version v3); is back pay due, and when?" (bill[2030-02]) ?"pay[2030-02] on 2030-02-05 changed after it was paid (version v3); is back pay due, and when?" (pay[2030-02]) ?"pay[2030-02] on 2030-02-14 changed after it was paid (version v3); is back pay due, and when?" (pay[2030-02]) ?"pay[2030-02] on 2030-02-23 changed after it was paid (version v3); is back pay due, and when?" (pay[2030-02])
+  adjustment: bill[2030-02] by -27.87 PLN on 2030-02-26 (version v3), remaining -27.87 PLN
+  adjustment: pay[2030-02] by 46.76 PLN on 2030-02-26 (version v3), remaining 46.76 PLN
+  unfulfilled: bill[2030-02]
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: sweep[2030-01]
+  unfulfilled: sweep[2030-02]
+  cut 2030-03-01
+,15:courses-cuts-04,4:text,1:0,1343:q1: 1.4 (exact; 3 courses; horizon none)
+  cut 2030-01-01
+q2: 2 (exact; 1 courses; horizon none)
+  cut 2030-01-30
+q3: 2 (exact; 1 courses; horizon none)
+  cut 2030-03-01
+q4: 6.00 PLN (exact; 3 courses; horizon none)
+  unfulfilled: bill[2030-01]
+  unfulfilled: pay[2030-01]
+  cut 2030-03-01
+q5: 1 (exact; 7 courses; horizon none)
+  unfulfilled: bill[2030-01]
+  unfulfilled: pay[2030-01]
+  cut 2030-03-01
+q6: ?"pay[2030-01] on 2030-01-08 changed after it was paid (version v1); is back pay due, and when?" (pay[2030-01])
+  adjustment: pay[2030-01] by 50.00 PLN on 2030-01-21 (version v1), remaining 50.00 PLN
+  adjustment: pay[2030-01] by 90.00 PLN on 2030-01-21 (version v1), remaining 90.00 PLN
+  unfulfilled: bill[2030-01]
+  unfulfilled: pay[2030-01]
+  unfulfilled: sweep[2030-01]
+  cut 2030-01-30
+q7: 0.939 (exact; 27 courses; horizon none)
+  cut 2030-01-01
+q8: ?"pay[2030-01] on 2030-01-08 changed after it was paid (version v1); is back pay due, and when?" (pay[2030-01])
+  adjustment: pay[2030-01] by 50.00 PLN on 2030-01-21 (version v1), remaining 50.00 PLN
+  adjustment: pay[2030-01] by 90.00 PLN on 2030-01-21 (version v1), remaining 90.00 PLN
+  unfulfilled: bill[2030-01]
+  unfulfilled: bill[2030-02]
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: sweep[2030-01]
+  unfulfilled: sweep[2030-02]
+  cut 2030-03-01
+,15:courses-cuts-05,4:text,1:0,958:q1: 1 (exact; 6 courses; horizon none)
+  cut 2030-01-01
+q2: 0 (exact; 1 courses; horizon none)
+  cut 2030-01-30
+q3: 0 (exact; 1 courses; horizon none)
+  cut 2030-03-01
+q4: 15 PLN (exact; 3 courses; horizon none)
+  unfulfilled: bill[2030-01]
+  unfulfilled: pay[2030-01]
+  unfulfilled: sweep[2030-01]
+  cut 2030-03-01
+q5: 0.5 (exact; 3 courses; horizon none)
+  unfulfilled: bill[2030-01]
+  unfulfilled: pay[2030-01]
+  unfulfilled: sweep[2030-01]
+  cut 2030-03-01
+q6: ?"pay[2030-01] on 2030-01-05 changed after it was paid (version v2); is back pay due, and when?" (pay[2030-01])
+  adjustment: pay[2030-01] by -75.00 PLN on 2030-01-29 (version v2), remaining -75.00 PLN
+  unfulfilled: bill[2030-01]
+  unfulfilled: bill[2030-02]
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: sweep[2030-01]
+  cut 2030-03-01
+q7: 36.75 PLN (exact; 27 courses; horizon none)
+  cut 2030-01-01
+q8: 0.75 (exact; 9 of 10 courses; horizon none)
+  cut 2030-01-01
+,15:courses-cuts-06,4:text,1:0,766:q1: 1/3 (0.333333333333333) (exact; 3 courses; horizon none)
+  cut 2030-01-01
+q2: 12 (exact; 1 courses; horizon none)
+  cut 2030-01-30
+q3: 0 (exact; 1 courses; horizon none)
+  cut 2030-03-01
+q4: 38.03 PLN (exact; 8 courses; horizon none)
+  unfulfilled: bill[2030-01]
+  unfulfilled: pay[2030-01]
+  cut 2030-03-01
+q5: 0.75 (exact; 16 courses; horizon none)
+  unfulfilled: bill[2030-01]
+  unfulfilled: pay[2030-01]
+  cut 2030-03-01
+q6: 73.57075 PLN (exact; 16 courses; horizon none)
+  unfulfilled: bill[2030-01]
+  unfulfilled: bill[2030-02]
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: sweep[2030-02]
+  cut 2030-03-01
+q7: 0.00 PLN (exact; 32 courses; horizon none)
+  cut 2030-01-01
+q8: 0.025 (exact; 16 courses; horizon none)
+  cut 2030-01-01
+,17:courses-worlds-00,4:text,1:0,1003:q1: 0.01 (exact; 4 courses; horizon none)
+  pinned: trio[2030-01] = binomial(1, 0.5)
+  cut 2030-06-30
+q2: 0.2 (exact; 4 courses; horizon none)
+  pinned: trio[2030-01] = binomial(1, 0.5)
+  cut 2030-06-30
+q3: 0.25 (exact; 6 courses; horizon none)
+  pinned: coin[2030-01] = binomial(1, 0.5)
+  unfulfilled: bill[2030-01]
+  unfulfilled: bill[2030-02]
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  cut 2030-06-30
+q4: 0 PLN (exact; 12 courses; horizon none)
+  cut 2030-06-30
+q5: 0.75 (exact; 4 courses; horizon none)
+  pinned: coin[2030-01] = binomial(1, 0.5)
+  pinned: trio[2030-01] = binomial(1, 0.5)
+  cut 2030-06-30
+q6: -56.8 PLN (exact; 2 courses; horizon none)
+  pinned sample: coin[2030-01] = 0
+  unfulfilled: bill[2030-01]
+  unfulfilled: bill[2030-02]
+  unfulfilled: pay[2030-02]
+  cut 2030-06-30
+q7: 1 (exact; 2 of 3 courses; horizon none)
+  pinned sample: trio[2030-01].u = 0.547
+  cut 2030-06-30
+q8: 1 (exact; 1 courses; horizon none)
+  pinned sample: lot[2030-01] = f1
+  cut 2030-06-30
+,17:courses-worlds-01,4:text,1:0,1306:q1: 0.46 (exact; 4 courses; horizon none)
+  pinned: trio[2030-01] = binomial(1, 0.2)
+  cut 2030-06-30
+q2: 0.3369 (exact; 4 courses; horizon none)
+  pinned: trio[2030-01] = binomial(1, 0.2)
+  cut 2030-06-30
+q3: 1 (exact; 16 courses; horizon none)
+  pinned: coin[2030-01] = binomial(1, 0.2)
+  unfulfilled: bill[2030-01]
+  unfulfilled: bill[2030-02]
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: sweep[2030-01]
+  unfulfilled: sweep[2030-02]
+  cut 2030-06-30
+q4: 0 PLN (exact; 16 courses; horizon none)
+  pinned: coin[2030-01] = binomial(1, 0.2)
+  unfulfilled: bill[2030-01]
+  unfulfilled: bill[2030-02]
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: sweep[2030-01]
+  unfulfilled: sweep[2030-02]
+  cut 2030-06-30
+q5: 0 (horizon none)
+  pinned: coin[2030-01] = binomial(1, 0.2)
+  cut 2030-06-30
+q6: 39.046375 PLN (exact; 8 courses; horizon none)
+  pinned sample: coin[2030-01] = 1
+  unfulfilled: bill[2030-02]
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: sweep[2030-01]
+  unfulfilled: sweep[2030-02]
+  cut 2030-06-30
+q7: 37/163 (0.226993865030675) (exact; 2 of 3 courses; horizon none)
+  pinned sample: trio[2030-01].u = 0.047
+  cut 2030-06-30
+q8: -1 (exact; 1 courses; horizon none)
+  pinned sample: lot[2030-01] = f1
+  cut 2030-06-30
+,17:courses-worlds-02,4:text,1:0,1379:q1: 0.5 (exact; 5 courses; horizon none)
+  pinned: trio[2030-01] = binomial(2, 0.25)
+  cut 2030-06-30
+q2: 0.8125 (exact; 5 courses; horizon none)
+  pinned: trio[2030-01] = binomial(2, 0.25)
+  cut 2030-06-30
+q3: 65/72 (0.902777777777778) (exact; 54 courses; horizon none)
+  pinned: coin[2030-01] = binomial(1, 0.5)
+  unfulfilled: bill[2030-01]
+  unfulfilled: bill[2030-02]
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: sweep[2030-01]
+  unfulfilled: sweep[2030-02]
+  cut 2030-06-30
+q4: -331/240 (-1.37916666666667) PLN (exact; 54 courses; horizon none)
+  pinned: coin[2030-01] = binomial(1, 0.5)
+  unfulfilled: bill[2030-01]
+  unfulfilled: bill[2030-02]
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: sweep[2030-01]
+  unfulfilled: sweep[2030-02]
+  cut 2030-06-30
+q5: -2 (exact; 3 courses; horizon none)
+  pinned: trio[2030-01] = binomial(2, 0.25)
+  cut 2030-06-30
+q6: 31.42 PLN (exact; 18 courses; horizon none)
+  pinned sample: coin[2030-02] = 0
+  unfulfilled: bill[2030-01]
+  unfulfilled: bill[2030-02]
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: sweep[2030-01]
+  unfulfilled: sweep[2030-02]
+  cut 2030-06-30
+q7: 2 (exact; 2 of 3 courses; horizon none)
+  pinned sample: trio[2030-01].u = 0.577
+  cut 2030-06-30
+q8: -1 (exact; 1 courses; horizon none)
+  pinned sample: lot[2030-01] = f1
+  cut 2030-06-30
+,17:courses-worlds-03,4:text,1:0,1221:q1: 0.225 (exact; 4 courses; horizon none)
+  pinned: trio[2030-01] = binomial(1, 0.6)
+  cut 2030-06-30
+q2: 0.5 (exact; 4 courses; horizon none)
+  pinned: trio[2030-01] = binomial(1, 0.6)
+  cut 2030-06-30
+q3: 0 (exact; 9 courses; horizon none)
+  unfulfilled: bill[2030-01]
+  unfulfilled: bill[2030-02]
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: sweep[2030-01]
+  unfulfilled: sweep[2030-02]
+  cut 2030-06-30
+q4: 0 PLN (exact; 18 of 19 courses; horizon none)
+  unfulfilled: bill[2030-01]
+  unfulfilled: bill[2030-02]
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: sweep[2030-01]
+  unfulfilled: sweep[2030-02]
+  cut 2030-06-30
+q5: -2.5 (exact; 3 courses; horizon none)
+  cut 2030-06-30
+q6: 44.18 PLN (exact; 9 courses; horizon none)
+  pinned sample: coin[2030-01] = 1
+  unfulfilled: bill[2030-01]
+  unfulfilled: bill[2030-02]
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: sweep[2030-01]
+  unfulfilled: sweep[2030-02]
+  cut 2030-06-30
+q7: 8/7 (1.14285714285714) (exact; 2 of 3 courses; horizon none)
+  pinned sample: trio[2030-01].u = 0.057
+  cut 2030-06-30
+q8: 1 (exact; 1 courses; horizon none)
+  pinned sample: lot[2030-01] = f2
+  cut 2030-06-30
+,17:courses-worlds-04,4:text,1:0,1045:q1: 0.24 (exact; 5 courses; horizon none)
+  pinned: trio[2030-01] = binomial(2, 0.37)
+  cut 2030-06-30
+q2: 0.6994 (exact; 5 courses; horizon none)
+  pinned: trio[2030-01] = binomial(2, 0.37)
+  cut 2030-06-30
+q3: 0.62 (exact; 6 courses; horizon none)
+  pinned: coin[2030-01] = binomial(1, 0.37)
+  unfulfilled: bill[2030-01]
+  unfulfilled: bill[2030-02]
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  cut 2030-06-30
+q4: 0 PLN (exact; 12 of 13 courses; horizon none)
+  cut 2030-06-30
+q5: -0.268694 (exact; 5 courses; horizon none)
+  pinned: coin[2030-01] = binomial(1, 0.37)
+  pinned: trio[2030-01] = binomial(2, 0.37)
+  cut 2030-06-30
+q6: -17.92 PLN (exact; 2 courses; horizon none)
+  pinned sample: coin[2030-02] = 0
+  unfulfilled: bill[2030-01]
+  unfulfilled: bill[2030-02]
+  unfulfilled: pay[2030-01]
+  cut 2030-06-30
+q7: 1/7 (0.142857142857143) (exact; 2 of 3 courses; horizon none)
+  pinned sample: trio[2030-01].u = 0.417
+  cut 2030-06-30
+q8: 1 (exact; 1 courses; horizon none)
+  pinned sample: lot[2030-01] = f2
+  cut 2030-06-30
+,17:courses-worlds-05,4:text,1:0,1019:q1: 0.49 (exact; 4 courses; horizon none)
+  pinned: trio[2030-01] = binomial(1, 0.25)
+  cut 2030-06-30
+q2: 0.3869 (exact; 4 courses; horizon none)
+  pinned: trio[2030-01] = binomial(1, 0.25)
+  cut 2030-06-30
+q3: 0.6 (exact; 6 courses; horizon none)
+  pinned: coin[2030-01] = binomial(1, 0.3)
+  unfulfilled: bill[2030-01]
+  unfulfilled: bill[2030-02]
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  cut 2030-06-30
+q4: 0 PLN (exact; 6 of 8 courses; horizon none)
+  cut 2030-06-30
+q5: 1 (exact; 4 courses; horizon none)
+  pinned: coin[2030-01] = binomial(1, 0.3)
+  cut 2030-06-30
+q6: -2.109 PLN (exact; 2 courses; horizon none)
+  pinned sample: coin[2030-02] = 1
+  unfulfilled: bill[2030-01]
+  unfulfilled: bill[2030-02]
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  cut 2030-06-30
+q7: 37/163 (0.226993865030675) (exact; 2 of 3 courses; horizon none)
+  pinned sample: trio[2030-01].u = 0.847
+  cut 2030-06-30
+q8: 1 (exact; 1 courses; horizon none)
+  pinned sample: lot[2030-01] = f3
+  cut 2030-06-30
+,17:courses-worlds-06,4:text,1:0,1231:q1: 0.383456 (exact; 6 courses; horizon none)
+  pinned: trio[2030-01] = binomial(3, 0.12)
+  cut 2030-06-30
+q2: 0.538372 (exact; 6 courses; horizon none)
+  pinned: trio[2030-01] = binomial(3, 0.12)
+  cut 2030-06-30
+q3: 0 (exact; 4 courses; horizon none)
+  unfulfilled: bill[2030-01]
+  unfulfilled: bill[2030-02]
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: sweep[2030-02]
+  cut 2030-06-30
+q4: 0 PLN (exact; 4 of 5 courses; horizon none)
+  unfulfilled: bill[2030-01]
+  unfulfilled: bill[2030-02]
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: sweep[2030-02]
+  cut 2030-06-30
+q5: 0.681472 (exact; 8 courses; horizon none)
+  pinned: coin[2030-01] = binomial(1, 0.1)
+  pinned: trio[2030-01] = binomial(3, 0.12)
+  cut 2030-06-30
+q6: 0.5625 (exact; 4 courses; horizon none)
+  pinned sample: coin[2030-02] = 1
+  unfulfilled: bill[2030-01]
+  unfulfilled: bill[2030-02]
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: sweep[2030-02]
+  cut 2030-06-30
+q7: 200/163 (1.22699386503067) (exact; 2 of 3 courses; horizon none)
+  pinned sample: trio[2030-01].u = 0.017
+  cut 2030-06-30
+q8: 2 (exact; 1 courses; horizon none)
+  pinned sample: lot[2030-01] = f1
+  cut 2030-06-30
+,16:courses-stood-00,4:text,1:0,832:q1: 85.00 PLN (exact; 2 courses; horizon none)
+  unfulfilled: tip[2030-01]
+  cut 2030-06-30
+q2: 71 PLN (exact; 4 courses; horizon none)
+  cut 2030-06-30
+q3: -29 PLN (exact; 16 courses; horizon none)
+  unfulfilled: pay[2030-02]
+  unfulfilled: tip[2030-01]
+  unfulfilled: tip[2030-02]
+  cut 2030-06-30
+q4: 1 (exact; 2 courses; horizon none)
+  unfulfilled: tip[2030-01]
+  cut 2030-06-30
+q5: 1 (exact; 2 courses; horizon none)
+  unfulfilled: tip[2030-01]
+  cut 2030-06-30
+q6: 71 PLN (exact; 4 courses; horizon none)
+  cut 2030-06-30
+q7: 16 PLN (exact; 2 courses; horizon none)
+  cut 2030-06-30
+q8: 60.00 PLN (exact; 4 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  unfulfilled: tip[2030-01]
+  cut 2030-02-01
+q9: 10 PLN (exact; 4 of 5 courses; horizon none)
+  unfulfilled: tip[2030-01]
+  unfulfilled: tip[2030-02]
+  cut 2030-06-30
+,16:courses-stood-01,4:text,1:0,897:q1: 0 (exact; 2 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  cut 2030-06-30
+q2: 58.5 PLN (exact; 4 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  cut 2030-06-30
+q3: -12.5 PLN (exact; 16 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: tip[2030-02]
+  cut 2030-06-30
+q4: 0.75 (exact; 4 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  cut 2030-06-30
+q5: 71 PLN (exact; 2 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  cut 2030-06-30
+q6: 120.00 PLN (exact; 4 courses; horizon none)
+  cut 2030-06-30
+q7: 37.5 PLN (exact; 4 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  cut 2030-06-30
+q8: 58.5 PLN (exact; 4 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  unfulfilled: tip[2030-01]
+  cut 2030-02-01
+q9: 58 PLN (exact; 4 of 5 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  unfulfilled: tip[2030-02]
+  cut 2030-06-30
+,16:courses-stood-02,4:text,1:0,695:q1: 150.00 PLN (exact; 1 courses; horizon none)
+  cut 2030-06-30
+q2: 134 PLN (exact; 6 courses; horizon none)
+  cut 2030-06-30
+q3: -16 PLN (exact; 36 courses; horizon none)
+  unfulfilled: pay[2030-02]
+  unfulfilled: tip[2030-02]
+  cut 2030-06-30
+q4: 0 (exact; 3 courses; horizon none)
+  cut 2030-06-30
+q5: 150 PLN (exact; 1 courses; horizon none)
+  cut 2030-06-30
+q6: 130.00 PLN (exact; 6 courses; horizon none)
+  cut 2030-06-30
+q7: 4 PLN (exact; 2 courses; horizon none)
+  cut 2030-06-30
+q8: 1 (exact; 6 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  unfulfilled: tip[2030-01]
+  cut 2030-02-01
+q9: 90 PLN (exact; 3 of 4 courses; horizon none)
+  unfulfilled: tip[2030-02]
+  cut 2030-06-30
+,16:courses-stood-03,4:text,1:0,877:q1: 0 PLN (exact; 2 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  cut 2030-06-30
+q2: 68.25 PLN (exact; 4 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  cut 2030-06-30
+q3: 28.25 PLN (exact; 16 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  unfulfilled: tip[2030-02]
+  cut 2030-06-30
+q4: 0 (exact; 4 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  cut 2030-06-30
+q5: -10.00 PLN (exact; 2 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  cut 2030-06-30
+q6: 60.00 PLN (exact; 4 courses; horizon none)
+  cut 2030-06-30
+q7: 1.75 PLN (exact; 4 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  cut 2030-06-30
+q8: 68.25 PLN (exact; 4 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  unfulfilled: tip[2030-01]
+  cut 2030-02-01
+q9: 80.5 PLN (exact; 4 of 5 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  unfulfilled: tip[2030-02]
+  cut 2030-06-30
+,16:courses-stood-04,4:text,1:0,1176:q1: 125.00 PLN (exact; 2 courses; horizon none)
+  unfulfilled: tip[2030-01]
+  cut 2030-06-30
+q2: refused: RUN-COURSES mean(bal(konto, 2030-01-31) modelled): rain[2030-01] has no finite list of values; state paths N seed S
+  cut 2030-06-30
+q3: refused: RUN-COURSES mean((bal(konto, 2030-02-28) modelled) - bal(konto, 2030-02-28)): rain[2030-01] has no finite list of values; state paths N seed S
+  cut 2030-06-30
+q4: 0 (exact; 2 courses; horizon none)
+  unfulfilled: tip[2030-01]
+  cut 2030-06-30
+q5: 1 (exact; 2 courses; horizon none)
+  unfulfilled: tip[2030-01]
+  cut 2030-06-30
+q6: refused: RUN-COURSES quantile(bal(konto, 2030-01-28) from 2030-01-08, k3): rain[2030-01] has no finite list of values; state paths N seed S
+  cut 2030-06-30
+q7: refused: RUN-COURSES mean(pay[2030-01].cash.amount): rain[2030-01] has no finite list of values; state paths N seed S
+  cut 2030-06-30
+q8: refused: RUN-COURSES share(bal(konto, 2030-01-31) >= 0 PLN): rain[2030-01] has no finite list of values; state paths N seed S
+  cut 2030-02-01
+q9: 8 PLN (exact; 4 of 5 courses; horizon none)
+  unfulfilled: pay[2030-02]
+  unfulfilled: tip[2030-01]
+  unfulfilled: tip[2030-02]
+  cut 2030-06-30
+,16:courses-stood-05,4:text,1:0,1232:q1: 0 (exact; 2 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  cut 2030-06-30
+q2: refused: RUN-COURSES mean(bal(konto, 2030-01-31) modelled): cost[2030-01] has no finite list of values; state paths N seed S
+  cut 2030-06-30
+q3: refused: RUN-COURSES mean((bal(konto, 2030-02-28) modelled) - bal(konto, 2030-02-28)): cost[2030-01] has no finite list of values; state paths N seed S
+  cut 2030-06-30
+q4: refused: RUN-COURSES share((bal(inne, 2030-01-31) modelled) < bal(inne, 2030-01-31)): cost[2030-01] has no finite list of values; state paths N seed S
+  cut 2030-06-30
+q5: 0 (exact; 2 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  cut 2030-06-30
+q6: refused: RUN-COURSES share((bal(konto, 2030-01-28) from 2030-01-02) > k3): cost[2030-01] has no finite list of values; state paths N seed S
+  cut 2030-06-30
+q7: refused: RUN-COURSES mean(tip[2030-01].cash.amount): cost[2030-01] has no finite list of values; state paths N seed S
+  cut 2030-06-30
+q8: refused: RUN-COURSES quantile(bal(konto, 2030-01-31), k4): cost[2030-01] has no finite list of values; state paths N seed S
+  cut 2030-02-01
+q9: 96.45625 PLN (exact; 6 of 7 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  unfulfilled: tip[2030-02]
+  cut 2030-06-30
+,16:courses-stood-06,4:text,1:0,796:q1: 185.00 PLN (exact; 2 courses; horizon none)
+  unfulfilled: tip[2030-01]
+  cut 2030-06-30
+q2: 136.2 PLN (exact; 4 courses; horizon none)
+  cut 2030-06-30
+q3: -13.8 PLN (exact; 16 courses; horizon none)
+  unfulfilled: pay[2030-02]
+  unfulfilled: tip[2030-01]
+  cut 2030-06-30
+q4: 1 (exact; 2 courses; horizon none)
+  unfulfilled: tip[2030-01]
+  cut 2030-06-30
+q5: 220.00 PLN (exact; 2 courses; horizon none)
+  unfulfilled: tip[2030-01]
+  cut 2030-06-30
+q6: 175.00 PLN (exact; 4 courses; horizon none)
+  cut 2030-06-30
+q7: 7.2 PLN (exact; 2 courses; horizon none)
+  cut 2030-06-30
+q8: 136.2 PLN (exact; 4 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  unfulfilled: tip[2030-01]
+  cut 2030-02-01
+q9: 91 PLN (exact; 2 of 3 courses; horizon none)
+  unfulfilled: tip[2030-01]
+  cut 2030-06-30
+,18:courses-settled-00,4:text,1:0,1648:q1: 0 (exact; 2 courses; horizon none)
+  adjustment: pay[2030-01] by 100.00 PLN on 2030-01-22 (version v1), remaining 90.00 PLN
+  adjustment: pay[2030-01] by 50.00 PLN on 2030-01-22 (version v1), remaining 40.00 PLN
+  unfulfilled: pay[2030-01]
+  unfulfilled: settle[adjustments[pay[2030-01].cash, v1]]
+  cut 2030-06-30
+q2: 158 PLN (exact; 2 courses; horizon none)
+  cut 2030-06-30
+q3: 0 PLN (exact; 2 courses; horizon none)
+  adjustment: pay[2030-01] by 100.00 PLN on 2030-01-22 (version v1), remaining 90.00 PLN
+  adjustment: pay[2030-01] by 50.00 PLN on 2030-01-22 (version v1), remaining 40.00 PLN
+  unfulfilled: pay[2030-01]
+  unfulfilled: settle[adjustments[pay[2030-01].cash, v1]]
+  cut 2030-06-30
+q4: 230 PLN (exact; 1 of 2 courses; horizon none)
+  adjustment: pay[2030-01] by 100.00 PLN on 2030-01-22 (version v1), remaining 90.00 PLN
+  unfulfilled: pay[2030-01]
+  unfulfilled: settle[adjustments[pay[2030-01].cash, v1]]
+  cut 2030-06-30
+q5: 158 PLN (exact; 2 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  unfulfilled: settle[adjustments[pay[2030-01].cash, v1]]
+  cut 2030-06-30
+q6: 98 PLN (exact; 2 courses; horizon none)
+  adjustment: pay[2030-01] by 100.00 PLN on 2030-01-22 (version v1), remaining 90.00 PLN
+  adjustment: pay[2030-01] by 50.00 PLN on 2030-01-22 (version v1), remaining 40.00 PLN
+  unfulfilled: pay[2030-01]
+  cut 2030-06-30
+q7: 98 PLN (exact; 2 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  unfulfilled: settle[adjustments[pay[2030-01].cash, v1]]
+  cut 2030-06-30
+q8: 148 PLN (exact; 2 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  cut 2030-01-21
+warning: WARN-UNREAD place inne is read by nothing
+,18:courses-settled-01,4:text,1:0,1103:q1: 274 PLN (exact; 2 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  unfulfilled: put[2030-01]
+  cut 2030-06-30
+q10: 10.00 PLN (exact; 2 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  unfulfilled: put[2030-01]
+  cut 2030-06-30
+q2: 244 PLN (exact; 2 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  cut 2030-06-30
+q3: 30 PLN (exact; 2 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  unfulfilled: put[2030-01]
+  cut 2030-06-30
+q4: 330 PLN (exact; 1 of 2 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  unfulfilled: put[2030-01]
+  cut 2030-06-30
+q5: 274 PLN (exact; 2 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  cut 2030-06-30
+q6: 134 PLN (exact; 2 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  cut 2030-06-30
+q7: 144 PLN (exact; 2 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  unfulfilled: put[2030-01]
+  cut 2030-06-30
+q8: 244 PLN (exact; 2 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  unfulfilled: put[2030-01]
+  cut 2030-02-02
+q9: 244 PLN (exact; 2 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  unfulfilled: put[2030-01]
+  cut 2030-02-03
+,18:courses-settled-02,4:text,1:0,1126:q1: 233 PLN (exact; 2 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  unfulfilled: settle[adjustments[pay[2030-01].cash, v1]]
+  cut 2030-06-30
+q2: 233 PLN (exact; 2 courses; horizon none)
+  cut 2030-06-30
+q3: 0 PLN (exact; 2 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  unfulfilled: settle[adjustments[pay[2030-01].cash, v1]]
+  cut 2030-06-30
+q4: 240 PLN (exact; 1 of 2 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  unfulfilled: settle[adjustments[pay[2030-01].cash, v1]]
+  cut 2030-06-30
+q5: 233 PLN (exact; 2 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  unfulfilled: settle[adjustments[pay[2030-01].cash, v1]]
+  cut 2030-06-30
+q6: 214 PLN (exact; 2 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  cut 2030-06-30
+q7: 133 PLN (exact; 2 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  cut 2030-06-30
+q8: 133 PLN (exact; 2 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  unfulfilled: settle[adjustments[pay[2030-01].cash, v1]]
+  cut 2030-06-30
+q9: 214 PLN (exact; 2 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  cut 2030-01-18
+warning: WARN-UNREAD place inne is read by nothing
+,18:courses-settled-03,4:text,1:0,1468:q1: refused: RUN-RECORD bank[b1] fulfils adjustments[pay[2030-01].cash, v1], which no version made by the cut
+  cut 2030-06-30
+q10: refused: RUN-RECORD bank[b1] fulfils adjustments[pay[2030-01].cash, v1], which no version made by the cut
+  cut 2030-06-30
+q2: refused: RUN-RECORD bank[b1] fulfils adjustments[pay[2030-01].cash, v1], which no version made by the cut
+  cut 2030-06-30
+q3: refused: RUN-RECORD bank[b1] fulfils adjustments[pay[2030-01].cash, v1], which no version made by the cut
+  cut 2030-06-30
+q4: 240.55 PLN (exact; 1 of 2 courses; horizon none)
+  adjustment: pay[2030-01] by 50.00 PLN on 2030-01-24 (version v1), remaining 20.00 PLN
+  unfulfilled: pay[2030-01]
+  unfulfilled: put[2030-01]
+  cut 2030-06-30
+q5: refused: RUN-RECORD bank[b1] fulfils adjustments[pay[2030-01].cash, v1], which no version made by the cut
+  cut 2030-06-30
+q6: 138.55 PLN (exact; 2 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  cut 2030-06-30
+q7: refused: RUN-RECORD bank[b1] fulfils adjustments[pay[2030-01].cash, v1], which no version made by the cut
+  cut 2030-06-30
+q8: 138.55 PLN (exact; 2 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  unfulfilled: put[2030-01]
+  cut 2030-01-23
+q9: ?"pay[2030-01] on 2030-01-10 changed after it was paid (version v1); is back pay due, and when?" (pay[2030-01])
+  adjustment: pay[2030-01] by 50.00 PLN on 2030-01-24 (version v1), remaining 50.00 PLN
+  unfulfilled: pay[2030-01]
+  unfulfilled: put[2030-01]
+  cut 2030-01-24
+,18:courses-settled-04,4:text,1:0,1028:q1: 0 (exact; 2 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  unfulfilled: settle[adjustments[pay[2030-01].cash, v1]]
+  cut 2030-06-30
+q2: 117 PLN (exact; 2 courses; horizon none)
+  cut 2030-06-30
+q3: 0 PLN (exact; 2 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  unfulfilled: settle[adjustments[pay[2030-01].cash, v1]]
+  cut 2030-06-30
+q4: 155 PLN (exact; 1 of 2 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  unfulfilled: settle[adjustments[pay[2030-01].cash, v1]]
+  cut 2030-06-30
+q5: 117 PLN (exact; 2 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  unfulfilled: settle[adjustments[pay[2030-01].cash, v1]]
+  cut 2030-06-30
+q6: 57 PLN (exact; 2 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  cut 2030-06-30
+q7: 57 PLN (exact; 2 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  unfulfilled: settle[adjustments[pay[2030-01].cash, v1]]
+  cut 2030-06-30
+q8: 108 PLN (exact; 2 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  cut 2030-02-05
+warning: WARN-UNREAD place inne is read by nothing
+,18:courses-settled-05,4:text,1:0,2868:q1: 305.44 PLN (exact; 4 courses; horizon none)
+  adjustment: pay[2030-01] by 10.00 PLN on 2030-02-26 (version v1), remaining -5.00 PLN
+  adjustment: pay[2030-01] by 20.00 PLN on 2030-02-26 (version v1), remaining 5.00 PLN
+  adjustment: pay[2030-02] by 10.00 PLN on 2030-02-26 (version v1), remaining -5.00 PLN
+  adjustment: pay[2030-02] by 20.00 PLN on 2030-02-26 (version v1), remaining 5.00 PLN
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: put[2030-01]
+  unfulfilled: put[2030-02]
+  unfulfilled: settle[adjustments[pay[2030-01].cash, v1]]
+  unfulfilled: settle[adjustments[pay[2030-02].cash, v1]]
+  cut 2030-06-30
+q2: 221.44 PLN (exact; 4 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: put[2030-01]
+  unfulfilled: settle[adjustments[pay[2030-01].cash, v1]]
+  unfulfilled: settle[adjustments[pay[2030-02].cash, v1]]
+  cut 2030-06-30
+q3: 0 PLN (exact; 4 courses; horizon none)
+  adjustment: pay[2030-01] by 10.00 PLN on 2030-02-26 (version v1), remaining -5.00 PLN
+  adjustment: pay[2030-01] by 20.00 PLN on 2030-02-26 (version v1), remaining 5.00 PLN
+  adjustment: pay[2030-02] by 10.00 PLN on 2030-02-26 (version v1), remaining -5.00 PLN
+  adjustment: pay[2030-02] by 20.00 PLN on 2030-02-26 (version v1), remaining 5.00 PLN
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: put[2030-01]
+  unfulfilled: put[2030-02]
+  unfulfilled: settle[adjustments[pay[2030-01].cash, v1]]
+  unfulfilled: settle[adjustments[pay[2030-02].cash, v1]]
+  cut 2030-06-30
+q4: 263.44 PLN (exact; 2 of 3 courses; horizon none)
+  adjustment: pay[2030-01] by 10.00 PLN on 2030-02-26 (version v1), remaining -5.00 PLN
+  adjustment: pay[2030-01] by 20.00 PLN on 2030-02-26 (version v1), remaining 5.00 PLN
+  adjustment: pay[2030-02] by 20.00 PLN on 2030-02-26 (version v1), remaining 5.00 PLN
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: put[2030-01]
+  unfulfilled: put[2030-02]
+  unfulfilled: settle[adjustments[pay[2030-01].cash, v1]]
+  unfulfilled: settle[adjustments[pay[2030-02].cash, v1]]
+  cut 2030-06-30
+q5: 221.44 PLN (exact; 4 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: put[2030-01]
+  unfulfilled: put[2030-02]
+  unfulfilled: settle[adjustments[pay[2030-01].cash, v1]]
+  unfulfilled: settle[adjustments[pay[2030-02].cash, v1]]
+  cut 2030-06-30
+q6: 191.44 PLN (exact; 4 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: put[2030-01]
+  unfulfilled: put[2030-02]
+  cut 2030-02-25
+q7: 64.56 PLN (exact; 4 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: put[2030-01]
+  unfulfilled: put[2030-02]
+  unfulfilled: settle[adjustments[pay[2030-01].cash, v1]]
+  unfulfilled: settle[adjustments[pay[2030-02].cash, v1]]
+  cut 2030-06-30
+,18:courses-settled-06,4:text,1:0,825:q1: 270 PLN (exact; 4 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  cut 2030-06-30
+q2: 240 PLN (exact; 4 courses; horizon none)
+  cut 2030-06-30
+q3: 30 PLN (exact; 4 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  cut 2030-06-30
+q4: 280 PLN (exact; 2 of 3 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  cut 2030-06-30
+q5: 270 PLN (exact; 4 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  cut 2030-06-30
+q6: 240 PLN (exact; 4 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  cut 2030-03-02
+q7: 240 PLN (exact; 4 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  cut 2030-03-03
+warning: WARN-UNREAD place inne is read by nothing
+,19:courses-supposed-00,4:text,1:0,1643:q1: 132 PLN (exact; 4 courses; horizon 2030-02-12)
+  pinned sample: wet[2030-01] = 1
+  pinned sample: wet[2030-02] = 1
+  unfulfilled: pay[2030-01]
+  unfulfilled: put[2030-01]
+  unfulfilled: put[2030-02]
+  cut 2030-06-30
+q2: 132 PLN (exact; 2 courses; horizon 2030-02-12)
+  pinned sample: wet[2030-01] = 1
+  pinned sample: wet[2030-02] = 1
+  unfulfilled: pay[2030-01]
+  unfulfilled: put[2030-01]
+  unfulfilled: put[2030-02]
+  cut 2030-06-30
+q3: 132 PLN (exact; 2 courses; horizon 2030-02-12)
+  pinned sample: wet[2030-01] = 1
+  pinned sample: wet[2030-02] = 0
+  pinned sample: wet[2030-02] = 1
+  unfulfilled: pay[2030-01]
+  unfulfilled: put[2030-01]
+  unfulfilled: put[2030-02]
+  cut 2030-06-30
+q4: 140 PLN (exact; 2 courses; horizon 2030-02-12)
+  pinned sample: wet[2030-01] = 1
+  pinned sample: wet[2030-01].u = 0.387
+  pinned sample: wet[2030-02] = 1
+  unfulfilled: pay[2030-01]
+  unfulfilled: put[2030-01]
+  unfulfilled: put[2030-02]
+  cut 2030-06-30
+q5: 132 PLN (exact; 2 courses; horizon 2030-02-12)
+  pinned sample: wet[2030-01] = 1
+  pinned sample: wet[2030-02] = 1
+  unfulfilled: pay[2030-01]
+  unfulfilled: put[2030-01]
+  unfulfilled: put[2030-02]
+  cut 2030-06-30
+q6: 0.9 (exact; 4 courses; horizon 2030-02-12)
+  pinned sample: wet[2030-01] = 1
+  pinned sample: wet[2030-02] = 1
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: put[2030-01]
+  unfulfilled: put[2030-02]
+  cut 2030-06-30
+q7: 140 PLN (exact; 2 of 3 courses; horizon 2030-02-12)
+  pinned sample: wet[2030-01] = 1
+  pinned sample: wet[2030-02] = 1
+  unfulfilled: pay[2030-01]
+  unfulfilled: put[2030-01]
+  unfulfilled: put[2030-02]
+  cut 2030-06-30
+,19:courses-supposed-01,4:text,1:0,1624:q1: 102.4 PLN (exact; 4 courses; horizon 2030-02-09)
+  pinned sample: wet[2030-01] = 1
+  pinned sample: wet[2030-02] = 1
+  unfulfilled: pay[2030-01]
+  unfulfilled: put[2030-01]
+  unfulfilled: put[2030-02]
+  cut 2030-06-30
+q2: 102.4 PLN (exact; 2 courses; horizon 2030-02-09)
+  pinned sample: wet[2030-01] = 1
+  pinned sample: wet[2030-02] = 1
+  unfulfilled: pay[2030-01]
+  unfulfilled: put[2030-01]
+  unfulfilled: put[2030-02]
+  cut 2030-06-30
+q3: 102.4 PLN (exact; 2 courses; horizon 2030-02-09)
+  pinned sample: wet[2030-01] = 1
+  pinned sample: wet[2030-02] = 0
+  pinned sample: wet[2030-02] = 1
+  unfulfilled: pay[2030-01]
+  unfulfilled: put[2030-01]
+  unfulfilled: put[2030-02]
+  cut 2030-06-30
+q4: 100 PLN (exact; 2 courses; horizon 2030-02-09)
+  pinned sample: wet[2030-01] = 1
+  pinned sample: wet[2030-01].u = 0.627
+  pinned sample: wet[2030-02] = 1
+  unfulfilled: put[2030-01]
+  unfulfilled: put[2030-02]
+  cut 2030-06-30
+q5: 102.4 PLN (exact; 2 courses; horizon 2030-02-09)
+  pinned sample: wet[2030-01] = 1
+  pinned sample: wet[2030-02] = 1
+  unfulfilled: pay[2030-01]
+  unfulfilled: put[2030-01]
+  unfulfilled: put[2030-02]
+  cut 2030-06-30
+q6: 0.88 (exact; 4 courses; horizon 2030-02-09)
+  pinned sample: wet[2030-01] = 1
+  pinned sample: wet[2030-02] = 1
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: put[2030-01]
+  unfulfilled: put[2030-02]
+  cut 2030-06-30
+q7: 120 PLN (exact; 2 of 3 courses; horizon 2030-02-09)
+  pinned sample: wet[2030-01] = 1
+  pinned sample: wet[2030-02] = 1
+  unfulfilled: pay[2030-01]
+  unfulfilled: put[2030-01]
+  unfulfilled: put[2030-02]
+  cut 2030-06-30
+,19:courses-supposed-02,4:text,1:0,1653:q1: 150.00 PLN (exact; 4 courses; horizon 2030-02-12)
+  pinned sample: wet[2030-01] = 1
+  pinned sample: wet[2030-02] = 1
+  unfulfilled: pay[2030-01]
+  unfulfilled: put[2030-01]
+  unfulfilled: put[2030-02]
+  cut 2030-06-30
+q2: 152.5 PLN (exact; 2 courses; horizon 2030-02-12)
+  pinned sample: wet[2030-01] = 1
+  pinned sample: wet[2030-02] = 1
+  unfulfilled: pay[2030-01]
+  unfulfilled: put[2030-01]
+  unfulfilled: put[2030-02]
+  cut 2030-06-30
+q3: 152.5 PLN (exact; 2 courses; horizon 2030-02-12)
+  pinned sample: wet[2030-01] = 1
+  pinned sample: wet[2030-02] = 0
+  pinned sample: wet[2030-02] = 1
+  unfulfilled: pay[2030-01]
+  unfulfilled: put[2030-01]
+  unfulfilled: put[2030-02]
+  cut 2030-06-30
+q4: 160 PLN (exact; 2 courses; horizon 2030-02-12)
+  pinned sample: wet[2030-01] = 1
+  pinned sample: wet[2030-01].u = 0.977
+  pinned sample: wet[2030-02] = 1
+  unfulfilled: pay[2030-01]
+  unfulfilled: put[2030-01]
+  unfulfilled: put[2030-02]
+  cut 2030-06-30
+q5: 152.5 PLN (exact; 2 courses; horizon 2030-02-12)
+  pinned sample: wet[2030-01] = 1
+  pinned sample: wet[2030-02] = 1
+  unfulfilled: pay[2030-01]
+  unfulfilled: put[2030-01]
+  unfulfilled: put[2030-02]
+  cut 2030-06-30
+q6: 0.25 (exact; 4 courses; horizon 2030-02-12)
+  pinned sample: wet[2030-01] = 1
+  pinned sample: wet[2030-02] = 1
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: put[2030-01]
+  unfulfilled: put[2030-02]
+  cut 2030-06-30
+q7: 160 PLN (exact; 2 of 3 courses; horizon 2030-02-12)
+  pinned sample: wet[2030-01] = 1
+  pinned sample: wet[2030-02] = 1
+  unfulfilled: pay[2030-01]
+  unfulfilled: put[2030-01]
+  unfulfilled: put[2030-02]
+  cut 2030-06-30
+,19:courses-supposed-03,4:text,1:0,663:q1: 0 (exact; 4 courses; horizon none)
+  cut 2030-06-30
+q2: 0 PLN (exact; 2 courses; horizon none)
+  pinned sample: wet[2030-02] = 0
+  cut 2030-06-30
+q3: 0 PLN (exact; 2 courses; horizon none)
+  pinned sample: wet[2030-02] = 1
+  cut 2030-06-30
+q4: 0 PLN (exact; 2 courses; horizon none)
+  pinned sample: wet[2030-01].u = 0.437
+  cut 2030-06-30
+q5: 0 PLN (exact; 2 courses; horizon none)
+  pinned sample: wet[2030-02] = 0
+  cut 2030-06-30
+q6: 0.3 (exact; 4 courses; horizon 2030-02-09)
+  pinned sample: wet[2030-02] = 1
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  cut 2030-06-30
+q7: 0 PLN (exact; 2 of 3 courses; horizon 2030-01-09)
+  cut 2030-06-30
+,19:courses-supposed-04,4:text,1:0,1748:q1: 0 (exact; 4 courses; horizon 2030-02-11)
+  pinned sample: wet[2030-01] = 1
+  pinned sample: wet[2030-02] = 1
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: put[2030-01]
+  unfulfilled: put[2030-02]
+  cut 2030-06-30
+q2: 120 PLN (exact; 2 courses; horizon 2030-02-11)
+  pinned sample: wet[2030-01] = 1
+  pinned sample: wet[2030-02] = 1
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: put[2030-01]
+  unfulfilled: put[2030-02]
+  cut 2030-06-30
+q3: 72 PLN (exact; 2 courses; horizon 2030-02-11)
+  pinned sample: wet[2030-01] = 1
+  pinned sample: wet[2030-02] = 0
+  pinned sample: wet[2030-02] = 1
+  unfulfilled: pay[2030-01]
+  unfulfilled: put[2030-01]
+  unfulfilled: put[2030-02]
+  cut 2030-06-30
+q4: 72 PLN (exact; 2 courses; horizon 2030-02-11)
+  pinned sample: wet[2030-01] = 1
+  pinned sample: wet[2030-01].u = 0.737
+  pinned sample: wet[2030-02] = 1
+  unfulfilled: pay[2030-02]
+  unfulfilled: put[2030-01]
+  unfulfilled: put[2030-02]
+  cut 2030-06-30
+q5: 120 PLN (exact; 2 courses; horizon 2030-02-11)
+  pinned sample: wet[2030-01] = 1
+  pinned sample: wet[2030-02] = 1
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: put[2030-01]
+  unfulfilled: put[2030-02]
+  cut 2030-06-30
+q6: 0.84 (exact; 4 courses; horizon 2030-02-11)
+  pinned sample: wet[2030-01] = 1
+  pinned sample: wet[2030-02] = 1
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: put[2030-01]
+  unfulfilled: put[2030-02]
+  cut 2030-06-30
+q7: 120 PLN (exact; 2 of 3 courses; horizon 2030-02-11)
+  pinned sample: wet[2030-01] = 1
+  pinned sample: wet[2030-02] = 1
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: put[2030-01]
+  unfulfilled: put[2030-02]
+  cut 2030-06-30
+,19:courses-supposed-05,4:text,1:0,1778:q1: 0 (exact; 4 courses; horizon 2030-02-10)
+  pinned sample: wet[2030-01] = 1
+  pinned sample: wet[2030-02] = 1
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: put[2030-01]
+  unfulfilled: put[2030-02]
+  cut 2030-06-30
+q2: 158 PLN (exact; 2 courses; horizon 2030-02-10)
+  pinned sample: wet[2030-01] = 1
+  pinned sample: wet[2030-02] = 1
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: put[2030-01]
+  unfulfilled: put[2030-02]
+  cut 2030-06-30
+q3: 132 PLN (exact; 2 courses; horizon 2030-02-10)
+  pinned sample: wet[2030-01] = 1
+  pinned sample: wet[2030-02] = 0
+  pinned sample: wet[2030-02] = 1
+  unfulfilled: pay[2030-01]
+  unfulfilled: put[2030-01]
+  unfulfilled: put[2030-02]
+  cut 2030-06-30
+q4: 158 PLN (exact; 2 courses; horizon 2030-02-10)
+  pinned sample: wet[2030-01] = 1
+  pinned sample: wet[2030-01].u = 0.257
+  pinned sample: wet[2030-02] = 1
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: put[2030-01]
+  unfulfilled: put[2030-02]
+  cut 2030-06-30
+q5: 158 PLN (exact; 2 courses; horizon 2030-02-10)
+  pinned sample: wet[2030-01] = 1
+  pinned sample: wet[2030-02] = 1
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: put[2030-01]
+  unfulfilled: put[2030-02]
+  cut 2030-06-30
+q6: 0.91 (exact; 4 courses; horizon 2030-02-10)
+  pinned sample: wet[2030-01] = 1
+  pinned sample: wet[2030-02] = 1
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: put[2030-01]
+  unfulfilled: put[2030-02]
+  cut 2030-06-30
+q7: 158 PLN (exact; 2 of 3 courses; horizon 2030-02-10)
+  pinned sample: wet[2030-01] = 1
+  pinned sample: wet[2030-02] = 1
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: put[2030-01]
+  unfulfilled: put[2030-02]
+  cut 2030-06-30
+,19:courses-supposed-06,4:text,1:0,1372:q1: 8.00 PLN (exact; 4 courses; horizon 2030-02-11)
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: put[2030-01]
+  unfulfilled: put[2030-02]
+  cut 2030-06-30
+q2: 8 PLN (exact; 2 courses; horizon 2030-02-11)
+  pinned sample: wet[2030-02] = 1
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: put[2030-01]
+  unfulfilled: put[2030-02]
+  cut 2030-06-30
+q3: 8 PLN (exact; 2 courses; horizon 2030-02-11)
+  pinned sample: wet[2030-02] = 0
+  unfulfilled: pay[2030-01]
+  unfulfilled: put[2030-01]
+  unfulfilled: put[2030-02]
+  cut 2030-06-30
+q4: 8 PLN (exact; 2 courses; horizon 2030-02-11)
+  pinned sample: wet[2030-01].u = 0.677
+  unfulfilled: pay[2030-02]
+  unfulfilled: put[2030-01]
+  unfulfilled: put[2030-02]
+  cut 2030-06-30
+q5: 8 PLN (exact; 2 courses; horizon 2030-02-11)
+  pinned sample: wet[2030-02] = 1
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: put[2030-01]
+  unfulfilled: put[2030-02]
+  cut 2030-06-30
+q6: 0.1 (exact; 4 courses; horizon 2030-02-11)
+  pinned sample: wet[2030-02] = 1
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: put[2030-01]
+  unfulfilled: put[2030-02]
+  cut 2030-06-30
+q7: 8 PLN (exact; 2 of 3 courses; horizon 2030-02-11)
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: put[2030-01]
+  unfulfilled: put[2030-02]
+  cut 2030-06-30
+,17:courses-future-00,4:text,1:0,1004:q1: 111.25 PLN (exact; 4 courses; horizon none)
+  cut 2030-06-30
+q2: 0.25 (exact; 4 courses; horizon 2030-01-10)
+  cut 2030-06-30
+q3: refused: RUN-FUTURE a decision on 2030-01-06 reads the sample of wet[2030-01] at 2030-01-10, after its day
+  cut 2030-06-30
+q4: refused: RUN-FUTURE a decision on 2030-01-06 reads the sample of wet[2030-01] at 2030-01-10, after its day
+  cut 2030-06-30
+q5: refused: RUN-FUTURE a decision on 2030-01-06 reads the sample of wet[2030-01] at 2030-01-10, after its day
+  cut 2030-06-30
+q6: refused: RUN-FUTURE a decision on 2030-01-06 reads the sample of wet[2030-01] at 2030-01-10, after its day
+  cut 2030-06-30
+q7: refused: RUN-FUTURE a decision on 2030-01-06 reads the sample of wet[2030-01] at 2030-01-10, after its day
+  pinned sample: wet[2030-01] = 1
+  cut 2030-06-30
+q8: 45 PLN (exact; 2 of 3 courses; horizon 2030-01-10)
+  cut 2030-06-30
+q9: refused: RUN-FUTURE a decision on 2030-01-06 reads the sample of wet[2030-01] at 2030-01-10, after its day
+  cut 2030-06-30
+,17:courses-future-01,4:text,1:0,958:q1: 106 PLN (exact; 4 courses; horizon none)
+  cut 2030-06-30
+q2: 0.0125 (exact; 4 courses; horizon 2030-01-09)
+  cut 2030-06-30
+q3: refused: RUN-FUTURE a decision on 2030-01-03 reads the sample of wet[2030-01] at 2030-01-09, after its day
+  cut 2030-06-30
+q4: 8.23 PLN (exact; 2 of 3 courses; horizon none)
+  unfulfilled: put[2030-01]
+  cut 2030-06-30
+q5: refused: RUN-FUTURE a decision on 2030-01-03 reads the sample of wet[2030-01] at 2030-01-09, after its day
+  cut 2030-06-30
+q6: 1 (exact; 4 of 6 courses; horizon 2030-01-09)
+  unfulfilled: pay[2030-01]
+  unfulfilled: put[2030-01]
+  unfulfilled: put[2030-02]
+  cut 2030-06-30
+q7: refused: RUN-FUTURE a decision on 2030-01-03 reads the sample of wet[2030-01] at 2030-01-09, after its day
+  pinned sample: wet[2030-01] = 1
+  cut 2030-06-30
+q8: 3 PLN (exact; 2 of 3 courses; horizon 2030-01-09)
+  cut 2030-06-30
+q9: 7.9225 PLN (exact; 3 courses; horizon none)
+  unfulfilled: put[2030-01]
+  cut 2030-06-30
+,17:courses-future-02,4:text,1:0,1006:q1: 100.6 PLN (exact; 4 courses; horizon none)
+  cut 2030-06-30
+q2: 0.037 (exact; 4 courses; horizon 2030-01-11)
+  cut 2030-06-30
+q3: refused: RUN-FUTURE a decision on 2030-01-06 reads the sample of wet[2030-01] at 2030-01-11, after its day
+  cut 2030-06-30
+q4: refused: RUN-FUTURE a decision on 2030-01-06 reads the sample of wet[2030-01] at 2030-01-11, after its day
+  cut 2030-06-30
+q5: refused: RUN-FUTURE a decision on 2030-01-06 reads the sample of wet[2030-01] at 2030-01-11, after its day
+  cut 2030-06-30
+q6: refused: RUN-FUTURE a decision on 2030-01-06 reads the sample of wet[2030-01] at 2030-01-11, after its day
+  cut 2030-06-30
+q7: refused: RUN-FUTURE a decision on 2030-01-06 reads the sample of wet[2030-01] at 2030-01-11, after its day
+  pinned sample: wet[2030-01] = 1
+  cut 2030-06-30
+q8: 22.2 PLN (exact; 2 of 3 courses; horizon 2030-01-11)
+  cut 2030-06-30
+q9: refused: RUN-FUTURE a decision on 2030-01-06 reads the sample of wet[2030-01] at 2030-01-11, after its day
+  cut 2030-06-30
+,17:courses-future-03,4:text,1:0,1086:q1: 81.6 PLN (exact; 4 courses; horizon none)
+  cut 2030-06-30
+q2: 0.24 (exact; 4 courses; horizon 2030-01-11)
+  cut 2030-06-30
+q3: 24 PLN (exact; 2 courses; horizon 2030-01-11)
+  unfulfilled: pay[2030-01]
+  unfulfilled: put[2030-01]
+  cut 2030-06-30
+q4: -36 PLN (exact; 2 of 3 courses; horizon 2030-01-11)
+  unfulfilled: pay[2030-01]
+  unfulfilled: put[2030-01]
+  cut 2030-06-30
+q5: 60 PLN (exact; 2 of 3 courses; horizon 2030-01-11)
+  unfulfilled: pay[2030-01]
+  unfulfilled: put[2030-01]
+  cut 2030-06-30
+q6: 0.64 (exact; 4 of 6 courses; horizon 2030-02-11)
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: put[2030-01]
+  unfulfilled: put[2030-02]
+  cut 2030-06-30
+q7: 24 PLN (exact; 2 courses; horizon 2030-01-11)
+  unfulfilled: pay[2030-01]
+  cut 2030-06-30
+q8: 1 (exact; 4 courses; horizon 2030-02-11)
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: put[2030-01]
+  unfulfilled: put[2030-02]
+  cut 2030-06-30
+q9: -1.626 PLN (exact; 3 courses; horizon 2030-01-11)
+  unfulfilled: pay[2030-01]
+  unfulfilled: put[2030-01]
+  cut 2030-06-30
+,17:courses-future-04,4:text,1:0,1061:q1: 109.6 PLN (exact; 4 courses; horizon none)
+  cut 2030-06-30
+q2: 0.02 (exact; 4 courses; horizon 2030-01-09)
+  cut 2030-06-30
+q3: refused: RUN-FUTURE a decision on 2030-01-05 reads the sample of wet[2030-01] at 2030-01-09, after its day
+  cut 2030-06-30
+q4: -35.7 PLN (exact; 2 of 3 courses; horizon 2030-01-09)
+  unfulfilled: pay[2030-01]
+  unfulfilled: put[2030-01]
+  cut 2030-06-30
+q5: refused: RUN-FUTURE a decision on 2030-01-05 reads the sample of wet[2030-01] at 2030-01-09, after its day
+  cut 2030-06-30
+q6: 0.9025 (exact; 4 of 6 courses; horizon 2030-02-09)
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: put[2030-01]
+  unfulfilled: put[2030-02]
+  cut 2030-06-30
+q7: refused: RUN-FUTURE a decision on 2030-01-05 reads the sample of wet[2030-01] at 2030-01-09, after its day
+  pinned sample: wet[2030-01] = 1
+  cut 2030-06-30
+q8: 3 PLN (exact; 2 of 3 courses; horizon 2030-01-09)
+  cut 2030-06-30
+q9: -15.148 PLN (exact; 3 courses; horizon 2030-01-09)
+  unfulfilled: pay[2030-01]
+  unfulfilled: put[2030-01]
+  cut 2030-06-30
+,17:courses-future-05,4:text,1:0,1055:q1: 62.5 PLN (exact; 4 courses; horizon none)
+  cut 2030-06-30
+q2: 0.03 (exact; 4 courses; horizon 2030-01-11)
+  cut 2030-06-30
+q3: refused: RUN-FUTURE a decision on 2030-01-05 reads the sample of wet[2030-01] at 2030-01-11, after its day
+  cut 2030-06-30
+q4: 31.2 PLN (exact; 2 of 3 courses; horizon 2030-01-11)
+  unfulfilled: pay[2030-01]
+  unfulfilled: put[2030-01]
+  cut 2030-06-30
+q5: refused: RUN-FUTURE a decision on 2030-01-05 reads the sample of wet[2030-01] at 2030-01-11, after its day
+  cut 2030-06-30
+q6: 1 (exact; 4 of 6 courses; horizon 2030-02-11)
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: put[2030-01]
+  unfulfilled: put[2030-02]
+  cut 2030-06-30
+q7: refused: RUN-FUTURE a decision on 2030-01-05 reads the sample of wet[2030-01] at 2030-01-11, after its day
+  pinned sample: wet[2030-01] = 1
+  cut 2030-06-30
+q8: 4.8 PLN (exact; 2 of 3 courses; horizon 2030-01-11)
+  cut 2030-06-30
+q9: 34.105 PLN (exact; 3 courses; horizon 2030-01-11)
+  unfulfilled: pay[2030-01]
+  unfulfilled: put[2030-01]
+  cut 2030-06-30
+,17:courses-future-06,4:text,1:0,1002:q1: 60.576 PLN (exact; 4 courses; horizon none)
+  cut 2030-06-30
+q2: 0.0444 (exact; 4 courses; horizon none)
+  cut 2030-06-30
+q3: 14.8 PLN (exact; 2 courses; horizon none)
+  unfulfilled: put[2030-01]
+  cut 2030-06-30
+q4: -45.2 PLN (exact; 2 of 3 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  unfulfilled: put[2030-01]
+  cut 2030-06-30
+q5: 60 PLN (exact; 2 of 3 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  unfulfilled: put[2030-01]
+  cut 2030-06-30
+q6: 0.037 (exact; 4 of 6 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: put[2030-01]
+  unfulfilled: put[2030-02]
+  cut 2030-06-30
+q7: 14.8 PLN (exact; 2 courses; horizon none)
+  cut 2030-06-30
+q8: 60.00 PLN (exact; 4 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: put[2030-01]
+  unfulfilled: put[2030-02]
+  cut 2030-06-30
+q9: -35.456 PLN (exact; 3 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  unfulfilled: put[2030-01]
+  cut 2030-06-30
+,15:courses-busy-00,4:text,1:0,917:q1: 45 PLN (exact; 144 courses; horizon none)
+  cut 2030-06-30
+q2: 3 PLN (exact; 144 courses; horizon none)
+  cut 2030-06-30
+q3: 30 PLN (exact; 144 courses; horizon none)
+  cut 2030-06-30
+q4: 0.0125 (exact; 144 courses; horizon none)
+  cut 2030-06-30
+q5: 209.2 PLN (exact; 144 courses; horizon none)
+  unfulfilled: apay[2030-01]
+  unfulfilled: bpay[2030-01]
+  unfulfilled: cpay[2030-01]
+  cut 2030-06-30
+q6: 220.00 PLN (exact; 12 courses; horizon none)
+  unfulfilled: apay[2030-01]
+  unfulfilled: bpay[2030-01]
+  unfulfilled: cpay[2030-01]
+  cut 2030-06-30
+q7: 220.00 PLN (exact; 144 courses; horizon none)
+  unfulfilled: apay[2030-01]
+  unfulfilled: apay[2030-02]
+  unfulfilled: bpay[2030-01]
+  unfulfilled: bpay[2030-02]
+  unfulfilled: cpay[2030-01]
+  unfulfilled: cpay[2030-02]
+  cut 2030-06-30
+q8: 45 PLN (exact; 48 of 50 courses; horizon none)
+  cut 2030-06-30
+warning: WARN-UNREAD place inne is read by nothing
+,15:courses-busy-01,4:text,1:0,708:q1: 48 PLN (exact; 12 courses; horizon none)
+  cut 2030-06-30
+q2: 72 PLN (exact; 24 courses; horizon none)
+  cut 2030-06-30
+q3: 48 PLN (exact; 12 courses; horizon none)
+  cut 2030-06-30
+q4: 0.36 (exact; 24 courses; horizon none)
+  cut 2030-06-30
+q5: 178 PLN (exact; 12 courses; horizon none)
+  cut 2030-06-30
+q6: 130 PLN (exact; 1 courses; horizon none)
+  cut 2030-06-30
+q7: 290.00 PLN (exact; 12 courses; horizon none)
+  unfulfilled: apay[2030-01]
+  unfulfilled: cpay[2030-01]
+  unfulfilled: put[2030-01]
+  cut 2030-06-30
+q8: 48 PLN (exact; 4 of 6 courses; horizon none)
+  cut 2030-06-30
+q9: 1 PLN (exact; 12 courses; horizon none)
+  unfulfilled: apay[2030-01]
+  unfulfilled: cpay[2030-01]
+  cut 2030-06-30
+,15:courses-busy-02,4:text,1:0,812:q1: 81 PLN (exact; 48 courses; horizon none)
+  cut 2030-06-30
+q2: 9 PLN (exact; 48 courses; horizon none)
+  cut 2030-06-30
+q3: 45 PLN (exact; 12 courses; horizon none)
+  cut 2030-06-30
+q4: 0.18 (exact; 48 courses; horizon none)
+  cut 2030-06-30
+q5: 449.5 PLN (exact; 48 courses; horizon none)
+  unfulfilled: apay[2030-01]
+  unfulfilled: bpay[2030-01]
+  cut 2030-06-30
+q6: 0 (exact; 4 courses; horizon none)
+  unfulfilled: apay[2030-01]
+  unfulfilled: bpay[2030-01]
+  cut 2030-06-30
+q7: 580.00 PLN (exact; 48 courses; horizon none)
+  unfulfilled: apay[2030-01]
+  unfulfilled: apay[2030-02]
+  unfulfilled: bpay[2030-01]
+  unfulfilled: bpay[2030-02]
+  unfulfilled: cpay[2030-02]
+  cut 2030-06-30
+q8: 81 PLN (exact; 16 of 18 courses; horizon none)
+  cut 2030-06-30
+warning: WARN-UNREAD place inne is read by nothing
+,15:courses-busy-03,4:text,1:0,1239:q1: 12 PLN (exact; 576 courses; horizon none)
+  cut 2030-06-30
+q2: 54 PLN (exact; 576 courses; horizon none)
+  cut 2030-06-30
+q3: 12 PLN (exact; 576 courses; horizon none)
+  cut 2030-06-30
+q4: 0.98 (exact; 576 courses; horizon none)
+  cut 2030-06-30
+q5: 151 PLN (exact; 576 courses; horizon none)
+  unfulfilled: apay[2030-01]
+  unfulfilled: bpay[2030-01]
+  unfulfilled: cpay[2030-01]
+  unfulfilled: put[2030-01]
+  cut 2030-06-30
+q6: 110.00 PLN (exact; 24 courses; horizon none)
+  unfulfilled: apay[2030-01]
+  unfulfilled: bpay[2030-01]
+  unfulfilled: cpay[2030-01]
+  unfulfilled: put[2030-01]
+  cut 2030-06-30
+q7: 172 PLN (exact; 576 courses; horizon none)
+  unfulfilled: apay[2030-01]
+  unfulfilled: apay[2030-02]
+  unfulfilled: bpay[2030-01]
+  unfulfilled: bpay[2030-02]
+  unfulfilled: cpay[2030-01]
+  unfulfilled: cpay[2030-02]
+  unfulfilled: put[2030-01]
+  unfulfilled: put[2030-02]
+  cut 2030-06-30
+q8: 12 PLN (exact; 192 of 194 courses; horizon none)
+  cut 2030-06-30
+q9: 45 PLN (exact; 576 courses; horizon none)
+  unfulfilled: apay[2030-01]
+  unfulfilled: apay[2030-02]
+  unfulfilled: bpay[2030-01]
+  unfulfilled: bpay[2030-02]
+  unfulfilled: cpay[2030-01]
+  unfulfilled: cpay[2030-02]
+  unfulfilled: put[2030-01]
+  cut 2030-06-30
+,15:courses-busy-04,4:text,1:0,810:q1: 60 PLN (exact; 72 courses; horizon none)
+  cut 2030-06-30
+q2: 32 PLN (exact; 12 courses; horizon none)
+  cut 2030-06-30
+q3: 32 PLN (exact; 72 courses; horizon none)
+  cut 2030-06-30
+q4: 0.31 (exact; 72 courses; horizon none)
+  cut 2030-06-30
+q5: 349 PLN (exact; 72 courses; horizon none)
+  unfulfilled: apay[2030-01]
+  unfulfilled: cpay[2030-01]
+  cut 2030-06-30
+q6: 1 (exact; 6 courses; horizon none)
+  unfulfilled: apay[2030-01]
+  unfulfilled: cpay[2030-01]
+  cut 2030-06-30
+q7: 390.6 PLN (exact; 72 courses; horizon none)
+  unfulfilled: apay[2030-01]
+  unfulfilled: apay[2030-02]
+  unfulfilled: bpay[2030-02]
+  unfulfilled: cpay[2030-01]
+  unfulfilled: cpay[2030-02]
+  cut 2030-06-30
+q8: 60 PLN (exact; 24 of 26 courses; horizon none)
+  cut 2030-06-30
+warning: WARN-UNREAD place inne is read by nothing
+,15:courses-busy-05,4:text,1:0,1237:q1: 54 PLN (exact; 576 courses; horizon none)
+  cut 2030-06-30
+q2: 15 PLN (exact; 576 courses; horizon none)
+  cut 2030-06-30
+q3: 72 PLN (exact; 576 courses; horizon none)
+  cut 2030-06-30
+q4: 0.025 (exact; 576 courses; horizon none)
+  cut 2030-06-30
+q5: 222 PLN (exact; 576 courses; horizon none)
+  unfulfilled: apay[2030-01]
+  unfulfilled: bpay[2030-01]
+  unfulfilled: cpay[2030-01]
+  unfulfilled: put[2030-01]
+  cut 2030-06-30
+q6: 168 PLN (exact; 24 courses; horizon none)
+  unfulfilled: apay[2030-01]
+  unfulfilled: bpay[2030-01]
+  unfulfilled: cpay[2030-01]
+  unfulfilled: put[2030-01]
+  cut 2030-06-30
+q7: 284 PLN (exact; 576 courses; horizon none)
+  unfulfilled: apay[2030-01]
+  unfulfilled: apay[2030-02]
+  unfulfilled: bpay[2030-01]
+  unfulfilled: bpay[2030-02]
+  unfulfilled: cpay[2030-01]
+  unfulfilled: cpay[2030-02]
+  unfulfilled: put[2030-01]
+  unfulfilled: put[2030-02]
+  cut 2030-06-30
+q8: 54 PLN (exact; 192 of 194 courses; horizon none)
+  cut 2030-06-30
+q9: 25 PLN (exact; 576 courses; horizon none)
+  unfulfilled: apay[2030-01]
+  unfulfilled: apay[2030-02]
+  unfulfilled: bpay[2030-01]
+  unfulfilled: bpay[2030-02]
+  unfulfilled: cpay[2030-01]
+  unfulfilled: cpay[2030-02]
+  unfulfilled: put[2030-01]
+  cut 2030-06-30
+,15:courses-busy-06,4:text,1:0,643:q1: 2 PLN (exact; 12 courses; horizon none)
+  cut 2030-06-30
+q2: 2 PLN (exact; 12 courses; horizon none)
+  cut 2030-06-30
+q3: 29.6 PLN (exact; 12 courses; horizon none)
+  cut 2030-06-30
+q4: 0.905 (exact; 12 courses; horizon none)
+  cut 2030-06-30
+q5: 102 PLN (exact; 12 courses; horizon none)
+  cut 2030-06-30
+q6: 100.00 PLN (exact; 1 courses; horizon none)
+  cut 2030-06-30
+q7: 133.6 PLN (exact; 12 courses; horizon none)
+  unfulfilled: apay[2030-01]
+  unfulfilled: bpay[2030-01]
+  unfulfilled: cpay[2030-01]
+  cut 2030-06-30
+q8: 2 PLN (exact; 4 of 6 courses; horizon none)
+  cut 2030-06-30
+warning: WARN-UNREAD place inne is read by nothing
+,17:courses-looked-00,4:text,1:0,1834:q1: 71 PLN (exact; 4 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  unfulfilled: put[2030-01]
+  left out: put, 1 instances, first 2030-01-20
+  left out: put, 1 instances, first 2030-02-20
+  cut 2030-06-30
+q2: 74 PLN (exact; 4 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  unfulfilled: put[2030-01]
+  left out: put, 1 instances, first 2030-01-20
+  left out: put, 1 instances, first 2030-02-20
+  cut 2030-06-30
+q3: 1 (exact; 4 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  unfulfilled: put[2030-01]
+  left out: put, 1 instances, first 2030-01-20
+  left out: put, 1 instances, first 2030-02-20
+  cut 2030-06-30
+q4: 3 PLN (exact; 4 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: put[2030-01]
+  unfulfilled: put[2030-02]
+  left out: put, 1 instances, first 2030-01-20
+  left out: put, 1 instances, first 2030-02-20
+  cut 2030-06-30
+q5: 71 PLN (exact; 2 of 3 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  unfulfilled: put[2030-01]
+  left out: put, 1 instances, first 2030-01-20
+  left out: put, 1 instances, first 2030-02-20
+  cut 2030-06-30
+q6: 71 PLN (exact; 2 courses; horizon none)
+  pinned sample: rain[2030-01] = 1
+  unfulfilled: pay[2030-01]
+  unfulfilled: put[2030-01]
+  left out: put, 1 instances, first 2030-01-20
+  left out: put, 1 instances, first 2030-02-20
+  cut 2030-06-30
+q7: 68 PLN (exact; 4 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  unfulfilled: put[2030-01]
+  left out: put, 1 instances, first 2030-01-20
+  left out: put, 1 instances, first 2030-02-20
+  cut 2030-06-30
+q8: 38 PLN (exact; 4 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: put[2030-01]
+  unfulfilled: put[2030-02]
+  left out: put, 1 instances, first 2030-01-20
+  left out: put, 1 instances, first 2030-02-20
+  cut 2030-06-30
+,17:courses-looked-01,4:text,1:0,1405:q1: 139 PLN (exact; 1 courses; horizon none)
+  unfulfilled: put[2030-01]
+  left out: put, 1 instances, first 2030-01-20
+  left out: put, 1 instances, first 2030-02-20
+  cut 2030-06-30
+q2: 0 (exact; 1 courses; horizon none)
+  unfulfilled: put[2030-01]
+  left out: put, 1 instances, first 2030-01-20
+  left out: put, 1 instances, first 2030-02-20
+  cut 2030-06-30
+q3: 91 PLN (exact; 2 courses; horizon none)
+  unfulfilled: pay[2030-02]
+  unfulfilled: put[2030-01]
+  unfulfilled: put[2030-02]
+  left out: put, 1 instances, first 2030-01-20
+  left out: put, 1 instances, first 2030-02-20
+  cut 2030-06-30
+q4: 139 PLN (exact; 1 of 2 courses; horizon none)
+  unfulfilled: put[2030-01]
+  left out: put, 1 instances, first 2030-01-20
+  left out: put, 1 instances, first 2030-02-20
+  cut 2030-06-30
+q5: 139 PLN (exact; 1 courses; horizon none)
+  pinned sample: rain[2030-01] = 1
+  unfulfilled: put[2030-01]
+  left out: put, 1 instances, first 2030-01-20
+  left out: put, 1 instances, first 2030-02-20
+  cut 2030-06-30
+q6: 139 PLN (exact; 1 courses; horizon none)
+  unfulfilled: put[2030-01]
+  left out: put, 1 instances, first 2030-01-20
+  left out: put, 1 instances, first 2030-02-20
+  cut 2030-06-30
+q7: 218 PLN (exact; 2 courses; horizon none)
+  unfulfilled: put[2030-01]
+  unfulfilled: put[2030-02]
+  left out: put, 1 instances, first 2030-01-20
+  left out: put, 1 instances, first 2030-02-20
+  cut 2030-06-30
+,17:courses-looked-02,4:text,1:0,2033:q1: 182.98 PLN (exact; 4 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: put[2030-01]
+  left out: put, 1 instances, first 2030-01-20
+  left out: put, 1 instances, first 2030-02-20
+  cut 2030-06-30
+q2: 193.78 PLN (exact; 4 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: put[2030-01]
+  left out: put, 1 instances, first 2030-01-20
+  left out: put, 1 instances, first 2030-02-20
+  cut 2030-06-30
+q3: 0.88 (exact; 4 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: put[2030-01]
+  left out: put, 1 instances, first 2030-01-20
+  left out: put, 1 instances, first 2030-02-20
+  cut 2030-06-30
+q4: 100.8 PLN (exact; 4 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: put[2030-01]
+  unfulfilled: put[2030-02]
+  left out: put, 1 instances, first 2030-01-20
+  left out: put, 1 instances, first 2030-02-20
+  cut 2030-06-30
+q5: 182.98 PLN (exact; 2 of 3 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: put[2030-01]
+  left out: put, 1 instances, first 2030-01-20
+  left out: put, 1 instances, first 2030-02-20
+  cut 2030-06-30
+q6: 182.98 PLN (exact; 2 courses; horizon none)
+  pinned sample: rain[2030-01] = 1
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: put[2030-01]
+  left out: put, 1 instances, first 2030-01-20
+  left out: put, 1 instances, first 2030-02-20
+  cut 2030-06-30
+q7: 172.18 PLN (exact; 4 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: put[2030-01]
+  left out: put, 1 instances, first 2030-01-20
+  left out: put, 1 instances, first 2030-02-20
+  cut 2030-06-30
+q8: 197.82 PLN (exact; 4 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: put[2030-01]
+  unfulfilled: put[2030-02]
+  left out: put, 1 instances, first 2030-01-20
+  left out: put, 1 instances, first 2030-02-20
+  cut 2030-06-30
+,17:courses-looked-03,4:text,1:0,1837:q1: 92 PLN (exact; 4 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  unfulfilled: put[2030-01]
+  left out: put, 1 instances, first 2030-01-20
+  left out: put, 1 instances, first 2030-02-20
+  cut 2030-06-30
+q2: 95 PLN (exact; 4 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  unfulfilled: put[2030-01]
+  left out: put, 1 instances, first 2030-01-20
+  left out: put, 1 instances, first 2030-02-20
+  cut 2030-06-30
+q3: 1 (exact; 4 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  unfulfilled: put[2030-01]
+  left out: put, 1 instances, first 2030-01-20
+  left out: put, 1 instances, first 2030-02-20
+  cut 2030-06-30
+q4: 3 PLN (exact; 4 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: put[2030-01]
+  unfulfilled: put[2030-02]
+  left out: put, 1 instances, first 2030-01-20
+  left out: put, 1 instances, first 2030-02-20
+  cut 2030-06-30
+q5: 92 PLN (exact; 2 of 3 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  unfulfilled: put[2030-01]
+  left out: put, 1 instances, first 2030-01-20
+  left out: put, 1 instances, first 2030-02-20
+  cut 2030-06-30
+q6: 92 PLN (exact; 2 courses; horizon none)
+  pinned sample: rain[2030-01] = 1
+  unfulfilled: pay[2030-01]
+  unfulfilled: put[2030-01]
+  left out: put, 1 instances, first 2030-01-20
+  left out: put, 1 instances, first 2030-02-20
+  cut 2030-06-30
+q7: 89 PLN (exact; 4 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  unfulfilled: put[2030-01]
+  left out: put, 1 instances, first 2030-01-20
+  left out: put, 1 instances, first 2030-02-20
+  cut 2030-06-30
+q8: 61.00 PLN (exact; 4 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: put[2030-01]
+  unfulfilled: put[2030-02]
+  left out: put, 1 instances, first 2030-01-20
+  left out: put, 1 instances, first 2030-02-20
+  cut 2030-06-30
+,17:courses-looked-04,4:text,1:0,1408:q1: 157 PLN (exact; 1 courses; horizon none)
+  unfulfilled: put[2030-01]
+  left out: put, 1 instances, first 2030-01-20
+  left out: put, 1 instances, first 2030-02-20
+  cut 2030-06-30
+q2: 1 (exact; 1 courses; horizon none)
+  unfulfilled: put[2030-01]
+  left out: put, 1 instances, first 2030-01-20
+  left out: put, 1 instances, first 2030-02-20
+  cut 2030-06-30
+q3: 70 PLN (exact; 2 courses; horizon none)
+  unfulfilled: pay[2030-02]
+  unfulfilled: put[2030-01]
+  unfulfilled: put[2030-02]
+  left out: put, 1 instances, first 2030-01-20
+  left out: put, 1 instances, first 2030-02-20
+  cut 2030-06-30
+q4: 157 PLN (exact; 1 of 2 courses; horizon none)
+  unfulfilled: put[2030-01]
+  left out: put, 1 instances, first 2030-01-20
+  left out: put, 1 instances, first 2030-02-20
+  cut 2030-06-30
+q5: 157 PLN (exact; 1 courses; horizon none)
+  pinned sample: rain[2030-01] = 1
+  unfulfilled: put[2030-01]
+  left out: put, 1 instances, first 2030-01-20
+  left out: put, 1 instances, first 2030-02-20
+  cut 2030-06-30
+q6: 157 PLN (exact; 1 courses; horizon none)
+  unfulfilled: put[2030-01]
+  left out: put, 1 instances, first 2030-01-20
+  left out: put, 1 instances, first 2030-02-20
+  cut 2030-06-30
+q7: 103.00 PLN (exact; 2 courses; horizon none)
+  unfulfilled: put[2030-01]
+  unfulfilled: put[2030-02]
+  left out: put, 1 instances, first 2030-01-20
+  left out: put, 1 instances, first 2030-02-20
+  cut 2030-06-30
+,17:courses-looked-05,4:text,1:0,2670:q1: 256.63 PLN (exact; 4 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: put[2030-01]
+  unfulfilled: settle[adjustments[pay[2030-01].cash, v1]]
+  left out: put, 1 instances, first 2030-01-20
+  left out: put, 1 instances, first 2030-02-20
+  cut 2030-06-30
+q2: 286.63 PLN (exact; 4 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: put[2030-01]
+  unfulfilled: settle[adjustments[pay[2030-01].cash, v1]]
+  left out: put, 1 instances, first 2030-01-20
+  left out: put, 1 instances, first 2030-02-20
+  cut 2030-06-30
+q3: 0 (exact; 4 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: put[2030-01]
+  unfulfilled: settle[adjustments[pay[2030-01].cash, v1]]
+  left out: put, 1 instances, first 2030-01-20
+  left out: put, 1 instances, first 2030-02-20
+  cut 2030-06-30
+q4: 150 PLN (exact; 4 courses; horizon none)
+  adjustment: pay[2030-01] by 160.00 PLN on 2030-01-27 (version v1), remaining 150.00 PLN
+  adjustment: pay[2030-01] by 80.00 PLN on 2030-01-27 (version v1), remaining 70.00 PLN
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: put[2030-01]
+  unfulfilled: put[2030-02]
+  unfulfilled: settle[adjustments[pay[2030-01].cash, v1]]
+  left out: put, 1 instances, first 2030-01-20
+  left out: put, 1 instances, first 2030-02-20
+  cut 2030-06-30
+q5: 256.63 PLN (exact; 2 of 3 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: put[2030-01]
+  unfulfilled: settle[adjustments[pay[2030-01].cash, v1]]
+  left out: put, 1 instances, first 2030-01-20
+  left out: put, 1 instances, first 2030-02-20
+  cut 2030-06-30
+q6: 256.63 PLN (exact; 2 courses; horizon none)
+  pinned sample: rain[2030-01] = 1
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: put[2030-01]
+  unfulfilled: settle[adjustments[pay[2030-01].cash, v1]]
+  left out: put, 1 instances, first 2030-01-20
+  left out: put, 1 instances, first 2030-02-20
+  cut 2030-06-30
+q7: 226.63 PLN (exact; 4 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: put[2030-01]
+  unfulfilled: settle[adjustments[pay[2030-01].cash, v1]]
+  left out: put, 1 instances, first 2030-01-20
+  left out: put, 1 instances, first 2030-02-20
+  cut 2030-06-30
+q8: 253.37 PLN (exact; 4 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: put[2030-01]
+  unfulfilled: put[2030-02]
+  unfulfilled: settle[adjustments[pay[2030-01].cash, v1]]
+  left out: put, 1 instances, first 2030-01-20
+  left out: put, 1 instances, first 2030-02-20
+  cut 2030-06-30
+,17:courses-looked-06,4:text,1:0,741:q1: 270 PLN (exact; 4 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  cut 2030-06-30
+q2: 315 PLN (exact; 4 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  cut 2030-06-30
+q3: 0 (exact; 4 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  cut 2030-06-30
+q4: 0 PLN (exact; 4 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  cut 2030-06-30
+q5: 285 PLN (exact; 2 of 3 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  cut 2030-06-30
+q6: 285 PLN (exact; 2 courses; horizon none)
+  pinned sample: rain[2030-01] = 1
+  unfulfilled: pay[2030-01]
+  cut 2030-06-30
+q7: 240 PLN (exact; 4 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  cut 2030-06-30
+warning: WARN-UNREAD place inne is read by nothing
+,16:courses-first-00,4:text,1:0,586:q1: 150 PLN (exact; 1 courses; horizon none)
+  cut 2030-06-30
+q2: 150 PLN (exact; 1 courses; horizon none)
+  cut 2030-06-30
+q3: -70 PLN (exact; 2 courses; horizon none)
+  unfulfilled: pay[2030-02]
+  cut 2030-06-30
+q4: 150 PLN (exact; 1 of 2 courses; horizon none)
+  cut 2030-06-30
+q5: 220 PLN (exact; 1 courses; horizon none)
+  cut 2030-06-30
+q6: 230.00 PLN (exact; 2 courses; horizon none)
+  cut 2030-06-30
+q7: 150.00 PLN (exact; 1 courses; horizon none)
+  cut 2030-06-30
+q8: 202 PLN (exact; 1 courses; horizon none)
+  cut 2030-06-30
+warning: WARN-UNREAD place inne is read by nothing
+,16:courses-first-01,4:text,1:0,629:q1: 127.02 PLN (exact; 2 courses; horizon none)
+  cut 2030-06-30
+q2: 100 PLN (exact; 1 courses; horizon none)
+  cut 2030-06-30
+q3: 30 PLN (exact; 4 courses; horizon none)
+  unfulfilled: pay[2030-02]
+  unfulfilled: put[2030-01]
+  unfulfilled: put[2030-02]
+  cut 2030-06-30
+q4: 172.02 PLN (exact; 1 of 2 courses; horizon none)
+  cut 2030-06-30
+q5: 97.02 PLN (exact; 1 courses; horizon none)
+  unfulfilled: put[2030-01]
+  cut 2030-06-30
+q6: 184.04 PLN (exact; 4 courses; horizon none)
+  cut 2030-06-30
+q7: 127.02 PLN (exact; 2 courses; horizon none)
+  cut 2030-06-30
+q8: 169.04 PLN (exact; 1 courses; horizon none)
+  cut 2030-06-30
+,16:courses-first-02,4:text,1:0,576:q1: 160 PLN (exact; 2 courses; horizon none)
+  cut 2030-06-30
+q2: 100 PLN (exact; 1 courses; horizon none)
+  cut 2030-06-30
+q3: 15 PLN (exact; 4 courses; horizon none)
+  unfulfilled: pay[2030-02]
+  cut 2030-06-30
+q4: 180 PLN (exact; 1 of 2 courses; horizon none)
+  cut 2030-06-30
+q5: 145 PLN (exact; 1 courses; horizon none)
+  cut 2030-06-30
+q6: 220.00 PLN (exact; 4 courses; horizon none)
+  cut 2030-06-30
+q7: 0 (exact; 2 courses; horizon none)
+  cut 2030-06-30
+q8: 216 PLN (exact; 1 courses; horizon none)
+  cut 2030-06-30
+warning: WARN-UNREAD place inne is read by nothing
+,16:courses-first-03,4:text,1:0,1113:q1: 131.8 PLN (exact; 2 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  cut 2030-06-30
+q2: 170.8 PLN (exact; 2 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  cut 2030-06-30
+q3: 0 PLN (exact; 4 courses; horizon none)
+  adjustment: pay[2030-01] by 25.00 PLN on 2030-01-14 (version v1), remaining 15.00 PLN
+  adjustment: pay[2030-01] by 50.00 PLN on 2030-01-14 (version v1), remaining 40.00 PLN
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: put[2030-01]
+  unfulfilled: put[2030-02]
+  unfulfilled: settle[adjustments[pay[2030-01].cash, v1]]
+  cut 2030-06-30
+q4: 211 PLN (exact; 1 of 2 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  cut 2030-06-30
+q5: 131.8 PLN (exact; 2 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  unfulfilled: settle[adjustments[pay[2030-01].cash, v1]]
+  cut 2030-06-30
+q6: 197.00 PLN (exact; 4 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  cut 2030-06-30
+q7: 121.00 PLN (exact; 2 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  cut 2030-06-30
+q8: 221.6 PLN (exact; 2 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  cut 2030-06-30
+,16:courses-first-04,4:text,1:0,1110:q1: 200.8 PLN (exact; 2 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  cut 2030-06-30
+q2: 200.8 PLN (exact; 2 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  cut 2030-06-30
+q3: -71 PLN (exact; 4 courses; horizon none)
+  adjustment: pay[2030-01] by 100.00 PLN on 2030-01-21 (version v1), remaining 85.00 PLN
+  adjustment: pay[2030-01] by 50.00 PLN on 2030-01-21 (version v1), remaining 35.00 PLN
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: settle[adjustments[pay[2030-01].cash, v1]]
+  cut 2030-06-30
+q4: 280 PLN (exact; 1 of 2 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  cut 2030-06-30
+q5: 215.8 PLN (exact; 2 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  unfulfilled: settle[adjustments[pay[2030-01].cash, v1]]
+  cut 2030-06-30
+q6: 370.00 PLN (exact; 4 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  cut 2030-06-30
+q7: 200.8 PLN (exact; 2 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  cut 2030-06-30
+q8: 301.6 PLN (exact; 2 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  cut 2030-06-30
+warning: WARN-UNREAD place inne is read by nothing
+,16:courses-first-05,4:text,1:0,920:q1: 121 PLN (exact; 2 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  cut 2030-06-30
+q2: 177 PLN (exact; 2 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  cut 2030-06-30
+q3: 0 PLN (exact; 4 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  unfulfilled: put[2030-01]
+  unfulfilled: put[2030-02]
+  unfulfilled: settle[adjustments[pay[2030-01].cash, v1]]
+  cut 2030-06-30
+q4: 184 PLN (exact; 1 of 2 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  cut 2030-06-30
+q5: 121 PLN (exact; 2 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  unfulfilled: settle[adjustments[pay[2030-01].cash, v1]]
+  cut 2030-06-30
+q6: 128.00 PLN (exact; 4 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  cut 2030-06-30
+q7: 0 (exact; 2 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  cut 2030-06-30
+q8: 182 PLN (exact; 2 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  cut 2030-06-30
+,16:courses-first-06,4:text,1:0,994:q1: 209.6 PLN (exact; 2 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  cut 2030-06-30
+q2: 209.6 PLN (exact; 2 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  cut 2030-06-30
+q3: -30 PLN (exact; 4 courses; horizon none)
+  adjustment: pay[2030-01] by 25.00 PLN on 2030-01-16 (version v1), remaining -5.00 PLN
+  adjustment: pay[2030-01] by 50.00 PLN on 2030-01-16 (version v1), remaining 20.00 PLN
+  unfulfilled: pay[2030-01]
+  unfulfilled: pay[2030-02]
+  cut 2030-06-30
+q4: 260 PLN (exact; 1 of 2 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  cut 2030-06-30
+q5: 239.6 PLN (exact; 2 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  cut 2030-06-30
+q6: 285.00 PLN (exact; 4 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  cut 2030-06-30
+q7: 209.6 PLN (exact; 2 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  cut 2030-06-30
+q8: 353.45 PLN (exact; 2 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  cut 2030-06-30
+warning: WARN-UNREAD place inne is read by nothing
+,18:courses-changes-00,4:text,1:0,2946:q1: 232 PLN (exact; 2 courses; horizon none)
+  adjustment: pay[2030-01] by 20.00 PLN on 2030-01-09 (version v1), remaining 10.00 PLN
+  adjustment: pay[2030-01] by 20.00 PLN on 2030-01-16 (version v2), remaining 10.00 PLN
+  adjustment: pay[2030-01] by 40.00 PLN on 2030-01-16 (version v2), remaining 30.00 PLN
+  unfulfilled: pay[2030-01]
+  unfulfilled: settle[adjustments[pay[2030-01].cash, v1]]
+  unfulfilled: settle[adjustments[pay[2030-01].cash, v2]]
+  cut 2030-06-30
+q10: 280.00 PLN (exact; 2 courses; horizon none)
+  adjustment: pay[2030-01] by 20.00 PLN on 2030-01-09 (version v1), remaining 10.00 PLN
+  adjustment: pay[2030-01] by 20.00 PLN on 2030-01-16 (version v2), remaining 10.00 PLN
+  adjustment: pay[2030-01] by 40.00 PLN on 2030-01-16 (version v2), remaining 30.00 PLN
+  unfulfilled: pay[2030-01]
+  unfulfilled: settle[adjustments[pay[2030-01].cash, v1]]
+  unfulfilled: settle[adjustments[pay[2030-01].cash, v2]]
+  cut 2030-06-30
+q2: 232 PLN (exact; 2 courses; horizon none)
+  adjustment: pay[2030-01] by 20.00 PLN on 2030-01-09 (version v1), remaining 10.00 PLN
+  unfulfilled: pay[2030-01]
+  unfulfilled: settle[adjustments[pay[2030-01].cash, v1]]
+  unfulfilled: settle[adjustments[pay[2030-01].cash, v2]]
+  cut 2030-06-30
+q3: 232 PLN (exact; 2 courses; horizon none)
+  cut 2030-06-30
+q4: 280 PLN (exact; 1 of 2 courses; horizon none)
+  adjustment: pay[2030-01] by 20.00 PLN on 2030-01-09 (version v1), remaining 10.00 PLN
+  adjustment: pay[2030-01] by 40.00 PLN on 2030-01-16 (version v2), remaining 30.00 PLN
+  unfulfilled: pay[2030-01]
+  unfulfilled: settle[adjustments[pay[2030-01].cash, v1]]
+  unfulfilled: settle[adjustments[pay[2030-01].cash, v2]]
+  cut 2030-06-30
+q5: 232 PLN (exact; 2 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  unfulfilled: settle[adjustments[pay[2030-01].cash, v1]]
+  unfulfilled: settle[adjustments[pay[2030-01].cash, v2]]
+  cut 2030-06-30
+q6: 232 PLN (exact; 2 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  unfulfilled: settle[adjustments[pay[2030-01].cash, v1]]
+  unfulfilled: settle[adjustments[pay[2030-01].cash, v2]]
+  cut 2030-06-30
+q7: 222 PLN (exact; 2 courses; horizon none)
+  adjustment: pay[2030-01] by 20.00 PLN on 2030-01-09 (version v1), remaining 10.00 PLN
+  unfulfilled: pay[2030-01]
+  unfulfilled: settle[adjustments[pay[2030-01].cash, v1]]
+  cut 2030-01-11
+q8: 132 PLN (exact; 2 courses; horizon none)
+  adjustment: pay[2030-01] by 20.00 PLN on 2030-01-09 (version v1), remaining 10.00 PLN
+  adjustment: pay[2030-01] by 20.00 PLN on 2030-01-16 (version v2), remaining 10.00 PLN
+  adjustment: pay[2030-01] by 40.00 PLN on 2030-01-16 (version v2), remaining 30.00 PLN
+  unfulfilled: pay[2030-01]
+  cut 2030-06-30
+q9: 132 PLN (exact; 2 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  unfulfilled: settle[adjustments[pay[2030-01].cash, v1]]
+  unfulfilled: settle[adjustments[pay[2030-01].cash, v2]]
+  cut 2030-06-30
+warning: WARN-UNREAD place inne is read by nothing
+,18:courses-changes-01,4:text,1:0,1903:q1: 250.53 PLN (exact; 2 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  unfulfilled: put[2030-01]
+  unfulfilled: settle[adjustments[pay[2030-01].cash, v1]]
+  unfulfilled: settle[adjustments[pay[2030-01].cash, v2]]
+  cut 2030-06-30
+q10: 0 (exact; 2 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  unfulfilled: put[2030-01]
+  unfulfilled: settle[adjustments[pay[2030-01].cash, v1]]
+  unfulfilled: settle[adjustments[pay[2030-01].cash, v2]]
+  cut 2030-06-30
+q2: 255 PLN (exact; 2 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  unfulfilled: settle[adjustments[pay[2030-01].cash, v1]]
+  cut 2030-06-30
+q3: 250.53 PLN (exact; 2 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  unfulfilled: settle[adjustments[pay[2030-01].cash, v1]]
+  unfulfilled: settle[adjustments[pay[2030-01].cash, v2]]
+  cut 2030-06-30
+q4: 295.53 PLN (exact; 1 of 2 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  unfulfilled: put[2030-01]
+  unfulfilled: settle[adjustments[pay[2030-01].cash, v1]]
+  unfulfilled: settle[adjustments[pay[2030-01].cash, v2]]
+  cut 2030-06-30
+q5: 250.53 PLN (exact; 2 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  unfulfilled: settle[adjustments[pay[2030-01].cash, v1]]
+  unfulfilled: settle[adjustments[pay[2030-01].cash, v2]]
+  cut 2030-06-30
+q6: 220.53 PLN (exact; 2 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  unfulfilled: settle[adjustments[pay[2030-01].cash, v1]]
+  cut 2030-06-30
+q7: 220.53 PLN (exact; 2 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  unfulfilled: settle[adjustments[pay[2030-01].cash, v1]]
+  cut 2030-01-10
+q8: 135 PLN (exact; 2 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  cut 2030-06-30
+q9: 169.47 PLN (exact; 2 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  unfulfilled: put[2030-01]
+  unfulfilled: settle[adjustments[pay[2030-01].cash, v1]]
+  unfulfilled: settle[adjustments[pay[2030-01].cash, v2]]
+  cut 2030-06-30
+,18:courses-changes-02,4:text,1:0,2527:q1: 254 PLN (exact; 2 courses; horizon none)
+  adjustment: pay[2030-01] by -10.00 PLN on 2030-01-14 (version v2), remaining -40.00 PLN
+  adjustment: pay[2030-01] by -5.00 PLN on 2030-01-14 (version v2), remaining -35.00 PLN
+  adjustment: pay[2030-01] by 25.00 PLN on 2030-01-10 (version v1), remaining -5.00 PLN
+  adjustment: pay[2030-01] by 50.00 PLN on 2030-01-10 (version v1), remaining 20.00 PLN
+  unfulfilled: pay[2030-01]
+  cut 2030-06-30
+q10: 250.00 PLN (exact; 2 courses; horizon none)
+  adjustment: pay[2030-01] by -10.00 PLN on 2030-01-14 (version v2), remaining -40.00 PLN
+  adjustment: pay[2030-01] by -5.00 PLN on 2030-01-14 (version v2), remaining -35.00 PLN
+  adjustment: pay[2030-01] by 25.00 PLN on 2030-01-10 (version v1), remaining -5.00 PLN
+  adjustment: pay[2030-01] by 50.00 PLN on 2030-01-10 (version v1), remaining 20.00 PLN
+  unfulfilled: pay[2030-01]
+  cut 2030-06-30
+q2: 224 PLN (exact; 2 courses; horizon none)
+  adjustment: pay[2030-01] by 25.00 PLN on 2030-01-10 (version v1), remaining -5.00 PLN
+  adjustment: pay[2030-01] by 50.00 PLN on 2030-01-10 (version v1), remaining 20.00 PLN
+  unfulfilled: pay[2030-01]
+  cut 2030-06-30
+q3: 194 PLN (exact; 2 courses; horizon none)
+  cut 2030-06-30
+q4: 290 PLN (exact; 1 of 2 courses; horizon none)
+  adjustment: pay[2030-01] by -10.00 PLN on 2030-01-14 (version v2), remaining -40.00 PLN
+  adjustment: pay[2030-01] by 50.00 PLN on 2030-01-10 (version v1), remaining 20.00 PLN
+  unfulfilled: pay[2030-01]
+  cut 2030-06-30
+q5: 254 PLN (exact; 2 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  cut 2030-06-30
+q6: 224 PLN (exact; 2 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  cut 2030-06-30
+q7: 224 PLN (exact; 2 courses; horizon none)
+  adjustment: pay[2030-01] by 25.00 PLN on 2030-01-10 (version v1), remaining -5.00 PLN
+  adjustment: pay[2030-01] by 50.00 PLN on 2030-01-10 (version v1), remaining 20.00 PLN
+  unfulfilled: pay[2030-01]
+  cut 2030-01-12
+q8: 104 PLN (exact; 2 courses; horizon none)
+  adjustment: pay[2030-01] by -10.00 PLN on 2030-01-14 (version v2), remaining -40.00 PLN
+  adjustment: pay[2030-01] by -5.00 PLN on 2030-01-14 (version v2), remaining -35.00 PLN
+  adjustment: pay[2030-01] by 25.00 PLN on 2030-01-10 (version v1), remaining -5.00 PLN
+  adjustment: pay[2030-01] by 50.00 PLN on 2030-01-10 (version v1), remaining 20.00 PLN
+  unfulfilled: pay[2030-01]
+  cut 2030-06-30
+q9: 104 PLN (exact; 2 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  cut 2030-06-30
+warning: WARN-UNREAD place inne is read by nothing
+,18:courses-changes-03,4:text,1:0,3339:q1: 149.8 PLN (exact; 2 courses; horizon none)
+  adjustment: pay[2030-01] by 10.00 PLN on 2030-01-09 (version v1), remaining -20.00 PLN
+  adjustment: pay[2030-01] by 20.00 PLN on 2030-01-09 (version v1), remaining -10.00 PLN
+  adjustment: pay[2030-01] by 20.00 PLN on 2030-01-14 (version v2), remaining 10.00 PLN
+  adjustment: pay[2030-01] by 40.00 PLN on 2030-01-14 (version v2), remaining 30.00 PLN
+  unfulfilled: pay[2030-01]
+  unfulfilled: put[2030-01]
+  cut 2030-06-30
+q10: 149.8 PLN (exact; 2 courses; horizon none)
+  adjustment: pay[2030-01] by 10.00 PLN on 2030-01-09 (version v1), remaining -20.00 PLN
+  adjustment: pay[2030-01] by 20.00 PLN on 2030-01-09 (version v1), remaining -10.00 PLN
+  adjustment: pay[2030-01] by 20.00 PLN on 2030-01-14 (version v2), remaining 10.00 PLN
+  adjustment: pay[2030-01] by 40.00 PLN on 2030-01-14 (version v2), remaining 30.00 PLN
+  unfulfilled: pay[2030-01]
+  unfulfilled: put[2030-01]
+  cut 2030-06-30
+q2: 190.8 PLN (exact; 2 courses; horizon none)
+  adjustment: pay[2030-01] by 10.00 PLN on 2030-01-09 (version v1), remaining -20.00 PLN
+  adjustment: pay[2030-01] by 20.00 PLN on 2030-01-09 (version v1), remaining -10.00 PLN
+  unfulfilled: pay[2030-01]
+  cut 2030-06-30
+q3: 109.8 PLN (exact; 2 courses; horizon none)
+  adjustment: pay[2030-01] by 10.00 PLN on 2030-01-09 (version v1), remaining -20.00 PLN
+  adjustment: pay[2030-01] by 20.00 PLN on 2030-01-09 (version v1), remaining -10.00 PLN
+  adjustment: pay[2030-01] by 20.00 PLN on 2030-01-14 (version v2), remaining 10.00 PLN
+  adjustment: pay[2030-01] by 40.00 PLN on 2030-01-14 (version v2), remaining 30.00 PLN
+  unfulfilled: pay[2030-01]
+  cut 2030-06-30
+q4: 229 PLN (exact; 1 of 2 courses; horizon none)
+  adjustment: pay[2030-01] by 20.00 PLN on 2030-01-09 (version v1), remaining -10.00 PLN
+  adjustment: pay[2030-01] by 40.00 PLN on 2030-01-14 (version v2), remaining 30.00 PLN
+  unfulfilled: pay[2030-01]
+  unfulfilled: put[2030-01]
+  cut 2030-06-30
+q5: 149.8 PLN (exact; 2 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  cut 2030-06-30
+q6: 139.8 PLN (exact; 2 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  cut 2030-06-30
+q7: 139.8 PLN (exact; 2 courses; horizon none)
+  adjustment: pay[2030-01] by 10.00 PLN on 2030-01-09 (version v1), remaining -20.00 PLN
+  adjustment: pay[2030-01] by 20.00 PLN on 2030-01-09 (version v1), remaining -10.00 PLN
+  unfulfilled: pay[2030-01]
+  cut 2030-01-11
+q8: 140.8 PLN (exact; 2 courses; horizon none)
+  adjustment: pay[2030-01] by 10.00 PLN on 2030-01-09 (version v1), remaining -20.00 PLN
+  adjustment: pay[2030-01] by 20.00 PLN on 2030-01-09 (version v1), remaining -10.00 PLN
+  adjustment: pay[2030-01] by 20.00 PLN on 2030-01-14 (version v2), remaining 10.00 PLN
+  adjustment: pay[2030-01] by 40.00 PLN on 2030-01-14 (version v2), remaining 30.00 PLN
+  unfulfilled: pay[2030-01]
+  cut 2030-06-30
+q9: 191.8 PLN (exact; 2 courses; horizon none)
+  adjustment: pay[2030-01] by 10.00 PLN on 2030-01-09 (version v1), remaining -20.00 PLN
+  adjustment: pay[2030-01] by 20.00 PLN on 2030-01-09 (version v1), remaining -10.00 PLN
+  adjustment: pay[2030-01] by 20.00 PLN on 2030-01-14 (version v2), remaining 10.00 PLN
+  adjustment: pay[2030-01] by 40.00 PLN on 2030-01-14 (version v2), remaining 30.00 PLN
+  unfulfilled: pay[2030-01]
+  unfulfilled: put[2030-01]
+  cut 2030-06-30
+,18:courses-changes-04,4:text,1:0,1675:q1: 201 PLN (exact; 2 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  unfulfilled: settle[adjustments[pay[2030-01].cash, v1]]
+  unfulfilled: settle[adjustments[pay[2030-01].cash, v2]]
+  cut 2030-06-30
+q10: 1 (exact; 2 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  unfulfilled: settle[adjustments[pay[2030-01].cash, v1]]
+  unfulfilled: settle[adjustments[pay[2030-01].cash, v2]]
+  cut 2030-06-30
+q2: 189 PLN (exact; 2 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  unfulfilled: settle[adjustments[pay[2030-01].cash, v1]]
+  cut 2030-06-30
+q3: 201 PLN (exact; 2 courses; horizon none)
+  cut 2030-06-30
+q4: 235 PLN (exact; 1 of 2 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  unfulfilled: settle[adjustments[pay[2030-01].cash, v1]]
+  unfulfilled: settle[adjustments[pay[2030-01].cash, v2]]
+  cut 2030-06-30
+q5: 201 PLN (exact; 2 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  unfulfilled: settle[adjustments[pay[2030-01].cash, v1]]
+  unfulfilled: settle[adjustments[pay[2030-01].cash, v2]]
+  cut 2030-06-30
+q6: 189 PLN (exact; 2 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  unfulfilled: settle[adjustments[pay[2030-01].cash, v1]]
+  cut 2030-06-30
+q7: 189 PLN (exact; 2 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  unfulfilled: settle[adjustments[pay[2030-01].cash, v1]]
+  cut 2030-01-09
+q8: 51 PLN (exact; 2 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  cut 2030-06-30
+q9: 51 PLN (exact; 2 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  unfulfilled: settle[adjustments[pay[2030-01].cash, v1]]
+  unfulfilled: settle[adjustments[pay[2030-01].cash, v2]]
+  cut 2030-06-30
+warning: WARN-UNREAD place inne is read by nothing
+,18:courses-changes-05,4:text,1:0,3428:q1: 214.8 PLN (exact; 2 courses; horizon none)
+  adjustment: pay[2030-01] by -100.00 PLN on 2030-01-15 (version v2), remaining -110.00 PLN
+  adjustment: pay[2030-01] by -50.00 PLN on 2030-01-15 (version v2), remaining -60.00 PLN
+  adjustment: pay[2030-01] by 100.00 PLN on 2030-01-10 (version v1), remaining 90.00 PLN
+  adjustment: pay[2030-01] by 50.00 PLN on 2030-01-10 (version v1), remaining 40.00 PLN
+  unfulfilled: pay[2030-01]
+  unfulfilled: settle[adjustments[pay[2030-01].cash, v1]]
+  unfulfilled: settle[adjustments[pay[2030-01].cash, v2]]
+  cut 2030-06-30
+q10: 210.00 PLN (exact; 2 courses; horizon none)
+  adjustment: pay[2030-01] by -100.00 PLN on 2030-01-15 (version v2), remaining -110.00 PLN
+  adjustment: pay[2030-01] by -50.00 PLN on 2030-01-15 (version v2), remaining -60.00 PLN
+  adjustment: pay[2030-01] by 100.00 PLN on 2030-01-10 (version v1), remaining 90.00 PLN
+  adjustment: pay[2030-01] by 50.00 PLN on 2030-01-10 (version v1), remaining 40.00 PLN
+  unfulfilled: pay[2030-01]
+  unfulfilled: settle[adjustments[pay[2030-01].cash, v1]]
+  unfulfilled: settle[adjustments[pay[2030-01].cash, v2]]
+  cut 2030-06-30
+q2: 214.8 PLN (exact; 2 courses; horizon none)
+  adjustment: pay[2030-01] by 100.00 PLN on 2030-01-10 (version v1), remaining 90.00 PLN
+  adjustment: pay[2030-01] by 50.00 PLN on 2030-01-10 (version v1), remaining 40.00 PLN
+  unfulfilled: pay[2030-01]
+  unfulfilled: settle[adjustments[pay[2030-01].cash, v1]]
+  unfulfilled: settle[adjustments[pay[2030-01].cash, v2]]
+  cut 2030-06-30
+q3: 214.8 PLN (exact; 2 courses; horizon none)
+  cut 2030-06-30
+q4: 250 PLN (exact; 1 of 2 courses; horizon none)
+  adjustment: pay[2030-01] by -100.00 PLN on 2030-01-15 (version v2), remaining -110.00 PLN
+  adjustment: pay[2030-01] by 100.00 PLN on 2030-01-10 (version v1), remaining 90.00 PLN
+  unfulfilled: pay[2030-01]
+  unfulfilled: settle[adjustments[pay[2030-01].cash, v1]]
+  unfulfilled: settle[adjustments[pay[2030-01].cash, v2]]
+  cut 2030-06-30
+q5: 214.8 PLN (exact; 2 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  unfulfilled: settle[adjustments[pay[2030-01].cash, v1]]
+  unfulfilled: settle[adjustments[pay[2030-01].cash, v2]]
+  cut 2030-06-30
+q6: 214.8 PLN (exact; 2 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  unfulfilled: settle[adjustments[pay[2030-01].cash, v1]]
+  unfulfilled: settle[adjustments[pay[2030-01].cash, v2]]
+  cut 2030-06-30
+q7: 204.8 PLN (exact; 2 courses; horizon none)
+  adjustment: pay[2030-01] by 100.00 PLN on 2030-01-10 (version v1), remaining 90.00 PLN
+  adjustment: pay[2030-01] by 50.00 PLN on 2030-01-10 (version v1), remaining 40.00 PLN
+  unfulfilled: pay[2030-01]
+  unfulfilled: settle[adjustments[pay[2030-01].cash, v1]]
+  cut 2030-01-12
+q8: 64.8 PLN (exact; 2 courses; horizon none)
+  adjustment: pay[2030-01] by -100.00 PLN on 2030-01-15 (version v2), remaining -110.00 PLN
+  adjustment: pay[2030-01] by -50.00 PLN on 2030-01-15 (version v2), remaining -60.00 PLN
+  adjustment: pay[2030-01] by 100.00 PLN on 2030-01-10 (version v1), remaining 90.00 PLN
+  adjustment: pay[2030-01] by 50.00 PLN on 2030-01-10 (version v1), remaining 40.00 PLN
+  unfulfilled: pay[2030-01]
+  cut 2030-06-30
+q9: 64.8 PLN (exact; 2 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  unfulfilled: settle[adjustments[pay[2030-01].cash, v1]]
+  unfulfilled: settle[adjustments[pay[2030-01].cash, v2]]
+  cut 2030-06-30
+warning: WARN-UNREAD place inne is read by nothing
+,18:courses-changes-06,4:text,1:0,1683:q1: 308 PLN (exact; 2 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  unfulfilled: settle[adjustments[pay[2030-01].cash, v1]]
+  unfulfilled: settle[adjustments[pay[2030-01].cash, v2]]
+  cut 2030-06-30
+q10: 308 PLN (exact; 2 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  unfulfilled: settle[adjustments[pay[2030-01].cash, v1]]
+  unfulfilled: settle[adjustments[pay[2030-01].cash, v2]]
+  cut 2030-06-30
+q2: 282 PLN (exact; 2 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  unfulfilled: settle[adjustments[pay[2030-01].cash, v1]]
+  cut 2030-06-30
+q3: 308 PLN (exact; 2 courses; horizon none)
+  cut 2030-06-30
+q4: 420 PLN (exact; 1 of 2 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  unfulfilled: settle[adjustments[pay[2030-01].cash, v1]]
+  unfulfilled: settle[adjustments[pay[2030-01].cash, v2]]
+  cut 2030-06-30
+q5: 308 PLN (exact; 2 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  unfulfilled: settle[adjustments[pay[2030-01].cash, v1]]
+  unfulfilled: settle[adjustments[pay[2030-01].cash, v2]]
+  cut 2030-06-30
+q6: 282 PLN (exact; 2 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  unfulfilled: settle[adjustments[pay[2030-01].cash, v1]]
+  cut 2030-06-30
+q7: 282 PLN (exact; 2 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  unfulfilled: settle[adjustments[pay[2030-01].cash, v1]]
+  cut 2030-01-09
+q8: 208 PLN (exact; 2 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  cut 2030-06-30
+q9: 208 PLN (exact; 2 courses; horizon none)
+  unfulfilled: pay[2030-01]
+  unfulfilled: settle[adjustments[pay[2030-01].cash, v1]]
+  unfulfilled: settle[adjustments[pay[2030-01].cash, v2]]
+  cut 2030-06-30
+warning: WARN-UNREAD place inne is read by nothing
+,

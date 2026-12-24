@@ -1,0 +1,3 @@
+part beside_known
+  tally 2
+ask x: mean(gain * coin + bal(konto, 2026-01-09))

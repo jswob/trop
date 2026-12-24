@@ -1,0 +1,24 @@
+model m7_zero
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "A form with a factor of 0 is no form: it goes by its courses, and is refused where there is no finite list"
+source src "invented"
+input coin: dist
+input norm: dist
+input nought: num
+def flat: num = nought * coin
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  coin = binomial(1, 0.25)
+  norm = normal(0, 1) to 0.01
+  nought = 0
+ask a_quantile: quantile(nought * coin, 50 %)
+ask b_share: share(nought * coin >= 0)
+ask c_def: share(flat >= 0)
+ask d_defq: quantile(flat + 1, 50 %)
+ask e_norm: share(nought * norm >= 0)
+ask f_literal: share(coin * 0 >= 0)

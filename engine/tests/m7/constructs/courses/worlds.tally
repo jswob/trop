@@ -1,0 +1,42 @@
+model m7_worlds
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "One draw in two scenarios, two readings of an axis and under two pins is one draw"
+source src "invented"
+axis rd
+  tight "one reading"
+  loose "the other"
+input coin: dist
+input sco: dist
+input byax[r in rd]: dist
+input q: num
+input half: num
+input noon: date
+def scoin: num = sco at noon
+def ax: dist
+  rule t = binomial(1, q) when rd == tight
+  rule l = binomial(1, half) when rd == loose
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  coin = binomial(1, 0.25)
+  sco = binomial(1, 0.25)
+  byax[tight] = binomial(1, 0.25)
+  byax[loose] = binomial(1, 0.5)
+  q = 0.25
+  half = 0.5
+  noon = 2026-06-30
+ask a_more: share((scoin as if {scenario sc}) > scoin)
+ask b_sum: mean(scoin + (scoin as if {scenario sc}))
+ask c_in: mean(scoin * coin) in sc
+ask d_diff: diff(share(scoin + coin > 1)) in sc against m7_worlds
+ask e_readings: share((ax as if {rd = loose}) > (ax as if {rd = tight}))
+ask f_keyed: share((byax[rd] as if {rd = loose}) > (byax[rd] as if {rd = tight}))
+ask g_pin: mean(coin + (coin as if {coin = binomial(1, half)}))
+ask h_pinned: share(coin > (coin as if {coin = binomial(1, 1)}))
+ask i_param: share((ax as if {rd = tight, q = half}) > (ax as if {rd = tight}))
+ask j_with: mean(coin * coin) with coin = binomial(1, half)
+ask k_axis: mean(ax * ax)

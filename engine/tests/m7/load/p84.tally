@@ -1,0 +1,24 @@
+model tropek_r7
+  tally 2
+  on 2026-10-17
+  start 2024-01-01
+  end 2056-11-30
+  note "T, M7 (issue #289): P8-4's text, R7 (../../m2/bank/) to 2056-11-30 with drawn.tally's draws: p84 runs 1 000 paths over 30 years, p86 replays path 7 of them (P8-6)."
+
+index cal_year = year 2024..2056
+
+index day = day 2026-10-17..2056-11-30
+
+index month = month 2024-01..2056-11
+
+input goal: money PLN
+
+version p84_goal
+  cite drawn_src
+  governs always
+  known 2026-10-17
+  goal = 8000000
+
+ask p84: mean(net_worth[2056-10-17]), quantile(net_worth[2056-10-17], 0.1), quantile(net_worth[2056-10-17], 0.5), quantile(net_worth[2056-10-17], 0.9), share(net_worth[2056-10-17] >= goal), mean(bal(konto, 2056-10-17)) paths 1000 seed 7
+
+ask p86: net_worth[2056-10-17], bal(konto, 2056-10-17) paths 1000 seed 7 path 7

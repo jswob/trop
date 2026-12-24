@@ -1,0 +1,30 @@
+model m7_beside
+  tally 2
+  on 2026-01-02
+  start 2026-01-01
+  end 2026-02-28
+  note "A balance, a flow, a leg or a count beside a random fact is no known constant: the sum goes by its courses"
+source src "invented"
+unit PLN: currency minor 0.01
+place konto: accounts PLN lives 2026-01-01..
+place world: outside lives 1900-01-01..
+input rain[m in months]: dist
+input coin: dist
+input gain: money PLN
+input dom: int
+input late_day: date
+def held_then: money PLN = bal(konto, late_day)
+move sale[m in months]: transfers
+  on day_of(m, dom)
+  leg cash from world to konto amount round(gain * rain[m], minor(PLN), half-up)
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  opening[konto] = 100 PLN at 2026-01-01 start
+  rain[*] = binomial(1, 0.25)
+  coin = binomial(1, 0.5)
+  gain = 100 PLN
+  dom = 10
+  late_day = 2026-01-31
+ask a_def: mean(held_then + gain * coin)

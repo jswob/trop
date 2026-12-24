@@ -1,0 +1,55 @@
+part r7_drawn
+  tally 2
+  note "T, M7 (issue #289), P8-4: R7's two draws. The fund's year is a factor drawn once a year and known from its first day (2026's, from November), about 6 % a year with a spread of 15 %: each month's price takes a twelfth root of it, in place of the fixed factor. An unplanned bill is drawn each month and paid on the 12th, after the last pay (the 10th at the latest) and before the rule of the 15th, whose low point runs to the day before the next pay: so the rule sees each bill drawn, and none is open in its window."
+  note "Everything random in R7 follows: konto, the rule's three amounts, the units, their value, OKI's tax, net worth. The pay law, the business and the returns don't read a draw."
+
+source drawn_src "invented for P8-4 (PERFORMANCE §8)"
+
+input bill_dom: int
+
+input bill_from: month
+
+input bill_mu: num
+
+input bill_sigma: num
+
+input bill_step: num
+
+input bill_unit: money PLN
+
+input root_step: num
+
+input year_mu: num
+
+input year_sigma: num
+
+input year_step: num
+
+def bill[m in month]: dist = lognormal(bill_mu, bill_sigma) to bill_step at day_of(m, bill_dom)
+
+def month_factor[y in cal_year]: num = pow(year_factor[y], 1 month / 1 year) to root_step at max(start_of(y), start_of(etf_from))
+
+def year_factor[y in cal_year]: dist = lognormal(year_mu, year_sigma) to year_step at max(start_of(y), start_of(etf_from))
+
+move bill_pay[m in month]: transfers
+  on day_of(m, bill_dom)
+  at day_of(m, bill_dom)
+  for m
+  when m >= bill_from
+  leg cash from konto to sklepy amount round(bill_unit * bill[m], minor(PLN), half-up)
+
+version drawn_figures
+  cite drawn_src
+  governs always
+  known 2023-12-31
+  bill_dom = 12
+  bill_from = 2026-11
+  bill_mu = 6 "median e^6 = 403 zl, mean e^6.5 = 665 zl"
+  bill_sigma = 1
+  bill_step = 0.01
+  bill_unit = 1
+  root_step = 0.000000000001 "a month's factor, to the price's own step"
+  year_mu = 0.047 "mean e^(0.047 + 0.15 * 0.15 / 2) = 1.06, the prototype's 6 % a year"
+  year_sigma = 0.15
+  year_step = 0.000001
+  replace rule etf_price.assumed beats seen = round(etf_price[m - 1] * month_factor[year_of(m)], etf_price_step, half-even) when m >= etf_from

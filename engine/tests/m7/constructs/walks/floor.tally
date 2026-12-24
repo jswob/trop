@@ -1,0 +1,35 @@
+model m7_floor
+  tally 2
+  on 2026-01-02
+  start 2026-01-01
+  end 2026-03-31
+  note "A place that can't go below zero refuses the walk on the courses where it would, and only those"
+source src "invented"
+unit PLN: currency minor 0.01
+kind tins: place PLN min 0
+place tin: tins lives 2026-01-01..
+place konto: accounts PLN lives 2026-01-01..
+place world: outside lives 1900-01-01..
+input rain[m in months]: dist
+input need: money PLN
+input dom: int
+move tap[m in months]: transfers
+  on day_of(m, dom)
+  leg cash from tin to world amount round(need * rain[m], minor(PLN), half-up)
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  opening[tin] = 50 PLN at 2026-01-01 start
+  opening[konto] = 10 PLN at 2026-01-01 start
+  rain[*] = binomial(1, 0.25)
+  need = 30 PLN
+  dom = 11
+ask a_january: mean(bal(tin, 2026-01-31))
+ask b_february: mean(bal(tin, 2026-02-28))
+ask c_dry: mean(bal(tin, 2026-02-28) where rain[2026-01] == 0)
+ask d_once: mean(bal(tin, 2026-02-28) where rain[2026-01] + rain[2026-02] <= 1)
+ask e_other: mean(bal(konto, 2026-02-28) + need * rain[2026-01] * rain[2026-02])
+ask f_leg: mean(flows(tap[2026-01], 2026-01))
+ask g_paths: mean(bal(tin, 2026-02-28)) paths 3 seed 2
+ask h_refusedpath: mean(bal(tin, 2026-03-31)) paths 40 seed 1

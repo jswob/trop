@@ -51,6 +51,10 @@ No expected value is worked out by hand. Each law is a relation between runs, an
 | `properties/gen_m2.py`, `properties/m2.corpus` | M2's generator (`SEED = 20261115`) and its 168 records |
 | `properties/laws_m2.py`, `properties/m2.refcore` | M2's laws on refcore, and its 168 runs |
 | `runner/src/laws_m2.rs`, `runner/milestone/m2_properties.rs` | M2's laws in Rust, and M2's tests on the engine |
+| `properties/gen_m7.py`, `properties/m7.corpus` | M7's generator (`SEED = 20261223`) and its 63 records, each a tree of `m7/tree.py` |
+| `properties/laws_m7.py`, `properties/m7.refcore` | M7's law `courses` on refcore, and its 63 runs |
+| `properties/chance_m7.py`, `m7_chance.corpus`, `m7_chance.refcore` | M7's four laws on a path (`draws`, `estimate`, `common`, `foresight`): the generator, the second methods, 237 records and refcore's runs |
+| `m7/courses.py`, `m7/tree.py` | the second method: courses enumerated in exact fractions, and what a tree means on one of them |
 
 ## § M0: the parser's and the format's laws
 
@@ -121,3 +125,64 @@ Milestone M2's part (BUILD-ORDER § M2, "the properties"; DONE gate 6; `MILESTON
 **The hindcasts** (`m2/hindcast/`, `MILESTONE-M2.md` row 3) are the split's and masking's fixed cases: `judge.py` checks that only H3's replay shows a law line and that H8's `as known` K reads equal H0's.
 
 **Not here, and why (M2):** a reading `after m` or a `stated` reading as the late row (E §2 holds them, but a reading's day is #169's ground on refcore, P43); forks on and off (C8, with the forks group's switch).
+
+## § M7: a question about chance, answered twice
+
+Milestone M7's part (BUILD-ORDER § M7; DONE gate 6), written by T for issue #289, chunk C4, 2026-12-23. The law `courses`: an answer over courses (L §5.16) is the one a plain enumeration gives, and so are how many courses `where` kept, how many there were, and the horizon; a refusal has the enumeration's code, and a hole is a hole. The other laws weigh the engine against refcore or against itself. This one holds both to a second method, since a wrong figure here is a chance somebody acts on.
+
+1. **The generator** `properties/gen_m7.py` (`SEED = 20261223`, seventeen families of seven texts) writes `properties/m7.corpus`: 119 records, 920 asks of at most 700 courses. A text is made as a tree with two readings, Tally's words and a value on one course (`m7/tree.py`, written from `LANGUAGE.md` alone). It shares no line with refcore or the engine. Eight of the families are on `m7/forms.py`. Six are what the review of #290's mends found missing: a bank row that stands in for a movement or a decision (`stood`), a change settled on or before its own day, as a plan and as a row (`settled`), a sample pin inside a rule's def, alone and under the asker's (`supposed`), a decision that reads a later plan's leg (`future`), several movements on one day (`busy`), a def that looks ahead with a `random` clause (`looked`). Two more: a row or a settlement on a forecast's first day (`first`), and two changes to one plan (`changes`).
+2. **The proof on the oracle:** `properties/laws_m7.py`. **Result, 2026-12-24, refcore of tally 2.3.2 as merged (75faf0d3): 851 of 920 asks agree, 0 differ unheld, 13 texts are held.** The other 69 lines, by cause: 38 in the seven `busy` texts count the draws of the whole day for a leg that is read as far as its own booking (#290 item 6; the figures agree); 10 in `dates-05`, `future-01` and `supposed-03` leave the draw of another place, or of an amount that comes to 0, out of a balance's horizon (#290 item 12; L §5.16, "every movement by then, at any place"); 21 in `first-00`, `-01` and `-06` are wrong figures: a forecast that starts on the day of a bank row leaves the row out (#293; L §5.14.1: only observations "after t" are unused; both engines). `m7.text` holds each of the 69 as the enumeration has it, written by `laws_m7.py`, whose `--check` ties the file to it.
+3. **The law can fall:** `laws_m7.py --self-test` holds refcore's stored lines to twenty-two faulty enumerations, each a way to print a wrong number, and to themselves with a digit or a count changed. Each faulty enumeration must be caught by 3 texts or more; the fewest is 3. Where refcore's line is wrong without a fault, the faulty enumeration is held to the sound one.
+4. **On the engine:** `runner/milestone/m7_laws.rs` holds the engine's lines to `m7.refcore`, and for the held cases to the text's lines (`m7.text`, read by `runner/src/laws_m7.rs`): the families with no movement for the builder's G2, those with one and those beside bank rows for G3, those on what a rule may know for C. `test = false` until M7's marker.
+
+| Family | What it leans on |
+|---|---|
+| `twice` | a draw read in two terms, through two defs, and again in `where`; a query inside a query |
+| `dates` | one draw at two or three law dates under different distributions, by defs and by a movement |
+| `chain` | a draw whose distribution reads the draw before it |
+| `where` | `where` read before the value: another draw, the same one, one that keeps the refused courses out, one that keeps nothing |
+| `stops` | `any`, `all`, `or`, `and`, `if` that stop early, beside refused operands |
+| `walk` | balances whose movements book draws, a sweep that reacts, a draw beside its own balance |
+| `days` | movements whose day is drawn, asked before, between and after |
+| `cuts` | outcomes known at a later cut, movements booked before that, and the back-pay hole that follows (L §5.14.3) |
+| `worlds` | a draw under two distributions side by side, pinned, and with its outcome or its uniform fixed |
+
+| Planted fault | Texts that catch it, of 62 |
+|---|---|
+| a repeated read draws again | 55 |
+| the law date is in the address | 6 |
+| a what-if draws its own luck | 13 |
+| what needn't be read is drawn | 39 |
+| a refused term refuses what another decides (`any`, `all`) | 7 |
+| `or`, `and` decide over a refused left operand | 7 |
+| `where` doesn't weigh again | 51 |
+| `where` is read after the value | 47 |
+| a movement is booked as known at the cut, not on its day | 6 |
+| a later-known change passes in silence | 6 |
+| a balance reads the walk to its end | 30 |
+
+### The laws on a path
+
+`properties/chance_m7.py` (`SEED = 20261223`) makes the texts, holds refcore's lines to a second method, and stores them; `m7_laws` holds the engine to the same lines. **Result, 2026-12-24, refcore of tally 2.3.2 as merged (75faf0d3): 237 texts, 0 break a law.** None of it uses refcore's code or the engine's.
+
+| Law | What must be true | The second method | Texts |
+|---|---|---|---|
+| `draws` | a sample is `quantile(D, u)` at the address's own u, correctly rounded to its step (L §5.16) | u from `hashlib`; the quantile of a normal, lognormal, exponential, gamma and poisson proven by `m6/second.py`'s outward-rounded enclosures; the others in whole numbers. Nine distributions, 45 random inputs each and 10 whose u lies beside an edge, the nearest of 4 000 seeds | 9 texts, 495 samples |
+| `estimate` | an answer over 2 000 paths lies where the exact answer over courses says it may | 180 of law 6's asks, its own enumeration. A share, a quantile and what `where` kept by the binomial's tail; a mean by its exact variance; each fails below 1 in 100 000. All 105 scores of a mean or a share together: chi-square 117.6, chance 0.378, which fails below 1 in 10 000 | 180 |
+| `common` | the same path draws the same u at the same address in the model, a scenario, under `as if` and at each option of an axis | each listed u against the hash, each value against that world's own distribution | 24 texts, 480 replays |
+| `foresight` | a decision on a path sees no draw before its day: it counts an open one at its mean, a pinned one too, and a later pin moves nothing earlier | the household's four months worked out by hand in 15 lines | 24 texts, 72 runs |
+
+**The seeds of `estimate` are fixed.** A seed that fails is a finding, never a reason to take another.
+
+| Planted fault | Law | Caught by |
+|---|---|---|
+| the hash's eight bytes read from the wrong end | `draws` | 9 |
+| the seed and the path change places in the address | `draws` | 9 |
+| a sample worked out to too few digits, then rounded | `draws` | 9 |
+| a path draws with other weights than a course | `estimate` | 19 |
+| two addresses of one distribution share a draw | `estimate` | 21 |
+| the world's name enters the address | `common` | 24 |
+| a decision reads the draw of the day after it | `foresight` | 18 |
+| a decision knows a pinned outcome before it shows | `foresight` | 18 |
+
+**Not here, and why (M7):** in `courses`: continuous draws and `negbin`, `poisson` (no finite list: the closed forms' vectors, and `draws`); a draw's day that decides the order of two decisions (L §5.14.2 orders them, and a text here has one decision a day); parts, fills and members under chance.

@@ -1,0 +1,50 @@
+model m7_line
+  tally 2
+  on 2026-01-02
+  start 2026-01-01
+  end 2026-04-30
+  note "A projection counts each sale still open by the clause; what came before its first day is as drawn"
+source src "invented"
+unit PLN: currency minor 0.01
+place konto: accounts PLN lives 2026-01-01..
+place world: outside lives 1900-01-01..
+input rain[m in months]: dist
+input gain: money PLN
+input goal: money PLN
+input dom: int
+input h: num
+input nought: num
+move sale[m in months]: transfers
+  on day_of(m, dom)
+  leg cash from world to konto amount round(gain * rain[m], minor(PLN), half-up)
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  opening[konto] = 200 PLN at 2026-01-01 start
+  rain[*] = binomial(1, 0.25)
+  gain = 100 PLN
+  goal = 275 PLN
+  dom = 10
+  h = ?"which level?"
+  nought = 0
+ask a_mean: bal(konto, 2026-03-31) from 2026-01-01 random at mean
+ask b_high: bal(konto, 2026-03-31) from 2026-01-01 random at quantile(0.8)
+ask c_low: bal(konto, 2026-03-31) from 2026-01-01 random at quantile(0.75)
+ask d_free: mean(bal(konto, 2026-03-31) from 2026-01-01)
+ask e_known: mean(bal(konto, 2026-03-31) from 2026-01-01 random at mean)
+ask f_later: mean(bal(konto, 2026-03-31) from 2026-02-15 random at mean)
+ask g_onday: mean(bal(konto, 2026-03-31) from 2026-01-10 random at mean)
+ask h_dayafter: mean(bal(konto, 2026-03-31) from 2026-01-11 random at mean)
+ask i_online: mean(bal(konto, 2026-03-31) from 2026-02-15) random at mean
+ask j_both: mean(bal(konto, 2026-03-31) from 2026-02-15 random at quantile(0.8)) random at mean
+ask k_nolook: mean(bal(konto, 2026-03-31)) random at mean
+ask l_beside: share((bal(konto, 2026-03-31) from 2026-02-15 random at mean) >= bal(konto, 2026-03-31))
+ask m_level: bal(konto, 2026-03-31) from 2026-01-01 random at quantile(h)
+ask n_zero: bal(konto, 2026-03-31) from 2026-01-01 random at quantile(nought)
+ask o_explain: explain bal(konto, 2026-01-31) from 2026-01-01 random at mean
+ask p_check: check bal(konto, 2026-03-31) from 2026-01-01 random at mean == goal
+ask q_pinned: bal(konto, 2026-03-31) from 2026-01-01 random at mean with rain[2026-02] = binomial(1, 1)
+ask r_paths: mean(bal(konto, 2026-03-31) from 2026-02-15 random at mean) paths 40 seed 1
+ask s_replay: bal(konto, 2026-03-31) from 2026-02-15 random at mean paths 40 seed 1 path 3
+ask t_sample: bal(konto, 2026-03-31) from 2026-01-01 random at mean with sample rain[2026-02] = 1

@@ -1,0 +1,33 @@
+model m7_views
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "check, solve, explain and partial take a closed form as any number"
+source src "invented"
+input coin: dist
+input die: dist
+input q: num
+input two: num
+input h: num
+def ps: dist = binomial(1, q)
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  coin = binomial(1, 0.25)
+  die = binomial(5, 0.4)
+  q = 0.5
+  two = 2
+  h = ?"how much?"
+ask a_ok: check mean(die) == two
+ask b_differs: check share(coin == 1) == q
+ask c_solve: solve share(ps == 1) == mean(coin) for q in [0, 1] to 0.01
+ask d_solve: solve mean(coin * two) == q for two in [0, 4] to 0.01
+ask e_nosign: solve mean(coin) == two for q in [0, 1] to 0.01
+ask f_partial: mean(coin + h) partial
+ask g_partial: mean(coin) + h partial
+ask h_factor: mean(coin) * h partial
+ask i_explain: explain q with q = mean(coin)
+ask j_clause: mean(coin) random at mean
+ask k_readers: readers-of q

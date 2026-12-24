@@ -1,0 +1,41 @@
+model m7_limit
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "More than 100 000 courses is refused, whatever they hold, and so is a draw with no finite list; the first in canonical order is named"
+source src "invented"
+index bs = 1..20
+input big[i in bs]: dist
+input sure[i in bs]: dist
+input many: dist
+input fails: dist
+input norm: dist
+input coin: dist
+input h: num
+input nought: num
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  big[*] = binomial(1, 0.5)
+  sure[*] = binomial(1, 1)
+  many = binomial(100001, 0.5)
+  fails = poisson(2)
+  norm = normal(0, 1) to 0.01
+  coin = binomial(1, 0.5)
+  h = ?"how much?"
+  nought = 0
+ask a_many: mean(many * many)
+ask b_hole: mean(many * many + h)
+ask c_where: mean(many * many where many > 0)
+ask d_sure: mean(sum(sure[i] for i in bs))
+ask e_any: share(any(big[i] == 1 for i in bs))
+ask f_seventeen: mean(sum(big[i] for i in bs where i <= 17))
+ask g_named: mean(norm * fails)
+ask h_turned: mean(fails * norm)
+ask i_beforefault: mean(if coin == 1 then 1 / nought else fails)
+ask j_afterfault: mean(if coin == 0 then 1 / nought else fails)
+ask k_spared: mean((if coin == 1 then fails else 0) where coin == 0)
+ask l_inner: share(coin > mean(norm * norm))
+ask m_closed: mean(many + fails + norm)

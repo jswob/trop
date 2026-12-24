@@ -1,0 +1,32 @@
+model m7_holeday
+  tally 2
+  on 2026-01-02
+  start 2026-01-01
+  end 2026-03-31
+  note "A movement whose day nobody knows makes the balance a hole on every course, whatever is drawn for it"
+source src "invented"
+unit PLN: currency minor 0.01
+place konto: accounts PLN lives 2026-01-01..
+place tin: accounts PLN lives 2026-01-01..
+place world: outside lives 1900-01-01..
+input coin: dist
+input may_day: date
+input fee: money PLN
+move maybe: transfers
+  on may_day
+  when coin == 1
+  leg cash from tin to world amount fee
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  opening[konto] = 100 PLN at 2026-01-01 start
+  opening[tin] = 100 PLN at 2026-01-01 start
+  coin = binomial(1, 0.25)
+  may_day = window(2026-02-05, 2026-02-20)
+  fee = 1 PLN
+ask a_mean: mean(bal(tin, 2026-02-28))
+ask b_never: mean(bal(tin, 2026-02-28) where coin == 0)
+ask c_pinned: mean(bal(tin, 2026-02-28)) with may_day = 2026-02-10
+ask d_path: bal(tin, 2026-02-28) paths 9 seed 1 path 1
+ask e_other: mean(bal(konto, 2026-02-28) + fee * coin * coin)

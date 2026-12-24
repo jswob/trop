@@ -1,0 +1,24 @@
+model tropek_r7
+  tally 2
+  on 2026-10-17
+  start 2024-01-01
+  end 2028-06-30
+  note "T, M7 (issue #289): P8-4's text on a horizon refcore can run, 2028-06-30: the same files, the same draws at the same addresses, a few paths."
+
+index cal_year = year 2024..2028
+
+index day = day 2026-10-17..2028-06-30
+
+index month = month 2024-01..2028-06
+
+input goal: money PLN
+
+version p84_goal
+  cite drawn_src
+  governs always
+  known 2026-10-17
+  goal = 360000
+
+ask p84: mean(net_worth[2028-06-06]), quantile(net_worth[2028-06-06], 0.1), quantile(net_worth[2028-06-06], 0.5), quantile(net_worth[2028-06-06], 0.9), share(net_worth[2028-06-06] >= goal), mean(bal(konto, 2028-06-06)) paths 2 seed 7
+
+ask p86: net_worth[2028-06-06], bal(konto, 2028-06-06) paths 2 seed 7 path 2

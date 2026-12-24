@@ -1,0 +1,37 @@
+model m7_dayread
+  tally 2
+  on 2026-01-02
+  start 2026-01-01
+  end 2026-03-31
+  note "A read of a movement's day or leg reads the walk as far as that movement's booking, on the day its draw gives"
+source src "invented"
+unit PLN: currency minor 0.01
+place konto: accounts PLN lives 2026-01-01..
+place world: outside lives 1900-01-01..
+input slip: dist
+input heavy: dist
+input step30: int
+input due: date
+input sale_day: date
+input fine: money PLN
+move late: transfers
+  on add_days(due, step30 * slip)
+  leg cash from konto to world amount fine
+move sale: transfers
+  on sale_day
+  leg cash from world to konto amount round(fine * heavy, minor(PLN), half-up)
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  opening[konto] = 100 PLN at 2026-01-01 start
+  slip = binomial(1, 0.25)
+  heavy = poisson(2)
+  step30 = 30
+  due = 2026-01-05
+  sale_day = 2026-03-10
+  fine = 8 PLN
+ask a_day: share(late.day > 2026-01-31)
+ask b_leg: mean(late.cash.amount + fine * slip * slip)
+ask c_balance: mean(bal(konto, 2026-01-31))
+ask d_replay: late.day paths 9 seed 1 path 2

@@ -1,0 +1,36 @@
+model m7_faults
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "Over paths the lowest refused path refuses the query; with none refused the holes are all named"
+source src "invented"
+index is = 1..2
+input coin[i in is]: dist
+input h: num
+input other: num
+input nought: num
+input unsaid: num
+def p_hole: num = if coin[1] == 1 then h else if coin[2] == 1 then other else 0
+def p_both: num = if coin[1] == 1 then h else if coin[2] == 1 then 1 / nought else 0
+def p_two: num = if coin[1] == 1 then ln(nought) to 1e-3 else 1 / nought
+def p_none: num = if coin[1] == 1 then unsaid else 0
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  coin[*] = binomial(1, 0.25)
+  h = ?"how much?"
+  other = ?"and how many?"
+  nought = 0
+  unsaid = none
+ask a_holes: mean(p_hole) paths 9 seed 3
+ask b_both: mean(p_both) paths 9 seed 3
+ask c_lowest: mean(p_two) paths 9 seed 3
+ask d_lowestother: mean(p_two) paths 9 seed 8
+ask e_pair: mean(p_both), mean(p_hole) paths 9 seed 3
+ask f_spared: mean(p_hole where coin[1] == 0) paths 9 seed 3
+ask g_none: mean(p_none) paths 9 seed 3
+ask h_replay: p_two paths 9 seed 8 path 1
+ask i_replayhole: p_hole paths 9 seed 3 path 1
+ask j_replaynext: p_hole paths 9 seed 3 path 2

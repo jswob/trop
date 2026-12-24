@@ -1,0 +1,44 @@
+model m7_known
+  tally 2
+  on 2026-02-20
+  start 2026-01-01
+  end 2026-03-31
+  note "An outcome dated to the day it shows is booked as known; one written down later leaves the paid sale open to back pay"
+source src "invented"
+unit PLN: currency minor 0.01
+place konto: accounts PLN lives 2026-01-01..
+place world: outside lives 1900-01-01..
+input rain[m in months]: dist
+input gain: money PLN
+input dom: int
+input early_day: date
+move sale[m in months]: transfers
+  on day_of(m, dom)
+  leg cash from world to konto amount round(gain * rain[m], minor(PLN), half-up)
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  opening[konto] = 100 PLN at 2026-01-01 start
+  rain[*] = binomial(1, 0.25)
+  gain = 100 PLN
+  dom = 10
+  early_day = 2026-02-05
+version told_late
+  cite src
+  governs always
+  known 2026-02-15
+  rain[2026-01] = binomial(1, 1) "it rained"
+version told_onday
+  cite src
+  governs always
+  known 2026-02-10
+  rain[2026-02] = binomial(1, 0) "it stayed dry"
+ask a_before: mean(bal(konto, 2026-02-14))
+ask b_after: mean(bal(konto, 2026-02-15))
+ask c_january: mean(bal(konto, 2026-01-31))
+ask d_fact: mean(rain[2026-01]), mean(rain[2026-02])
+ask e_then: mean(bal(konto, 2026-02-14)) as known 2026-02-05
+ask f_later: mean(bal(konto, 2026-03-31) - bal(konto, 2026-03-01))
+ask g_paths: mean(bal(konto, 2026-02-15)) paths 9 seed 1
+ask h_both: share(rain[2026-01] > (rain[2026-01] as if {known early_day}))
