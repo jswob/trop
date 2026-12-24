@@ -1,0 +1,35 @@
+model open_key
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+source s "invented"
+unit PLN: currency minor 0.01
+index os: open
+input mark[k in os]: num
+place acct: accounts PLN lives 2026-01-01..
+place shop: accounts PLN lives 2026-01-01..
+input d1: date
+input dx: date
+input m: month
+input fee: money PLN
+move pay: transfers
+  on d1
+  at dx
+  leg cash from acct to shop amount fee
+ask changes: count(a in adjustments over m)
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  d1 = 2026-02-10
+  dx = ? "which law?"
+  m = 2026-04
+  fee = 7.00 PLN
+  opening[acct] = 500.00 PLN at 2026-01-01 start
+  opening[shop] = 0.00 PLN at 2026-01-01 start
+version later
+  cite s
+  governs always
+  known 2026-04-20
+  mark[zed] = 1

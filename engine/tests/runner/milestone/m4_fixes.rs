@@ -102,7 +102,7 @@ mod tests {
     ];
 
     /// tally 2.3.2's groups (#287), a list apart for the same reason.
-    const T232_GROUPS: [&str; 31] = [
+    const T232_GROUPS: [&str; 33] = [
         "fixes-t232adjust",
         "fixes-t232ahead",
         "fixes-t232bound",
@@ -116,8 +116,10 @@ mod tests {
         "fixes-t232gate",
         "fixes-t232given",
         "fixes-t232keys",
+        "fixes-t232known",
         "fixes-t232left",
         "fixes-t232lists",
+        "fixes-t232mutants",
         "fixes-t232names",
         "fixes-t232odds",
         "fixes-t232one",
@@ -1045,6 +1047,23 @@ mod tests {
                 of(explained)
             );
         }
+    }
+
+    /// The round's planted faults that a text can kill (#287; R-87, the mutation run on 0b2c6664):
+    /// each ask is one that a surviving mutant answered otherwise, its figure worked from the
+    /// spec by hand. `m4/fixes/t232c/mutants/`.
+    #[test]
+    fn m4_fixes_t232mutants() {
+        group_holds(VECTORS, "fixes-t232mutants");
+    }
+
+    /// What sorting those faults found (#287, rulings 88 and 89): an attribute read through a
+    /// binding that keeps a refused leg's planned amount (#302), and a day's batch checked without
+    /// the amounts a lifespan refused (#303, a debt), both held; and beside them the texts a mend
+    /// may not change (L §8, E §4.2 step 5). `m4/fixes/t232c/known/`.
+    #[test]
+    fn m4_fixes_t232known() {
+        group_holds(VECTORS, "fixes-t232known");
     }
 
     /// Chance as the paper check of M7 left it (#287, #290 items 1 to 4 and 6 to 10; L §5.16;

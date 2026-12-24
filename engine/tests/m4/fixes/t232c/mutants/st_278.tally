@@ -1,0 +1,417 @@
+model st
+  tally 2
+  on 2026-04-08
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+unit EUR: currency minor 0.01
+
+kind maybe: transfers uncertain
+
+kind twos: event certain
+  leg cash: PLN
+  leg fee: PLN
+
+kind swaps: event certain
+  leg out: EUR
+  leg paid: PLN
+
+kind settles: transfers
+
+kind basics: transfers
+
+index month = month 2026-01..2026-06
+
+index w = int 1..3
+
+place world: outside lives 1900-01-01..
+
+place p0: accounts PLN lives 2026-01-01..
+
+place p1: accounts PLN lives 2026-01-01..
+
+place p2: accounts PLN lives 2026-01-01..
+
+place e0: accounts EUR lives 2026-01-01..
+
+input bank: observed
+
+input zz: int
+
+input zn: int
+
+input nine: int
+
+input two: money EUR
+
+input lag: int
+
+input oneq: money PLN
+
+input top: money PLN
+
+input sv: money PLN
+
+input rate[m in month]: num PLN/EUR
+
+input step1: money PLN
+
+input backd: date
+
+input zend: date
+
+input lim: money PLN
+
+def lowv[m in month]: money PLN = min(bal(p0, d) from start_of(m) for d in start_of(m) .. zend step 1 day)
+
+def goal[m in month]: money PLN = max(0 PLN, lim - (bal(p1, zend) from end_of(m)))
+
+def stepd[d in days]: money PLN = step1 at d
+
+def share1[m in month]: money PLN = prorata(top, a0[j] for j in month, m, minor(PLN), down, rest last)
+
+def carry[m in month]: money PLN = last(stated[p0], end_of(m))
+
+def held2[m in month]: money PLN = bal(p0, end_of(m)) + round((value(e0, end_of(m)) in PLN by rate[m]), minor(PLN), down)
+
+input gon0[m in month]: int
+
+input gamt0[m in month]: int
+
+input d0[m in month]: date
+
+input a0[m in month]: money PLN
+
+input w0[m in month]: bool
+
+move mv0[m in month]: basics
+  on if zn / gon0[m] == nine then d0[m] else d0[m]
+  leg cash from p0 to p2 amount if zn / gamt0[m] == nine then a0[m] else a0[m]
+
+input gon1[m in month]: int
+
+input gto1[m in month]: int
+
+input d1[m in month]: date
+
+input a1[m in month]: money PLN
+
+input w1[m in month]: bool
+
+move mv1[m in month]: swaps
+  on if zn / gon1[m] == nine then d1[m] else d1[m]
+  when w1[m]
+  leg out from world to e0 amount two
+  leg paid from world to p0 amount a1[m]
+
+input gon2[m in month]: int
+
+input gwhen2[m in month]: int
+
+input gto2[m in month]: int
+
+input d2[m in month]: date
+
+input a2[m in month]: money PLN
+
+input w2[m in month]: bool
+
+move mv2[m in month]: transfers
+  on if zn / gon2[m] == nine then d2[m] else d2[m]
+  when w2[m] and zn / gwhen2[m] != nine
+  leg cash from p2 to if zn / gto2[m] == nine then world else world amount a2[m]
+
+input gwhen3[m in month]: int
+
+input gamt3[m in month]: int
+
+input d3[m in month]: date
+
+input a3[m in month]: money PLN
+
+input w3[m in month]: bool
+
+move mv3[m in month]: transfers
+  on d3[m]
+  when w3[m] and zn / gwhen3[m] != nine
+  reads p0
+  leg cash from p0 to world amount if zn / gamt3[m] == nine then min(a3[m], max(0 PLN, bal(p0, zend) from d3[m])) else min(a3[m], max(0 PLN, bal(p0, zend) from d3[m]))
+
+move post[e in basics over ..]: transfers
+  on add_days(e.day, lag)
+  leg cash from p1 to world amount e.cash.amount
+
+move back[a in adjustments over .. where a.adjusts in basics]: settles
+  on a.day
+  leg cash from world to p2 amount max(0 PLN, a.change)
+  fulfils a
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  zz = 0
+  nine = 9
+  lag = 3
+  two = 2.00 EUR
+  oneq = 1.00 PLN
+  zn = 3
+  top = 200.00 PLN
+  sv = 5.00 PLN
+  zend = 2026-07-31
+  lim = 50.00 PLN
+  backd = 2026-08-03
+  rate[2026-01] = 4.17 PLN/EUR
+  rate[2026-02] = 4.49 PLN/EUR
+  rate[2026-03] = 4.01 PLN/EUR
+  rate[2026-04] = 4.60 PLN/EUR assumed "rate"
+  rate[2026-05] = 4.05 PLN/EUR assumed "rate"
+  rate[2026-06] = 4.26 PLN/EUR assumed "rate"
+  gon0[2026-01] = 1
+  gamt0[2026-01] = 1
+  d0[2026-01] = 2026-01-21
+  a0[2026-01] = 73.00 PLN
+  w0[2026-01] = true
+  gon0[2026-02] = 1
+  gamt0[2026-02] = 1
+  d0[2026-02] = 2026-02-13
+  a0[2026-02] = 72.00 PLN
+  w0[2026-02] = true
+  gon0[2026-03] = 1
+  gamt0[2026-03] = 1
+  d0[2026-03] = 2026-03-17
+  a0[2026-03] = 7.00 PLN
+  w0[2026-03] = true
+  gon0[2026-04] = 1
+  gamt0[2026-04] = 1
+  d0[2026-04] = 2026-04-02
+  a0[2026-04] = 42.00 PLN
+  w0[2026-04] = true
+  gon0[2026-05] = 1
+  gamt0[2026-05] = 1
+  d0[2026-05] = 2026-05-12
+  a0[2026-05] = 7.00 PLN
+  w0[2026-05] = false
+  gon0[2026-06] = 1
+  gamt0[2026-06] = 1
+  d0[2026-06] = 2026-06-25
+  a0[2026-06] = 3.00 PLN
+  w0[2026-06] = true
+  gon1[2026-01] = 1
+  gto1[2026-01] = 1
+  d1[2026-01] = 2026-01-26 assumed "day"
+  a1[2026-01] = 67.00 PLN
+  w1[2026-01] = true
+  gon1[2026-02] = 1
+  gto1[2026-02] = ? "gate?"
+  d1[2026-02] = ? "when?"
+  a1[2026-02] = 78.00 PLN
+  w1[2026-02] = true
+  gon1[2026-03] = 1
+  gto1[2026-03] = 1
+  d1[2026-03] = 2026-03-04
+  a1[2026-03] = 0.00 PLN
+  w1[2026-03] = true
+  gon1[2026-04] = 1
+  gto1[2026-04] = 1
+  d1[2026-04] = 2026-04-16 assumed "day"
+  a1[2026-04] = 85.00 PLN
+  w1[2026-04] = true
+  gon1[2026-05] = 1
+  gto1[2026-05] = 1
+  d1[2026-05] = 2026-05-05 assumed "day"
+  a1[2026-05] = 71.00 PLN
+  w1[2026-05] = true
+  gon1[2026-06] = 1
+  gto1[2026-06] = 1
+  d1[2026-06] = 2026-06-06
+  a1[2026-06] = 0.00 PLN
+  w1[2026-06] = true
+  gon2[2026-01] = 1
+  gwhen2[2026-01] = 1
+  gto2[2026-01] = 1
+  d2[2026-01] = 2026-01-08
+  a2[2026-01] = 7.00 PLN
+  w2[2026-01] = true
+  gon2[2026-02] = 1
+  gwhen2[2026-02] = 1
+  gto2[2026-02] = 1
+  d2[2026-02] = 2026-02-17
+  a2[2026-02] = 0.00 PLN
+  w2[2026-02] = true
+  gon2[2026-03] = 1
+  gwhen2[2026-03] = 1
+  gto2[2026-03] = 1
+  d2[2026-03] = 2026-03-18
+  a2[2026-03] = 38.00 PLN
+  w2[2026-03] = false
+  gon2[2026-04] = 1
+  gwhen2[2026-04] = 1
+  gto2[2026-04] = 1
+  d2[2026-04] = 2026-04-17 assumed "day"
+  a2[2026-04] = 24.00 PLN
+  w2[2026-04] = true
+  gon2[2026-05] = 1
+  gwhen2[2026-05] = 1
+  gto2[2026-05] = 1
+  d2[2026-05] = 2026-05-10
+  a2[2026-05] = 0.00 PLN
+  w2[2026-05] = true
+  gon2[2026-06] = 1
+  gwhen2[2026-06] = 1
+  gto2[2026-06] = 1
+  d2[2026-06] = 2026-06-16 assumed "day"
+  a2[2026-06] = 12.00 PLN assumed "about"
+  w2[2026-06] = true
+  gwhen3[2026-01] = 1
+  gamt3[2026-01] = 1
+  d3[2026-01] = 2026-01-02 assumed "day"
+  a3[2026-01] = 73.00 PLN
+  w3[2026-01] = false assumed "no"
+  gwhen3[2026-02] = 1
+  gamt3[2026-02] = 1
+  d3[2026-02] = 2026-02-20
+  a3[2026-02] = 52.00 PLN
+  w3[2026-02] = ? "is it?"
+  gwhen3[2026-03] = 1
+  gamt3[2026-03] = 1
+  d3[2026-03] = 2026-03-21 assumed "day"
+  a3[2026-03] = 12.00 PLN assumed "about"
+  w3[2026-03] = true
+  gwhen3[2026-04] = 1
+  gamt3[2026-04] = 1
+  d3[2026-04] = 2026-04-22 assumed "day"
+  a3[2026-04] = 73.00 PLN
+  w3[2026-04] = true
+  gwhen3[2026-05] = 1
+  gamt3[2026-05] = 1
+  d3[2026-05] = 2026-05-16 assumed "day"
+  a3[2026-05] = 77.00 PLN
+  w3[2026-05] = true
+  gwhen3[2026-06] = 1
+  gamt3[2026-06] = 1
+  d3[2026-06] = 2026-06-04
+  a3[2026-06] = 84.00 PLN
+  w3[2026-06] = true
+  opening[p0] = 100.00 PLN at 2026-01-01 start
+  opening[p1] = 100.00 PLN at 2026-01-01 start
+  opening[p2] = 100.00 PLN at 2026-01-01 start
+  opening[e0] = 10.00 EUR at 2026-01-01 start
+
+version stepped
+  cite s
+  governs always
+  known 2026-01-01
+  step1 = 3.00 PLN governs 2026-01-01..2026-03-31
+  step1 = 4.00 PLN governs 2026-04-01..
+
+version rowsv
+  cite s
+  governs always
+  known 2026-01-02
+  bank[r0_03] = (on: 2026-03-29, kind: transfers, leg cash from p0 to p2 amount 27.00 PLN, fulfils: mv0[2026-03])
+  bank[r0_05] = (on: 2026-05-22, kind: transfers, leg cash from p0 to p2 amount 32.00 PLN, fulfils: mv0[2026-05])
+  bank[r0_06] = (on: 2026-05-31, kind: transfers, leg cash from p0 to p2 amount 14.00 PLN, fulfils: mv0[2026-06])
+  bank[r1_01] = (on: 2026-01-01, kind: swaps, leg out from e0 to world amount 2.00 EUR, leg paid from world to p0 amount 34.00 PLN, fulfils: mv1[2026-01])
+  bank[r1_03] = (on: 2026-03-17, kind: swaps, leg out from e0 to world amount 2.00 EUR, leg paid from world to p0 amount 4.00 PLN, fulfils: mv1[2026-03])
+  bank[r1_04] = (on: 2026-04-01, kind: swaps, leg out from e0 to world amount 2.00 EUR, leg paid from world to p0 amount 35.00 PLN)
+  bank[r2_03] = (on: 2026-03-22, kind: transfers, leg cash from p2 to world amount 27.00 PLN)
+  bank[r2_04] = (on: 2026-04-26, kind: transfers, leg cash from p2 to p0 amount 50.00 PLN, fulfils: mv2[2026-04])
+  bank[r3_04] = (on: 2026-04-30, kind: transfers, leg cash from p0 to world amount 45.00 PLN, fulfils: mv3[2026-04])
+  bank[r3_06] = (on: 2026-06-18, kind: transfers, leg cash from p0 to world amount 24.00 PLN)
+
+version l1
+  cite s
+  governs always
+  known 2026-02-06
+  replace gon0[2026-05] = 3
+  replace gamt0[2026-05] = 0
+  replace a1[2026-02] = 12.00 PLN assumed "later"
+  replace w2[2026-02] = false
+  replace gon2[2026-04] = 3
+  replace d3[2026-01] = 2026-06-08
+
+version l2
+  cite s
+  governs always
+  known 2026-03-29
+  replace gon0[2026-02] = 3
+  replace gamt0[2026-02] = 0
+  replace gon1[2026-01] = 3
+  replace gon2[2026-05] = 0
+  replace gon2[2026-06] = 1 assumed "now"
+  replace bank[r0_03] = (on: 2026-03-29, kind: transfers, leg cash from p0 to p2 amount 27.00 PLN)
+  replace bank[r1_01] = (on: 2026-01-01, kind: swaps, leg out from e0 to world amount 2.00 EUR, leg paid from world to p0 amount 34.50 PLN, fulfils: mv1[2026-01])
+  bank[r2_05] = (on: 2026-05-28, kind: transfers, leg cash from p2 to world amount 50.00 PLN, fulfils: mv2[2026-05])
+
+ask k0: (min(bal(p0, d) from 2026-04-08 for d in 2026-04-08 .. 2026-07-01 step 1 day)) as if {backd = 2026-07-24}, min(bal(p1, d) from 2026-04-19 for d in 2026-04-19 .. 2026-05-24 step 1 day) with gto2[2026-02] = 0
+
+ask k1: max(e.day for e in basics over ..) partial
+
+ask k2: bal(e0, 2026-04-28) from 2026-04-08 as known 2026-04-05
+
+ask k3: explain bal(p0, 2026-10-09) from 2026-07-07
+
+ask k4: (min(bal(p0, d) for d in 2026-02-25 .. 2026-04-08 step 1 day)) as if {known 2026-03-27}
+
+ask k5: residuals p2 2026-07-31 .. 2026-08-03
+
+ask k6: bal(p0, 2026-09-01) modelled with known 2026-02-26
+
+ask k7: solve bal(p0, 2026-10-27) == lim for sv in [0 PLN, 900 PLN] to 1 PLN in up
+
+ask k8: inputs-of mv0[2026-06].cash.amount in up
+
+ask k9: flows(p1, 2026-05-01 .. 2026-06-23) with backd = 2026-07-24
+
+ask k10: value(e0, 2026-07-27) in PLN by rate[2026-06], goal[2026-01] with backd = 2026-05-17
+
+ask k11: mv1[2026-03].paid.amount, mv0[2026-01].cash.from, bal(p1, 2026-06-22) from 2026-04-08
+
+ask k12: bal(p1, end_of(m)) for m in month
+
+ask k13: count(e in transfers over ..), observed(mv2[2026-03]) == none, bal(p1, 2026-03-28) as known 2026-03-17
+
+ask k14: (bal(e0, 2026-07-23) from 2026-02-11) as if {backd = 2026-08-09}, bal(e0, 2026-08-21 start), max(e.day for e in basics over 2026-05) in up
+
+ask k15: bal(p2, end_of(m)) for m in month as known start_of(m)
+
+ask k16: diff(sum(e.cash.amount for e in basics over 2026-05)) in up against st
+
+ask k17: bal(p1, 2026-09-12) from 2026-01-18
+
+ask k18: if observed(mv1[2026-02]) == none then 0 PLN else 1 PLN, count(e in bank over 2026-02-10 .. 2026-04-08)
+
+ask k19: mv2[2026-01].cash.amount with zn = 9
+
+ask k20: flows(p1, 2026-01-26 .. 2026-04-08) with uncertain
+
+ask k21: (bal(p0, 2026-09-01 start)) as if {known 2026-03-08}, bal(p1, 2026-08-10) in up
+
+ask k22: bal(p1, 2026-06-08) from 2026-04-08 with backd = 2026-09-04
+
+ask k23: residuals p1 2026-05-10 .. 2026-08-19
+
+ask k24: bal(e0, 2026-04-15) from 2026-03-16, bal(p1, 2026-02-23) from 2026-02-13, mv1[2026-03].paid.amount with d2[2026-03] = 2026-04-03
+
+ask k25: (count(e in maybe over 2026-04-08 .. 2026-07-21)) as if {known 2026-03-08} partial
+
+ask k26: explain bal(p2, 2026-10-21)
+
+ask k27: explain bal(p0, 2026-09-09)
+
+ask k28: held2[2026-04] with uncertain
+
+ask k29: (min(bal(p0, d) from 2026-04-08 for d in 2026-04-08 .. 2026-08-10 step 1 day)) as if {sv = 9.00 PLN}, mv2[2026-02].cash.amount with w1[2026-03] = true
+
+ask k30: mv3[2026-06].cash.amount, bal(p1, 2026-04-13 start) partial
+
+ask k31: bal(p0, 2026-04-16) from 2026-04-08, if observed(mv2[2026-02]) == none then 0 PLN else 1 PLN, bal(e0, 2026-04-08 start) as known 2026-03-20
+
+ask k32: held2[2026-06], observed(mv2[2026-05]) == none, lowv[2026-02] with known 2026-03-27
+
+ask k33: check (flows(mv1.paid, 2026-03-31 .. 2026-05-02)) == (flows(mv1.paid, 2026-03-31 .. 2026-05-02))

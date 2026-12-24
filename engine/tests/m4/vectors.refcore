@@ -584220,4 +584220,3043 @@ p_sav: refused: RUN-CYCLE alfa reads itself through a projection
 p_x: refused: RUN-CYCLE alfa reads itself through a projection
   left out: zeta, 1 instances, first 2026-05-11
   cut 2026-06-30
+,36:fixes/t232c/mutants/open_key/changes,17:fixes-t232mutants,32:run open_key.tally --ask changes,761:14:open_key.tally,738:model open_key
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+source s "invented"
+unit PLN: currency minor 0.01
+index os: open
+input mark[k in os]: num
+place acct: accounts PLN lives 2026-01-01..
+place shop: accounts PLN lives 2026-01-01..
+input d1: date
+input dx: date
+input m: month
+input fee: money PLN
+move pay: transfers
+  on d1
+  at dx
+  leg cash from acct to shop amount fee
+ask changes: count(a in adjustments over m)
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  d1 = 2026-02-10
+  dx = ? "which law?"
+  m = 2026-04
+  fee = 7.00 PLN
+  opening[acct] = 500.00 PLN at 2026-01-01 start
+  opening[shop] = 0.00 PLN at 2026-01-01 start
+version later
+  cite s
+  governs always
+  known 2026-04-20
+  mark[zed] = 1
+,,1:0,79:changes: 0
+  cut 2026-06-30
+warning: WARN-UNREAD input mark is read by nothing
+,30:fixes/t232c/mutants/st_278/k15,17:fixes-t232mutants,26:run st_278.tally --ask k15,11976:12:st_278.tally,11953:model st
+  tally 2
+  on 2026-04-08
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+unit EUR: currency minor 0.01
+
+kind maybe: transfers uncertain
+
+kind twos: event certain
+  leg cash: PLN
+  leg fee: PLN
+
+kind swaps: event certain
+  leg out: EUR
+  leg paid: PLN
+
+kind settles: transfers
+
+kind basics: transfers
+
+index month = month 2026-01..2026-06
+
+index w = int 1..3
+
+place world: outside lives 1900-01-01..
+
+place p0: accounts PLN lives 2026-01-01..
+
+place p1: accounts PLN lives 2026-01-01..
+
+place p2: accounts PLN lives 2026-01-01..
+
+place e0: accounts EUR lives 2026-01-01..
+
+input bank: observed
+
+input zz: int
+
+input zn: int
+
+input nine: int
+
+input two: money EUR
+
+input lag: int
+
+input oneq: money PLN
+
+input top: money PLN
+
+input sv: money PLN
+
+input rate[m in month]: num PLN/EUR
+
+input step1: money PLN
+
+input backd: date
+
+input zend: date
+
+input lim: money PLN
+
+def lowv[m in month]: money PLN = min(bal(p0, d) from start_of(m) for d in start_of(m) .. zend step 1 day)
+
+def goal[m in month]: money PLN = max(0 PLN, lim - (bal(p1, zend) from end_of(m)))
+
+def stepd[d in days]: money PLN = step1 at d
+
+def share1[m in month]: money PLN = prorata(top, a0[j] for j in month, m, minor(PLN), down, rest last)
+
+def carry[m in month]: money PLN = last(stated[p0], end_of(m))
+
+def held2[m in month]: money PLN = bal(p0, end_of(m)) + round((value(e0, end_of(m)) in PLN by rate[m]), minor(PLN), down)
+
+input gon0[m in month]: int
+
+input gamt0[m in month]: int
+
+input d0[m in month]: date
+
+input a0[m in month]: money PLN
+
+input w0[m in month]: bool
+
+move mv0[m in month]: basics
+  on if zn / gon0[m] == nine then d0[m] else d0[m]
+  leg cash from p0 to p2 amount if zn / gamt0[m] == nine then a0[m] else a0[m]
+
+input gon1[m in month]: int
+
+input gto1[m in month]: int
+
+input d1[m in month]: date
+
+input a1[m in month]: money PLN
+
+input w1[m in month]: bool
+
+move mv1[m in month]: swaps
+  on if zn / gon1[m] == nine then d1[m] else d1[m]
+  when w1[m]
+  leg out from world to e0 amount two
+  leg paid from world to p0 amount a1[m]
+
+input gon2[m in month]: int
+
+input gwhen2[m in month]: int
+
+input gto2[m in month]: int
+
+input d2[m in month]: date
+
+input a2[m in month]: money PLN
+
+input w2[m in month]: bool
+
+move mv2[m in month]: transfers
+  on if zn / gon2[m] == nine then d2[m] else d2[m]
+  when w2[m] and zn / gwhen2[m] != nine
+  leg cash from p2 to if zn / gto2[m] == nine then world else world amount a2[m]
+
+input gwhen3[m in month]: int
+
+input gamt3[m in month]: int
+
+input d3[m in month]: date
+
+input a3[m in month]: money PLN
+
+input w3[m in month]: bool
+
+move mv3[m in month]: transfers
+  on d3[m]
+  when w3[m] and zn / gwhen3[m] != nine
+  reads p0
+  leg cash from p0 to world amount if zn / gamt3[m] == nine then min(a3[m], max(0 PLN, bal(p0, zend) from d3[m])) else min(a3[m], max(0 PLN, bal(p0, zend) from d3[m]))
+
+move post[e in basics over ..]: transfers
+  on add_days(e.day, lag)
+  leg cash from p1 to world amount e.cash.amount
+
+move back[a in adjustments over .. where a.adjusts in basics]: settles
+  on a.day
+  leg cash from world to p2 amount max(0 PLN, a.change)
+  fulfils a
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  zz = 0
+  nine = 9
+  lag = 3
+  two = 2.00 EUR
+  oneq = 1.00 PLN
+  zn = 3
+  top = 200.00 PLN
+  sv = 5.00 PLN
+  zend = 2026-07-31
+  lim = 50.00 PLN
+  backd = 2026-08-03
+  rate[2026-01] = 4.17 PLN/EUR
+  rate[2026-02] = 4.49 PLN/EUR
+  rate[2026-03] = 4.01 PLN/EUR
+  rate[2026-04] = 4.60 PLN/EUR assumed "rate"
+  rate[2026-05] = 4.05 PLN/EUR assumed "rate"
+  rate[2026-06] = 4.26 PLN/EUR assumed "rate"
+  gon0[2026-01] = 1
+  gamt0[2026-01] = 1
+  d0[2026-01] = 2026-01-21
+  a0[2026-01] = 73.00 PLN
+  w0[2026-01] = true
+  gon0[2026-02] = 1
+  gamt0[2026-02] = 1
+  d0[2026-02] = 2026-02-13
+  a0[2026-02] = 72.00 PLN
+  w0[2026-02] = true
+  gon0[2026-03] = 1
+  gamt0[2026-03] = 1
+  d0[2026-03] = 2026-03-17
+  a0[2026-03] = 7.00 PLN
+  w0[2026-03] = true
+  gon0[2026-04] = 1
+  gamt0[2026-04] = 1
+  d0[2026-04] = 2026-04-02
+  a0[2026-04] = 42.00 PLN
+  w0[2026-04] = true
+  gon0[2026-05] = 1
+  gamt0[2026-05] = 1
+  d0[2026-05] = 2026-05-12
+  a0[2026-05] = 7.00 PLN
+  w0[2026-05] = false
+  gon0[2026-06] = 1
+  gamt0[2026-06] = 1
+  d0[2026-06] = 2026-06-25
+  a0[2026-06] = 3.00 PLN
+  w0[2026-06] = true
+  gon1[2026-01] = 1
+  gto1[2026-01] = 1
+  d1[2026-01] = 2026-01-26 assumed "day"
+  a1[2026-01] = 67.00 PLN
+  w1[2026-01] = true
+  gon1[2026-02] = 1
+  gto1[2026-02] = ? "gate?"
+  d1[2026-02] = ? "when?"
+  a1[2026-02] = 78.00 PLN
+  w1[2026-02] = true
+  gon1[2026-03] = 1
+  gto1[2026-03] = 1
+  d1[2026-03] = 2026-03-04
+  a1[2026-03] = 0.00 PLN
+  w1[2026-03] = true
+  gon1[2026-04] = 1
+  gto1[2026-04] = 1
+  d1[2026-04] = 2026-04-16 assumed "day"
+  a1[2026-04] = 85.00 PLN
+  w1[2026-04] = true
+  gon1[2026-05] = 1
+  gto1[2026-05] = 1
+  d1[2026-05] = 2026-05-05 assumed "day"
+  a1[2026-05] = 71.00 PLN
+  w1[2026-05] = true
+  gon1[2026-06] = 1
+  gto1[2026-06] = 1
+  d1[2026-06] = 2026-06-06
+  a1[2026-06] = 0.00 PLN
+  w1[2026-06] = true
+  gon2[2026-01] = 1
+  gwhen2[2026-01] = 1
+  gto2[2026-01] = 1
+  d2[2026-01] = 2026-01-08
+  a2[2026-01] = 7.00 PLN
+  w2[2026-01] = true
+  gon2[2026-02] = 1
+  gwhen2[2026-02] = 1
+  gto2[2026-02] = 1
+  d2[2026-02] = 2026-02-17
+  a2[2026-02] = 0.00 PLN
+  w2[2026-02] = true
+  gon2[2026-03] = 1
+  gwhen2[2026-03] = 1
+  gto2[2026-03] = 1
+  d2[2026-03] = 2026-03-18
+  a2[2026-03] = 38.00 PLN
+  w2[2026-03] = false
+  gon2[2026-04] = 1
+  gwhen2[2026-04] = 1
+  gto2[2026-04] = 1
+  d2[2026-04] = 2026-04-17 assumed "day"
+  a2[2026-04] = 24.00 PLN
+  w2[2026-04] = true
+  gon2[2026-05] = 1
+  gwhen2[2026-05] = 1
+  gto2[2026-05] = 1
+  d2[2026-05] = 2026-05-10
+  a2[2026-05] = 0.00 PLN
+  w2[2026-05] = true
+  gon2[2026-06] = 1
+  gwhen2[2026-06] = 1
+  gto2[2026-06] = 1
+  d2[2026-06] = 2026-06-16 assumed "day"
+  a2[2026-06] = 12.00 PLN assumed "about"
+  w2[2026-06] = true
+  gwhen3[2026-01] = 1
+  gamt3[2026-01] = 1
+  d3[2026-01] = 2026-01-02 assumed "day"
+  a3[2026-01] = 73.00 PLN
+  w3[2026-01] = false assumed "no"
+  gwhen3[2026-02] = 1
+  gamt3[2026-02] = 1
+  d3[2026-02] = 2026-02-20
+  a3[2026-02] = 52.00 PLN
+  w3[2026-02] = ? "is it?"
+  gwhen3[2026-03] = 1
+  gamt3[2026-03] = 1
+  d3[2026-03] = 2026-03-21 assumed "day"
+  a3[2026-03] = 12.00 PLN assumed "about"
+  w3[2026-03] = true
+  gwhen3[2026-04] = 1
+  gamt3[2026-04] = 1
+  d3[2026-04] = 2026-04-22 assumed "day"
+  a3[2026-04] = 73.00 PLN
+  w3[2026-04] = true
+  gwhen3[2026-05] = 1
+  gamt3[2026-05] = 1
+  d3[2026-05] = 2026-05-16 assumed "day"
+  a3[2026-05] = 77.00 PLN
+  w3[2026-05] = true
+  gwhen3[2026-06] = 1
+  gamt3[2026-06] = 1
+  d3[2026-06] = 2026-06-04
+  a3[2026-06] = 84.00 PLN
+  w3[2026-06] = true
+  opening[p0] = 100.00 PLN at 2026-01-01 start
+  opening[p1] = 100.00 PLN at 2026-01-01 start
+  opening[p2] = 100.00 PLN at 2026-01-01 start
+  opening[e0] = 10.00 EUR at 2026-01-01 start
+
+version stepped
+  cite s
+  governs always
+  known 2026-01-01
+  step1 = 3.00 PLN governs 2026-01-01..2026-03-31
+  step1 = 4.00 PLN governs 2026-04-01..
+
+version rowsv
+  cite s
+  governs always
+  known 2026-01-02
+  bank[r0_03] = (on: 2026-03-29, kind: transfers, leg cash from p0 to p2 amount 27.00 PLN, fulfils: mv0[2026-03])
+  bank[r0_05] = (on: 2026-05-22, kind: transfers, leg cash from p0 to p2 amount 32.00 PLN, fulfils: mv0[2026-05])
+  bank[r0_06] = (on: 2026-05-31, kind: transfers, leg cash from p0 to p2 amount 14.00 PLN, fulfils: mv0[2026-06])
+  bank[r1_01] = (on: 2026-01-01, kind: swaps, leg out from e0 to world amount 2.00 EUR, leg paid from world to p0 amount 34.00 PLN, fulfils: mv1[2026-01])
+  bank[r1_03] = (on: 2026-03-17, kind: swaps, leg out from e0 to world amount 2.00 EUR, leg paid from world to p0 amount 4.00 PLN, fulfils: mv1[2026-03])
+  bank[r1_04] = (on: 2026-04-01, kind: swaps, leg out from e0 to world amount 2.00 EUR, leg paid from world to p0 amount 35.00 PLN)
+  bank[r2_03] = (on: 2026-03-22, kind: transfers, leg cash from p2 to world amount 27.00 PLN)
+  bank[r2_04] = (on: 2026-04-26, kind: transfers, leg cash from p2 to p0 amount 50.00 PLN, fulfils: mv2[2026-04])
+  bank[r3_04] = (on: 2026-04-30, kind: transfers, leg cash from p0 to world amount 45.00 PLN, fulfils: mv3[2026-04])
+  bank[r3_06] = (on: 2026-06-18, kind: transfers, leg cash from p0 to world amount 24.00 PLN)
+
+version l1
+  cite s
+  governs always
+  known 2026-02-06
+  replace gon0[2026-05] = 3
+  replace gamt0[2026-05] = 0
+  replace a1[2026-02] = 12.00 PLN assumed "later"
+  replace w2[2026-02] = false
+  replace gon2[2026-04] = 3
+  replace d3[2026-01] = 2026-06-08
+
+version l2
+  cite s
+  governs always
+  known 2026-03-29
+  replace gon0[2026-02] = 3
+  replace gamt0[2026-02] = 0
+  replace gon1[2026-01] = 3
+  replace gon2[2026-05] = 0
+  replace gon2[2026-06] = 1 assumed "now"
+  replace bank[r0_03] = (on: 2026-03-29, kind: transfers, leg cash from p0 to p2 amount 27.00 PLN)
+  replace bank[r1_01] = (on: 2026-01-01, kind: swaps, leg out from e0 to world amount 2.00 EUR, leg paid from world to p0 amount 34.50 PLN, fulfils: mv1[2026-01])
+  bank[r2_05] = (on: 2026-05-28, kind: transfers, leg cash from p2 to world amount 50.00 PLN, fulfils: mv2[2026-05])
+
+ask k0: (min(bal(p0, d) from 2026-04-08 for d in 2026-04-08 .. 2026-07-01 step 1 day)) as if {backd = 2026-07-24}, min(bal(p1, d) from 2026-04-19 for d in 2026-04-19 .. 2026-05-24 step 1 day) with gto2[2026-02] = 0
+
+ask k1: max(e.day for e in basics over ..) partial
+
+ask k2: bal(e0, 2026-04-28) from 2026-04-08 as known 2026-04-05
+
+ask k3: explain bal(p0, 2026-10-09) from 2026-07-07
+
+ask k4: (min(bal(p0, d) for d in 2026-02-25 .. 2026-04-08 step 1 day)) as if {known 2026-03-27}
+
+ask k5: residuals p2 2026-07-31 .. 2026-08-03
+
+ask k6: bal(p0, 2026-09-01) modelled with known 2026-02-26
+
+ask k7: solve bal(p0, 2026-10-27) == lim for sv in [0 PLN, 900 PLN] to 1 PLN in up
+
+ask k8: inputs-of mv0[2026-06].cash.amount in up
+
+ask k9: flows(p1, 2026-05-01 .. 2026-06-23) with backd = 2026-07-24
+
+ask k10: value(e0, 2026-07-27) in PLN by rate[2026-06], goal[2026-01] with backd = 2026-05-17
+
+ask k11: mv1[2026-03].paid.amount, mv0[2026-01].cash.from, bal(p1, 2026-06-22) from 2026-04-08
+
+ask k12: bal(p1, end_of(m)) for m in month
+
+ask k13: count(e in transfers over ..), observed(mv2[2026-03]) == none, bal(p1, 2026-03-28) as known 2026-03-17
+
+ask k14: (bal(e0, 2026-07-23) from 2026-02-11) as if {backd = 2026-08-09}, bal(e0, 2026-08-21 start), max(e.day for e in basics over 2026-05) in up
+
+ask k15: bal(p2, end_of(m)) for m in month as known start_of(m)
+
+ask k16: diff(sum(e.cash.amount for e in basics over 2026-05)) in up against st
+
+ask k17: bal(p1, 2026-09-12) from 2026-01-18
+
+ask k18: if observed(mv1[2026-02]) == none then 0 PLN else 1 PLN, count(e in bank over 2026-02-10 .. 2026-04-08)
+
+ask k19: mv2[2026-01].cash.amount with zn = 9
+
+ask k20: flows(p1, 2026-01-26 .. 2026-04-08) with uncertain
+
+ask k21: (bal(p0, 2026-09-01 start)) as if {known 2026-03-08}, bal(p1, 2026-08-10) in up
+
+ask k22: bal(p1, 2026-06-08) from 2026-04-08 with backd = 2026-09-04
+
+ask k23: residuals p1 2026-05-10 .. 2026-08-19
+
+ask k24: bal(e0, 2026-04-15) from 2026-03-16, bal(p1, 2026-02-23) from 2026-02-13, mv1[2026-03].paid.amount with d2[2026-03] = 2026-04-03
+
+ask k25: (count(e in maybe over 2026-04-08 .. 2026-07-21)) as if {known 2026-03-08} partial
+
+ask k26: explain bal(p2, 2026-10-21)
+
+ask k27: explain bal(p0, 2026-09-09)
+
+ask k28: held2[2026-04] with uncertain
+
+ask k29: (min(bal(p0, d) from 2026-04-08 for d in 2026-04-08 .. 2026-08-10 step 1 day)) as if {sv = 9.00 PLN}, mv2[2026-02].cash.amount with w1[2026-03] = true
+
+ask k30: mv3[2026-06].cash.amount, bal(p1, 2026-04-13 start) partial
+
+ask k31: bal(p0, 2026-04-16) from 2026-04-08, if observed(mv2[2026-02]) == none then 0 PLN else 1 PLN, bal(e0, 2026-04-08 start) as known 2026-03-20
+
+ask k32: held2[2026-06], observed(mv2[2026-05]) == none, lowv[2026-02] with known 2026-03-27
+
+ask k33: check (flows(mv1.paid, 2026-03-31 .. 2026-05-02)) == (flows(mv1.paid, 2026-03-31 .. 2026-05-02))
+,,1:0,1251:k15 (m = 2026-01): 166.00 PLN
+  assumed: day (d2[2026-04], d2[2026-06])
+  cut 2026-01-01
+k15 (m = 2026-02): 238.00 PLN
+  assumed: day (d2[2026-04], d2[2026-06])
+  unfulfilled: mv0[2026-01]
+  unfulfilled: mv2[2026-01]
+  cut 2026-02-01
+k15 (m = 2026-03): 245.00 PLN
+  assumed: day (d2[2026-04], d2[2026-06])
+  unfulfilled: mv0[2026-01]
+  unfulfilled: mv0[2026-02]
+  unfulfilled: mv2[2026-01]
+  cut 2026-03-01
+k15 (m = 2026-04): refused: RUN-DIV division by zero
+  assumed: day (d2[2026-04], d2[2026-06])
+  assumed: now (gon2[2026-06])
+  unfulfilled: mv0[2026-01]
+  unfulfilled: mv0[2026-02]
+  unfulfilled: mv0[2026-03]
+  unfulfilled: mv2[2026-01]
+  cut 2026-04-01
+k15 (m = 2026-05): refused: RUN-DOMAIN known 2026-05-01 is after the model's on 2026-04-08
+k15 (m = 2026-06): refused: RUN-DOMAIN known 2026-06-01 is after the model's on 2026-04-08
+warning: WARN-NEGATIVE p1 is below zero from 2026-02-16
+warning: WARN-UNREAD def carry is read by nothing
+warning: WARN-UNREAD def share1 is read by nothing
+warning: WARN-UNREAD def stepd is read by nothing
+warning: WARN-UNREAD input gto1 is read by nothing
+warning: WARN-UNREAD input oneq is read by nothing
+warning: WARN-UNREAD input w0 is read by nothing
+warning: WARN-UNREAD input zz is read by nothing
+,36:fixes/t232c/mutants/change_bad/other,17:fixes-t232mutants,32:run change_bad.tally --ask other,979:16:change_bad.tally,954:model change_bad
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+source s "invented"
+unit PLN: currency minor 0.01
+kind pot: place PLN min 0
+place sav: pot lives 2026-01-01..
+place acct: accounts PLN lives 2026-01-01..
+place shop: accounts PLN lives 2026-01-01..
+input d1: date
+input d2: date
+input take: money PLN
+input fee: money PLN
+input a: date
+move op: transfers
+  on d1
+  leg cash from sav to acct amount take
+move pay: transfers
+  on d2
+  leg cash from acct to shop amount if fee / one > fee then op.cash.amount else fee
+input one: num
+ask other: bal(sav, a)
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  d1 = 2026-02-10
+  d2 = 2026-03-10
+  a = 2026-04-20
+  take = 5.00 PLN
+  fee = 7.00 PLN
+  one = 1
+  opening[sav] = 20.00 PLN at 2026-01-01 start
+  opening[acct] = 500.00 PLN at 2026-01-01 start
+  opening[shop] = 0.00 PLN at 2026-01-01 start
+version later
+  cite s
+  governs always
+  known 2026-04-20
+  replace one = 0
+,,1:0,52:other: 15.00 PLN
+  unfulfilled: op
+  cut 2026-06-30
+,28:fixes/t232c/mutants/r1_7/zzq,17:fixes-t232mutants,24:run r1_7.tally --ask zzq,1536:10:r1_7.tally,1516:model r1
+  tally 2
+  on 2027-06-01
+  start 2027-01-01
+  end 2027-12-31
+
+source s "invented"
+unit PLN: currency minor 0.01
+kind pot: place PLN min 0
+
+place acct: accounts PLN lives 2027-01-01..
+place sav: pot lives 2027-01-01..
+place side: accounts PLN lives 2027-01-01..
+place shop: accounts PLN lives 2027-01-01..
+
+input q: money PLN
+input one: num
+input zero: num
+input lo: money PLN
+input d1: date
+input d2: date
+input d3: date
+input hol: num
+
+def bad: num = one / zero
+def mixf: num PLN = op.cash.amount * one + lo * bad
+def mixb: num PLN = lo * bad + op.cash.amount * one
+
+move op: transfers
+  on d1
+  leg cash from sav to side amount q
+
+move pay: transfers
+  on d2
+  leg cash from acct to shop amount round(op.cash.amount * one + lo * bad, minor(PLN), half-up)
+
+move yap: transfers
+  on d2
+  leg cash from acct to shop amount round(lo * bad + op.cash.amount * one, minor(PLN), half-up)
+
+move holed: transfers
+  on d2
+  leg cash from acct to shop amount round(op.cash.amount * hol, minor(PLN), half-up)
+
+move daybad: transfers
+  on if op.cash.amount > lo * bad then d2 else d3
+  leg cash from acct to shop amount lo
+
+
+version v
+  cite s
+  governs always
+  known 2027-01-01
+  d1 = 2027-02-10
+  d2 = 2027-03-10
+  d3 = 2027-04-10
+  q = 25.00 PLN
+  lo = 7.00 PLN
+  one = 1
+  zero = 0
+  hol = ? "rate?"
+  opening[acct] = 500.00 PLN at 2027-01-01 start
+  opening[sav] = 20.00 PLN at 2027-01-01 start
+  opening[side] = 0.00 PLN at 2027-01-01 start
+  opening[shop] = 0.00 PLN at 2027-01-01 start
+ask zzq: bal(shop, d3)
+,,1:0,172:zzq: refused: RUN-DIV division by zero
+  unfulfilled: op
+  cut 2027-06-01
+warning: WARN-UNREAD def mixb is read by nothing
+warning: WARN-UNREAD def mixf is read by nothing
+,34:fixes/t232c/mutants/pad_gone/boxed,17:fixes-t232mutants,30:run pad_gone.tally --ask boxed,681:14:pad_gone.tally,658:model pad_gone
+  tally 2
+  on 2026-04-10
+  start 2026-01-01
+  end 2026-12-31
+source s "invented"
+unit PLN: currency minor 0.01
+kind pot: place PLN min 0
+place box: pot lives 2026-01-01..
+place gone: accounts PLN lives 2026-01-01..2026-03-10
+input e: date
+input m: month
+ask boxed: bal(box, e)
+ask padded: sum(p.cash.amount for p in pads over m)
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  e = 2026-03-31
+  m = 2026-03
+  opening[box] = 100.00 PLN at 2026-03-01 start
+  opening[gone] = 50.00 PLN at 2026-03-01 start
+version rd
+  cite s
+  governs 2026-03..2026-04
+  known 2026-04-04
+  pad box from gone
+  stated[box] = 400.00 PLN at 2026-03-15 end
+,,1:0,103:boxed: 400.00 PLN
+  pad: box 2026-03-15 end, pads:rd:box@2026-03-15 end of 300.00 PLN
+  cut 2026-04-10
+,31:fixes/t232c/mutants/doubt/later,17:fixes-t232mutants,27:run doubt.tally --ask later,870:11:doubt.tally,850:model doubt
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+source s "invented"
+unit PLN: currency minor 0.01
+kind pot: place PLN min 0
+place sav: pot lives 2026-01-01..
+place acct: accounts PLN lives 2026-01-01..
+place shop: accounts PLN lives 2026-01-01..
+input d0: date
+input d1: date
+input d2: date
+input e: date
+input take: money PLN
+move op: transfers
+  on d1
+  leg cash from sav to acct amount take
+move pay: transfers
+  on d2
+  leg cash from acct to shop amount op.cash.amount
+ask same: bal(shop, e) from d1
+ask later: bal(shop, e) from d0
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  d0 = 2026-07-05
+  d1 = 2026-07-10
+  d2 = 2026-08-10
+  e = 2026-09-01
+  take = 50.00 PLN
+  opening[sav] = 20.00 PLN at 2026-01-01 start
+  opening[acct] = 500.00 PLN at 2026-01-01 start
+  opening[shop] = 0.00 PLN at 2026-01-01 start
+,,1:0,114:later: refused: RUN-PLACE sav is -30.00 PLN after the day's observations and plans of 2026-07-10
+  cut 2026-06-30
+,34:fixes/t232c/mutants/doubt_cut/same,17:fixes-t232mutants,30:run doubt_cut.tally --ask same,813:15:doubt_cut.tally,789:model doubt_cut
+  tally 2
+  on 2026-08-30
+  start 2026-01-01
+  end 2026-12-31
+source s "invented"
+unit PLN: currency minor 0.01
+kind pot: place PLN min 0
+place sav: pot lives 2026-01-01..
+place acct: accounts PLN lives 2026-01-01..
+place shop: accounts PLN lives 2026-01-01..
+input d1: date
+input d2: date
+input e: date
+input take: money PLN
+move op: transfers
+  on d1
+  leg cash from sav to acct amount take
+move pay: transfers
+  on d2
+  leg cash from acct to shop amount op.cash.amount
+ask same: bal(shop, e) from d1
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  d1 = 2026-07-10
+  d2 = 2026-08-10
+  e = 2026-09-01
+  take = 50.00 PLN
+  opening[sav] = 20.00 PLN at 2026-01-01 start
+  opening[acct] = 500.00 PLN at 2026-01-01 start
+  opening[shop] = 0.00 PLN at 2026-01-01 start
+,,1:0,113:same: refused: RUN-PLACE sav is -30.00 PLN after the day's observations and plans of 2026-07-10
+  cut 2026-08-30
+,26:fixes/t232c/mutants/b1s/c2,17:fixes-t232mutants,22:run b1s.tally --ask c2,1715:9:b1s.tally,1697:model st
+  tally 2
+  on 2026-04-17
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented"
+
+unit PLN: currency minor 0.01
+
+kind basics: transfers
+
+index month = month 2026-01..2026-06
+
+place world: outside lives 1900-01-01..
+
+place p0: accounts PLN lives 2026-01-01..
+
+place p1: accounts PLN lives 2026-01-01..
+
+input bank: observed
+
+input zn: int
+
+input nine: int
+
+input lag: int
+
+input d0[m in month]: date
+
+input a0[m in month]: money PLN
+
+move mv0[m in month]: basics
+  on d0[m]
+  leg cash from world to p0 amount a0[m]
+
+input gon1[m in month]: int
+
+input d1[m in month]: date
+
+input a1[m in month]: money PLN
+
+move mv1[m in month]: transfers
+  on if zn / gon1[m] == nine then d1[m] else d1[m]
+  leg cash from world to p1 amount a1[m]
+
+move post[e in basics over ..]: transfers
+  on add_days(e.day, lag)
+  leg cash from p1 to world amount e.cash.amount
+
+ask c2: bal(p1, 2026-06-21) from 2026-04-17
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  lag = 3
+  d0[2026-01] = 2026-01-09 assumed "day"
+  a0[2026-01] = 56.00 PLN
+  d0[2026-02] = 2025-12-20
+  d0[2026-03] = 2026-03-03 assumed "day"
+  a0[2026-03] = 41.00 PLN
+  d0[2026-04] = 2026-04-23
+  a0[2026-04] = 88.00 PLN
+  d0[2026-05] = 2026-05-27
+  a0[2026-05] = 69.00 PLN
+  d0[2026-06] = 2026-06-24
+  d1[2026-02] = 2026-02-02 assumed "day"
+  a1[2026-02] = 1.00 PLN
+  d1[2026-03] = 2026-03-29
+  a1[2026-03] = 9.00 PLN
+  d1[2026-04] = 2026-04-06 assumed "day"
+  a1[2026-04] = 0.00 PLN
+  d1[2026-05] = 2026-05-24
+  a1[2026-05] = 77.00 PLN
+  d1[2026-06] = 2026-06-26 assumed "day"
+
+version l1
+  cite s
+  known 2026-02-26
+  bank[r1_01] = (on: 2026-01-31, kind: transfers, leg cash from world to p1 amount 2.00 PLN, fulfils: mv1[2026-01])
+,,1:0,385:c2: -165.00 PLN
+  assumed: day (d0[2026-01], d0[2026-03], d1[2026-02], d1[2026-06])
+  unfulfilled: mv0[2026-01]
+  unfulfilled: mv0[2026-03]
+  unfulfilled: mv1[2026-02]
+  unfulfilled: mv1[2026-03]
+  unfulfilled: post[mv0[2026-01]]
+  unfulfilled: post[mv0[2026-03]]
+  left out: post, 1 instances, first 2025-12-23
+  cut 2026-04-17
+warning: WARN-NEGATIVE p1 is below zero from 2026-01-12
+,36:fixes/t232c/mutants/attr_changes/due,17:fixes-t232mutants,32:run attr_changes.tally --ask due,587:18:attr_changes.tally,560:model attr_changes
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+source s "invented"
+unit PLN: currency minor 0.01
+kind pays: transfers
+  attr due: money PLN
+place acct: accounts PLN lives 2026-01-01..
+place shop: accounts PLN lives 2026-01-01..
+input d1: date
+input m: month
+input take: money PLN
+move pay: pays
+  on d1
+  leg cash from acct to shop amount take
+  attr due = take
+ask some: count(c in adjustments over m)
+ask due: pay.due
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  d1 = 2026-02-10
+  m = 2026-02
+  take = 50.00 PLN
+,,1:0,32:due: 50.00 PLN
+  cut 2026-06-30
+,28:fixes/t232c/mutants/pads/got,17:fixes-t232mutants,24:run pads.tally --ask got,638:10:pads.tally,619:model pads
+  tally 2
+  on 2026-04-10
+  start 2026-01-01
+  end 2026-12-31
+source s "invented"
+unit PLN: currency minor 0.01
+kind pot: place PLN min 0
+place acct: accounts PLN lives 2026-01-01..
+place sav: pot lives 2026-01-01..
+input m: month
+def padded: money PLN = sum(p.cash.amount for p in pads over m)
+ask got: padded
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  m = 2026-03
+  opening[acct] = 100.00 PLN at 2026-03-01 start
+  opening[sav] = 50.00 PLN at 2026-03-01 start
+version rd
+  cite s
+  governs 2026-03..2026-04
+  known 2026-04-04
+  pad acct from sav
+  stated[acct] = 400.00 PLN at 2026-03-15 end
+,,1:0,157:got: refused: RUN-PLACE pads:rd:acct@2026-03-15 end takes sav below 0
+  pad: acct 2026-03-15 end, pads:rd:acct@2026-03-15 end of 300.00 PLN
+  cut 2026-04-10
+,35:fixes/t232c/mutants/day_read/echoed,17:fixes-t232mutants,31:run day_read.tally --ask echoed,1038:14:day_read.tally,1014:model day_read
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+source s "invented"
+unit PLN: currency minor 0.01
+kind pot: place PLN min 0
+place sav: pot lives 2026-01-01..
+place acct: accounts PLN lives 2026-01-01..
+place shop: accounts PLN lives 2026-01-01..
+kind dues: transfers
+  attr due: date
+input d1: date
+input d2: date
+input d3: date
+input take: money PLN
+input fee: money PLN
+input lag: num day
+move op: transfers
+  on d1
+  leg cash from sav to acct amount take
+move pay: dues
+  on d2
+  leg cash from acct to shop amount fee
+  attr due = if op.cash.amount > fee then d2 else d3
+move echo: transfers
+  on pay.due + lag
+  leg cash from acct to shop amount fee
+ask echoed: echo.cash.amount
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  d1 = 2026-02-10
+  d2 = 2026-03-10
+  d3 = 2026-04-10
+  take = 50.00 PLN
+  fee = 7.00 PLN
+  lag = 5 day
+  opening[sav] = 20.00 PLN at 2026-01-01 start
+  opening[acct] = 500.00 PLN at 2026-01-01 start
+  opening[shop] = 0.00 PLN at 2026-01-01 start
+,,1:0,133:echoed: refused: RUN-PLACE sav is -30.00 PLN after the day's observations and plans of 2026-02-10
+  unfulfilled: op
+  cut 2026-06-30
+,28:fixes/t232c/mutants/attr/due,17:fixes-t232mutants,24:run attr.tally --ask due,501:10:attr.tally,482:model attr
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+source s "invented"
+unit PLN: currency minor 0.01
+kind pays: transfers
+  attr due: money PLN
+place acct: accounts PLN lives 2026-01-01..
+place shop: accounts PLN lives 2026-01-01..
+input d1: date
+input take: money PLN
+move pay: pays
+  on d1
+  leg cash from acct to shop amount take
+  attr due = take
+ask due: pay.due
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  d1 = 2026-02-10
+  take = 50.00 PLN
+,,1:0,32:due: 50.00 PLN
+  cut 2026-06-30
+,33:fixes/t232c/mutants/def_row/named,17:fixes-t232mutants,29:run def_row.tally --ask named,857:13:def_row.tally,835:model def_row
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+source s "invented"
+unit PLN: currency minor 0.01
+kind pot: place PLN min 0
+place sav: pot lives 2026-01-01..
+place acct: accounts PLN lives 2026-01-01..
+place shop: accounts PLN lives 2026-01-01..
+input bank: observed
+input d1: date
+def got[e in transfers]: money PLN = e.cash.amount
+move pay: notes
+  on d1
+  leg cash from acct to shop amount got[bank[r1]]
+kind notes: event certain
+  leg cash: PLN
+ask paid: bal(shop, d1)
+ask named: pay.cash.amount
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  d1 = 2026-05-01
+  opening[sav] = 20.00 PLN at 2026-01-01 start
+  opening[acct] = 500.00 PLN at 2026-01-01 start
+  opening[shop] = 0.00 PLN at 2026-01-01 start
+  bank[r1] = (on: 2026-02-10, kind: transfers, leg cash from sav to acct amount 50.00 PLN)
+,,1:0,114:named: refused: RUN-PLACE sav is -30.00 PLN after the day's observations and plans of 2026-02-10
+  cut 2026-06-30
+,40:fixes/t232c/mutants/change_plain/past_it,17:fixes-t232mutants,36:run change_plain.tally --ask past_it,903:18:change_plain.tally,876:model change_plain
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+source s "invented"
+unit PLN: currency minor 0.01
+place sav: accounts PLN lives 2026-01-01..
+place acct: accounts PLN lives 2026-01-01..
+place shop: accounts PLN lives 2026-01-01..
+input d1: date
+input d2: date
+input take: money PLN
+input fee: money PLN
+input a: date
+input b: date
+move op: transfers
+  on d1
+  leg cash from sav to acct amount take
+move pay: transfers
+  on d2
+  leg cash from acct to shop amount fee
+ask past_it: flows(pay.cash, a .. b)
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  d1 = 2026-02-10
+  d2 = 2026-03-10
+  a = 2026-04-20
+  b = 2026-04-30
+  take = 50.00 PLN
+  fee = 7.00 PLN
+  opening[acct] = 500.00 PLN at 2026-01-01 start
+  opening[shop] = 0.00 PLN at 2026-01-01 start
+version later
+  cite s
+  governs always
+  known 2026-04-20
+  replace fee = 9.00 PLN
+,,1:0,123:past_it: ?"pay on 2026-03-10 changed after it was paid (version later); is back pay due, and when?" (pay)
+  cut 2026-06-30
+,34:fixes/t232c/mutants/two_legs/first,17:fixes-t232mutants,30:run two_legs.tally --ask first,931:14:two_legs.tally,908:model two_legs
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+source s "invented"
+unit PLN: currency minor 0.01
+kind pot: place PLN min 0
+place sav: pot lives 2026-01-01..
+place acct: accounts PLN lives 2026-01-01..
+place shop: accounts PLN lives 2026-01-01..
+kind outs: event certain
+  leg cash: PLN
+  leg fee: PLN
+input d1: date
+input d2: date
+input take: money PLN
+input fee: money PLN
+move op: transfers
+  on d1
+  leg cash from sav to acct amount take
+move pay: outs
+  on d2
+  leg cash from acct to shop amount fee
+  leg fee from acct to shop amount op.cash.amount
+ask first: pay.cash.amount
+ask second: pay.fee.amount
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  d1 = 2026-02-10
+  d2 = 2026-03-10
+  take = 50.00 PLN
+  fee = 7.00 PLN
+  opening[sav] = 20.00 PLN at 2026-01-01 start
+  opening[acct] = 500.00 PLN at 2026-01-01 start
+  opening[shop] = 0.00 PLN at 2026-01-01 start
+,,1:0,33:first: 7.00 PLN
+  cut 2026-06-30
+,33:fixes/t232c/mutants/low_each/lows,17:fixes-t232mutants,29:run low_each.tally --ask lows,564:14:low_each.tally,541:model low_each
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+source s "invented"
+unit PLN: currency minor 0.01
+place x: accounts PLN lives 2026-01-01..
+place world: outside lives 1900-01-01..
+input d1: date
+input d2: date
+input ten: money PLN
+move out: transfers
+  on d1
+  leg cash from x to world amount ten
+ask lows: min(bal(x, d) from d for d in d1 .. d2 step 1 day)
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  d1 = 2026-07-10
+  d2 = 2026-07-20
+  ten = 10.00 PLN
+  opening[x] = 100.00 PLN at 2026-01-01 start
+,,1:0,33:lows: 90.00 PLN
+  cut 2026-06-30
+,34:fixes/t232c/mutants/settle_far/got,17:fixes-t232mutants,30:run settle_far.tally --ask got,1216:16:settle_far.tally,1190:model settle_far
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+source s "invented"
+unit PLN: currency minor 0.01
+kind pot: place PLN min 0
+place sav: pot lives 2026-01-01..
+place acct: accounts PLN lives 2026-01-01..
+place shop: accounts PLN lives 2026-01-01..
+place far: accounts PLN lives 2026-01-01..
+place box: accounts PLN lives 2026-01-01..
+input d1: date
+input d2: date
+input take: money PLN
+input fee: money PLN
+input bank: observed
+move op: transfers
+  on d1
+  leg cash from sav to acct amount take
+move pay: transfers
+  on d2
+  leg cash from acct to shop amount fee
+ask got: op.cash.amount
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  d1 = 2026-02-10
+  d2 = 2026-03-10
+  take = 5.00 PLN
+  fee = 7.00 PLN
+  opening[far] = 90.00 PLN at 2026-01-01 start
+  opening[box] = 0.00 PLN at 2026-01-01 start
+  opening[sav] = 20.00 PLN at 2026-01-01 start
+  opening[acct] = 500.00 PLN at 2026-01-01 start
+  opening[shop] = 0.00 PLN at 2026-01-01 start
+version later
+  cite s
+  governs always
+  known 2026-04-20
+  replace fee = 9.00 PLN
+  bank[r1] = (on: 2026-04-25, kind: transfers, leg cash from far to box amount 2.00 PLN, fulfils: adjustments[pay.cash, later])
+,,1:0,31:got: 5.00 PLN
+  cut 2026-06-30
+,28:fixes/t232c/mutants/g102/a01,17:fixes-t232mutants,24:run g102.tally --ask a01,4345:10:g102.tally,4325:model g
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+source s "invented"
+unit PLN: currency minor 0.01
+unit EUR: currency minor 0.01
+unit etf "a unit"
+kind brokers: place any signed outside
+kind buys: event certain
+  leg cash: PLN
+  leg units: etf
+place k: accounts PLN lives 2026-01-01..
+place sav: accounts PLN lives 2026-01-01..
+place eu: accounts EUR lives 2026-01-01..
+place u: holdings etf lives 2026-01-01..
+place bro: brokers lives 2026-01-01..
+place world: outside lives 1900-01-01..
+input price: num PLN/etf
+input rate: num PLN/EUR
+def px: num PLN/EUR = rate
+input each: money PLN
+input euro: money EUR
+input half: num
+input dom: int
+input last: month
+input a: date
+input b: date
+input c: date
+place s0: accounts PLN lives 2026-01-01..
+place s1: accounts PLN lives 2026-01-01..
+place s2: accounts PLN lives 2026-01-01..
+place nu: accounts PLN lives 2026-04-20..
+input d0: date
+input d1: date
+input d2: date
+input d3: date
+input d4: date
+input d5: date
+input d6: date
+input d7: date
+input d8: date
+input d9: date
+input d10: date
+input d11: date
+move buy[m in months where m <= last]: buys
+  at day_of(m, dom)
+  on day_of(m, dom)
+  leg cash from k to bro amount each
+  leg units from world to u amount each / price
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  opening[k] = 1000 PLN at 2026-01-01 start
+  opening[sav] = 100 PLN at 2026-01-01 start
+  opening[eu] = 50 EUR at 2026-01-01 start
+  opening[u] = 0 at 2026-01-01 start
+  price = 10
+  rate = 4
+  euro = 7 EUR
+  half = 0.5
+  dom = 10
+  last = 2026-12
+  a = 2026-03-31
+  b = 2026-06-20
+  c = 2026-07-20
+  d0 = 2026-01-01
+  d1 = 2026-01-10
+  d2 = 2026-02-09
+  d3 = 2026-02-10
+  d4 = 2026-03-31
+  d5 = 2026-04-10
+  d6 = 2026-04-20
+  d7 = 2026-05-09
+  d8 = 2026-05-10
+  d9 = 2026-06-20
+  d10 = 2026-07-20
+  d11 = 2026-08-10
+  opening[s0] = 100 PLN at 2026-01-01 start
+  opening[s1] = 200 PLN at 2026-01-01 start
+  opening[s2] = 300 PLN at 2026-01-01 start
+  each = 20 PLN
+version r0
+  cite s
+  governs always
+  known 2026-05-10
+  anchor s2
+  stated[s2] = 200 PLN at 2026-05-10 start
+version r1
+  cite s
+  governs always
+  known 2026-03-15
+  pad s0 from world
+  stated[s0] = 350 PLN at 2026-03-15 end
+version w
+  cite s
+  governs 2026-05-01..
+  known 2026-04-15
+  replace each = 35 PLN
+move pay: transfers
+  at d8
+  on d8
+  leg cash from world to nu amount each
+move eur[m in months where m <= last]: transfers
+  on day_of(m, dom)
+  leg cash from eu to bro amount euro
+move m0: transfers
+  at d5
+  on d5
+  reads nu, pads
+  leg cash from s0 to world amount round(max(0 PLN, (bal(nu, d9) from d5) - (each * count(p in pads over d0 .. d5))) * half, minor(PLN), half-up)
+move m1: transfers
+  at d5
+  on d5
+  when round((value(u, d1) in PLN by price), minor(PLN), half-up) >= each
+  reads pads, u
+  leg cash from s1 to world amount round(max(0 PLN, f1) * half, minor(PLN), half-up)
+move m2: transfers
+  at d5
+  on d5
+  reads bro, s1
+  leg cash from world to s2 amount round(max(0 PLN, f2 - (bal(s1, d10) from d0)) * half, minor(PLN), half-up)
+def f1: money PLN = (each * count(p in pads over d4 .. d5)) at d0
+def f2: money PLN = round((value(bro, d4) in PLN by px), minor(PLN), half-up) at d1
+ask a00: bal(s0, 2026-12-31)
+ask a01: bal(s0, 2026-08-31) from t for t in [2026-01-01, 2026-01-10, 2026-02-11, 2026-04-15, 2026-05-10]
+ask a02: bal(s1, 2026-12-31)
+ask a03: bal(s1, 2026-08-31) from t for t in [2026-01-01, 2026-01-10, 2026-02-11, 2026-04-15, 2026-05-10]
+ask a04: bal(s2, 2026-12-31)
+ask a05: bal(s2, 2026-08-31) from t for t in [2026-01-01, 2026-01-10, 2026-02-11, 2026-04-15, 2026-05-10]
+ask a06: bal(s1, 2026-08-10 start) from t for t in [2026-01-01, 2026-01-10, 2026-02-11, 2026-04-15, 2026-05-10]
+ask a07: min(bal(s2, d) from 2026-04-15 for d in 2026-04-15 .. 2026-08-20 step 1 day)
+ask a08: bal(s1, 2026-08-31) from t for t in [2026-01-01, 2026-01-10, 2026-02-11, 2026-04-15, 2026-05-10] as known 2026-05-10
+ask a09: bal(s0, 2026-08-31) from t for t in [2026-01-01, 2026-01-10, 2026-02-11, 2026-04-15, 2026-05-10] with each = 55 PLN, half = 0.25
+ask a10: (bal(s1, 2026-08-31) from 2026-01-10) - (bal(s0, 2026-08-31) from 2026-01-10 as if {half = 0.75})
+ask a11: (bal(s2, 2026-08-31) from 2026-02-11) as if {known 2026-04-01}
+ask a12: bal(s1, t start) from t for t in [2026-01-01, 2026-01-10, 2026-02-11, 2026-04-15, 2026-05-10]
+,,1:0,1013:a01 (t = 2026-01-01): 90.00 PLN
+  left out: m0, 1 instances, first 2026-04-10
+  cut 2026-06-30
+a01 (t = 2026-01-10): 90.00 PLN
+  left out: m0, 1 instances, first 2026-04-10
+  cut 2026-06-30
+a01 (t = 2026-02-11): 90.00 PLN
+  left out: m0, 1 instances, first 2026-04-10
+  cut 2026-06-30
+a01 (t = 2026-04-15): 350.00 PLN
+  pad: s0 2026-03-15 end, pads:r1:s0@2026-03-15 end of 250.00 PLN
+  cut 2026-06-30
+a01 (t = 2026-05-10): 350.00 PLN
+  pad: s0 2026-03-15 end, pads:r1:s0@2026-03-15 end of 250.00 PLN
+  cut 2026-06-30
+warning: WARN-NEGATIVE eu is below zero from 2026-08-10
+warning: WARN-UNREAD input a is read by nothing
+warning: WARN-UNREAD input b is read by nothing
+warning: WARN-UNREAD input c is read by nothing
+warning: WARN-UNREAD input d11 is read by nothing
+warning: WARN-UNREAD input d2 is read by nothing
+warning: WARN-UNREAD input d3 is read by nothing
+warning: WARN-UNREAD input d6 is read by nothing
+warning: WARN-UNREAD input d7 is read by nothing
+warning: WARN-UNREAD place sav is read by nothing
+,32:fixes/t232c/mutants/unlawful/got,17:fixes-t232mutants,28:run unlawful.tally --ask got,706:14:unlawful.tally,683:model unlawful
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+source s "invented"
+unit PLN: currency minor 0.01
+kind pot: place PLN min 0
+place sav: pot lives 2026-01-01..
+place shop: accounts PLN lives 2026-01-01..
+input dx: date
+input e: date
+input fee: money PLN
+input src: key pot
+def payer: key pot at reader
+  rule all = src
+move pay: transfers
+  on dx
+  at dx
+  reads sav
+  leg cash from payer to shop amount min(bal(sav), fee)
+ask got: bal(sav, e)
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  dx = ? "when?"
+  e = 2026-05-01
+  fee = 7.00 PLN
+  src = sav
+  opening[sav] = 20.00 PLN at 2026-01-01 start
+  opening[shop] = 0.00 PLN at 2026-01-01 start
+,,1:0,36:got: ?"when?" (dx)
+  cut 2026-06-30
+,33:fixes/t232c/known/row_attr/tagged,15:fixes-t232known,31:run row_attr.tally --ask tagged,961:14:row_attr.tally,938:model row_attr
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+source s "invented"
+unit PLN: currency minor 0.01
+kind pot: place PLN min 0
+place sav: pot lives 2026-01-01..
+place acct: accounts PLN lives 2026-01-01..
+place shop: accounts PLN lives 2026-01-01..
+kind notes: event certain
+  leg cash: PLN
+  attr due: money PLN
+input d1: date
+input d2: date
+input m: month
+input take: money PLN
+input fee: money PLN
+move op: transfers
+  on d1
+  leg cash from sav to acct amount take
+move tag[e in transfers over ..]: notes
+  on d2
+  leg cash from acct to shop amount fee
+  attr due = e.cash.amount
+ask tagged: max(n.due for n in notes over m)
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  d1 = 2026-02-10
+  d2 = 2026-03-10
+  m = 2026-03
+  take = 50.00 PLN
+  fee = 7.00 PLN
+  opening[sav] = 20.00 PLN at 2026-01-01 start
+  opening[acct] = 500.00 PLN at 2026-01-01 start
+  opening[shop] = 0.00 PLN at 2026-01-01 start
+,,1:0,156:tagged: refused: RUN-PLACE sav is -30.00 PLN after the day's observations and plans of 2026-02-10
+  unfulfilled: op
+  unfulfilled: tag[op]
+  cut 2026-06-30
+,32:fixes/t232c/known/ra_kind/tagged,15:fixes-t232known,30:run ra_kind.tally --ask tagged,977:13:ra_kind.tally,955:model row_attr
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+source s "invented"
+unit PLN: currency minor 0.01
+kind pot: place PLN min 0
+place sav: pot lives 2026-01-01..
+place acct: accounts PLN lives 2026-01-01..
+place shop: accounts PLN lives 2026-01-01..
+kind basics: transfers
+kind notes: event certain
+  leg cash: PLN
+  attr due: money PLN
+input d1: date
+input d2: date
+input m: month
+input take: money PLN
+input fee: money PLN
+move op: basics
+  on d1
+  leg cash from sav to acct amount take
+move tag[e in basics over ..]: notes
+  on d2
+  leg cash from acct to shop amount fee
+  attr due = e.cash.amount
+ask tagged: max(n.due for n in notes over m)
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  d1 = 2026-02-10
+  d2 = 2026-03-10
+  m = 2026-03
+  take = 50.00 PLN
+  fee = 7.00 PLN
+  opening[sav] = 20.00 PLN at 2026-01-01 start
+  opening[acct] = 500.00 PLN at 2026-01-01 start
+  opening[shop] = 0.00 PLN at 2026-01-01 start
+,,1:0,156:tagged: refused: RUN-PLACE sav is -30.00 PLN after the day's observations and plans of 2026-02-10
+  unfulfilled: op
+  unfulfilled: tag[op]
+  cut 2026-06-30
+,31:fixes/t232c/known/ra_leg/tagged,15:fixes-t232known,29:run ra_leg.tally --ask tagged,969:12:ra_leg.tally,948:model row_attr
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+source s "invented"
+unit PLN: currency minor 0.01
+kind pot: place PLN min 0
+place sav: pot lives 2026-01-01..
+place acct: accounts PLN lives 2026-01-01..
+place shop: accounts PLN lives 2026-01-01..
+kind notes: event certain
+  leg cash: PLN
+  attr due: money PLN
+input d1: date
+input d2: date
+input m: month
+input take: money PLN
+input fee: money PLN
+move op: transfers
+  on d1
+  leg cash from sav to acct amount take
+move tag[e in transfers over ..]: notes
+  on d2
+  leg cash from acct to shop amount e.cash.amount
+  attr due = e.cash.amount
+ask tagged: max(n.due for n in notes over m)
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  d1 = 2026-02-10
+  d2 = 2026-03-10
+  m = 2026-03
+  take = 50.00 PLN
+  fee = 7.00 PLN
+  opening[sav] = 20.00 PLN at 2026-01-01 start
+  opening[acct] = 500.00 PLN at 2026-01-01 start
+  opening[shop] = 0.00 PLN at 2026-01-01 start
+,,1:0,206:tagged: refused: RUN-PLACE sav is -30.00 PLN after the day's observations and plans of 2026-02-10
+  unfulfilled: op
+  unfulfilled: tag[op]
+  cut 2026-06-30
+warning: WARN-UNREAD input fee is read by nothing
+,34:fixes/t232c/known/ra_direct/direct,15:fixes-t232known,32:run ra_direct.tally --ask direct,958:15:ra_direct.tally,934:model row_attr
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+source s "invented"
+unit PLN: currency minor 0.01
+kind pot: place PLN min 0
+place sav: pot lives 2026-01-01..
+place acct: accounts PLN lives 2026-01-01..
+place shop: accounts PLN lives 2026-01-01..
+kind basics: transfers
+kind notes: event certain
+  leg cash: PLN
+  attr due: money PLN
+input d1: date
+input d2: date
+input m: month
+input take: money PLN
+input fee: money PLN
+move op: basics
+  on d1
+  leg cash from sav to acct amount take
+move tag[e in basics over ..]: notes
+  on d2
+  leg cash from acct to shop amount fee
+  attr due = e.cash.amount
+ask direct: tag[op].due
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  d1 = 2026-02-10
+  d2 = 2026-03-10
+  m = 2026-03
+  take = 50.00 PLN
+  fee = 7.00 PLN
+  opening[sav] = 20.00 PLN at 2026-01-01 start
+  opening[acct] = 500.00 PLN at 2026-01-01 start
+  opening[shop] = 0.00 PLN at 2026-01-01 start
+,,1:0,181:direct: refused: RUN-PLACE sav is -30.00 PLN after the day's observations and plans of 2026-02-10
+  unfulfilled: op
+  cut 2026-06-30
+warning: WARN-UNREAD input m is read by nothing
+,34:fixes/t232c/known/unsure_flows/got,15:fixes-t232known,32:run unsure_flows.tally --ask got,866:18:unsure_flows.tally,839:model unsure_flows
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+source s "invented"
+unit PLN: currency minor 0.01
+kind pot: place PLN min 0
+place sav: pot lives 2026-01-01..
+place acct: accounts PLN lives 2026-01-01..
+place shop: accounts PLN lives 2026-01-01..
+input d1: date
+input d2: date
+input m: month
+input maybe: bool
+input take: money PLN
+move op: transfers
+  on d1
+  leg cash from sav to acct amount take
+move pay: transfers
+  on d2
+  when maybe
+  leg cash from acct to shop amount op.cash.amount
+ask got: flows(pay.cash, m)
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  d1 = 2026-02-10
+  d2 = 2026-03-10
+  m = 2026-03
+  maybe = ? "is it?"
+  take = 50.00 PLN
+  opening[sav] = 20.00 PLN at 2026-01-01 start
+  opening[acct] = 500.00 PLN at 2026-01-01 start
+  opening[shop] = 0.00 PLN at 2026-01-01 start
+,,1:0,40:got: ?"is it?" (maybe)
+  cut 2026-06-30
+,40:fixes/t232c/known/batch_alone/also_moves,15:fixes-t232known,38:run batch_alone.tally --ask also_moves,1042:17:batch_alone.tally,1015:model batch_alone
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+source s "invented"
+unit PLN: currency minor 0.01
+kind pot: place PLN min 0
+place acct: accounts PLN lives 2026-01-01..
+place shop: accounts PLN lives 2026-01-01..
+place gone: accounts PLN lives 2026-01-01..2026-01-31
+place box: pot lives 2026-01-01..
+input d: date
+input e: date
+input take: money PLN
+input more: money PLN
+move op: transfers
+  on d
+  leg cash from gone to acct amount take
+move pay: transfers
+  on d
+  leg cash from box to shop amount op.cash.amount
+move also: transfers
+  on d
+  leg cash from box to acct amount more
+ask also_moves: also.cash.amount
+ask boxed: bal(box, d)
+ask later_on: bal(box, e)
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  d = 2026-03-10
+  e = 2026-05-01
+  take = 50.00 PLN
+  opening[acct] = 500.00 PLN at 2026-01-01 start
+  opening[shop] = 0.00 PLN at 2026-01-01 start
+  opening[gone] = 0.00 PLN at 2026-01-01 start
+  more = 30.00 PLN
+  opening[box] = 10.00 PLN at 2026-01-01 start
+,,1:0,158:also_moves: refused: RUN-PLACE box is -70.00 PLN after the day's observations and plans of 2026-03-10
+  unfulfilled: also
+  unfulfilled: pay
+  cut 2026-06-30
+,35:fixes/t232c/known/batch_alone/boxed,15:fixes-t232known,33:run batch_alone.tally --ask boxed,1042:17:batch_alone.tally,1015:model batch_alone
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+source s "invented"
+unit PLN: currency minor 0.01
+kind pot: place PLN min 0
+place acct: accounts PLN lives 2026-01-01..
+place shop: accounts PLN lives 2026-01-01..
+place gone: accounts PLN lives 2026-01-01..2026-01-31
+place box: pot lives 2026-01-01..
+input d: date
+input e: date
+input take: money PLN
+input more: money PLN
+move op: transfers
+  on d
+  leg cash from gone to acct amount take
+move pay: transfers
+  on d
+  leg cash from box to shop amount op.cash.amount
+move also: transfers
+  on d
+  leg cash from box to acct amount more
+ask also_moves: also.cash.amount
+ask boxed: bal(box, d)
+ask later_on: bal(box, e)
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  d = 2026-03-10
+  e = 2026-05-01
+  take = 50.00 PLN
+  opening[acct] = 500.00 PLN at 2026-01-01 start
+  opening[shop] = 0.00 PLN at 2026-01-01 start
+  opening[gone] = 0.00 PLN at 2026-01-01 start
+  more = 30.00 PLN
+  opening[box] = 10.00 PLN at 2026-01-01 start
+,,1:0,153:boxed: refused: RUN-PLACE box is -70.00 PLN after the day's observations and plans of 2026-03-10
+  unfulfilled: also
+  unfulfilled: pay
+  cut 2026-06-30
+,38:fixes/t232c/known/batch_alone/later_on,15:fixes-t232known,36:run batch_alone.tally --ask later_on,1042:17:batch_alone.tally,1015:model batch_alone
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+source s "invented"
+unit PLN: currency minor 0.01
+kind pot: place PLN min 0
+place acct: accounts PLN lives 2026-01-01..
+place shop: accounts PLN lives 2026-01-01..
+place gone: accounts PLN lives 2026-01-01..2026-01-31
+place box: pot lives 2026-01-01..
+input d: date
+input e: date
+input take: money PLN
+input more: money PLN
+move op: transfers
+  on d
+  leg cash from gone to acct amount take
+move pay: transfers
+  on d
+  leg cash from box to shop amount op.cash.amount
+move also: transfers
+  on d
+  leg cash from box to acct amount more
+ask also_moves: also.cash.amount
+ask boxed: bal(box, d)
+ask later_on: bal(box, e)
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  d = 2026-03-10
+  e = 2026-05-01
+  take = 50.00 PLN
+  opening[acct] = 500.00 PLN at 2026-01-01 start
+  opening[shop] = 0.00 PLN at 2026-01-01 start
+  opening[gone] = 0.00 PLN at 2026-01-01 start
+  more = 30.00 PLN
+  opening[box] = 10.00 PLN at 2026-01-01 start
+,,1:0,156:later_on: refused: RUN-PLACE box is -70.00 PLN after the day's observations and plans of 2026-03-10
+  unfulfilled: also
+  unfulfilled: pay
+  cut 2026-06-30
+,36:fixes/t232c/known/gone_day/rent_paid,15:fixes-t232known,34:run gone_day.tally --ask rent_paid,1148:14:gone_day.tally,1124:model gone_day
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+source s "invented"
+unit PLN: currency minor 0.01
+kind pot: place PLN min 0
+place savings: pot lives 2026-01-01..
+place konto: pot lives 2026-01-01..
+place card: accounts PLN lives 2026-01-01..2026-01-31
+place shop: accounts PLN lives 2026-01-01..
+input m: month
+input d1: date
+input d10: date
+input top: money PLN
+input rent: money PLN
+move topup: transfers
+  on d1
+  leg cash from savings to card amount top
+move back: transfers
+  on d10
+  leg cash from konto to shop amount topup.cash.amount
+move rents: transfers
+  on d10
+  leg cash from konto to shop amount rent
+ask rent_paid: rents.cash.amount
+ask shop_got: flows(rents.cash, m)
+ask shop_end: bal(shop, 2026-04-01)
+ask konto_end: bal(konto, 2026-04-01)
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  m = 2026-03
+  d1 = 2026-03-10
+  d10 = 2026-03-10
+  top = 50.00 PLN
+  rent = 30.00 PLN
+  opening[savings] = 20.00 PLN at 2026-01-01 start
+  opening[konto] = 10.00 PLN at 2026-01-01 start
+  opening[card] = 0.00 PLN at 2026-01-01 start
+  opening[shop] = 0.00 PLN at 2026-01-01 start
+,,1:0,161:rent_paid: refused: RUN-PLACE konto is -70.00 PLN after the day's observations and plans of 2026-03-10
+  unfulfilled: back
+  unfulfilled: rents
+  cut 2026-06-30
+,35:fixes/t232c/known/gone_day/shop_got,15:fixes-t232known,33:run gone_day.tally --ask shop_got,1148:14:gone_day.tally,1124:model gone_day
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+source s "invented"
+unit PLN: currency minor 0.01
+kind pot: place PLN min 0
+place savings: pot lives 2026-01-01..
+place konto: pot lives 2026-01-01..
+place card: accounts PLN lives 2026-01-01..2026-01-31
+place shop: accounts PLN lives 2026-01-01..
+input m: month
+input d1: date
+input d10: date
+input top: money PLN
+input rent: money PLN
+move topup: transfers
+  on d1
+  leg cash from savings to card amount top
+move back: transfers
+  on d10
+  leg cash from konto to shop amount topup.cash.amount
+move rents: transfers
+  on d10
+  leg cash from konto to shop amount rent
+ask rent_paid: rents.cash.amount
+ask shop_got: flows(rents.cash, m)
+ask shop_end: bal(shop, 2026-04-01)
+ask konto_end: bal(konto, 2026-04-01)
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  m = 2026-03
+  d1 = 2026-03-10
+  d10 = 2026-03-10
+  top = 50.00 PLN
+  rent = 30.00 PLN
+  opening[savings] = 20.00 PLN at 2026-01-01 start
+  opening[konto] = 10.00 PLN at 2026-01-01 start
+  opening[card] = 0.00 PLN at 2026-01-01 start
+  opening[shop] = 0.00 PLN at 2026-01-01 start
+,,1:0,160:shop_got: refused: RUN-PLACE konto is -70.00 PLN after the day's observations and plans of 2026-03-10
+  unfulfilled: back
+  unfulfilled: rents
+  cut 2026-06-30
+,35:fixes/t232c/known/gone_day/shop_end,15:fixes-t232known,33:run gone_day.tally --ask shop_end,1148:14:gone_day.tally,1124:model gone_day
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+source s "invented"
+unit PLN: currency minor 0.01
+kind pot: place PLN min 0
+place savings: pot lives 2026-01-01..
+place konto: pot lives 2026-01-01..
+place card: accounts PLN lives 2026-01-01..2026-01-31
+place shop: accounts PLN lives 2026-01-01..
+input m: month
+input d1: date
+input d10: date
+input top: money PLN
+input rent: money PLN
+move topup: transfers
+  on d1
+  leg cash from savings to card amount top
+move back: transfers
+  on d10
+  leg cash from konto to shop amount topup.cash.amount
+move rents: transfers
+  on d10
+  leg cash from konto to shop amount rent
+ask rent_paid: rents.cash.amount
+ask shop_got: flows(rents.cash, m)
+ask shop_end: bal(shop, 2026-04-01)
+ask konto_end: bal(konto, 2026-04-01)
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  m = 2026-03
+  d1 = 2026-03-10
+  d10 = 2026-03-10
+  top = 50.00 PLN
+  rent = 30.00 PLN
+  opening[savings] = 20.00 PLN at 2026-01-01 start
+  opening[konto] = 10.00 PLN at 2026-01-01 start
+  opening[card] = 0.00 PLN at 2026-01-01 start
+  opening[shop] = 0.00 PLN at 2026-01-01 start
+,,1:0,160:shop_end: refused: RUN-PLACE konto is -70.00 PLN after the day's observations and plans of 2026-03-10
+  unfulfilled: back
+  unfulfilled: rents
+  cut 2026-06-30
+,36:fixes/t232c/known/gone_day/konto_end,15:fixes-t232known,34:run gone_day.tally --ask konto_end,1148:14:gone_day.tally,1124:model gone_day
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+source s "invented"
+unit PLN: currency minor 0.01
+kind pot: place PLN min 0
+place savings: pot lives 2026-01-01..
+place konto: pot lives 2026-01-01..
+place card: accounts PLN lives 2026-01-01..2026-01-31
+place shop: accounts PLN lives 2026-01-01..
+input m: month
+input d1: date
+input d10: date
+input top: money PLN
+input rent: money PLN
+move topup: transfers
+  on d1
+  leg cash from savings to card amount top
+move back: transfers
+  on d10
+  leg cash from konto to shop amount topup.cash.amount
+move rents: transfers
+  on d10
+  leg cash from konto to shop amount rent
+ask rent_paid: rents.cash.amount
+ask shop_got: flows(rents.cash, m)
+ask shop_end: bal(shop, 2026-04-01)
+ask konto_end: bal(konto, 2026-04-01)
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  m = 2026-03
+  d1 = 2026-03-10
+  d10 = 2026-03-10
+  top = 50.00 PLN
+  rent = 30.00 PLN
+  opening[savings] = 20.00 PLN at 2026-01-01 start
+  opening[konto] = 10.00 PLN at 2026-01-01 start
+  opening[card] = 0.00 PLN at 2026-01-01 start
+  opening[shop] = 0.00 PLN at 2026-01-01 start
+,,1:0,161:konto_end: refused: RUN-PLACE konto is -70.00 PLN after the day's observations and plans of 2026-03-10
+  unfulfilled: back
+  unfulfilled: rents
+  cut 2026-06-30
+,33:fixes/t232c/known/ra_named/tagged,15:fixes-t232known,31:run ra_named.tally --ask tagged,962:14:ra_named.tally,939:model row_attr
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+source s "invented"
+unit PLN: currency minor 0.01
+kind pot: place PLN min 0
+place sav: pot lives 2026-01-01..
+place acct: accounts PLN lives 2026-01-01..
+place shop: accounts PLN lives 2026-01-01..
+kind notes: event certain
+  leg cash: PLN
+  attr due: money PLN
+input d1: date
+input d2: date
+input m: month
+input take: money PLN
+input fee: money PLN
+move op: transfers
+  on d1
+  leg cash from sav to acct amount take
+move tag[e in transfers over ..]: notes
+  on d2
+  leg cash from acct to shop amount fee
+  attr due = op.cash.amount
+ask tagged: max(n.due for n in notes over m)
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  d1 = 2026-02-10
+  d2 = 2026-03-10
+  m = 2026-03
+  take = 50.00 PLN
+  fee = 7.00 PLN
+  opening[sav] = 20.00 PLN at 2026-01-01 start
+  opening[acct] = 500.00 PLN at 2026-01-01 start
+  opening[shop] = 0.00 PLN at 2026-01-01 start
+,,1:0,156:tagged: refused: RUN-PLACE sav is -30.00 PLN after the day's observations and plans of 2026-02-10
+  unfulfilled: op
+  unfulfilled: tag[op]
+  cut 2026-06-30
+,32:fixes/t232c/known/ra_fine/tagged,15:fixes-t232known,30:run ra_fine.tally --ask tagged,959:13:ra_fine.tally,937:model row_attr
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+source s "invented"
+unit PLN: currency minor 0.01
+kind pot: place PLN min 0
+place sav: pot lives 2026-01-01..
+place acct: accounts PLN lives 2026-01-01..
+place shop: accounts PLN lives 2026-01-01..
+kind notes: event certain
+  leg cash: PLN
+  attr due: money PLN
+input d1: date
+input d2: date
+input m: month
+input take: money PLN
+input fee: money PLN
+move op: transfers
+  on d1
+  leg cash from sav to acct amount take
+move tag[e in transfers over ..]: notes
+  on d2
+  leg cash from acct to shop amount fee
+  attr due = e.cash.amount
+ask tagged: max(n.due for n in notes over m)
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  d1 = 2026-02-10
+  d2 = 2026-03-10
+  m = 2026-03
+  take = 5.00 PLN
+  fee = 7.00 PLN
+  opening[sav] = 20.00 PLN at 2026-01-01 start
+  opening[acct] = 500.00 PLN at 2026-01-01 start
+  opening[shop] = 0.00 PLN at 2026-01-01 start
+,,1:0,75:tagged: 5.00 PLN
+  unfulfilled: op
+  unfulfilled: tag[op]
+  cut 2026-06-30
+,32:fixes/t232c/known/card/rent_paid,15:fixes-t232known,30:run card.tally --ask rent_paid,1130:10:card.tally,1110:model card
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+source s "invented"
+unit PLN: currency minor 0.01
+kind pot: place PLN min 0
+place savings: pot lives 2026-01-01..
+place konto: pot lives 2026-01-01..
+place card: accounts PLN lives 2026-01-01..
+place shop: accounts PLN lives 2026-01-01..
+input m: month
+input d1: date
+input d10: date
+input top: money PLN
+input rent: money PLN
+move topup: transfers
+  on d1
+  leg cash from savings to card amount top
+move back: transfers
+  on d10
+  leg cash from konto to card amount topup.cash.amount
+move rents: transfers
+  on d10
+  leg cash from konto to shop amount rent
+ask rent_paid: rents.cash.amount
+ask shop_got: flows(rents.cash, m)
+ask shop_end: bal(shop, 2026-04-01)
+ask konto_end: bal(konto, 2026-04-01)
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  m = 2026-03
+  d1 = 2026-03-01
+  d10 = 2026-03-10
+  top = 50.00 PLN
+  rent = 30.00 PLN
+  opening[savings] = 20.00 PLN at 2026-01-01 start
+  opening[konto] = 10.00 PLN at 2026-01-01 start
+  opening[card] = 0.00 PLN at 2026-01-01 start
+  opening[shop] = 0.00 PLN at 2026-01-01 start
+,,1:0,38:rent_paid: 30.00 PLN
+  cut 2026-06-30
+,31:fixes/t232c/known/card/shop_got,15:fixes-t232known,29:run card.tally --ask shop_got,1130:10:card.tally,1110:model card
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+source s "invented"
+unit PLN: currency minor 0.01
+kind pot: place PLN min 0
+place savings: pot lives 2026-01-01..
+place konto: pot lives 2026-01-01..
+place card: accounts PLN lives 2026-01-01..
+place shop: accounts PLN lives 2026-01-01..
+input m: month
+input d1: date
+input d10: date
+input top: money PLN
+input rent: money PLN
+move topup: transfers
+  on d1
+  leg cash from savings to card amount top
+move back: transfers
+  on d10
+  leg cash from konto to card amount topup.cash.amount
+move rents: transfers
+  on d10
+  leg cash from konto to shop amount rent
+ask rent_paid: rents.cash.amount
+ask shop_got: flows(rents.cash, m)
+ask shop_end: bal(shop, 2026-04-01)
+ask konto_end: bal(konto, 2026-04-01)
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  m = 2026-03
+  d1 = 2026-03-01
+  d10 = 2026-03-10
+  top = 50.00 PLN
+  rent = 30.00 PLN
+  opening[savings] = 20.00 PLN at 2026-01-01 start
+  opening[konto] = 10.00 PLN at 2026-01-01 start
+  opening[card] = 0.00 PLN at 2026-01-01 start
+  opening[shop] = 0.00 PLN at 2026-01-01 start
+,,1:0,58:shop_got: 30.00 PLN
+  unfulfilled: rents
+  cut 2026-06-30
+,31:fixes/t232c/known/card/shop_end,15:fixes-t232known,29:run card.tally --ask shop_end,1130:10:card.tally,1110:model card
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+source s "invented"
+unit PLN: currency minor 0.01
+kind pot: place PLN min 0
+place savings: pot lives 2026-01-01..
+place konto: pot lives 2026-01-01..
+place card: accounts PLN lives 2026-01-01..
+place shop: accounts PLN lives 2026-01-01..
+input m: month
+input d1: date
+input d10: date
+input top: money PLN
+input rent: money PLN
+move topup: transfers
+  on d1
+  leg cash from savings to card amount top
+move back: transfers
+  on d10
+  leg cash from konto to card amount topup.cash.amount
+move rents: transfers
+  on d10
+  leg cash from konto to shop amount rent
+ask rent_paid: rents.cash.amount
+ask shop_got: flows(rents.cash, m)
+ask shop_end: bal(shop, 2026-04-01)
+ask konto_end: bal(konto, 2026-04-01)
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  m = 2026-03
+  d1 = 2026-03-01
+  d10 = 2026-03-10
+  top = 50.00 PLN
+  rent = 30.00 PLN
+  opening[savings] = 20.00 PLN at 2026-01-01 start
+  opening[konto] = 10.00 PLN at 2026-01-01 start
+  opening[card] = 0.00 PLN at 2026-01-01 start
+  opening[shop] = 0.00 PLN at 2026-01-01 start
+,,1:0,58:shop_end: 30.00 PLN
+  unfulfilled: rents
+  cut 2026-06-30
+,32:fixes/t232c/known/card/konto_end,15:fixes-t232known,30:run card.tally --ask konto_end,1130:10:card.tally,1110:model card
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+source s "invented"
+unit PLN: currency minor 0.01
+kind pot: place PLN min 0
+place savings: pot lives 2026-01-01..
+place konto: pot lives 2026-01-01..
+place card: accounts PLN lives 2026-01-01..
+place shop: accounts PLN lives 2026-01-01..
+input m: month
+input d1: date
+input d10: date
+input top: money PLN
+input rent: money PLN
+move topup: transfers
+  on d1
+  leg cash from savings to card amount top
+move back: transfers
+  on d10
+  leg cash from konto to card amount topup.cash.amount
+move rents: transfers
+  on d10
+  leg cash from konto to shop amount rent
+ask rent_paid: rents.cash.amount
+ask shop_got: flows(rents.cash, m)
+ask shop_end: bal(shop, 2026-04-01)
+ask konto_end: bal(konto, 2026-04-01)
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  m = 2026-03
+  d1 = 2026-03-01
+  d10 = 2026-03-10
+  top = 50.00 PLN
+  rent = 30.00 PLN
+  opening[savings] = 20.00 PLN at 2026-01-01 start
+  opening[konto] = 10.00 PLN at 2026-01-01 start
+  opening[card] = 0.00 PLN at 2026-01-01 start
+  opening[shop] = 0.00 PLN at 2026-01-01 start
+,,1:0,164:konto_end: refused: RUN-PLACE savings is -30.00 PLN after the day's observations and plans of 2026-03-01
+  unfulfilled: rents
+  unfulfilled: topup
+  cut 2026-06-30
+,34:fixes/t232c/known/card60/rent_paid,15:fixes-t232known,32:run card60.tally --ask rent_paid,1134:12:card60.tally,1112:model card60
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+source s "invented"
+unit PLN: currency minor 0.01
+kind pot: place PLN min 0
+place savings: pot lives 2026-01-01..
+place konto: pot lives 2026-01-01..
+place card: accounts PLN lives 2026-01-01..
+place shop: accounts PLN lives 2026-01-01..
+input m: month
+input d1: date
+input d10: date
+input top: money PLN
+input rent: money PLN
+move topup: transfers
+  on d1
+  leg cash from savings to card amount top
+move back: transfers
+  on d10
+  leg cash from konto to card amount topup.cash.amount
+move rents: transfers
+  on d10
+  leg cash from konto to shop amount rent
+ask rent_paid: rents.cash.amount
+ask shop_got: flows(rents.cash, m)
+ask shop_end: bal(shop, 2026-04-01)
+ask konto_end: bal(konto, 2026-04-01)
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  m = 2026-03
+  d1 = 2026-03-01
+  d10 = 2026-03-10
+  top = 50.00 PLN
+  rent = 30.00 PLN
+  opening[savings] = 20.00 PLN at 2026-01-01 start
+  opening[konto] = 60.00 PLN at 2026-01-01 start
+  opening[card] = 0.00 PLN at 2026-01-01 start
+  opening[shop] = 0.00 PLN at 2026-01-01 start
+,,1:0,38:rent_paid: 30.00 PLN
+  cut 2026-06-30
+,33:fixes/t232c/known/card60/shop_got,15:fixes-t232known,31:run card60.tally --ask shop_got,1134:12:card60.tally,1112:model card60
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+source s "invented"
+unit PLN: currency minor 0.01
+kind pot: place PLN min 0
+place savings: pot lives 2026-01-01..
+place konto: pot lives 2026-01-01..
+place card: accounts PLN lives 2026-01-01..
+place shop: accounts PLN lives 2026-01-01..
+input m: month
+input d1: date
+input d10: date
+input top: money PLN
+input rent: money PLN
+move topup: transfers
+  on d1
+  leg cash from savings to card amount top
+move back: transfers
+  on d10
+  leg cash from konto to card amount topup.cash.amount
+move rents: transfers
+  on d10
+  leg cash from konto to shop amount rent
+ask rent_paid: rents.cash.amount
+ask shop_got: flows(rents.cash, m)
+ask shop_end: bal(shop, 2026-04-01)
+ask konto_end: bal(konto, 2026-04-01)
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  m = 2026-03
+  d1 = 2026-03-01
+  d10 = 2026-03-10
+  top = 50.00 PLN
+  rent = 30.00 PLN
+  opening[savings] = 20.00 PLN at 2026-01-01 start
+  opening[konto] = 60.00 PLN at 2026-01-01 start
+  opening[card] = 0.00 PLN at 2026-01-01 start
+  opening[shop] = 0.00 PLN at 2026-01-01 start
+,,1:0,58:shop_got: 30.00 PLN
+  unfulfilled: rents
+  cut 2026-06-30
+,33:fixes/t232c/known/card60/shop_end,15:fixes-t232known,31:run card60.tally --ask shop_end,1134:12:card60.tally,1112:model card60
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+source s "invented"
+unit PLN: currency minor 0.01
+kind pot: place PLN min 0
+place savings: pot lives 2026-01-01..
+place konto: pot lives 2026-01-01..
+place card: accounts PLN lives 2026-01-01..
+place shop: accounts PLN lives 2026-01-01..
+input m: month
+input d1: date
+input d10: date
+input top: money PLN
+input rent: money PLN
+move topup: transfers
+  on d1
+  leg cash from savings to card amount top
+move back: transfers
+  on d10
+  leg cash from konto to card amount topup.cash.amount
+move rents: transfers
+  on d10
+  leg cash from konto to shop amount rent
+ask rent_paid: rents.cash.amount
+ask shop_got: flows(rents.cash, m)
+ask shop_end: bal(shop, 2026-04-01)
+ask konto_end: bal(konto, 2026-04-01)
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  m = 2026-03
+  d1 = 2026-03-01
+  d10 = 2026-03-10
+  top = 50.00 PLN
+  rent = 30.00 PLN
+  opening[savings] = 20.00 PLN at 2026-01-01 start
+  opening[konto] = 60.00 PLN at 2026-01-01 start
+  opening[card] = 0.00 PLN at 2026-01-01 start
+  opening[shop] = 0.00 PLN at 2026-01-01 start
+,,1:0,58:shop_end: 30.00 PLN
+  unfulfilled: rents
+  cut 2026-06-30
+,34:fixes/t232c/known/card60/konto_end,15:fixes-t232known,32:run card60.tally --ask konto_end,1134:12:card60.tally,1112:model card60
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+source s "invented"
+unit PLN: currency minor 0.01
+kind pot: place PLN min 0
+place savings: pot lives 2026-01-01..
+place konto: pot lives 2026-01-01..
+place card: accounts PLN lives 2026-01-01..
+place shop: accounts PLN lives 2026-01-01..
+input m: month
+input d1: date
+input d10: date
+input top: money PLN
+input rent: money PLN
+move topup: transfers
+  on d1
+  leg cash from savings to card amount top
+move back: transfers
+  on d10
+  leg cash from konto to card amount topup.cash.amount
+move rents: transfers
+  on d10
+  leg cash from konto to shop amount rent
+ask rent_paid: rents.cash.amount
+ask shop_got: flows(rents.cash, m)
+ask shop_end: bal(shop, 2026-04-01)
+ask konto_end: bal(konto, 2026-04-01)
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  m = 2026-03
+  d1 = 2026-03-01
+  d10 = 2026-03-10
+  top = 50.00 PLN
+  rent = 30.00 PLN
+  opening[savings] = 20.00 PLN at 2026-01-01 start
+  opening[konto] = 60.00 PLN at 2026-01-01 start
+  opening[card] = 0.00 PLN at 2026-01-01 start
+  opening[shop] = 0.00 PLN at 2026-01-01 start
+,,1:0,164:konto_end: refused: RUN-PLACE savings is -30.00 PLN after the day's observations and plans of 2026-03-01
+  unfulfilled: rents
+  unfulfilled: topup
+  cut 2026-06-30
+,36:fixes/t232c/known/card_day/rent_paid,15:fixes-t232known,34:run card_day.tally --ask rent_paid,1138:14:card_day.tally,1114:model card_day
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+source s "invented"
+unit PLN: currency minor 0.01
+kind pot: place PLN min 0
+place savings: pot lives 2026-01-01..
+place konto: pot lives 2026-01-01..
+place card: accounts PLN lives 2026-01-01..
+place shop: accounts PLN lives 2026-01-01..
+input m: month
+input d1: date
+input d10: date
+input top: money PLN
+input rent: money PLN
+move topup: transfers
+  on d1
+  leg cash from savings to card amount top
+move back: transfers
+  on d10
+  leg cash from konto to card amount topup.cash.amount
+move rents: transfers
+  on d10
+  leg cash from konto to shop amount rent
+ask rent_paid: rents.cash.amount
+ask shop_got: flows(rents.cash, m)
+ask shop_end: bal(shop, 2026-04-01)
+ask konto_end: bal(konto, 2026-04-01)
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  m = 2026-03
+  d1 = 2026-03-10
+  d10 = 2026-03-10
+  top = 50.00 PLN
+  rent = 30.00 PLN
+  opening[savings] = 20.00 PLN at 2026-01-01 start
+  opening[konto] = 10.00 PLN at 2026-01-01 start
+  opening[card] = 0.00 PLN at 2026-01-01 start
+  opening[shop] = 0.00 PLN at 2026-01-01 start
+,,1:0,161:rent_paid: refused: RUN-PLACE konto is -70.00 PLN after the day's observations and plans of 2026-03-10
+  unfulfilled: back
+  unfulfilled: rents
+  cut 2026-06-30
+,35:fixes/t232c/known/card_day/shop_got,15:fixes-t232known,33:run card_day.tally --ask shop_got,1138:14:card_day.tally,1114:model card_day
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+source s "invented"
+unit PLN: currency minor 0.01
+kind pot: place PLN min 0
+place savings: pot lives 2026-01-01..
+place konto: pot lives 2026-01-01..
+place card: accounts PLN lives 2026-01-01..
+place shop: accounts PLN lives 2026-01-01..
+input m: month
+input d1: date
+input d10: date
+input top: money PLN
+input rent: money PLN
+move topup: transfers
+  on d1
+  leg cash from savings to card amount top
+move back: transfers
+  on d10
+  leg cash from konto to card amount topup.cash.amount
+move rents: transfers
+  on d10
+  leg cash from konto to shop amount rent
+ask rent_paid: rents.cash.amount
+ask shop_got: flows(rents.cash, m)
+ask shop_end: bal(shop, 2026-04-01)
+ask konto_end: bal(konto, 2026-04-01)
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  m = 2026-03
+  d1 = 2026-03-10
+  d10 = 2026-03-10
+  top = 50.00 PLN
+  rent = 30.00 PLN
+  opening[savings] = 20.00 PLN at 2026-01-01 start
+  opening[konto] = 10.00 PLN at 2026-01-01 start
+  opening[card] = 0.00 PLN at 2026-01-01 start
+  opening[shop] = 0.00 PLN at 2026-01-01 start
+,,1:0,160:shop_got: refused: RUN-PLACE konto is -70.00 PLN after the day's observations and plans of 2026-03-10
+  unfulfilled: back
+  unfulfilled: rents
+  cut 2026-06-30
+,35:fixes/t232c/known/card_day/shop_end,15:fixes-t232known,33:run card_day.tally --ask shop_end,1138:14:card_day.tally,1114:model card_day
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+source s "invented"
+unit PLN: currency minor 0.01
+kind pot: place PLN min 0
+place savings: pot lives 2026-01-01..
+place konto: pot lives 2026-01-01..
+place card: accounts PLN lives 2026-01-01..
+place shop: accounts PLN lives 2026-01-01..
+input m: month
+input d1: date
+input d10: date
+input top: money PLN
+input rent: money PLN
+move topup: transfers
+  on d1
+  leg cash from savings to card amount top
+move back: transfers
+  on d10
+  leg cash from konto to card amount topup.cash.amount
+move rents: transfers
+  on d10
+  leg cash from konto to shop amount rent
+ask rent_paid: rents.cash.amount
+ask shop_got: flows(rents.cash, m)
+ask shop_end: bal(shop, 2026-04-01)
+ask konto_end: bal(konto, 2026-04-01)
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  m = 2026-03
+  d1 = 2026-03-10
+  d10 = 2026-03-10
+  top = 50.00 PLN
+  rent = 30.00 PLN
+  opening[savings] = 20.00 PLN at 2026-01-01 start
+  opening[konto] = 10.00 PLN at 2026-01-01 start
+  opening[card] = 0.00 PLN at 2026-01-01 start
+  opening[shop] = 0.00 PLN at 2026-01-01 start
+,,1:0,160:shop_end: refused: RUN-PLACE konto is -70.00 PLN after the day's observations and plans of 2026-03-10
+  unfulfilled: back
+  unfulfilled: rents
+  cut 2026-06-30
+,36:fixes/t232c/known/card_day/konto_end,15:fixes-t232known,34:run card_day.tally --ask konto_end,1138:14:card_day.tally,1114:model card_day
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+source s "invented"
+unit PLN: currency minor 0.01
+kind pot: place PLN min 0
+place savings: pot lives 2026-01-01..
+place konto: pot lives 2026-01-01..
+place card: accounts PLN lives 2026-01-01..
+place shop: accounts PLN lives 2026-01-01..
+input m: month
+input d1: date
+input d10: date
+input top: money PLN
+input rent: money PLN
+move topup: transfers
+  on d1
+  leg cash from savings to card amount top
+move back: transfers
+  on d10
+  leg cash from konto to card amount topup.cash.amount
+move rents: transfers
+  on d10
+  leg cash from konto to shop amount rent
+ask rent_paid: rents.cash.amount
+ask shop_got: flows(rents.cash, m)
+ask shop_end: bal(shop, 2026-04-01)
+ask konto_end: bal(konto, 2026-04-01)
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  m = 2026-03
+  d1 = 2026-03-10
+  d10 = 2026-03-10
+  top = 50.00 PLN
+  rent = 30.00 PLN
+  opening[savings] = 20.00 PLN at 2026-01-01 start
+  opening[konto] = 10.00 PLN at 2026-01-01 start
+  opening[card] = 0.00 PLN at 2026-01-01 start
+  opening[shop] = 0.00 PLN at 2026-01-01 start
+,,1:0,161:konto_end: refused: RUN-PLACE konto is -70.00 PLN after the day's observations and plans of 2026-03-10
+  unfulfilled: back
+  unfulfilled: rents
+  cut 2026-06-30
+,38:fixes/t232c/known/gone_early/rent_paid,15:fixes-t232known,36:run gone_early.tally --ask rent_paid,1152:16:gone_early.tally,1126:model gone_early
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+source s "invented"
+unit PLN: currency minor 0.01
+kind pot: place PLN min 0
+place savings: pot lives 2026-01-01..
+place konto: pot lives 2026-01-01..
+place card: accounts PLN lives 2026-01-01..2026-01-31
+place shop: accounts PLN lives 2026-01-01..
+input m: month
+input d1: date
+input d10: date
+input top: money PLN
+input rent: money PLN
+move topup: transfers
+  on d1
+  leg cash from savings to card amount top
+move back: transfers
+  on d10
+  leg cash from konto to shop amount topup.cash.amount
+move rents: transfers
+  on d10
+  leg cash from konto to shop amount rent
+ask rent_paid: rents.cash.amount
+ask shop_got: flows(rents.cash, m)
+ask shop_end: bal(shop, 2026-04-01)
+ask konto_end: bal(konto, 2026-04-01)
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  m = 2026-03
+  d1 = 2026-03-01
+  d10 = 2026-03-10
+  top = 50.00 PLN
+  rent = 30.00 PLN
+  opening[savings] = 20.00 PLN at 2026-01-01 start
+  opening[konto] = 10.00 PLN at 2026-01-01 start
+  opening[card] = 0.00 PLN at 2026-01-01 start
+  opening[shop] = 0.00 PLN at 2026-01-01 start
+,,1:0,38:rent_paid: 30.00 PLN
+  cut 2026-06-30
+,37:fixes/t232c/known/gone_early/shop_got,15:fixes-t232known,35:run gone_early.tally --ask shop_got,1152:16:gone_early.tally,1126:model gone_early
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+source s "invented"
+unit PLN: currency minor 0.01
+kind pot: place PLN min 0
+place savings: pot lives 2026-01-01..
+place konto: pot lives 2026-01-01..
+place card: accounts PLN lives 2026-01-01..2026-01-31
+place shop: accounts PLN lives 2026-01-01..
+input m: month
+input d1: date
+input d10: date
+input top: money PLN
+input rent: money PLN
+move topup: transfers
+  on d1
+  leg cash from savings to card amount top
+move back: transfers
+  on d10
+  leg cash from konto to shop amount topup.cash.amount
+move rents: transfers
+  on d10
+  leg cash from konto to shop amount rent
+ask rent_paid: rents.cash.amount
+ask shop_got: flows(rents.cash, m)
+ask shop_end: bal(shop, 2026-04-01)
+ask konto_end: bal(konto, 2026-04-01)
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  m = 2026-03
+  d1 = 2026-03-01
+  d10 = 2026-03-10
+  top = 50.00 PLN
+  rent = 30.00 PLN
+  opening[savings] = 20.00 PLN at 2026-01-01 start
+  opening[konto] = 10.00 PLN at 2026-01-01 start
+  opening[card] = 0.00 PLN at 2026-01-01 start
+  opening[shop] = 0.00 PLN at 2026-01-01 start
+,,1:0,58:shop_got: 30.00 PLN
+  unfulfilled: rents
+  cut 2026-06-30
+,37:fixes/t232c/known/gone_early/shop_end,15:fixes-t232known,35:run gone_early.tally --ask shop_end,1152:16:gone_early.tally,1126:model gone_early
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+source s "invented"
+unit PLN: currency minor 0.01
+kind pot: place PLN min 0
+place savings: pot lives 2026-01-01..
+place konto: pot lives 2026-01-01..
+place card: accounts PLN lives 2026-01-01..2026-01-31
+place shop: accounts PLN lives 2026-01-01..
+input m: month
+input d1: date
+input d10: date
+input top: money PLN
+input rent: money PLN
+move topup: transfers
+  on d1
+  leg cash from savings to card amount top
+move back: transfers
+  on d10
+  leg cash from konto to shop amount topup.cash.amount
+move rents: transfers
+  on d10
+  leg cash from konto to shop amount rent
+ask rent_paid: rents.cash.amount
+ask shop_got: flows(rents.cash, m)
+ask shop_end: bal(shop, 2026-04-01)
+ask konto_end: bal(konto, 2026-04-01)
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  m = 2026-03
+  d1 = 2026-03-01
+  d10 = 2026-03-10
+  top = 50.00 PLN
+  rent = 30.00 PLN
+  opening[savings] = 20.00 PLN at 2026-01-01 start
+  opening[konto] = 10.00 PLN at 2026-01-01 start
+  opening[card] = 0.00 PLN at 2026-01-01 start
+  opening[shop] = 0.00 PLN at 2026-01-01 start
+,,1:0,128:shop_end: refused: RUN-LIFESPAN topup.cash moves into or out of card outside its lifespan
+  unfulfilled: rents
+  cut 2026-06-30
+,38:fixes/t232c/known/gone_early/konto_end,15:fixes-t232known,36:run gone_early.tally --ask konto_end,1152:16:gone_early.tally,1126:model gone_early
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+source s "invented"
+unit PLN: currency minor 0.01
+kind pot: place PLN min 0
+place savings: pot lives 2026-01-01..
+place konto: pot lives 2026-01-01..
+place card: accounts PLN lives 2026-01-01..2026-01-31
+place shop: accounts PLN lives 2026-01-01..
+input m: month
+input d1: date
+input d10: date
+input top: money PLN
+input rent: money PLN
+move topup: transfers
+  on d1
+  leg cash from savings to card amount top
+move back: transfers
+  on d10
+  leg cash from konto to shop amount topup.cash.amount
+move rents: transfers
+  on d10
+  leg cash from konto to shop amount rent
+ask rent_paid: rents.cash.amount
+ask shop_got: flows(rents.cash, m)
+ask shop_end: bal(shop, 2026-04-01)
+ask konto_end: bal(konto, 2026-04-01)
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  m = 2026-03
+  d1 = 2026-03-01
+  d10 = 2026-03-10
+  top = 50.00 PLN
+  rent = 30.00 PLN
+  opening[savings] = 20.00 PLN at 2026-01-01 start
+  opening[konto] = 10.00 PLN at 2026-01-01 start
+  opening[card] = 0.00 PLN at 2026-01-01 start
+  opening[shop] = 0.00 PLN at 2026-01-01 start
+,,1:0,129:konto_end: refused: RUN-LIFESPAN topup.cash moves into or out of card outside its lifespan
+  unfulfilled: rents
+  cut 2026-06-30
+,33:fixes/t232c/known/asked/rent_paid,15:fixes-t232known,31:run asked.tally --ask rent_paid,1173:11:asked.tally,1152:model asked
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+source s "invented"
+unit PLN: currency minor 0.01
+kind pot: place PLN min 0
+place savings: pot lives 2026-01-01..
+place konto: pot lives 2026-01-01..
+place card: accounts PLN lives 2026-01-01..
+place shop: accounts PLN lives 2026-01-01..
+input m: month
+input d1: date
+input d10: date
+input top: money PLN
+input extra: money PLN
+input rent: money PLN
+move topup: transfers
+  on d1
+  leg cash from savings to card amount top
+move back: transfers
+  on d10
+  leg cash from konto to card amount extra
+move rents: transfers
+  on d10
+  leg cash from konto to shop amount rent
+ask rent_paid: rents.cash.amount
+ask shop_got: flows(rents.cash, m)
+ask shop_end: bal(shop, 2026-04-01)
+ask konto_end: bal(konto, 2026-04-01)
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  m = 2026-03
+  d1 = 2026-03-01
+  d10 = 2026-03-10
+  top = 50.00 PLN
+  extra = ? "how much extra?"
+  rent = 30.00 PLN
+  opening[savings] = 20.00 PLN at 2026-01-01 start
+  opening[konto] = 10.00 PLN at 2026-01-01 start
+  opening[card] = 0.00 PLN at 2026-01-01 start
+  opening[shop] = 0.00 PLN at 2026-01-01 start
+,,1:0,38:rent_paid: 30.00 PLN
+  cut 2026-06-30
+,32:fixes/t232c/known/asked/shop_got,15:fixes-t232known,30:run asked.tally --ask shop_got,1173:11:asked.tally,1152:model asked
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+source s "invented"
+unit PLN: currency minor 0.01
+kind pot: place PLN min 0
+place savings: pot lives 2026-01-01..
+place konto: pot lives 2026-01-01..
+place card: accounts PLN lives 2026-01-01..
+place shop: accounts PLN lives 2026-01-01..
+input m: month
+input d1: date
+input d10: date
+input top: money PLN
+input extra: money PLN
+input rent: money PLN
+move topup: transfers
+  on d1
+  leg cash from savings to card amount top
+move back: transfers
+  on d10
+  leg cash from konto to card amount extra
+move rents: transfers
+  on d10
+  leg cash from konto to shop amount rent
+ask rent_paid: rents.cash.amount
+ask shop_got: flows(rents.cash, m)
+ask shop_end: bal(shop, 2026-04-01)
+ask konto_end: bal(konto, 2026-04-01)
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  m = 2026-03
+  d1 = 2026-03-01
+  d10 = 2026-03-10
+  top = 50.00 PLN
+  extra = ? "how much extra?"
+  rent = 30.00 PLN
+  opening[savings] = 20.00 PLN at 2026-01-01 start
+  opening[konto] = 10.00 PLN at 2026-01-01 start
+  opening[card] = 0.00 PLN at 2026-01-01 start
+  opening[shop] = 0.00 PLN at 2026-01-01 start
+,,1:0,58:shop_got: 30.00 PLN
+  unfulfilled: rents
+  cut 2026-06-30
+,32:fixes/t232c/known/asked/shop_end,15:fixes-t232known,30:run asked.tally --ask shop_end,1173:11:asked.tally,1152:model asked
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+source s "invented"
+unit PLN: currency minor 0.01
+kind pot: place PLN min 0
+place savings: pot lives 2026-01-01..
+place konto: pot lives 2026-01-01..
+place card: accounts PLN lives 2026-01-01..
+place shop: accounts PLN lives 2026-01-01..
+input m: month
+input d1: date
+input d10: date
+input top: money PLN
+input extra: money PLN
+input rent: money PLN
+move topup: transfers
+  on d1
+  leg cash from savings to card amount top
+move back: transfers
+  on d10
+  leg cash from konto to card amount extra
+move rents: transfers
+  on d10
+  leg cash from konto to shop amount rent
+ask rent_paid: rents.cash.amount
+ask shop_got: flows(rents.cash, m)
+ask shop_end: bal(shop, 2026-04-01)
+ask konto_end: bal(konto, 2026-04-01)
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  m = 2026-03
+  d1 = 2026-03-01
+  d10 = 2026-03-10
+  top = 50.00 PLN
+  extra = ? "how much extra?"
+  rent = 30.00 PLN
+  opening[savings] = 20.00 PLN at 2026-01-01 start
+  opening[konto] = 10.00 PLN at 2026-01-01 start
+  opening[card] = 0.00 PLN at 2026-01-01 start
+  opening[shop] = 0.00 PLN at 2026-01-01 start
+,,1:0,58:shop_end: 30.00 PLN
+  unfulfilled: rents
+  cut 2026-06-30
+,33:fixes/t232c/known/asked/konto_end,15:fixes-t232known,31:run asked.tally --ask konto_end,1173:11:asked.tally,1152:model asked
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+source s "invented"
+unit PLN: currency minor 0.01
+kind pot: place PLN min 0
+place savings: pot lives 2026-01-01..
+place konto: pot lives 2026-01-01..
+place card: accounts PLN lives 2026-01-01..
+place shop: accounts PLN lives 2026-01-01..
+input m: month
+input d1: date
+input d10: date
+input top: money PLN
+input extra: money PLN
+input rent: money PLN
+move topup: transfers
+  on d1
+  leg cash from savings to card amount top
+move back: transfers
+  on d10
+  leg cash from konto to card amount extra
+move rents: transfers
+  on d10
+  leg cash from konto to shop amount rent
+ask rent_paid: rents.cash.amount
+ask shop_got: flows(rents.cash, m)
+ask shop_end: bal(shop, 2026-04-01)
+ask konto_end: bal(konto, 2026-04-01)
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  m = 2026-03
+  d1 = 2026-03-01
+  d10 = 2026-03-10
+  top = 50.00 PLN
+  extra = ? "how much extra?"
+  rent = 30.00 PLN
+  opening[savings] = 20.00 PLN at 2026-01-01 start
+  opening[konto] = 10.00 PLN at 2026-01-01 start
+  opening[card] = 0.00 PLN at 2026-01-01 start
+  opening[shop] = 0.00 PLN at 2026-01-01 start
+,,1:0,96:konto_end: ?"how much extra?" (extra)
+  unfulfilled: back
+  unfulfilled: rents
+  cut 2026-06-30
+,36:fixes/t232c/known/everyday/rent_paid,15:fixes-t232known,34:run everyday.tally --ask rent_paid,1051:14:everyday.tally,1027:model everyday
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+source s "invented"
+unit PLN: currency minor 0.01
+kind pot: place PLN min 0
+place savings: pot lives 2026-01-01..
+place konto: pot lives 2026-01-01..
+place shop: accounts PLN lives 2026-01-01..
+input m: month
+input d1: date
+input d10: date
+input top: money PLN
+input rent: money PLN
+move topup: transfers
+  on d1
+  leg cash from savings to konto amount top
+move back: transfers
+  on d10
+  leg cash from konto to savings amount topup.cash.amount
+move rents: transfers
+  on d10
+  leg cash from konto to shop amount rent
+ask rent_paid: rents.cash.amount
+ask shop_got: flows(rents.cash, m)
+ask shop_end: bal(shop, 2026-04-01)
+ask konto_end: bal(konto, 2026-04-01)
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  m = 2026-03
+  d1 = 2026-03-01
+  d10 = 2026-03-10
+  top = 50.00 PLN
+  rent = 30.00 PLN
+  opening[savings] = 20.00 PLN at 2026-01-01 start
+  opening[konto] = 10.00 PLN at 2026-01-01 start
+  opening[shop] = 0.00 PLN at 2026-01-01 start
+,,1:0,38:rent_paid: 30.00 PLN
+  cut 2026-06-30
+,35:fixes/t232c/known/everyday/shop_got,15:fixes-t232known,33:run everyday.tally --ask shop_got,1051:14:everyday.tally,1027:model everyday
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+source s "invented"
+unit PLN: currency minor 0.01
+kind pot: place PLN min 0
+place savings: pot lives 2026-01-01..
+place konto: pot lives 2026-01-01..
+place shop: accounts PLN lives 2026-01-01..
+input m: month
+input d1: date
+input d10: date
+input top: money PLN
+input rent: money PLN
+move topup: transfers
+  on d1
+  leg cash from savings to konto amount top
+move back: transfers
+  on d10
+  leg cash from konto to savings amount topup.cash.amount
+move rents: transfers
+  on d10
+  leg cash from konto to shop amount rent
+ask rent_paid: rents.cash.amount
+ask shop_got: flows(rents.cash, m)
+ask shop_end: bal(shop, 2026-04-01)
+ask konto_end: bal(konto, 2026-04-01)
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  m = 2026-03
+  d1 = 2026-03-01
+  d10 = 2026-03-10
+  top = 50.00 PLN
+  rent = 30.00 PLN
+  opening[savings] = 20.00 PLN at 2026-01-01 start
+  opening[konto] = 10.00 PLN at 2026-01-01 start
+  opening[shop] = 0.00 PLN at 2026-01-01 start
+,,1:0,58:shop_got: 30.00 PLN
+  unfulfilled: rents
+  cut 2026-06-30
+,35:fixes/t232c/known/everyday/shop_end,15:fixes-t232known,33:run everyday.tally --ask shop_end,1051:14:everyday.tally,1027:model everyday
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+source s "invented"
+unit PLN: currency minor 0.01
+kind pot: place PLN min 0
+place savings: pot lives 2026-01-01..
+place konto: pot lives 2026-01-01..
+place shop: accounts PLN lives 2026-01-01..
+input m: month
+input d1: date
+input d10: date
+input top: money PLN
+input rent: money PLN
+move topup: transfers
+  on d1
+  leg cash from savings to konto amount top
+move back: transfers
+  on d10
+  leg cash from konto to savings amount topup.cash.amount
+move rents: transfers
+  on d10
+  leg cash from konto to shop amount rent
+ask rent_paid: rents.cash.amount
+ask shop_got: flows(rents.cash, m)
+ask shop_end: bal(shop, 2026-04-01)
+ask konto_end: bal(konto, 2026-04-01)
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  m = 2026-03
+  d1 = 2026-03-01
+  d10 = 2026-03-10
+  top = 50.00 PLN
+  rent = 30.00 PLN
+  opening[savings] = 20.00 PLN at 2026-01-01 start
+  opening[konto] = 10.00 PLN at 2026-01-01 start
+  opening[shop] = 0.00 PLN at 2026-01-01 start
+,,1:0,58:shop_end: 30.00 PLN
+  unfulfilled: rents
+  cut 2026-06-30
+,36:fixes/t232c/known/everyday/konto_end,15:fixes-t232known,34:run everyday.tally --ask konto_end,1051:14:everyday.tally,1027:model everyday
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+source s "invented"
+unit PLN: currency minor 0.01
+kind pot: place PLN min 0
+place savings: pot lives 2026-01-01..
+place konto: pot lives 2026-01-01..
+place shop: accounts PLN lives 2026-01-01..
+input m: month
+input d1: date
+input d10: date
+input top: money PLN
+input rent: money PLN
+move topup: transfers
+  on d1
+  leg cash from savings to konto amount top
+move back: transfers
+  on d10
+  leg cash from konto to savings amount topup.cash.amount
+move rents: transfers
+  on d10
+  leg cash from konto to shop amount rent
+ask rent_paid: rents.cash.amount
+ask shop_got: flows(rents.cash, m)
+ask shop_end: bal(shop, 2026-04-01)
+ask konto_end: bal(konto, 2026-04-01)
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  m = 2026-03
+  d1 = 2026-03-01
+  d10 = 2026-03-10
+  top = 50.00 PLN
+  rent = 30.00 PLN
+  opening[savings] = 20.00 PLN at 2026-01-01 start
+  opening[konto] = 10.00 PLN at 2026-01-01 start
+  opening[shop] = 0.00 PLN at 2026-01-01 start
+,,1:0,164:konto_end: refused: RUN-PLACE savings is -30.00 PLN after the day's observations and plans of 2026-03-01
+  unfulfilled: rents
+  unfulfilled: topup
+  cut 2026-06-30
 ,

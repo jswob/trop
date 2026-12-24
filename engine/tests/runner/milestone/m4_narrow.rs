@@ -610,8 +610,10 @@ mod tests {
                 "fixes-t232gate",
                 "fixes-t232given",
                 "fixes-t232keys",
+                "fixes-t232known",
                 "fixes-t232left",
                 "fixes-t232lists",
+                "fixes-t232mutants",
                 "fixes-t232names",
                 "fixes-t232odds",
                 "fixes-t232one",
@@ -2504,6 +2506,18 @@ mod tests {
         group_holds(M4, "fixes-t232gate", (3, 4), 15);
     }
 
+    /// `m4`'s group `fixes-t232mutants`, part 1 of 1 (its vectors at 0 modulo 1; #287).
+    #[test]
+    fn m4_narrow_m4_fixes_t232mutants_part_1() {
+        group_holds(M4, "fixes-t232mutants", (0, 1), 19);
+    }
+
+    /// `m4`'s group `fixes-t232known`, part 1 of 1 (its vectors at 0 modulo 1; #287).
+    #[test]
+    fn m4_narrow_m4_fixes_t232known_part_1() {
+        group_holds(M4, "fixes-t232known", (0, 1), 38);
+    }
+
     /// `m4`'s group `fixes-t232odds`, part 1 of 1 (its vectors at 0 modulo 1; #287).
     #[test]
     fn m4_narrow_m4_fixes_t232odds_part_1() {
@@ -2519,7 +2533,7 @@ mod tests {
     /// `m4_spec`'s group `spec-t232c`, part 2 of 4 (its vectors at 1 modulo 4; #287).
     #[test]
     fn m4_narrow_m4_spec_spec_t232c_part_2() {
-        group_holds(M4_SPEC, "spec-t232c", (1, 4), 16);
+        group_holds(M4_SPEC, "spec-t232c", (1, 4), 17);
     }
 
     /// `m4_spec`'s group `spec-t232c`, part 3 of 4 (its vectors at 2 modulo 4; #287).

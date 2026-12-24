@@ -403,7 +403,18 @@ The gate's review broke ruling 83's mend: where one forecast starts inside anoth
 - **Outside these texts,** of the 237 of M1, M2 and M4 with two decisions or more that the engine runs, one more amount turns: M1's `fixes/g10/p_d2`, a rule that adds up another's payments of its own day, 20.00 PLN or 15.00 by the names, in 2.3.1 as well. It stays as stored, the text's 20.00.
 - **`n1_p17`** (ruling 85): `a rate states its period: 5 %`, the text's own number, is in `spec-t232c`; refcore's `5` is held for #261. The three M1 rows of ruling 87 are held for it too: refcore prints a second `WARN-NEGATIVE` that L §8 asks for.
 - **The re-run on that refcore:** the 864 vectors whose texts hold two decisions or more. 33 moved, the red ones, and eight of the frozen links (#262), as before. With their names in reverse order 249 texts give the same answers on both interpreters but in classes on record (#262, chance, `holeday`).
-- `held.tsv` now has 738 rows: 355 #267, 134 #296, 94 #261, 90 #262, 18 #273, 15 #260, 10 #287, 6 #259, 4 #268, 4 #291, 2 #277, 2 #284, 2 #280, 1 #211, 1 #252.
+- `held.tsv` then had 738 rows: 355 #267, 134 #296, 94 #261, 90 #262, 18 #273, 15 #260, 10 #287, 6 #259, 4 #268, 4 #291, 2 #277, 2 #284, 2 #280, 1 #211, 1 #252.
+
+## tally 2.3.2, the planted faults a text can kill (#287, #302, #303)
+
+The mutation run on 0b2c6664 scored 88.2 %. The builder found an input for 31 of its unlisted survivors; each answer was worked again here from the spec, and both interpreters were run on it.
+
+- **`fixes-t232mutants`** (19, one per text; `m4/fixes/t232c/mutants/`): every row gates, and the 28 faults it stands for each print something else.
+- **Held back, three faults:** `change_row` and `change_day`. A payment reads a leg the walk refused, and a later version changes its fee. By E §5 step 1 and L §5.14.3 a booking that was refused is never measured again, so there is no change to read: both interpreters answer 0.00 PLN so where a division by zero refused it. Here both print the refusal, as ruling 17 has it. The text and the ruling part, so no row holds either.
+- **Three rest on a line the text leaves open:** `attr`, `attr_changes` and `change_plain`, 50.00, 50.00 and the question. The figures are the text's. That no `WARN-NEGATIVE` prints beside them is how both interpreters read E §3.3's "only if" (as 74 rows stored before), so they move with ruling 87's issue if that goes the other way.
+- **`b1s` is right for another reason than the sort gives:** the payment of 6 April isn't listed because its amount is 0.00, which books nothing (E §4.1), not because it is before the forecast's start; `d1[2026-02]` is before it too, and is listed.
+- **`fixes-t232known`** (38; `m4/fixes/t232c/known/`), what the sort found on the way. Held: an attribute read through a binding keeps a refused leg's 50.00 PLN (#302, ruling 88; 4 rows, and refcore's side of `unsure_flows`, whose right answer is in `spec-t232c`), and a day's batch is checked without the amounts a lifespan refused (#303, ruling 89, new in the round; 7 rows). Beside them 26 rows gate: a leg refused on an earlier day leaves the balance unknown, so nothing is tested against it (`card`, `card60`, `gone_early`, `everyday`), nor is a hole (`asked`); one refused by the same day's batch counts (`card_day`).
+- `held.tsv` now has 750 rows: 355 #267, 134 #296, 94 #261, 90 #262, 18 #273, 15 #260, 10 #287, 7 #303, 6 #259, 5 #302, 4 #268, 4 #291, 2 #277, 2 #284, 2 #280, 1 #211, 1 #252.
 
 ## Row 6: the performance groups' guard (chunk C5)
 

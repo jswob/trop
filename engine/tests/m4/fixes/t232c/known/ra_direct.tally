@@ -1,0 +1,40 @@
+model row_attr
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+source s "invented"
+unit PLN: currency minor 0.01
+kind pot: place PLN min 0
+place sav: pot lives 2026-01-01..
+place acct: accounts PLN lives 2026-01-01..
+place shop: accounts PLN lives 2026-01-01..
+kind basics: transfers
+kind notes: event certain
+  leg cash: PLN
+  attr due: money PLN
+input d1: date
+input d2: date
+input m: month
+input take: money PLN
+input fee: money PLN
+move op: basics
+  on d1
+  leg cash from sav to acct amount take
+move tag[e in basics over ..]: notes
+  on d2
+  leg cash from acct to shop amount fee
+  attr due = e.cash.amount
+ask direct: tag[op].due
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  d1 = 2026-02-10
+  d2 = 2026-03-10
+  m = 2026-03
+  take = 50.00 PLN
+  fee = 7.00 PLN
+  opening[sav] = 20.00 PLN at 2026-01-01 start
+  opening[acct] = 500.00 PLN at 2026-01-01 start
+  opening[shop] = 0.00 PLN at 2026-01-01 start

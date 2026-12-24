@@ -1,0 +1,24 @@
+model low_each
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+source s "invented"
+unit PLN: currency minor 0.01
+place x: accounts PLN lives 2026-01-01..
+place world: outside lives 1900-01-01..
+input d1: date
+input d2: date
+input ten: money PLN
+move out: transfers
+  on d1
+  leg cash from x to world amount ten
+ask lows: min(bal(x, d) from d for d in d1 .. d2 step 1 day)
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  d1 = 2026-07-10
+  d2 = 2026-07-20
+  ten = 10.00 PLN
+  opening[x] = 100.00 PLN at 2026-01-01 start

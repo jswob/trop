@@ -1,0 +1,139 @@
+model g
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+source s "invented"
+unit PLN: currency minor 0.01
+unit EUR: currency minor 0.01
+unit etf "a unit"
+kind brokers: place any signed outside
+kind buys: event certain
+  leg cash: PLN
+  leg units: etf
+place k: accounts PLN lives 2026-01-01..
+place sav: accounts PLN lives 2026-01-01..
+place eu: accounts EUR lives 2026-01-01..
+place u: holdings etf lives 2026-01-01..
+place bro: brokers lives 2026-01-01..
+place world: outside lives 1900-01-01..
+input price: num PLN/etf
+input rate: num PLN/EUR
+def px: num PLN/EUR = rate
+input each: money PLN
+input euro: money EUR
+input half: num
+input dom: int
+input last: month
+input a: date
+input b: date
+input c: date
+place s0: accounts PLN lives 2026-01-01..
+place s1: accounts PLN lives 2026-01-01..
+place s2: accounts PLN lives 2026-01-01..
+place nu: accounts PLN lives 2026-04-20..
+input d0: date
+input d1: date
+input d2: date
+input d3: date
+input d4: date
+input d5: date
+input d6: date
+input d7: date
+input d8: date
+input d9: date
+input d10: date
+input d11: date
+move buy[m in months where m <= last]: buys
+  at day_of(m, dom)
+  on day_of(m, dom)
+  leg cash from k to bro amount each
+  leg units from world to u amount each / price
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  opening[k] = 1000 PLN at 2026-01-01 start
+  opening[sav] = 100 PLN at 2026-01-01 start
+  opening[eu] = 50 EUR at 2026-01-01 start
+  opening[u] = 0 at 2026-01-01 start
+  price = 10
+  rate = 4
+  euro = 7 EUR
+  half = 0.5
+  dom = 10
+  last = 2026-12
+  a = 2026-03-31
+  b = 2026-06-20
+  c = 2026-07-20
+  d0 = 2026-01-01
+  d1 = 2026-01-10
+  d2 = 2026-02-09
+  d3 = 2026-02-10
+  d4 = 2026-03-31
+  d5 = 2026-04-10
+  d6 = 2026-04-20
+  d7 = 2026-05-09
+  d8 = 2026-05-10
+  d9 = 2026-06-20
+  d10 = 2026-07-20
+  d11 = 2026-08-10
+  opening[s0] = 100 PLN at 2026-01-01 start
+  opening[s1] = 200 PLN at 2026-01-01 start
+  opening[s2] = 300 PLN at 2026-01-01 start
+  each = 20 PLN
+version r0
+  cite s
+  governs always
+  known 2026-05-10
+  anchor s2
+  stated[s2] = 200 PLN at 2026-05-10 start
+version r1
+  cite s
+  governs always
+  known 2026-03-15
+  pad s0 from world
+  stated[s0] = 350 PLN at 2026-03-15 end
+version w
+  cite s
+  governs 2026-05-01..
+  known 2026-04-15
+  replace each = 35 PLN
+move pay: transfers
+  at d8
+  on d8
+  leg cash from world to nu amount each
+move eur[m in months where m <= last]: transfers
+  on day_of(m, dom)
+  leg cash from eu to bro amount euro
+move m0: transfers
+  at d5
+  on d5
+  reads nu, pads
+  leg cash from s0 to world amount round(max(0 PLN, (bal(nu, d9) from d5) - (each * count(p in pads over d0 .. d5))) * half, minor(PLN), half-up)
+move m1: transfers
+  at d5
+  on d5
+  when round((value(u, d1) in PLN by price), minor(PLN), half-up) >= each
+  reads pads, u
+  leg cash from s1 to world amount round(max(0 PLN, f1) * half, minor(PLN), half-up)
+move m2: transfers
+  at d5
+  on d5
+  reads bro, s1
+  leg cash from world to s2 amount round(max(0 PLN, f2 - (bal(s1, d10) from d0)) * half, minor(PLN), half-up)
+def f1: money PLN = (each * count(p in pads over d4 .. d5)) at d0
+def f2: money PLN = round((value(bro, d4) in PLN by px), minor(PLN), half-up) at d1
+ask a00: bal(s0, 2026-12-31)
+ask a01: bal(s0, 2026-08-31) from t for t in [2026-01-01, 2026-01-10, 2026-02-11, 2026-04-15, 2026-05-10]
+ask a02: bal(s1, 2026-12-31)
+ask a03: bal(s1, 2026-08-31) from t for t in [2026-01-01, 2026-01-10, 2026-02-11, 2026-04-15, 2026-05-10]
+ask a04: bal(s2, 2026-12-31)
+ask a05: bal(s2, 2026-08-31) from t for t in [2026-01-01, 2026-01-10, 2026-02-11, 2026-04-15, 2026-05-10]
+ask a06: bal(s1, 2026-08-10 start) from t for t in [2026-01-01, 2026-01-10, 2026-02-11, 2026-04-15, 2026-05-10]
+ask a07: min(bal(s2, d) from 2026-04-15 for d in 2026-04-15 .. 2026-08-20 step 1 day)
+ask a08: bal(s1, 2026-08-31) from t for t in [2026-01-01, 2026-01-10, 2026-02-11, 2026-04-15, 2026-05-10] as known 2026-05-10
+ask a09: bal(s0, 2026-08-31) from t for t in [2026-01-01, 2026-01-10, 2026-02-11, 2026-04-15, 2026-05-10] with each = 55 PLN, half = 0.25
+ask a10: (bal(s1, 2026-08-31) from 2026-01-10) - (bal(s0, 2026-08-31) from 2026-01-10 as if {half = 0.75})
+ask a11: (bal(s2, 2026-08-31) from 2026-02-11) as if {known 2026-04-01}
+ask a12: bal(s1, t start) from t for t in [2026-01-01, 2026-01-10, 2026-02-11, 2026-04-15, 2026-05-10]

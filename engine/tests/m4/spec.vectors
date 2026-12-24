@@ -13674,4 +13674,43 @@ ask a5: spare[2026-02]
                 version v, source s, "invented", governs always, known 2026-01-01
   cut 2026-12-01
 warning: WARN-NEGATIVE fund is below zero from 2026-02-10
+,39:spec/fixes/t232c/known/unsure_flows/got,10:spec-t232c,32:run unsure_flows.tally --ask got,866:18:unsure_flows.tally,839:model unsure_flows
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+source s "invented"
+unit PLN: currency minor 0.01
+kind pot: place PLN min 0
+place sav: pot lives 2026-01-01..
+place acct: accounts PLN lives 2026-01-01..
+place shop: accounts PLN lives 2026-01-01..
+input d1: date
+input d2: date
+input m: month
+input maybe: bool
+input take: money PLN
+move op: transfers
+  on d1
+  leg cash from sav to acct amount take
+move pay: transfers
+  on d2
+  when maybe
+  leg cash from acct to shop amount op.cash.amount
+ask got: flows(pay.cash, m)
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  d1 = 2026-02-10
+  d2 = 2026-03-10
+  m = 2026-03
+  maybe = ? "is it?"
+  take = 50.00 PLN
+  opening[sav] = 20.00 PLN at 2026-01-01 start
+  opening[acct] = 500.00 PLN at 2026-01-01 start
+  opening[shop] = 0.00 PLN at 2026-01-01 start
+,,1:0,130:got: refused: RUN-PLACE sav is -30.00 PLN after the day's observations and plans of 2026-02-10
+  unfulfilled: op
+  cut 2026-06-30
 ,
