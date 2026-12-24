@@ -2,13 +2,13 @@
 //! its extremes where a parameter or the point is only known to an interval.
 //! Spec: L §5.16 (the closed list and its parameters), §5.15 (`crps`), §7.3 (a transcendental of
 //! an interval takes the hull of its exact values over it).
-//! Twin: engine/tools/refcore/dists.py (`cdf`, `pdf`, `pmf`, `validate_known`); refcore gives
-//! no hull here (#268 item 1).
+//! Twin: engine/tools/refcore/dists.py (`cdf`, `pdf`, `pmf`, `validate_known`), hulls.py
+//! (`monotone`, `density`, `masses`).
 //! Invariants: a value is one `Real`, never a rounded number; every extreme over the intervals
 //! is among the values [`Law::extremes`] gives, or it gives none or refuses as not built.
 
 use super::big::{Big, BigRat, Side};
-use super::bound::{Approx, Ends, Extreme};
+use super::bound::{Approx, Ends, Extreme, greater, lesser};
 use super::discrete::{Chance, Trials};
 use super::gamma::Gamma;
 use super::normal::{Normal, Score};
@@ -78,6 +78,9 @@ enum Domain {
     /// A whole number, 1 or more.
     CountFromOne,
 }
+
+/// The most points [`Family::chance_points`] gives for one count: eight, each with three values.
+const MOST_AT_A_COUNT: u64 = 24;
 
 impl Domain {
     /// Whether it holds `v`. L §5.16.
@@ -176,7 +179,8 @@ impl Family {
     }
 }
 
-/// Parameters and a level that a quantile's extreme may stand at. L §7.3.
+/// Parameters and a level that a quantile's extreme may stand at, or a count that a chance's may.
+/// L §7.3.
 type Corner = (Vec<BigRat>, BigRat);
 
 impl Law {
@@ -237,9 +241,9 @@ impl Law {
     /// - **A normal's `pdf`** falls as the point leaves m, and over s rises to s = |y − m| and
     ///   falls from there: the greatest is at the least distance and the s nearest it, the
     ///   least at the greatest distance and an end of s.
-    /// - **Another `pdf` or `pmf`** of one interval has its extremes at the interval's ends or
-    ///   where it turns ([`Family::turns`]). Of more, or over a gamma's shape, it isn't built
-    ///   (pick P13).
+    /// - **Another `pdf`** has them on the edges of the box the intervals make, each argument but
+    ///   one at an end: at the edge's ends or where it turns there ([`Law::on_edges`]).
+    /// - **A `pmf`** of one interval has them so too; of more, at [`Law::chances`].
     ///
     /// # Errors
     ///
@@ -268,7 +272,14 @@ impl Law {
             (Reading::Crps, Family::Normal, [m, s]) => self.score_extremes((m, s), at).map(Some),
             (Reading::Crps, _, _) => Err(NumError::Invariant),
             (Reading::Pdf, Family::Normal, [m, s]) => self.bell_extremes((m, s), at).map(Some),
-            (Reading::Pdf | Reading::Pmf, _, _) => self.along_one(params, at),
+            (Reading::Pdf, _, _) => self.on_edges(params, at),
+            (Reading::Pmf, _, _) => {
+                let spread = params.iter().chain([at]);
+                if spread.filter(|ends| ends.as_point().is_none()).count() > 1 {
+                    return self.chances(params, at).map(Some);
+                }
+                self.on_edges(params, at)
+            }
         }
     }
 
@@ -327,44 +338,136 @@ impl Law {
         Ok(out)
     }
 
-    /// The extremes of a density or a chance of at most one interval: at its points, and a
-    /// lognormal's at the turn that is no rational. L §7.3 (pick P13).
-    fn along_one(self, params: &[Ends], at: &Ends) -> Result<Option<Vec<Real>>, NumError> {
-        let mut spread = params
-            .iter()
-            .chain([at])
-            .enumerate()
-            .filter(|(_, ends)| ends.as_point().is_none());
-        let row: Vec<BigRat> = params.iter().map(|ends| ends.lo.clone()).collect();
-        let Some((which, ends)) = spread.next() else {
+    /// The extremes of a density on the edges of the box its intervals make, or of a chance of
+    /// one interval on that; none for a gamma whose shape may be below 1 where the point may be
+    /// 0, as its density has no greatest value there. L §5.16, §7.3.
+    ///
+    /// With the others still, it rises to a turn and falls in each argument, so its least is at
+    /// a corner. Its greatest stands on an edge:
+    ///
+    /// - **exponential:** past 0 it falls in y, so at the least y; at 0 it is the rate;
+    /// - **uniform:** 1 / (b − a) for the greatest a and the least b with a point between them:
+    ///   the ends, or the point's own end where that is under every a or over every b;
+    /// - **gamma:** a smaller scale and point of the same ratio r give a greater density, so the
+    ///   point or the scale is at its least. At the least point, over the scale, the turn y / shape
+    ///   rises with the shape (shape = r is under the shape's own turn, [`gamma_top`]), so it is
+    ///   at the greatest shape or gives way to an end of the scale; the greatest scale has
+    ///   shape ≤ r, where the density rises with the shape too. At the least scale, over the
+    ///   point, the turn (shape − 1)·scale falls with the shape (shape = r + 1 is over its own
+    ///   turn), so it is at the least shape or gives way to an end of the point; the greatest
+    ///   point has shape ≥ r + 1, where the density falls with the shape too. What is left is
+    ///   the shape's own turn at the least point and scale;
+    /// - **lognormal:** with x = ln y, over m the top is at x; while that is inside, the density
+    ///   falls in x and s: the least of each, or m at an end. A point over every m gives less
+    ///   than a lower one. Under the least m, by d, the best s is d, or the end nearest it: with s
+    ///   = d the density has a low point in x, at d = 1, and no top, so s or x is at an end.
+    fn on_edges(self, params: &[Ends], at: &Ends) -> Result<Option<Vec<Real>>, NumError> {
+        let all: Vec<&Ends> = params.iter().chain([at]).collect();
+        let spread = |ends: &Ends| ends.as_point().is_none();
+        if let (Family::Gamma, [shape, _]) = (self.family, params)
+            && shape.lo.compare(&rat(1))? == Ordering::Less
+            && at.holds(&rat(0))?
+        {
+            return Ok(None);
+        }
+        let Some(first) = all.iter().position(|ends| spread(ends)) else {
+            let row: Vec<BigRat> = params.iter().map(|ends| ends.lo.clone()).collect();
             return Ok(Some(vec![self.at(&row, &at.lo)?]));
         };
-        if spread.next().is_some() {
-            return Err(NumError::NotBuilt(
-                "the bound of a `pdf` or `pmf` of more than one approximate argument",
-            ));
-        }
-        let Some(points) = self
-            .family
-            .turns(self.reading, (&row, &at.lo), (which, ends))?
-        else {
-            return Ok(None);
-        };
-        let mut out = Vec::with_capacity(points.len());
-        for v in points {
-            let mut row = row.clone();
-            match row.get_mut(which) {
-                Some(slot) => {
-                    *slot = v;
-                    out.push(self.at(&row, &at.lo)?);
+        let mut out = Vec::new();
+        for (which, ends) in all.iter().enumerate().filter(|(_, ends)| spread(ends)) {
+            let mut rows: Vec<Vec<BigRat>> = vec![Vec::new()];
+            for (other, held) in all.iter().enumerate() {
+                let points = end_points(held);
+                let one = if other == which { 1 } else { points.len() };
+                let points: Vec<BigRat> = points.into_iter().take(one).collect();
+                rows = crossed(&rows, &points);
+            }
+            for row in &rows {
+                let (y, others) = row.split_last().ok_or(NumError::Invariant)?;
+                let mut points = self
+                    .family
+                    .turns(self.reading, (others, y), (which, ends))?;
+                if which != first {
+                    // each corner is on an edge of the first interval
+                    points.retain(|v| v != &ends.lo && v != &ends.hi);
                 }
-                None => out.push(self.at(&row, &v)?),
+                out.extend(self.along(row, which, points)?);
+                if self.family == Family::Lognormal {
+                    out.extend(lognormal_peak((others, y), (which, ends))?);
+                }
             }
         }
-        if self.family == Family::Lognormal {
-            out.extend(lognormal_peak((&row, &at.lo), (which, ends))?);
+        if let (Family::Gamma, [shape, scale]) = (self.family, params) {
+            out.extend(gamma_top(shape, &scale.lo, &at.lo)?);
         }
         Ok(Some(out))
+    }
+
+    /// The function at `points` of argument `which`, the others, the point last, standing at
+    /// `row`. L §7.3.
+    fn along(
+        self,
+        row: &[BigRat],
+        which: usize,
+        points: Vec<BigRat>,
+    ) -> Result<Vec<Real>, NumError> {
+        let mut out = Vec::with_capacity(points.len());
+        for v in points {
+            let mut moved = row.to_vec();
+            *moved.get_mut(which).ok_or(NumError::Invariant)? = v;
+            let (y, params) = moved.split_last().ok_or(NumError::Invariant)?;
+            out.push(self.at(params, y)?);
+        }
+        Ok(out)
+    }
+
+    /// The extremes of a chance of two intervals or more: 0 where a point is no count, and over
+    /// the counts k of the point's interval, for each n of the counts it is asked at
+    /// ([`Family::counts`]) and t the parameter that is no count, a mean or a p. L §7.3.
+    ///
+    /// Over t alone the top is where the mean is k (for a binomial, n·p): t(k). For k below
+    /// every such, t is at its least, for k over every one at its greatest, and over k alone the
+    /// top is the mode: so of those k, the mode at an end of t, or an end of k. For the k between,
+    /// the value at t(k) falls with k, or for a binomial falls and then rises: its ratio to the
+    /// one before is, with e(x) = (1 + 1/x)^x, which grows with x to e, and k the one before,
+    ///
+    /// - poisson: e(k) / e;
+    /// - negbin of size r: e(k) / (e(k + r)·(1 + 1/(k + r))), under 1, as e < (1 + 1/x)^(x + 1);
+    /// - binomial: e(k) / e(n − k − 1), under 1 for k < n − k − 1.
+    ///
+    /// So the greatest is at the first or the last k between, or at an end of k.
+    fn chances(self, params: &[Ends], at: &Ends) -> Result<Vec<Real>, NumError> {
+        let mut out = Vec::new();
+        let last = floor(&at.hi)?;
+        let first = ceil(&at.lo)?;
+        if at.as_point().is_none() || first.is_negative() || first.order(&last).is_gt() {
+            out.push(known(0));
+        }
+        let first = if first.is_negative() {
+            Big::zero()
+        } else {
+            first
+        };
+        if first.order(&last).is_gt() {
+            return Ok(out);
+        }
+        let ks = Ends {
+            lo: BigRat::integer(first),
+            hi: BigRat::integer(last),
+        };
+        let counts = self.family.counts(params, &ks)?;
+        let most = u64::try_from(counts.len()).ok();
+        let least = most.and_then(|n| n.checked_mul(MOST_AT_A_COUNT)?.checked_mul(LEAST_WORK));
+        if least.is_none_or(|least| least > MOST_WORK) {
+            return Err(TOO_LONG);
+        }
+        for n in &counts {
+            for (row, k) in self.family.chance_points(params, n, &ks)? {
+                out.push(self.at(&row, &k)?);
+            }
+        }
+        Ok(out)
     }
 }
 
@@ -585,13 +688,13 @@ impl Family {
 
     /// The points of argument `which` over `ends` that hold a density's or a chance's
     /// extremes, the others standing at `row` and `y`: the ends, and each rational inside
-    /// where the function turns or jumps; none where it has no greatest value. L §7.3.
+    /// where the function turns or jumps. L §7.3.
     ///
     /// With the others still, by the sign of the logarithm's slope:
     ///
     /// - exponential: r·e^(−r·y) rises in r to 1/y; in y it jumps up at 0 and falls;
     /// - gamma: in the scale it rises to y / shape, in y to (shape − 1)·scale, with a jump at
-    ///   0; a shape below 1 has no greatest value at 0; over the shape it isn't built (P13);
+    ///   0; over the shape its turn is no rational ([`gamma_top`]);
     /// - uniform: a jump where an end meets y, and it falls with the width;
     /// - lognormal: over s, at a point of 1, it turns at |m|; its other turns are no rationals
     ///   ([`lognormal_peak`]);
@@ -606,24 +709,15 @@ impl Family {
         reading: Reading,
         (row, y): (&[BigRat], &BigRat),
         (which, ends): (usize, &Ends),
-    ) -> Result<Option<Vec<BigRat>>, NumError> {
+    ) -> Result<Vec<BigRat>, NumError> {
         if reading == Reading::Pmf && which == row.len() {
-            return self.whole_points(row, ends).map(Some);
+            return self.whole_points(row, ends);
         }
         let turns = match (self, row, which) {
             (Family::Exponential, [_], 0) if is_positive(y) => vec![y.recip()?],
-            (Family::Gamma, [_, _], 0) => {
-                return Err(NumError::NotBuilt(
-                    "the bound of a gamma's `pdf` over an approximate shape",
-                ));
-            }
             (Family::Gamma, [a, _], 1) => vec![y.mul(&a.recip()?)?],
             (Family::Gamma, [a, scale], 2) => {
-                let less = a.add(&rat(-1))?;
-                if less.numer().is_negative() && ends.holds(&rat(0))? {
-                    return Ok(None);
-                }
-                vec![rat(0), less.mul(scale)?]
+                vec![rat(0), a.add(&rat(-1))?.mul(scale)?]
             }
             (Family::Lognormal, [m, _], 1) if y == &rat(1) => {
                 vec![if m.numer().is_negative() {
@@ -636,7 +730,7 @@ impl Family {
             | (Family::Poisson, [_], 0)
             | (Family::Negbin, [_, _], 0) => vec![y.clone()],
             (Family::Uniform, [a, b], 2) => vec![a.clone(), b.clone()],
-            (Family::Negbin, [_, _], 1) => return every_whole(ends).map(Some),
+            (Family::Negbin, [_, _], 1) => return every_whole(ends),
             (Family::Binomial, [_, p], 0) if is_positive(p) => {
                 vec![BigRat::integer(floor(&y.mul(&p.recip()?)?)?)]
             }
@@ -650,41 +744,141 @@ impl Family {
                 points.push(turn);
             }
         }
-        Ok(Some(points))
+        Ok(points)
     }
 
     /// The points of a chance over an interval of its point: the first and the last whole
     /// number inside, the mode where it lies between them, and ½ for the fractions inside,
-    /// where the chance is 0 as it is there. A binomial's mode is the least of n and
-    /// ⌊(n + 1)·p⌋, which is n + 1 at a p of 1 (pick P31). L §7.3.
+    /// where the chance is 0 as it is there. L §7.3.
     fn whole_points(self, row: &[BigRat], ends: &Ends) -> Result<Vec<BigRat>, NumError> {
         let mut points = vec![BigRat::from_reduced_i128(1, 2)];
         let (first, last) = (ceil(&ends.lo)?, floor(&ends.hi)?);
         if first.order(&last) == Ordering::Greater {
             return Ok(points);
         }
-        let mode = match (self, row) {
-            (Family::Poisson, [mean]) => floor(mean)?,
-            (Family::Binomial, [n, p]) => {
-                let mode = floor(&n.add(&rat(1))?.mul(p)?)?;
-                let most = floor(n)?;
-                if mode.order(&most) == Ordering::Greater {
-                    most
-                } else {
-                    mode
-                }
-            }
-            (Family::Negbin, [mean, size]) => {
-                floor(&size.add(&rat(-1))?.mul(mean)?.mul(&size.recip()?)?)?
-            }
-            _ => return Err(NumError::Invariant),
-        };
+        let mode = self.mode(row)?;
         if mode.order(&first) == Ordering::Greater && mode.order(&last) == Ordering::Less {
             points.push(BigRat::integer(mode));
         }
         points.extend([BigRat::integer(first), BigRat::integer(last)]);
         Ok(points)
     }
+
+    /// The count a chance rises to and falls from. A binomial's is the least of n and
+    /// ⌊(n + 1)·p⌋, which is n + 1 at a p of 1 (pick P31). L §5.16.
+    fn mode(self, row: &[BigRat]) -> Result<Big, NumError> {
+        match (self, row) {
+            (Family::Poisson, [mean]) => floor(mean),
+            (Family::Binomial, [n, p]) => {
+                let mode = floor(&n.add(&rat(1))?.mul(p)?)?;
+                let most = floor(n)?;
+                Ok(if mode.order(&most) == Ordering::Greater {
+                    most
+                } else {
+                    mode
+                })
+            }
+            (Family::Negbin, [mean, size]) => {
+                floor(&size.add(&rat(-1))?.mul(mean)?.mul(&size.recip()?)?)
+            }
+            _ => Err(NumError::Invariant),
+        }
+    }
+
+    /// The counts n that a chance's extremes over the box stand at, over the points `ks`: every
+    /// size of a negbin; one number, not read, for a poisson; and a binomial's by this. L §7.3.
+    ///
+    /// With p still, n + 1 trials have the chance p·(that of k − 1 in n) + (1 − p)·(that of k in
+    /// n), at most the greater: so the top is at the least n or the least k. At that k, for an n
+    /// with k/n over every p, p is at its greatest and the chance rises to n = ⌊k/p⌋; with k/n
+    /// under every p, p is at its least and the chance falls from there; and between, at p = k/n,
+    /// it falls with n, its ratio to the one before being e(n − k) / e(n) (as in
+    /// [`Law::chances`]). So n is an end, or beside k/p for an end of p.
+    fn counts(self, params: &[Ends], ks: &Ends) -> Result<Vec<BigRat>, NumError> {
+        let (n, p) = match (self, params) {
+            (Family::Poisson, _) => return Ok(vec![rat(1)]),
+            (Family::Negbin, [_, size]) => return every_whole(size),
+            (Family::Binomial, [n, p]) => (n, p),
+            _ => return Err(NumError::Invariant),
+        };
+        let mut out = end_points(n);
+        for end in end_points(p).into_iter().filter(is_positive) {
+            let turn = ks.lo.mul(&end.recip()?)?;
+            for whole in [floor(&turn)?, ceil(&turn)?] {
+                let whole = BigRat::integer(whole);
+                if n.holds(&whole)? && !out.contains(&whole) {
+                    out.push(whole);
+                }
+            }
+        }
+        Ok(out)
+    }
+
+    /// The parameters and the counts k that a chance's extremes at the count `n` stand among
+    /// ([`Law::chances`]): for each k at an end of `ks`, a mode or beside a mean, the other
+    /// parameter at its ends and where the mean is k. L §7.3.
+    fn chance_points(
+        self,
+        params: &[Ends],
+        n: &BigRat,
+        ks: &Ends,
+    ) -> Result<Vec<Corner>, NumError> {
+        let (t, per) = match (self, params) {
+            (Family::Poisson, [mean]) | (Family::Negbin, [mean, _]) => (mean, rat(1)),
+            (Family::Binomial, [_, p]) => (p, n.clone()),
+            _ => return Err(NumError::Invariant),
+        };
+        let row = |free: BigRat| match params {
+            [_] => vec![free],
+            _ if self == Family::Binomial => vec![n.clone(), free],
+            _ => vec![free, n.clone()],
+        };
+        let mut counts = end_points(ks);
+        for end in end_points(t) {
+            let mean = end.mul(&per)?;
+            for k in [floor(&mean)?, ceil(&mean)?, self.mode(&row(end))?] {
+                counts.push(BigRat::integer(k));
+            }
+        }
+        let mut out = Vec::new();
+        for k in counts {
+            if !ks.holds(&k)? {
+                continue;
+            }
+            let mut points = end_points(t);
+            if is_positive(&per) {
+                let own = k.mul(&per.recip()?)?;
+                if t.holds(&own)? {
+                    points.push(own);
+                }
+            }
+            for free in points {
+                let corner = (row(free), k.clone());
+                if !out.contains(&corner) {
+                    out.push(corner);
+                }
+            }
+        }
+        Ok(out)
+    }
+}
+
+/// The greatest density of a gamma of the least `scale` at the least point `y` over its shape,
+/// where it may stand inside `shape`; no rational. With r = `y` / `scale`, one more of the shape a
+/// makes the density r/a times itself: it is the same at r and r + 1, and its logarithm is
+/// concave in the shape, so its top is between those. L §5.16, §7.3.
+fn gamma_top(shape: &Ends, scale: &BigRat, y: &BigRat) -> Result<Option<Real>, NumError> {
+    if !is_positive(y) {
+        return Ok(None);
+    }
+    let x = y.mul(&scale.recip()?)?;
+    let low = greater(shape.lo.clone(), x.clone())?;
+    let high = lesser(shape.hi.clone(), x.add(&rat(1))?)?;
+    if low.compare(&high)? != Ordering::Less {
+        return Ok(None);
+    }
+    let top = Real::gamma(Gamma::Top { x, low, high });
+    top.affine_at(&y.recip()?, &rat(0)).map(Some)
 }
 
 /// The greatest density of a lognormal over the interval `ends` of argument `which`, where
@@ -1221,6 +1415,127 @@ mod tests {
     }
 
     #[test]
+    fn the_extremes_over_a_box() {
+        // L §7.3, the values refcore's hulls.py gives, which finds each top in its own way
+        let rows = [
+            (Pdf, Exponential, "0.5..2, 1..3", "0.004958", "0.367879"),
+            (Pdf, Exponential, "1..2, -1..1", "0", "2"),
+            (Pdf, Exponential, "0.1..0.2, 1..3", "0.074082", "0.163746"),
+            (Pdf, Uniform, "0..2, 4..6, 1..1.5", "0", "0.4"),
+            (Pdf, Uniform, "0..2, 4..6, 5..7", "0", "0.333333"),
+            (Pdf, Uniform, "0..1, 4..5, 2..3", "0.2", "0.333333"),
+            // m at the log of the point; x at m − s²; the point at its least; x under every m
+            (Pdf, Lognormal, "0..1, 0.5..2, 2", "0.093922", "0.398942"),
+            (Pdf, Lognormal, "0.5..1, 0.5..2, 0.1..2", "0", "0.747283"),
+            (
+                Pdf,
+                Lognormal,
+                "-1..0, 1.5..2, 0.01..0.02",
+                "0.238823",
+                "3.929169",
+            ),
+            (Pdf, Lognormal, "0..1, 0.25..0.5, 1.5..4", "0", "1.063846"),
+            // the shape's own turn, alone and in a box; the point's; an end of the shape
+            (Pdf, Gamma, "1..4, 1, 2", "0.135335", "0.287981"),
+            (Pdf, Gamma, "1..4, 1..3, 2..5", "0.006738", "0.287981"),
+            (Pdf, Gamma, "2..3, 1..2, 0.5..9", "0.001111", "0.367879"),
+            (Pdf, Gamma, "2..3, 1..2, -1..9", "0", "0.367879"),
+            (Pdf, Gamma, "1..3, 2..4, 0", "0", "0.5"),
+            (
+                Pdf,
+                Gamma,
+                "0.5..0.75, 1..2, 0.1..1",
+                "0.207554",
+                "1.614342",
+            ),
+            (Pdf, Gamma, "5..6, 0.5..1, 1..2", "0.003066", "0.390734"),
+            (Pdf, Gamma, "0.01..0.5, 1, 0.001", "9.376418", "56.992504"),
+            (Pmf, Poisson, "1.5..3.5, 1..4", "0", "0.334695"),
+            (Pmf, Poisson, "2.5..2.75, 2.5..9", "0", "0.221583"),
+            (Pmf, Binomial, "2, 0.5..0.6, 1..2", "0", "0.5"),
+            (Pmf, Binomial, "6..9, 0.3..0.45, 2..5", "0", "0.329218"),
+            (Pmf, Binomial, "20..30, 0.52..0.9, 11..12", "0", "0.179706"),
+            (Pmf, Binomial, "4..12, 0.2..0.3, 3", "0.0256", "0.266828"),
+            (Pmf, Negbin, "1.5..3.5, 1..4, 2..3", "0", "0.219479"),
+            (Pmf, Negbin, "6.5..9, 3, 1..20", "0", "0.103525"),
+            // no count at all, and none but below 0
+            (Pmf, Poisson, "1..2, 0.25..0.75", "0", "0"),
+            (Pmf, Poisson, "1..2, -3..-1", "0", "0"),
+        ];
+        for (reading, family, held, lo, hi) in rows {
+            let expected = Some((lo.to_owned(), hi.to_owned()));
+            let got = hull(reading, family, held);
+            assert_eq!(got, Ok(expected), "{reading:?} {family:?} {held}");
+        }
+    }
+
+    /// Seven numbers from `lo` to `hi`, a sixth of the way apart.
+    fn points(ends: &Ends) -> Vec<BigRat> {
+        let width = super::width(&ends.lo, &ends.hi).expect("a width");
+        let sixth = width.mul(&BigRat::from_reduced_i128(1, 6));
+        let sixth = sixth.expect("a sixth");
+        let at = |i| ends.lo.add(&sixth.mul(&super::rat(i))?);
+        (0..=6).map(|i| at(i).expect("a point")).collect()
+    }
+
+    #[test]
+    fn nothing_in_a_box_passes_its_extremes() {
+        // every point of a grid over the box, against the least and the greatest
+        let rows = [
+            (Pdf, Exponential, "0.25..3, 0.5..4"),
+            (Pdf, Uniform, "0..2, 3..5, -1..6"),
+            (Pdf, Lognormal, "-1..1, 0.5..1.5, 0.125..4"),
+            (Pdf, Lognormal, "1.5..2, 1.25..2, 0.0625..1"),
+            (Pdf, Lognormal, "-2..-1, 0.25..0.75, 0..1"),
+            (Pdf, Gamma, "0.25..3, 0.5..2, 0.25..3"),
+            (Pdf, Gamma, "1.5..4, 0.5..0.75, 1..2"),
+            (Pdf, Gamma, "3..7, 1..5, 0.5..2"),
+            (Pmf, Poisson, "0.5..9.5, 0..12"),
+            (Pmf, Poisson, "2.25..2.75, 1..4"),
+            (Pmf, Binomial, "3..15, 0.125..0.875, 0..12"),
+            (Pmf, Binomial, "7..11, 0.3125..0.375, 3..11"),
+            (Pmf, Binomial, "0..4, 0..1, 1..5"),
+            (Pmf, Negbin, "1.5..4.5, 1..5, 0..8"),
+            (Pmf, Negbin, "2.25..2.75, 2..6, 1..5"),
+        ];
+        let step = Num::ratio(1, 1_000_000_000_000).expect("1e-12");
+        let of = |v: &Real| v.nearest(&step, CAP_BITS).expect("it rounds").q;
+        for (reading, family, held) in rows {
+            let ends = held.split(", ").map(|text| {
+                let (lo, hi) = text.split_once("..").expect("an interval");
+                let (lo, hi) = (n(lo).to_big(), n(hi).to_big());
+                Ends { lo, hi }
+            });
+            let ends: Vec<Ends> = ends.collect();
+            let law = Law { reading, family };
+            let all = law.extremes(&ends).expect("extremes").expect("a hull");
+            let mut all: Vec<Num> = all.iter().map(of).collect();
+            all.sort_by(|a, b| a.compare(b).expect("an order"));
+            let (least, most) = (all.first().expect("one"), all.last().expect("one"));
+            let mut grid: Vec<Vec<BigRat>> = vec![Vec::new()];
+            for (which, one) in ends.iter().enumerate() {
+                let is_count = reading == Pmf
+                    && (which.checked_add(1) == Some(ends.len())
+                        || (family, which) == (Binomial, 0)
+                        || (family, which) == (Negbin, 1));
+                let points = if is_count {
+                    super::every_whole(one).expect("a few")
+                } else {
+                    points(one)
+                };
+                grid = super::crossed(&grid, &points);
+            }
+            for row in grid {
+                let (y, params) = row.split_last().expect("a point");
+                let v = of(&law.at(params, y).expect("a value"));
+                let under = v.compare(least).expect("an order").is_lt();
+                let over = v.compare(most).expect("an order").is_gt();
+                assert!(!under && !over, "{family:?} {held}: {v:?} at {row:?}");
+            }
+        }
+    }
+
+    #[test]
     fn some_intervals_have_no_hull() {
         // L §7.3: a parameter that may be invalid, or a density with no greatest value, holds
         // nothing
@@ -1231,17 +1546,18 @@ mod tests {
             (Cdf, Negbin, "2, 0..1.5, 1"),
             (Cdf, Binomial, "-1..2, 0.5, 1"),
             (Pdf, Gamma, "0.5, 1, 0..1"),
+            (Pdf, Gamma, "0.5..2, 1, 0"),
+            (Pdf, Gamma, "0.5..2, 1..2, -1..1"),
+            (Pdf, Gamma, "0.5, 1..2, 0..1"),
         ];
         for (reading, family, held) in unbounded {
             let got = hull(reading, family, held);
             assert_eq!(got, Ok(None), "{reading:?} {family:?} {held}");
         }
-        // pick P13: two intervals of a density or a chance, and a gamma's shape
+        // too many sizes to take each
         let not_built = [
-            (Pdf, Exponential, "1..2, 1..2"),
-            (Pmf, Binomial, "2, 0.5..0.6, 1..2"),
-            (Pdf, Gamma, "1..2, 1, 1"),
             (Pmf, Negbin, "2, 1..1000000, 1"),
+            (Pmf, Negbin, "2..3, 1..12000, 1"),
         ];
         for (reading, family, held) in not_built {
             let got = hull(reading, family, held);

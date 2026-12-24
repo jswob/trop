@@ -113,12 +113,12 @@ fn error_of(sorted: &[Num], rank: usize, most_exact: usize) -> Result<Option<Num
 }
 
 /// `done` and the work of a look at a scale of `words` words, in units of about 10 ns, told from
-/// the terms the look at half of it took: twice the bits take about √2 times the steps and
-/// less than twice the terms in each. L §7.3 (as [`MOST_WORK`]).
+/// the terms the look at half of it took. Twice the bits take 2.1 to 2.3 times the terms, and
+/// a term 80 units and 0.8 for each word (1 000 samples, 4 to 256 words), so with 2.5 times the
+/// terms it is 200 + 2 × `words` for each. L §7.3 (as [`MOST_WORK`]).
 fn work_with(done: u64, terms: u64, words: u32) -> Option<u64> {
-    let each = u64::from(words).checked_mul(3)?.checked_add(40)?;
-    let next = terms.checked_mul(3)?.checked_mul(each)?;
-    done.checked_add(next)
+    let each = u64::from(words).checked_mul(2)?.checked_add(200)?;
+    done.checked_add(terms.checked_mul(each)?)
 }
 
 /// The samples, about the one the quantile is. L §5.16.
@@ -667,7 +667,9 @@ mod tests {
             "4 144.043753",
             "95 % of 10 000"
         );
+        assert_eq!(text(&squares(1_000), 500), "158.022083", "the median");
         let most = squares(100_000);
+        assert_eq!(text(&most, 50_000), "158 112.960721", "that of 100 000");
         assert_eq!(text(&most, 99_900), "20 077.193421", "99.9 % of 100 000");
         assert_eq!(text(&most, 100_000), "1 918.962688", "the greatest");
         assert_eq!(text(&most, 1), "0.054335", "the least");
@@ -881,19 +883,14 @@ mod tests {
 
     #[test]
     fn the_scales_end_in_time() {
-        // 100 000 samples at the median take 127 715 terms at 128 bits: 256 bits are taken, and a
-        // look at 1 024 whose terms are eight times as many isn't
-        assert_eq!(work_with(5, 127_715, 8), Some(24_521_285), "at 256 bits");
+        // 100 000 samples at the median take 127 715 terms at 128 bits
+        assert_eq!(work_with(5, 127_715, 8), Some(27_586_445), "at 256 bits");
         assert!(
             work_with(0, 1_000_000, 64) < Some(1_000_000_000),
             "under the limit"
         );
-        assert!(work_with(0, 3_000_000, 64) > Some(1_000_000_000), "over it");
-        assert_eq!(
-            work_with(0, u64::MAX, 8),
-            None,
-            "terms that weren't counted"
-        );
+        assert!(work_with(0, 3_100_000, 64) > Some(1_000_000_000), "over it");
+        assert_eq!(work_with(0, u64::MAX, 8), None, "past 64 bits");
         assert_eq!(MOST_EXACT, 256, "pick P12's bound");
     }
 }

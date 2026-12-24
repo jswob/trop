@@ -937,7 +937,7 @@ fn finer(step: &BigRat, bits: u32) -> Result<BigRat, NumError> {
 }
 
 /// The lesser of two, the first of equals. L §7.1.
-fn lesser(a: BigRat, b: BigRat) -> Result<BigRat, NumError> {
+pub(super) fn lesser(a: BigRat, b: BigRat) -> Result<BigRat, NumError> {
     Ok(if a.compare(&b)? == Ordering::Greater {
         b
     } else {

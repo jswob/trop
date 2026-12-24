@@ -3,7 +3,7 @@
 //! Spec: L §5.16 (`gamma(shape, scale)`, `poisson(mean)`), §7.3 (decided by interval
 //! arithmetic).
 //! Twin: engine/tools/refcore/reals.py (`lngamma_q`, `lower_P_q`), dists.py (`cdf`, `pdf`,
-//! `pmf`).
+//! `pmf`), hulls.py (`shape_at`).
 //! Invariants: the enclosure given holds the true value at every scale; `a` is 0 or more and
 //! `x` above 0, both checked, else `ENGINE-INVARIANT`.
 //!
@@ -21,8 +21,11 @@
 //! ([`depth`]), and its series work to `bits` − t.
 
 use super::big::{Big, BigRat, Side};
-use super::enclose::{Enclosure, length, total, words_for};
+use super::bound::{greater, lesser};
+use super::enclose::{Enclosure, length, level, total, whole_bits, words_for};
+use super::quantile::less;
 use super::rational::NumError;
+use super::real::two_to;
 use super::series::{
     self, Argument, LEAST_WORK, bits_before_point, elementary_work, falling, falling_work, rising,
     rising_work, work_of,
@@ -52,6 +55,16 @@ pub(super) enum Gamma {
         /// The point, in scales, or a mean.
         x: BigRat,
     },
+    /// The greatest x^a·e^(−x) / Γ(a) of the shapes a from `low` to `high`, both above 0: x
+    /// times a density of scale 1.
+    Top {
+        /// The point, in scales.
+        x: BigRat,
+        /// The least shape.
+        low: BigRat,
+        /// The greatest.
+        high: BigRat,
+    },
 }
 
 impl Gamma {
@@ -60,6 +73,16 @@ impl Gamma {
         match self {
             Gamma::Lower { a, x } => lower(a, x, bits),
             Gamma::Mass { a, x } => mass(a, x, bits),
+            Gamma::Top { x, low, high } => {
+                let asked = bits;
+                let finer = total(&[asked, whole_bits(high)?, GUARD_BITS])?;
+                OverShape {
+                    x,
+                    asked,
+                    bits: finer,
+                }
+                .greatest(low, high)
+            }
         }
     }
 
@@ -68,8 +91,210 @@ impl Gamma {
         match self {
             Gamma::Lower { a, x } => lower_work(a, x, bits),
             Gamma::Mass { a, x } => mass_work(a, x, bits),
+            // eight values at all the bits, and some three times five at fewer
+            Gamma::Top { x, high, .. } => {
+                let bits = total(&[bits, whole_bits(high)?, GUARD_BITS])?;
+                let all = mass_work(high, x, bits)?.checked_mul(20);
+                all.ok_or(series::TOO_LONG)
+            }
         }
     }
+}
+
+/// f(a) = x^a·e^(−x) / Γ(a) over the shape a, for one x. Its logarithm is concave, as ln Γ is
+/// convex (Bohr and Mollerup), so f rises to one top and falls: for a < b, the top is over a where
+/// f(a) < f(b), and under b where f(a) > f(b). L §5.16, §7.3.
+struct OverShape<'a> {
+    /// The point, in scales.
+    x: &'a BigRat,
+    /// The bits the greatest is asked to.
+    asked: u32,
+    /// The bits its values are worked out to at most.
+    bits: u32,
+}
+
+/// Three shapes to take f at: a middle one, and 2^`step` to either side.
+struct Look {
+    /// The middle one.
+    middle: BigRat,
+    /// The step's power of 2.
+    step: i64,
+}
+
+impl OverShape<'_> {
+    /// f(a) = a × the mass, about 2^−`bits` wide. L §5.16.
+    fn at(&self, a: &BigRat, bits: u32) -> Result<Enclosure, NumError> {
+        mass(a, self.x, bits)?.times(a)
+    }
+
+    /// The greatest f from `low` to `high`, both above 0. L §7.3.
+    ///
+    /// Within a short way w, it is first told to be beside an end, or looked for
+    /// ([`OverShape::nearest`]). It is at least f at either end of that way. By the concave
+    /// logarithm, f past the low end l grows over w at most as it did over the w before it: so it
+    /// is at most f(l)² / f(l − w), or f(l) where f fell there; and from the high end the same.
+    /// Both are off by about w². Where neither is told, f is at most a, the mass being at most 1.
+    fn greatest(&self, low: &BigRat, high: &BigRat) -> Result<Enclosure, NumError> {
+        let half = i64::from(self.asked.checked_div(2).ok_or(NumError::Invariant)?);
+        let least = half.checked_neg().ok_or(NumError::Invariant)?;
+        let (low, high) = self.nearest((low, high), least)?;
+        let width = less(&high, &low)?;
+        let ends = [
+            (self.at(&low, self.bits)?, less(&low, &width)?),
+            (self.at(&high, self.bits)?, high.add(&width)?),
+        ];
+        let words = words_for(self.bits)?;
+        let mut above = Enclosure::rational(&high, words)?;
+        for (own, before) in &ends {
+            if before.numer().is_negative() || before.numer().is_zero() {
+                continue;
+            }
+            let before = self.at(before, self.bits)?;
+            if before.lo().is_zero() {
+                continue;
+            }
+            let grown = own.product(own, words)?.divided_by(&before, words)?;
+            let most = if grown.hi().order(own.hi()) == Ordering::Greater {
+                grown
+            } else {
+                own.clone()
+            };
+            if most.hi().order(above.hi()) == Ordering::Less {
+                above = most;
+            }
+        }
+        let [(one, _), (other, _)] = &ends;
+        let below = if one.lo().order(other.lo()) == Ordering::Less {
+            other
+        } else {
+            one
+        };
+        below.up_to(&above)
+    }
+
+    /// The part of `low` to `high` where the greatest f is, a few times 2^`least` wide: beside
+    /// an end where f still rises or falls there; else cut down by three values at a time. Each
+    /// three that hold the top between them tell where it is about ([`Look::closer`]), and the
+    /// next three are taken there, far closer; where they miss it, about the middle of what is
+    /// left. Wider where the values don't tell more. L §7.3.
+    fn nearest(
+        &self,
+        (low, high): (&BigRat, &BigRat),
+        least: i64,
+    ) -> Result<(BigRat, BigRat), NumError> {
+        let (mut low, mut high) = (low.clone(), high.clone());
+        let unit = two_to(least)?;
+        if less(&high, &low)?.compare(&unit)? != Ordering::Greater {
+            return Ok((low, high));
+        }
+        let (after, before) = (low.add(&unit)?, less(&high, &unit)?);
+        if told(&self.at(&before, self.bits)?, &self.at(&high, self.bits)?) == Some(Ordering::Less)
+        {
+            return Ok((before, high));
+        }
+        if told(&self.at(&low, self.bits)?, &self.at(&after, self.bits)?) == Some(Ordering::Greater)
+        {
+            return Ok((low, after));
+        }
+        let enough = least.checked_add(2).ok_or(NumError::Invariant)?;
+        let mut next: Option<Look> = None;
+        loop {
+            let width = less(&high, &low)?;
+            if width.numer().is_zero() || level(&width)? <= enough {
+                return Ok((low, high));
+            }
+            let look = match next.take() {
+                Some(look) => look,
+                None => Look::across(&low, &width)?,
+            };
+            let step = two_to(look.step)?;
+            let (under, over) = (less(&look.middle, &step)?, look.middle.add(&step)?);
+            let bits = self.bits_at(look.step)?;
+            let first = self.at(&under, bits)?;
+            let second = self.at(&look.middle, bits)?;
+            let third = self.at(&over, bits)?;
+            // the top is over `from` and under `to`
+            let (from, to) = match (told(&first, &second), told(&second, &third)) {
+                (Some(Ordering::Less), Some(Ordering::Greater)) => {
+                    next = Some(look.closer([&first, &second, &third], least)?);
+                    (Some(under), Some(over))
+                }
+                (_, Some(Ordering::Less)) => (Some(look.middle), None),
+                (Some(Ordering::Greater), _) => (None, Some(look.middle)),
+                (Some(Ordering::Less), _) => (Some(under), None),
+                (_, Some(Ordering::Greater)) => (None, Some(over)),
+                _ => return Ok((low, high)),
+            };
+            // the ends themselves where the top is past them
+            if let Some(from) = from {
+                low = lesser(greater(low, from)?, high.clone())?;
+            }
+            if let Some(to) = to {
+                high = greater(lesser(high, to)?, low.clone())?;
+            }
+        }
+    }
+
+    /// The bits that tell three values 2^`step` apart, and the top between them to about the
+    /// step's square: their second difference, near its square, to as many bits again. L §7.3
+    /// (which only sets the width).
+    fn bits_at(&self, step: i64) -> Result<u32, NumError> {
+        let fine = step.checked_neg().and_then(|fine| fine.checked_mul(3));
+        let fine = u32::try_from(fine.unwrap_or(0).max(0)).unwrap_or(self.bits);
+        let bits = total(&[fine, whole_bits(self.x)?, SUM_BITS])?;
+        Ok(bits.min(self.bits))
+    }
+}
+
+impl Look {
+    /// Three about the middle of the `width` over `low`, under a quarter of it apart. L §7.3.
+    fn across(low: &BigRat, width: &BigRat) -> Result<Look, NumError> {
+        let step = level(width)?.checked_sub(3).ok_or(NumError::Invariant)?;
+        let half = width.mul(&BigRat::from_reduced_i128(1, 2))?;
+        Look::beside(&low.add(&half)?, step)
+    }
+
+    /// Three 2^`step` apart, the middle one a short number an eighth of that under `at` at most.
+    /// L §7.3.
+    fn beside(at: &BigRat, step: i64) -> Result<Look, NumError> {
+        let eighth = step.checked_sub(3).ok_or(NumError::Invariant)?;
+        let raised = at.mul(&two_to(eighth.checked_neg().ok_or(NumError::Invariant)?)?)?;
+        let whole = BigRat::integer(raised.numer().div_floor(raised.denom())?);
+        let middle = whole.mul(&two_to(eighth)?)?;
+        Ok(Look { middle, step })
+    }
+
+    /// The next three, from the values at these, the middle one the greatest: about the top of the
+    /// parabola through them, at most half a step away. That is off f's own top by about the
+    /// step's square over three times the shape, and the next step is over twice that square,
+    /// at least 2^`least`. Where to look is no more than a guess: the next values prove what
+    /// they hold. L §7.3.
+    fn closer(
+        &self,
+        [first, second, third]: [&Enclosure; 3],
+        least: i64,
+    ) -> Result<Look, NumError> {
+        let falls = second
+            .lo()
+            .sub(first.lo())?
+            .add(&second.lo().sub(third.lo())?)?;
+        let leans = third.lo().sub(first.lo())?;
+        let off = BigRat::new(&leans, &falls.add(&falls)?)?.mul(&two_to(self.step)?)?;
+        let small = 2_i64.checked_sub(level(&self.middle)?).map(|e| e.max(1));
+        let square = self.step.checked_mul(2);
+        let step = square.and_then(|e| e.checked_add(small?));
+        let most = self.step.checked_sub(2).ok_or(NumError::Invariant)?;
+        let step = step.ok_or(NumError::Invariant)?.min(most).max(least);
+        Look::beside(&self.middle.add(&off)?, step)
+    }
+}
+
+/// Which of two values is the lesser, where they are told apart. L §7.3.
+fn told(a: &Enclosure, b: &Enclosure) -> Option<Ordering> {
+    if a.hi().order(b.lo()) == Ordering::Less {
+        return Some(Ordering::Less);
+    }
+    (a.lo().order(b.hi()) == Ordering::Greater).then_some(Ordering::Greater)
 }
 
 /// The work of [`lower`]: its two series and its mass, whose bits past `bits` are a sum's
@@ -243,7 +468,7 @@ fn nats(bits: u32) -> Result<Big, NumError> {
 
 #[cfg(test)]
 mod tests {
-    use super::{Gamma, far_above};
+    use super::{Gamma, far_above, mass};
     use crate::num::NumError;
     use crate::num::big::{Big, BigRat, Side};
 
@@ -284,6 +509,48 @@ mod tests {
             let (a, x) = (rat(a), rat(x));
             let v = Gamma::Mass { a, x };
             assert_eq!(ends(&v), (0, 1), "{v:?}");
+        }
+    }
+
+    #[test]
+    fn the_top_over_the_shape_is_held() {
+        // L §7.3: x^a·e^(−x)/Γ(a) over the shape a: at least its value at each shape inside, at
+        // most a little over the best of a fine grid, and a few units wide
+        let part = |n: i128, d: i128| BigRat::from_reduced_i128(n, d);
+        let rows = [
+            (part(2, 1), part(2, 1), part(3, 1)),
+            (part(1, 1000), part(1, 1000), part(1, 2)),
+            (part(40, 1), part(121, 3), part(41, 1)),
+            // the top under the interval, and over it
+            (part(2, 1), part(14, 5), part(3, 1)),
+            (part(2, 1), part(2, 1), part(9, 4)),
+        ];
+        for (x, low, high) in rows {
+            let top = Gamma::Top {
+                x: x.clone(),
+                low: low.clone(),
+                high: high.clone(),
+            };
+            let (least, most) = ends(&top);
+            let wide = most.checked_sub(least).expect("small");
+            assert!(wide <= 16, "{x:?}: {wide} units");
+            let step = high.add(&low.neg().expect("-")).expect("a width");
+            let step = step.mul(&part(1, 64)).expect("a step");
+            let mut a = low;
+            let mut best = 0;
+            for _ in 0..=64 {
+                let own = mass(&a, &x, 80).and_then(|v| v.times(&a)).expect("a value");
+                let one = own.one().expect("a scale");
+                let raised = own.lo().mul(&Big::pow(2, 60).expect("2^60"));
+                let units = raised.expect("raised").div_to(&one, Side::Below);
+                best = best.max(units.expect("units").to_i128().expect("small"));
+                a = a.add(&step).expect("the next");
+            }
+            assert!(best <= most, "{x:?}: {best} is over {most}");
+            // the grid's best is within 1/128 of the width of the top, so 1 part in 1 000
+            let near = best.checked_div_euclid(1_000).expect("a part");
+            let bound = best.checked_add(near).expect("small");
+            assert!(least <= bound, "{x:?}: {least} is far over {best}");
         }
     }
 
