@@ -12525,3 +12525,40 @@ Ruling 90: of the 31 mutants sorted for T, 28 have their row in T's tests. The o
 **Exceptions:** none, delta 0; the kernel holds 1 of 3. The lock gains four report-only rows: the lifetimes of `beta.rs`'s `Samples` and `gamma.rs`'s `OverShape`, each borrowed for one call, and a closure inside a closure in `sampler.rs` and in `stats.rs`. **STOP-REPORTs:** none.
 
 **Checks:** `check commit: green, 24 steps (415s)`, on a loaded Mac. Only this line was written after it.
+
+## 2026-12-24 M7 group K, the review's fixes: a seed's digits, and a course's chance (issue #289)
+
+**K-1, a wrong result, mended.** `Uniform::of` hashed the seed as an answer prints it, `1 000`, so every seed of 1 000 or more, and of −1 000 or less, drew other samples than L §5.16 says. It now takes the plain digits (`Num::integer_text`). The tests hold seeds 999, 1000, 2026, −1234, −1000000 and one of 20 digits, their values from Python's `hashlib`.
+
+- **Looked at for the same slip:** the path number is a `u64`'s own digits; an integer key of an address is too (`KeyVal::text`); the reality's hash takes the canonical text, not a printed number. All three are right.
+- The sampler's twin tests drew their u by a seed of 20 261 224, so they now draw others: 330 new samples, none off the exact quantile. The count of quick ones beside a halfway point may now be 30, the 30 that are 300 off it.
+
+**K-2, R-117 by its letter (pick P17).** `Total` is private to `num/stats.rs`, and `minus` and `compare` went. What goes out for G2:
+
+- `CourseChance`: `sure()`, `of(&Function)`, `times`, `plus`, `compare`. `of` takes only a key's share of the weights (`Function::Share`) or a binomial's `pmf`; anything else is `ENGINE-INVARIANT`, so no number becomes an uncapped one.
+- `DrawPlace`: `whole()`, `cut(&[CourseChance])`, `chance()`, `compare`. It is beyond the ruling's list: a draw read under two distributions takes the part where two values overlap, which is a difference of two sums of chances. Without it, G2 would need subtraction on chances in public.
+- `mean_by_chance`, `share_by_chance`, `rank_by_chance`, each over the courses kept. A value leaves capped, once.
+
+**For G2:**
+
+- **`crps` over courses isn't served.** `num::crps` takes weights that are values, so capped. It needs the chances as they are, which is a change in `num/score.rs`.
+- No courses is `NumError::Div` or `Invariant` here, and a level outside (0, 1] `Invariant`, as for paths (N-2). `RUN-EMPTY` and `RUN-DOMAIN` come first.
+
+**Two places where refcore's `courses.py` differs (by reading, not run), for T and the next spec round:**
+
+- A draw read under an exact distribution, then under a rounded one whose value holds its whole place, takes that value's interval in refcore. The interval needn't hold the draw's own chance: 1/4 gets one about 1/2. Here it is 0 to 1, as for any other cut.
+- A binomial whose `p` may pass 1 has the chances' interval 0 to 1 in refcore. L §5.16 says such a parameter's bound is `unbounded`, as M6 built it for `pmf`; so it is here.
+
+**N-2, N-4:** the doc comments of `mean`, `mean_error`, `share_error` and `rank` say what no samples and a wrong level give. S1, S3 and S5 in the sampler's header are rounded up (S5's 3.153 was rounded down too); S6 is under 89, with 98 used.
+
+**The sweep:** the review's texts in `review/k/agent/` (104 there, 5 150 lines) print the same bytes and exit codes before and after.
+
+**Size:** +540 −94 lines, about half of them unit tests. **Exceptions:** none, delta 0. **STOP-REPORTs:** none.
+
+**Checks:** `check commit: green, 24 steps (344s)`. Only this line and the pause's were written after it.
+
+**At the pause (M7 stops here for a day or two):**
+
+- Done: K-1, K-2, N-2, N-4, the sweep, `check commit`.
+- Not checked yet: CI's `check full` on this commit; a second reader's look at the fix, `DrawPlace::cut`'s intervals first; the two differences from refcore, by a run.
+- First on return: read CI's result on `build/m7-k`, then the fix's review. Nothing in the code is half done.

@@ -1,12 +1,15 @@
-//! The statistics over paths: the uncapped sums they add up, and the errors of `mean` and `share`.
-//! Spec: L §5.16 (`mean`, `share`), §7.1 (a statistic's accumulation isn't capped), §7.3; E §7.
-//! Twin: engine/tools/refcore/eval2.py (`m_se_mean`, `m_se_share`).
-//! Invariants: only this file makes a [`Total`] (R-117), and only a statistic holds one; what
-//! comes of it is a value, capped once; an error is the correctly rounded root of an exact
-//! fraction.
+//! The statistics over paths and over courses: a course's chance, the uncapped sums, and the errors
+//! of `mean` and `share`.
+//! Spec: L §5.16 (`mean`, `share`, `quantile`; Courses), §7.1 (neither a statistic's accumulation
+//! nor a chance is capped), §7.3; E §7.
+//! Twin: engine/tools/refcore/eval2.py (`m_se_mean`, `m_se_share`); courses.py (`Course`,
+//! `m_course_stat`, `m_course_mean`).
+//! Invariants: only this file makes a [`Total`] (R-117), and none leaves it but inside a
+//! [`CourseChance`], which starts at 1 or as a part of a distribution; what comes of one is a
+//! value, capped once; an error is the correctly rounded root of an exact fraction.
 
 use super::big::{Big, BigRat};
-use super::bound::{Approx, Bound, Ends};
+use super::bound::{Approx, Bound, Ends, Function, greater, lesser, share_between};
 use super::rational::{Num, NumError};
 use super::real::CAP_BITS;
 use core::cmp::Ordering;
@@ -17,7 +20,7 @@ const STEPS: u128 = 1_000_000;
 /// A number under a statistic, a sum or a course's chance: no value at a key, so the digit cap
 /// doesn't reach it. It carries the interval its parts do. L §7.1, §7.3 (R-117).
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Total {
+struct Total {
     /// The number.
     q: BigRat,
     /// Its bound, none for an exact one.
@@ -26,67 +29,35 @@ pub struct Total {
 
 impl Total {
     /// The number `x`. L §7.1.
-    #[must_use]
-    pub fn of(x: &Approx) -> Total {
+    fn of(x: &Approx) -> Total {
         Total {
             q: x.q.to_big(),
             bound: x.bound.as_deref().cloned(),
         }
     }
 
+    /// The exact number `q`. L §7.1.
+    fn exact(q: BigRat) -> Total {
+        Total { q, bound: None }
+    }
+
     /// `self + o`. L §7.1, §7.3.
-    ///
-    /// # Errors
-    ///
-    /// A number error of the kernel's own, as every operation here but [`Total::over`].
-    pub fn plus(&self, o: &Total) -> Result<Total, NumError> {
+    fn plus(&self, o: &Total) -> Result<Total, NumError> {
         self.joined(o, self.q.add(&o.q)?, Ends::plus)
     }
 
-    /// `self − o`. L §7.1, §7.3.
-    ///
-    /// # Errors
-    ///
-    /// A number error of the kernel's own.
-    pub fn minus(&self, o: &Total) -> Result<Total, NumError> {
-        let q = self.q.add(&o.q.neg()?)?;
-        self.joined(o, q, |x, y| x.plus(&y.negated()?))
-    }
-
     /// `self × o`. L §7.1, §7.3.
-    ///
-    /// # Errors
-    ///
-    /// A number error of the kernel's own.
-    pub fn times(&self, o: &Total) -> Result<Total, NumError> {
+    fn times(&self, o: &Total) -> Result<Total, NumError> {
         self.joined(o, self.q.mul(&o.q)?, Ends::times)
     }
 
-    /// `self ÷ o`, unbounded where o may be 0. L §7.1, §7.3.
-    ///
-    /// # Errors
-    ///
-    /// `NumError::Div` for an o of 0.
-    pub fn over(&self, o: &Total) -> Result<Total, NumError> {
+    /// `self ÷ o`, unbounded where o may be 0; `NumError::Div` for an o of 0. L §7.1, §7.3.
+    fn over(&self, o: &Total) -> Result<Total, NumError> {
         self.joined(o, self.q.mul(&o.q.recip()?)?, Ends::over)
     }
 
-    /// How the two numbers stand, their bounds aside. L §7.3 (what is decided is decided on
-    /// the number).
-    ///
-    /// # Errors
-    ///
-    /// A number error of the kernel's own.
-    pub fn compare(&self, o: &Total) -> Result<Ordering, NumError> {
-        self.q.compare(&o.q)
-    }
-
-    /// It as a value, capped here and nowhere before. L §7.1.
-    ///
-    /// # Errors
-    ///
-    /// `NumError::Digits` past the cap.
-    pub fn value(self) -> Result<Approx, NumError> {
+    /// It as a value, capped here and nowhere before; `NumError::Digits` past the cap. L §7.1.
+    fn value(self) -> Result<Approx, NumError> {
         let q = Num::from_big(self.q)?;
         match self.bound {
             None => Ok(Approx::exact(q)),
@@ -124,24 +95,226 @@ impl Total {
     }
 }
 
+/// The chance of a course, or the part of one that a draw gives: an exact fraction of any
+/// length, with an interval where a distribution's figures have one. No other number becomes
+/// one. L §5.16 (Courses), §7.1 (R-117).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CourseChance(Total);
+
+impl CourseChance {
+    /// 1, a course's chance before its first draw. L §5.16.
+    #[must_use]
+    pub fn sure() -> CourseChance {
+        CourseChance(Total::exact(whole(1)))
+    }
+
+    /// The chance of one value of a distribution with a finite list: [`Function::Share`] for a
+    /// key of a `discrete`, the `pmf` of a `binomial` for a count. L §5.16 (Courses), §7.3.
+    ///
+    /// # Errors
+    ///
+    /// `NumError::Invariant` for any other function; `NumError::Div` for weights that are all
+    /// 0; `NumError::NotBuilt`.
+    pub fn of(part: &Function) -> Result<CourseChance, NumError> {
+        let (q, bound) = part.chance()?;
+        Ok(CourseChance(Total { q, bound }))
+    }
+
+    /// The chance of both: a course's so far times that of its next draw. L §5.16.
+    ///
+    /// # Errors
+    ///
+    /// A number error of the kernel's own.
+    pub fn times(&self, next: &CourseChance) -> Result<CourseChance, NumError> {
+        self.0.times(&next.0).map(CourseChance)
+    }
+
+    /// The chance of either of two courses. Those of every course of a query add up to
+    /// [`CourseChance::sure`]'s number. L §5.16.
+    ///
+    /// # Errors
+    ///
+    /// A number error of the kernel's own.
+    pub fn plus(&self, other: &CourseChance) -> Result<CourseChance, NumError> {
+        self.0.plus(&other.0).map(CourseChance)
+    }
+
+    /// How the two stand, their intervals aside. L §7.3 (what is decided is decided on the
+    /// number).
+    ///
+    /// # Errors
+    ///
+    /// A number error of the kernel's own.
+    pub fn compare(&self, other: &CourseChance) -> Result<Ordering, NumError> {
+        self.0.q.compare(&other.0.q)
+    }
+}
+
+/// Where a draw stands on the line from 0 to 1, as finely as its course has read it. A
+/// distribution's values take the line one after another, each as much as its chance, so a
+/// draw read under two distributions stays one draw. L §5.16 (Courses).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DrawPlace {
+    /// Its low edge.
+    low: BigRat,
+    /// Its high edge, above the low one.
+    high: BigRat,
+    /// The bound of its width, none for an exact one.
+    bound: Option<Bound>,
+}
+
+impl DrawPlace {
+    /// The whole line, a draw's before it is read. L §5.16.
+    #[must_use]
+    pub fn whole() -> DrawPlace {
+        DrawPlace {
+            low: whole(0),
+            high: whole(1),
+            bound: None,
+        }
+    }
+
+    /// The places the draw can take where it is read under the distribution whose values have
+    /// the chances `parts`, in the order of its list: each with the value's position there,
+    /// from 0. A value of chance 0 has none. One place alone is no choice. L §5.16, §7.3.
+    ///
+    /// A first reading gives a place its value's own interval, and one that leaves the place as
+    /// it was keeps the interval it had. Any other place lies between edges of two
+    /// distributions: where either has rounded figures, all that holds is that it is a chance,
+    /// from 0 to 1.
+    ///
+    /// # Errors
+    ///
+    /// A number error of the kernel's own.
+    pub fn cut(&self, parts: &[CourseChance]) -> Result<Vec<(usize, DrawPlace)>, NumError> {
+        let is_first = self.low == whole(0) && self.high == whole(1);
+        let mut places = Vec::new();
+        let mut edge = whole(0);
+        for (at, CourseChance(part)) in parts.iter().enumerate() {
+            let next = edge.add(&part.q)?;
+            let low = greater(self.low.clone(), edge)?;
+            let high = lesser(self.high.clone(), next.clone())?;
+            edge = next;
+            if low.compare(&high)? != Ordering::Less {
+                continue;
+            }
+            let is_kept = low == self.low && high == self.high;
+            let bound = match (&self.bound, &part.bound) {
+                (None, None) => None,
+                (Some(held), _) if is_kept => Some(held.clone()),
+                (_, read) if is_first => read.clone(),
+                _ => Some(Bound::of(Some(Ends {
+                    lo: whole(0),
+                    hi: whole(1),
+                }))),
+            };
+            places.push((at, DrawPlace { low, high, bound }));
+        }
+        Ok(places)
+    }
+
+    /// The chance of the draw falling here, its width. A course's is the product over its
+    /// draws. L §5.16.
+    ///
+    /// # Errors
+    ///
+    /// A number error of the kernel's own.
+    pub fn chance(&self) -> Result<CourseChance, NumError> {
+        let q = self.high.add(&self.low.neg()?)?;
+        let bound = self.bound.clone();
+        Ok(CourseChance(Total { q, bound }))
+    }
+
+    /// Which place comes first on the line, by the low edges: the order of a list's values.
+    /// L §5.16 (Canonical order).
+    ///
+    /// # Errors
+    ///
+    /// A number error of the kernel's own.
+    pub fn compare(&self, other: &DrawPlace) -> Result<Ordering, NumError> {
+        self.low.compare(&other.low)
+    }
+}
+
+/// The mean over the courses kept, each with its chance and its value, all in one unit: the sum
+/// of chance × value over the sum of the chances, with its bound. L §5.16, §7.1, §7.3.
+///
+/// # Errors
+///
+/// `NumError::Digits` past the cap; `NumError::Div` for no courses: the caller refuses that
+/// before (`RUN-EMPTY`).
+pub fn mean_by_chance(courses: &[(&CourseChance, &Approx)]) -> Result<Approx, NumError> {
+    let (mut sum, mut kept) = (Total::exact(whole(0)), Total::exact(whole(0)));
+    for (CourseChance(chance), value) in courses {
+        sum = sum.plus(&chance.times(&Total::of(value))?)?;
+        kept = kept.plus(chance)?;
+    }
+    sum.over(&kept)?.value()
+}
+
+/// The share of the courses kept that count, each with its chance and whether it does, with its
+/// bound: it rises with a counted chance and falls with another. L §5.16, §7.1, §7.3.
+///
+/// # Errors
+///
+/// `NumError::Digits` past the cap; `NumError::Div` for no courses: the caller refuses that
+/// before (`RUN-EMPTY`).
+pub fn share_by_chance(courses: &[(&CourseChance, bool)]) -> Result<Approx, NumError> {
+    let (mut counted, mut others) = (Total::exact(whole(0)), Total::exact(whole(0)));
+    for (CourseChance(chance), counts) in courses {
+        let sum = if *counts { &mut counted } else { &mut others };
+        *sum = sum.plus(chance)?;
+    }
+    let kept = counted.q.add(&others.q)?;
+    let q = counted.q.mul(&kept.recip()?)?;
+    counted.joined(&others, q, share_between)?.value()
+}
+
+/// The rank, from 1, of the course a quantile is, among those kept in the order of their
+/// values: the first by which the chances add up to at least `level` of all of them, told
+/// exactly. L §5.16, §7.3.
+///
+/// # Errors
+///
+/// `NumError::Invariant` for no courses and for a level of 0 or less or above 1: the caller
+/// refuses the one before (`RUN-EMPTY`) and the other (`RUN-DOMAIN`).
+pub fn rank_by_chance(sorted: &[&CourseChance], level: &Num) -> Result<usize, NumError> {
+    let mut kept = whole(0);
+    for CourseChance(chance) in sorted {
+        kept = kept.add(&chance.q)?;
+    }
+    let least = level.to_big().mul(&kept)?;
+    if least.numer().is_zero() || least.numer().is_negative() {
+        return Err(NumError::Invariant);
+    }
+    let mut sum = whole(0);
+    for (rank, CourseChance(chance)) in (1..).zip(sorted) {
+        sum = sum.add(&chance.q)?;
+        if sum.compare(&least)? != Ordering::Less {
+            return Ok(rank);
+        }
+    }
+    Err(NumError::Invariant)
+}
+
 /// The mean of the terms, one a path, with its bound. L §5.16, §7.1.
 ///
 /// # Errors
 ///
-/// `NumError::Digits` past the cap; `NumError::Div` for no terms, which `RUN-EMPTY` refuses
-/// before.
+/// `NumError::Digits` past the cap; `NumError::Div` for no terms: the caller refuses that
+/// before (`RUN-EMPTY`).
 pub fn mean(terms: &[Approx]) -> Result<Approx, NumError> {
-    let exact = |n: BigRat| Total { q: n, bound: None };
-    let mut sum = exact(BigRat::integer(Big::zero()));
+    let mut sum = Total::exact(whole(0));
     for term in terms {
         sum = sum.plus(&Total::of(term))?;
     }
-    let all = exact(BigRat::integer(count_of(terms.len())?));
+    let all = Total::exact(BigRat::integer(count_of(terms.len())?));
     sum.over(&all)?.value()
 }
 
 /// The standard error of [`mean`], to 1e-6: s/√N, s² the sample variance over N − 1; none for
-/// one term. L §5.16.
+/// one term, which prints `none`, and for no terms, which the caller refuses before
+/// (`RUN-EMPTY`). L §5.16.
 ///
 /// With Σx² = A/B and Σx = C/D, s²/N = (N·A/B − C²/D²) / (N²(N − 1)), here as whole numbers
 /// that are never reduced.
@@ -156,8 +329,7 @@ pub fn mean_error(terms: &[Approx]) -> Result<Option<Num>, NumError> {
     if less.is_zero() || less.is_negative() {
         return Ok(None);
     }
-    let zero = || BigRat::integer(Big::zero());
-    let (mut sum, mut squares) = (zero(), zero());
+    let (mut sum, mut squares) = (whole(0), whole(0));
     for term in terms {
         let x = term.q.to_big();
         sum = sum.add(&x)?;
@@ -175,7 +347,8 @@ pub fn mean_error(terms: &[Approx]) -> Result<Option<Num>, NumError> {
 ///
 /// # Errors
 ///
-/// `NumError::Invariant` for more counted than there are, or for none;
+/// `NumError::Invariant` for more counted than there are, and for an `all` of 0: the caller
+/// refuses that before (`RUN-EMPTY`);
 /// `NumError::Undecided` for one within 2^−65536 of a halfway point but not on it.
 pub fn share_error(count: usize, all: usize) -> Result<Num, NumError> {
     let others = all.checked_sub(count).ok_or(NumError::Invariant)?;
@@ -234,6 +407,11 @@ pub(super) fn in_steps(k: &Big) -> Result<Num, NumError> {
     Num::from_big(BigRat::new(k, &Big::from_u128(STEPS))?)
 }
 
+/// The whole number `n` as a fraction. L §7.1.
+fn whole(n: i128) -> BigRat {
+    BigRat::from_reduced_i128(n, 1)
+}
+
 /// How many there are, as a big whole number. L §7.1.
 fn count_of(n: usize) -> Result<Big, NumError> {
     let n = u128::try_from(n).map_err(|_| NumError::Invariant)?;
@@ -242,12 +420,17 @@ fn count_of(n: usize) -> Result<Big, NumError> {
 
 #[cfg(test)]
 mod tests {
-    use super::{Total, mean, mean_error, root, share_error};
+    use super::{
+        CourseChance, DrawPlace, Total, mean, mean_by_chance, mean_error, rank_by_chance, root,
+        share_by_chance, share_error,
+    };
     use crate::num::big::{Big, BigRat};
-    use crate::num::bound::{Approx, Bound, Ends};
+    use crate::num::bound::{Approx, Bound, Ends, Function};
+    use crate::num::hull::{Family, Law, Reading};
     use crate::num::rational::{Num, NumError};
     use crate::num::real::{CAP_BITS, Real};
     use core::cmp::Ordering;
+    use core::slice;
 
     fn rat(n: i128, d: i128) -> BigRat {
         BigRat::new(&Big::from_i128(n), &Big::from_i128(d)).expect("a fraction")
@@ -340,18 +523,17 @@ mod tests {
             Err(NumError::Digits),
             "it is no value"
         );
-        let back = small.over(&tiny).expect("a quotient");
-        assert_eq!(back.compare(&tiny), Ok(Ordering::Equal), "and back");
+        assert_eq!(small.over(&tiny), Ok(tiny), "and back");
         let one = Total::of(&exact(1, 1));
-        let less = one.minus(&small).expect("a difference");
-        assert_eq!(less.compare(&one), Ok(Ordering::Less), "told apart from 1");
-        let sum = less.plus(&small).expect("a sum");
-        assert_eq!(sum.value(), Ok(exact(1, 1)), "1 again");
+        let sum = one.plus(&small).expect("a sum");
         assert_eq!(
-            one.over(&Total::of(&exact(0, 1))),
-            Err(NumError::Div),
-            "over 0"
+            sum.q.compare(&one.q),
+            Ok(Ordering::Greater),
+            "told apart from 1"
         );
+        assert_eq!(sum.value(), Err(NumError::Digits), "nor is that a value");
+        let none = Total::of(&exact(0, 1));
+        assert_eq!(one.over(&none), Err(NumError::Div), "over 0");
     }
 
     #[test]
@@ -363,7 +545,6 @@ mod tests {
             (held.lo, held.hi)
         };
         assert_eq!(ends(a.plus(&b)), (rat(9, 2), rat(15, 2)), "3..5 + 3/2..5/2");
-        assert_eq!(ends(a.minus(&b)), (rat(1, 2), rat(7, 2)), "3..5 - 3/2..5/2");
         assert_eq!(
             ends(a.times(&b)),
             (rat(9, 2), rat(25, 2)),
@@ -374,6 +555,204 @@ mod tests {
         let lost = a.over(&wide).expect("a total");
         assert_eq!(lost.bound, Some(Bound::of(None)), "the divisor may be 0");
         assert_eq!(lost.plus(&a).expect("a total").held(), None, "and stays so");
+    }
+
+    /// The chance of each key of a `discrete` with these weights.
+    fn keys(weights: &[Approx]) -> Vec<CourseChance> {
+        let of = |at: usize| {
+            let (before, rest) = weights.split_at_checked(at).expect("a key");
+            let (key, after) = rest.split_first().expect("a key");
+            let key_first = [slice::from_ref(key), before, after].concat();
+            CourseChance::of(&Function::Share {
+                weights: key_first,
+                counted: 1,
+            })
+        };
+        let all = 0..weights.len();
+        all.map(|at| of(at).expect("a chance")).collect()
+    }
+
+    /// `reading` of binomial(n, p) at `at`.
+    fn binomial(reading: Reading, (n, p): (i128, Approx), at: i128) -> Function {
+        let family = Family::Binomial;
+        Function::Law {
+            law: Law { reading, family },
+            args: vec![exact(n, 1), p, exact(at, 1)],
+        }
+    }
+
+    /// The number n/d within the interval from the second to the third, or unbounded.
+    fn held(q: (i128, i128), ends: Option<((i128, i128), (i128, i128))>) -> Total {
+        let of = |(n, d)| rat(n, d);
+        let ends = ends.map(|(lo, hi)| Ends {
+            lo: of(lo),
+            hi: of(hi),
+        });
+        Total {
+            q: of(q),
+            bound: Some(Bound::of(ends)),
+        }
+    }
+
+    #[test]
+    fn a_chance_is_a_part_of_a_finite_list() {
+        // two draws, weights 1, 2, 1 and a binomial(2, 1/3): the nine courses add up to 1
+        let first = keys(&[exact(1, 1), exact(2, 1), exact(1, 1)]);
+        let second_key = first.get(1).map(|chance| &chance.0);
+        assert_eq!(second_key, Some(&Total::exact(rat(1, 2))), "2 of 4");
+        let count = |k| CourseChance::of(&binomial(Reading::Pmf, (2, exact(1, 3)), k));
+        let second = [0, 1, 2].map(|k| count(k).expect("a chance"));
+        let [none, one, both] = &second;
+        assert_eq!(one.0, Total::exact(rat(4, 9)), "2 × 1/3 × 2/3");
+        assert_eq!(none.compare(both), Ok(Ordering::Greater), "4/9 over 1/9");
+        let mut all = CourseChance(Total::exact(rat(0, 1)));
+        for key in &first {
+            let so_far = CourseChance::sure().times(key).expect("a product");
+            for next in &second {
+                let course = so_far.times(next).expect("a product");
+                all = all.plus(&course).expect("a sum");
+            }
+        }
+        assert_eq!(all, CourseChance::sure(), "every course");
+        let others = [
+            Function::Exact(exact(1, 2)),
+            Function::Sqrt(exact(1, 4)),
+            binomial(Reading::Cdf, (2, exact(1, 3)), 1),
+        ];
+        for other in others {
+            let refused = CourseChance::of(&other);
+            assert_eq!(refused, Err(NumError::Invariant), "no chance: {other:?}");
+        }
+    }
+
+    #[test]
+    fn a_chance_has_no_cap() {
+        // (2/3)^9000 has a denominator of 4 295 digits: no value, but a course's chance
+        let part = binomial(Reading::Pmf, (9_000, exact(1, 3)), 0);
+        let real = part.real().expect("a real");
+        assert_eq!(part.exact(&real), Err(NumError::Digits), "it is no value");
+        let chance = CourseChance::of(&part).expect("a chance");
+        let square = chance.times(&chance).expect("a product");
+        assert_eq!(square.compare(&chance), Ok(Ordering::Less), "told apart");
+        let mean = mean_by_chance(&[(&chance, &exact(7, 1)), (&chance, &exact(9, 1))]);
+        assert_eq!(mean, Ok(exact(8, 1)), "over what is kept it is gone");
+        let share = share_by_chance(&[(&chance, true), (&square, false)]);
+        assert_eq!(share, Err(NumError::Digits), "1 / (1 + chance) is no value");
+    }
+
+    #[test]
+    fn a_chance_carries_its_figures_bounds() {
+        // weights 2, within 1..3, and 2
+        let rounded = keys(&[near(2, Some((2, 6))), exact(2, 1)]);
+        let [a, b] = rounded.as_slice() else {
+            panic!("two chances")
+        };
+        assert_eq!(a.0, held((1, 2), Some(((1, 3), (3, 5)))), "a");
+        assert_eq!(b.0, held((1, 2), Some(((2, 5), (2, 3)))), "b");
+        // the mean of 10 and 20: 34/3 to 58/3 over 11/15 to 19/15
+        let mean = mean_by_chance(&[(a, &exact(10, 1)), (b, &exact(20, 1))]).expect("a mean");
+        let ends = mean.held().expect("bounded");
+        assert_eq!(mean.q, exact(15, 1).q, "its number");
+        assert_eq!((ends.lo, ends.hi), (rat(170, 19), rat(290, 11)), "its ends");
+        // the first's share: its low end beside the other's high one, and the other way round
+        let share = share_by_chance(&[(a, true), (b, false)]).expect("a share");
+        let third = held((1, 2), Some(((1, 3), (3, 5))));
+        assert_eq!(Total::of(&share), third, "its number and its ends");
+        // 2p(1 − p) for p within 1/4..3/4 turns at 1/2
+        let quarters = Ends {
+            lo: rat(1, 4),
+            hi: rat(3, 4),
+        };
+        let half = Approx::bounded(exact(1, 2).q, Some(quarters)).expect("a value");
+        let turned = CourseChance::of(&binomial(Reading::Pmf, (2, half), 1));
+        let wanted = CourseChance(held((1, 2), Some(((3, 8), (1, 2)))));
+        assert_eq!(turned, Ok(wanted), "3/8 to 1/2");
+        // a weight that may be 0 with no other, and a p that may pass 1
+        let unbounded = CourseChance(held((1, 1), None));
+        let lost = keys(&[near(1, Some((0, 4)))]);
+        assert_eq!(lost.first(), Some(&unbounded), "0/0");
+        let past = binomial(Reading::Pmf, (1, near(1, Some((1, 3)))), 1);
+        assert_eq!(CourseChance::of(&past), Ok(unbounded), "p within 1/2..3/2");
+    }
+
+    #[test]
+    fn a_mean_and_a_share_are_over_what_is_kept() {
+        let parts = keys(&[exact(1, 1), exact(2, 1), exact(5, 1)]);
+        let [a, b, _] = parts.as_slice() else {
+            panic!("three chances")
+        };
+        // `where` drops the third: 1/8 and 2/8 of 3/8
+        let mean = mean_by_chance(&[(a, &exact(3, 1)), (b, &exact(9, 1))]);
+        assert_eq!(mean, Ok(exact(7, 1)), "(3 + 2 × 9) / 3");
+        let share = share_by_chance(&[(a, true), (b, false)]);
+        assert_eq!(share, Ok(exact(1, 3)), "1/8 of 3/8");
+        assert_eq!(share_by_chance(&[(a, false)]), Ok(exact(0, 1)), "none");
+        // a value's own interval goes in: 1 ± 1/2 at 1/3 and 4 at 2/3
+        let bounded = mean_by_chance(&[(a, &near(1, Some((1, 3)))), (b, &exact(4, 1))]);
+        let bounded = bounded.map(|value| Total::of(&value));
+        let wanted = held((3, 1), Some(((17, 6), (19, 6))));
+        assert_eq!(bounded, Ok(wanted), "3 ± 1/6");
+        assert_eq!(mean_by_chance(&[]), Err(NumError::Div), "a mean of none");
+        assert_eq!(share_by_chance(&[]), Err(NumError::Div), "a share of none");
+    }
+
+    #[test]
+    fn a_quantile_s_course_is_told_exactly() {
+        let parts = keys(&[exact(1, 1), exact(1, 1), exact(2, 1)]);
+        let [a, b, c] = parts.as_slice() else {
+            panic!("three chances")
+        };
+        let all = [a, b, c];
+        let at = |n, d| rank_by_chance(&all, &exact(n, d).q);
+        let ranks = [at(1, 1000), at(1, 4), at(1, 2), at(3, 4), at(1, 1)];
+        assert_eq!(ranks, [Ok(1), Ok(1), Ok(2), Ok(3), Ok(3)], "at and between");
+        // 1/2 + 10^−30 is past the second
+        let tiny = 1_000_000_000_000_000_000_000_000_000_000;
+        assert_eq!(at(add(tiny, 2), mul(tiny, 2)), Ok(3), "a hair past");
+        let half = exact(1, 2).q;
+        assert_eq!(rank_by_chance(&[a, b], &half), Ok(1), "of 1/2 kept");
+        for wrong in [at(0, 1), at(-1, 2), at(3, 2), rank_by_chance(&[], &half)] {
+            assert_eq!(wrong, Err(NumError::Invariant), "0, below, past 1, of none");
+        }
+    }
+
+    /// The places `parts` cut `place` into, each with its value and its chance.
+    fn cut(place: &DrawPlace, parts: &[CourseChance]) -> Vec<(usize, Total)> {
+        let mut out = Vec::new();
+        for (at, part) in place.cut(parts).expect("places") {
+            out.push((at, part.chance().expect("a width").0));
+        }
+        out
+    }
+
+    #[test]
+    fn a_draw_read_under_two_distributions_is_one() {
+        let quarter = keys(&[exact(1, 1), exact(0, 1), exact(3, 1)]);
+        let halves = keys(&[exact(1, 1), exact(1, 1)]);
+        let quarters = |n| Total::exact(rat(n, 4));
+        let whole = DrawPlace::whole();
+        let both = vec![(0, quarters(1)), (2, quarters(3))];
+        assert_eq!(cut(&whole, &quarter), both, "a chance of 0 has no place");
+        let places = whole.cut(&quarter).expect("places");
+        let [(_, low), (_, high)] = places.as_slice() else {
+            panic!("two places")
+        };
+        assert_eq!(low.compare(high), Ok(Ordering::Less), "in the list's order");
+        assert_eq!(cut(low, &halves), vec![(0, quarters(1))], "no choice");
+        let split = vec![(0, quarters(1)), (1, quarters(2))];
+        assert_eq!(cut(high, &halves), split, "1/4 to 1/2, and 1/2 to 1");
+        assert_eq!(cut(high, &quarter), vec![(2, quarters(3))], "read again");
+        // rounded figures: 1/2 within 1/3..3/5, its own as long as it isn't cut
+        let rounded = keys(&[near(2, Some((2, 6))), exact(2, 1)]);
+        let own = (0, held((1, 2), Some(((1, 3), (3, 5)))));
+        assert_eq!(cut(&whole, &rounded).first(), Some(&own), "its own");
+        let first = whole.cut(&rounded).expect("places");
+        let (_, place) = first.first().expect("a place");
+        assert_eq!(cut(place, &rounded), vec![own], "read again");
+        let any = held((1, 4), Some(((0, 1), (1, 1))));
+        let loose = vec![(0, any.clone()), (2, any.clone())];
+        assert_eq!(cut(place, &quarter), loose, "cut by an exact list");
+        assert_eq!(cut(low, &rounded), vec![(0, any)], "within a rounded one");
     }
 
     #[test]

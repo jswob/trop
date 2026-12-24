@@ -11,12 +11,12 @@
 //! from 0 to 1 solves K(t) = ∫₀ᵗ g = 8·(Q(j/8) − v)/φ(j/8), g(s) = e^(−js/64 − s²/128). A unit
 //! is 2^−62 and every rounding goes to the nearest one. For every j ≤ 73:
 //!
-//! - S1: a coefficient of g is off by at most 0.801 units, up to the power [`TERMS`];
+//! - S1: a coefficient of g is off by at most 0.802 units, up to the power [`TERMS`];
 //! - S2: K(t) by Horner's rule is off by at most 24.20;
-//! - S3: its target, the row's own rounding included, by 2.01;
+//! - S3: its target, the row's own rounding included, by 2.011;
 //! - S4: the powers past [`TERMS`] add up to at most 0.002;
-//! - S5: 1/g(t) ≤ 3.153;
-//! - S6: so t is off by at most (24.20 + 0.002 + 2.01 + [`NEAR`]) × 3.153 = 88.95 < [`FAR`].
+//! - S5: 1/g(t) ≤ 3.154;
+//! - S6: so t is off by at most (24.20 + 0.002 + 2.011 + [`NEAR`]) × 3.154 < 89 < [`FAR`].
 //!
 //! A lognormal is e^y with y = m + s·z, and r = y − n·ln 2 for the n that leaves |r| ≤ 0.3466:
 //!
@@ -155,17 +155,16 @@ pub struct Uniform {
 
 impl Uniform {
     /// The uniform at `address` on this path of the seed: k is the first 8 bytes, big-endian,
-    /// of the SHA-256 of `address|seed|path`. L §5.16.
+    /// of the SHA-256 of `address|seed|path`, the seed and the path in plain decimal digits, as
+    /// an integer key of the address is (`x[1000]|-2026|4`). L §5.16.
     ///
     /// # Errors
     ///
     /// `NumError::Invariant` for a seed that isn't a whole number.
     pub fn of(address: &str, seed: &Num, path: u64) -> Result<Uniform, NumError> {
-        if !seed.is_integer() {
-            return Err(NumError::Invariant);
-        }
+        let seed = seed.integer_text().ok_or(NumError::Invariant)?;
         let mut hasher = Sha256::new();
-        for part in [address, "|", &seed.to_text()?, "|", &path.to_string()] {
+        for part in [address, "|", &seed, "|", &path.to_string()] {
             hasher.update(part.as_bytes());
         }
         let digest: [u8; 32] = hasher.finalize().into();
@@ -558,6 +557,19 @@ mod tests {
             rat(27_791_066_103_406_019_355, 1 << 65),
             "u is (k + 1/2) / 2^64"
         );
+        // as many digits as you like, never grouped as an answer prints them: `x|1000|4`, …
+        let long = [
+            ("1000", 4, 10_145_920_001_637_237_278),
+            ("2026", 4, 4_238_805_300_027_266_300),
+            ("-1234", 4, 10_912_537_333_005_972_058),
+            ("-1000000", 1_000, 14_339_129_660_062_872_261),
+            ("12345678901234567890", 100_000, 9_599_892_115_008_390_496),
+            ("999", 1_000, 9_509_898_596_789_329_959),
+        ];
+        for (seed, path, k) in long {
+            let v = Uniform::of("x", &num(seed), path).expect("a uniform");
+            assert_eq!(v.k, k, "x|{seed}|{path}");
+        }
         let half = Uniform::of("pay", &num("1/2"), 0);
         assert_eq!(half, Err(NumError::Invariant), "a seed is whole");
     }
@@ -692,7 +704,7 @@ mod tests {
     }
 
     /// Any u, and u beside halfway points, against the exact quantile; how many of each the
-    /// fixed point gave.
+    /// fixed point gave: beside one, the 30 that are 300 off it and some of the 30 that are 12.
     fn against_the_twin(family: Family, all: &[(&str, &str, u32)]) -> (usize, usize) {
         let mut seeds = 0_u64..;
         let mut next = || any(seeds.next().expect("a seed"));
@@ -724,7 +736,7 @@ mod tests {
         let (plain, edges) = against_the_twin(Family::Normal, &NORMALS);
         assert_eq!(plain, 60, "any u is quick");
         assert!(
-            edges > 30 && edges < 90,
+            (30..90).contains(&edges),
             "{edges} of 105 beside an edge are quick"
         );
     }
@@ -734,7 +746,7 @@ mod tests {
         let (plain, edges) = against_the_twin(Family::Lognormal, &LOGNORMALS);
         assert_eq!(plain, 60, "any u is quick");
         assert!(
-            edges > 30 && edges < 90,
+            (30..90).contains(&edges),
             "{edges} of 105 beside an edge are quick"
         );
     }

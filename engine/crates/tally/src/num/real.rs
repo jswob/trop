@@ -296,6 +296,11 @@ impl Real {
     ///
     /// `NumError::Digits` for one past the 4 096-digit cap.
     pub fn exact(&self) -> Result<Option<Num>, NumError> {
+        self.rational()?.map(Num::from_big).transpose()
+    }
+
+    /// [`Real::exact`]'s value, uncapped. L §5.16, §7.1 (a course's chance has no cap).
+    pub(super) fn rational(&self) -> Result<Option<BigRat>, NumError> {
         let v = match &self.form {
             Form::Known(v) => v.clone(),
             Form::Chance(v) => v.value()?,
@@ -306,7 +311,7 @@ impl Real {
             | Form::Gamma(_)
             | Form::Quantile(_) => return Ok(None),
         };
-        Num::from_big(v.mul(&self.a)?.add(&self.b)?).map(Some)
+        v.mul(&self.a)?.add(&self.b).map(Some)
     }
 
     /// a × self + b, exactly: `periodic` is E − 1, `accrue` p × (E − 1). A tie is judged on

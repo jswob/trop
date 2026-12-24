@@ -55,8 +55,8 @@ const MOST_EXACT: usize = 256;
 ///
 /// # Errors
 ///
-/// `NumError::Invariant` for a level that isn't above 0 and at most 1, which `RUN-DOMAIN`
-/// refuses before, or for no samples.
+/// `NumError::Invariant` for no samples and for a level of 0 or less or above 1: the caller
+/// refuses the one before (`RUN-EMPTY`) and the other (`RUN-DOMAIN`).
 pub fn rank(level: &Num, count: usize) -> Result<usize, NumError> {
     let level = level.to_big();
     let all = Big::from_u128(u128::try_from(count).map_err(|_| NumError::Invariant)?);

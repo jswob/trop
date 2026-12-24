@@ -13,7 +13,7 @@
 
 use super::big::{Big, BigRat, Side};
 use super::enclose::level;
-use super::hull::Law;
+use super::hull::{Family, Law, Reading};
 use super::rational::{Num, NumError};
 use super::real::{CAP_BITS, Place, Real, is_longer, size_order, two_to};
 use super::series::{Budget, work_of};
@@ -699,6 +699,42 @@ impl Function {
         with_hull(q, extremes, &mut budget).map(Some)
     }
 
+    /// The function's value where it is the chance of one value of a finite list, a key's share
+    /// of the weights or a binomial's `pmf`, uncapped, with its hull: none for exact arguments,
+    /// unbounded where it has no value somewhere in theirs. L §5.16 (Courses), §7.1, §7.3.
+    ///
+    /// # Errors
+    ///
+    /// `NumError::Invariant` for any other function; `NumError::NotBuilt`.
+    pub(super) fn chance(&self) -> Result<(BigRat, Option<Bound>), NumError> {
+        let binomial = Law {
+            reading: Reading::Pmf,
+            family: Family::Binomial,
+        };
+        let is_key = matches!(self, Function::Share { .. });
+        let is_count = matches!(self, Function::Law { law, .. } if *law == binomial);
+        if !is_key && !is_count {
+            return Err(NumError::Invariant);
+        }
+        let mut budget = Budget::whole();
+        let mut rational = |v: Real| {
+            let v = v.worked_out(&mut budget)?.rational()?;
+            v.ok_or(NumError::Invariant)
+        };
+        let q = rational(self.real()?)?;
+        if !self.is_approx() {
+            return Ok((q, None));
+        }
+        let Some(extremes) = self.extremes()? else {
+            return Ok((q, Some(Bound(None))));
+        };
+        let mut points = Vec::with_capacity(extremes.len());
+        for v in extremes {
+            points.push(rational(v)?);
+        }
+        Ok((q, Some(Bound(Ends::hull(&points)?))))
+    }
+
     /// Whether an argument rests on a rounded transcendental. L §7.3.
     fn is_approx(&self) -> bool {
         self.arguments().iter().any(|x| x.is_approx())
@@ -860,12 +896,23 @@ fn shares(held: &[Ends], counted: usize) -> Result<Option<Vec<Real>>, NumError> 
     let split = held.split_at_checked(counted);
     let (of, others) = split.ok_or(NumError::Invariant)?;
     let (of, others) = (total_of(of)?, total_of(others)?);
-    let below = held.iter().any(|w| w.lo.numer().is_negative());
-    if below || !above_zero(&of.lo.add(&others.lo)?) {
+    if held.iter().any(|w| w.lo.numer().is_negative()) {
         return Ok(None);
     }
-    let (least, greatest) = (share(&of.lo, &others.hi)?, share(&of.hi, &others.lo)?);
-    Ok(Some(vec![Real::known(least), Real::known(greatest)]))
+    let ends = share_between(&of, &others)?;
+    Ok(ends.map(|ends| vec![Real::known(ends.lo), Real::known(ends.hi)]))
+}
+
+/// The interval of `of`'s share of itself and `others`, sums of values of 0 or more; none where
+/// all may be 0. L §5.16, §7.3.
+pub(super) fn share_between(of: &Ends, others: &Ends) -> Result<Option<Ends>, NumError> {
+    if !above_zero(&of.lo.add(&others.lo)?) {
+        return Ok(None);
+    }
+    Ok(Some(Ends {
+        lo: share(&of.lo, &others.hi)?,
+        hi: share(&of.hi, &others.lo)?,
+    }))
 }
 
 /// The interval of the sum of the values held. L §7.3.

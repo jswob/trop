@@ -472,7 +472,10 @@ pub mod num {
     pub use sampler::{Uniform, sample};
     pub use score::crps;
     pub use split::{Largest, SplitError, Tie, Weights};
-    pub use stats::{Total, mean, mean_error, share_error};
+    pub use stats::{
+        CourseChance, DrawPlace, mean, mean_by_chance, mean_error, rank_by_chance, share_by_chance,
+        share_error,
+    };
 }
 
 #[cfg(all(feature = "fault-injection", not(debug_assertions)))]
