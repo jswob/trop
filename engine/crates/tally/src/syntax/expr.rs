@@ -11,8 +11,8 @@
 use super::lex::{Kind, Mark, Paren, Read, Role};
 use super::parse::{P, Stop, is_keyword};
 use super::tree::{
-    AddOp, Call, CmpOp, Expr, Field, FieldValue, In, Key, Leg, Lit, LoadType, MulOp, Number, OfQ,
-    Postfix, RowKey, Step, Type,
+    AddOp, Call, CmpOp, Expr, Field, FieldValue, In, Key, Leg, Lit, MulOp, Number, OfQ, Postfix,
+    RowKey, Step, Type,
 };
 use crate::base::Load;
 use crate::num::Num;
@@ -163,7 +163,7 @@ impl P<'_> {
         self.expect("else")?;
         let other = self.expr(ends)?;
         self.close()?;
-        Ok(Expr::If(Box::new([cond, then, other]), LoadType::default()))
+        Ok(Expr::If(Box::new([cond, then, other]), self.counts.node()?))
     }
 
     /// `a or b or …`.
@@ -261,8 +261,8 @@ impl P<'_> {
             let right = self.sum(ends)?;
             self.force(&right, right_from, Under::Comparison);
             self.no_chain()?;
-            let beside = LoadType::default();
-            return Ok(Expr::Cmp(Box::new((left, op, right, beside))));
+            let no = self.counts.node()?;
+            return Ok(Expr::Cmp(Box::new((left, op, right, no))));
         }
         let world = self.ask_for && self.depth_is_zero() && self.world_in();
         if self.at("in", 0) && ends != Ends::AtIn && !world {
@@ -420,21 +420,21 @@ impl P<'_> {
     /// an `as if` is one deeper than the deepest inside its expression or its pins (refcore's
     /// `asif_depth`, L §2.3).
     fn post_inner(&mut self, ends: Ends) -> Result<Expr, Stop> {
-        let outer = self.asif.replace(0);
+        let outer = self.counts.asif.replace(0);
         let expr = self.post_plain(ends)?;
-        let inner = self.asif.get();
+        let inner = self.counts.asif.get();
         if !(self.at("as", 0) && self.at("if", 1)) {
-            self.asif.set(outer.max(inner));
+            self.counts.asif.set(outer.max(inner));
             return Ok(expr);
         }
         self.skip(2)?;
-        self.asif.set(0);
+        self.counts.asif.set(0);
         let pins = self.asif_pins()?;
         let depth = inner
-            .max(self.asif.get())
+            .max(self.counts.asif.get())
             .checked_add(1)
             .ok_or_else(|| self.cannot("as if nested too deep"))?;
-        self.asif.set(outer.max(depth));
+        self.counts.asif.set(outer.max(depth));
         Ok(Expr::AsIf(Box::new(expr), pins))
     }
 
@@ -570,7 +570,7 @@ impl P<'_> {
                 text,
                 four: false,
                 fraction: false,
-                given_to: LoadType::default(),
+                no: self.counts.node()?,
             }));
         }
         match tok.kind {

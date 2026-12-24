@@ -38,7 +38,7 @@ use crate::model::{
 };
 use crate::read::{Asked, member_span};
 use crate::syntax::{
-    AddOp, CmpOp, Expr, Field, FieldValue, In, Key, Lit, LoadType, MulOp, Pin, PinForm, Postfix,
+    AddOp, CmpOp, Expr, Field, FieldValue, In, Key, Lit, MulOp, NodeNo, Pin, PinForm, Postfix,
     Step, Stop,
 };
 use crate::time::Period;
@@ -75,7 +75,7 @@ impl Engine {
             Expr::None => Ok(Value::None),
             Expr::Never => Ok(Value::Never),
             Expr::Cut => Ok(Value::Day(ctx.cut)),
-            Expr::If(parts, kept) => self.choice(m, parts, kept, env, ctx),
+            Expr::If(parts, kept) => self.choice(m, parts, *kept, env, ctx),
             Expr::Or(terms) => self.logic(m, terms, Logic::Any, env, ctx),
             Expr::And(terms) => self.logic(m, terms, Logic::All, env, ctx),
             Expr::Not(x) => self.not(m, x, env, ctx),
@@ -512,7 +512,7 @@ impl Engine {
         env: &Env,
         ctx: Ctx,
     ) -> Result<Value, Stop> {
-        let Expr::If(parts, kept) = base else {
+        let &Expr::If(ref parts, kept) = base else {
             return Err(invariant("a field of an `if` read of no `if`"));
         };
         let [cond, yes, no] = parts.as_ref();
@@ -520,7 +520,7 @@ impl Engine {
             Ok(holds) => {
                 let taken = if holds { yes } else { no };
                 let value = self.post(m, taken, posts, env, ctx)?;
-                return match kept.get().and_then(|ty| type_at(&ty, posts)) {
+                return match m.types.get(kept).and_then(|ty| type_at(ty, posts)) {
                     Some(ty) => as_branch(m, value, &ty),
                     None => Ok(value),
                 };
@@ -538,9 +538,9 @@ impl Engine {
             Err(Stop::Refused(refused)) if a_terms_refusal(&refused) => refused,
             Err(stop) => return Err(stop),
         };
-        match kept.get() {
+        match m.types.get(kept) {
             Some(ty @ Ty::Record(_)) => {
-                self.fields_apart(m, (&cond_hole, yes, no), (&ty, posts), env, ctx)
+                self.fields_apart(m, (&cond_hole, yes, no), (ty, posts), env, ctx)
             }
             Some(_) | None => Err(Stop::Refused(refused)),
         }
@@ -697,7 +697,7 @@ impl Engine {
         &mut self,
         m: &Reality,
         parts: &[Expr; 3],
-        kept: &LoadType,
+        kept: NodeNo,
         env: &Env,
         ctx: Ctx,
     ) -> Result<Value, Stop> {
@@ -722,7 +722,7 @@ impl Engine {
         &mut self,
         m: &Reality,
         (cond_hole, yes, no): (&Hole, &Expr, &Expr),
-        kept: &LoadType,
+        kept: NodeNo,
         env: &Env,
         ctx: Ctx,
     ) -> Result<Value, Stop> {
@@ -826,7 +826,7 @@ impl Engine {
     fn comparison(
         &mut self,
         m: &Reality,
-        (written, sides): (&Expr, &(Expr, CmpOp, Expr, LoadType)),
+        (written, sides): (&Expr, &(Expr, CmpOp, Expr, NodeNo)),
         env: &Env,
         ctx: Ctx,
     ) -> Result<Value, Stop> {
@@ -849,7 +849,7 @@ impl Engine {
         let left = year_beside(lhs, left, &right);
         let right = year_beside(rhs, right, &left);
         let (left, right) = resolve_pair(m, left, right)?;
-        key_beside_none(m, beside, [&left, &right])?;
+        key_beside_none(m, *beside, [&left, &right])?;
         compare_values(m, *op, (&left, &right), (written, env))
     }
 }
@@ -861,12 +861,12 @@ impl Engine {
 /// # Errors
 ///
 /// `RUN-KEY <value> is outside <index>`.
-fn key_beside_none(m: &Reality, beside: &LoadType, sides: [&Value; 2]) -> Result<(), Stop> {
-    let Some(Ty::Key(index)) = beside.get() else {
+fn key_beside_none(m: &Reality, beside: NodeNo, sides: [&Value; 2]) -> Result<(), Stop> {
+    let Some(Ty::Key(index)) = m.types.get(beside) else {
         return Ok(());
     };
     for side in sides {
-        super::keys::held_key(m, &index, side.clone())?;
+        super::keys::held_key(m, index, side.clone())?;
     }
     Ok(())
 }
@@ -897,11 +897,11 @@ pub(crate) fn equal_sides(
     m: &Reality,
     (lhs, left): (&Expr, &Value),
     (rhs, right): (&Expr, &Value),
-    beside: &LoadType,
+    beside: NodeNo,
 ) -> Result<Value, Stop> {
     let (a, b) = resolved_sides(m, (lhs, left), (rhs, right))?;
     key_beside_none(m, beside, [&a, &b])?;
-    let sides = (lhs.clone(), CmpOp::Eq, rhs.clone(), beside.clone());
+    let sides = (lhs.clone(), CmpOp::Eq, rhs.clone(), beside);
     let written = Expr::Cmp(Box::new(sides));
     compare_values(m, CmpOp::Eq, (&a, &b), (&written, &Env::empty()))
 }
@@ -940,7 +940,7 @@ impl Engine {
         for item in items {
             let test = self
                 .ev(m, item, env, ctx)
-                .and_then(|v| equal_sides(m, (lhs, left), (item, &v), &LoadType::default()));
+                .and_then(|v| equal_sides(m, (lhs, left), (item, &v), NodeNo::default()));
             if unequal.met(test)? {
                 return Ok(Value::Bool(true));
             }
@@ -1359,9 +1359,9 @@ fn either(m: &Reality, first: Value, second: &Value) -> Result<Value, Stop> {
 /// # Errors
 ///
 /// `NotBuilt` for a bare figure in an `if` load didn't type; a number error.
-fn branch_value(m: &Reality, v: Value, kept: &LoadType) -> Result<Value, Stop> {
-    if let Some(ty) = kept.get() {
-        return as_branch(m, v, &ty);
+fn branch_value(m: &Reality, v: Value, kept: NodeNo) -> Result<Value, Stop> {
+    if let Some(ty) = m.types.get(kept) {
+        return as_branch(m, v, ty);
     }
     if matches!(&v, Value::Number(n) if matches!(n.class, Class::Flex)) {
         return Err(Stop::NotBuilt(
@@ -1919,15 +1919,15 @@ pub(super) fn literal(m: &Reality, lit: &Lit, figures: Figures) -> Result<Value,
 /// a row's is, per cent, money, a unit, a year, a key of a period index; none for a figure that
 /// is a part of an operation, or a type that takes it as it stands. L §7.1, §3.2, §2.1.
 fn lone_value(m: &Reality, n: &crate::syntax::Number) -> Result<Option<Value>, Stop> {
-    let Some(ty) = n.given_to.get() else {
+    let Some(ty) = m.types.get(n.no) else {
         return Ok(None);
     };
-    if let Ty::Key(ix) = &ty
-        && m.is_dated_key(&ty)
+    if let Ty::Key(ix) = ty
+        && m.is_dated_key(ty)
     {
         return key_value(m, &Lit::Num(n.clone()), ix).map(Some);
     }
-    typed(m, &n.value, &ty)
+    typed(m, &n.value, ty)
 }
 
 /// A number literal's value; a lone figure is a value of the declared type it is given to, by its

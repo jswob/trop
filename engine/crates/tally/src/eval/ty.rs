@@ -8,7 +8,7 @@
 //! Invariants: a sample is computed from declared types, literals and bound values only: no
 //! read, no register entry, no memo cell; where the class can't be seen the run stops
 //! `NotBuilt`, never guesses a zero. No type is learned here for an empty sum's 0 or a bare
-//! figure that is an `if`'s branch: those take the type load's checker gave them (`LoadType`,
+//! figure that is an `if`'s branch: those take the type load's checker gave them (`LoadTypes`,
 //! pick P36).
 
 use super::arith::{Op, arith, negate};

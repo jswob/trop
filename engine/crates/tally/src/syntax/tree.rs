@@ -6,10 +6,9 @@
 //!
 //! A node's line is the line it was read from; an expression's place is its line's.
 
-use crate::model::Ty;
+use super::node::NodeNo;
 use crate::num::Num;
 use crate::time::Day;
-use std::cell::RefCell;
 
 /// One term of a unit: a currency, a declared unit, a period word or `%`, with its power.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -43,9 +42,9 @@ pub struct Number {
     pub four: bool,
     /// Whether it was written as a fraction `a/b` (L §2.1).
     pub fraction: bool,
-    /// The declared type of what the figure is given to as its whole value, which load marks by
-    /// the figure's place; none where it is a part of an operation (L §7.1).
-    pub given_to: LoadType,
+    /// Its number, under which load keeps the declared type of what the figure is given to as
+    /// its whole value; none is kept where it is a part of an operation (L §7.1).
+    pub no: NodeNo,
 }
 
 /// A literal (L §2.3 `lit`).
@@ -230,41 +229,6 @@ impl Expr {
     }
 }
 
-/// The type load's checker gave a node, kept for the run (L §7.1, §3.2; pick P36): an empty
-/// aggregate's zero is 0 in its load type, a bare figure beside an `if`'s other branch takes
-/// the `if`'s, a lone figure the type of what it is given to. Set while load checks the node
-/// (the last check's type stands, as `Tok`'s mark does), read at run; never part of the node's
-/// identity, so two nodes alike are equal whatever their checks gave.
-#[derive(Debug, Clone, Default)]
-pub struct LoadType {
-    /// The type.
-    ty: RefCell<Option<Box<Ty>>>,
-}
-
-impl PartialEq for LoadType {
-    fn eq(&self, _: &LoadType) -> bool {
-        true
-    }
-}
-
-impl Eq for LoadType {}
-
-impl LoadType {
-    /// Keeps `ty` as the node's type; a slot borrowed elsewhere keeps its type.
-    pub fn set(&self, ty: &Ty) {
-        if let Ok(mut slot) = self.ty.try_borrow_mut() {
-            *slot = Some(Box::new(ty.clone()));
-        }
-    }
-
-    /// The type load gave the node; none where load never checked it.
-    #[must_use]
-    pub fn get(&self) -> Option<Ty> {
-        let slot = self.ty.try_borrow().ok()?;
-        slot.as_deref().cloned()
-    }
-}
-
 /// An expression (L §2.3 `expr`).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Expr {
@@ -280,16 +244,16 @@ pub enum Expr {
     Never,
     /// `cut`, the ask's cut.
     Cut,
-    /// `if c then a else b`, with the type load gave it.
-    If(Box<[Expr; 3]>, LoadType),
+    /// `if c then a else b`, with its number, under which load keeps its type.
+    If(Box<[Expr; 3]>, NodeNo),
     /// `a or b or …`, two terms or more.
     Or(Vec<Expr>),
     /// `a and b and …`, two terms or more.
     And(Vec<Expr>),
     /// `not e`.
     Not(Box<Expr>),
-    /// `a op b`.
-    Cmp(Box<(Expr, CmpOp, Expr, LoadType)>),
+    /// `a op b`, with its number: load keeps the type its written none stands beside.
+    Cmp(Box<(Expr, CmpOp, Expr, NodeNo)>),
     /// `a in b [on d]`.
     In(Box<In>),
     /// `a ± b ± …`.
@@ -610,8 +574,8 @@ pub struct Agg {
     pub binds: Vec<Bind>,
     /// Its `ties by` terms.
     pub ties: Option<Vec<Expr>>,
-    /// The type load gave it (L §5.11's table: a sum's is its term's).
-    pub ty: LoadType,
+    /// Its number, under which load keeps its type (L §5.11: a sum's is its term's).
+    pub no: NodeNo,
 }
 
 /// A balance read, `bal(x[, d])` with its clauses.
@@ -1472,8 +1436,8 @@ pub enum AskBody {
     InputsOf(Expr),
     /// `readers-of ref`.
     ReadersOf(Expr),
-    /// `check a == b`.
-    Check(Expr, Expr, LoadType),
+    /// `check a == b`, with its number, as a comparison has.
+    Check(Expr, Expr, NodeNo),
     /// `solve …`.
     Solve(Box<Solve>),
     /// `diff(e [for binds]) in s against b`.

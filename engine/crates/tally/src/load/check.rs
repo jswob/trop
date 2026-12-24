@@ -14,7 +14,6 @@
 //! (R-16), and the parser bounds every tree well below the count.
 
 use super::across::PeriodRead;
-use super::compare::keep_beside_none;
 use super::fills::{FillState, inline_fill_edges};
 use super::keys::RangeKey;
 use super::moves::settlements;
@@ -25,8 +24,8 @@ use super::srows::{BaseWorld, SrowAt, ask_worlds, top_scenario};
 use super::types::{is_date, key_value_kind, lit_rule, refused, uerr};
 use crate::base::{Code, Load, Place as At, Reach, Refusal};
 use crate::model::{
-    BandInfo, BindInfo, Domain, Graph, IndexForm, KeyVal, Mark, NameKind, Node, NodeKind, Reality,
-    Rel, Shift, Target, Ty,
+    BandInfo, BindInfo, Domain, Graph, IndexForm, KeyVal, LoadTypes, Mark, NameKind, Node,
+    NodeKind, Reality, Rel, Shift, Target, Ty,
 };
 use crate::num::Num;
 use crate::syntax::{
@@ -519,6 +518,8 @@ pub(super) struct Walked {
     pub(super) list_keys: BTreeMap<(String, u32, usize), String>,
     /// The sites of the kind tests whose narrowing a field read used. L §5.7.
     pub(super) narrow_used: BTreeSet<SiteKey>,
+    /// The types given to the nodes, for the run. L §7.1, §5.11.
+    pub(super) types: LoadTypes,
 }
 
 /// What a move's key binding reads, each read with its relation in the order made: its
@@ -558,6 +559,8 @@ pub(super) struct Checker {
     /// The sites of the kind tests whose narrowing a field read used, which the run evaluates
     /// first in their conjunction (refcore's `narrow_mark`). L §5.7.
     pub(super) narrow_used: BTreeSet<SiteKey>,
+    /// The types given to the nodes, for the run. L §7.1, §5.11.
+    pub(super) types: LoadTypes,
     /// Key-list variables read as values.
     pub(super) kl_uses: Vec<KeyListUse>,
     /// Each def's key offsets, by its id.
@@ -752,6 +755,7 @@ pub(super) fn walk(m: &Reality, sections: &[(String, Section)]) -> Result<Walked
         dropped,
         list_keys: checker.list_keys,
         narrow_used: checker.narrow_used,
+        types: checker.types,
     })
 }
 
@@ -1214,10 +1218,10 @@ impl Checker {
                 }
                 Ok(())
             }
-            AskBody::Check(left, right, beside) => {
+            AskBody::Check(left, right, no) => {
                 let compared = self.cmp_sides(m, scope, left, CmpOp::Eq, right, 0);
                 let sides = compared.map_err(|stop| scope.place(stop))?;
-                keep_beside_none(beside, &sides);
+                self.keep_beside_none(*no, &sides)?;
                 // two keys of one ordered index differ by an int (L §4.2); a kind's, an axis's
                 // or an open index's don't (L §5.6: no key arithmetic over an open index)
                 if let (Ty::Key(index), Ty::Key(other)) = &sides
@@ -1480,7 +1484,7 @@ mod tests {
             text: "1".to_owned(),
             four: false,
             fraction: false,
-            given_to: crate::syntax::LoadType::default(),
+            no: crate::syntax::NodeNo::default(),
         }))
     }
 

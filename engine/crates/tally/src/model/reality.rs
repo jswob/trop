@@ -16,6 +16,7 @@ use super::ids::{
 use super::index::{IndexInfo, VersionInfo};
 use super::key::Span;
 use super::kind::{Entry, KindInfo, KindSpec, Thing};
+use super::load_types::LoadTypes;
 use super::ty::Ty;
 use super::world::{Scenarios, World};
 use crate::base::{Internal, Interner, Place, Refusal, Table, Warn};
@@ -206,6 +207,8 @@ pub struct Reality {
     /// The sites (file, line, token) of the kind tests whose narrowing a field read uses: the
     /// run evaluates them first in their conjunction (refcore's `narrow_mark`). L §5.7.
     pub narrow_tests: BTreeSet<crate::syntax::SiteKey>,
+    /// The types load gave the nodes of the texts, which the run reads. L §7.1, §5.11.
+    pub types: LoadTypes,
     /// The movements stated `same`, in the order written (refcore's `same_moves`): one
     /// movement at run. L §6.1, §5.19.
     pub sames: Vec<SamePair>,

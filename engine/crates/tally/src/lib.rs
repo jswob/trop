@@ -62,6 +62,7 @@ pub mod syntax {
     mod expr;
     mod item;
     mod lex;
+    mod node;
     mod parens;
     mod parse;
     mod reads;
@@ -74,17 +75,18 @@ pub mod syntax {
     pub use item::{parse_reality, parse_split};
     pub(crate) use lex::cannot;
     pub use lex::{Canon, Kind, Line, Mark, Paren, Read, Role, Tok, split_lines};
+    pub use node::NodeNo;
     pub use parse::Stop;
     pub use tree::{
         AddOp, Agg, AggFn, Ask, AskBody, Axis, Bal, Band, BandRow, Bind, Calendar, CalendarDay,
         Call, Certainty, CmpOp, Crps, Def, Diff, Dist, DistFn, DistFnKind, DistKind, Domain, Edge,
         Enter, Expr, Field, FieldValue, File, Fill, FillLines, Flows, Gap, Governs, Header,
         HeaderKind, In, Index, IndexForm, IndexFrom, Input, InputForm, Instant, Interval, Item,
-        ItemForm, Key, KindDecl, KindSpec, LSpan, LawDate, Leg, Lit, LoadType, Move, MoveLines,
-        MulOp, Number, OfQ, OfRow, Order, Orient, PRef, PartsClause, Pin, PinForm, Place, Postfix,
-        Price, Proj, Prorata, Query, QueryFn, RChoice, Residuals, Rest, Row, RowKey, Rule,
-        RuleValue, Section, Sign, Site, SiteKey, Solve, Source, Span, Step, Takes, Type,
-        TypedInput, Unit, UnitDecl, UnitForm, UnitTerm, Valuation, Value, Version,
+        ItemForm, Key, KindDecl, KindSpec, LSpan, LawDate, Leg, Lit, Move, MoveLines, MulOp,
+        Number, OfQ, OfRow, Order, Orient, PRef, PartsClause, Pin, PinForm, Place, Postfix, Price,
+        Proj, Prorata, Query, QueryFn, RChoice, Residuals, Rest, Row, RowKey, Rule, RuleValue,
+        Section, Sign, Site, SiteKey, Solve, Source, Span, Step, Takes, Type, TypedInput, Unit,
+        UnitDecl, UnitForm, UnitTerm, Valuation, Value, Version,
     };
 }
 
@@ -109,6 +111,7 @@ pub mod model {
     mod index;
     mod key;
     mod kind;
+    mod load_types;
     mod reality;
     mod ty;
     mod unit;
@@ -129,6 +132,7 @@ pub mod model {
     pub use index::{GapRole, IndexForm, IndexInfo, Moved, OwnTime, VersionInfo};
     pub use key::{KeyVal, Pat, RangeValue, Span, pattern_text};
     pub use kind::{Entry, KindInfo, KindSpec, Labels, PRELUDE_KINDS, PlaceKeys, Thing, prelude};
+    pub use load_types::LoadTypes;
     pub use reality::{
         BUILTIN_INDEXES, BUILTIN_INPUTS, Joint, MemberAlone, MemberAsks, NameKind, Priced, Reality,
         SamePair, price_fields, price_id,

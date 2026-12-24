@@ -161,7 +161,7 @@ pub(super) fn year_literal(e: &Expr, v: &Value) -> Result<Option<Lit>, Stop> {
         text,
         four,
         fraction: false,
-        given_to: crate::syntax::LoadType::default(),
+        no: crate::syntax::NodeNo::default(),
     })))
 }
 

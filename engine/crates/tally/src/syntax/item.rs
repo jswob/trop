@@ -15,6 +15,7 @@ use super::decls::{
 };
 use super::expr::{Ends, Rec};
 use super::lex::{Kind, Line, split_lines};
+use super::node::Counts;
 use super::parse::{P, Parens, Stop};
 use super::reads::dist_kind;
 use super::tree::{
@@ -25,7 +26,6 @@ use crate::api::Source as Text;
 use crate::base::{Code, Load, Place as At, Refusal};
 use crate::num::Num;
 use crate::time::Day;
-use std::cell::Cell;
 use std::collections::BTreeSet;
 
 /// The deepest an `as if` may nest (L §2.3, `LOAD-ASIF`).
@@ -65,6 +65,8 @@ pub fn parse_split(split: &[(&str, &[Line])]) -> Result<Vec<File>, Stop> {
         .enumerate()
         .map(|(at, (path, _))| (*path, at))
         .collect();
+    // one count over the files, so no two nodes of the reality have one number
+    let counts = Counts::default();
     let mut parsed: Vec<Option<File>> = split.iter().map(|_| None).collect();
     for (path, at) in order {
         let (Some((_, lines)), Some(slot)) = (split.get(at), parsed.get_mut(at)) else {
@@ -73,7 +75,7 @@ pub fn parse_split(split: &[(&str, &[Line])]) -> Result<Vec<File>, Stop> {
                 "a file's place past the files".to_owned(),
             )));
         };
-        *slot = Some(parse_file(lines, path, &units)?);
+        *slot = Some(parse_file(lines, path, &units, &counts)?);
     }
     Ok(parsed.into_iter().flatten().collect())
 }
@@ -89,7 +91,7 @@ pub(crate) fn parse_lines(
     file: &str,
     units: &BTreeSet<String>,
 ) -> Result<File, Stop> {
-    parse_file(lines, file, units)
+    parse_file(lines, file, units, &Counts::default())
 }
 
 /// The first token's text of a line, or nothing.
@@ -155,6 +157,7 @@ pub(super) fn parse_file(
     lines: &[Line],
     file: &str,
     units: &BTreeSet<String>,
+    counts: &Counts,
 ) -> Result<File, Stop> {
     let Some((head, under_head)) = lines.split_first() else {
         return Err(Stop::Refused(Refusal::at(
@@ -164,24 +167,24 @@ pub(super) fn parse_file(
         )));
     };
     let (header_body, mut rest) = children(under_head, 0);
-    let asif = Cell::new(0);
+    counts.asif.set(0);
     let header = parse_header(
-        &P::new(&head.toks, file, head.number, units, &asif),
+        &P::new(&head.toks, file, head.number, units, counts),
         head,
         header_body,
     )?;
     let mut sections = Vec::new();
     let mut too_deep = None;
     while let Some((line, under)) = rest.split_first() {
-        let mut p = P::new(&line.toks, file, line.number, units, &asif);
+        let mut p = P::new(&line.toks, file, line.number, units, counts);
         if line.level != 0 {
             return Err(p.cannot("indentation"));
         }
         let (body, next) = children(under, 0);
         p.i = 1;
-        asif.set(0);
+        counts.asif.set(0);
         sections.push(parse_section(&mut p, first(line), body)?);
-        if too_deep.is_none() && asif.get() > MAX_ASIF {
+        if too_deep.is_none() && counts.asif.get() > MAX_ASIF {
             too_deep = Some(p.refuse(Load::AsIf, "as if deeper than 4".to_owned()));
         }
         rest = next;
@@ -216,8 +219,8 @@ pub(super) fn parse_block(
             At::File(file.to_owned()),
         )));
     };
-    let asif = Cell::new(0);
-    let mut p = P::new(&head.toks, file, head.number, units, &asif);
+    let counts = &Counts::default();
+    let mut p = P::new(&head.toks, file, head.number, units, counts);
     p.blind = parens == Parens::Blind;
     if head.level != 0 {
         return Err(p.cannot("indentation"));

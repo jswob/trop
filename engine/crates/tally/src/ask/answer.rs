@@ -881,8 +881,8 @@ pub(super) fn form_line(
     let (env, ctx) = (setting.env, setting.world.ctx);
     let printed = match &ask.body {
         AskBody::Exprs(exprs) => values_line(m, (ask, exprs), engine, env, ctx),
-        AskBody::Check(left, right, beside) => {
-            check_line(m, engine, (left, right, beside), &ask.id, env, ctx)
+        AskBody::Check(left, right, no) => {
+            check_line(m, engine, (left, right, *no), &ask.id, env, ctx)
         }
         AskBody::Solve(solve) => {
             let (item, met) = engine.solve_line(m, solve, env, ctx)?;

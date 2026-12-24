@@ -9,11 +9,11 @@
 //! The expressions are in `expr.rs`, the sections in `item.rs`; both extend this parser.
 
 use super::lex::{Canon, Kind, Line, Mark, Read, Role, Tok, cannot};
-use super::tree::{LSpan, Lit, LoadType, Number, Site, Unit, UnitTerm};
+use super::node::Counts;
+use super::tree::{LSpan, Lit, Number, Site, Unit, UnitTerm};
 use crate::base::{Code, Internal, Load, Place, Reach, Refusal};
 use crate::num::Num;
 use crate::time::Day;
-use std::cell::Cell;
 use std::collections::BTreeSet;
 
 /// Why parsing or a read stopped: a refusal of the spec, a construct the engine doesn't build
@@ -200,10 +200,9 @@ pub(crate) struct P<'a> {
     nest: u8,
     /// Inside an ask line's `for`: a closing `in ID` names the world (parse rule 4).
     pub(super) ask_for: bool,
-    /// The deepest `as if` nesting met since the count was last reset, shared by the lines
-    /// of one file: a section's nesting is checked once the whole file parses (L §2.3,
-    /// `LOAD-ASIF`).
-    pub(super) asif: &'a Cell<u8>,
+    /// What the parse counts, shared by its files' lines: the nodes it numbered, and how deep
+    /// `as if` nests in the section (L §2.3, `LOAD-ASIF`).
+    pub(super) counts: &'a Counts,
     /// Parsing for the reprint's comparison (refcore's `sig`): no `Paren` node and no source
     /// text, so two parses that differ only in parentheses are equal trees (L §2.4).
     pub(super) blind: bool,
@@ -219,7 +218,7 @@ impl<'a> P<'a> {
         file: &'a str,
         line: u32,
         units: &'a BTreeSet<String>,
-        asif: &'a Cell<u8>,
+        counts: &'a Counts,
     ) -> P<'a> {
         P {
             toks,
@@ -230,7 +229,7 @@ impl<'a> P<'a> {
             depth: 0,
             nest: 0,
             ask_for: false,
-            asif,
+            counts,
             blind: false,
             field_ref: false,
         }
@@ -295,7 +294,7 @@ impl<'a> P<'a> {
 
     /// A parser over another line of this file, after that line's first word.
     pub(super) fn under(&self, line: &'a Line) -> P<'a> {
-        let mut p = P::new(&line.toks, self.file, line.number, self.units, self.asif);
+        let mut p = P::new(&line.toks, self.file, line.number, self.units, self.counts);
         p.i = 1;
         p.blind = self.blind;
         p
@@ -722,7 +721,7 @@ impl<'a> P<'a> {
             unit,
             text: format!("{}{}", minus.text(), tok.text),
             fraction: false,
-            given_to: LoadType::default(),
+            no: self.counts.node()?,
         })
     }
 
@@ -834,7 +833,7 @@ impl<'a> P<'a> {
             text: format!("{}{numer_text}/{denom_text}", minus.text()),
             four: false,
             fraction: true,
-            given_to: LoadType::default(),
+            no: self.counts.node()?,
         }))
     }
 

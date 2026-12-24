@@ -16,6 +16,7 @@
 use super::canon_order::{Decls, KeyRef, Val, ascii_key, key_comp, row_key, sorted_by, span_key};
 use super::item::{first, parse_file, prescan_units};
 use super::lex::{Kind, Line, Mark, Role, Tok, split_lines};
+use super::node::Counts;
 use super::parens::canon_block;
 use super::parse::Stop;
 use super::spacing::line_text;
@@ -74,7 +75,7 @@ pub fn reprint_among(
     let units = prescan_units(&every);
     let mut files = Vec::with_capacity(sources.len());
     for (source, lines) in sources.iter().zip(&split) {
-        files.push(parse_file(lines, &source.path, &units)?);
+        files.push(parse_file(lines, &source.path, &units, &Counts::default())?);
     }
     unorderable(&files, members)?;
     let printer = Printer {

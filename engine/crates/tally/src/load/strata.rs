@@ -64,6 +64,7 @@ impl Loader {
         self.m.keyed_checks = core::mem::take(&mut walked.keyed_checks);
         self.m.list_keys = core::mem::take(&mut walked.list_keys);
         self.m.narrow_tests = core::mem::take(&mut walked.narrow_used);
+        self.m.types = core::mem::take(&mut walked.types);
         // a literal read anywhere is load's to check, whatever the asks, after the rows' (R5)
         self.range_keys
             .extend(core::mem::take(&mut walked.range_keys));

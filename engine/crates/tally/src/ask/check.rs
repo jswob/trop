@@ -15,7 +15,7 @@ use crate::eval::{
 };
 use crate::hole::Unknown;
 use crate::model::{Reality, Value};
-use crate::syntax::{Expr, LoadType, PinForm, Stop};
+use crate::syntax::{Expr, NodeNo, PinForm, Stop};
 use crate::time::{Day, PeriodKind};
 
 /// What an ask's line prints after its head: its text, the lines under it, the register
@@ -90,13 +90,13 @@ pub(super) fn hole_days(items: &[&Item]) -> Vec<Unknown> {
 pub(super) fn check_line(
     m: &Reality,
     engine: &mut Engine,
-    (left, right, beside): (&Expr, &Expr, &LoadType),
+    (left, right, no): (&Expr, &Expr, NodeNo),
     ask: &str,
     env: &Env,
     ctx: Ctx,
 ) -> Result<Printed, Stop> {
     engine.push();
-    let read = sides_text(m, engine, (left, right, beside), ask, env, ctx).and_then(|text| {
+    let read = sides_text(m, engine, (left, right, no), ask, env, ctx).and_then(|text| {
         let laws = (
             side_law(m, engine, left, env, ctx)?,
             side_law(m, engine, right, env, ctx)?,
@@ -124,7 +124,7 @@ pub(super) fn check_line(
 fn sides_text(
     m: &Reality,
     engine: &mut Engine,
-    (left, right, beside): (&Expr, &Expr, &LoadType),
+    (left, right, no): (&Expr, &Expr, NodeNo),
     ask: &str,
     env: &Env,
     ctx: Ctx,
@@ -150,7 +150,7 @@ fn sides_text(
     if a.as_hole().is_some() || b.as_hole().is_some() {
         return both(None);
     }
-    let same = match equal_sides(m, (left, a), (right, b), beside) {
+    let same = match equal_sides(m, (left, a), (right, b), no) {
         Ok(v) => v,
         Err(Stop::Refused(r)) if !matches!(r.code(), Code::Load(_)) => {
             return Ok((format!("refused: {}", r.text()), Vec::new()));

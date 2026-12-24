@@ -12,7 +12,7 @@
 //! worklist, never a recursion.
 
 use super::bands::version_file;
-use super::binds::{mark_lone_figures, no_bare_one};
+use super::binds::no_bare_one;
 use super::check::{Checker, Offsets, Scope, Stands, law_date};
 use super::ops::is_pct;
 use super::random::dist_whole;
@@ -175,7 +175,7 @@ impl Checker {
                         .map_err(|stop| scope.place(stop))?;
                     return dist_whole(e, what).map_err(|stop| scope.place(stop));
                 }
-                mark_lone_figures(ty, e)?;
+                self.mark_lone_figures(ty, e)?;
                 let t = self.expr(m, scope, e, Some(ty), 0)?;
                 self.assign(m, scope, ty, e, &t, what)
                     .map_err(|stop| scope.place(stop))

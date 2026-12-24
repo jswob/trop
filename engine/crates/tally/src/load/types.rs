@@ -23,8 +23,8 @@ use super::texts::{lit_txt, text};
 use super::worlds::read_elsewhere;
 use crate::base::{Code, Load, Refusal};
 use crate::model::{
-    CodeKind, Domain, IndexForm, KeyVal, Lone, NameKind, PeriodWord, Reality, Rel, Ty, Unit,
-    UnitError,
+    CodeKind, Domain, IndexForm, KeyVal, LoadTypes, Lone, NameKind, PeriodWord, Reality, Rel, Ty,
+    Unit, UnitError,
 };
 use crate::num::{Num, NumError};
 use crate::syntax::{
@@ -502,9 +502,9 @@ impl Checker {
                     .to_owned(),
             )),
             Expr::List(items) => self.list(m, scope, items, depth),
-            Expr::If(parts, kept) => {
+            Expr::If(parts, no) => {
                 let t = self.conditional(m, scope, parts, expect, depth)?;
-                kept.set(&t);
+                self.types.set(*no, &t)?;
                 Ok(t)
             }
             Expr::Or(terms) | Expr::And(terms) => self.junction(m, scope, terms, depth),
@@ -642,8 +642,8 @@ impl Checker {
         }
         // a key literal of an integer index where a key is expected, and a lone year given to a key
         // of a period index, which is that key as a row's is (L §7.1; tally 2.3.2, ruling 45)
-        let dated = n.given_to.get().filter(|ty| m.is_dated_key(ty));
-        if let Some(Ty::Key(ix)) = expect.or(dated.as_ref())
+        let dated = self.types.get(n.no).filter(|ty| m.is_dated_key(ty));
+        if let Some(Ty::Key(ix)) = expect.or(dated)
             && n.whole
             && m.indexes
                 .get(ix)
@@ -669,7 +669,7 @@ impl Checker {
         {
             return Ok(Ty::Flex(n.value.clone()));
         }
-        if takes_lone(m, scope, n)? || n.whole && is_inline(&n.value) {
+        if takes_lone(m, &self.types, scope, n)? || n.whole && is_inline(&n.value) {
             return Ok(Ty::Flex(n.value.clone()));
         }
         if n.whole && n.four {
@@ -1027,16 +1027,16 @@ fn text_literal(scope: &Scope) -> Typed {
 /// Whether figure `n` is a lone one given to money or to a `num` with a unit, which takes it
 /// whatever its digits: the literal rule and money's minor unit asked of it (refcore's `t_num`,
 /// its `_whole` arm). L §7.1, §3.2.
-fn takes_lone(m: &Reality, scope: &Scope, n: &Number) -> Result<bool, Stop> {
-    let given_to = n.given_to.get();
-    if !matches!(&given_to, Some(Ty::Money(_)))
-        && !matches!(&given_to, Some(Ty::Num(unit, _)) if !unit.is_one())
+fn takes_lone(m: &Reality, types: &LoadTypes, scope: &Scope, n: &Number) -> Result<bool, Stop> {
+    let given_to = types.get(n.no);
+    if !matches!(given_to, Some(Ty::Money(_)))
+        && !matches!(given_to, Some(Ty::Num(unit, _)) if !unit.is_one())
     {
         return Ok(false);
     }
     lit_rule(scope, Figure::Num, &n.text, Some(&n.value))?;
-    if let Some(Ty::Money(cur)) = &given_to {
-        let minor = m.currencies.get(cur);
+    if let Some(Ty::Money(cur)) = given_to {
+        let minor = m.currencies.get(cur.as_str());
         let minor = minor.ok_or_else(|| uerr(format!("money in an undeclared currency {cur}")))?;
         if !n.value.checked_div(minor).map_err(unit_stop)?.is_integer() {
             let message = format!("{} is finer than the minor unit", n.text);
