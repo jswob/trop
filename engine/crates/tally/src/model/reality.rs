@@ -17,6 +17,7 @@ use super::index::{IndexInfo, VersionInfo};
 use super::key::Span;
 use super::kind::{Entry, KindInfo, KindSpec, Thing};
 use super::load_types::LoadTypes;
+use super::query_forms::QueryForms;
 use super::ty::Ty;
 use super::world::{Scenarios, World};
 use crate::base::{Internal, Interner, Place, Refusal, Table, Warn};
@@ -209,6 +210,8 @@ pub struct Reality {
     pub narrow_tests: BTreeSet<crate::syntax::SiteKey>,
     /// The types load gave the nodes of the texts, which the run reads. L §7.1, §5.11.
     pub types: LoadTypes,
+    /// How each query over a random value is computed, which the run reads. L §5.16.
+    pub queries: QueryForms,
     /// The movements stated `same`, in the order written (refcore's `same_moves`): one
     /// movement at run. L §6.1, §5.19.
     pub sames: Vec<SamePair>,

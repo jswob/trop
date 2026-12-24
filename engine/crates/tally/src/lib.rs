@@ -112,6 +112,7 @@ pub mod model {
     mod key;
     mod kind;
     mod load_types;
+    mod query_forms;
     mod reality;
     mod ty;
     mod unit;
@@ -133,6 +134,7 @@ pub mod model {
     pub use key::{KeyVal, Pat, RangeValue, Span, pattern_text};
     pub use kind::{Entry, KindInfo, KindSpec, Labels, PRELUDE_KINDS, PlaceKeys, Thing, prelude};
     pub use load_types::LoadTypes;
+    pub use query_forms::{QueryForm, QueryForms, Side};
     pub use reality::{
         BUILTIN_INDEXES, BUILTIN_INPUTS, Joint, MemberAlone, MemberAsks, NameKind, Priced, Reality,
         SamePair, price_fields, price_id,
@@ -355,6 +357,7 @@ pub mod load {
     mod binds;
     mod calls;
     mod check;
+    mod closed;
     mod compare;
     mod cone;
     mod decls;

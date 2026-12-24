@@ -67,6 +67,7 @@ impl P<'_> {
             binds,
             filter,
             level,
+            no: self.counts.node()?,
         })))
     }
 

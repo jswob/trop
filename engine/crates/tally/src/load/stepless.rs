@@ -535,8 +535,12 @@ move pay[m in months]: transfers
 
     #[test]
     fn a_query_with_no_closed_form_is_refused_as_such_first() {
-        // the second ask's refusal is the text's (the review's N3)
-        let said = outcome("ask q: cdf(odds, h)\nask q2: share(odds + other > h)", &[]);
-        assert!(said.starts_with("LOAD-RANDOM share"), "{said}");
+        // the def's refusal is the text's, whatever the ask before it wants (the review's N3);
+        // in an ask the same query goes by its courses (L §5.16)
+        let query = "share(odds + other > h)";
+        let def = format!("ask q: cdf(odds, h)\ndef both: num = {query} at reader");
+        let said = outcome(&def, &[]);
+        assert!(said.starts_with("LOAD-ASKONLY share"), "{said}");
+        assert_eq!(outcome(&format!("ask q: {query}"), &[]), "loads", "an ask");
     }
 }

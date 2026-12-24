@@ -106,16 +106,17 @@ impl Loader {
                 mv.dated_wheres = keys;
             }
         }
-        let (random, shares) = finish_random(
+        let (random, formed) = finish_random(
             &self.m,
             &walked.queries,
             &walked.orient_items,
             &walked.draws,
             &files,
         )?;
-        if let Some(stop) = walked.stepless.iter().chain(&shares).next() {
+        if let Some(stop) = walked.stepless.iter().chain(&formed.shares).next() {
             return Err(stop.clone());
         }
+        self.m.queries = formed.forms;
         check_proj_seen(&self.m, &walked.projs, &random, self.how)?;
         self.m.graph.random = random;
         check_srow_reads(&self.m, &walked.srows, &walked.read_order)?;

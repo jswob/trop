@@ -1,19 +1,18 @@
-//! Load's random cone: the items that reach a sample, and each draw's slots, query, ask line, path clause and orientation checked against it.
-//! Spec: E §3.1 step 10; L §5.16 (lifting, closed forms, a query over paths stands only in
-//! an ask that states paths; a random number of items, a draw past its slots), §5.15
-//! (`orient`), §5.18 (`paths N seed S [path P]`), §8.3 item 10 (`LOAD-RANDOM`, `-ASKONLY`,
-//! `-ORIENT`, `-PARSE`, `-DOMAIN`).
+//! Load's random cone: the items that reach a sample, and each draw's slots, ask line, path clause and orientation checked against it.
+//! Spec: E §3.1 step 10; L §5.16 (lifting; a random number of items, a draw past its slots),
+//! §5.15 (`orient`), §5.18 (`paths N seed S [path P]`), §8.3 item 10 (`LOAD-RANDOM`, `-ORIENT`,
+//! `-PARSE`, `-DOMAIN`).
 //! Twin: engine/tools/refcore/check2.py (`m_random_cone`, `m_line_random`, `m_is_random`,
-//! `m_adjusts_random`, `m_affine`, `m_closed_form`, `m_finish_random`, `m_check_draw_slots`,
-//! `reads_balances`, `m_reaches_any`); eval2.py (`m_path_terms`, its `path p` refusal, at load by issue #83).
+//! `m_adjusts_random`, `m_finish_random`, whose queries `closed.rs` decides,
+//! `m_check_draw_slots`, `m_reaches_any`); eval2.py (`m_path_terms`, its `path p` refusal, at
+//! load by issue #83).
 //! Invariants: the cone is a least fixed point over the graph's edges, read roles and marks;
-//! every walk over an expression or the graph is an explicit stack; the affine form's
-//! recursion is counted. The items stay in the reality (`Graph::random`), so the run knows
-//! which cells rest on how the draws fall.
+//! every walk over an expression or the graph is an explicit stack. The items stay in the
+//! reality (`Graph::random`), so the run knows which cells rest on how the draws fall.
 
 use super::check::{Files, Scope, Stands, invariant};
+use super::closed::{Formed, Standing};
 use super::random::{DrawKey, QueryAt, Support, strip, support_max};
-use super::stepless::check_to;
 use super::steps::refuse;
 use super::targets::place_target;
 use super::texts::text;
@@ -23,18 +22,13 @@ use crate::eval::expr_parts;
 use crate::model::{
     Graph, Mark, MoveInfo, NameKind, Node, NodeKind, ReadRole, Reality, Rel, Target, Ty,
 };
-use crate::syntax::{
-    Ask, AskBody, Bind, DistFnKind, Domain, Expr, PinForm, Postfix, QueryFn, Stop,
-};
+use crate::syntax::{Ask, AskBody, Bind, Domain, Expr, PinForm, Postfix, Stop};
 use std::collections::BTreeSet;
-
-/// How deep the affine form's recursion goes before it is an invariant (R-16).
-const AFFINE_DEPTH: u32 = 64;
 
 /// The random cone: its items, the places its random movements book into (`any` when one
 /// is a place load can't see) and their kinds (refcore's `rand`, `rplaces`, `rkinds`).
 #[derive(Debug, Default)]
-struct Cone {
+pub(super) struct Cone {
     /// The random items.
     items: BTreeSet<Node>,
     /// The places random movements book into, by their things.
@@ -49,6 +43,11 @@ struct Cone {
 }
 
 impl Cone {
+    /// Whether `item` is random.
+    pub(super) fn holds(&self, item: &Node) -> bool {
+        self.items.contains(item)
+    }
+
     /// Whether a running read of `target` reads a place a random movement books into
     /// (refcore's `place_hit`).
     fn place_hit(&self, target: &Target) -> bool {
@@ -255,7 +254,7 @@ fn only_queried(roles: &[ReadRole]) -> bool {
 }
 
 /// The input, def or fill a name reads, if it names one.
-fn read_node(m: &Reality, name: &str) -> Option<Node> {
+pub(super) fn read_node(m: &Reality, name: &str) -> Option<Node> {
     let kind = m.names.kind(name)?;
     let node_kind = match kind {
         NameKind::Input => NodeKind::Input,
@@ -278,7 +277,7 @@ fn read_node(m: &Reality, name: &str) -> Option<Node> {
 
 /// Whether a name reads an input or a def declared `dist`: its sample, outside a
 /// distribution's role.
-fn is_dist_fact(m: &Reality, name: &str) -> bool {
+pub(super) fn is_dist_fact(m: &Reality, name: &str) -> bool {
     m.inputs
         .get(name)
         .is_some_and(|i| matches!(i.ty, Some(Ty::Dist(_))))
@@ -310,7 +309,7 @@ fn strip_to(e: &Expr) -> &Expr {
 /// Whether an expression's value changes with the path: a sample read, a read of a random
 /// item, a binding over the adjustments of random movements, outside the queries and path
 /// scores that take it over the paths (refcore's `is_random`). L §5.16, §8.3 item 10.
-fn is_random(m: &Reality, cone: &Cone, e: &Expr) -> bool {
+pub(super) fn is_random(m: &Reality, cone: &Cone, e: &Expr) -> bool {
     let scope = Scope::new(Node::new(NodeKind::Ask, ""), Stands::Ask, "", 0);
     // The X of each affine form a `cdf`, `pdf`, `pmf` or pin reads as its distribution, not
     // its sample; each node of the walk carries the form whose value holds it, and a node of
@@ -399,156 +398,6 @@ fn post_keys(posts: &[Postfix]) -> Vec<&Expr> {
     out
 }
 
-/// Whether an expression reads a balance, flows or a value (refcore's `reads_balances`).
-fn reads_balances(e: &Expr) -> bool {
-    let mut stack = vec![e];
-    while let Some(x) = stack.pop() {
-        if matches!(x, Expr::Bal(_) | Expr::Flows(_) | Expr::Value(_)) {
-            return true;
-        }
-        stack.extend(expr_parts(x));
-    }
-    false
-}
-
-/// The random fact `e` reads directly, its sample (refcore's `is_fact`).
-fn fact_read(m: &Reality, e: &Expr) -> Option<String> {
-    let x = strip(e);
-    let base = if let Expr::Post(base, posts) = x
-        && posts.iter().all(|p| matches!(p, Postfix::Keys(_)))
-    {
-        &**base
-    } else {
-        x
-    };
-    let Expr::Name(name) = base else {
-        return None;
-    };
-    is_dist_fact(m, name).then(|| name.clone())
-}
-
-/// The random facts read directly in an affine form, a sum of known multiples of them
-/// plus a known constant; `None` when it isn't one (refcore's `affine`). L §5.16.
-fn affine(m: &Reality, cone: &Cone, e: &Expr, depth: u32) -> Result<Option<Vec<String>>, Stop> {
-    let depth = depth
-        .checked_add(1)
-        .filter(|d| *d <= AFFINE_DEPTH)
-        .ok_or_else(|| invariant("an affine form nested past its count".to_owned()))?;
-    let x = strip(e);
-    if let Some(name) = fact_read(m, x) {
-        return Ok(Some(vec![name]));
-    }
-    if !is_random(m, cone, x) {
-        return Ok(Some(Vec::new()));
-    }
-    if let Expr::Neg(inner) = x {
-        return affine(m, cone, inner, depth);
-    }
-    if let Expr::Sum(first, rest) = x {
-        let mut out = Vec::new();
-        for term in core::iter::once(&**first).chain(rest.iter().map(|(_, t)| t)) {
-            let Some(found) = affine(m, cone, term, depth)? else {
-                return Ok(None);
-            };
-            out.extend(found);
-        }
-        return Ok(Some(out));
-    }
-    if let Expr::Prod(first, rest) = x {
-        let mut k = rest.len();
-        while let Some(at) = k.checked_sub(1) {
-            let Some((op, factor)) = rest.get(at) else {
-                return Err(invariant("a product's factor out of range".to_owned()));
-            };
-            let prefix_random = is_random(m, cone, first)
-                || rest.iter().take(at).any(|(_, f)| is_random(m, cone, f));
-            let factor_random = is_random(m, cone, factor);
-            if *op == crate::syntax::MulOp::Mul {
-                if !prefix_random {
-                    return affine(m, cone, factor, depth);
-                }
-                if factor_random {
-                    return Ok(None);
-                }
-            } else if factor_random {
-                return Ok(None);
-            }
-            k = at;
-        }
-        return affine(m, cone, first, depth);
-    }
-    Ok(None)
-}
-
-/// `LOAD-RANDOM`: a query with no closed form needs `paths N seed S`.
-fn no_closed(q: &str, why: &str) -> Stop {
-    refused(
-        Load::Random,
-        format!("{q} has no closed form{why}; state paths N seed S"),
-    )
-}
-
-/// A query's closed form, decided at load: the random facts it reads; `LOAD-RANDOM` when
-/// there is none (refcore's `closed_form`). L §5.16, its table.
-fn closed_form(m: &Reality, cone: &Cone, form: &Expr) -> Result<Vec<String>, Stop> {
-    let q = text(form);
-    let Expr::Query(query) = form else {
-        return Err(no_closed(&q, ""));
-    };
-    if query.filter.is_some() {
-        return Err(no_closed(&q, " (a query with where)"));
-    }
-    let arg = strip(&query.arg);
-    let xs = if query.func == QueryFn::Share {
-        let Expr::Cmp(cmp) = arg else {
-            return Err(no_closed(&q, ""));
-        };
-        let (left, _, right, _) = &**cmp;
-        let lr = is_random(m, cone, left);
-        let rr = is_random(m, cone, right);
-        if lr && rr {
-            return Err(no_closed(&q, " (random values on both sides)"));
-        }
-        let side = if lr { left } else { right };
-        match affine(m, cone, side, 0)? {
-            Some(xs) if xs.len() == 1 => xs,
-            Some(_) | None => {
-                return Err(no_closed(
-                    &q,
-                    " (one random fact, read directly, in an affine form, is needed)",
-                ));
-            }
-        }
-    } else {
-        let Some(xs) = affine(m, cone, arg, 0)?.filter(|xs| !xs.is_empty()) else {
-            return Err(no_closed(&q, ""));
-        };
-        if query.func == QueryFn::Quantile && xs.len() != 1 {
-            return Err(no_closed(&q, " (a quantile of more than one random fact)"));
-        }
-        xs
-    };
-    for name in &xs {
-        if read_node(m, name).is_some_and(|n| cone.items.contains(&n)) {
-            return Err(no_closed(&q, &format!(" ({name} has a random parameter)")));
-        }
-    }
-    Ok(xs)
-}
-
-/// The refusal of a `share` at `at` of one of `facts` that needs `to u` and hasn't one
-/// (`stepless.rs`), at its line. L §5.16.
-fn stepless(m: &Reality, at: &QueryAt, facts: &[String]) -> Option<Stop> {
-    if !matches!(&at.form, Expr::Query(q) if q.func == QueryFn::Share) {
-        return None;
-    }
-    let scope = Scope::new(at.item.clone(), at.stands, &at.at.0, at.at.1);
-    let mut checks = facts
-        .iter()
-        .map(|def| check_to(m, def, DistFnKind::Cdf, ("share", at.under)));
-    checks.find_map(Result::err).map(|stop| scope.place(stop))
-}
-
 /// Whether an ask line's value is random: it reaches the cone outside a query, or its own
 /// balance, flows or projection reads a place a random movement books into (refcore's
 /// `line_random`). E §3.1 step 10; L §8.3 item 10.
@@ -615,31 +464,6 @@ fn reaches_any(graph: &Graph, start: &Node, targets: &BTreeSet<Node>) -> bool {
         }
     }
     false
-}
-
-/// `LOAD-RANDOM` for a query of a value that is not random.
-fn not_random(q: &crate::syntax::Query) -> Stop {
-    let word = match q.func {
-        QueryFn::Mean => "mean",
-        QueryFn::Share => "share",
-        QueryFn::Quantile => "quantile",
-    };
-    refused(
-        Load::Random,
-        format!(
-            "{word} of a value that is not random: a query is asked of a random value (L §5.16)"
-        ),
-    )
-}
-
-/// Whether a query's argument and `where` read nothing random and no balance (refcore's
-/// `finish_random`, its first test).
-fn unrandom(m: &Reality, cone: &Cone, q: &crate::syntax::Query) -> bool {
-    let filter_random = match &q.filter {
-        Some(f) => is_random(m, cone, f),
-        None => false,
-    };
-    !is_random(m, cone, &q.arg) && !filter_random && !reads_balances(&q.arg)
 }
 
 /// A whole number as refcore's `%d` prints it, of any size; an ask's path counts are parsed
@@ -780,8 +604,8 @@ enum Projections {
 /// The cone marked, then each query (a closed form, or an ask's paths), each ask line (no
 /// random value outside a query), each ask's paths clause, and each ask that reaches `crps`
 /// or `pdf` (`orient`) checked (refcore's `finish_random`). E §3.1 step 10; L §5.16, §5.15,
-/// §5.18. Returns the random items, and the refusals of a `share` with no `to u`, which come
-/// after every one made here.
+/// §5.18. Returns the random items, and each query's form with the refusals of a `share` with no
+/// `to u`, which come after every one made here.
 ///
 /// # Errors
 ///
@@ -792,8 +616,8 @@ pub(super) fn finish_random(
     orient_items: &BTreeSet<Node>,
     draws: &[DrawKey],
     files: &Files,
-) -> Result<(BTreeSet<Node>, Vec<Stop>), Stop> {
-    let mut shares = Vec::new();
+) -> Result<(BTreeSet<Node>, Formed), Stop> {
+    let mut formed = Formed::default();
     let cone = random_cone(m, &m.graph, Projections::Counted)?;
     check_draw_slots(m, &cone, draws)?;
     let asks: Vec<&Ask> = m
@@ -802,46 +626,20 @@ pub(super) fn finish_random(
         .filter(|a| !m.asks_alone.contains_key(&a.id))
         .collect();
     for at in queries {
-        let place =
-            |stop: Stop| Scope::new(at.item.clone(), at.stands, &at.at.0, at.at.1).place(stop);
         let ask = if at.item.kind == NodeKind::Ask {
             asks.iter().find(|a| a.id == at.item.id)
         } else {
             None
         };
-        let query = if let Expr::Query(q) = &at.form {
-            Some(q)
-        } else {
-            None
-        };
-        let flat = query.is_some_and(|q| unrandom(m, &cone, q));
-        if ask.is_none()
-            && let Some(q) = query
-        {
-            if flat {
-                return Err(place(not_random(q)));
-            }
-            match closed_form(m, &cone, &at.form) {
-                Err(Stop::Refused(r)) if r.code() == crate::base::Code::Load(Load::Random) => {
-                    let message = format!("{} has no closed form outside an ask", text(&at.form));
-                    return Err(place(refused(Load::AskOnly, message)));
-                }
-                other => shares.extend(stepless(m, at, &other.map_err(place)?)),
-            }
-            continue;
-        }
         if ask.is_some_and(|a| a.paths.is_some()) {
             continue;
         }
-        if at.item.kind != NodeKind::Ask && matches!(at.form, Expr::Crps(_)) {
-            let message = "crps of a random value outside a paths ask".to_owned();
-            return Err(place(refused(Load::Random, message)));
-        }
-        if flat && let Some(q) = query {
-            return Err(place(not_random(q)));
-        }
-        let facts = closed_form(m, &cone, &at.form).map_err(place)?;
-        shares.extend(stepless(m, at, &facts));
+        let standing = if ask.is_some() {
+            Standing::Ask
+        } else {
+            Standing::Item
+        };
+        formed.add(m, &cone, (at, standing))?;
     }
     let base_cone = random_cone(m, &m.graph, Projections::Left)?;
     for ask in &asks {
@@ -905,7 +703,7 @@ pub(super) fn finish_random(
             return Err(scope.place(refused(Load::Orient, message)));
         }
     }
-    Ok((cone.items, shares))
+    Ok((cone.items, formed))
 }
 
 #[cfg(test)]

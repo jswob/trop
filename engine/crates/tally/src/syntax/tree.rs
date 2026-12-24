@@ -329,6 +329,8 @@ pub struct Query {
     pub filter: Option<Expr>,
     /// A quantile's level.
     pub level: Option<Expr>,
+    /// Its number, under which load keeps how it is computed (L §5.16).
+    pub no: NodeNo,
 }
 
 /// `crps(e [weight w] for bind, y)` or `crps(e, y)` (L §2.3 `crps`).
