@@ -264,6 +264,7 @@ fn finish(outcome: Result<Answered, Stop>) -> Result<Answer, NotImplemented> {
             counters: answered.counts,
         }),
         Err(Stop::Refused(refusal)) => Ok(Answer::refused(&refusal)),
+        Err(Stop::Fault(what)) => Ok(Answer::refused(&Stop::broken(what))),
         Err(Stop::NotBuilt(_) | Stop::Deep) => Err(NotImplemented),
     }
 }
@@ -317,6 +318,7 @@ pub fn reprint_in(
     }) {
         Ok(printed) => printed,
         Err(Stop::Refused(refusal)) => return Ok(Answer::refused(&refusal)),
+        Err(Stop::Fault(what)) => return Ok(Answer::refused(&Stop::broken(what))),
         Err(Stop::NotBuilt(_) | Stop::Deep) => return Err(NotImplemented),
     };
     let mut lines = Vec::new();
@@ -379,8 +381,9 @@ fn read(mut given: Vec<Given>) -> Result<Vec<Source>, Refusal> {
 
 #[cfg(test)]
 mod tests {
-    use super::{Answer, Asks, Files, Given, Request, read, run};
+    use super::{Answer, Asks, Files, Given, Request, finish, read, run};
     use crate::NotImplemented;
+    use crate::syntax::Stop;
 
     fn every() -> Request {
         Request::new(Asks::Every)
@@ -574,6 +577,15 @@ mod tests {
                 "  cut 2026-01-01"
             ],
             "s refused alone, its ask with it, the base answered"
+        );
+    }
+
+    #[test]
+    fn a_broken_invariant_prints_the_runs_one_line() {
+        assert_eq!(
+            line(finish(Err(Stop::Fault("a draw read with no future open")))),
+            "refused: ENGINE-INVARIANT unreachable: a draw read with no future open",
+            "load's, or a run's outside any ask"
         );
     }
 }

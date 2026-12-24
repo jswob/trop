@@ -652,6 +652,7 @@ fn refusal_line(ask: &Ask, lines: Result<Vec<String>, Stop>) -> Result<Vec<Strin
         Err(Stop::Refused(r)) if !matches!(r.code(), Code::Load(_) | Code::Req(_)) => {
             Ok(vec![refused_line(&ask.id, &r)])
         }
+        Err(Stop::Fault(what)) => Ok(vec![refused_line(&ask.id, &Stop::broken(what))]),
         other => other,
     }
 }
@@ -1053,4 +1054,39 @@ fn ask_engine((ask, on): (&Ask, Day), days: Days, seen: &mut Seen) -> Engine {
     #[cfg(feature = "fault-injection")]
     engine.plant.clone_from(&seen.plant);
     engine
+}
+
+#[cfg(test)]
+mod tests {
+    use super::refusal_line;
+    use crate::syntax::{Ask, AskBody, Stop};
+
+    #[test]
+    fn a_broken_invariant_prints_in_its_asks_place() {
+        // the other asks of the run still answer, each with an engine of its own (E §9)
+        let ask = Ask {
+            id: "q".to_owned(),
+            body: AskBody::Exprs(Vec::new()),
+            binds: Vec::new(),
+            world: None,
+            pins: Vec::new(),
+            law: None,
+            known: None,
+            uncertain: false,
+            random: None,
+            paths: None,
+            path: None,
+            partial: false,
+            orient: None,
+            line: 1,
+        };
+        assert_eq!(
+            refusal_line(&ask, Err(Stop::Fault("a draw read with no future open"))),
+            Ok(vec![
+                "q: refused: ENGINE-INVARIANT unreachable: a draw read with no future open"
+                    .to_owned()
+            ]),
+            "the ask's one line"
+        );
+    }
 }

@@ -109,6 +109,7 @@ ask q1: pay[ana, 2026-01], code[x1]
         match load_one(text) {
             Err(Stop::Refused(r)) => r.text(),
             Err(Stop::NotBuilt(what)) => format!("not built: {what}"),
+            Err(Stop::Fault(what)) => format!("fault: {what}"),
             Err(Stop::Deep) => "deep".to_owned(),
             Ok(_) => "loaded".to_owned(),
         }

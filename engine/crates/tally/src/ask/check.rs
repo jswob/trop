@@ -81,8 +81,9 @@ pub(super) fn hole_days(items: &[&Item]) -> Vec<Unknown> {
     out
 }
 
-/// The line of `check left == right` of ask `ask` in scope `env` and context `ctx`, `beside`
-/// the type of the side a written `none` stands beside (refcore's `check`, `_check`). L §5.18.
+/// The line of `check left == right` of ask `ask` in scope `env` and context `ctx`, `no`
+/// the check's number, under which load kept the type a written `none` stands beside
+/// (refcore's `check`, `_check`). L §5.18.
 ///
 /// # Errors
 ///

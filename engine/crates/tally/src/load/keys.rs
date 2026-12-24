@@ -284,7 +284,7 @@ fn at_line(stop: Stop, file: &str, line: u32) -> Stop {
         Stop::Refused(refusal) => {
             Stop::Refused(refusal.placed(crate::base::Place::Line(file.to_owned(), line)))
         }
-        other @ (Stop::NotBuilt(_) | Stop::Deep) => other,
+        other @ (Stop::NotBuilt(_) | Stop::Fault(_) | Stop::Deep) => other,
     }
 }
 

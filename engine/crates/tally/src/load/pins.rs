@@ -481,7 +481,9 @@ impl Checker {
                 match convert(m, &Written::Lit(row), ty, name, &of) {
                     // a form the run doesn't build yet is left to the read, as a row's is
                     Ok(_) | Err(Stop::NotBuilt(_)) => {}
-                    Err(stop @ (Stop::Refused(_) | Stop::Deep)) => return Err(sc.place(stop)),
+                    Err(stop @ (Stop::Refused(_) | Stop::Fault(_) | Stop::Deep)) => {
+                        return Err(sc.place(stop));
+                    }
                 }
             } else {
                 return Err(sc.place(super::check::invariant(

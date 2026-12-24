@@ -904,7 +904,7 @@ mod tests {
         .expect("it parses");
         match load(files) {
             Err(Stop::Refused(refusal)) => refusal.text(),
-            Err(stop @ (Stop::NotBuilt(_) | Stop::Deep)) => format!("{stop:?}"),
+            Err(stop @ (Stop::NotBuilt(_) | Stop::Fault(_) | Stop::Deep)) => format!("{stop:?}"),
             Ok(_) => "kept".to_owned(),
         }
     }

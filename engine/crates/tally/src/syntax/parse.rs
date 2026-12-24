@@ -24,6 +24,11 @@ pub enum Stop {
     Refused(Refusal),
     /// A construct of the language the engine doesn't build yet, named.
     NotBuilt(&'static str),
+    /// The engine broke an invariant whose number must not be given, named: a random value read
+    /// where nothing says how it is drawn. `walk/` and `book/` keep a refusal as a movement's
+    /// or go on without it; nothing keeps this one, so no figure is worked out past it, and it
+    /// prints `ENGINE-INVARIANT` in the ask's place, or load's (E §9; L §5.16).
+    Fault(&'static str),
     /// A read reached a def cell past the counted depth: the cell waits on the evaluator's
     /// work stack and the outermost read replays once it is computed (R-16, E §3.2). The
     /// parser never stops so; no read's answer is ever this.
@@ -44,6 +49,13 @@ impl From<Internal> for Stop {
 }
 
 impl Stop {
+    /// The refusal the invariant `what` prints, [`Stop::Fault`]'s: `ENGINE-INVARIANT`, in the
+    /// ask's place or load's (E §9).
+    #[must_use]
+    pub fn broken(what: &'static str) -> Refusal {
+        Refusal::new(Code::EngineInvariant, Internal::new(what).message())
+    }
+
     /// This stop, a refusal whose message names `id` (`unknown id <id>`, `ambiguous key
     /// <id>`), naming it for the rule that renames a scenario's id read outside it (L §6.4);
     /// any other stop as it is.
@@ -51,7 +63,7 @@ impl Stop {
     pub fn naming(self, id: &str) -> Stop {
         match self {
             Stop::Refused(refusal) => Stop::Refused(refusal.reaching(Reach::Id(id.to_owned()))),
-            Stop::NotBuilt(_) | Stop::Deep => self,
+            Stop::NotBuilt(_) | Stop::Fault(_) | Stop::Deep => self,
         }
     }
 }
