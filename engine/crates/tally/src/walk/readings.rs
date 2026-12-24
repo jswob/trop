@@ -20,7 +20,7 @@ use super::ends::Refused;
 use super::instance::{End, LegVal};
 use super::plan::{invariant, qty_value};
 use super::point::At;
-use super::state::{ALL, Batch, Change, Ent, Group, Taken, Today, Walk};
+use super::state::{ALL, Batch, Change, Ent, Group, Taken, Walk};
 use crate::base::{Code, Refusal, Run};
 use crate::eval::{Collected, Engine};
 use crate::model::Reality;
@@ -56,16 +56,16 @@ impl Engine {
         }
     }
 
-    /// The sign rule after the day's first batch, its legs taken together: what a leg refused by
-    /// then reaches isn't booked, the rest is checked on its amounts as if none of it were
-    /// refused, and a leg the check refuses is then refused for every read of it, the batch's
-    /// own amounts included (refcore's `check_batch`). Nothing once the batch is settled. L
-    /// §5.10, §8 What a result reads; E §4.2 step 5.
+    /// The sign rule after the day's first batch, its legs taken together: the batch is checked
+    /// on its amounts as if none were refused, so one that reads a leg the batch itself refused,
+    /// into a thing outside its lifespan say, counts as planned; only then is a leg refused in
+    /// it refused for every read of it, the batch's own amounts included (refcore's
+    /// `check_batch`, then `settle_batch`). Nothing once the batch is settled. L §5.10, §8 What
+    /// a result reads; E §4.2 step 5.
     pub(super) fn check_batch(&mut self, m: &Reality, id: usize, day: Day) -> Result<(), Stop> {
         if self.today(id)?.batch == Batch::Settled {
             return Ok(());
         }
-        self.read_batch(m, id, day)?;
         let held = core::mem::replace(&mut self.today_mut(id)?.batch, Batch::Tested);
         if let Batch::Open(legs) = held {
             self.check_group(
@@ -163,8 +163,8 @@ impl Engine {
     }
 
     /// What reading the batch again refused: from its own booking where that is still to come,
-    /// which then books nothing; else from the batch's end, what it booked taken back and left
-    /// out of the batch's check (refcore's `settle_batch`). E §4.2 step 5.
+    /// which then books nothing; else from the batch's end, what it booked taken back (refcore's
+    /// `settle_batch`). E §4.2 step 5.
     fn refuse_reread(
         &mut self,
         m: &Reality,
@@ -191,7 +191,6 @@ impl Engine {
         let planned = self.movement(id, mv)?;
         let (movement, lg) = planned.leg(leg)?;
         let unit = lg.unit.clone().unwrap_or_else(|| ALL.to_owned());
-        self.today_mut(id)?.leave_batch((&movement.id, lg), &unit);
         let walk = self.walk_mut(id)?;
         for p in ends(lg) {
             walk.take_back(m, p, &unit, (&movement.id, lg), Taken::Batch(day))?;
@@ -343,27 +342,6 @@ impl Batch {
         match self {
             Batch::Open(legs) => Some(legs),
             Batch::Tested | Batch::Settled => None,
-        }
-    }
-}
-
-impl Today {
-    /// Leg `leg` of movement `movement`, refused before the first batch is checked, left out of
-    /// the check; a place with no other leg there is checked for its anchored reading alone, or
-    /// not at all. E §4.2 step 5; L §5.10.
-    fn leave_batch(&mut self, (movement, leg): (&str, &LegVal), unit: &str) {
-        let Some(group) = self.batch.open() else {
-            return;
-        };
-        for p in ends(leg) {
-            let key = (p.to_owned(), unit.to_owned());
-            let Some(legs) = group.get_mut(&key) else {
-                continue;
-            };
-            legs.retain(|(mv, lg)| mv != movement || lg.name != leg.name);
-            if legs.is_empty() && !self.anchors.contains_key(&key) {
-                group.remove(&key);
-            }
         }
     }
 }
@@ -602,5 +580,87 @@ fn broke_text(
             };
             format!("{} takes {place} {plain}", all.join(", "))
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::api::{Asks, Files, Given, Request, run};
+
+    /// `topup` moves money into a card that has ended, `back` copies its amount and `rents`
+    /// takes more than konto holds, on the day `back` runs; `topup`'s day is left out.
+    const GONE: &str = r#"model gone
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+
+source s "invented values"
+
+unit PLN: currency minor 0.01
+
+kind pot: place PLN min 0
+
+place konto: pot lives 2026-01-01..
+
+place acct: accounts PLN lives 2026-01-01..
+
+place card: accounts PLN lives 2026-01-01..2026-01-31
+
+input early: date
+
+input late: date
+
+input top: money PLN
+
+input rent: money PLN
+
+move topup: transfers
+  on early
+  leg cash from acct to card amount top
+
+move back: transfers
+  on late
+  leg cash from konto to acct amount topup.cash.amount
+
+move rents: transfers
+  on late
+  leg cash from konto to acct amount rent
+
+ask paid: rents.cash.amount
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  opening[konto] = 10.00 PLN at 2026-01-01 start "s"
+  opening[acct] = 500.00 PLN at 2026-01-01 start "s"
+  opening[card] = 0.00 PLN at 2026-01-01 start "s"
+  top = 50.00 PLN "s"
+  rent = 30.00 PLN "s"
+  late = 2026-03-10 "s"
+"#;
+
+    /// The value `paid` prints with `topup` on `day`.
+    fn paid(day: &str) -> String {
+        let given = vec![Given {
+            path: "gone.tally".to_owned(),
+            bytes: Some(format!("{GONE}  early = {day} \"s\"\n").into_bytes()),
+        }];
+        let answer = run(Files::new(given), &Request::new(Asks::Every)).expect("an answer");
+        let line = answer.lines().iter().find_map(|l| l.strip_prefix("paid: "));
+        line.expect("the ask's line").to_owned()
+    }
+
+    #[test]
+    fn a_batch_is_checked_on_its_amounts_as_if_none_were_refused() {
+        // E §4.2 step 5 (#303): the card's refusal is the batch's own, so `back` counts as
+        // planned in its test and the day leaves konto at 10 - 50 - 30
+        let said = "refused: RUN-PLACE konto is -70.00 PLN after the day's observations and \
+                    plans of 2026-03-10";
+        assert_eq!(paid("2026-03-10"), said, "refused by the batch's own day");
+        // a day earlier it is known when the batch is read: konto's balance is refused, and a
+        // place is tested only where its balance is known
+        assert_eq!(paid("2026-03-09"), "30.00 PLN", "refused the day before");
     }
 }

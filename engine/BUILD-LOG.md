@@ -12414,3 +12414,46 @@ The whole mutation run 51479961386 left 55 new names without a row (57 mutants; 
 **Exceptions:** none, delta 0. **STOP-REPORTs:** none.
 
 **Checks:** `check commit: green, 24 steps (126s)`. Only this line was written after it.
+
+## 2026-12-24 tally 2.3.2, the gate: a batch tested as if none of it were refused (issues #303, #287)
+
+Ruling 89, the master's answer 20: `batch_alone` and `gone_day` printed 30.00 PLN for a payment that takes its account below zero; tally 2.3.1 and refcore refuse it. The engine alone was wrong.
+
+**The cause, two commits of the round:**
+
+- `556868ce` (R7, 23 December, 02:49) read a plan's leg again as it was booked, against every refusal so far, the same day's included. So a leg booked after the refused one it copies was itself refused before the batch's test, its account's balance became unknown, and nothing was tested there. Which leg came first hung on the names: `gone_day` was still right.
+- `ff9826bd` (ruling 40) made that the same for every order by reading the whole batch again before its test. The names stopped mattering, and `gone_day` went wrong too.
+
+**No wider than a leg outside a lifespan on the batch's own day.** It is the only refusal that steps 0 to 2 make as they book: every other one stands before the walk (a missing row, a division by zero), is the test itself (the sign rule), or comes after it (a decision, the closing readings). 55 small texts, one or more a way: 21 differed from refcore, 19 of them by such a leg (planned or observed, either end of the lifespan, either side of the leg; read by a leg, an attribute, a `when`, `flows`, a sum or a chain; beside a pad or an opening), and 2 use parts owned by a party, which the engine doesn't build yet.
+
+**The mend** (`walk/readings.rs`): `check_batch` tests the batch first and reads it again after, as refcore does. What an earlier day refused is still read before the day's first booking. `Today::leave_batch` had nothing left to do and is gone, with its five rows in `MUTANTS-SURVIVORS.md`. 9 lines in, 31 out, and one unit test.
+
+**Shown by:**
+
+- The 18 texts of `surv-known`: `batch_alone` and `gone_day` print refcore's bytes, the other 16 didn't move. The 19 texts above print refcore's bytes.
+- **1 600 generated texts** (a refused payment, one to three that copy it, one to three that don't). Differing from refcore, before and after:
+
+| The refusal | Texts | Before | After |
+|---|---|---|---|
+| a leg out of a closed account | 200 | 56 | 0 |
+| a leg into a closed account | 200 | 52 | 0 |
+| an account not open yet | 200 | 44 | 1 |
+| an observation of a closed account | 200 | 47 | 0 |
+| a decision on a closed account | 200 | 0 | 0 |
+| an account below zero | 200 | 0 | 0 |
+| a missing row | 200 | 65 | 65 |
+| a division by zero | 200 | 0 | 0 |
+
+  The mend moved 198, all to refcore's bytes. The 66 left didn't move, differ in 2.3.1's engine too, and are refcore's, as I read the spec:
+  - 65: a movement whose `when` rests on the missing row. It is a hole movement (L §5.14), and the engine prints the question; refcore prints its planned amount.
+  - 1 (`chain_early`): `second` copies a payment refused the day before, and `third` copies `second`. The engine refuses both for that reason. Refcore reads the batch once, so `third` counts as planned and takes its account to -40.00 PLN. Ruling 89 gives the engine's answer; the letter of E §4.2 step 5 doesn't name a chain.
+- **Stored texts:** 7 676 on the code before and after, 7 637 byte-equal, none moved, 39 past the 6 s limit. T's gating vectors are green in `check commit`. R7's 46 answers are byte-equal, 605.5 to 606.7 G instructions.
+- **The ten households:** all 76 asks that an earlier step of the round had run, of the 115, are byte-equal, 29 105 to 29 117 G. None prints a lifespan refusal. The other 39 were not run.
+- **Costs** (`quick` build): P8-14 6.72 G before and after; `c1_r2` 68.53 to 68.58 G.
+- **Mutants:** the changed lines hold none. The four of the two functions changed (`check_batch`: `Ok(())`, `==` to `!=`; `refuse_reread`: `Ok(())`, `>=` to `<`) are caught by T's present tests.
+
+**#302 stays:** `row_attr`, `ra_direct`, `ra_kind` and `ra_leg` print what they did.
+
+**Exceptions:** none, delta 0. **STOP-REPORTs:** none.
+
+**Checks:** `check commit: green, 24 steps (195s)`. Only this line was written after it.
