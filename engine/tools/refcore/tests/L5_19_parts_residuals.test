@@ -18,7 +18,7 @@ kind savings: place PLN min 0
   owned by arrive
   step minor(PLN)
   takes k for w order if k.owner == ania then 0 else 1
-kind tomeks: transfers
+kind tomeks: transfers expected
 place konto: savings lives 2026-01-01..
 place world: outside lives 1900-01-01..
 place shop: outside lives 1900-01-01..
@@ -29,7 +29,7 @@ input t1_amt: money PLN
 def arrive[m in events, p in parties]: num at m.day
   rule base = if p == ania then 1 else 0
   rule t beats base = if p == tomek then 1 else 0 when m in tomeks
-move a1: transfers
+move a1: planned
   on a1_day
   leg cash from world to konto amount a1_amt
 move t1: tomeks
@@ -57,6 +57,8 @@ version stmt
   anchor konto
   stated[konto] = 150.00 PLN at 2026-03-31 end
   stated[konto] of ania = 90.00 PLN at 2026-03-31 end
+
+kind planned: transfers expected
 === expect
 r: residuals konto 2026-03
   2026-03 balance: model 150.00 PLN, observed 150.00 PLN, difference 0.00 PLN

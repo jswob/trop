@@ -14,7 +14,7 @@ place konto: accounts PLN lives 2026-01-01..
 place world: outside lives 1900-01-01..
 input dd: date
 input amt: money PLN
-kind wages: transfers
+kind wages: transfers expected
 
 move pay[w in who]: wages
   on dd

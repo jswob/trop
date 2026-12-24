@@ -13,11 +13,13 @@ unit PLN: currency minor 0.01
 input d: date
 place konto: accounts PLN lives 2019-05-01..
 place world: outside lives 1900-01-01..
-move pay: transfers
+move pay: planned
   on d
   at d
   leg cash from konto to world amount 1
 ask q: sum(t.cash.amount for t in transfers over 2026-02)
+
+kind planned: transfers expected
 === expect
 q: ?"d: no value" (d)
   cut 2026-10-20

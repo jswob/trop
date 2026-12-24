@@ -24,10 +24,10 @@ input a: money PLN
 def arrive[m in events, p in parties]: num at m.day
   rule base = (if p == ania then 1 else 0)
 
-move x1: transfers
+move x1: planned
   on d1
   leg cash from world to acc amount a
-move x2: transfers
+move x2: planned
   on d2
   leg cash from world to acc amount a
 
@@ -59,6 +59,8 @@ version later
   governs always
   known 2026-03-02
   same x1 = x2
+
+kind planned: transfers expected
 === expect b6 b8 p6 p8
 b6: ?"x1 and x2 are one, but leg cash differs on 2026-03-05, 2026-03-07: 100.00 PLN (x1) and 100.00 PLN (x2)" (x1, x2)
   unfulfilled: x1

@@ -32,12 +32,14 @@ scenario early over household
   tally 2
   from 2027-01-01
 
-move extra[m in months]: transfers
+move extra[m in months]: planned
   on start_of(m)
   at start_of(m)
   leg cash from konto to world amount amt
 
 ask e: bal(konto, 2027-12-31) in early
+
+kind planned: transfers expected
 === expect
 scenario early: refused: LOAD-SCENARIO move extra of early books on 2026-01-01, before 2027-01-01 (early.tally:5)
 b: 100.00 PLN

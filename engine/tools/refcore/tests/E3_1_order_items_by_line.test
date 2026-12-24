@@ -14,12 +14,14 @@ unit PLN: currency minor 0.01
 
 place konto: accounts PLN lives 2026-01-01..
 
-move zz: transfers
+move zz: planned
   on 2026-01-10
 
-move aa: transfers
+move aa: planned
   on 2026-02-10
 
 ask q: bal(konto, 2026-12-31)
+
+kind planned: transfers expected
 === expect
 refused: LOAD-LITERAL a date in a rule; make it a version (m.tally:14)

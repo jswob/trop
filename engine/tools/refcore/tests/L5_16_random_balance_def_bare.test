@@ -20,10 +20,12 @@ version o
   amt = 100.00 DUK governs always "a"
 def delay[m in months]: dist = discrete(1 for k in delays)
 def low_w: money DUK = min(bal(w, end_of(m) - 1) for m in months)
-move pay[m in months]: transfers
+move pay[m in months]: planned
   on add_days(start_of(m), delay[m])
   at start_of(m)
   leg cash from world to w amount amt
 ask q4: low_w law 2026-12-31
+
+kind planned: transfers expected
 === expect
 refused: LOAD-RANDOM ask q4: low_w is random; apply a query ...

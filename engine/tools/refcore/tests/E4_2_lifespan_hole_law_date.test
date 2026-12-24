@@ -11,7 +11,7 @@ source plan "p"
 
 unit PLN: currency minor 0.01
 
-kind rents: event certain
+kind rents: event expected
   leg cash: PLN
 
 place konto: accounts PLN lives 2026-01-01..
@@ -43,7 +43,7 @@ move rent[m in months]: rents
   at start_of(m)
   leg cash from konto to landlord amount rent_amt
 
-move shut[p in accounts on d_open where act_day < back_day]: transfers
+move shut[p in accounts on d_open where act_day < back_day]: planned
   on d_open
   at win_day
   leg cash from p to landlord amount back_amt
@@ -102,6 +102,8 @@ ask sd: shut[spare].day law cut
 ask n_t: count(t in transfers over 2026-01) law cut
 ask q_may: bal(spare, 2026-05-31) law cut
 ask q_jul: bal(konto, 2026-07-31) law cut
+
+kind planned: transfers expected
 === expect q q_p10 q_p15 n_t
 q: ?"which law date?" (win_day)
   law date 2026-06-30, cut 2026-06-30

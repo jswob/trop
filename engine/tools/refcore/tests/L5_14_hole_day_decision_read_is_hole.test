@@ -9,9 +9,9 @@ model b1h
   end 2026-12-31
 source card "invented"
 unit PLN: currency minor 0.01
-kind sweeps: event certain
+kind sweeps: event expected
   leg cash: PLN
-kind tops: event certain
+kind tops: event expected
   leg cash: PLN
 place sav: accounts PLN lives 2026-01-01..
 place sv2: accounts PLN lives 2026-01-01..

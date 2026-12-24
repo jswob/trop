@@ -20,16 +20,16 @@ input ed: date
 input beta_d[n in ns]: date
 input close_d: date
 input fee_d: date
-move beta[n in ns]: transfers
+move beta[n in ns]: planned
   on beta_d[n]
   when (bal(k, ed) from beta_d[n]) > five
   reads k, o1
   leg cash from o1 to sav amount max(nought, bal(o1, ed) from beta_d[n])
-move close: transfers
+move close: planned
   on close_d
   reads o1
   leg cash from world to k amount max(nought, bal(o1, ed) from close_d)
-move fee: transfers
+move fee: planned
   on fee_d
   reads o1
   leg cash from o1 to k amount max(nought, bal(o1, ed) from fee_d)
@@ -50,6 +50,8 @@ version v
 ask p_o1: bal(o1, 2026-06-23)
 ask p_k: bal(k, 2026-12-31)
 ask p_sav: bal(sav, 2026-12-31)
+
+kind planned: transfers expected
 === expect
 p_k: 60.00 PLN
   cut 2026-06-30

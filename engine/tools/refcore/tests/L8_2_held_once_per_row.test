@@ -23,7 +23,7 @@ input d0: date
 input dx: date
 input rd[r in regions]: date reading
 
-move pay[d in wk where d != dx and last(rd[pl], d) == d0 and last(rd[de], d) == d0]: transfers
+move pay[d in wk where d != dx and last(rd[pl], d) == d0 and last(rd[de], d) == d0]: planned
   on d
   at d
   leg cash from konto to shop amount fee
@@ -40,6 +40,8 @@ version v
   opening[konto] = 100.00 PLN at 2026-01-01 start "w"
 
 ask q: bal(konto, 2026-01-31)
+
+kind planned: transfers expected
 === expect
 q: 40.00 PLN
   unfulfilled: pay[2026-01-05]

@@ -367,7 +367,7 @@ def m_residuals(self, place, span, by, ctx, unit=None):
         diff = _sub(ob, mdl)
         grp = (month_period(dd.year, dd.month), field_group(os, i.move.id))
         timing = ', '.join(sorted(set('%+d days' % (o.day - dd).days for o in os)))
-        if self.kind_certainty(i.kind) == 'uncertain' and not isinstance(ob, Hole) and not isinstance(mdl, Hole) \
+        if self.kind_certainty(i.kind) == 'maybe' and not isinstance(ob, Hole) and not isinstance(mdl, Hole) \
                 and abs(ob) < abs(mdl):
             rem = mdl - ob
             lines.append(RLine('partly fulfilled', dd, grp, mdl, ob, diff,

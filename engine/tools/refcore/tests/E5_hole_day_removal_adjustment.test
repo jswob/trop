@@ -16,7 +16,7 @@ input other: money PLN
 input w: date
 input d_at: date
 input flag: bool
-move pay: transfers
+move pay: planned
   on w
   at d_at
   when flag
@@ -46,6 +46,8 @@ ask adj_p20: count(a in adjustments over 2026-03 .. 2026-04) with w = 2026-03-20
 ask asum: sum(a.change for a in adjustments over 2026-03 .. 2026-04)
 ask asum_p19: sum(a.change for a in adjustments over 2026-03 .. 2026-04) with w = 2026-03-19
 ask k19: count(a in adjustments over 2026-03 .. 2026-04) as known 2026-03-19
+
+kind planned: transfers expected
 === expect
 adj: ?"date within window(2026-03-18, 2026-03-22) not precise enough for the day of pay" (w)
   unknown day: w

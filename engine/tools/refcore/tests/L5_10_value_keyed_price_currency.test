@@ -40,11 +40,11 @@ input amt_pln: money PLN
 
 def fxd[u in currencies]: num PLN/u = fxs[u]
 
-move put_eur: transfers
+move put_eur: planned
   on put_day
   leg cash from market to safe amount amt_eur
 
-move put_pln: transfers
+move put_pln: planned
   on put_day
   leg cash from market to safe amount amt_pln
 
@@ -64,6 +64,8 @@ version readings_2026
   governs 2026-01..2026-12
   known 2026-01-01
   fxu[EUR] = 4.30 PLN/EUR at 2026-03-01 "quoted"
+
+kind planned: transfers expected
 === keyed_n.tally
 part asks_n
   tally 2

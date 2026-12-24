@@ -14,7 +14,7 @@ source s "synthetic"
 unit PLN: currency minor 0.01
 unit etf "fund unit"
 
-kind fund_buys: event certain
+kind fund_buys: event expected
   leg units: etf
 
 place market: outside lives 2026-01-01..

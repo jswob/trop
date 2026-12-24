@@ -20,7 +20,7 @@ input amt: money PLN
 input w: date
 input bank: observed
 
-move pw: transfers
+move pw: planned
   on w
   leg cash from world to konto amount amt
 
@@ -43,6 +43,8 @@ version st
 
 ask r_p25: residuals konto 2026-03 .. 2026-04 with w = 2026-03-25
 ask r_p05: residuals konto 2026-03 .. 2026-04 with w = 2026-04-05
+
+kind planned: transfers expected
 === expect
 r_p05: residuals konto 2026-03 .. 2026-04
   2026-03 balance: model 600.00 PLN, observed 600.00 PLN, difference 0.00 PLN

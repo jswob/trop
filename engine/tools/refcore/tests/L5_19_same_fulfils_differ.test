@@ -18,11 +18,11 @@ input bank: observed
 input amt: money PLN
 input d_p: int
 
-move pay[m in months]: transfers
+move pay[m in months]: planned
   on day_of(m, d_p)
   leg cash from konto to sav amount amt
 
-move top[m in months]: transfers
+move top[m in months]: planned
   on day_of(m, d_p)
   leg cash from konto to sav amount amt
 
@@ -54,6 +54,8 @@ ask k: bal(konto, 2026-03-31)
 ask sv: bal(sav, 2026-03-31)
 ask o: observed(pay[2026-03]).cash.amount
 ask f: flows(top, 2026-03)
+
+kind planned: transfers expected
 === expect
 f: refused: RUN-RECORD bank[a1] and bank[b1] are stated same and fulfil pay[2026-03] and top[2026-03]
   cut 2026-04-10

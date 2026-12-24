@@ -25,7 +25,7 @@ place world: outside lives 1900-01-01..
 input over_amt: money PLN
 input pay_day: date
 
-move overpay: transfers
+move overpay: planned
   on pay_day
   leg cash from world to owed[ewa] amount over_amt
 
@@ -45,6 +45,8 @@ ask anch: bal(owed[ewa], 2026-01-15)
 ask open_: bal(owed[ewa], 2026-04-30)
 ask over: bal(owed[ewa], 2026-05-04)
 ask n: count(x in debts on 2026-02-15), count(x in debts on 2026-06-30)
+
+kind planned: transfers expected
 === expect
 anch: ?"owed[ewa] has no balance before 2026-02-01" (owed[ewa])
   cut 2026-12-31

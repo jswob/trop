@@ -38,21 +38,21 @@ def year_low: money PLN at reader
   note "najniższe saldo konta na koniec dnia w 2027, na danej ścieżce"
   rule base = min(bal(konto, d) with uncertain for d in surprise_day)
 
-move repair[m in surprise_month]: transfers
+move repair[m in surprise_month]: planned
   on day_of(m, surprise_dom)
   at start_of(m)
   for m
   when repair_hit[m] == 1
   leg cash from konto to sklepy amount repair_cost
 
-move spend_over[m in surprise_month]: transfers
+move spend_over[m in surprise_month]: planned
   on day_of(m, surprise_dom)
   at start_of(m)
   for m
   when spend_dev[m] > 0
   leg cash from konto to sklepy amount round(spend_dev[m], minor(PLN), half-up)
 
-move spend_under[m in surprise_month]: transfers
+move spend_under[m in surprise_month]: planned
   on day_of(m, surprise_dom)
   at start_of(m)
   for m

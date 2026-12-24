@@ -14,7 +14,7 @@ place konto: accounts PLN lives 2026-01-01..
 place world: outside lives 2026-01-01..
 input day: date
 
-move fix: transfers
+move fix: planned
   on day
   leg cash from world to konto amount sum(p.cash.amount for p in pads over month_of(day) - 1)
 
@@ -26,5 +26,7 @@ version v
   opening[konto] = 0 PLN at 2026-01-01 start
 
 ask q: bal(konto, 2026-03-31)
+
+kind planned: transfers expected
 === expect
 refused: LOAD-READS fix reaches a running read or projection of pads without reads pads ...

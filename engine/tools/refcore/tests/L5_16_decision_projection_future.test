@@ -15,7 +15,7 @@ model r
 
 source own "own"
 unit PLN: currency minor 0.01
-kind spends: event certain
+kind spends: event expected
   leg cash: PLN
 place konto: accounts PLN lives 2020-01-01..
 place savings: accounts PLN lives 2020-01-01..
@@ -32,7 +32,7 @@ move buy[m in months]: spends
   at end_of(m)
   leg cash from konto to shop amount round(spend[m], minor(PLN), half-even)
 
-move save[m in months]: transfers
+move save[m in months]: planned
   on day_of(m, dom)
   at start_of(m)
   reads konto
@@ -52,5 +52,7 @@ version v
 
 ask s1: bal(savings, 2026-01-31)
 ask p1: bal(savings, 2026-01-31) paths 2 seed 1 path 1
+
+kind planned: transfers expected
 === expect
 refused: LOAD-RANDOM ask s1: bal(savings, 2026-01-31) is random; apply a query (m.tally:44)

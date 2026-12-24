@@ -32,7 +32,7 @@ input day: date
 def arrive[m in events, p in parties]: num at m.day
   rule base v card_2026 = (if p == ania then 1 else 0)
 
-move dep: transfers
+move dep: planned
   on day
   leg cash from world to sav amount amt
 
@@ -52,5 +52,7 @@ version card_2026
   day = 2026-02-10 "the card"
   opening[sav] of ania = 10.00 PLN at 2026-01-01 start "the card"
   opening[sav] of tomek = 20.00 PLN at 2026-01-01 start "the card"
+
+kind planned: transfers expected
 === expect q
 refused: LOAD-PARTS the parts of sav at 2026-01-01 start have no total in card_2026 (base.tally:48)

@@ -18,7 +18,7 @@ input cnt: int
 input first_day: date
 input amt: money PLN
 
-move pay[n in 1 .. cnt]: transfers
+move pay[n in 1 .. cnt]: planned
   on add_days(first_day, n)
   leg cash from konto to world amount amt
 
@@ -34,6 +34,8 @@ version v
 ask q1: flows(pay, 2026), bal(konto, 2026-12-31)
 ask q2: pay[k].day for k in 1 .. cnt
 ask q3: flows(pay[k], 2026) for k in 2 .. 2
+
+kind planned: transfers expected
 === expect
 q1: (300.00 PLN, 700.00 PLN)
   cut 2026-01-01

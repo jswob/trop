@@ -11,7 +11,7 @@ source s "invented"
 unit PLN: currency minor 0.01
 place konto: accounts PLN lives 2026-01-01..
 place world: outside lives 1900-01-01..
-kind wages: event certain
+kind wages: event expected
   leg cash: PLN
   attr period: date
   attr cnt: int

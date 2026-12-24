@@ -21,17 +21,17 @@ input d3: date
 input d4: date
 input e: date
 input five: money PLN
-move empty: transfers
+move empty: planned
   on d2
   reads k
   leg cash from k to world amount bal(k)
-move pay: transfers
+move pay: planned
   on d3
   leg cash from k to world amount five
-move tax: transfers
+move tax: planned
   on d4
   leg cash from world to x amount pay.cash.amount
-move dec: transfers
+move dec: planned
   on d1
   reads x
   leg cash from world to sav amount bal(x, e) from d1
@@ -50,6 +50,8 @@ version v
   opening[sav] = 0 PLN at 2026-01-01 start
 ask p: bal(x, 2026-12-31), bal(sav, 2026-12-31)
 ask f: bal(x, 2026-12-31) from u, bal(sav, 2026-12-31) from u for u in [2026-01-01, 2026-02-10, 2026-03-10, 2026-05-10]
+
+kind planned: transfers expected
 === expect
 f (u = 2026-01-01): (refused: RUN-PLACE k is -5.00 PLN after the day's observations and plans of 2026-04-10, refused: RUN-PLACE k is -5.00 PLN after the day's observations and plans of 2026-04-10)
   cut 2026-06-30

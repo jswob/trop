@@ -17,7 +17,7 @@ input dd: int
 input dv[m in months]: int
 input fee: money PLN
 
-move rent[m in months]: transfers
+move rent[m in months]: planned
   on day_of(m, dd * dv[m] / dv[m])
   leg cash from konto to world amount fee
 
@@ -42,6 +42,8 @@ version st
 ask b: bal(konto, 2026-03-20)
 ask q1: bal(konto, 2026-03-20) modelled
 ask q2: bal(konto, 2026-04-20) modelled
+
+kind planned: transfers expected
 === expect
 b: refused: RUN-DIV division by zero
   cut 2026-06-10

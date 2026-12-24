@@ -16,7 +16,7 @@ place shop: spending lives 2025-01-01..
 input d1: date
 input amt: money PLN
 
-move pay: transfers
+move pay: planned
   on d1
   leg cash from konto to shop amount amt
 
@@ -32,6 +32,8 @@ version v
   stated[shop] = 30.00 PLN at 2026-03-31 end "s"
 
 ask q: bal(shop, 2026-04-30)
+
+kind planned: transfers expected
 === expect
 q: 40.00 PLN
 ...

@@ -17,7 +17,7 @@ unit PLN: currency minor 0.01
 place acct: accounts PLN lives 2027-01-01..
 place office: outside lives 2027-01-01..
 input amt: money PLN
-move pay[m in months]: transfers
+move pay[m in months]: planned
   on start_of(m)
   leg cash from office to acct amount amt
 fill wh
@@ -37,6 +37,8 @@ version v2
   governs always
   known 2027-03-15
   replace amt = 90
+
+kind planned: transfers expected
 === expect
 d: 30.00 PLN
   cut 2027-06-30

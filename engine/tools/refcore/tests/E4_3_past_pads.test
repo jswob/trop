@@ -13,7 +13,7 @@ place sav: accounts PLN lives 2026-01-01..
 place world: outside lives 1900-01-01..
 input s0: date
 input fday: date
-move fix: transfers
+move fix: planned
   on fday
   reads pads
   leg cash from world to sav amount sum(p.cash.amount for p in pads over s0 .. fday - 1 day)
@@ -33,6 +33,8 @@ version stmt
   stated[konto] = 140 PLN at 2026-03-10 end
 ask a: bal(sav, 2026-05-01), bal(sav, 2026-05-01) from 2026-04-01
 ask b: bal(sav, 2026-05-01) from 2026-03-01, bal(konto, 2026-05-01) from 2026-03-01
+
+kind planned: transfers expected
 === expect
 a: (40.00 PLN, 40.00 PLN)
   pad: konto 2026-03-10 end, pads:stmt:konto@2026-03-10 end of 40.00 PLN

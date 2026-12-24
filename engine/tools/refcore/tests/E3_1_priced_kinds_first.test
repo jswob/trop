@@ -27,7 +27,7 @@ kind vaults: place one min 0 priced bprice
 
 kind goldfunds: place one min 0 priced gprice
 
-kind unit_buys: event certain
+kind unit_buys: event expected
   leg units: etf
 
 index month = month 2026-01..2026-12

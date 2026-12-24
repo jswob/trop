@@ -30,10 +30,10 @@ input d_to: date
 input d_20: date
 input d_25: date
 input d_6: date
-move ab1: transfers
+move ab1: planned
   on d_t
   leg cash from world to konto amount a3
-move late: transfers
+move late: planned
   on d_late
   reads konto
   leg cash from world to konto amount max(0 DUK, floor - bal(konto, d_to) from d_t)
@@ -61,6 +61,8 @@ version v
   d_25 = 2026-03-25 "c"
   d_6 = 2026-03-06 "c"
   opening[konto] = 0.00 DUK at 2026-01-01 start "c"
+
+kind planned: transfers expected
 === expect
 --- p2.tally
 model p
@@ -72,6 +74,8 @@ model p
 source card "probe"
 
 unit DUK: currency minor 0.01
+
+kind planned: transfers expected
 
 place konto: accounts DUK lives 2026-01-01..
 
@@ -111,11 +115,11 @@ input d_to: date
 
 input floor: money DUK
 
-move ab1: transfers
+move ab1: planned
   on d_t
   leg cash from world to konto amount a3
 
-move late: transfers
+move late: planned
   on d_late
   reads konto
   leg cash from world to konto amount max(0 DUK, floor - bal(konto, d_to) from d_t)
@@ -146,4 +150,4 @@ version v
   d_to = 2026-03-31 "c"
   floor = 5 000 DUK "c"
   opening[konto] = 0 DUK at 2026-01-01 start "c"
-sha256 e3c16c17cb541f21df240c03b0008d45dd73a50b688be4381c0c22aa811ee504
+sha256 a7f4b1e647a0b47c385c7478d7c6615576964ffeb85ef1550adc20ae6a651e79

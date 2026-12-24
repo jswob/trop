@@ -20,7 +20,7 @@ input dom: int
 input amt: money PLN
 input cal: calendar
 
-move pay[m in qm]: transfers
+move pay[m in qm]: planned
   on schedule(m, 0, unadjusted, cal)
   leg cash from konto to world amount amt
 
@@ -35,5 +35,7 @@ version v
 
 ask q1: count(x in transfers over 2026), flows(pay, 2026)
 ask q2: x.day for x in transfers over 2026
+
+kind planned: transfers expected
 === expect
 refused: LOAD-SCHEDULE schedule schedule(m, 0, unadjusted, cal) (the day of pay) gives no date in the run (m.tally:16)

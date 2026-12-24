@@ -25,11 +25,11 @@ input top: money PLN
 
 def p: money PLN = top - op.cash.amount
 
-move op: transfers
+move op: planned
   on d1
   leg cash from sav to acct amount q
 
-move pay: transfers
+move pay: planned
   on d2
   leg cash from acct to shop amount p
 
@@ -56,6 +56,8 @@ version w
   governs always
   known 2027-02-01
   replace q = 50.00 PLN
+
+kind planned: transfers expected
 === expect
 a1: 95.00 PLN
   cut 2027-06-01

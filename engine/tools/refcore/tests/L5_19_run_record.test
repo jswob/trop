@@ -21,7 +21,7 @@ place world: outside lives 1900-01-01..
 place unexplained: outside lives 1900-01-01..
 
 input skip[m in months]: bool
-move pay[m in months]: transfers
+move pay[m in months]: planned
   on day_of(m, dom)
   at start_of(m)
   when not skip[m]
@@ -47,6 +47,8 @@ version plan_2026
   opening[savings] = 0 PLN at 2026-01-01 start "wyciąg"
   skip = false "own"
   skip[2026-02] = true "own"
+
+kind planned: transfers expected
 === expect
 q: 3 900.00 PLN
   unfulfilled: pay[2026-01]

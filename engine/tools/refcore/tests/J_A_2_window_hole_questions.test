@@ -19,7 +19,7 @@ source s "synthetic"
 place konto: accounts DUK lives 2026-01-01..
 place world: outside lives 2026-01-01..
 input spend[m in months]: money DUK
-move cards[m in months]: transfers
+move cards[m in months]: planned
   on window(start_of(m), end_of(m) - 1 day)
   leg cash from konto to world amount spend[m]
 version v
@@ -29,6 +29,8 @@ version v
   opening[konto] = 0 at 2026-01-01 start
   spend[*] = ?"card spending"
 ask q: bal(konto, 2026-01-14)
+
+kind planned: transfers expected
 === expect
 q: ?"date within window(2026-01-01, 2026-01-31) not precise enough for the day of cards[2026-01]" (cards[2026-01]) ?"date within window(2026-02-01, 2026-02-28) not precise enough for the day of cards[2026-02]" (cards[2026-02]) ?"date within window(2026-03-01, 2026-03-31) not precise enough for the day of cards[2026-03]" (cards[2026-03]) ?"date within window(2026-04-01, 2026-04-30) not precise enough for the day of cards[2026-04]" (cards[2026-04]) ?"date within window(2026-05-01, 2026-05-31) not precise enough for the day of cards[2026-05]" (cards[2026-05]) ?"date within window(2026-06-01, 2026-06-30) not precise enough for the day of cards[2026-06]" (cards[2026-06]) ?"date within window(2026-07-01, 2026-07-31) not precise enough for the day of cards[2026-07]" (cards[2026-07]) ?"date within window(2026-08-01, 2026-08-31) not precise enough for the day of cards[2026-08]" (cards[2026-08]) ?"date within window(2026-09-01, 2026-09-30) not precise enough for the day of cards[2026-09]" (cards[2026-09]) ?"date within window(2026-10-01, 2026-10-31) not precise enough for the day of cards[2026-10]" (cards[2026-10]) ?"date within window(2026-11-01, 2026-11-30) not precise enough for the day of cards[2026-11]" (cards[2026-11]) ?"date within window(2026-12-01, 2026-12-31) not precise enough for the day of cards[2026-12]" (cards[2026-12])
   unknown day: cards[2026-01]

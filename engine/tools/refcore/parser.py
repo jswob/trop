@@ -1961,6 +1961,22 @@ def sec_unit(p, body, units, line):
     return Node('unitdecl', id=uid, cur=False, minor=None, label=label)
 
 
+# L §5.7, §5.14 (tally 2.4): what a kind says of its planned movements; the two words of tally 2.3 are refused by name
+PLAN_WORDS = ('owed', 'expected', 'maybe')
+GONE_WORDS = {'certain': 'expected', 'uncertain': 'maybe'}
+
+
+def kind_word(p, kid):
+    """The word a kind line ends with, or None: it has its parent's, or none (L §5.7)."""
+    for w, now in GONE_WORDS.items():
+        if p.at(w):
+            raise LoadError('LOAD-KIND', 'kind %s: %s is written %s' % (kid, w, now), p.loc)
+    for w in PLAN_WORDS:
+        if p.accept(w):
+            return w
+    return None
+
+
 def sec_kind(p, body, units, line):
     kid = p.ident()
     k = Node('kind', id=kid, spec='plain', parent=None, certainty=None, unit=None, sign=None, priced=None,
@@ -1996,22 +2012,14 @@ def sec_kind(p, body, units, line):
                 k.outside = True
         elif p.accept('unit'):
             k.spec = 'unit'
-        elif p.at('event') and (p.at('certain', 1) or p.at('uncertain', 1) or p.peek(1) is None):
+        elif p.at('event') and (p.peek(1) is None or any(p.at(w, 1) for w in PLAN_WORDS + tuple(GONE_WORDS))):
             p.i += 1
             k.spec = 'event'
-            if p.accept('certain'):
-                k.certainty = 'certain'
-            elif p.accept('uncertain'):
-                k.certainty = 'uncertain'
-            else:
-                p.err('certain or uncertain')
+            k.certainty = kind_word(p, kid)
         else:
             k.spec = 'sub'
             k.parent = p.ident('a kind')
-            if p.accept('certain'):
-                k.certainty = 'certain'
-            elif p.accept('uncertain'):
-                k.certainty = 'uncertain'
+            k.certainty = kind_word(p, kid)
     p.end()
     _flat(body, line)
     for l in body:

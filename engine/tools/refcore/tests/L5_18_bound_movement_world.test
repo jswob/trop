@@ -16,7 +16,7 @@ input other: money PLN
 input r: money PLN
 input dq: date
 input d[k in ks]: date
-move pay[k in ks]: transfers
+move pay[k in ks]: planned
   on d[k]
   leg cash from world to c amount fee + other
 def tag[e in transfers]: money PLN
@@ -57,6 +57,8 @@ version w
   governs always
   known 2026-02-10
   replace d[1] = 2026-04-01
+
+kind planned: transfers expected
 === expect
 day (k = pay[1]): 6.00 PLN
   unfulfilled: pay[1]

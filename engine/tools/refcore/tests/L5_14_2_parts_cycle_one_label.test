@@ -18,10 +18,10 @@ kind funds: unit
 kind couples: parties
 kind persons: parties
 kind invests: transfers
-kind buys: event certain
+kind buys: event expected
   leg units: funds
   leg cash: DUK
-kind sales: event certain
+kind sales: event expected
   leg units: funds
   leg cash: DUK
 kind cash_accounts: place one min 0

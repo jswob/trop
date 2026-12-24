@@ -22,8 +22,8 @@ kind savings: place PLN min 0
   owned by arrive
   step minor(PLN)
   takes k for w prorata
-kind interests: transfers
-kind tomeks: transfers
+kind interests: transfers expected
+kind tomeks: transfers expected
 input k0: int
 place konto: savings lives 2026-01-01..
 place dep: savings lives 2026-01-01..
@@ -39,7 +39,7 @@ def arrive[m in events, p in parties]: num at m.day
   rule base = if p == ania then 1 else 0
   rule t beats base = if p == tomek then 1 else 0 when m in tomeks
   rule income beats base, t = bal(dep, add_days(m.day, k0)) of p / bal(dep, add_days(m.day, k0)) when m in interests
-move a1: transfers
+move a1: planned
   on a1_day
   leg cash from world to dep amount a1_amt
 move t1: tomeks
@@ -66,6 +66,8 @@ version v
   i1_day = 2026-03-01
   i1_amt = 40.00 PLN
   k0 = 0
+
+kind planned: transfers expected
 === expect
 q: (refused: RUN-CYCLE arrive[i1, *] reads itself through bal(dep, 2026-03-01): the end of its arrival's day or later, refused: RUN-CYCLE arrive[i1, *] reads itself through bal(dep, 2026-03-01): the end of its arrival's day or later, 0)
   cut 2026-01-01

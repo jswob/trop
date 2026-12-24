@@ -10,7 +10,7 @@ model u1
 source s "invented values"
 unit PLN: currency minor 0.01
 index month = month 2026-01..2026-03
-kind refunds: event uncertain
+kind refunds: event maybe
   leg cash: PLN
 place pot: accounts PLN lives 2026-01-01..
 place pot2: accounts PLN lives 2026-01-01..

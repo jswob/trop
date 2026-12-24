@@ -17,7 +17,7 @@ input bank: observed
 input amt: money PLN
 input dom: int
 
-move pay[m in months]: transfers
+move pay[m in months]: planned
   on day_of(m, dom)
   at start_of(m)
   leg cash from konto to world amount amt
@@ -39,5 +39,7 @@ version st
   same pay[2026-03] = bank[r1]
 
 ask b: bal(konto, 2026-03-31)
+
+kind planned: transfers expected
 === expect
 refused: LOAD-SAME same pay[2026-03] = bank[r1]: an observed row and a planned instance of one model; state fulfils on the row (m.tally:35)

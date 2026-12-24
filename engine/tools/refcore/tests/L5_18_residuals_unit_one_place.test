@@ -14,7 +14,7 @@ place pile: lots lives 2026-01-01..
 place world: outside lives 1900-01-01..
 input n: num share
 input db: date
-move buy: transfers
+move buy: planned
   on db
   leg cash from world to pile amount n
 version v
@@ -25,6 +25,8 @@ version v
   db = 2026-03-10 "s"
   opening[pile] = 0 share at 2026-01-01 start "s"
 ask r: residuals pile 2026-03
+
+kind planned: transfers expected
 === expect
 r: residuals pile 2026-03
   cut 2026-06-10

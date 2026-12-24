@@ -10,7 +10,7 @@ model hh
 source plan "plan"
 source bk "bank"
 unit PLN: currency minor 0.01
-kind groceries: transfers
+kind groceries: transfers expected
   attr cat: text
 input bank: observed
 input g_amt: money PLN

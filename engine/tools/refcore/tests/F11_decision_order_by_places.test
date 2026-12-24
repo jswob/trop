@@ -24,11 +24,11 @@ input d: date
 input keep: money DUK
 input flag: bool
 input dest: key accounts
-move p: transfers
+move p: planned
   on d
   reads a
   leg cash from b to w amount max(0, bal(a) - keep)
-move q: transfers
+move q: planned
   on d
   reads b
   when flag
@@ -47,6 +47,8 @@ version v
   opening[a] = 100.00 DUK at 2026-01-01 start
   opening[b] = 50.00 DUK at 2026-01-01 start
   opening[c] = 0.00 DUK at 2026-01-01 start
+
+kind planned: transfers expected
 === expect
 apart: (-45.00 DUK, 0.00 DUK, 0.00 DUK)
   pinned: dest = c

@@ -9,7 +9,7 @@ model t
 
 source s "s"
 unit PLN: currency minor 0.01
-kind curs: event certain
+kind curs: event expected
   leg cash: currencies
 input flag_amt: int
 input day: date

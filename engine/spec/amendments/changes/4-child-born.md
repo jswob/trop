@@ -50,7 +50,7 @@ Then, at the follow-up (the `on` line moves again, to 2028-06-02):
 +
 +source zus_pue "Potwierdzenie złożenia wniosku o 800+ w PUE ZUS"
 +
-+kind arrears_settlements: event certain
++kind arrears_settlements: event expected
 +  leg more: any
 +  leg less: any
 +

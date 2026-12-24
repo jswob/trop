@@ -10,7 +10,7 @@ model family
   start 2026-01-01
   end 2026-12-31
   use a = "ana.tally" sha256 "189c67e64082cc127bcde306ff8dec3dc2654a4a1614c037c3ed2747cd411199"
-  use b = "ben.tally" sha256 "f79aee6185a3e673324158e5fc3f586f114b6582220f963505c0ac556b8569af"
+  use b = "ben.tally" sha256 "d3e384f6fbe6d76121353c6003655bb8740cf671cc1ccd5393d73c685f2f70f5"
   same a.twice = b.share
 ask r: a.rate
 === ana.tally
@@ -51,7 +51,7 @@ place wsp: accounts PLN lives 2019-01-01..
 input pocket[p in persons]: money PLN
 input share: money PLN
 input gday: date
-move gift: transfers
+move gift: planned
   on gday
   leg cash from world to wsp amount share
 place world: outside lives 1900-01-01..
@@ -66,5 +66,7 @@ version v
   opening[wsp] = 1 000.00 PLN at 2026-01-01 start "wyciąg"
   share = 5.00 PLN "umowa"
   gday = 2026-03-01 "umowa"
+
+kind planned: transfers expected
 === expect
 refused: LOAD-SAME same a.twice = b.share: a def and a row of an input (joint.tally:8)

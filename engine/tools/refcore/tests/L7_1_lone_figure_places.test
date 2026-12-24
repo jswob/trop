@@ -13,7 +13,7 @@ model places
 source s "invented"
 unit PLN: currency minor 0.01
 index ks = int 1..3
-kind pays: event certain
+kind pays: event expected
   leg cash: PLN
   attr shr: num %
   attr rr: (r num %, n int)

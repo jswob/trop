@@ -40,16 +40,16 @@ def pay_amt: money PLN at reader
   rule base = amt
   rule high beats base = amt + amt when ax == hi
 
-move pay[m in months]: transfers
+move pay[m in months]: planned
   on start_of(m)
   at start_of(m)
   leg cash from world to konto amount pay_amt
 
-move bonus[m in months]: transfers
+move bonus[m in months]: planned
   on day_of(m, d_bonus)
   leg cash from world to konto amount extra[m]
 
-move save[m in months]: transfers
+move save[m in months]: planned
   on day_of(m, d_save)
   reads konto
   leg cash from konto to sav amount max(0 PLN, bal(konto) - keep)
@@ -83,6 +83,8 @@ version st_konto
 
 ask s1: bal(konto, 2026-03-15 start) modelled, bal(konto, 2026-03-15) modelled with ax = lo
 ask s2: explain bal(konto, 2026-03-15 start) modelled with ax = lo
+
+kind planned: transfers expected
 === expect
 s1: (210.00 PLN, 100.00 PLN)
   pinned: ax = lo

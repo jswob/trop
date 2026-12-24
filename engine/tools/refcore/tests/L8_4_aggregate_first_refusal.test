@@ -9,10 +9,10 @@ model rnd
 source s "invented"
 unit PLN: currency minor 0.01
 kind pot: place PLN min 0
-kind outs: event certain
+kind outs: event expected
   leg cash: PLN
   attr amt: money PLN
-kind notes: event certain
+kind notes: event expected
   attr amt: money PLN
 input take: money PLN
 input big: money PLN

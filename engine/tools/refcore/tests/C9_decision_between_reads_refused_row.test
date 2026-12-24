@@ -26,13 +26,13 @@ input fm: month
 input d4: int
 input hi: money PLN
 
-move sweep[m in month]: transfers
+move sweep[m in month]: planned
   reads konto
   on day_of(m, d4)
   when bal(konto) > hi
   leg cash from konto to save amount hi
 
-move topup[m in month]: transfers
+move topup[m in month]: planned
   reads konto
   on day_of(m, d5)
   when bal(konto) < lim
@@ -86,6 +86,8 @@ version rd
   known 2026-02-05
   anchor konto
   stated[konto] = 1 040.00 PLN at 2026-02-04 end "saldo"
+
+kind planned: transfers expected
 === expect fc f b04 b06 k4fc
 fc: 0.00 PLN
   unfulfilled: sweep[2026-01]

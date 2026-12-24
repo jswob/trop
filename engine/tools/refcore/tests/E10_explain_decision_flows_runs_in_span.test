@@ -20,7 +20,7 @@ input w2[j in js]: date
 input sp: month
 input lim: money PLN
 
-move dk[j in js]: transfers
+move dk[j in js]: planned
   on w2[j]
   reads konto
   when bal(konto) > lim
@@ -48,6 +48,8 @@ version v
   sp = 2026-04 "s"
   lim = 450.00 PLN "s"
   opening[konto] = 500.00 PLN at 2026-03-01 start "s"
+
+kind planned: transfers expected
 === expect e_fk
 e_fk: 10.00 PLN
   [1] fk = 10.00 PLN

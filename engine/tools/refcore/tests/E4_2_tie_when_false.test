@@ -15,7 +15,7 @@ model m
 source src "s"
 unit PLN: currency minor 0.01
 index hh = [pola, rena]
-kind settlements: event certain
+kind settlements: event expected
   leg clear: PLN
 place ledger[h in hh]: accounts PLN lives 2027-01-01..
 input other[h in hh]: key hh

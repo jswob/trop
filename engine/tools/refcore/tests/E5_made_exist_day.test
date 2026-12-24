@@ -18,7 +18,7 @@ input amt: money PLN
 input d25: int
 input fm: month
 
-move spend[m in month]: transfers
+move spend[m in month]: planned
   on day_of(m, d25)
   when okw[m]
   leg cash from konto to shop amount amt
@@ -51,6 +51,8 @@ version v2
   governs always
   known 2026-03-01
   replace okw[2026-02] = true "late: feb did happen"
+
+kind planned: transfers expected
 === expect d2 a2 x2 kd
 d2: 2026-02-25
   cut 2026-04-20

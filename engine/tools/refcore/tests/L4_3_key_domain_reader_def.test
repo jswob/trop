@@ -13,7 +13,7 @@ source plan "p"
 
 unit PLN: currency minor 0.01
 
-kind rents: event certain
+kind rents: event expected
   leg cash: PLN
 
 place konto: accounts PLN lives 2026-01-01..
@@ -45,7 +45,7 @@ move rent[m in months]: rents
   leg cash from konto to landlord amount rent_amt
 
 
-move shut[p in accounts on rd]: transfers
+move shut[p in accounts on rd]: planned
   on d_open
   at lifespan(p).from
   leg cash from p to landlord amount back_amt
@@ -81,5 +81,7 @@ version fixed
 
 ask q: bal(spare, 2026-06-30) law cut
 ask q2: bal(konto, 2026-05-31) law cut
+
+kind planned: transfers expected
 === expect
 refused: LOAD-LAWDATE move shut's key p reaches rd, which takes its law date from its reader, with no law date: its at reads p (reader_on.d.tally:43)

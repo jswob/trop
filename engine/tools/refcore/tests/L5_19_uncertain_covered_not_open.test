@@ -13,9 +13,9 @@ model t
 source s "s"
 source bk "bank"
 unit PLN: currency minor 0.01
-kind bonuses: event uncertain
+kind bonuses: event maybe
   leg cash: PLN
-kind wages: event certain
+kind wages: event expected
   leg cash: PLN
 input bank: observed
 input day: date

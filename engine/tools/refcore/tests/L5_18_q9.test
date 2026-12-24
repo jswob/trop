@@ -32,11 +32,11 @@ input pay_amt: money PLN
 input w_lo: int
 input w_hi: int
 
-move rent[m in months]: transfers
+move rent[m in months]: planned
   on start_of(m)
   leg cash from konto to landlord amount rent_amt
 
-move pay[m in months]: transfers
+move pay[m in months]: planned
   on window(add_days(start_of(m), w_lo), add_days(start_of(m), w_hi))
   leg cash from employer to konto amount pay_amt
 
@@ -53,6 +53,8 @@ version v
 
 ask q9: min(bal(konto, d) from 2026-07-01 for d in 2026-07-01 .. 2026-08-31 step 1 day) law 2026-07-01
 ask q9b: min(bal(konto, d) from 2026-07-01 for d in 2026-07-01 .. 2026-08-31 step 1 day) law 2026-07-01
+
+kind planned: transfers expected
 === expect
 q9: ?"date within window(2026-07-15, 2026-07-20) not precise enough for the day of pay[2026-07]" (pay[2026-07]) ?"date within window(2026-08-15, 2026-08-20) not precise enough for the day of pay[2026-08]" (pay[2026-08])
   unknown day: pay[2026-07]

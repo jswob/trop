@@ -20,7 +20,7 @@ input total: money PLN
 input tenants[m in months]: int
 input dom: int
 
-move rent[m in months]: transfers
+move rent[m in months]: planned
   on day_of(m, dom)
   at start_of(m)
   leg cash from konto to landlord amount round(total / tenants[m], minor(PLN), half-even)
@@ -45,6 +45,8 @@ ask q: flows(rent, 2026-05-01 .. 2026-05-31), bal(konto, 2026-06-30)
 ask n: count(x in adjustments over 2026)
 ask s: sum(x.change for x in adjustments over 2026)
 ask e2: explain rent[2026-03]
+
+kind planned: transfers expected
 === expect
 before: 8 000.00 PLN
   unfulfilled: rent[2026-01]

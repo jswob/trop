@@ -19,7 +19,7 @@ place savings: accounts PLN lives 2020-01-01..
 input floor: money PLN
 input dom: int
 
-move save[m in months]: transfers
+move save[m in months]: planned
   on add_days(start_of(m), 1)
   at start_of(m)
   reads konto
@@ -34,6 +34,8 @@ version v
   opening[konto] = 1 000.00 PLN at 2026-01-01 start "statement"
 
 ask s1: bal(savings, 2026-01-31)
+
+kind planned: transfers expected
 === expect
 s1: ?"savings has no opening or stated reading" (savings)
   cut 2026-01-01

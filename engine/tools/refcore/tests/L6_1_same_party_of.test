@@ -11,8 +11,8 @@ model family
   on 2026-01-01
   start 2026-01-01
   end 2026-12-31
-  use a = "ana.tally" sha256 "9064ad8937cf5113e0f7f60f705feaf14574d1370ca64a1657c182f6f6fa2bf4"
-  use b = "ben.tally" sha256 "23c7150c78e0bdf381a51060612179fece1874cd32eda912b468cc76e86ff9a7"
+  use a = "ana.tally" sha256 "8acd965e50b81a86d1cf8f9451bbaafcf366a8c80e22bc8b9f5a5d09b1684f38"
+  use b = "ben.tally" sha256 "60083f724f321fdd0b4aeacbe3440963f942c84acf1ce0cd27d62765b39b4e24"
   same a.ania = b.anna
 
 
@@ -36,7 +36,7 @@ place world: outside lives 1900-01-01..
 input d1: date
 input a1: money PLN
 def arrive[m in events, p in parties]: num = if p == ania then 1 else 0 at m.day
-move dep: transfers
+move dep: planned
   on d1
   leg cash from world to konto amount a1
 
@@ -50,6 +50,8 @@ version v
   a1 = 100.00 PLN
 
 ask q: bal(konto, 2026-06-30) of ania
+
+kind planned: transfers expected
 === ben.tally
 model ben
   tally 2
@@ -68,7 +70,7 @@ place world: outside lives 1900-01-01..
 input d1: date
 input a1: money PLN
 def arrive[m in events, p in parties]: num = if p == anna then 1 else 0 at m.day
-move dep: transfers
+move dep: planned
   on d1
   leg cash from world to konto amount a1
 
@@ -82,6 +84,8 @@ version v
   a1 = 60.00 PLN
 
 ask q: bal(konto, 2026-06-30) of anna
+
+kind planned: transfers expected
 === expect
 n: 1
   cut 2026-01-01

@@ -25,12 +25,12 @@ place konto: accounts PLN lives 2026-01-01..
 
 place world: outside lives 1900-01-01..
 
-move pay: transfers
+move pay: planned
   on pay_day
   when lifespan(ola).to != never
   leg cash from world to konto amount amt
 
-move pay2: transfers
+move pay2: planned
   on pay_day
   when lifespan(ola).to == never
   leg cash from world to konto amount amt + amt
@@ -48,6 +48,8 @@ version card_2026
   amt = 10.00 PLN "the card"
   cutoff = 2026-07-01 "the card"
   opening[konto] = 0 PLN at 2026-01-01 start "the card"
+
+kind planned: transfers expected
 === f_life_s.tally
 scenario ends over life
   tally 2

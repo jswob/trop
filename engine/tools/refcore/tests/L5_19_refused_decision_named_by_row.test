@@ -20,7 +20,7 @@ input d5: int
 input ten: int
 input dz[m in month]: int
 
-move rent[m in month]: transfers
+move rent[m in month]: planned
   reads pot
   on day_of(m, d5)
   when ten / dz[m] > 0 and bal(pot) > 0.00 PLN
@@ -56,6 +56,8 @@ version q1
   governs 2026-01-01..2026-03-31
   known 2026-04-01
   bank[a1] = (on: 2026-01-07, kind: transfers, leg cash from pot to landlord amount 110.00 PLN, fulfils: rent[2026-01]) "jan"
+
+kind planned: transfers expected
 === expect kt fi st rs
 kt: 2
   unfulfilled: rent[2026-02]

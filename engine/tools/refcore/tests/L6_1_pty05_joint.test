@@ -15,7 +15,7 @@ model pty05
   start 2024-01-01
   end 2024-12-31
   use a = "ania.tally" sha256 "8dbe347296d9ea2d6dc064be191d5d15315f7aefac213b30d1ad6a7c8184634f"
-  use d = "halina.tally" sha256 "cd02a45b88b399a845f9bfa800aaa7fab8e6a818405405c891c467a277a79ea1"
+  use d = "halina.tally" sha256 "daaceb66bdd5c816e80a4c2ebc6ab3745b84522d7c9067a4ec04c8a5b5e936ae"
   same a.a_stmt[a_g1] = d.gift
   same a.halina = d.acc_halina
   same d.ania = a.acc_ania
@@ -73,7 +73,7 @@ input gift_amount: money DUK
 
 input gift_day: date
 
-move gift: transfers
+move gift: planned
   on gift_day
   leg cash from acc_halina to ania amount gift_amount
 
@@ -85,6 +85,8 @@ version d_records
   known 2024-01-01
   gift_amount = 5000.00 "D-G1: given to Ania"
   gift_day = 2024-05-02 "D-G1"
+
+kind planned: transfers expected
 === expect
 q_family: 0.00 DUK
   cut 2026-10-25

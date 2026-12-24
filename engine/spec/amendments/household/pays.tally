@@ -2,13 +2,15 @@ part pays
   tally 2
   note "Ruchy gospodarstwa poza prawem: czynsz, wydatki, koszty firmy, reguła 15., zakup jednostek, pożyczka Markowi."
 
-kind etf_buys: event certain
+kind etf_buys: event expected
   leg cash: PLN
   leg units: etf_unit
 
-kind promises: transfers uncertain
+kind planned: transfers expected
 
-kind spend_pays: event certain
+kind promises: transfers maybe
+
+kind spend_pays: event expected
   leg cash: any
 
 input buy_dom: int
@@ -100,21 +102,21 @@ move buy[w in wrapper, m in month]: etf_buys
   leg cash from wcash[w] to rynek amount round(units_to_buy[w, m] * etf_price[m], minor(PLN), half-up)
   leg units from rynek to wunits[w] amount units_to_buy[w, m]
 
-move costs_pay[m in month]: transfers
+move costs_pay[m in month]: planned
   on if is_business(day_of(m, costs_pay_5), holidays_pl) then day_of(m, costs_pay_5) else add_business(day_of(m, costs_pay_5), 1, holidays_pl)
   at start_of(m)
   for m
   when cost_net[m] > 0
   leg cash from konto to dostawcy amount cost_net[m] + cost_vat[m]
 
-move invest[w in wrapper, m in month]: transfers
+move invest[w in wrapper, m in month]: planned
   on day_of(m, invest_dom)
   at start_of(m)
   reads invest, konto
   ties by pos(w)
   leg cash from konto to wcash[w] amount invest_amt[w, m]
 
-move marek_back[k in marek_part]: transfers
+move marek_back[k in marek_part]: planned
   on marek_day[k]
   at marek_day[k]
   leg cash from marek to konto amount marek_amt[k]
@@ -124,12 +126,12 @@ move marek_last: promises
   at marek_promise.due
   leg cash from marek to konto amount marek_promise.amt
 
-move marek_lend[k in marek_loan]: transfers
+move marek_lend[k in marek_loan]: planned
   on lend_day[k]
   at lend_day[k]
   leg cash from konto to marek amount lend_amt[k]
 
-move rent_pay[m in month]: transfers
+move rent_pay[m in month]: planned
   on day_of(m, 1)
   at start_of(m)
   for m

@@ -17,7 +17,7 @@ input bank: observed
 input amt: money PLN
 input wd: date
 
-move pay: transfers
+move pay: planned
   on wd
   leg cash from world to konto amount amt
 
@@ -37,6 +37,8 @@ version st
 
 ask p1: count(t in transfers over 2026-03-01 .. 2026-03-31) with wd = 2026-03-05
 ask p2: count(t in transfers over 2026-03-01 .. 2026-03-31) with wd = 2026-03-09
+
+kind planned: transfers expected
 === expect
 p1: 0
   pinned: wd = 2026-03-05

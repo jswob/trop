@@ -17,10 +17,10 @@ place world: outside lives 1900-01-01..
 input pay: money PLN
 input pd: date
 input w: date
-move pay_x: transfers
+move pay_x: planned
   on pd
   leg cash from world to konto amount pay
-move pay_w: transfers
+move pay_w: planned
   on w
   leg cash from world to other amount pay
 input mar: month
@@ -51,6 +51,8 @@ ask o_f_mar: flows(other, 2026-03)
 ask o_f_apr: flows(other, 2026-04)
 ask o_f_w: flows(other, 2026-04-02..2026-04-10)
 ask day_w: pay_w.day
+
+kind planned: transfers expected
 === expect
 amt_w: 100.00 PLN
   cut 2026-04-20

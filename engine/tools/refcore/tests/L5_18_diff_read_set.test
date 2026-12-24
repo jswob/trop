@@ -19,15 +19,15 @@ input u: money PLN
 input n: num
 input z: num
 input dd: date
-move a: transfers
+move a: planned
   on dd
   at dd
   leg cash from world to mix amount h
-move b: transfers
+move b: planned
   on dd
   at dd
   leg cash from world to mix amount x
-move c: transfers
+move c: planned
   on dd
   at dd
   leg cash from world to konto amount h
@@ -59,6 +59,8 @@ version v
   n = 1
   z = 0
   dd = 2026-03-01
+
+kind planned: transfers expected
 === s.tally
 scenario sc over dif2
   tally 2

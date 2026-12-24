@@ -18,7 +18,7 @@ place world: outside lives 2025-01-01..
 input amt: money PLN
 input day: date
 
-move p: transfers
+move p: planned
   on day
   leg cash from world to konto amount amt
 
@@ -32,6 +32,8 @@ version v
   day = 2026-03-10
   opening[konto] = 500.00 PLN at 2026-03-01 start
   opening[konto] = 900.00 PLN at 2026-08-01 start
+
+kind planned: transfers expected
 === expect
 q: (?"konto has no balance before 2026-03-01" (konto), 510.00 PLN, 510.00 PLN)
   unfulfilled: p

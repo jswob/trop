@@ -41,12 +41,12 @@ def rank[p in parties]: int = ?"which money leaves first?" at reader
 def arrive[m in events, p in parties]: num at m.day
   rule community = (if p == ania_tomek then 1 else 0)
 
-move inc: transfers
+move inc: planned
   on d_in
   at d_in
   leg cash from world to acc amount got
 
-move out: transfers
+move out: planned
   on d_out
   at d_out
   leg cash from acc to world amount a_out
@@ -70,6 +70,8 @@ version facts
   d_in = 2025-02-01
   d_out = 2025-03-01
   a_out = 50.00
+
+kind planned: transfers expected
 === expect
 q1: (?"how much came in?" (got), ?"how much came in?" (got))
 ...

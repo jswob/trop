@@ -12,8 +12,8 @@ model family
   on 2026-01-05
   start 2026-01-01
   end 2026-12-31
-  use a = "ana.tally" sha256 "68706e69477e3e58a03c8045cca0809eba9f753f7565facf19ce427acf620205"
-  use b = "ben.tally" sha256 "54159463b5a74aaebc2daa3a80fbc1f9ec515d3158565f215238532203146b34"
+  use a = "ana.tally" sha256 "febb447c617bc0356471e9f36216e8dad109a4895b42d660b5b452c6608f1a59"
+  use b = "ben.tally" sha256 "31861c04cab1e0e69ce8ef4273a05052f4f8beaedf4f69a2d6350429db1728af"
   same a.persons = b.persons
   same a.kid = b.kid
   same a.sav[kid] = b.sav[kid]
@@ -37,7 +37,7 @@ place world: outside lives 1900-01-01..
 input dep_amt: money PLN
 input dep_day: date
 
-move dep: transfers
+move dep: planned
   on dep_day
   leg cash from world to sav[kid] amount dep_amt
 
@@ -51,6 +51,8 @@ version v
   opening[sav[kid]] = 10.00 PLN at 2026-01-01 start "wyciąg"
 
 ask q: bal(sav[kid], 2026-12-31)
+
+kind planned: transfers expected
 === ben.tally
 model ben
   tally 2
@@ -66,7 +68,7 @@ place from_ana: outside lives 1900-01-01..
 input dep_amt: money PLN
 input dep_day: date
 
-move dep_seen: transfers
+move dep_seen: planned
   on dep_day
   leg cash from from_ana to sav[kid] amount dep_amt
 
@@ -80,6 +82,8 @@ version v
   opening[sav[kid]] = 10.00 PLN at 2026-01-01 start "wyciąg"
 
 ask q: bal(sav[kid], 2026-12-31)
+
+kind planned: transfers expected
 === expect ka kb n a.q b.q
 ka: 110.00 PLN
   cut 2026-01-05

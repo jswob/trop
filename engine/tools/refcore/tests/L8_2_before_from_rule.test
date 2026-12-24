@@ -35,12 +35,12 @@ def due2: money PLN at reader
   rule base = amt
   rule low beats base = 0 PLN when amt < lim
 
-move pay: transfers
+move pay: planned
   on dd
   at day
   leg cash from konto to world amount due
 
-move pay2: transfers
+move pay2: planned
   on dd
   at day
   leg cash from world to shop amount due2
@@ -62,6 +62,8 @@ version vb
   extra = 50.00 PLN
 
 ask b1: bal(konto, 2026-06-01)
+
+kind planned: transfers expected
 === s.tally
 scenario sc over r
   tally 2

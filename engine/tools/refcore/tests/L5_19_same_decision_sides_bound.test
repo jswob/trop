@@ -17,18 +17,18 @@ place world: outside lives 1900-01-01..
 input a: money PLN
 input d1: date
 input d2: date
-move in1: transfers
+move in1: planned
   reads other
   on d1
   leg cash from world to wallet amount a + 0 * bal(other)
-move in2: transfers
+move in2: planned
   reads other
   on d2
   leg cash from world to wallet amount a + 0 * bal(other)
-move j1: transfers
+move j1: planned
   on d1
   leg cash from world to w2 amount a
-move j2: transfers
+move j2: planned
   reads other
   on d2
   leg cash from world to w2 amount a + 0 * bal(other)
@@ -48,6 +48,8 @@ version v
   d2 = 2026-03-07 "s"
   same in1 = in2
   same j1 = j2
+
+kind planned: transfers expected
 === expect
 b6: ?"in1 and in2 are one, but the leg at wallet differs on 2026-03-05: 100.00 PLN (in1) and its day 2026-03-07 (in2)" (in1, in2)
   unfulfilled: in1

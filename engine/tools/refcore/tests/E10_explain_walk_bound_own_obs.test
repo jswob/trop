@@ -73,7 +73,7 @@ def avail[m in month]: money PLN = bal(konto) at start_of(m)
 
 def cyv[m in month]: money PLN = bal(cy_a) + bal(cy_b) at start_of(m)
 
-move ca[m in month]: transfers
+move ca[m in month]: planned
   on day_of(m, dec_dom)
   at start_of(m)
   reads cy_a, cy_b
@@ -81,69 +81,69 @@ move ca[m in month]: transfers
   when cyv[m] < big_put
   leg cash from world to cy_a amount small_put
 
-move cb[m in month]: transfers
+move cb[m in month]: planned
   on day_of(m, dec_dom)
   at start_of(m)
   reads cy_a, cy_b
   when cyv[m] < big_put
   leg cash from world to cy_b amount small_put
 
-move rent_pay[m in month]: transfers
+move rent_pay[m in month]: planned
   on day_of(m, pay_dom)
   at start_of(m)
   leg cash from konto to world amount rent
 
-move topup[m in month]: transfers
+move topup[m in month]: planned
   on day_of(m, dec_dom)
   at start_of(m)
   reads pocket
   when bal(pocket) < low_mark
   leg cash from world to konto amount top_amt
 
-move stash[b in box, m in month]: transfers
+move stash[b in box, m in month]: planned
   on day_of(m, dec_dom)
   at start_of(m)
   reads konto
   ties by prio[b, m]
   leg cash from konto to jar[b] amount if avail[m] > high_mark[m] then big_put else small_put
 
-move save[m in month]: transfers
+move save[m in month]: planned
   on day_of(m, dec_dom)
   at start_of(m)
   reads konto
   leg cash from world to savings amount if avail[m] > high_mark[m] then big_put else small_put
 
-move feed[m in month]: transfers
+move feed[m in month]: planned
   on day_of(m, cut_dom)
   at start_of(m)
   reads pocket
   leg cash from konto to shop amount if bal(pocket) > big_put then small_put else feed_amt
 
-move feed2[m in month]: transfers
+move feed2[m in month]: planned
   on day_of(m, cut_dom)
   at start_of(m)
   reads pocket
   leg cash from konto to world amount if bal(pocket) > big_put then small_put else feed_amt
 
-move split[m in month]: transfers
+move split[m in month]: planned
   on day_of(m, dec_dom)
   at start_of(m)
   reads err_box
   leg cash from world to err_box amount if bal(err_box) >= small_put then round(small_put / divisor[m], minor(PLN), half-up) else small_put
 
-move spread[b in box, m in month]: transfers
+move spread[b in box, m in month]: planned
   on day_of(m, dec_dom)
   at start_of(m)
   reads tie_jar
   leg cash from world to tie_jar[b] amount if bal(tie_jar[first]) + bal(tie_jar[second]) > big_put then small_put else big_put
 
-move dole[b in box, m in month]: transfers
+move dole[b in box, m in month]: planned
   on day_of(m, dec_dom)
   at start_of(m)
   reads free_jar
   leg cash from world to free_jar[b] amount if bal(free_jar[b]) > big_put then small_put else big_put
 
-move lean[b in box, m in month]: transfers
+move lean[b in box, m in month]: planned
   on day_of(m, dec_dom)
   at start_of(m)
   reads lean_jar
@@ -232,6 +232,8 @@ version bank_feb
 
 
 ask w2: explain avail[2026-01]
+
+kind planned: transfers expected
 === expect
 w2: walk-bound, read at 3 walk points
   avail[2026-01] at (2026-01-20, stratum 2, stash[first, 2026-01]): 2 400.00 PLN

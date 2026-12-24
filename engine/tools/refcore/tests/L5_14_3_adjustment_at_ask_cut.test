@@ -21,7 +21,7 @@ input dd: date
 
 input seen: date
 
-move pay: transfers
+move pay: planned
   on dd
   leg cash from world to c amount fee
 
@@ -50,6 +50,8 @@ version w
   governs always
   known 2026-07-01
   replace fee = 11.00 PLN
+
+kind planned: transfers expected
 === expect
 a1 (x = adjustments[pay.cash, w]): refused: RUN-NONE adjustments[pay.cash, w] doesn't exist: a field read of it
   cut 2026-03-01

@@ -14,7 +14,7 @@ place eacct: accounts EUR lives 2027-01-01..
 place office: outside lives 2027-01-01..
 input amt: money PLN
 input eamt: money EUR
-move pay[m in months]: transfers
+move pay[m in months]: planned
   on start_of(m)
   leg cash from office to eacct amount eamt
 fill wh
@@ -34,6 +34,8 @@ version v2
   known 2027-03-15
   replace eamt = 90
 ask t: wh.taken[2027-04, a] for a in adjustments over .. where a.adjusts == pay[2027-01]
+
+kind planned: transfers expected
 === expect
 t (a = adjustments[pay[2027-01].cash, v2]): refused: RUN-DOMAIN fill wh: the supply 100.00 PLN and the demand 10.00 EUR of the arc (2027-04; adjustments[pay[2027-01].cash, v2]) have different units
   cut 2027-06-30

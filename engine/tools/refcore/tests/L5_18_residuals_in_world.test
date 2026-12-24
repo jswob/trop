@@ -17,7 +17,7 @@ input bank: observed
 input amt[k in ks]: money PLN
 input pd: date
 
-move pay[k in ks]: transfers
+move pay[k in ks]: planned
   on pd
   leg cash from world to jar[k] amount amt[k]
 
@@ -40,6 +40,8 @@ version st
 
 ask rs: residuals jar[b] 2026-03 in sc
 ask rp: residuals jar[b] 2026-03
+
+kind planned: transfers expected
 === sc.tally
 scenario sc over rf
   tally 2

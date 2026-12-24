@@ -29,11 +29,11 @@ input dd: date
 
 input r[p in crew]: money PLN
 
-move one: transfers
+move one: planned
   on dd
   leg cash from world to c amount h
 
-move pay[p in crew on dd]: transfers
+move pay[p in crew on dd]: planned
   on dd
   leg cash from world to c amount who
 
@@ -57,6 +57,8 @@ ask a1: diff(bal(c, 2026-12-31)) in sc against o
 ask a2: diff(bal(c, 2026-12-31)) in sc against o partial
 ask a3: bal(c, 2026-12-31) partial
 ask a4: bal(c, 2026-12-31) in sc partial
+
+kind planned: transfers expected
 === s.tally
 scenario sc over o
   tally 2

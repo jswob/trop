@@ -27,17 +27,17 @@ input d0: date
 input d1: date
 input rd[r in regions]: date reading
 
-move pay[d in wk]: transfers
+move pay[d in wk]: planned
   on d
   at d
   leg cash from konto to shop amount fee
 
-move one[p in accounts on add_business(d0, 1, cal[region])]: transfers
+move one[p in accounts on add_business(d0, 1, cal[region])]: planned
   on d1
   at lifespan(p).from
   leg cash from p to shop amount fee
 
-move pay2[d in wk where false]: transfers
+move pay2[d in wk where false]: planned
   on d
   leg cash from konto to shop amount fee
 
@@ -61,5 +61,7 @@ version c
   cal[de] = calendar(weekends [sun])
 
 ask q: bal(konto, 2026-01-31)
+
+kind planned: transfers expected
 === expect
 refused: LOAD-LAWDATE move one's key p reads law-dated region with no law date: its at reads p (g1_b_on.tally:29)

@@ -36,11 +36,11 @@ place konto: accounts PLN lives 2026-01-01..
 place world: outside lives 1900-01-01..
 place unexplained: outside lives 1900-01-01..
 
-move pay: transfers
+move pay: planned
   on pay_day
   leg cash from world to konto amount pay_amt
 
-move rent[m in month]: transfers
+move rent[m in month]: planned
   on day_of(m, rent_dom)
   leg cash from konto to world amount rent_amt
 
@@ -73,6 +73,8 @@ ask e4: argmin(bal(konto, d) from 2026-11-01 for d in 2026-11-01 .. 2026-11-30 s
 ask e4b: explain bal(konto, 2026-11-10) from 2026-11-01
 ask e5: argmin(bal(konto, d) for d in 2026-11-01 .. 2026-11-30 step 1 day) ties by d
 ask e5b: explain bal(konto, 2026-11-10)
+
+kind planned: transfers expected
 === expect
 e1: 1 020.00 PLN
   balance of konto (PLN) at the end of 2026-04-15

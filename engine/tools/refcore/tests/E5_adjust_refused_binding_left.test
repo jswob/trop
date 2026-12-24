@@ -15,9 +15,9 @@ model hh
 source plan "plan"
 source act "act"
 unit PLN: currency minor 0.01
-kind tips: event certain
+kind tips: event expected
   leg cash: PLN
-kind waivers: event certain
+kind waivers: event expected
 place konto: accounts PLN lives 2019-05-01..
 place other: accounts PLN lives 2019-05-01..
 place landlord: outside lives 1900-01-01..
@@ -25,7 +25,7 @@ input total: money PLN
 input tenants[m in months]: int
 input dom: int
 
-move rent[m in months]: transfers
+move rent[m in months]: planned
   on day_of(m, dom)
   at start_of(m)
   leg cash from konto to landlord amount round(total / tenants[m], minor(PLN), half-even)
@@ -55,6 +55,8 @@ ask oth: bal(other, 2026-06-30)
 ask q: flows(rent, 2026-05-01 .. 2026-05-31), bal(konto, 2026-06-30)
 ask n: count(a in adjustments over ..)
 ask l: a.change for a in adjustments over ..
+
+kind planned: transfers expected
 === expect
 before: (8 000.00 PLN, 9 000.00 PLN)
   unfulfilled: rent[2026-01]

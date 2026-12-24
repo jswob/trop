@@ -13,7 +13,7 @@ model household
 source plan "plan"
 unit PLN: currency minor 0.01
 kind persons
-kind gifts: event certain
+kind gifts: event expected
   leg cash: PLN
 place konto: accounts PLN lives 2019-05-01..
 place world: outside lives 1900-01-01..

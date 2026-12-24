@@ -19,10 +19,10 @@ input pay: money PLN
 input pay2: money PLN
 def q: money PLN
   rule base = round(pay / z, minor(PLN), half-even)
-move bad: transfers
+move bad: planned
   on w
   leg cash from world to konto amount q
-move ps: transfers
+move ps: planned
   on w4
   leg cash from world to sav amount pay2
 version v
@@ -50,6 +50,8 @@ ask ok: bal(konto, 2026-03-31) with z = 4
 ask ck: check q == pay
 ask ex: explain bal(konto, 2026-03-31)
 ask pr: bal(konto, 2026-03-31) from 2026-03-01
+
+kind planned: transfers expected
 === expect a0
 a0: refused: RUN-DIV division by zero
   assumed: the card names no divisor (z)

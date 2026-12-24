@@ -29,12 +29,12 @@ place world: outside lives 1900-01-01..
 def src: key pots = if zero / zero > 0 then pot else pot
 def snk: key sinks = if zero / zero > 0 then sink else sink
 
-move sw: transfers
+move sw: planned
   on day
   reads konto
   leg cash from konto to world amount max(0 PLN, bal(konto, add_days(day, ahead)) from day - amt)
 
-move sw_b: transfers
+move sw_b: planned
   on day
   reads savings
   leg cash from src to snk amount amt + 0 * bal(savings)
@@ -54,6 +54,8 @@ version v
   opening[konto] = 100.00 PLN at 2026-01-01 start
   opening[savings] = 50.00 PLN at 2026-01-01 start
   opening[pot] = 0 PLN at 2026-01-01 start
+
+kind planned: transfers expected
 === expect
 q: refused: RUN-DIV division by zero
   cut 2026-06-30

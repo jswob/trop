@@ -10,7 +10,7 @@ model t
 
 source s "s"
 unit PLN: currency minor 0.01
-kind waivers: event certain
+kind waivers: event expected
 input wd: date
 
 move wv[a in adjustments on wd where a.of_leg == "cash"]: waivers

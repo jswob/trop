@@ -10,15 +10,15 @@ model family
   on 2026-01-05
   start 2026-01-01
   end 2026-12-31
-  use a = "ana.tally" sha256 "0b0615a67a4ae71646df39a5edbd8b0a4fe46b72c4f53654cfa7eaa10b6a9a81"
-  use b = "ben.tally" sha256 "4f927bb0b7b8b6a1acfc3c6b41ae7af8e9f8b78b4e5a331024f351ac66548a01"
+  use a = "ana.tally" sha256 "9b516ede29343da00db6c48b5c20c40e3396cb3635ad0a74aab3f56d0035f2ee"
+  use b = "ben.tally" sha256 "a859751609ae2562e70f0037de5f206e87e48f6170df11d23a66b3236e7143e9"
 
 source plan "plan"
 unit PLN: currency minor 0.01
 input jday: date
 input jamt: money PLN
 
-move help: transfers
+move help: planned
   on jday
   leg cash from a.konto to b.konto amount jamt
 
@@ -35,6 +35,8 @@ ask kb: bal(b.konto, 2026-12-31)
 ask kb0: bal(b.konto, 2026-04-30)
 ask ka: bal(a.konto, 2026-12-31)
 ask ka0: bal(a.konto, 2026-04-30)
+
+kind planned: transfers expected
 === ana.tally
 model ana
   tally 2
@@ -52,11 +54,11 @@ input pay_dom: int
 input gift_amt: money PLN
 input gift_day: date
 
-move wage[m in months]: transfers
+move wage[m in months]: planned
   on day_of(m, pay_dom)
   leg cash from world to konto amount wage_amt
 
-move gift: transfers
+move gift: planned
   on gift_day
   leg cash from konto to to_ben amount gift_amt
 
@@ -71,6 +73,8 @@ version v
   opening[konto] = 500.00 PLN at 2026-01-01 start "wyciąg"
 
 ask q: bal(konto, 2026-12-31)
+
+kind planned: transfers expected
 === ben.tally
 model ben
   tally 2
@@ -85,7 +89,7 @@ place from_ana: outside lives 1900-01-01..
 input gift_in: money PLN
 input gift_day: date
 
-move gift_in_m: transfers
+move gift_in_m: planned
   on gift_day
   leg cash from from_ana to konto amount gift_in
 
@@ -98,6 +102,8 @@ version v
   opening[konto] = 200.00 PLN at 2026-01-01 start "wyciąg"
 
 ask q: bal(konto, 2026-12-31)
+
+kind planned: transfers expected
 === expect kb kb0 ka ka0
 kb: 500.00 PLN
   cut 2026-01-05

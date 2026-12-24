@@ -6,7 +6,7 @@ part pl_benefits
 
 source b800_act "Ustawa o pomocy państwa w wychowywaniu dzieci (tekst jednolity)"
 
-kind b800_pay_pays: event certain
+kind b800_pay_pays: event expected
   leg cash: any
 
 input b800_age: int

@@ -21,7 +21,7 @@ place konto: accounts PLN lives 2019-05-01..
 place savings: accounts PLN lives 2019-05-01..
 place landlord: outside lives 1900-01-01..
 
-move rent[m in months]: transfers
+move rent[m in months]: planned
   on add_days(start_of(m), rent_off)
   leg cash from konto to landlord amount rent_amt
 
@@ -43,6 +43,8 @@ version stmt
 
 ask q1: observed(rent[2026-03]).cash.amount, observed(rent[2026-03]).cash.from == none
 ask q2: observed(rent[2026-03]).cash.to, observed(rent[2026-03]).day
+
+kind planned: transfers expected
 === expect
 q1: (2 800.00 PLN, true)
   cut 2026-10-20

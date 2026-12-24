@@ -45,6 +45,8 @@ unit EUR: currency minor 0.01
 
 unit PLN: currency minor 0.01
 
+kind planned: transfers expected
+
 axis cmp_spouses
   a_is_f2 "the French spouse fr_a is friend 2 and fr_b is friend 3 (the composition does not say)"
   b_is_f2 "the French spouse fr_b is friend 2 and fr_a is friend 3"
@@ -296,12 +298,12 @@ def zahlbetrag[g in incgroup, a in agegroup]: money EUR at reader
   rule adult beats base v dt2026 = dt_amount[g, a] - kindergeld when a == a18
   rule base v dt2026 = dt_amount[g, a] - round(kindergeld / zahlbetrag_2, minor(EUR), half-up)
 
-move debt_pay[i in friend, j in friend where j != i]: transfers
+move debt_pay[i in friend, j in friend where j != i]: planned
   on debts_day
   at debts_day
   leg cash from pln[friend_person[i]] to pln[friend_person[j]] amount owe[i, j]
 
-move maint[c in child]: transfers
+move maint[c in child]: planned
   on maint_day
   at maint_day
   leg cash from eur[de_u] to eur[child_person[c]] amount unterhalt[c]

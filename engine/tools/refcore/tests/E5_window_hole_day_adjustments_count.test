@@ -14,7 +14,7 @@ place world: outside lives 1900-01-01..
 input amt: money PLN
 input w: date
 input d_at: date
-move pay: transfers
+move pay: planned
   on w
   at d_at
   leg cash from world to konto amount amt
@@ -36,6 +36,8 @@ version a1
   known 2026-03-20
   replace amt = 150.00 PLN "s"
 ask adj: count(a in adjustments over 2026-03 .. 2026-04)
+
+kind planned: transfers expected
 === expect
 adj: ?"date within window(2026-03-03, 2026-03-25) not precise enough for the day of pay" (w)
   unknown day: w

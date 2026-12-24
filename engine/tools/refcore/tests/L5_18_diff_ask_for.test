@@ -22,17 +22,17 @@ input dd: int
 input d0: date
 input amt2: money PLN
 
-move one[k in ks]: transfers
+move one[k in ks]: planned
   on dk[k]
   at d0
   leg cash from world to jar[k] amount amt
 
-move two: transfers
+move two: planned
   on dj
   at d0
   leg cash from world to konto amount amt2
 
-move pay[m in months]: transfers
+move pay[m in months]: planned
   on day_of(m, dd)
   at start_of(m)
   leg cash from world to konto amount amt
@@ -63,6 +63,8 @@ version st
   bank[r4] = (on: 2026-03-05, kind: transfers, leg cash from world to jar[b] amount 10.00 PLN) "r4"
 ask h2: diff(dk[k]) in sd against pw for k in [b] law 2026-03-01
 ask h3: diff(dk[j] for j in ks) in sd against pw for k in ks law 2026-03-01
+
+kind planned: transfers expected
 === B1_diff_for_sc.tally
 scenario sc over pw
   tally 2

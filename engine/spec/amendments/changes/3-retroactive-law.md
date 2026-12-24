@@ -31,7 +31,7 @@
 +  on a.day
 +  fulfils a
  
- move health_settle_back[y in tax_year]: transfers
+ move health_settle_back[y in tax_year]: planned
  …
  version vat_2026
    …

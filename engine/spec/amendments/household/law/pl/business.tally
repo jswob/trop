@@ -8,7 +8,7 @@ source ryczalt_act "Ustawa o zryczałtowanym podatku dochodowym od niektórych p
 
 source vat_act "Ustawa o podatku od towarów i usług (tekst jednolity)"
 
-kind health_pay_pays: event certain
+kind health_pay_pays: event expected
   leg cash: any
 
 index form = [ryczalt, scale, linear]
@@ -112,7 +112,7 @@ def zus_base[m in month]: money PLN at start_of(m)
 
 def zus_social[m in month]: money PLN = sum(round(zus_base[m] * zus_rate[z], minor(PLN), half-up) for z in zus_part where zus_due[z, zus_stage[m]] and (z != sickness or sickness_opt)) at start_of(m)
 
-move client_pay[c in client over .., m in month]: transfers
+move client_pay[c in client over .., m in month]: planned
   on pay_day[c, m]
   at start_of(m)
   for m
@@ -126,49 +126,49 @@ move health_pay[m in month]: health_pay_pays
   when zus_stage[m] != inactive
   leg cash from konto to zus amount health_month[m]
 
-move health_settle_back[y in tax_year]: transfers
+move health_settle_back[y in tax_year]: planned
   on health_settle_day[y]
   at start_of(y)
   for y
   when health_settle[y] < 0
   leg cash from zus to konto amount -health_settle[y]
 
-move health_settle_pay[y in tax_year]: transfers
+move health_settle_pay[y in tax_year]: planned
   on health_settle_day[y]
   at start_of(y)
   for y
   when health_settle[y] > 0
   leg cash from konto to zus amount health_settle[y]
 
-move pit28_pay[y in tax_year]: transfers
+move pit28_pay[y in tax_year]: planned
   on return_day[y]
   at start_of(y)
   for y
   when pit28_due[y] > 0
   leg cash from konto to urzad_skarbowy amount pit28_due[y]
 
-move pit28_refund[y in tax_year]: transfers
+move pit28_refund[y in tax_year]: planned
   on add_days(return_day[y], refund_days)
   at start_of(y)
   for y
   when pit28_due[y] < 0
   leg cash from urzad_skarbowy to konto amount -pit28_due[y]
 
-move ryczalt_pay[m in month]: transfers
+move ryczalt_pay[m in month]: planned
   on if is_business(add_months(day_of(m, ryczalt_pay_20), 1), holidays_pl) then add_months(day_of(m, ryczalt_pay_20), 1) else add_business(add_months(day_of(m, ryczalt_pay_20), 1), 1, holidays_pl)
   at start_of(m)
   for m
   when ryczalt_adv[m] > 0
   leg cash from konto to urzad_skarbowy amount ryczalt_adv[m]
 
-move vat_pay[m in month]: transfers
+move vat_pay[m in month]: planned
   on vat_day[m]
   at start_of(m)
   for m
   when vat_due[m] > 0
   leg cash from konto to urzad_skarbowy amount vat_due[m]
 
-move zus_social_pay[m in month]: transfers
+move zus_social_pay[m in month]: planned
   on if is_business(add_months(day_of(m, zus_pay_dom), 1), holidays_pl) then add_months(day_of(m, zus_pay_dom), 1) else add_business(add_months(day_of(m, zus_pay_dom), 1), 1, holidays_pl)
   at start_of(m)
   for m

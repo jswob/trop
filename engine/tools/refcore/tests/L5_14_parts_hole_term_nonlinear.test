@@ -44,16 +44,16 @@ input out_amt: money PLN
 input r: int
 def arrive[m in events, p in parties]: num at m.day
   rule base = if p == ania then 1 else 0
-move sp_if: transfers
+move sp_if: planned
   on out_day
   leg cash from k_if to world amount out_amt
-move sp_cmp: transfers
+move sp_cmp: planned
   on out_day
   leg cash from k_cmp to world amount out_amt
-move sp_mm: transfers
+move sp_mm: planned
   on out_day
   leg cash from k_mm to world amount out_amt
-move sp_open: transfers
+move sp_open: planned
   on out_day
   leg cash from k_open to world amount out_amt
 ask q_if: bal(k_if, 2026-03-31) of ania, bal(k_if, 2026-03-31) of tomek
@@ -82,6 +82,8 @@ version v
   out_day = 2026-03-01
   out_amt = 30.00 PLN
   r = ?"which?"
+
+kind planned: transfers expected
 === expect
 q_cmp: (?"k_cmp: 70.00 PLN may be ania's: which?" (k_cmp), ?"k_cmp: 70.00 PLN may be tomek's: which?" (k_cmp))
 ...

@@ -19,7 +19,7 @@
 +
 +unit EUR: currency minor 0.01
 +
-+kind exchanges: event certain
++kind exchanges: event expected
 +  leg eur: EUR
 +  leg pln: PLN
 +
@@ -49,7 +49,7 @@
 +  leg eur from konto_eur to kantor_eur amount bal(konto_eur)
 +  leg pln from kantor_pln to konto amount round(bal(konto_eur) * fx_eur, minor(PLN), down)
 +
-+move wage_eur[j in job over .., m in month]: transfers
++move wage_eur[j in job over .., m in month]: planned
 +  on day_of(m, wage_eur_25)
 +  at start_of(m)
 +  for m

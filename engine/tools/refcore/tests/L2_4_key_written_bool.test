@@ -16,7 +16,7 @@ unit etf_unit "a fund unit"
 
 kind persons
 
-kind gifts: event certain
+kind gifts: event expected
   leg cash: PLN
 
 place konto[p in persons]: accounts PLN lives 2026-01-01..

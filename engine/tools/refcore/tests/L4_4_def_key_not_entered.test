@@ -14,10 +14,10 @@ input amt: money PLN
 input go: bool
 input dp: date
 input yy: year
-move pay: transfers
+move pay: planned
   on dp
   leg cash from acct to shop amount amt
-move new: transfers
+move new: planned
   on dp
   when go
   leg cash from acct to shop amount amt
@@ -45,6 +45,8 @@ ask k3: thru[x] for x in transfers over yy as known x.day
 ask k4: x.change for x in adjustments over yy as known x.adjusts.day
 ask k5: plain[x] for x in adjustments over yy as known x.adjusts.day
 ask k6: thro[x] for x in adjustments over yy as known x.adjusts.day
+
+kind planned: transfers expected
 === expect
 k1 (x = pay): 5.00 PLN
   unfulfilled: pay

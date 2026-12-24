@@ -10,9 +10,9 @@ model p
 
 source s "s"
 unit PLN: currency minor 0.01
-kind pays: event certain
+kind pays: event expected
   leg cash: PLN
-kind xs: event certain
+kind xs: event expected
   leg cash: PLN
 place konto: accounts PLN lives 2026-01-01..
 place work: outside lives 1900-01-01..

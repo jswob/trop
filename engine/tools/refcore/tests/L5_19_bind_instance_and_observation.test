@@ -17,7 +17,7 @@ input rent_amt: money PLN
 input rent_day: date
 input bank: observed
 
-move rent: transfers
+move rent: planned
   on rent_day
   leg cash from konto to landlord amount rent_amt
 
@@ -37,6 +37,8 @@ version stmt
 
 ask q: count(x in transfers over 2026-03)
 ask n: sum(x.cash.amount for x in transfers over 2026-03)
+
+kind planned: transfers expected
 === expect
 n: 2 000.00 PLN
   cut 2026-04-01

@@ -9,7 +9,7 @@ model ch
 source src "own"
 unit PLN: currency minor 0.01
 index ns = 1..3
-kind sales: transfers
+kind sales: transfers expected
   attr mark: num
 place konto: accounts PLN lives 2026-01-01..
 place sav: accounts PLN lives 2026-01-01..
@@ -41,7 +41,7 @@ move sale: sales
   leg cash from world to konto amount round(gs * r1, minor(PLN), half-up)
   attr mark = r1
 def q: num PLN = quantile(bal(konto, dp) - gain * wn, lev) to 0.01 PLN
-move act: transfers
+move act: planned
   on db
   reads idle, konto
   leg cash from world to sav amount round(off + bal(idle) + (q), minor(PLN), half-up)
@@ -91,5 +91,7 @@ ask zp: q paths 10 seed 7 path 1
 ask zq: q paths 10 seed 7 path 2
 ask zx: mean(q)
 ask zc: q == q paths 10 seed 7 path 2
+
+kind planned: transfers expected
 === expect
 refused: LOAD-ASKONLY quantile(bal(konto, dp) - gain * wn, lev) has no closed form outside an ask, and ask zp reads q: write (bal(konto, dp) + (quantile(-(gain * wn), lev) to 0.01 PLN)) (m.tally:40)

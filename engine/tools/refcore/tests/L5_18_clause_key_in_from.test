@@ -15,7 +15,7 @@ input n: num
 input fee: money PLN
 input dp: date
 input dd[k in ks]: date
-move pay: transfers
+move pay: planned
   on dp
   leg cash from world to c amount fee
 ask q: n for k in ks with n = bal(c, 2026-12-31) from dd[k] / 1 PLN
@@ -31,6 +31,8 @@ version v
   dd[1] = 2026-02-01
   dd[2] = 2026-12-01
   opening[c] = 0.00 PLN at 2026-01-01 start
+
+kind planned: transfers expected
 === expect
 q (k = 1): 20
   pinned: n = 20

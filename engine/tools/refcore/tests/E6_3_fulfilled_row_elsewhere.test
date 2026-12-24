@@ -20,7 +20,7 @@ input bank: observed
 input amt[m in month]: money PLN
 input d5[m in month]: int
 
-move rent[m in month]: transfers
+move rent[m in month]: planned
   on day_of(m, d5[m])
   leg cash from pot to landlord amount amt[m]
 
@@ -48,6 +48,8 @@ version q1
   covers pot, pot2
   bank[a1] = (on: 2026-01-07, kind: transfers, leg cash from pot2 to world2 amount 110.00 PLN, fulfils: rent[2026-01]) "jan"
   bank[a2] = (on: 2026-02-09, kind: transfers, leg cash from pot2 to world2 amount 120.00 PLN, fulfils: rent[2026-02]) "feb"
+
+kind planned: transfers expected
 === expect rs rs2
 rs: residuals pot 2026-01-01 .. 2026-03-31
   2026-01 move rent: model -100.00 PLN, observed 0.00 PLN, difference 100.00 PLN

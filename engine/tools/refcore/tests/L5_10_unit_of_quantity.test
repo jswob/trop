@@ -14,7 +14,7 @@ source s "s"
 unit PLN: currency minor 0.01
 kind notes: unit
 kind brokerages: place any min 0 outside
-kind trades: event certain
+kind trades: event expected
   leg units: notes
   leg cash: PLN
 place konto: accounts PLN lives 2019-01-01..

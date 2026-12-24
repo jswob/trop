@@ -18,7 +18,7 @@ input bank: observed
 input amt: money PLN
 input dom: int
 
-move rent[m in months]: transfers
+move rent[m in months]: planned
   on day_of(m, dom)
   leg cash from konto to shop amount amt
 
@@ -51,6 +51,8 @@ version st3
   bank[q2] = (on: 2026-03-07, kind: transfers, leg cash from konto to shop amount 6.00 PLN) "q2"
 
 ask gb: residuals konto 2026-03 by cat
+
+kind planned: transfers expected
 === expect
 gb: residuals konto 2026-03 by cat
   2026-03 unexplained: model 0.00 PLN, observed -6.00 PLN, difference -6.00 PLN

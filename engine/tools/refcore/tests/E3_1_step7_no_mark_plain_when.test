@@ -29,12 +29,12 @@ input ten: int
 input dz[m in month]: int
 input guess: money PLN
 
-move rent[m in month where ten / dz[m] > 0]: transfers
+move rent[m in month where ten / dz[m] > 0]: planned
   on day_of(m, d5)
   when ok[m]
   leg cash from pot to landlord amount amt
 
-move top[m in month]: transfers
+move top[m in month]: planned
   on day_of(m, d20)
   leg cash from konto to shop amount flows(rent, m)
 
@@ -42,7 +42,7 @@ def loose[m in month]: money PLN at start_of(m)
   rule guessed = guess
   rule seen beats guessed = sum(o.cash.amount for o in bank over m where o.fulfils == none) when covered(card, m)
 
-move zed[m in month]: transfers
+move zed[m in month]: planned
   on day_of(m, d20)
   leg cash from konto to shop amount loose[m]
 
@@ -50,7 +50,7 @@ move zed[m in month]: transfers
 input bank2: observed
 input ok2[m in month]: bool
 
-move own[m in month where ten / dz[m] > 0]: transfers
+move own[m in month where ten / dz[m] > 0]: planned
   on day_of(m, d5)
   when ok2[m]
   leg cash from pot to landlord amount amt + ln[m]
@@ -59,7 +59,7 @@ def ln[m in month]: money PLN at start_of(m)
   rule guessed = guess
   rule seen beats guessed = sum(o.cash.amount for o in bank2 over m where o.fulfils == none) when covered(konto, m)
 
-move dd[m in month]: transfers
+move dd[m in month]: planned
   reads konto
   on day_of(m, d5)
   when ok[m]
@@ -79,7 +79,7 @@ def fo[m in month]: money PLN = flows(own, m)
 
 input lim: money PLN
 
-move dr[m in month]: transfers
+move dr[m in month]: planned
   reads konto
   on day_of(m, d5)
   when bal(konto) > lim
@@ -184,6 +184,8 @@ ask ez: explain loose[2026-02]
 ask en: explain ln[2026-02]
 
 ask ed: explain dl[2026-02]
+
+kind planned: transfers expected
 === expect qo emx exm edw qdw
 qo: ?"own[2026-02] on 2026-02-05 changed after it was paid (version febk); is back pay due, and when?" (own[2026-02])
   unfulfilled: own[2026-02]

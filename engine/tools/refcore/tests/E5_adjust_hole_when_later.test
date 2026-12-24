@@ -19,7 +19,7 @@ input tenants[m in months]: int
 input dom: int
 input seats[m in months]: int
 
-move rent[m in months]: transfers
+move rent[m in months]: planned
   on day_of(m, dom)
   at start_of(m)
   when seats[m] > 0
@@ -44,6 +44,8 @@ version late
 ask before: bal(konto, 2026-04-30)
 ask q: flows(rent, 2026-05-01 .. 2026-05-31), bal(konto, 2026-06-30)
 ask early: flows(rent, 2026-03-01 .. 2026-04-30)
+
+kind planned: transfers expected
 === expect
 before: 8 000.00 PLN
   unfulfilled: rent[2026-01]

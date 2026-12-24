@@ -22,11 +22,11 @@ place src: accounts DUK lives 2025-01-01..
 
 place gone: accounts DUK lives 2025-01-01..2025-01-05
 
-move a: transfers
+move a: planned
   on d0
   leg cash from src to gone amount amt
 
-move ab: transfers
+move ab: planned
   on d0
   leg cash from src to gone amount amt
 
@@ -40,6 +40,8 @@ version facts
   d0 = 2025-01-10
   opening[src] = 500.00 DUK at 2025-01-01 start
   opening[gone] = 0 DUK at 2025-01-01 start
+
+kind planned: transfers expected
 === expect
 q: refused: RUN-LIFESPAN a.cash moves into or out of gone outside its lifespan
   cut 2025-12-31

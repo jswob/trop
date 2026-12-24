@@ -18,10 +18,10 @@ input pay: money PLN
 input out: money PLN
 input pd: date
 input out_day: date
-move pay_in: transfers
+move pay_in: planned
   on pd
   leg cash from world to owed amount pay
-move pay_out: transfers
+move pay_out: planned
   on out_day
   leg cash from owed to other amount out
 version v_card
@@ -45,6 +45,8 @@ ask f_other: flows(other, 2026-04)
 ask f_other_p3: flows(other, 2026-04) with pd = 2026-04-03
 ask n_out: count(t in transfers over 2026-04 where t.cash.to == other)
 ask n_out_p3: count(t in transfers over 2026-04 where t.cash.to == other) with pd = 2026-04-03
+
+kind planned: transfers expected
 === expect
 f_other: 80.00 PLN
 ...

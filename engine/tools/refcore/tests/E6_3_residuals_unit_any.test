@@ -21,12 +21,12 @@ place konto: accounts PLN lives 2019-05-01..
 place ekonto: accounts EUR lives 2019-05-01..
 place shop: outside lives 1900-01-01..
 
-move pay[m in months]: transfers
+move pay[m in months]: planned
   on day_of(m, dom)
   at start_of(m)
   leg cash from konto to shop amount pln_amt
 
-move epay[m in months]: transfers
+move epay[m in months]: planned
   on day_of(m, dom)
   at start_of(m)
   leg cash from ekonto to shop amount eur_amt
@@ -50,6 +50,8 @@ version st
   bank[r2] = (on: 2026-02-06, kind: transfers, leg cash from ekonto to shop amount 20.00 EUR, fulfils: epay[2026-02]) "l2"
 
 ask led: residuals shop 2026-02
+
+kind planned: transfers expected
 === expect
 led: residuals shop 2026-02
   ledger EUR:

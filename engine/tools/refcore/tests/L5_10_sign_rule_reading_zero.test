@@ -18,11 +18,11 @@ input amt: money PLN
 input day: date
 input day2: date
 
-move top: transfers
+move top: planned
   on day2
   leg cash from world to z amount amt
 
-move p: transfers
+move p: planned
   on day
   reads y, z
   leg cash from world to y amount amt + 0 * bal(y) + 0 * bal(z)
@@ -46,6 +46,8 @@ version st
   stated[y] = 0 PLN at 2026-01-31 end
   stated[z] = 0 PLN at 2026-01-31 end
 ask q: bal(y, 2026-01-31), bal(z, 2026-01-31), bal(world, PLN, 2026-01-31)
+
+kind planned: transfers expected
 === expect
 q: (0.00 PLN, 0.00 PLN, 10.00 PLN)
   anchor: z 2026-01-31 end, stated 0.00 PLN, difference -30.00 PLN

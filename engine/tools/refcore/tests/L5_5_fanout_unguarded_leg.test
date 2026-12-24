@@ -32,11 +32,11 @@ def pay: money DUK at d1
   rule base = p_lo
   rule hi beats base = p_hi when pa == hi
 
-move salary: transfers
+move salary: planned
   on d1
   leg cash from world to konto amount pay
 
-move charge: transfers
+move charge: planned
   on d1
   leg cash from konto to world amount fee
 
@@ -52,6 +52,8 @@ version v
   p_hi = 1200.00
   d1 = 2026-03-01
   fee = 10.00
+
+kind planned: transfers expected
 === expect
 q_fc: 10.00 DUK
   unfulfilled: charge

@@ -17,14 +17,14 @@ place w: outside lives 2000-01-01..
 input d: date question "when?"
 input e: date
 input amt: money DUK
-move p: transfers
+move p: planned
   on d
   reads x
   leg cash from x to w amount max(0, bal(x))
-move f: transfers
+move f: planned
   on e
   leg cash from w to x amount amt
-move g: transfers
+move g: planned
   on e
   leg cash from w to y amount amt
 ask a: bal(x, 2026-01-31), bal(y, 2026-01-31), flows(g, 2026-01)
@@ -36,6 +36,8 @@ version v
   opening[y] = 0.00 DUK at 2026-01-01 start "o"
   e = 2026-01-10
   amt = 10.00 DUK
+
+kind planned: transfers expected
 === expect
 a: (?"when?" (d), 10.00 DUK, 10.00 DUK)
   unfulfilled: f

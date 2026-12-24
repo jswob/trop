@@ -24,7 +24,7 @@ input h: money PLN
 input k: money PLN
 input c[x in ks]: bool
 
-move pay: transfers
+move pay: planned
   on pday
   leg cash from market to konto amount amt
 
@@ -47,6 +47,8 @@ version v
 ask mc1: k * r2 partial
 ask mc2: r2 * k + k partial
 ask mc3: k * r2 * rate partial
+
+kind planned: transfers expected
 === expect
 mc1: 10.00 PLN × ?"what rate" (r2)
   cut 2026-06-10

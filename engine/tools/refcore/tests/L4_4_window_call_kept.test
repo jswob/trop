@@ -18,10 +18,10 @@ input hi: date
 input k: int
 def gd: date
   rule base = window(wd, add_days(wd, k))
-move pay: transfers
+move pay: planned
   on window(lo, hi)
   leg cash from world to konto amount amt
-move pay2: transfers
+move pay2: planned
   on gd
   leg cash from world to konto amount amt
 version v
@@ -37,6 +37,8 @@ version v
 ask b: bal(konto, 2026-05-31)
 ask b2_p: bal(konto, 2026-06-30) with gd = 2026-06-02
 ask g: gd
+
+kind planned: transfers expected
 === expect
 b: ?"date within window(2026-05-04, 2026-05-06) not precise enough for the day of pay" (pay) ?"date within window(2026-06-01, 2026-06-03) not precise enough for the day of pay2" (gd)
   unknown day: gd

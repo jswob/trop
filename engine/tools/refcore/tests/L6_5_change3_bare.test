@@ -20,7 +20,7 @@ part change3
 
 source pit_2027_retro "Ustawa z 2028-06-15, art. 2: stosuje się od 2027-01-01"
 
-kind waivers: event certain
+kind waivers: event expected
 input refund_day: date
 input act_day: date
 
@@ -51,7 +51,7 @@ index tax_years = year 2026..2040
 kind persons
 kind jobs
 kind loans
-kind wages: event certain
+kind wages: event expected
   leg cash: PLN
 
 place konto[p in persons]: accounts PLN lives 2019-05-01..
@@ -97,9 +97,9 @@ version home_2026
   opening[konto[ben]] = 3 150.00 PLN at 2026-10-01 start "wyciąg"
   pit_scale: [0, inf) = 12 % * x "art. 27"
 
-kind pit_advances: event certain
+kind pit_advances: event expected
   leg cash: PLN
-kind pit_settlements: event certain
+kind pit_settlements: event expected
   leg cash: PLN
 kind tax_offices: place PLN signed outside
 place fisc: tax_offices lives 1900-01-01..

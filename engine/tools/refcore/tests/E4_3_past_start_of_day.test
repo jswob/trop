@@ -16,15 +16,15 @@ input d10: date
 input d30: date
 input half: num
 def ahead: num PLN = bal(sav, d30) from d10
-move wage: transfers
+move wage: planned
   on d10
   leg cash from world to sav amount round(half * two, minor(PLN), half-up)
-move a_look: transfers
+move a_look: planned
   on d10
   reads sav
   before b_half
   leg cash from konto to world amount round(ahead * half, minor(PLN), half-up)
-move b_half: transfers
+move b_half: planned
   on d10
   reads sav
   leg cash from sav to world amount round(bal(sav, d10 start) * half, minor(PLN), half-up)
@@ -41,6 +41,8 @@ version v
   opening[sav] = 200 PLN at 2026-01-01 start
 ask a: b_half.cash.amount, a_look.cash.amount
 ask b: bal(konto, 2026-04-01), bal(konto, 2026-04-01) from 2026-02-01, bal(konto, 2026-04-01) from 2026-03-10
+
+kind planned: transfers expected
 === expect
 a: (100.00 PLN, 100.00 PLN)
   unfulfilled: wage

@@ -40,19 +40,19 @@ input dom: int
 
 input live: bool
 
-move by_hand_when[m in months]: transfers
+move by_hand_when[m in months]: planned
   on if is_business(day_of(m, dom), cal) then day_of(m, dom) else add_business(day_of(m, dom), 1, cal)
   at start_of(m)
   when live
   leg cash from payer to konto2 amount amt
 
-move plain_when[m in months]: transfers
+move plain_when[m in months]: planned
   on day_of(m, dom)
   at start_of(m)
   when live
   leg cash from payer to konto7 amount amt
 
-move dec2[m in months]: transfers
+move dec2[m in months]: planned
   on if is_business(day_of(m, dom), cal) then day_of(m, dom) else add_business(day_of(m, dom), 1, cal)
   at start_of(m)
   reads konto5
@@ -81,6 +81,8 @@ version card_rows
   opening[konto5] = 0.00 DUK at 2025-01-01 start "card"
   opening[konto6] = 0.00 DUK at 2025-01-01 start "card"
   opening[konto7] = 0.00 DUK at 2025-01-01 start "card"
+
+kind planned: transfers expected
 === expect
 q_dec2_2025: ?"which day is Spring Day 2027?" (cal)
   unfulfilled: dec2[2025-01]

@@ -54,9 +54,9 @@ This is M-20's `run(model, history, clocks[, scenario]) → timeline`. The model
 | Status | Meaning |
 |---|---|
 | `observed` | it happened: an observation, booked where a statement covers its place or else from itself (§6.1) |
-| `past` | a planned movement of a certain kind on a day no statement covers, before K |
-| `plan` | a planned movement of a certain kind from K on: intended |
-| `uncertain` | a planned movement of an uncertain kind that no observation fulfils: kept, never in the timeline's balances or `flows`; counted by a projection, a binding or a plain balance read only under `with uncertain` (LANGUAGE §5.14) |
+| `past` | a planned movement of an `expected` kind on a day no statement covers, before K |
+| `plan` | a planned movement of an `expected` kind from K on: intended |
+| `uncertain` | a planned movement of a `maybe` kind that no observation fulfils: kept, never in the timeline's balances or `flows`; counted by a projection, a binding or a plain balance read only under `with uncertain` (LANGUAGE §5.14) |
 | `adjustment` | a change a later version made to a booked plan instance (§5); it moves nothing |
 | `pad` | a movement that takes up a statement's gap (§6.1) |
 | `hole` | a movement whose amount, day or existence is a hole |
@@ -144,7 +144,7 @@ The **walk point** (day, stratum, movement, keys) is in the context only of a wa
 
 - **The context is trimmed** to what the item can depend on, which the item graph tells statically:
   - an item that no random fact reaches has no path in its context, so all paths share it;
-  - an item that reaches no axis has no axis options, and one that reaches no random fact or uncertain kind has no clauses;
+  - an item that reaches no axis has no axis options, and one that reaches no random fact or `maybe` kind has no clauses;
   - an item that no pin reaches shares the unpinned cell. A pin set is keyed by the pins' **values**: a pin given by an expression (LANGUAGE §5.11) is evaluated first, without that `as if`, and its value enters the key, an ≈ value with its interval, so two expressions with one value share their cells. The register of a pin's expression goes on the ask's `pinned:` entry, not on the cells (LANGUAGE §8.2);
   - an item that reads no scenario's versions shares the base's cell;
   - an item's cut class is the interval between the `known` dates of the versions and rows in its cone, so a version that the item's cone doesn't read doesn't divide its cells (`PERFORMANCE.md` §3);
@@ -182,7 +182,7 @@ For each plan move m, in the dependency order of the item graph:
 2. **For each instance,** read its existence (LANGUAGE §5.14), then the legs' amounts and places and the attributes at its booking cut min(t, K) (§5, LANGUAGE §5.14.3). A hole day, `when` or `at` makes a hole movement (LANGUAGE §5.14); a refused key's `where`, `when`, attribute or `for`, its `at` or a domain that keeps it unread (LANGUAGE §4.3), makes a refused movement, whose day and legs' places are still read (LANGUAGE §8.4, tally 2.1.6). An amount of 0 books nothing.
 3. **Classify** the instance:
    - dated outside [S, E]: kept for bindings, and after E for `flows` (`flows` over days before S is `HOLE-PRERUN`, §2), never booked, listed (`left out:`);
-   - of an uncertain kind with no observation fulfilling it: kept as `uncertain` (§1);
+   - of a `maybe` kind with no observation fulfilling it: kept as `uncertain` (§1);
    - on a day before K where an end of a leg is a covered place, or, on any day, fulfilled by an observation the cut applies, which stands in for it (LANGUAGE §5.19): **modelled past**, kept for the ledger, never booked (§6.2);
    - otherwise booked, as `past` before K and `plan` from K.
 4. **Adjustments.** Apply later versions to a booked instance (§5).
@@ -281,7 +281,7 @@ The balance at S comes from `opening`, and from each `stated` reading on, by its
 **Booking observations** (LANGUAGE §5.19).
 - A transfer on two statements is two rows stated `same`, one movement, which books each end once, from its own statement.
 - An observation stands in for the instance its `fulfils` names, by the name alone; a name the model doesn't hold is the residual ledger's alone to report (§6.3).
-- An observation that fulfils an uncertain instance makes it count: the observation is booked, and the instance leaves `uncertain`.
+- An observation that fulfils an instance of a `maybe` kind makes it count: the observation is booked, and the instance leaves `uncertain`.
 
 **Readings** (LANGUAGE §5.19). A `stated[x]` reading that the cut K sees, at an instant before K, is applied at its instant in the walk (§4.2): at the start of its day or at the close. Its **gap** is the reading less the balance the walk reached at that instant. Its version's gap role says what follows:
 - **`pad x from y`:** a movement of the prelude kind `pads` (into x when the gap is positive), with id `pads:<version>:<x>@<instant>` and status `pad`, as LANGUAGE §5.19 says.
@@ -318,7 +318,7 @@ Each line of the ledger is one of:
 | **matched** | an instance that one or more observations fulfil, unless it is partly fulfilled; an adjustment that observations settle, against its change δ on V.known | the amount difference (observed − model) and the timing difference (observation day − instance day); for a converted movement, the rate and both amounts |
 | **expected but missing** | a model instance in the span that no observation fulfils (an `open:` instance, LANGUAGE §5.19) | the instance's amounts and day |
 | **unexplained** | an observation that fulfils nothing, or whose instance or adjustment the model at K doesn't hold (one that only a version known after K makes: the forecast didn't expect it) | the observation |
-| **partly fulfilled** | an instance of an uncertain kind whose observations sum to less than its amount | the amount difference (observed − model, as a matched line's), the remainder and a question: `when does the rest arrive, or is it written off?` (N-1206) |
+| **partly fulfilled** | an instance of a `maybe` kind whose observations sum to less than its amount | the amount difference (observed − model, as a matched line's), the remainder and a question: `when does the rest arrive, or is it written off?` (N-1206) |
 | **balance** | every `stated` reading of x, at its instant, whatever its gap (0.00 included; a hole when the booked balance is one), marked `padded` or `anchored` | the gap, stated − booked: a gap or a duplicate in the import, or, where uncovered days lie between the last reading and this one, the modelled past of those days against the real one. Each reading gives its own line, so drift points at its period; the pad or the anchor then makes x's balance the statement's, so the gap isn't carried into later lines. At a place that keeps parts (tally 2.1), a reading that states parts also shows each stated part's gap, `of <q>`, and the unstated rest's, `rest`, each stated − booked, in the order of the reading's rows (LANGUAGE §5.19) |
 
 - **Grouping.** Lines are grouped by month and by move id (an adjustment's line by the id of the move it adjusts), or with `by f` by a field of the observed input (a category, a counterparty). A line's month is its own day's: the instance's day for a matched, expected-but-missing or partly fulfilled line (an adjustment's, V.known; for an instance whose day is a hole, the day of the last observation that fulfils it, `observed(m[k]).day`, as an observation answers a hole movement's day, LANGUAGE §5.19), the observation's day for an unexplained one, the reading's for a balance line. An instance that nothing fulfils whose day is a hole prints an expected-but-missing line in a group of its own named `?`, first among the groups, with its day's questions; it counts in no month's totals. Unexplained observations form one group per month named `unexplained`; with `by f`, they go by the field's value, in a group printed `<f> <value>`, and so does a matched line whose observations agree on it; a line with no observation, or whose observations disagree on f or lack it, goes by its move id, in a group printed `move <id>`. Balance lines form one group per month named `balance`.

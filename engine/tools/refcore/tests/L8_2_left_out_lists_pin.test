@@ -15,10 +15,10 @@ place world: outside lives 1900-01-01..
 input w: date
 input w3: date
 input pay: money PLN
-move pw: transfers
+move pw: planned
   on w
   leg cash from world to konto amount pay
-move ps: transfers
+move ps: planned
   on w3
   leg cash from world to sav amount pay
 version v
@@ -52,6 +52,8 @@ ask pr2: bal(konto, 2026-03-07) from 2026-03-01 with w = 2026-02-20
 ask mn: min(bal(konto, d) for d in 2026-03-06 .. 2026-03-09 step 1 day) with w = 2026-03-08
 ask each: bal(konto, d) for d in [2026-03-07, 2026-03-08, 2026-03-09] with w = 2026-03-08
 ask both: bal(konto, 2026-03-07) with w = 2026-03-08, w3 = 2026-03-09
+
+kind planned: transfers expected
 === expect o_out o_pre b_after
 o_out: 500.00 PLN
   pinned: w = 2027-02-01

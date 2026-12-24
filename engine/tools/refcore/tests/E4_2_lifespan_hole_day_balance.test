@@ -15,7 +15,7 @@ place world: outside lives 1900-01-01..
 input out_amt: money PLN
 input out_day: date
 
-move empty: transfers
+move empty: planned
   on out_day
   leg cash from spare to konto amount out_amt
 
@@ -34,6 +34,8 @@ version v
   opening[konto] = 0.00 PLN at 2026-01-01 start "s"
   out_amt = 100.00 PLN "s"
   out_day = ?"which day was it moved?" "s"
+
+kind planned: transfers expected
 === expect
 k_end: ?"which day was it moved?" (out_day)
   cut 2026-06-30

@@ -22,11 +22,11 @@ input d_bonus: int
 
 input extra[m in months]: money PLN question "extra?"
 
-move pay[m in months]: transfers
+move pay[m in months]: planned
   on start_of(m)
   leg cash from world to konto amount amt
 
-move bonus[m in months]: transfers
+move bonus[m in months]: planned
   on day_of(m, d_bonus)
   leg cash from world to konto amount extra[m]
 
@@ -44,6 +44,8 @@ version v
   extra[*] = 0.00 PLN "none"
   extra[2026-05] = ?"What is May's extra?" "May"
   opening[konto] = 0.00 PLN at 2026-01-01 start "s"
+
+kind planned: transfers expected
 === expect
 f1: 1 000.00 PLN + 1 × ?"What is May's extra?" (extra[2026-05])
   cut 2026-04-10

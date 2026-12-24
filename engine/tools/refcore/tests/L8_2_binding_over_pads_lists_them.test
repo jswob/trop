@@ -17,7 +17,7 @@ place sav: accounts PLN lives 2026-01-01..
 place world: outside lives 1900-01-01..
 input d_save: int
 
-move save[m in months]: transfers
+move save[m in months]: planned
   on day_of(m, d_save)
   reads pads
   leg cash from konto to sav amount max(0 PLN, sum(p.cash.amount for p in pads over start_of(m) .. day_of(m, d_save)))
@@ -53,6 +53,8 @@ ask a10: sum(p.cash.amount for p in pads over 2026-04-10 .. 2026-04-10)
 ask each: p.cash.amount for p in pads over 2026-03-01 .. 2026-05-31
 ask fr: p.cash.from for p in pads over 2026-04-01 .. 2026-04-15
 ask fl: flows(konto, 2026-04-01 .. 2026-04-15)
+
+kind planned: transfers expected
 === expect sp a10 each
 sp: 350.00 PLN
   pad: konto 2026-03-15 end, pads:rd:konto@2026-03-15 end of 500.00 PLN

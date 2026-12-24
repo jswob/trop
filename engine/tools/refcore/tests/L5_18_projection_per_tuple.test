@@ -28,7 +28,7 @@ place world: outside lives 1900-01-01..
 
 place c: accounts PLN lives 2026-01-01..
 
-kind pays: transfers
+kind pays: transfers expected
 
 move pay: pays
   on day

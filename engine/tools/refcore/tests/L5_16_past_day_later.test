@@ -25,18 +25,18 @@ input db: date
 input dc: date
 def r1: dist = rain at da
 def w1: dist = wet at dc
-move sale: transfers
+move sale: planned
   on da
   leg cash from world to konto amount round(gain * r1, minor(PLN), half-up)
-move m_later: transfers
+move m_later: planned
   on db
   reads konto
   leg cash from world to pot[later] amount round(min(bal(konto) + gain, gain * share(bal(konto, dc) + gain * w1 > goal)), minor(PLN), half-up)
-move m_later2: transfers
+move m_later2: planned
   on db
   reads konto
   leg cash from world to pot[later2] amount round(min(bal(konto) + gain, mean(bal(konto, dc start) + gain * w1)), minor(PLN), half-up)
-move m_moved: transfers
+move m_moved: planned
   on db
   reads konto
   leg cash from world to pot[moved] amount round(min(bal(konto) + gain, mean(flows(konto, da .. dc) + gain * w1)), minor(PLN), half-up)
@@ -61,6 +61,8 @@ version v
   dc = 2026-02-10
 ask a: mean(bal(pot[later], 2026-03-31)), mean(bal(pot[later2], 2026-03-31)), mean(bal(pot[moved], 2026-03-31))
 ask p: bal(pot[later], 2026-03-31), bal(pot[later2], 2026-03-31), bal(pot[moved], 2026-03-31) paths 10 seed 7 path 2
+
+kind planned: transfers expected
 === expect
 a: (refused: RUN-FUTURE a decision on 2026-01-20 reads konto at 2026-02-10 after its day, refused: RUN-FUTURE a decision on 2026-01-20 reads konto at 2026-02-10 after its day, refused: RUN-FUTURE a decision on 2026-01-20 reads flows of konto through 2026-02-10, after its day)
   cut 2026-01-05

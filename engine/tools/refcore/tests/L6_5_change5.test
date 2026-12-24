@@ -26,7 +26,7 @@
 part change5
   tally 2
 
-kind wages_eur: event certain
+kind wages_eur: event expected
   leg cash: EUR
 place world_eur: outside lives 1900-01-01..
 input salary_eur[j in jobs, m in months]: money EUR question "Ile wynosi pensja w euro z tej pracy w tym miesiącu?"
@@ -79,7 +79,7 @@ index tax_years = year 2026..2040
 kind persons
 kind jobs
 kind loans
-kind wages: event certain
+kind wages: event expected
   leg cash: PLN
 
 place konto[p in persons]: accounts PLN lives 2019-05-01..

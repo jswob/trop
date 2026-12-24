@@ -28,7 +28,7 @@ input mo: month
 def pay: money EUR at reader
   rule base = amt[work]
 
-move in1: transfers
+move in1: planned
   on d1
   at d1
   leg cash from world to wallet amount pay
@@ -55,6 +55,8 @@ ask i: by_inline law 2026-06-01
 ask h: by_helper law 2026-06-01
 ask h2: in_pln[t] for t in transfers over 2026-03 law 2026-06-01
 ask hp: by_helper, by_helper as if {amt[yes] = 500.00 EUR}, by_inline as if {amt[yes] = 500.00 EUR} with work = yes law 2026-06-01
+
+kind planned: transfers expected
 === expect i h h2 hp
 i [work = yes]: 400.00 PLN
   reading: work = yes

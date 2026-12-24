@@ -14,14 +14,14 @@ input fee: money PLN
 input dd: date
 input more: money PLN
 input dx: date
-move pay: transfers
+move pay: planned
   on dd
   leg cash from world to c amount fee
-move back[a in adjustments over ..]: transfers
+move back[a in adjustments over ..]: planned
   on a.day
   leg cash from world to c amount a.change
   fulfils a
-move extra: transfers
+move extra: planned
   on dx
   at dx
   leg cash from world to c amount more
@@ -43,6 +43,8 @@ version w
   governs always
   known 2026-07-01
   replace fee = 11.00 PLN
+
+kind planned: transfers expected
 === s.tally
 scenario sc over o
   tally 2

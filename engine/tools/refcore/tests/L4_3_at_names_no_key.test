@@ -33,7 +33,7 @@ def rd2: date = rd at reader
 def owndated: date = act_day at gap
 def via: bool = rd2 >= dfix at reader
 
-move pay[d in wk where d <= act_day]: transfers
+move pay[d in wk where d <= act_day]: planned
   on d
   at max(x for x in wk)
   leg cash from konto to shop amount fee
@@ -64,6 +64,8 @@ version c2
   lim: [0, inf) = 0
 
 ask q: bal(konto, 2026-01-31)
+
+kind planned: transfers expected
 === expect
 q: 80.00 PLN
   unfulfilled: pay[2026-01-05]

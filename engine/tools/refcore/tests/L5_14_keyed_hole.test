@@ -9,7 +9,7 @@ model keyed_hole
 source s "own"
 unit XXX: currency minor 0.01
 input owed: money XXX
-kind lapses: event certain
+kind lapses: event expected
   leg cash: XXX
 place echo: accounts XXX lives 2026-01-01..
 place jar: accounts XXX lives 2026-01-01..
@@ -32,7 +32,7 @@ move lapse: lapses
   when owed > least
   reads echo
   leg cash from echo to world amount bal(echo)
-move to_jar[l in lapses over ..]: transfers
+move to_jar[l in lapses over ..]: planned
   on l.day
   reads lapse
   leg cash from world to jar amount l.cash.amount
@@ -62,6 +62,8 @@ version v
   three = 3 day
   five = 5 day
   forty = 40 day
+
+kind planned: transfers expected
 === expect
 b_e: ?"owed: no value" (owed)
   cut 2026-01-01

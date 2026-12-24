@@ -24,7 +24,7 @@ input rate: num
 input cal: calendar
 input drate[d in days]: num
 input mrate[m in months]: num
-move pay_x: transfers
+move pay_x: planned
   on d0
   leg cash from world to konto amount pay
 def cw: date = w
@@ -53,6 +53,8 @@ version v_card
   opening[konto] = 500.00 PLN at 2019-01-01 start "c"
 ask r62: min(d for d in [d0, w])
 ask r62_p20261102: min(d for d in [d0, w]) with w = 2026-11-02
+
+kind planned: transfers expected
 === expect
 r62: refused: RUN-DOMAIN w and d0 compared
   cut 2026-01-01

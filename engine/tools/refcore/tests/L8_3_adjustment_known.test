@@ -17,10 +17,10 @@ input gain: money PLN
 input fee: money PLN
 input dom: int
 input yr: year
-move sale[m in months]: transfers
+move sale[m in months]: planned
   on day_of(m, dom)
   leg cash from world to konto amount round(gain, minor(PLN), half-up)
-move due[m in months]: transfers
+move due[m in months]: planned
   on day_of(m, dom)
   leg cash from konto to world amount fee
 
@@ -43,6 +43,8 @@ version seen
   known 2026-02-10
   rain[2026-01] = binomial(1, 1) "seen in January"
   replace fee = 20 PLN
+
+kind planned: transfers expected
 === expect
 a1: -10.00 PLN
   cut 2026-02-20

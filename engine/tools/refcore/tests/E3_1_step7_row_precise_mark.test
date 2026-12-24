@@ -23,7 +23,7 @@ input d5: int
 
 input fm: month
 
-move topup[m in month]: transfers
+move topup[m in month]: planned
   reads konto
   on day_of(m, d5)
   when bal(konto) < lim
@@ -33,7 +33,7 @@ def lo[m in month]: money PLN at start_of(m)
   rule guessed = 0.00 PLN
   rule seen beats guessed = sum(o.cash.amount for o in bank over m where o.fulfils == none) when covered(konto, m)
 
-move pay[m in month]: transfers
+move pay[m in month]: planned
   on day_of(m, d5)
   leg cash from konto to shop amount lo[fm]
 
@@ -62,6 +62,8 @@ version feb
   covers konto
   bank[r1] = (on: 2026-02-05, kind: transfers, leg cash from save to konto amount 400.00 PLN, fulfils: topup[2026-02]) "the top-up"
   bank[r2] = (on: 2026-02-10, kind: transfers, leg cash from konto to shop amount 30.00 PLN) "loose"
+
+kind planned: transfers expected
 === expect
 b: ?"pay[2026-01] on 2026-01-05 changed after it was paid (version feb); is back pay due, and when?" (pay[2026-01])
   adjustment: pay[2026-01] by 30.00 PLN on 2026-03-01 (version feb), remaining 30.00 PLN

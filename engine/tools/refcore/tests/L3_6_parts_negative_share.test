@@ -26,7 +26,7 @@ input a1_day: date
 input a1_amt: money PLN
 def arrive[m in events, p in parties]: num at m.day
   rule base = if p == ania then hi else if p == tomek then lo else 0
-move a1: transfers
+move a1: planned
   on a1_day
   leg cash from world to konto amount a1_amt
 ask q: bal(konto, 2026-03-31), bal(konto, 2026-03-31) of ania
@@ -43,6 +43,8 @@ version v
   a1_amt = 100.00 PLN
   hi = 2
   lo = -1
+
+kind planned: transfers expected
 === expect
 q: (refused: RUN-LABEL the share of tomek in a1's arrival at konto is below 0, refused: RUN-LABEL the share of tomek in a1's arrival at konto is below 0)
   cut 2026-01-01

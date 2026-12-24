@@ -14,9 +14,9 @@ model t
 
 source s "test"
 kind funds: unit
-kind lots_in: event certain
+kind lots_in: event expected
   leg units: funds
-kind lot_transfers: event certain
+kind lot_transfers: event expected
   leg units: funds
   attr lot: key lots_in
 place kop: holdings glb lives 2023-01-01..

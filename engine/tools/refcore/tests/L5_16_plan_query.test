@@ -19,10 +19,10 @@ input db: date
 input dw: date
 def r1: dist = rain at da
 def w1: dist = wet at dw
-move sale: transfers
+move sale: planned
   on da
   leg cash from world to konto amount round(gs * r1, minor(PLN), half-up)
-move act: transfers
+move act: planned
   on db
   leg cash from world to sav amount round(mean(sale.cash.amount + gs * w1), minor(PLN), half-up)
 version v
@@ -39,6 +39,8 @@ version v
   dw = 2026-02-10
 ask p1: bal(sav, 2026-03-31) paths 10 seed 7 path 1
 ask p2: bal(sav, 2026-03-31) paths 10 seed 7 path 2
+
+kind planned: transfers expected
 === expect
 p1: 10.00 PLN
   sample: r1 = 0 (u = 0.35766605490368251054418731460504687902357545681297779083251953125 (0.357666054903683))

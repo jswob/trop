@@ -22,19 +22,19 @@ input w2: date
 input w5: date
 input w6: date
 input w7: date
-move pay_w: transfers
+move pay_w: planned
   on w
   leg cash from world to konto amount pay
-move pay_x: transfers
+move pay_x: planned
   on w2
   leg cash from world to konto amount pay
-move pay_y: transfers
+move pay_y: planned
   on w5
   leg cash from world to konto amount pay
-move pay_z: transfers
+move pay_z: planned
   on w6
   leg cash from world to konto amount pay
-move pay_a: transfers
+move pay_a: planned
   on w7
   leg cash from world to konto amount pay
 version v_card
@@ -83,6 +83,8 @@ ask v12: residuals konto 2026-03 .. 2026-04
 ask v13: explain bal(konto, 2026-04-05) with w5 = 2026-03-20
 ask v14: bal(konto, 2026-04-05) with w5 = 2026-03-20 as known 2026-04-20
 ask v15: bal(konto, 2026-05-20) with w6 = 2026-05-12, w5 = 2026-03-20
+
+kind planned: transfers expected
 === expect v1 v3
 v1: ?"date within window(2026-03-30, 2026-04-02) not precise enough for the day of pay_x" (w2)
   unknown day: w2

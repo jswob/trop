@@ -15,10 +15,10 @@ place world: outside lives 1900-01-01..
 input w: date
 input w3: date
 input pay: money PLN
-move pw: transfers
+move pw: planned
   on w
   leg cash from world to konto amount pay
-move ps: transfers
+move ps: planned
   on w3
   leg cash from world to sav amount pay
 version v
@@ -37,6 +37,8 @@ ask fafter: flows(konto, 2026-03-01 .. 2026-03-12)
 ask pbefore: bal(konto, 2026-03-07) with w = 2026-03-09
 ask cbefore: count(m in transfers over 2026-03-01 .. 2026-03-07)
 ask prj: bal(konto, 2026-03-07) from 2026-03-01
+
+kind planned: transfers expected
 === expect before after
 before: 500.00 PLN
   assumed: the card names no day (w)

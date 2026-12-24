@@ -15,7 +15,7 @@ unit PLN: currency minor 0.01
 unit EUR: currency minor 0.01
 
 kind brokerages: place any min 0 outside
-kind fx_buys: event certain
+kind fx_buys: event expected
   leg eur: EUR
   leg cash: PLN
 

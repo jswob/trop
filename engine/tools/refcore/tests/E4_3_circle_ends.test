@@ -30,11 +30,11 @@ version v
   b = 2026-03-10
   c = 2026-04-10
   e = 2026-05-10
-move first: transfers
+move first: planned
   on b
   reads bro
   leg cash from k to world amount bal(bro, c) from b
-move late: transfers
+move late: planned
   on c
   reads k
   leg cash from sav to world amount bal(k, c) from a
@@ -42,6 +42,8 @@ ask plan: bal(k, 2026-12-31), bal(sav, 2026-12-31), first.cash.amount, late.cash
 ask from_: bal(k, 2026-12-31) from t, bal(sav, 2026-12-31) from t for t in [2026-01-01, 2026-02-10, 2026-03-10, 2026-03-11]
 ask one: bal(sav, 2026-12-31) from 2026-02-10, bal(k, 2026-12-31) from 2026-01-01, bal(sav, 2026-12-31) from 2026-01-01
 ask back: bal(sav, 2026-12-31) from 2026-01-01 as known 2026-02-01
+
+kind planned: transfers expected
 === expect
 back: 260.00 PLN
   left out: first, 1 instances, first 2026-03-10

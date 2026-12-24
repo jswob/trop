@@ -4,7 +4,7 @@ part facts_2026
 
 source broker "Wyciągi z rachunku maklerskiego i IKE (notowania jednostek ETF)"
 
-kind waivers: event certain
+kind waivers: event expected
 
 input spend_waive_on: date
 

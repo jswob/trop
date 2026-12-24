@@ -25,7 +25,7 @@ input d0: date
 input d1: date
 input rd[r in regions]: date reading
 
-move pay[d in wk where is_business(d, cal[region])]: transfers
+move pay[d in wk where is_business(d, cal[region])]: planned
   on d
   at d
   leg cash from konto to shop amount fee
@@ -50,6 +50,8 @@ version c
   cal[de] = calendar(weekends [sun])
 
 ask q: bal(konto, 2026-01-31)
+
+kind planned: transfers expected
 === expect
 q: 50.00 PLN
   unfulfilled: pay[2026-01-05]

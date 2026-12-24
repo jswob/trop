@@ -26,7 +26,7 @@ kind wikes: place any min 0 priced qx outside
 
 kind lots: place one min 0 priced px
 
-kind unit_buys: event certain
+kind unit_buys: event expected
   leg units: funds
 
 place ike: ikes lives 2026-01-01..

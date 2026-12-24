@@ -19,10 +19,10 @@ input gain: money PLN
 def wet[m in months]: dist = binomial(1, chance) at day_of(m, dom)
 def amt[m in months]: money PLN = round(gain * rain[m], minor(PLN), half-up)
 def amt2[m in months]: money PLN = round(gain * wet[m], minor(PLN), half-up)
-move sale2[m in months]: transfers
+move sale2[m in months]: planned
   on day_of(m, dom)
   leg cash from world to konto amount amt2[m]
-move peek2[m in months]: transfers
+move peek2[m in months]: planned
   on day_of(m, ddom)
   reads konto
   leg cash from konto to sav amount min(bal(konto), sale2[m].cash.amount)
@@ -41,6 +41,8 @@ ask a1: mean(peek2[2026-03].cash.amount)
 ask a3: mean(bal(sav, 2026-03-31))
 ask a4: mean(peek2[2026-03].cash.amount) with sample wet[2026-03] = 1
 ask a5: mean(peek2[2026-03].cash.amount where wet[2026-03] == 1)
+
+kind planned: transfers expected
 === expect
 a1: refused: RUN-FUTURE a decision on 2026-01-05 reads the sample of wet[2026-01] at 2026-01-10, after its day
   cut 2026-02-20

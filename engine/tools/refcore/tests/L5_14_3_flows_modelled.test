@@ -19,7 +19,7 @@ input rent_dom: int
 place konto: accounts PLN lives 2020-01-01..
 place landlord: outside lives 1900-01-01..
 
-move rent[m in months]: transfers
+move rent[m in months]: planned
   on day_of(m, rent_dom)
   leg cash from konto to landlord amount rent_amt
 
@@ -40,6 +40,8 @@ version st_01
   bank[r1] = (on: 2026-01-03, kind: transfers, leg cash from konto to landlord amount 2 850.00 PLN, fulfils: rent[2026-01])
 
 ask q: flows(rent, 2026-01), flows(rent, 2026-02)
+
+kind planned: transfers expected
 === expect
 q: (2 850.00 PLN, 2 800.00 PLN)
 ...

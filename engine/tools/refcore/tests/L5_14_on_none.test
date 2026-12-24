@@ -12,7 +12,7 @@ source s "s"
 unit PLN: currency minor 0.01
 
 index people = [ana, ben]
-kind gifts: event certain
+kind gifts: event expected
   leg cash: PLN
 
 place konto: accounts PLN lives 2026-01-01..

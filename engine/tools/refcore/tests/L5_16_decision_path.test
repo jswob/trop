@@ -20,7 +20,7 @@ input dom: int
 def spend[m in months]: dist PLN = normal(spend_mu, spend_sd) to 1e-9 at start_of(m)
 def spend_late[m in months]: dist PLN = normal(spend_mu, spend_sd) to 1e-9 at end_of(m)
 
-move save[m in months]: transfers
+move save[m in months]: planned
   on day_of(m, dom)
   at start_of(m)
   reads konto
@@ -37,6 +37,8 @@ version v
   opening[savings] = 0 PLN at 2026-01-01 start "statement"
 
 ask p1: bal(savings, 2026-03-31) with sample spend[2026-01] = 1 000.00 PLN, sample spend[2026-02] = 1 000.00 PLN, sample spend[2026-03] = 1 000.00 PLN paths 10 seed 1 path 1
+
+kind planned: transfers expected
 === expect
 p1: 4 000.00 PLN
   pinned sample: spend[2026-01] = 1 000.00 PLN

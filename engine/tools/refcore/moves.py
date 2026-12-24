@@ -2059,7 +2059,7 @@ def m_status(self, i, ctx):
         st = 'hole'
     elif i.decision:
         st = 'decision'
-    elif self.kind_certainty(i.kind) == 'uncertain' and not applied:
+    elif self.kind_certainty(i.kind) == 'maybe' and not applied:
         st = 'uncertain'
     elif lo < K and self.touches_covered(i, ctx):
         st = 'modelled'

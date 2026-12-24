@@ -36,11 +36,11 @@ def pay: money DUK at d1
   rule base = p_lo
   rule hi beats base = p_hi when pa == hi
 
-move salary: transfers
+move salary: planned
   on d1
   leg cash from world to kasa amount pay
 
-move charge: transfers
+move charge: planned
   on d2
   leg cash from kasa to world amount fee
 
@@ -62,5 +62,7 @@ version v
 ask q_law: fee law (if n_after > fee then 2026-10-25 else 2026-10-24)
 
 ask q_plain: n_after law 2026-10-25
+
+kind planned: transfers expected
 === expect q_plain
 refused: LOAD-LAWDATE ask reaches an at reader def (n_after) without law

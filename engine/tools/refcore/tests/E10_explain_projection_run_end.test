@@ -24,7 +24,7 @@ place world: outside lives 1900-01-01..
 input amt: money PLN
 input last_day: date
 
-move rent[m in mon]: transfers
+move rent[m in mon]: planned
   on start_of(m)
   leg cash from konto to world amount amt
 
@@ -42,6 +42,8 @@ version v1
   amt = 10.00 PLN
   last_day = 2026-12-31
   opening[konto] = 500.00 PLN at 2026-01-01 start "s"
+
+kind planned: transfers expected
 === expect
 e: 2026-12-01
 ...

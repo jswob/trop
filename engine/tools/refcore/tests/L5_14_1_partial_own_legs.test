@@ -26,7 +26,7 @@ input days2[k in ks]: date
 
 index ks = int 1..2
 
-move pay[k in ks]: transfers
+move pay[k in ks]: planned
   on days2[k]
   reads p0
   leg cash from p0 to world amount if a > lo then max(lo, bal(p0, fin) from days2[k]) else lo
@@ -45,6 +45,8 @@ version v
 ask q: bal(p0, 2026-09-30) partial
 
 ask q2: bal(p0, 2026-09-30) from 2026-04-01 partial
+
+kind planned: transfers expected
 
 === expect
 q: ?"how much?" (a)

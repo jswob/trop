@@ -19,12 +19,12 @@ input fee_day: date
 place konto: accounts PLN lives 2026-01-01..
 place world: outside lives 1900-01-01..
 
-move rent[f in flats]: transfers
+move rent[f in flats]: planned
   on rent_day
   when pos(f) == 3 or pos(f) == 11
   leg cash from konto to world amount rent_amt
 
-move zfee: transfers
+move zfee: planned
   on fee_day
   leg cash from konto to world amount fee_amt
 
@@ -39,6 +39,8 @@ version v
   rent_day = 2026-02-03
   fee_day = 2026-02-01
   opening[konto] = 100.00 PLN at 2026-01-01 start
+
+kind planned: transfers expected
 === expect
 q (x = zfee): 1.00 PLN
   unfulfilled: zfee

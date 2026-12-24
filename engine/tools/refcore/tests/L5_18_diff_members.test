@@ -17,7 +17,7 @@ input y: num
 input each: money PLN
 input dd: date
 band rate(v: money PLN): num
-move pay[p in crew on dd]: transfers
+move pay[p in crew on dd]: planned
   on dd
   leg cash from world to c amount each
 ask agg: diff(max(h, sum(each for p in crew on 2026-10-01))) in sc against o
@@ -41,6 +41,8 @@ version v
   opening[c] = 0.00 PLN at 2026-01-01 start
   opening[e] = 0.00 PLN at 2026-01-01 start
   rate: (-inf, inf) = 5 %
+
+kind planned: transfers expected
 === s.tally
 scenario sc over o
   tally 2

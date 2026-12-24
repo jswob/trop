@@ -9,9 +9,9 @@ model b1e
   end 2026-12-31
 source card "invented"
 unit PLN: currency minor 0.01
-kind maybes: event uncertain
+kind maybes: event maybe
   leg cash: PLN
-kind mplain: event uncertain
+kind mplain: event maybe
   leg cash: PLN
 place sv2: accounts PLN lives 2026-01-01..
 place sv4: accounts PLN lives 2026-01-01..

@@ -12,7 +12,7 @@ index ms = month 2026-05..2026-07
 input dom: int
 input slice[m in ms]: money XXX
 def big[x in lapses]: bool = x.cash.amount > least
-kind lapses: event certain
+kind lapses: event expected
   leg cash: XXX
 place echo: accounts XXX lives 2026-01-01..
 place jar: accounts XXX lives 2026-01-01..
@@ -34,7 +34,7 @@ move lapse[m in ms]: lapses
   on day_of(m, dom)
   reads echo
   leg cash from echo to world amount min(bal(echo), slice[m])
-move to_jar[l in lapses over .. where big[l]]: transfers
+move to_jar[l in lapses over .. where big[l]]: planned
   on l.day
   reads lapse
   leg cash from world to jar amount l.cash.amount
@@ -68,6 +68,8 @@ version v
   slice[2026-05] = 30 XXX
   slice[2026-06] = 60 XXX
   slice[2026-07] = 40 XXX
+
+kind planned: transfers expected
 === expect
 b_e: 0.00 XXX
   cut 2026-01-01

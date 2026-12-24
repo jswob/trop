@@ -19,7 +19,7 @@ place idle: accounts PLN lives 2026-01-01..
 place world: outside lives 1900-01-01..
 place shop: outside lives 1900-01-01..
 
-move pay: transfers
+move pay: planned
   on day
   leg cash from world to savings amount wage
 
@@ -34,6 +34,8 @@ version v
   opening[konto] = 5.00 PLN at 2026-01-01 start
   opening[savings] = 0 PLN at 2026-01-01 start
   opening[idle] = 0 PLN at 2026-01-01 start
+
+kind planned: transfers expected
 === expect
 q: 5.00 PLN
   cut 2026-06-30

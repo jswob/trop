@@ -489,7 +489,6 @@ class Loader:
         for kid, legs, attrs in (('transfers', [('cash', 'any')], []), ('adjustments', [], [
                 ('adjusts', None), ('change', None)]), ('pads', [('cash', 'any')], [])):
             k = KindInfo(kid, 'event', 'events')
-            k.certainty = 'certain'
             k.legs = legs
             k.attrs = attrs
             K[kid] = k
@@ -581,6 +580,10 @@ class Loader:
                 while x.certainty is None and x.parent is not None:
                     x = K[x.parent]
                 k.certainty = x.certainty
+        for s, rid in decls:
+            if s.certainty == 'owed':
+                # the next part of the 2.4 round builds it
+                raise NotYet("kind %s: owed isn't built yet" % s.id, s.loc)
         for kid in K:
             K[kid].children.sort()
 
@@ -1533,8 +1536,8 @@ class Loader:
         if k.id == 'adjustments' or 'adjustments' in k.ancestors(m):
             # L §5.14.3: "a move or an observed row of kind adjustments, or of a subkind of it, is refused (LOAD-KIND)"
             raise LoadError('LOAD-KIND', '%s of %s: only the engine makes adjustments' % (o.sid, k.id), loc)
-        if k.certainty == 'uncertain':
-            raise LoadError('LOAD-LEG', 'observation of uncertain kind %s (%s)' % (k.id, o.sid), loc)
+        if k.certainty == 'maybe':
+            raise LoadError('LOAD-LEG', 'observation of maybe kind %s (%s)' % (k.id, o.sid), loc)
         # LOAD-LEAF is for things entered with `+` (L §5.7); a movement may be of a kind with subkinds: the
         # examples of L §5.19 (`kind: transfers` beside `kind groceries: transfers`) and §5.14 rely on it
         o.kind = k.id

@@ -20,11 +20,11 @@ input fill_dom: int
 input sweep_dom: int
 input amt: money PLN
 
-move topup[m in months]: transfers
+move topup[m in months]: planned
   on day_of(m, fill_dom)
   leg cash from world to wcash[a] amount amt
 
-move sweep[m in months, k in w]: transfers
+move sweep[m in months, k in w]: planned
   on day_of(m, sweep_dom)
   reads wcash
   leg cash from wcash[k] to konto amount max(0 PLN, bal(wcash[k]))
@@ -40,6 +40,8 @@ version v
   opening[wcash[a]] = 0 PLN at 2026-01-01 start
 
 ask q: bal(konto, 2026-01-31)
+
+kind planned: transfers expected
 === expect
 q: 50.00 PLN
 ...

@@ -28,7 +28,7 @@ input pd: date
 def dbl[k in ks]: money PLN = b[k] + b[k]
 def nn[k in ks]: int = n[k] + n[k]
 
-move pay[k in ks]: transfers
+move pay[k in ks]: planned
   on pd
   leg cash from world to acct[k] amount amt[k]
 
@@ -60,6 +60,8 @@ version v
   pd = 2026-03-01 "s"
   opening[a1] = 100.00 PLN at 2026-01-01 start "s"
   opening[a2] = 200.00 PLN at 2026-01-01 start "s"
+
+kind planned: transfers expected
 === expect q_leg
 q_leg (k = k1, d = 2026-03-01): 2.00 PLN
   pinned: b[k] = if d > pd then pay[k].cash.amount else b[k] for k in ks, d in dd

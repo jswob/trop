@@ -18,7 +18,7 @@ input amt: money PLN
 input dd[m in month]: date
 input okw[m in month]: bool
 
-move spend[m in month where ten / dz[m] > 0]: transfers
+move spend[m in month where ten / dz[m] > 0]: planned
   on dd[m]
   when okw[m]
   leg cash from konto to shop amount amt
@@ -53,6 +53,8 @@ version v
   okw[2026-04] = true "s"
   dd[2026-05] = 2026-05-25 "s"
   okw[2026-05] = ?"is may on?" "s"
+
+kind planned: transfers expected
 === expect
 b3: 970.00 PLN
   cut 2026-01-01

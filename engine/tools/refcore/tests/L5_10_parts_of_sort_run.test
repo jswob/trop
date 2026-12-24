@@ -21,7 +21,7 @@ place world: outside lives 1900-01-01..
 place shop: outside lives 1900-01-01..
 input b1_day: date
 input b1_amt: money PLN
-move b1: transfers
+move b1: planned
   on b1_day
   leg cash from world to konto amount b1_amt
 ask q: bal(which, 2026-03-31) of ania, bal(which, 2026-03-31) of b1
@@ -37,6 +37,8 @@ version v
   b1_day = 2026-02-01
   b1_amt = 100.00 PLN
   which = konto
+
+kind planned: transfers expected
 === expect
 q: (refused: RUN-DOMAIN of ania at konto, which keeps no labels of its sort, 100.00 PLN)
   cut 2026-01-01

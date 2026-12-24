@@ -15,7 +15,7 @@ place world: outside lives 1900-01-01..
 input amt: money PLN
 input w: date
 input d_at: date
-move pay: transfers
+move pay: planned
   on w
   at d_at
   leg cash from world to konto amount amt
@@ -40,6 +40,8 @@ ask adj: count(a in adjustments over 2026-03 .. 2026-04)
 ask adj_p: count(a in adjustments over 2026-03 .. 2026-04) with w = 2026-03-20
 ask adj_p05: count(a in adjustments over 2026-03 .. 2026-04) with w = 2026-03-05
 ask adj_p12: count(a in adjustments over 2026-03 .. 2026-04) with w = 2026-03-12
+
+kind planned: transfers expected
 === expect
 adj: ?"which day is the pay?" (w)
   cut 2026-06-10

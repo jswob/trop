@@ -2,7 +2,7 @@ part loans
   tally 2
   note "Kredyty gospodarstwa: rata równa (annuitet), odsetki od salda, nadpłata skraca okres. Wypłata trafia do sprzedawcy."
 
-kind loan_payments: event certain
+kind loan_payments: event expected
   leg principal: PLN
   leg interest: PLN
   leg overpay: PLN
@@ -59,7 +59,7 @@ move loan_instalment[l in loan over .., k in inst]: loan_payments
   leg interest from konto to kredytodawcy amount interest_part[l, k]
   leg overpay from konto to loan_debt[l] amount overpay_paid[l, k]
 
-move loan_out[l in loan over ..]: transfers
+move loan_out[l in loan over ..]: planned
   on day_of(loan_terms[l].first_month - 1, loan_terms[l].due)
   at day_of(loan_terms[l].first_month - 1, loan_terms[l].due)
   leg cash from loan_debt[l] to sellers[loan_seller[l]] amount loan_terms[l].principal

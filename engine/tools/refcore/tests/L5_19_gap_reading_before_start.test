@@ -18,13 +18,13 @@ input keep: money PLN
 input d_save: date
 input go: bool
 
-move save: transfers
+move save: planned
   on d_save
   reads konto
   when go
   leg cash from konto to sav amount max(0 PLN, bal(konto) - keep)
 
-move mm[m in months]: transfers
+move mm[m in months]: planned
   on end_of(m) - 1 day
   reads konto
   leg cash from konto to sav amount max(0 PLN, bal(konto) - keep)
@@ -48,6 +48,8 @@ version st
 
 ask g1: gap(konto, 2026-02-10)
 ask g2: gap(konto, 2026-02-11)
+
+kind planned: transfers expected
 === expect
 g1: ?"before the run's start" (konto)
   cut 2026-06-10

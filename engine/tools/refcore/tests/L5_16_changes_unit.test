@@ -9,7 +9,7 @@ model changes_unit
 source src "own"
 unit PLN: currency minor 0.01
 index is = 1..3
-kind sales: transfers
+kind sales: transfers expected
   attr mark: num
 place konto: accounts PLN lives 2026-01-01..
 place sav: accounts PLN lives 2026-01-01..
@@ -29,7 +29,7 @@ move sale[m in months]: sales
   on day_of(m, dom)
   leg cash from world to konto amount round(gain * rain[m], minor(PLN), half-up)
   attr mark = rain[m]
-move bills[m in months]: transfers
+move bills[m in months]: planned
   on day_of(m, bdom)
   leg cash from konto to world amount bill
 
@@ -60,6 +60,8 @@ version seen
   governs always
   known 2026-02-08
   rain[2026-01] = binomial(1, 0.5) "it may have rained"
+
+kind planned: transfers expected
 === expect
 a1: 25 PLN (exact; 3 courses; horizon none)
   cut 2026-02-20

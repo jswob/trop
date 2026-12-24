@@ -13,9 +13,9 @@ model m
   end 2027-12-31
 unit PLN: currency minor 0.01
 index month = month 2027-01..2027-12
-kind pays: event certain
+kind pays: event expected
   leg cash: PLN
-kind waivers: event certain
+kind waivers: event expected
 place konto: accounts PLN lives 2027-01-01..
 place zus: outside lives 2027-01-01..
 input share: num

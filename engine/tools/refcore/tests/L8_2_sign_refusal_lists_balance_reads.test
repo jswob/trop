@@ -19,13 +19,13 @@ input other: money PLN
 input d0: date
 input db: date
 input dj: date
-move dep: transfers
+move dep: planned
   on d0
   leg cash from world to pot amount small
-move ob: transfers
+move ob: planned
   on db
   leg cash from pot to world amount amt2
-move oj: transfers
+move oj: planned
   on dj
   leg cash from world to jar amount other
 version v
@@ -54,6 +54,8 @@ ask a8b: flows(ob, 2026-04) with amt2 = 300.00 PLN
 ask a9: bal(pot, 2026-04-05) with small = 20.00 PLN
 ask a10: bal(jar, 2026-04-30) with small = 20.00 PLN
 ask a11: bal(pot, 2026-04-30), bal(jar, 2026-04-30) with small = 20.00 PLN, other = 6.00 PLN
+
+kind planned: transfers expected
 === expect a8 a8b
 a8: refused: RUN-PLACE pot is -130.00 PLN after the day's observations and plans of 2026-04-07
   pinned: small = 20.00 PLN

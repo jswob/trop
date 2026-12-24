@@ -21,21 +21,21 @@ input d5: int
 input ten: int
 input dz[m in month]: int
 
-move rent[m in month]: transfers
+move rent[m in month]: planned
   reads pot
   before mid
   on day_of(m, d5)
   when ten / dz[m] > 0 and bal(pot) > 0.00 PLN
   leg cash from pot to landlord amount amt
 
-move mid[m in month]: transfers
+move mid[m in month]: planned
   reads pot
   before skim
   on day_of(m, d5)
   when bal(pot) > keep
   leg cash from pot to jar2 amount amt
 
-move skim[m in month]: transfers
+move skim[m in month]: planned
   reads pot
   on day_of(m, d5)
   when bal(pot) > keep
@@ -73,6 +73,8 @@ version q1
   cite s
   governs 2026-01-01..2026-03-31
   known 2026-04-01
+
+kind planned: transfers expected
 === expect e
 e: refused: RUN-DIV division by zero
   cut 2026-05-20

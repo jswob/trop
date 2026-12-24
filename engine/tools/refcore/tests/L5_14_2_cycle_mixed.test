@@ -31,13 +31,13 @@ input b2_day: date
 input b2_amt: money PLN
 input p2_day: date
 input p2_amt: money PLN
-move b1: transfers
+move b1: planned
   on b1_day
   leg cash from world to konto amount b1_amt
-move b2: transfers
+move b2: planned
   on b2_day
   leg cash from world to konto2 amount b2_amt
-move p2: transfers
+move p2: planned
   on p2_day
   leg cash from konto2 to konto amount p2_amt
 ask q: bal(konto, 2026-03-01), bal(konto, 2026-03-01) of b1, bal(konto2, 2026-03-01), bal(konto2, 2026-03-01) of b2
@@ -58,6 +58,8 @@ version v
   p2_day = 2026-03-01
   p2_amt = 20.00 PLN
   bank[r1] = (on: 2026-03-01, kind: transfers, leg cash from konto to konto2 amount 30.00 PLN) "r1"
+
+kind planned: transfers expected
 === expect
 q: (refused: RUN-CYCLE the takes of bank[r1], p2 at konto, konto2 read each other in one batch, refused: RUN-CYCLE the takes of bank[r1], p2 at konto, konto2 read each other in one batch, refused: RUN-CYCLE the takes of bank[r1], p2 at konto, konto2 read each other in one batch, refused: RUN-CYCLE the takes of bank[r1], p2 at konto, konto2 read each other in one batch)
   unfulfilled: b1

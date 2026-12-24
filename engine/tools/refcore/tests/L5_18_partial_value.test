@@ -13,7 +13,7 @@ unit PLN: currency minor 0.01
 unit EUR: currency minor 0.01
 unit etf "a fund unit"
 kind funds: place one min 0
-kind unit_buys: event certain
+kind unit_buys: event expected
   leg units: etf
 place f1: funds etf lives 2026-01-01..
 place f2: funds etf lives 2026-01-01..
@@ -43,7 +43,7 @@ move b2: unit_buys
 move b3: unit_buys
   on bday
   leg units from market to f3 amount n1
-move pay: transfers
+move pay: planned
   on pday
   leg cash from market to konto amount amt
 
@@ -69,6 +69,8 @@ version v
 ask v1a: value(f1, 2026-02-01) in PLN by px1 partial
 ask v1b: value(f2, 2026-02-01) in PLN by px2 partial
 ask v1c: value(f3, 2026-02-01) in PLN by px2 partial
+
+kind planned: transfers expected
 === expect
 v1a: 0 PLN + 5 PLN/etf × ?"how many units" (n1)
   unfulfilled: b1

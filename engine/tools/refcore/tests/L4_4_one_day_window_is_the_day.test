@@ -35,17 +35,17 @@ def sh: date = add_days(w, n_3)
 def one_c: date = window(a, a)
 def back: date = window(b, a)
 def lr: num = lrate at w
-move salary: transfers
+move salary: planned
   on window(a, b)
   leg cash from world to konto amount pay
-move bonus: transfers
+move bonus: planned
   on gift
   leg cash from world to spar amount pay
-move lawm: transfers
+move lawm: planned
   on a
   at window(a, b)
   leg cash from world to third amount pay
-move oneday: transfers
+move oneday: planned
   on w1
   leg cash from world to one amount pay
 input n_3: int
@@ -137,6 +137,8 @@ version autov
 ask q56: bal(one, w1)
 ask law2: lrate law w1
 ask kn: gift as known w1
+
+kind planned: transfers expected
 === expect
 kn: window(2026-04-10, 2026-04-13)
   cut 2026-06-01

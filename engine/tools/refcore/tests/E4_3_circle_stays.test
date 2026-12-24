@@ -30,20 +30,22 @@ version v
   c = 2026-04-10
   e = 2026-05-10
   e_ = 50 PLN
-move first: transfers
+move first: planned
   on b
   reads sav
   leg cash from k to world amount bal(sav, e) from a
-move late: transfers
+move late: planned
   on c
   reads k
   leg cash from sav to world amount bal(k, e) from a
-move other: transfers
+move other: planned
   on c
   reads bro
   leg cash from bro to world amount (bal(bro, b) from a) - e_
 ask plan: bal(k, 2026-12-31), bal(sav, 2026-12-31), bal(bro, 2026-12-31)
 ask from_: bal(k, 2026-12-31) from t, bal(sav, 2026-12-31) from t, bal(bro, 2026-12-31) from t for t in [2026-01-01, 2026-03-10]
+
+kind planned: transfers expected
 === expect
 from_ (t = 2026-01-01): (refused: RUN-CYCLE first reads itself through a projection, refused: RUN-CYCLE late reads itself through a projection, 50.00 PLN)
   cut 2026-06-30

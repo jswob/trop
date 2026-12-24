@@ -14,7 +14,7 @@ place world: outside lives 2026-01-01..
 input day_x: date
 input n: int
 input zero: int
-move d1: transfers
+move d1: planned
   on if n / zero > n then day_x else day_x
   reads echo
   leg cash from echo to world amount bal(echo)
@@ -29,6 +29,8 @@ version v
   zero = 0
   opening[echo] = 100 XXX at 2026-01-01 start
   opening[jar] = 0 XXX at 2026-01-01 start
+
+kind planned: transfers expected
 === expect
 q1: refused: RUN-DIV division by zero
   cut 2026-01-01

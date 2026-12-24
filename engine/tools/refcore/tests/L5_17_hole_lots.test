@@ -15,9 +15,9 @@ model t
 source s "s"
 unit PLN: currency minor 0.01
 kind funds: unit
-kind purchases: event certain
+kind purchases: event expected
   leg units: funds
-kind sales: event certain
+kind sales: event expected
   leg units: funds
 place h: holdings glb lives 2020-01-01..
 place mk: outside lives 2000-01-01..

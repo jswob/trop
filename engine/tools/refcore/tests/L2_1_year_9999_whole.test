@@ -26,7 +26,7 @@ place landlord: outside lives 1900-01-01..
 def qlen[q in qs]: int = days_between(start_of(q), end_of(q))
 def ylen[y in ys]: int = days_between(start_of(y), end_of(y))
 
-move rent[f in flats]: transfers
+move rent[f in flats]: planned
   on rent_day[f]
   leg cash from konto to landlord amount rent_amt
 
@@ -52,6 +52,8 @@ ask fy: flows(konto, 9999)
 ask fm: flows(konto, 9999-12)
 ask fo: flows(konto, 9999-12..)
 ask fd: flows(konto, 9999-12-31)
+
+kind planned: transfers expected
 === expect
 after: true
   cut 9999-12-31

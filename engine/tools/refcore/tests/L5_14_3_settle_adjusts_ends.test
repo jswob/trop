@@ -13,7 +13,7 @@ model m
   start 2026-01-01
   end 2026-03-31
 unit PLN: currency minor 0.01
-kind pays: event certain
+kind pays: event expected
   leg cash: PLN
 place konto: accounts PLN lives 2026-01-01..
 place zus: outside lives 2026-01-01..

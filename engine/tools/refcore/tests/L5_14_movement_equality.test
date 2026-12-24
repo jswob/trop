@@ -9,9 +9,9 @@ model m
   start 2027-01-01
   end 2027-12-31
 unit PLN: currency minor 0.01
-kind items: event certain
+kind items: event expected
   leg cash: PLN
-kind refunds: event certain
+kind refunds: event expected
   leg cash: PLN
   attr item: key items
 place acct: accounts PLN lives 2027-01-01..

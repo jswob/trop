@@ -18,7 +18,7 @@ source s "Założenia modelu"
 unit PLN: currency minor 0.01
 
 kind jobs
-kind wages: event certain
+kind wages: event expected
   leg cash: PLN
 
 place world: outside lives 1900-01-01..

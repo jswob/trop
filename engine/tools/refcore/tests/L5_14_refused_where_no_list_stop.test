@@ -18,7 +18,7 @@ input amt: money PLN
 input d25: int
 index kinds = [a]
 
-move spend[m in month where ten / dz[m] > 0, k in kinds]: transfers
+move spend[m in month where ten / dz[m] > 0, k in kinds]: planned
   on day_of(m, d25)
   leg cash from konto to shop amount amt
 
@@ -39,6 +39,8 @@ version v
   dz[2026-03] = 1 "s"
   dz[2026-04] = 1 "s"
   dz[2026-05] = 0 "s"
+
+kind planned: transfers expected
 === expect
 b: 970.00 PLN
   cut 2026-01-01

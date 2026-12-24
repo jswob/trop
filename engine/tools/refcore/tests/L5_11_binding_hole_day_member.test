@@ -15,7 +15,7 @@ place world: outside lives 1900-01-01..
 input amt: money PLN
 input pday: date
 
-move pay: transfers
+move pay: planned
   on pday
   leg cash from world to konto amount amt
 
@@ -28,6 +28,8 @@ version v
 
 ask q1: count(x in transfers over 2026-01-01 .. 2026-12-31)
 ask q2: sum(x.cash.amount for x in transfers over 2026-01-01 .. 2026-12-31)
+
+kind planned: transfers expected
 === expect
 q1: ? ...
   cut 2026-12-31

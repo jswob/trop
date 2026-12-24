@@ -18,7 +18,7 @@ input dest: key accounts
 place acc_0: accounts DUK lives 2025-01-01..
 place acc_1: accounts DUK lives 2025-01-01..
 
-move mv_0: transfers
+move mv_0: planned
   on d0
   leg cash from acc_0 to dest amount amt
 
@@ -35,6 +35,8 @@ version v
   d0 = 2025-01-10
   opening[acc_0] = 500.00 DUK at 2025-01-01 start
   opening[acc_1] = 0 DUK at 2025-01-01 start
+
+kind planned: transfers expected
 === expect
 a0: 400.00 DUK
   unfulfilled: mv_0

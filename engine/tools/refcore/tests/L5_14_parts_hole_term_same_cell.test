@@ -22,13 +22,13 @@ kind couples: parties
 
 kind persons: parties
 
-kind lots_in: event certain
+kind lots_in: event expected
   leg units: funds
 
 kind gifts_in: lots_in
   attr donee: key persons
 
-kind lot_transfers: event certain
+kind lot_transfers: event expected
   leg units: funds
   attr lot: key lots_in
 

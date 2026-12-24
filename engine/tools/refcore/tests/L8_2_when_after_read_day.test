@@ -13,7 +13,7 @@ place world: outside lives 1900-01-01..
 input on_: bool
 input pay: money PLN
 input w: date
-move pw: transfers
+move pw: planned
   on w
   when on_
   leg cash from world to konto amount pay
@@ -32,6 +32,8 @@ ask f_fl: flows(konto, 2026-02) with on_ = false
 ask f_flm: flows(pw, 2026-02) with on_ = false
 ask t_flm: flows(pw, 2026-02) with on_ = true
 ask f_cnt: count(m in transfers over 2026-02) with on_ = false
+
+kind planned: transfers expected
 === expect
 f_before: 500.00 PLN
   cut 2026-01-01

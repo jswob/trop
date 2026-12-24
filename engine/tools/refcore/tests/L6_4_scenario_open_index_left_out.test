@@ -17,7 +17,7 @@ index month = month 2026-01..2026-12
 
 index acct: open
 
-kind pays: transfers
+kind pays: transfers expected
 
 place konto: accounts PLN lives 2026-01-01..
 

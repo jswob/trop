@@ -21,7 +21,7 @@ input pay_day: date
 
 def m2: int = n + 1
 
-move pay: transfers
+move pay: planned
   on pay_day
   leg cash from world to konto amount amt
 
@@ -36,6 +36,8 @@ version v
 
 ask q1: m2
 ask q2: bal(konto, 2026-12-31)
+
+kind planned: transfers expected
 === expect
 q1: 3
   cut 2026-12-31

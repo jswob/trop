@@ -17,10 +17,10 @@ input keep: money PLN
 input dom: int
 input sdom: int
 def least[m in months]: num PLN = min(bal(konto, d) from day_of(m, sdom) random at mean for d in day_of(m, sdom) .. end_of(m) - 1 day step 1 day)
-move sale[m in months]: transfers
+move sale[m in months]: planned
   on day_of(m, dom)
   leg cash from world to konto amount round(gain * rain[m], minor(PLN), half-up)
-move put_by[m in months]: transfers
+move put_by[m in months]: planned
   on day_of(m, sdom)
   reads konto
   leg cash from konto to sav amount max(0 PLN, round(least[m], minor(PLN), half-up) - keep)
@@ -37,6 +37,8 @@ version v
   sdom = 20
 ask a: mean(least[2026-02]) paths 200 seed 1
 ask b: least[2026-02] paths 200 seed 1 path 1
+
+kind planned: transfers expected
 === expect
 a: 176.5 PLN (standard error 3.128528; 200 paths; horizon none)
   left out: put_by, 1 instances, first 2026-01-20

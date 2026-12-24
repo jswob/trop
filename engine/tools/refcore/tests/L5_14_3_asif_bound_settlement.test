@@ -9,7 +9,7 @@ model o
 source s "s"
 unit PLN: currency minor 0.01
 index ks = int 1..2
-kind evs: event certain
+kind evs: event expected
   leg cash: PLN
   leg cash: PLN
 place world: outside lives 1900-01-01..
@@ -32,7 +32,7 @@ def tot: money PLN
 move pay[k in ks]: evs
   on g[k]
   leg cash from world to c amount amt * k
-move echo[a in adjustments over yy]: transfers
+move echo[a in adjustments over yy]: planned
   on a.adjusts.day + lag
   fulfils a
   leg cash from world to d amount a.change
@@ -71,6 +71,8 @@ ask b2: sum(p.cash.amount for p in transfers over 2026)
 ask b3: (sum(p.cash.amount for p in transfers over 2026) as if {known 2026-03-01})
 ask b4: sum((p.cash.amount as if {known 2026-07-01}) for p in transfers over 2026)
 ask b5: sum((p.cash.amount as if {known 2026-03-01}) for p in evs over 2026)
+
+kind planned: transfers expected
 === expect
 a1 (m = pay[1]): 10.00 PLN
   pinned: known 2026-03-01

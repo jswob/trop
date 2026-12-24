@@ -24,13 +24,15 @@ version o
   opening[v] = 0.00 DUK at 2026-01-01 start
   amt = 100.00 DUK governs always "a"
 def delay[m in months]: dist = discrete(1 for k in delays)
-move top[m in months]: transfers
+move top[m in months]: planned
   on add_days(start_of(m), delay[m])
   reads w
   leg cash from world to w amount max(0.00 DUK, amt - bal(w, start_of(m)))
-move fee[m in months]: transfers
+move fee[m in months]: planned
   on start_of(m)
   leg cash from world to v amount amt
 ask q7: bal(w, 2026-03-31) law 2026-12-31
+
+kind planned: transfers expected
 === expect
 refused: LOAD-RANDOM ask q7: bal(w, 2026-03-31) is random; apply a query (m.tally:27)

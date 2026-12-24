@@ -15,7 +15,7 @@ place world: outside lives 1900-01-01..
 input amt: money PLN
 input dom: int
 
-move wage[m in months]: transfers
+move wage[m in months]: planned
   on day_of(m, dom)
   leg cash from world to konto amount amt
 
@@ -29,6 +29,8 @@ version v
 
 ask q1: flows(konto, 2026-01-01 .. 2026-01-05)
 ask q2: flows(wage, 2026-01-01 .. 2026-01-05)
+
+kind planned: transfers expected
 === expect
 q1: 0.00 PLN
   cut 2026-12-31

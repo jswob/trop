@@ -15,14 +15,14 @@ input gain: money PLN
 input base: num
 input dom: int
 input bank: observed
-move sale[m in months]: transfers
+move sale[m in months]: planned
   on day_of(m, dom)
   leg cash from world to konto amount round(gain * (base + rain[m]), minor(PLN), half-up)
 input yr: year
 input fee: money PLN
 input jan: month
 input sday: int
-move settle[a in adjustments over yr]: transfers
+move settle[a in adjustments over yr]: planned
   on day_of(jan, sday)
   leg cash from world to konto amount fee
   fulfils a
@@ -49,6 +49,8 @@ version seen
   governs always
   known 2026-02-08
   replace gain = 150 PLN
+
+kind planned: transfers expected
 === expect
 qa: 235 PLN (exact; 2 courses; horizon none)
   unfulfilled: sale[2026-01]

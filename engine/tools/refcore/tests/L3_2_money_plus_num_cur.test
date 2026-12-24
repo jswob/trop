@@ -16,7 +16,7 @@ unit EUR: currency minor 0.01
 unit fund_unit "jednostka funduszu"
 
 index wrapper = [ike]
-kind wages: event certain
+kind wages: event expected
   leg cash: PLN
 
 place konto: accounts PLN lives 2026-01-01..

@@ -17,11 +17,11 @@ input amt: money PLN
 input wd: date
 input dd: date
 
-move out: transfers
+move out: planned
   on wd
   leg cash from jar to world amount amt
 
-move inn: transfers
+move inn: planned
   on dd
   leg cash from world to jar amount amt
 
@@ -35,6 +35,8 @@ version v
   opening[jar] = 50.00 PLN at 2026-01-01 start "s"
 
 ask p5: bal(jar, 2026-03-31) with wd = 2026-03-05
+
+kind planned: transfers expected
 === expect
 p5: refused: RUN-PLACE jar is -50.00 PLN after the day's observations and plans of 2026-03-05
   pinned: wd = 2026-03-05

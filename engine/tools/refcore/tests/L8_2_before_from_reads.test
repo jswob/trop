@@ -24,7 +24,7 @@ input pay_day: date
 
 input law_day: date
 
-move pay: transfers
+move pay: planned
   on pay_day
   at law_day
   leg cash from world to konto amount fee
@@ -37,6 +37,8 @@ version card_2026
   pay_day = 2026-03-01 "the card"
   law_day = 2026-08-01 "the card"
   opening[konto] = 0.00 PLN at 2026-01-01 start "the card"
+
+kind planned: transfers expected
 === law_after_s.tally
 scenario more over hh
   tally 2

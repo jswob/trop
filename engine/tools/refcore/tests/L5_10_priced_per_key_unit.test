@@ -45,11 +45,11 @@ input amt_pln: money PLN
 
 def fxd[u in currencies]: num PLN/u = fxs[u]
 
-move put_eur: transfers
+move put_eur: planned
   on put_day
   leg cash from market to safe amount amt_eur
 
-move put_pln: transfers
+move put_pln: planned
   on put_day
   leg cash from market to safe amount amt_pln
 
@@ -75,6 +75,8 @@ version readings_2026
 ask uk_value: value(eurcash, 2026-03-31) in PLN
 
 ask uk_bal: bal(eurcash, 2026-03-31)
+
+kind planned: transfers expected
 === expect uk_value uk_bal
 uk_value: 425 PLN
   cut 2026-06-30

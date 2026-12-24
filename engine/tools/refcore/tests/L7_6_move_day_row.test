@@ -17,11 +17,11 @@ place landlord: outside lives 1900-01-01..
 input d: date
 input amt: money PLN
 
-move fee: transfers
+move fee: planned
   on d + 1 day
   leg cash from konto to landlord amount amt
 
-move gift: transfers
+move gift: planned
   on d
   leg cash from landlord to other amount amt
 
@@ -37,6 +37,8 @@ version v
 ask k: bal(konto, 9999-06-30)
 ask o: bal(other, 9999-12-31)
 ask f: flows(fee, 9999)
+
+kind planned: transfers expected
 === expect
 f: refused: RUN-LIMIT a day passes 9999-12-31
   cut 9999-12-31

@@ -18,7 +18,7 @@ place world: outside lives 1900-01-01..
 input amt: money PLN
 input pay_day: date
 
-move pay: transfers
+move pay: planned
   on pay_day
   when amt > 0 PLN
   leg cash from world to konto amount amt
@@ -46,6 +46,8 @@ version v3
   governs always
   known 2027-04-01
   replace amt = 0 PLN
+
+kind planned: transfers expected
 === expect
 q1: 2
   cut 2027-12-31

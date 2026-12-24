@@ -22,7 +22,7 @@ input yls[g in [1 year, 2 year]]: num
 input pls[g in [1 PLN, 2.50 PLN]]: num
 input qls[g in [1 %, 2 %]]: num
 def dbl[p in lo .. hi step st]: num % = p + p
-move pay[p in lo .. hi step st]: transfers
+move pay[p in lo .. hi step st]: planned
   on d
   leg cash from a to b amount amt
 ask b1: fac[p2] with fac[2 %] = 9
@@ -52,6 +52,8 @@ version v
   qls[1 %] = 14
   opening[a] = 100.00 PLN at 2026-01-01 start
   opening[b] = 0.00 PLN at 2026-01-01 start
+
+kind planned: transfers expected
 === expect
 b1: 9
   pinned: fac[2 %] = 9

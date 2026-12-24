@@ -16,10 +16,10 @@ unit PLN: currency minor 0.01
 
 kind pot: place PLN min 0
 
-kind ovs: event certain
+kind ovs: event expected
   leg cash: PLN
 
-kind back: event certain
+kind back: event expected
   leg cash: PLN
 
 input q[m in months]: money PLN

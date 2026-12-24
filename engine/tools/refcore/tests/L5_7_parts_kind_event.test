@@ -23,7 +23,7 @@ kind savings: place PLN min 0
 place konto: savings lives 2026-01-01..
 def arrive[m in events, p in parties]: num at m.day
   rule base = if p == ania then 1 else 0
-kind sales: event certain
+kind sales: event expected
   leg cash: PLN
   batched
   step 1

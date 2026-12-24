@@ -31,10 +31,10 @@ input wage_amt: money PLN
 def arrive[m in events, p in parties]: num at m.day
   rule base = if p == tomek then 1 else 0
   rule gift beats base = if p == m.receiver then 1 else 0 when m in gifts
-move w1[x in savings on wage_day]: transfers
+move w1[x in savings on wage_day]: planned
   on wage_day
   leg cash from world to x amount wage_amt
-move h: transfers
+move h: planned
   on g_day
   reads k1
   leg cash from k1 to world amount bal(k1) of tomek
@@ -54,6 +54,8 @@ version v
   wage_day = 2026-02-01
   wage_amt = 100.00 PLN
   g_day = 2026-03-01
+
+kind planned: transfers expected
 === expect
 q1: 100.00 PLN
   unfulfilled: w1[k1]

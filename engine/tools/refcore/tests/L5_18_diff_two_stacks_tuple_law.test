@@ -26,17 +26,17 @@ input lk[k in ks]: date
 input lk2[k in ks]: date
 input amt2: money PLN
 
-move one[k in ks]: transfers
+move one[k in ks]: planned
   on dk[k]
   at d0
   leg cash from world to jar[k] amount amt
 
-move two: transfers
+move two: planned
   on dj
   at d0
   leg cash from world to konto amount amt2
 
-move pay[m in months]: transfers
+move pay[m in months]: planned
   on day_of(m, dd)
   at start_of(m)
   leg cash from world to konto amount amt
@@ -73,6 +73,8 @@ ask h3: diff(dk[k]) in sd against sc for k in ks law lk[k]
 ask h4: diff(dk[k]) in sd against sc for k in ks law 2026-03-01
 ask h5: diff(dk[k]) in sd against pw for k in ks law lk[k]
 ask h6: diff(dk[k]) in sd against sc for k in ks law lk2[k]
+
+kind planned: transfers expected
 === sc.tally
 scenario sc over pw
   tally 2

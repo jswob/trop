@@ -22,11 +22,11 @@ input top: money PLN
 
 def p: money PLN = top - op.cash.amount
 
-move op: transfers
+move op: planned
   on d1
   leg cash from old to acct amount q
 
-move pay: transfers
+move pay: planned
   on d2
   leg cash from acct to bank amount p
 
@@ -46,6 +46,8 @@ version v
   top = 100.00 PLN
   opening[acct] = 500.00 PLN at 2027-01-01 start
   opening[old] = 50.00 PLN at 2027-01-01 start
+
+kind planned: transfers expected
 === expect
 a1: refused: RUN-LIFESPAN op.cash moves into or out of old outside its lifespan
   cut 2027-01-01

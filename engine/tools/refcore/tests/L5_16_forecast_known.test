@@ -37,42 +37,42 @@ def r1: dist = rain at da
 def w1: dist = wet at dc
 def r2: dist = rain at de
 def odds: num = share((bal(konto, dl) from db) + gain * w1 > goal)
-move sale: transfers
+move sale: planned
   on da
   leg cash from world to konto amount round(gain * r1, minor(PLN), half-up)
-move m_own: transfers
+move m_own: planned
   on db
   reads konto
   leg cash from world to pot[own] amount round(min(bal(konto) + goal, gain * share((bal(konto, dl) from db) + gain * w1 > goal)), minor(PLN), half-up)
-move m_early: transfers
+move m_early: planned
   on db
   reads konto
   leg cash from world to pot[early] amount round(min(bal(konto) + goal, mean((bal(konto, db start) from da) + gain * w1)), minor(PLN), half-up)
-move m_low: transfers
+move m_low: planned
   on db
   reads konto
   leg cash from world to pot[low] amount round(min(bal(konto) + goal, quantile((min(bal(konto, dy) from db for dy in db .. dl step 1 day)) + gain * w1, lev)), minor(PLN), half-up)
-move m_zero: transfers
+move m_zero: planned
   on db
   reads konto
   leg cash from world to pot[zero] amount round(min(bal(konto) + goal, gain * share(((bal(konto, dl) from db) - (bal(konto, da start))) * w1 >= gain)), minor(PLN), half-up)
-move m_pinned: transfers
+move m_pinned: planned
   on db
   reads konto
   leg cash from world to pot[pinned] amount round(min(bal(konto) + goal, (mean((bal(konto, dl) from db) * w1)) as if {sample w1 = 1}), minor(PLN), half-up)
-move m_by_def: transfers
+move m_by_def: planned
   on db
   reads konto
   leg cash from world to pot[by_def] amount round(min(bal(konto) + goal, gain * odds), minor(PLN), half-up)
-move m_meets: transfers
+move m_meets: planned
   on db
   reads konto, tin
   leg cash from world to pot[meets] amount round(min(bal(konto) + goal, mean((bal(tin, dl) from db) + gain * w1)), minor(PLN), half-up)
-move m_at_mean: transfers
+move m_at_mean: planned
   on db
   reads konto, tin
   leg cash from world to pot[at_mean] amount round(min(bal(konto) + goal, mean((bal(tin, dl) from db random at mean) + gain * w1)), minor(PLN), half-up)
-move late: transfers
+move late: planned
   on de
   leg cash from world to tin amount round(gain * r2, minor(PLN), half-up)
 version v
@@ -106,6 +106,8 @@ ask hi: bal(pot[own], 2026-03-31), bal(pot[early], 2026-03-31), bal(pot[low], 20
 ask kn: mean(bal(pot[own], 2026-03-31)), mean(bal(pot[early], 2026-03-31)), mean(bal(pot[low], 2026-03-31)), mean(bal(pot[zero], 2026-03-31)), mean(bal(pot[pinned], 2026-03-31)), mean(bal(pot[by_def], 2026-03-31)), mean(bal(pot[meets], 2026-03-31)), mean(bal(pot[at_mean], 2026-03-31)) with rain = sure
 ask ex: mean(bal(pot[own], 2026-03-31)), mean(bal(pot[early], 2026-03-31)), mean(bal(pot[low], 2026-03-31)), mean(bal(pot[zero], 2026-03-31)), mean(bal(pot[pinned], 2026-03-31)), mean(bal(pot[by_def], 2026-03-31)), mean(bal(pot[meets], 2026-03-31)), mean(bal(pot[at_mean], 2026-03-31))
 ask fc: mean(bal(pot[own], 2026-03-31) from 2026-01-12), mean(bal(pot[early], 2026-03-31) from 2026-01-12), mean(bal(pot[low], 2026-03-31) from 2026-01-12), mean(bal(pot[zero], 2026-03-31) from 2026-01-12), mean(bal(pot[pinned], 2026-03-31) from 2026-01-12), mean(bal(pot[by_def], 2026-03-31) from 2026-01-12), mean(bal(pot[meets], 2026-03-31) from 2026-01-12), mean(bal(pot[at_mean], 2026-03-31) from 2026-01-12)
+
+kind planned: transfers expected
 === expect
 ex: (5 PLN (exact; 4 courses; horizon 2026-02-10), 130 PLN (exact; 4 courses; horizon 2026-02-10), 160 PLN (exact; 4 courses; horizon 2026-02-10), 5 PLN (exact; 4 courses; horizon 2026-02-10), 120 PLN (exact; 4 courses; horizon 2026-02-10), 5 PLN (exact; 4 courses; horizon 2026-02-10), refused: RUN-FUTURE a decision on 2026-01-20 reads r2 at 2026-02-05 after its day (a projection from 2026-01-20 with no random clause or query), 30 PLN (exact; 4 courses; horizon 2026-02-10))
   pinned sample: w1 = 1

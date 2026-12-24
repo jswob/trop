@@ -10,7 +10,7 @@ model uq
 source s "s"
 unit PLN: currency minor 0.01
 unit EUR: currency minor 0.01
-kind fx: event certain
+kind fx: event expected
   leg cash: currencies
 place konto: accounts PLN lives 2026-01-01..
 place world: outside lives 1900-01-01..

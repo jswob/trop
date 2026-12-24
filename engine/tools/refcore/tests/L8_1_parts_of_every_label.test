@@ -16,13 +16,13 @@ unit DUK: currency minor 0.01
 kind funds: unit
 kind couples: parties
 kind persons: parties
-kind gifts: event certain
+kind gifts: event expected
   leg units: funds
   attr donee: key persons
-kind buys: event certain
+kind buys: event expected
   leg units: funds
   leg cash: DUK
-kind sales: event certain
+kind sales: event expected
   leg units: funds
   leg cash: DUK
 kind cash_accounts: place one min 0

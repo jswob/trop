@@ -11,7 +11,7 @@ source plan "plan"
 source act "act"
 source bank_export "bank"
 unit PLN: currency minor 0.01
-kind wages: event certain
+kind wages: event expected
   leg cash: PLN
 place konto: accounts PLN lives 2019-05-01..
 place world: outside lives 1900-01-01..
@@ -22,7 +22,7 @@ input wage_dom: int
 input bank: observed
 def net[m in months]: money PLN = wage_amt at start_of(m)
 
-move claw[j in adjustments over .. where j.adjusts in wages]: transfers
+move claw[j in adjustments over .. where j.adjusts in wages]: planned
   on add_months(j.day, 1)
   fulfils j
   leg cash from savings to zus amount -j.change
@@ -51,6 +51,8 @@ version raise_2026
 ask a: bal(konto, 2026-05-31)
 ask c: count(x in adjustments over 2026), sum(x.change for x in adjustments over 2026)
 ask d: flows(konto, 2026-05)
+
+kind planned: transfers expected
 === expect
 a: refused: RUN-RECORD settlement claw[adjustments[wage[2026-03].cash, raise_2026]] of adjustments[wage[2026-03].cash, raise_2026] touches neither place of its leg
   cut 2026-10-20

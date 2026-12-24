@@ -22,10 +22,10 @@ input ten: int
 input big: money PLN
 input lim[p in accounts]: int
 
-move mb: transfers
+move mb: planned
   on d2
   leg cash from world to konto amount amt
-move mw: transfers
+move mw: planned
   on d3
   when ten / z > 0
   leg cash from world to save amount amt
@@ -53,6 +53,8 @@ version v
   z = 0 "s"
   lim[konto] = 0 "s"
   lim[save] = 5 "s"
+
+kind planned: transfers expected
 === expect
 am: true
   unfulfilled: mb

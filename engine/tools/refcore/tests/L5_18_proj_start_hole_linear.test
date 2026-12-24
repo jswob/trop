@@ -18,7 +18,7 @@ input hamt[m in months]: money PLN
 place konto: accounts PLN lives 2019-05-01..
 place k2: accounts PLN lives 2019-05-01..
 place world: outside lives 1900-01-01..
-kind maybes: transfers uncertain
+kind maybes: transfers maybe
 input uamt: money PLN
 move gift: maybes
   on dgift
@@ -26,12 +26,12 @@ move gift: maybes
   leg cash from world to k2 amount uamt
 input dgift: date
 
-move groc[m in months]: transfers
+move groc[m in months]: planned
   on day_of(m, dom)
   at start_of(m)
   leg cash from konto to world amount round(g_amt * divisor[m] / divisor[m], minor(PLN), half-even)
 
-move hm[m in months]: transfers
+move hm[m in months]: planned
   on day_of(m, dom)
   at start_of(m)
   leg cash from k2 to world amount hamt[m]
@@ -80,6 +80,8 @@ ask b5: bal(k2, 2026-03-04) partial
 ask b6: bal(k2, 2026-03-31) from 2026-03-06 partial
 ask b7: bal(k2, 2026-03-04) from 2026-03-04 partial
 ask b8: explain bal(k2, 2026-03-31) from 2026-03-05
+
+kind planned: transfers expected
 === expect
 b3: 9 999.00 PLN + -1 × ?"how much in Feb" (hamt[2026-02]) + -1 × ?"how much in Mar" (hamt[2026-03])
   unfulfilled: hm[2026-01]

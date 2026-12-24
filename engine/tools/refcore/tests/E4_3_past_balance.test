@@ -9,7 +9,7 @@ model past2
 source src "invented"
 unit PLN: currency minor 0.01
 unit etf "a unit"
-kind buys: event certain
+kind buys: event expected
   leg cash: PLN
   leg units: etf
 place konto: accounts PLN lives 2026-01-01..
@@ -35,12 +35,14 @@ version v
   dom = 10
   seen_day = 2026-01-31
   fee_day = 2026-06-20
-move leg_direct: transfers
+move leg_direct: planned
   on fee_day
   reads u
   leg cash from konto to world amount round(bal(u, seen_day) * price, minor(PLN), half-up)
 ask total_booked: bal(konto, 2026-06-19) - bal(konto, 2026-06-20)
 ask total_from_june: bal(konto, 2026-06-19) from 2026-06-15, bal(konto, 2026-06-20) from 2026-06-15
+
+kind planned: transfers expected
 === expect
 total_booked: 20.00 PLN
   cut 2026-01-01

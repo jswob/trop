@@ -21,7 +21,7 @@ def left[x in ds]: money PLN
   rule first = gap(acct, dr) when x == dz
   rule next = left[x - 1 day] when x > dz
 
-move dec: transfers
+move dec: planned
   on dd
   reads acct
   leg cash from acct to shop amount min(bal(acct), left[dd])
@@ -45,6 +45,8 @@ version ww
   known 2027-02-10
   anchor acct
   stated[acct] = 510.00 PLN at 2027-02-10 end
+
+kind planned: transfers expected
 === expect
 p: 10.00 PLN
   anchor: acct 2027-02-10 end, stated 510.00 PLN, difference 10.00 PLN

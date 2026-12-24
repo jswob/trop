@@ -17,12 +17,12 @@ model t
 source src "test"
 kind funds: unit
 kind persons: parties
-kind gifts_in: event certain
+kind gifts_in: event expected
   leg units: funds
   attr donee: key persons
-kind lot_transfers: event certain
+kind lot_transfers: event expected
   leg units: funds
-kind sales: event certain
+kind sales: event expected
   leg units: funds
 kind lot_holdings: holdings
   owned by arrive

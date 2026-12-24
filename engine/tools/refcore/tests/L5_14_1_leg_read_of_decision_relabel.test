@@ -19,7 +19,7 @@ kind savings: place PLN min 0
   owned by arrive
   step minor(PLN)
   takes k for w order if w in gifts and k.owner == w.giver then 0 else 1, if k.owner == ania then 0 else 1
-kind gifts: transfers
+kind gifts: transfers expected
   attr giver: key persons
   attr receiver: key persons
 place k1: savings lives 2026-01-01..
@@ -33,7 +33,7 @@ input wage_amt: money PLN
 def arrive[m in events, p in parties]: num at m.day
   rule base = if p == tomek then 1 else 0
   rule gift beats base = if p == m.receiver then 1 else 0 when m in gifts
-move w1[x in savings on wage_day]: transfers
+move w1[x in savings on wage_day]: planned
   on wage_day
   leg cash from world to x amount wage_amt
 move g[x in savings on g_day]: gifts
@@ -66,6 +66,8 @@ version v
   wage_day = 2026-02-01
   wage_amt = 100.00 PLN
   g_day = 2026-03-01
+
+kind planned: transfers expected
 === expect
 q1: 100.00 PLN
   unfulfilled: w1[k1]

@@ -21,7 +21,7 @@ input okw[m in month]: bool
 input fm: month
 input mm: month
 
-move spend[m in month where ten / dz[m] > 0, k in kinds]: transfers
+move spend[m in month where ten / dz[m] > 0, k in kinds]: planned
   on day_of(m, d25)
   when okw[m]
   leg cash from konto to shop amount amt
@@ -75,6 +75,8 @@ version feb
   covers konto
   bank[r1] = (on: 2026-02-25, kind: transfers, leg cash from konto to shop amount 10.00 PLN, fulfils: spend[2026-02, a]) "feb a"
   bank[r2] = (on: 2026-02-25, kind: transfers, leg cash from konto to shop amount 10.00 PLN, fulfils: spend[2026-02, b]) "feb b"
+
+kind planned: transfers expected
 === expect x5
 x5: refused: RUN-DIV division by zero
   cut 2026-06-20
