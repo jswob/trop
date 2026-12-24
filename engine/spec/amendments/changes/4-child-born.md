@@ -136,7 +136,7 @@ The expected outputs, cell by cell, are in `amendments/expected/4-child-born.md`
 **Register:** one household version (`ola_home`) and two document versions (`ola_born`, citing the birth certificate, and `ola_800`, citing the ZUS confirmation). Nothing is assumed. New `held` entries: `residence[ola] = pl (ola_home)`, and the three rows of the 800+ law's `b800_2024`, read from 2028-07.
 
 **Warnings:**
-- None for the back pay: at the claim the register lists the `adjustment:` line of `b800_pay[ola, 2028-05]`, δ +800 on 2028-06-02 (version `ola_800`), and the settlement move `b800_pay_arrears_ola_800` fulfils it, so no `HOLE-CHANGED` arises (OPERATIONS §3.3, CHG-3). The birth changes no booked pay: Ola's re-measured instances have δ 0.
+- None for the back pay: the claim's change of `b800_pay[ola, 2028-05]`, +800 on 2028-06-02 (version `ola_800`), is settled by `b800_pay_arrears_ola_800` on its day (OPERATIONS §3.3, CHG-3). The birth changes no pay: Ola's δ are 0.
 - The household's spending budget doesn't grow with a child. This is not a warning: the model can't know it. The household's next statement would restate `spend_budget`.
 
 **Depends on:**

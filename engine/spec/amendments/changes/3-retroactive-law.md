@@ -106,12 +106,12 @@ The difference is 86.38 a month. The low tier, at 0.6, is 518.28 and doesn't cha
 - **The old view:** `ask … as known 2027-06-14` still shows it, since the version is invisible to cuts before its `known`.
 
 **Without the waiver move:**
-- `health_pay[2027-04]` would get a hole movement, `HOLE-CHANGED`, dated on or after 2027-06-15.
-- Every `flows` over `konto` or `zus` reaching that day or later would be a hole asking "is back pay due, and when?". That means the room of every month from June 2027, and every later balance. So would every `flows` of `health_pay` that can count the hole movement (LANGUAGE §5.13.3): `health_settlement` 2027, `pit28` 2027 and 2028, and through them `taxes_paid` 2027 and 2028. `health_settlement` 2028 stays known, 808.53: its `flows` are keyed to 2028's instances.
+- `health_pay[2027-04]` would ask for the new sum, 86.38 less, on its own day, so the balances of `konto` and `zus` from that day on, and every `flows` of `health_pay` that counts it, would be other figures (LANGUAGE §5.14.3).
+- The 2027 settlement reads those `flows`, so it would no longer bring April's 86.38 back: the money would be the same over the two years, on the wrong day.
 
 **Register:** one new law version and its waiver move. Nothing is assumed. The `held` figure for `health_share[mid]`, read after K, becomes the new version's: `held: health_share[mid] = 0.9 (health_ryczalt_2027)`.
 
-**Back pay in the run:** the register's line for the one instance above, `adjustment: health_pay[2027-04] by -86.38 PLN on 2027-06-15 (version health_ryczalt_2027), remaining 0.00 PLN`: the move `health_pay_waive_health_ryczalt_2027` waives it, so no `HOLE-CHANGED` arises (OPERATIONS §3.3, CHG-3).
+**Back pay in the run:** `health_pay_waive_health_ryczalt_2027` has no legs, so the change of the one payment above never moves and prints no line (OPERATIONS §3.3, CHG-3).
 
 **Depends on:**
 - L17: the settlement and the advances are plans, re-measured at their own cut, and the waiver fulfils adjustments of a plan;

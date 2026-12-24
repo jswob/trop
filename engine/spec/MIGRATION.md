@@ -178,8 +178,8 @@ tally 2.3.2 is a patch of `tally 2.3.1` (`CHANGES.md`, 2.3.1 → 2.3.2): a text 
 
 The kind of a planned payment says one of three words, and none is assumed (L §5.7, §5.14; issue #305):
 
-- `owed`: what is owed until it is paid, such as wages, rents and debts. (Until the next part of 2.4 builds it, a text that says `owed` is refused at load.)
-- `expected`: what is over once its day has passed.
+- `owed`: what is owed until it is paid, such as wages, rents and debts. Once the bank is read past its day and no row pays it, it is not said to have moved, and a number that rests on it is a range with a question.
+- `expected`: what is over once the bank lists its day without it.
 - `maybe`: what may never come.
 
 The script writes `expected` everywhere a word was missing or was `certain`, so that no number moves. It can't know what is owed: **look at each kind once, and change it to `owed` where it is.**
@@ -200,5 +200,14 @@ What it can't move it names, a line each. A joint model's pins need refcore of 2
 | `kind K: event uncertain`, `kind K: P uncertain` | `maybe` for `uncertain` | automatic | the household; a Monte Carlo scenario | `LOAD-KIND` |
 | a move on `transfers`, or on a kind of it that states no word | a kind that says one: `kind planned: transfers expected` and `move rent: planned`, or `expected` on the move's own kind; a kind only rows use needs none | automatic; `owed` or `maybe` by the writer | most texts with moves | `LOAD-KIND` |
 | `with uncertain`, and the register's `uncertain:` | the same | none | none | L §5.14 |
-| a declaration of `said`, which the next part of 2.4 takes as a built-in id | another name, `was_said`, with its uses | automatic | probe REC-04 | L §2.2 |
+| a declaration of `said`, a built-in id now | another name, `was_said`, with its uses | automatic | probe REC-04 | L §2.2 |
+| a late version that changes a payment already due, with nothing that settles it: `HOLE-CHANGED` before | the same text answers: the payment asks for the new sum on its own day. Where the back pay has a day of its own, a move over `adjustments` with `fulfils a`; where none is due, one with no legs | manual: decide which it is | the household's changes 3 and 4 | L §5.14.3, §6.2 |
+| a move over `adjustments` with `fulfils a` | the same form; it now says on which day the change is settled, the changed payment's own word counts, and what the change takes off takes first what hadn't moved yet | none | the household's changes 3 and 4 | L §5.14.3 |
+| a row that names an adjustment | the same; it is read as naming the changed payment | none | tests | L §5.14.3 |
+| a row that pays an instance, of another sum, day or place | the same; the row counts, and what is short of an `owed` payment is asked for | none | statements with links | L §5.19 |
+| a plan's amount or a leg below 0, `RUN-NEG` before | the same text answers: it counts as 0 and says so (`counted as 0:`). Where money should run the other way, a second move | manual | probes | L §5.14.3 |
+| a row or a reading dated on or after the cut, unused before | the same; it counts once it is known | none | statements read on their last day | L §4.5 |
+| a plain `bal(x, d) from t` in an ask, as known on t before | the same reads what is known at the ask's cut; `as known t` gives the forecast as it stood | manual, where the old view was meant | asks of a past forecast | L §5.14.1 |
+| `observed(m[k])` of a payment nobody has seen | `none` while the payment counts as planned; ranges once it isn't said | manual: a `!= none` test may now meet a range | defs over `observed` | L §5.19 |
+| a script that reads printed lines | a range, `LO .. HI UNIT ?"…" (…)`; the lines `not said:`, `untold day:`, `said:`, `named:`, `counted as 0:`, and `unfulfilled:` with a sum; `open:` and `adjustment:` are gone; the ledger's `partly fulfilled` is `short` | manual | callers | L §8.1, §8.2; E §6.3 |
 | the pin of a joint model's member whose text changed | the hash of its new text | automatic | joint models | L §2.6 |
