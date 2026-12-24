@@ -1058,8 +1058,9 @@ mod tests {
     }
 
     /// What sorting those faults found (#287, rulings 88 and 89): an attribute read through a
-    /// binding that keeps a refused leg's planned amount (#302), and a day's batch checked without
-    /// the amounts a lifespan refused (#303, a debt), both held; and beside them the texts a mend
+    /// binding that keeps a refused leg's planned amount (#302), held; a day's batch checked without
+    /// the amounts a lifespan refused (#303, mended), with its other ways in: out of an account
+    /// that ended, into one not open yet, an observed payment; and beside them the texts a mend
     /// may not change (L §8, E §4.2 step 5). `m4/fixes/t232c/known/`.
     #[test]
     fn m4_fixes_t232known() {
