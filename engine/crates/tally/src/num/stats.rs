@@ -148,7 +148,7 @@ pub fn mean(terms: &[Approx]) -> Result<Approx, NumError> {
 ///
 /// # Errors
 ///
-/// [`root`]'s.
+/// `NumError::Undecided` for one within 2^−65536 of a halfway point but not on it.
 pub fn mean_error(terms: &[Approx]) -> Result<Option<Num>, NumError> {
     let one = Big::from_u128(1);
     let all = count_of(terms.len())?;
@@ -175,7 +175,8 @@ pub fn mean_error(terms: &[Approx]) -> Result<Option<Num>, NumError> {
 ///
 /// # Errors
 ///
-/// `NumError::Invariant` for more counted than there are, or for none; [`root`]'s.
+/// `NumError::Invariant` for more counted than there are, or for none;
+/// `NumError::Undecided` for one within 2^−65536 of a halfway point but not on it.
 pub fn share_error(count: usize, all: usize) -> Result<Num, NumError> {
     let others = all.checked_sub(count).ok_or(NumError::Invariant)?;
     let all = count_of(all)?;

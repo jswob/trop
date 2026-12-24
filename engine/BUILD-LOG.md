@@ -12463,3 +12463,65 @@ Ruling 89, the master's answer 20: `batch_alone` and `gone_day` printed 30.00 PL
 Ruling 90: of the 31 mutants sorted for T, 28 have their row in T's tests. The other three are listed as missed, held for #300: `Engine::ledger` (`legs`) and `Engine::count_move` (`<` to `<=`, `<` to `==`). Their texts, `change_row` and `change_day`, change a movement whose own booking read a refused leg: both interpreters refuse, E §5 step 1 says 0.00 PLN. So of the round's 55 names 27 are T's, 2 equivalent and 26 missed. #303's mend took out `Today::leave_batch`, whose rows went with it, and moved or renamed no function that another row names. No code changed.
 
 **Exceptions:** none, delta 0. **STOP-REPORTs:** none. **Checks:** `check commit: green, 24 steps (127s)`. Only this line was written after it.
+
+## 2026-12-24 M7 group K: a path's sample, the errors over paths, a density of several rounded arguments (issues #289, #268)
+
+`4d2785a7` (the three files named, for G1), `c59261de` (steps 1 to 4), `214a26cd` (step 5).
+
+**Built:**
+
+- `num/sampler.rs`, a fence: u from the address, and a normal's and a lognormal's sample in whole numbers of 2^−62. A sample its interval doesn't settle goes to M6's exact quantile, which is also its twin. A gamma, a count and a uniform go there at once.
+- `num/stats.rs`: the uncapped total (R-117), `mean`, the errors of `mean` and `share`.
+- `num/beta.rs`: a `quantile`'s error, by intervals from 128 bits up. From 512 bits on, up to 256 samples go to the exact weights.
+- `num/hull.rs`, `num/gamma.rs`: the bound of a `pdf` or a `pmf` over several rounded arguments, and of a gamma's `pdf` over a rounded shape.
+
+**Every proof of `k-design.md` held when written in Rust.** They stand in the files' headers.
+
+**Turned green:** no gating vector; no path runs yet. The held rows `fixes/t232g2/bound/gamma/g3`, `g4`, `g6` and `g8` now print refcore's stored bytes, so T can take them off `held.tsv`. Each of the four asks runs in under 50 ms.
+
+**What the twins were compared on, with no miss:**
+
+| Part | Inputs | Against |
+|---|---|---|
+| a normal's, a lognormal's sample | each: 60 of any u and 105 beside halfway points, 5 pairs of parameters, steps from 1e-2 to 1e-14 | the exact quantile, bound included |
+| the score | about 400 u, both ends of all 75 rows among them | the exact quantile, within its proven bound |
+| the table, ln 2 | each number | M6's kernel, to 140 bits |
+| a quantile's error | 160 sets of 2 to 90 samples; each weight of 7 sets of 2 to 120 | the exact weights |
+| | 16 ties, and 10^−60 to each side of each | the exact weights; without them a tie is `RUN-UNDECIDED`, both sides are told |
+| | 10 sets of 300 to 100 000 samples | binomial sums to 12 000 bits (4), or in doubles and by the planner's model (6) |
+| extremes over a box | 26 boxes, all families but the normal | refcore's `hulls.py`, six places |
+| | 15 boxes, up to 343 points in each | no value of the function outside |
+
+**Differs from `k-design.md`:**
+
+- 2.4, the last step: both ends of a sample's interval go to ⌊x + ½⌋ and must agree. The true value is strictly between them, so there is no tie to send to even.
+- 1.4, rule 4: where the next scale of a quantile's error would pass a call's most work, it is `RUN-UNDECIDED`, not "not built". So P12 holds for every N over 256. At 100 000 samples that is past 2 048 bits: only an error nearer than about 2^−2000 to a halfway point meets it.
+- The radii of the beta's intervals are long numbers, not `i128`: near the ends they pass it.
+- Plan part 4: the root of an error is taken from whole numbers, not by `Real`. The fractions under it are thousands of digits long.
+
+**Step 5's reasons, new and with no second reader.** The design doesn't treat it. They are in the comments of `Law::on_edges`, `Law::chances`, `Family::counts`, `gamma_top` and `OverShape`. The top over a gamma's shape is no rational: it is held between values beside it, by the concavity of the logarithm.
+
+**Costs** (`quick` profile: optimised, no LTO, assertions on; the start and the test's own numbers taken off):
+
+| A sample | Before | After |
+|---|---|---|
+| normal(0, 1) to 1e-6 | 16.8 M instructions | 42 700 |
+| normal(0, 1) to 1e-12 | 18.4 M | 44 400 |
+| normal(4 000, 350) to 0.01 | 16.8 M | 44 000 |
+| lognormal(0, 1) to 1e-6 | 33.5 M | 52 900 |
+| lognormal(8, 1/2) to 0.01 | 33.7 M | 51 700 |
+| gamma(5/2, 1) to 1e-6 | 82.9 M | the same |
+
+- u is 5 900 more. A normal's sample with its u is about 3.5 µs; the plan's aim was 70 000 instructions.
+- The median's error: 1 000 samples 142 M instructions, 10 ms; 100 000 samples 1.47 G, 0.11 s, on a loaded Mac. `k-design.md` judged 28 to 42 ms for the second: a term takes about 0.8 µs, not 0.3. I didn't look for more speed there.
+- The top over a gamma's shape: 60 M, 4 ms.
+
+**Size:** +2 864 −77 lines against the plan's 2 100, so over it by a third. Net, 1 764 are code and 1 017 unit tests; step 5 is +672 −90.
+
+**For others:** T: the four held rows. The rules role: `fence_catchers` in `milestones.toml` gains the sampler's twin (`num::sampler::tests`, plan part 8).
+
+**Not done:** no single-mutant proof. Some scratch of mine (scripts, a check's output) went to the session's scratchpad, outside the repo, before the guard told me that R-79 forbids it; none since.
+
+**Exceptions:** none, delta 0; the kernel holds 1 of 3. The lock gains four report-only rows: the lifetimes of `beta.rs`'s `Samples` and `gamma.rs`'s `OverShape`, each borrowed for one call, and a closure inside a closure in `sampler.rs` and in `stats.rs`. **STOP-REPORTs:** none.
+
+**Checks:** `check commit: green, 24 steps (415s)`, on a loaded Mac. Only this line was written after it.

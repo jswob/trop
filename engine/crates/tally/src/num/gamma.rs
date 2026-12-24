@@ -240,7 +240,8 @@ impl OverShape<'_> {
     /// (which only sets the width).
     fn bits_at(&self, step: i64) -> Result<u32, NumError> {
         let fine = step.checked_neg().and_then(|fine| fine.checked_mul(3));
-        let fine = u32::try_from(fine.unwrap_or(0).max(0)).unwrap_or(self.bits);
+        let fine = u32::try_from(fine.ok_or(NumError::Invariant)?.max(0));
+        let fine = fine.map_err(|_| NumError::Invariant)?;
         let bits = total(&[fine, whole_bits(self.x)?, SUM_BITS])?;
         Ok(bits.min(self.bits))
     }
