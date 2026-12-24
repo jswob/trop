@@ -466,7 +466,7 @@ impl Checker {
                 if !is_bool(&ct) {
                     return Err(sc.place(uerr(format!("if of {}", ct.show()))));
                 }
-                self.types.set(*kept, ty)?;
+                self.types.set(*kept, ty.clone())?;
                 work.extend([(no, negative), (yes, negative)]);
             } else if let Expr::Lit(lit) = node {
                 let row = if negative {

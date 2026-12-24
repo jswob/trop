@@ -29,7 +29,7 @@ impl Checker {
     /// and periods.
     pub(super) fn keep_beside_none(&mut self, no: NodeNo, sides: &(Ty, Ty)) -> Result<(), Stop> {
         if let (ty, Ty::None) | (Ty::None, ty) = sides {
-            self.types.set(no, ty)?;
+            self.types.set(no, ty.clone())?;
         }
         Ok(())
     }

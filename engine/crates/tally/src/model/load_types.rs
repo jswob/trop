@@ -24,7 +24,7 @@ impl LoadTypes {
     /// # Errors
     ///
     /// `Internal` for a number past memory.
-    pub fn set(&mut self, no: NodeNo, ty: &Ty) -> Result<(), Internal> {
+    pub fn set(&mut self, no: NodeNo, ty: Ty) -> Result<(), Internal> {
         let Some(number) = no.number() else {
             return Ok(());
         };
@@ -36,7 +36,7 @@ impl LoadTypes {
             self.types.push(None);
         }
         let kept = self.types.get_mut(slot).ok_or(past)?;
-        *kept = Some(Box::new(ty.clone()));
+        *kept = Some(Box::new(ty));
         Ok(())
     }
 

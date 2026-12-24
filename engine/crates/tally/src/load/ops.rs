@@ -515,7 +515,7 @@ impl Checker {
         }
         let t = aggregate_type(m, agg.func, &tt, &tys)?;
         // kept for the run: a sum over no keys is 0 in this type (L §5.11; pick P36)
-        self.types.set(agg.no, &t)?;
+        self.types.set(agg.no, t.clone())?;
         Ok(t)
     }
 

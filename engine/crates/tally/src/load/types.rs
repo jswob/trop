@@ -504,7 +504,7 @@ impl Checker {
             Expr::List(items) => self.list(m, scope, items, depth),
             Expr::If(parts, no) => {
                 let t = self.conditional(m, scope, parts, expect, depth)?;
-                self.types.set(*no, &t)?;
+                self.types.set(*no, t.clone())?;
                 Ok(t)
             }
             Expr::Or(terms) | Expr::And(terms) => self.junction(m, scope, terms, depth),

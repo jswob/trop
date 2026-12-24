@@ -24,7 +24,7 @@ use super::types::{
 use crate::base::{Code, Load, Refusal};
 use crate::model::{KindSpec, Lone, NameKind, Node, NodeKind, PeriodWord, Reality, Rel, Ty};
 use crate::num::Num;
-use crate::syntax::{Bind, Domain as Written, Expr, Field, FieldValue, Lit, Number, Stop};
+use crate::syntax::{Bind, Domain as Written, Expr, Field, FieldValue, Lit, NodeNo, Stop};
 use crate::time::PeriodKind;
 
 /// How a binding is checked: as any binding, or as a fill's key bind, which is defined for
@@ -531,7 +531,7 @@ impl Checker {
     /// `whole_figures`; tally 2.3.2, T1, ruling 45). L §7.1.
     pub(super) fn mark_lone_figures(&mut self, target: &Ty, value: &Expr) -> Result<(), Stop> {
         for lone in lone_figures(target, value) {
-            self.types.set(lone.figure.no, lone.ty)?;
+            self.types.set(lone.no, lone.ty)?;
         }
         Ok(())
     }
@@ -539,11 +539,13 @@ impl Checker {
 
 /// A lone figure: a number with no unit that is the whole value given to something declared.
 /// L §7.1.
-struct LoneFigure<'a> {
-    /// The figure.
-    figure: &'a Number,
+struct LoneFigure {
+    /// Its number, under which load keeps its type.
+    no: NodeNo,
+    /// The figure as written.
+    value: Num,
     /// The declared type of what it is given to.
-    ty: &'a Ty,
+    ty: Ty,
     /// Whether the minuses over it turn its sign.
     negated: bool,
 }
@@ -552,7 +554,7 @@ struct LoneFigure<'a> {
 /// their place alone, through brackets, a minus, an `if`'s branches, an `as if` and a record's
 /// fields. There, and only there, a figure is a value of the declared type; one an operation
 /// gives is a plain number, whatever it is given to (tally 2.3.2, ruling 45). L §7.1.
-fn lone_figures<'a>(target: &'a Ty, value: &'a Expr) -> Vec<LoneFigure<'a>> {
+fn lone_figures(target: &Ty, value: &Expr) -> Vec<LoneFigure> {
     let mut out = Vec::new();
     let mut work = vec![(target, value, false)];
     while let Some((ty, node, negated)) = work.pop() {
@@ -577,8 +579,9 @@ fn lone_figures<'a>(target: &'a Ty, value: &'a Expr) -> Vec<LoneFigure<'a>> {
                     && figure.unit.is_none()
                 {
                     out.push(LoneFigure {
-                        figure,
-                        ty,
+                        no: figure.no,
+                        value: figure.value.clone(),
+                        ty: ty.clone(),
                         negated,
                     });
                 }
@@ -587,8 +590,9 @@ fn lone_figures<'a>(target: &'a Ty, value: &'a Expr) -> Vec<LoneFigure<'a>> {
             && figure.unit.is_none()
         {
             out.push(LoneFigure {
-                figure,
-                ty,
+                no: figure.no,
+                value: figure.value.clone(),
+                ty: ty.clone(),
                 negated,
             });
         }
@@ -602,7 +606,7 @@ fn lone_figures<'a>(target: &'a Ty, value: &'a Expr) -> Vec<LoneFigure<'a>> {
 /// 2026-12-23). L §7.1.
 pub(super) fn no_bare_one(ty: &Ty, value: &Expr) -> Result<(), Stop> {
     for lone in lone_figures(ty, value) {
-        let given = &lone.figure.value;
+        let given = &lone.value;
         if *given != Num::int(1) && *given != Num::int(-1) {
             continue;
         }
