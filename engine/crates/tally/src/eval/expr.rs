@@ -149,6 +149,8 @@ impl Engine {
             Some(Name::Move(_)) => self.move_ref(m, name, &[], env, ctx),
             Some(Name::Cut) => Ok(Value::Day(ctx.cut)),
             Some(Name::Axis(_)) => self.axis_option(name, ctx),
+            // M5a's: every read of a fill comes here or to `named_at` (L §5.12)
+            Some(Name::Fill(_)) => Err(Stop::NotBuilt("fills at run")),
             Some(_) | None => {
                 if m.things.get(name).is_some() {
                     return Ok(Value::Key(KeyVal::Thing(name.to_owned())));

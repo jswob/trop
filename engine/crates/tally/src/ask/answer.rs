@@ -592,14 +592,12 @@ fn keeps_parts(m: &Reality) -> bool {
 }
 
 /// A form load checks (M0) that the run doesn't evaluate yet, where the ask meets it: a random
-/// ask, a fill, or a joint model's merged reality (L §5.12, §5.16, §5.18, §6.1). A
-/// version's rows and movements stated `same` are built (`eval/read.rs`, `book/same.rs`).
+/// ask, or a joint model's merged reality (L §5.16, §5.18, §6.1); a fill stops the ask that
+/// reads it, where it is read (`eval/expr.rs`, `name`). A version's rows and movements stated
+/// `same` are built (`eval/read.rs`, `book/same.rs`).
 fn unbuilt_at_run(m: &Reality, ask: &Ask) -> Option<&'static str> {
     if ask.random.is_some() || ask.paths.is_some() || ask.path.is_some() {
         return Some("a random ask at run");
-    }
-    if !m.fills.is_empty() {
-        return Some("fills at run");
     }
     if m.joint.is_some() {
         return Some("a joint model's asks at run");
