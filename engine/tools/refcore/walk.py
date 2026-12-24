@@ -2517,7 +2517,7 @@ class Walk:
                                                              flow=Hole(q)))
             self.same_release(run, key)
             return run
-        if self.m.kinds[run.kind].certainty == 'uncertain' and not run.obs:
+        if self.m.kinds[run.kind].certainty == 'maybe' and not run.obs:
             run.status = 'uncertain'
             self.uncertain.append(run)
             self.same_release(run, key)

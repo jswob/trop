@@ -206,6 +206,10 @@ def m_resolve_move_kind(self, info):
         # L §5.14.3: "Only the engine makes adjustments: a move or an observed row of kind adjustments, or of a subkind
         # of it, is refused (LOAD-KIND)"
         raise LoadError('LOAD-KIND', 'move %s of %s: only the engine makes adjustments' % (info.id, k.id), s.loc)
+    if k.certainty is None:
+        # L §5.7, §5.14 (tally 2.4): a kind a move plans on says what an unpaid one means, itself or through a parent
+        raise LoadError('LOAD-KIND', 'move %s plans %s, a kind with no word: owed (asked for until it is paid), expected '
+                        '(over once its day is listed) or maybe (counts only by its row)' % (info.id, k.id), s.loc)
     info.kind = k.id
 
 

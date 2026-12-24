@@ -780,8 +780,8 @@ def m_movements_of(self, dom, ctx, owner=None, listing=None):
                 continue
             if st == 'uncertain' and not ctx.unc:
                 continue
-            if st == 'hole' and not ctx.unc and self.kind_certainty(i.kind) == 'uncertain':
-                # a binding counts an unfulfilled movement of an uncertain kind only with `with uncertain`, whatever
+            if st == 'hole' and not ctx.unc and self.kind_certainty(i.kind) == 'maybe':
+                # a binding counts an unfulfilled movement of a maybe kind only with `with uncertain`, whatever
                 # its day (L §5.14 Certainty; tally 2.3.1 R1, N250.1)
                 continue
             out.append(i)
@@ -847,8 +847,8 @@ def m_movements_of(self, dom, ctx, owner=None, listing=None):
                     continue
                 if r is not None and limit is not None and (r.point is None or r.point >= limit):
                     continue
-                if r is None and isinstance(i.day, Hole) and not ctx.unc and self.kind_certainty(i.kind) == 'uncertain':
-                    # an unfulfilled decision of an uncertain kind, whatever its day (L §5.14 Certainty; N250.1)
+                if r is None and isinstance(i.day, Hole) and not ctx.unc and self.kind_certainty(i.kind) == 'maybe':
+                    # an unfulfilled decision of a maybe kind, whatever its day (L §5.14 Certainty; N250.1)
                     continue
                 if r is None and isinstance(i.day, Hole) and i.exists is not False and not getattr(i, 'err', None):
                     # a decision whose day is a hole is never walked, and is a member with its hole: "a movement whose
@@ -1574,7 +1574,7 @@ def lin_fold(known, holes):
 
 
 def m_with_uncertain(self, place, unit, d, v, ctx):
-    """bal(x, d) with uncertain: plus the unfulfilled movements of uncertain kinds dated through d (L §5.14)."""
+    """bal(x, d) with uncertain: plus the unfulfilled movements of maybe kinds dated through d (L §5.14)."""
     w = self.main_walk(ctx, d)
     st, lg, i = w.state(place, unit, K_end(d))
     since = lg.ents[st.rst].key if (lg is not None and st.rst >= 0) else None

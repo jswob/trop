@@ -686,7 +686,7 @@ index lot = [if, src1]
 
 kind wrapped
 
-kind transfers: event certain
+kind transfers: event expected
 
 place konto: accounts PLN lives 2019-05-01..
 

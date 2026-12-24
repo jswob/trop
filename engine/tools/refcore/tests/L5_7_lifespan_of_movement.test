@@ -59,7 +59,7 @@ part l3
 
 input fee3: money PLN
 
-move mv3: transfers
+move mv3: planned
   on d1
   leg cash from konto to world amount fee3
 
@@ -70,5 +70,7 @@ version vl3
   governs always
   known 2026-01-01
   fee3 = 10.00 PLN "c"
+
+kind planned: transfers expected
 === expect
-refused: LOAD-UNIT lifespan of key transfers: a movement has its day, not a lifespan ...
+refused: LOAD-UNIT lifespan of key planned: a movement has its day, not a lifespan ...

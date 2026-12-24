@@ -12,7 +12,7 @@ model m
   start 2026-01-01
   end 2026-12-31
 
-kind trades: event certain
+kind trades: event expected
   leg units: notes
   note "a trade"
   leg cash: PLN
@@ -43,7 +43,7 @@ fill f
 def tax[p in persons]: money PLN = 0 PLN
 place fisc: outside lives 1900-01-01..
 input rate: num
-kind assessments: event certain
+kind assessments: event expected
   leg tax: PLN
 === expect
 --- m.tally
@@ -53,10 +53,10 @@ model m
   start 2026-01-01
   end 2026-12-31
 
-kind assessments: event certain
+kind assessments: event expected
   leg tax: PLN
 
-kind trades: event certain
+kind trades: event expected
   leg units: notes
   note "a trade"
   leg cash: PLN

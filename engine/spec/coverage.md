@@ -74,14 +74,14 @@ Table 1 lists only the constructs some case uses, so its count is the constructs
 | index: v line | 5.6 | 13 | CB-04, CB-05, CB-09, CB-14, LH-09, LH-18, P:NUM-04, P:NUM-05, P:TIME-04, law, I:I-8, I:I-11, I:I-12 |
 | entry lives | 5.7 | 18 | household, chg1, chg4, chg5, chg6, P:OWN-01, P:SCEN-01, H:A, H:B, I:I-10, I:I-6, I:I-7, I:I-8, I:I-9, I:I-11, I:I-12, I:I-13, I:I-14 |
 | kind | 5.7 | 23 | household, chg4, chg5, P:FLOW-01, P:FLOW-02, P:LAW-04, P:OWN-01, P:OWN-02, P:RULE-02, P:RULE-05, H:A, H:B, H:D, I:I-10, I:I-6, I:I-7, I:I-8, I:I-9, I:I-11, I:I-12, I:I-13, I:I-14, I:I-15 |
-| kind · certain | 5.7 | 16 | household, chg4, chg5, P:FLOW-02, P:LAW-04, H:A, I:I-10, I:I-6, I:I-7, I:I-8, I:I-9, I:I-11, I:I-12, I:I-13, I:I-14, I:I-15 |
+| kind · expected | 5.7 | 16 | household, chg4, chg5, P:FLOW-02, P:LAW-04, H:A, I:I-10, I:I-6, I:I-7, I:I-8, I:I-9, I:I-11, I:I-12, I:I-13, I:I-14, I:I-15 |
 | kind · event | 5.7 | 16 | household, chg4, chg5, P:FLOW-02, P:LAW-04, H:A, I:I-10, I:I-6, I:I-7, I:I-8, I:I-9, I:I-11, I:I-12, I:I-13, I:I-14, I:I-15 |
 | kind · min | 5.7 | 3 | H:A, I:I-12, I:I-15 |
 | kind · one | 5.7 | 1 | H:A |
 | kind · outside | 5.7 | 2 | household, P:FLOW-01 |
 | kind · place | 5.7 | 11 | household, P:FLOW-01, P:OWN-01, H:A, H:B, I:I-10, I:I-11, I:I-12, I:I-13, I:I-14, I:I-15 |
 | kind · signed | 5.7 | 10 | household, P:FLOW-01, P:OWN-01, H:B, I:I-10, I:I-11, I:I-12, I:I-13, I:I-14, I:I-15 |
-| kind · uncertain | 5.7 | 4 | household, P:OWN-02, P:RULE-02, H:B |
+| kind · maybe | 5.7 | 4 | household, P:OWN-02, P:RULE-02, H:B |
 | kind · unit | 5.7 | 1 | H:A |
 | kind: attr line | 5.7 | 11 | household, H:A, H:B, I:I-10, I:I-6, I:I-7, I:I-8, I:I-9, I:I-11, I:I-12, I:I-13 |
 | kind: leg line | 5.7 | 16 | household, chg4, chg5, P:FLOW-02, P:LAW-04, H:A, I:I-10, I:I-6, I:I-7, I:I-8, I:I-9, I:I-11, I:I-12, I:I-13, I:I-14, I:I-15 |

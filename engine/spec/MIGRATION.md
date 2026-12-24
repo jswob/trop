@@ -32,7 +32,7 @@ Started in phase 3 of the design round (2026-10-25); this file is the one home o
 | `arrears on D` (or `none`) | a settlement move on D of every adjustment of the pay, each `fulfils` its adjustment, its leg against the adjusted leg; `none`: a move of a legless kind that fulfils (waives) each adjustment | automatic | models with arrears lines, household | D-6, C-17 |
 | `correction` version | a later version with the same `governs` and a later `known`, and a settlement move per changed instance dated on the instance's day | automatic | models with correction versions | D-6, C-17 |
 | `plan_low(x, a, b)` | `min(bal(x, d) from t for d in a .. b step 1 day)`, t the state pay's day (the written projection) | manual: the projection counts more than flow pays | household | D-6 |
-| `promised` | an `uncertain` event kind | manual | household | D-6 |
+| `promised` | a `maybe` event kind (`uncertain` before 2.4) | manual | household | D-6 |
 | `next_on(p, d)` | `(first(m in K over d ..) ties by m.day)` | automatic | none used (K7) | D-6 |
 | records (movement input), `explains` | `observed` input with named fields, `fulfils` | manual | household | D-8 |
 | `stated[x]` with a span | a reading `at D end`, D the span's last day, in a version with `anchor x` (1.0.1 re-anchored) | manual | household | D-3, D-8 |
@@ -173,3 +173,32 @@ tally 2.3.2 is a patch of `tally 2.3.1` (`CHANGES.md`, 2.3.1 → 2.3.2): a text 
 | one `wording D` inside another, the inner meant to replace the outer | the inner one alone; now the row must be in force by both days | manual | none known | 2.3.2-16 |
 | on an ask in a scenario, a pin whose value the scenario changes: `with fee = other`, meant as the base's `other` | the base's value written as a literal; the pin is now read in the scenario | manual | none known | 2.3.2-14, 2.3.2-15 |
 | a script that reads printed lines | the new forms: `RUN-COURSES` for some of `LOAD-RANDOM`, `RUN-NONE` for `RUN-DOMAIN` on an attribute of a movement that doesn't exist; `(exact; 4 courses; horizon D)` and `(200 paths; horizon D)` after an answer about chance; `%` in a record's field and in a range's key, `fac[2 %]` | manual | scripts | 2.3.2-23, 2.3.2-24, 2.3.2-26, 2.3.2-47, 2.3.2-81 |
+
+## 2.3.2 → 2.4
+
+The kind of a planned payment says one of three words, and none is assumed (L §5.7, §5.14; issue #305):
+
+- `owed`: what is owed until it is paid, such as wages, rents and debts. (Until the next part of 2.4 builds it, a text that says `owed` is refused at load.)
+- `expected`: what is over once its day has passed.
+- `maybe`: what may never come.
+
+The script writes `expected` everywhere a word was missing or was `certain`, so that no number moves. It can't know what is owed: **look at each kind once, and change it to `owed` where it is.**
+
+**How to run the script**, `move_words.py` (the standard library alone; `--help` says the rest). Give it every file that is read together:
+
+```sh
+python3 -I -B move_words.py --check PATH...              # says what it would do, writes nothing
+python3 -I -B move_words.py PATH...                      # does it; a second run changes nothing
+python3 -I -B move_words.py --back-pay kinds.tsv PATH... # lists the kinds a stored answer asks back pay for: look at these first
+```
+
+What it can't move it names, a line each. A joint model's pins need refcore of 2.4 (`--refcore DIR`).
+
+| 2.3.2 text | 2.4 form | Class | Reaches | Record |
+|---|---|---|---|---|
+| `kind K: event certain`, `kind K: P certain` | `expected` for `certain`; `owed` where it is owed | automatic; `owed` by the writer | most texts with moves | `LOAD-KIND` |
+| `kind K: event uncertain`, `kind K: P uncertain` | `maybe` for `uncertain` | automatic | the household; a Monte Carlo scenario | `LOAD-KIND` |
+| a move on `transfers`, or on a kind of it that states no word | a kind that says one: `kind planned: transfers expected` and `move rent: planned`, or `expected` on the move's own kind; a kind only rows use needs none | automatic; `owed` or `maybe` by the writer | most texts with moves | `LOAD-KIND` |
+| `with uncertain`, and the register's `uncertain:` | the same | none | none | L §5.14 |
+| a declaration of `said`, which the next part of 2.4 takes as a built-in id | another name, `was_said`, with its uses | automatic | probe REC-04 | L §2.2 |
+| the pin of a joint model's member whose text changed | the hash of its new text | automatic | joint models | L §2.6 |

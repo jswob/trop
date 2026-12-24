@@ -208,7 +208,7 @@ Each context dimension is a layer over the one below. A cell lives in the lowest
 | world (scenario) | a scenario's versions | the base and other worlds otherwise | the run ends | E §3.2 l.151; L §6.4 cost |
 | pin set | a pin, keyed by the pins' values | the unpinned layer otherwise | its `as if`, `solve` step or fitting step ends | E §3.2 l.150 |
 | axis options | an axis | every combination otherwise | the run ends | E §3.2 l.149 |
-| clauses | a random fact or an uncertain kind under the line's clauses | every clause set otherwise | the run ends | E §3.2 l.149 |
+| clauses | a random fact or a `maybe` kind under the line's clauses | every clause set otherwise | the run ends | E §3.2 l.149 |
 | member | a joint model's member (§2.6) | — | the joint run ends | D1-7; seam J |
 | path | a random fact | every path otherwise | its terms are kept (§5) | E §3.2 l.148; E §7 step 3 |
 | walk point | a running read (a walk-bound def) | nothing: one cell per reader's point | the decision books | E §3.2 l.145; L §5.14.1 l.1393 |

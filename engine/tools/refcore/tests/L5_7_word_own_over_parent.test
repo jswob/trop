@@ -1,0 +1,45 @@
+# L §5.7, §5.14 Certainty, §8.3 LOAD-KIND (tally 2.4, #305): a subkind's own word stands over its parent's:
+# rent is maybe, so it counts only where a read says with uncertain: 100.00 PLN, and 100.00 - 3 x 10.00 = 70.00 PLN.
+=== m.tally
+model m
+  tally 2
+  on 2026-02-01
+  start 2026-01-01
+  end 2026-12-31
+
+source s "umowa"
+
+unit PLN: currency minor 0.01
+
+kind flat: rents maybe
+
+kind rents: transfers expected
+
+place konto: accounts PLN lives 2020-01-01..
+
+place world: outside lives 1900-01-01..
+
+input amt: money PLN
+
+move rent[m in months]: flat
+  on start_of(m)
+  leg cash from konto to world amount amt
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  amt = 10.00 PLN "umowa"
+  opening[konto] = 100.00 PLN at 2026-01-01 start "wyciąg"
+
+ask b: bal(konto, 2026-03-31)
+
+ask u: bal(konto, 2026-03-31) with uncertain
+=== expect
+b: 100.00 PLN
+  cut 2026-02-01
+u: 70.00 PLN
+  uncertain: rent[2026-01]
+  uncertain: rent[2026-02]
+  uncertain: rent[2026-03]
+  cut 2026-02-01

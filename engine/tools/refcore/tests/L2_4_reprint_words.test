@@ -1,0 +1,64 @@
+# L §2.3 kspec, §2.4 (tally 2.4, #305): the three words, and an event kind with none, print as written; reprint reads
+# them without loading, owed included.
+=== options reprint
+=== m.tally
+model m
+  tally 2
+  on 2026-02-01
+  start 2026-01-01
+  end 2026-12-31
+
+source s "umowa"
+
+unit PLN: currency minor 0.01
+
+kind  trips : plan   maybe
+
+kind plan: transfers  expected
+
+kind due: event  owed
+  leg cash: PLN
+
+kind bare: event
+  leg cash: PLN
+
+place konto: accounts PLN lives 2020-01-01..
+
+place world: outside lives 1900-01-01..
+
+input amt: money PLN
+
+move rent[m in months]: plan
+  on start_of(m)
+  leg cash from konto to world amount amt
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  amt = 10.00 PLN "umowa"
+  opening[konto] = 100.00 PLN at 2026-01-01 start "wyciąg"
+
+ask b: bal(konto, 2026-03-31)
+=== expect
+--- m.tally
+model m
+  tally 2
+  on 2026-02-01
+  start 2026-01-01
+  end 2026-12-31
+
+source s "umowa"
+
+unit PLN: currency minor 0.01
+
+kind bare: event
+  leg cash: PLN
+
+kind due: event owed
+  leg cash: PLN
+
+kind plan: transfers expected
+
+kind trips: plan maybe
+...

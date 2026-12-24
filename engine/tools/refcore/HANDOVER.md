@@ -7,6 +7,15 @@ or unclear it refuses `REFCORE-UNSPECIFIED <section>: <what>` (the list is `UNSP
 interpreter doesn't build refuses `REFCORE-NOT-YET <construct>`. Nothing may crash: an internal error becomes
 `REFCORE-NOT-YET an input this interpreter can't handle (...)` unless `REFCORE_DEBUG` is set.
 
+## tally 2.4, the word of a planned payment (issue #305; 2 094 tests)
+
+- **The words**: `parser.kind_word` reads `owed`, `expected` or `maybe` after `event` or a parent, and refuses `certain` and
+  `uncertain` by name at the kind's line. A kind's `certainty` holds the word, its parent's where it has none, else None.
+- **Refused at load**: a move on a kind with no word (`check3.m_resolve_move_kind`); a kind that says `owed`, planned on or
+  not (`loader.build_kinds`, `REFCORE-NOT-YET`): take that line out when `owed` is built.
+- **Nothing else moved**: `expected` is computed as `certain` was, `maybe` as `uncertain` was. A movement's status and the
+  register's line are still `uncertain`, and a row of a `maybe` kind is still refused (`LOAD-LEG`).
+
 ## tally 2.3.2, the last faults (issue #287; 2 084 tests)
 
 - **A ring's points** (no row; 2.3.1's answers): `run_group` puts its instances at the act that runs it (`key[3]`), not at the

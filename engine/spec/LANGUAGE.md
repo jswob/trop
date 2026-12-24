@@ -135,7 +135,7 @@ gamma poisson binomial negbin uniform discrete cdf pdf pmf crps
 - types and their parts, in a type: `money num int bool date dates month monthday quarter year key rate text dist calendar rounding daycount roll compounding reading observed`;
 - period words: an index's period kind (`day`, `month`, `year`, §4.1), the period argument of `periodic` and `factor` (`day`, `month`, `quarter`, `year`, §3.3), and a duration's period word, singular or plural (`1 day`, `5 years`, `36 months`, §4.1);
 - codes, in a value of a code type (§3.1): the rounding modes `down up floor ceil half-up half-down half-even` (§7.2); the day count `act365` (§3.3); the rolls `following preceding modified_following unadjusted` (§4.2); the compoundings `simple effective discount nominal` (§3.3);
-- kind clauses, in a `kind` line or body: `event certain uncertain leg attr any one signed min max priced outside owned batched takes`; outside is a clause word only after the place part of a kind line, and elsewhere the prelude kind's id, so a kind of public offices may be a subkind of outside; `prorata` at the end of a `takes` clause, not followed by `(`, is its clause word (§3.6), and elsewhere the built-in (§5.13);
+- kind clauses, in a `kind` line or body: `event owed expected maybe leg attr any one signed min max priced outside owned batched takes`; outside is a clause word only after the place part of a kind line, and elsewhere the prelude kind's id, so a kind of public offices may be a subkind of outside; `prorata` at the end of a `takes` clause, not followed by `(`, is its clause word (§3.6), and elsewhere the built-in (§5.13);
 - clause words, at the head of a line of their section or in their clause: `on start end use same cite enters moves covers pad anchor replace lives priced supply demand arc order ties from to amount over reads before after fulfils question prices rule beats v rest largest last paths seed path orient lower higher weight step random reader partial against uncertain sample always`;
 - pin words, at the head of a pin: `wording`;
 - words of one construct, in it: `open` (an open index), `sha256` (an import's line), `currency minor` (a currency's declaration, §5.4), `weekends yearly added` and the weekdays `mon tue wed thu fri sat sun` (a calendar value, §4.2), `modelled` (after a balance read), `of` (a read of parts, after a balance, value or leg read, and after a reading row's keys, §3.6, §5.10, §5.19);
@@ -177,9 +177,9 @@ instant   = "at" DAY ["start" | "end"]                                (a reading
 bandrow   = qid ["[" key "]"] ":" interval "=" (expr | hole) [STR]    (§5.9; the key for a keyed band)
 unitdecl  = "unit" ID STR NL | "unit" CUR ":" "currency" "minor" lit NL
 kind      = "kind" ID [":" kspec] NL {IN kline NL}
-kspec     = ID ["certain" | "uncertain"]                              (a subkind of ID)
+kspec     = ID ["owed" | "expected" | "maybe"]                        (a subkind of ID)
           | "place" [CUR | ID | "any" | "one"] [sign] ["priced" price] ["outside"]   (unit and sign: required, LOAD-PLACEKIND, not LOAD-PARSE, §5.7)
-          | "unit" | "event" ("certain" | "uncertain")
+          | "unit" | "event" ["owed" | "expected" | "maybe"]
 sign      = "signed" | "min" "0" | "max" "0"
 kline     = "owned" "by" ID [tieby] | "batched" | "step" UNIT
           | "takes" ID "for" ID ["v" ID] ("order" expr {"," expr} ["prorata" [tieby]] | "prorata" [tieby])
@@ -891,7 +891,7 @@ kind ordinary: brokerages
 kind ira: brokerages
 kind wrapped
 kind notes: unit
-kind sales: event certain
+kind sales: event expected
   leg units: notes
   leg cash: PLN
   leg fee: PLN
@@ -907,7 +907,7 @@ version opened
   notes + [n7] lives 2021-01-04..2031-03-01
 ```
 
-The example declares people; an account kind of one unit with any sign; a kind for what is owed on a line, never above zero; a kind of accounts, each of one unit, with two subkinds; a plain kind `wrapped` whose memberships are dated; a unit kind whose keys are note series; and an event kind with three legs and an attribute.
+The example declares people; an account kind with any sign; a kind never above zero, for a debt; a kind with two subkinds; a plain kind `wrapped` whose memberships are dated; a unit kind whose keys are note series; and an event kind.
 
 A kind is a declared class of things and is the set of its things: an index whose keys are things, each entering with its lifespan (P-2). The rules below follow from that.
 
@@ -916,12 +916,12 @@ A kind is a declared class of things and is the set of its things: an index whos
 - **A place kind** (`kind K: place UNIT SIGN [priced p] [outside]`): its things hold positions (§5.10). UNIT is a currency or unit, or `one` (each thing states its single unit as it enters, `accounts + [konto] PLN lives …`); `any` (positions in several units) is the unit of an `outside` kind only (`LOAD-PLACEKIND` otherwise). An account that holds several units is one place per unit, under a kind of its own. SIGN is `signed`, `min 0` or `max 0`. `priced p` values a place whose single position is valued by the price input p; a thing of a kind of unit `one` may instead name its own price input as it enters (§5.10). `outside` marks the world beyond the model.
 - **The parts clauses** (tally 2.1, §3.6) are body lines of a place kind: `owned by D [ties by e]`, `batched`, `step u` and `takes k for w …`, in that order. A kind that states `owned by` or `batched` states `step` and `takes`, and `step` or `takes` stands only beside one of them. Its sign rule is `min 0`, and it is no subkind of `assets` (whose places hold nothing that moves, §5.10). D is a def of type `num` keyed by an event kind and by `parties` (either a subkind), in that order, at the law date `m.day` of its movement key m. A subkind of a kind that keeps parts keeps its clauses and states none of its own; a subkind of a place kind that keeps none may state them for its own things. Anything else is refused (`LOAD-PARTS`). One clause can name one arrival rule for several kinds.
 - **A unit kind** (`kind funds: unit`): each key is a unit of measure, so holdings are counted in units, not money (§3.2). Declared currencies are the keys of the prelude's `currencies`.
-- **An event kind** (`kind sales: event certain`): its things are movements (§5.14). It states its certainty, `certain` or `uncertain` (§5.14), its legs, each with its unit, a unit kind (`leg units: notes`) or `any`, and any attributes, `attr name: type`. It may have no legs: a notice issued before anything is paid is an event that moves nothing.
-- **A subkind** (`kind ordinary: brokerages`) is a kind of its parent: its things are the parent's too. A subkind of an event kind keeps its parent's legs and attributes, may add its own, and may state its own certainty (`kind maybe_spend: own_housing uncertain`); a binding over the parent reads only the parent's legs and attributes, except where a kind test narrows it (Reading things, below).
+- **An event kind** (`kind sales: event expected`): its things are movements (§5.14). It may say `owed`, `expected` or `maybe` of its planned ones (§5.14). It states its legs, each with its unit, a unit kind (`leg units: notes`) or `any`, and any attributes, `attr name: type`. It may have no legs: a notice issued before anything is paid is an event that moves nothing.
+- **A subkind** (`kind ordinary: brokerages`) is a kind of its parent: its things are the parent's too. A subkind of an event kind keeps its parent's legs and attributes, may add its own, and has its parent's word unless it states one (`kind repairs: own_housing maybe`); a binding over the parent reads only the parent's legs and attributes, except where a kind test narrows it (Reading things, below).
 
 **Things.**
 - **A thing enters with its lifespan**, `K + [k] lives span`, the open end written `..` and an end not yet known a hole (`lives 1950-01-01..?"date of death"`, `HOLE-STATED`, D-7). A lifespan has a start (`lives ..b` is refused, `LOAD-LIFESPAN`), and a thing whose start no source gives states an early day: an entry in a version marked `assumed` (§5.3), or, for a place the model declares, an early `lives` in its `place` section, as `world` does (`lives 1900-01-01..`, §5.10). A later version states a new lifespan with `replace K + [k] lives span`: a death, a closed account. A thing the model itself declares, rather than a source, is declared by a `place` section (§5.10).
-- **A key enters only at a kind with no subkinds** (`LOAD-LEAF`): a kind with subkinds is a class, so a thing is never silently in none of them (M-3). This is a rule of entries (`+`): a movement is of the event kind its move or row names, a kind with subkinds included (`move rent: transfers` beside `kind groceries: transfers`), and a binding over a subkind doesn't reach it.
+- **A key enters only at a kind with no subkinds** (`LOAD-LEAF`): a kind with subkinds is a class, so a thing is never silently in none of them (M-3). This is a rule of entries (`+`): a movement is of the event kind its move or row names, a kind with subkinds included (a row's `kind: transfers` beside `kind groceries: transfers`), and a binding over a subkind doesn't reach it.
 - **One base kind, any number of plain kinds.** A thing's base kind, for life, is the kind it entered at: the kind that isn't plain, if it enters one, else the kind of its first plain entry, by `known`, then by its lifespan's start. Two entries into kinds that aren't plain, or two first plain entries tied on both, can't say where it entered, and are refused (`LOAD-DUP`: a key entered twice). Besides its base, a thing may be a member of any number of plain kinds, each membership with its own lifespan: `wrapped + [broker_n7] lives 2024-01-01..` makes the account wrapped from that day. Two independent classifications of one thing are two memberships, and a class that changes on a date is a membership that ends as another begins (C-32).
 - **Units declared with `unit X: …` live always**; keys of a unit kind entered with `+` state their lifespan.
 - **A place ends only empty**: its lifespan may end only on a day when every position in it is zero, and a leg into or out of a thing outside its lifespan is refused (`RUN-LIFESPAN`), unless its amount is 0, which books nothing (§5.14), so ending a thing never makes money disappear from a total (C-1).
@@ -937,11 +937,11 @@ A kind is a declared class of things and is the set of its things: an index whos
 - **Reads and lifespans** follow the read rule (§4.6): a governing row is read even outside a lifespan; with none, a read outside the lifespan is `none`, inside it `HOLE-UNGOVERNED`. A movement's facts (its legs, its attributes, defs keyed by it) don't lapse: an event's facts hold on every read day, and its lifespan only places it on its day for bindings (M-1).
 - **Things have no order a rule can read.** A thing's key is its id, and ids never order what a rule computes (D-5, P-7), so things compare only by `==` and `!=`: `<`, `min`, `max` or any other order on things is refused (§8.4). Whatever orders things states its order: `argmin`, `argmax`, `first` and `last` over things or movements take `ties by` (§5.11), a fill states its `order` (§5.12), and a move's instances on one day go by its `ties by` (§5.14.2).
 
-**The prelude.** Every model starts with the roots `places` (every place kind is a subkind of it) and `events` (every event kind is), the place kinds `accounts`, `cash`, `holdings`, `assets`, `debts`, `claims` and `outside` (§5.10), the unit kind `currencies`, whose keys are the declared currencies (§5.4), and the event kinds `transfers` (`event certain`, one leg `cash: any`), `adjustments` (`event certain`, no legs, the attributes `adjusts` and `change`, §5.14.3) and `pads` (`event certain`, one leg `cash: any`, §5.19), and the plain kind `parties`, the root of the model's owners (tally 2.1, §3.5), whose subkinds the model declares or whose things it enters directly. They are read like the model's own, so "every place" and "every movement" are ordinary bindings: `x in places on d` ranges over every place alive on d, and `m in events over s` over every movement dated in s.
+**The prelude.** Every model starts with the roots `places` (every place kind is a subkind of it) and `events` (every event kind is), the place kinds `accounts`, `cash`, `holdings`, `assets`, `debts`, `claims` and `outside` (§5.10), the unit kind `currencies`, whose keys are the declared currencies (§5.4), and the event kinds `transfers` (one leg `cash: any`), `adjustments` (no legs, the attributes `adjusts` and `change`, §5.14.3) and `pads` (one leg `cash: any`, §5.19), which state no word, and the plain kind `parties`, the root of the model's owners (tally 2.1, §3.5), whose subkinds the model declares or whose things it enters directly. They are read like the model's own: `x in places on d` ranges over every place alive on d, `m in events over s` over every movement dated in s.
 
 A zero row is a stated zero (D-1).
 
-**Refusals:** `LOAD-LIFESPAN` (an entry without `lives`, or a lifespan without a start), `LOAD-LEAF`, `LOAD-DUP` (a key entered twice), `LOAD-ALIVE` (a binding over a kind without `on` or `over`, but the key bind of a def, input, place or fill, §5.6), `LOAD-PLACEKIND` (a place kind without its unit or sign rule, or a thing of a `one` kind without its unit; §8.3 lists all), `LOAD-PARTS` (a parts clause missing or where it can't stand), `LOAD-FIELD` (a subkind's field read where no test narrows), `RUN-LIFESPAN` (parts included). **Cost:** a lifespan test is O(1); a binding `on d` is O(things of the kind) per evaluation, memoised per day. **Cases:** CMP-01, the household, change 1, change 4, change 5, change 6 (from their places and index additions, by migration); the hard set of the design round.
+**Refusals:** `LOAD-LIFESPAN` (an entry without `lives`, or a lifespan without a start), `LOAD-LEAF`, `LOAD-DUP` (a key entered twice), `LOAD-ALIVE` (a binding over a kind without `on` or `over`, but the key bind of a def, input, place or fill, §5.6), `LOAD-PLACEKIND` (a place kind without its unit or sign rule, or a thing of a `one` kind without its unit; §8.3 lists all), `LOAD-PARTS` (a parts clause missing or where it can't stand), `LOAD-FIELD` (a subkind's field read where no test narrows), `RUN-LIFESPAN` (parts included). **Cost:** a lifespan test is O(1); a binding `on d` is O(things of the kind) per evaluation, memoised per day. **Cases:** CMP-01, the household, changes 1, 4, 5 and 6; the design round's hard set.
 
 ### 5.8 input
 
@@ -1080,7 +1080,7 @@ A place of unit `any` takes no balance reading (`LOAD-UNIT`): it is the world be
 - **`bal(x, d) of q`** is the sum of x's parts labelled q at the end of day d: q a party (every batch of it, at a place that is both), a batch (every owner of it), or a pair `(p, b)`. `bal(x, d start) of q` and, inside a decision, the running `bal(x) of q` read the same points as their totals do (§5.14.1); a decision that reads it declares `reads x`. **`value(x, d) in C [by p] of q`** is those parts at their prices, as `value` prices the place's positions (above). Both are 0 where x holds no part of q, a hole where x holds a hole part that may be q's (`HOLE-PART`, naming its questions, §8.1), and refused at a place that keeps no labels of q's sort, a party at a place only `batched` or a batch at one only `owned` (`RUN-DOMAIN`, or `LOAD-PARTS` where load sees the place's kind and q's kind). The total `bal(x, d)` stays as it is, known while its parts are holes.
 - **A gain follows the units** (L-R-7; unitization). Parts are kept in the place's unit, so a rise in price changes q's value by q's units, and nothing is booked: a price is no event, and the arrival rule labels only movements. Income (interest, a distribution) is a movement, and its arrival is labelled. A law that gives a gain to another party writes it, as a relabel on its event (§5.14) or as a def over `value(x, d) … of q`. A thing that changes owners by events (a car, a flat bought with mixed money) is a holding of one unit, priced by its readings (`priced last(val)`), since `assets` places hold nothing that moves.
 
-**Refusals:** `LOAD-KIND` (a leg to or from an asset), `LOAD-UNIT` (a leg in another unit than its places (§5.14), a unit stated on a place whose kind isn't of unit `one`; §8.3 lists all), `LOAD-PRICE`, `LOAD-PLACEKIND`, `LOAD-PARTS`, `RUN-PLACE`, `RUN-LIFESPAN`, `RUN-DOMAIN` (`of` at a place without labels of q's sort). **Cost:** a balance read is O(1) during the day walk, or O(log Mₓ) at a past date with per-place prefix sums, Mₓ the place's change points (`PERFORMANCE.md` §2.2). Parts cost only where a kind opts in: one entry per live label per (place, unit), and a take or an arrival O(L log L) for L live labels. **Cases:** CMP-01, the household, change 5. The cases hold their money as defs keyed by their periods; only CMP-01 and the household move it between places.
+**Refusals:** `LOAD-KIND` (a leg to or from an asset), `LOAD-UNIT` (a leg in another unit than its places (§5.14), a unit stated on a place whose kind isn't of unit `one`; §8.3 lists all), `LOAD-PRICE`, `LOAD-PLACEKIND`, `LOAD-PARTS`, `RUN-PLACE`, `RUN-LIFESPAN`, `RUN-DOMAIN` (`of` at a place without labels of q's sort). **Cost:** a balance read is O(1) during the day walk, or O(log Mₓ) at a past date with per-place prefix sums, Mₓ the place's change points (`PERFORMANCE.md` §2.2). Parts cost only where a kind opts in: one entry per live label per (place, unit), and a take or an arrival O(L log L) for L live labels. **Cases:** CMP-01, the household, change 5.
 
 ### 5.11 def and rule
 
@@ -1237,14 +1237,14 @@ Supplies are matched to demands in a stated order. This covers carrybacks and ca
 **Lots.** Lots are a fill whose sides bind over acquisition and disposal movements, its `order` the matching method (first in, first out by acquisition day, or another stated order). Lots held before the run are observed acquisitions dated before the start (§5.19), each with its value and day, which a fill binds and nothing books; the opening reading at the start anchors their sum (`HOLE-LOTS` when they disagree, §8.1). A movement between one holder's places, or from one holder to another, is of its own kind, and whether a lot keeps its acquisition day through it is the rule about that kind (Beancount's booking; C-16). What a rule carries between events (amounts carried forward, a cost basis, what is owed) is likewise one of its places, defs or fills, never implicit.
 
 ```
-kind trades: event certain
+kind trades: event expected
   leg units: notes
   leg cash: PLN
   attr seq: int
 kind purchases: trades
 kind sales: trades
   leg fee: PLN
-kind assessments: event certain
+kind assessments: event expected
   leg tax: PLN
 
 input rate: num
@@ -1292,12 +1292,14 @@ The gains rule above names no account: it reaches every sale of a place of kind 
 ### 5.14 move
 
 ```
-kind wages: event certain
+kind planned: transfers expected
+
+kind wages: event expected
   leg cash: PLN
-kind shortfalls: event certain
+kind shortfalls: event expected
   leg cash: PLN
 
-move rent[m in months]: transfers
+move rent[m in months]: planned
   on schedule(m, rent_dom, following, len)
   at start_of(m)
   for m
@@ -1326,7 +1328,7 @@ A move writes planned movements of an event kind (§5.7), one per binding tuple.
 - **Legs.** `leg name from A to B amount q` for every leg the kind names (`LOAD-LEG` when one is missing or unknown). A and B are places of the leg's unit; the amount is ≥ 0 in that unit (`RUN-NEG` otherwise: swap the ends with a `when`, or write two moves). Each leg conserves its unit by construction: what leaves A arrives at B on the movement's day. A leg's place may be a hole of a place type, a place nobody has told us (`account_of[marta]`, `HOLE-STATED` where a row states it `?"…"`): the leg books its known side, and every read of the unknown side is a hole naming it; it is never a made-up place (P-9). An amount of 0 books nothing, but the instance exists.
 - **`attr name = e`** states an attribute the kind declares (`LOAD-LEG` when one is missing).
 - **`fulfils m[k]`** links a movement to the planned instance it settles (an adjustment, §5.14.3) or realises (§5.19).
-- **Certainty** is the kind's (§5.7), never the movement's (P-8). A movement of a `certain` kind is booked on its day. A movement of an `uncertain` kind counts in balances only once an observation fulfils it (§5.19); a projection or a binding counts it unfulfilled only with `with uncertain`, and so does a plain balance read that states it, `bal(x, d) with uncertain`: x's balance plus the unfulfilled movements of uncertain kinds dated through d, each at its planned amount (both ends count, so worth is conserved). The clause is the read's, so no decision sees it. "Will it arrive" as a probability is a random amount or day (§5.16).
+- **Certainty** is the kind's (§5.7), never the movement's (P-8): `owed`, `expected` or `maybe`, stated by the kind or by a parent. None is assumed: a move whose kind has no word is refused (`LOAD-KIND`); a kind only rows use needs none. An `owed` movement is asked for until it is paid (tally 2.4 builds it next). An `expected` one is booked on its day. A `maybe` one counts in balances only once an observation fulfils it (§5.19); a projection or a binding counts it unfulfilled only with `with uncertain`, and so does a plain balance read that states it, `bal(x, d) with uncertain`: x's balance plus the unfulfilled movements of `maybe` kinds dated through d, each at its planned amount (both ends count, so worth is conserved). The clause is the read's, so no decision sees it. "Will it arrive" as a probability is a random amount or day (§5.16).
 
 **Legs at a place that keeps parts** (tally 2.1, §3.6). At its `from` place a leg's amount is a **take** of parts by the place's leaving rule; at its `to` place it is an **arrival**, labelled by the arrival rule at an `owned` place, and keeping or starting batches at a `batched` place. A movement's take never includes its own arrivals. Two observed rows stated `same` are one movement (§5.19), so its take at the `from` end and its arrival at the `to` end belong together, and "keep the labels" reads that take.
 - **The take is a fill over arcs** (L-R-4; C-1, RC-3). An outflow is one leg whose `from` is x, and the order's w is that leg's movement, so two legs of one movement out of x tie on every term on w (the leg read below is per leg). At one point of the day's order (§5.14.2) the supplies are x's parts there and the demands are the outflows taking at x there: in the day's first batch, every outflow at x of its pads at the start, observations and plans, which have no order among them; at a decision's point, that decision's outflows, or the observations booked at its point; at the close, a reading's pad (§5.10, `ENGINE.md` §4.2). The `takes` clause's order is evaluated per arc (part k, outflow w), and the arcs are sorted and taken as §5.12's steps 2–4 do, with these differences:
@@ -1337,8 +1339,6 @@ A move writes planned movements of an event kind (§5.7), one per binding tuple.
 - **Whose parts a leg takes is the order's** (RC-7). The order reads the outflow's kind and fields after a kind test (§5.7), so the law names each case once: a death's relabel ranks first the deceased's parts (`if w in deaths and k.owner == w.deceased then 0 else 1`); a row that says whose money paid, by a fact it states (`if w in withdrawals and k.owner == w.paid_from then 0 else 1`); a broker's row per lot (`if w in lot_outs and k.batch == w.lot then 0 else 1`). Where q's parts are fewer than the amount, the take goes on down the order, which is tracing's own rule; a writer who wants such a shortfall refused writes a `check` ask over the rows. A hole in such a field is an undecided take (above).
 - **A relabel** (L-R-5) is a leg whose two ends are one place that keeps parts. It takes parts by the leaving rule and returns them labelled by the arrival rule, batches kept; it books nothing net, and `flows` counts it as 0. Its amount is written: "all of p's" is `bal(x) of p`, a running read, so such a posting is a decision with `reads x` (§5.14.1). The arrival rule labels it by the movement's kind: a gift to the receiver, a death to the estate, a divorce to each spouse by `stake`, a division to each heir by a share keyed by the division, the place and the heir, from the agreement. A relabel keeps the thing in its place, so rules over the place's kind still reach it; a gift that takes it out of the household is a leg to another place. At a place that keeps no parts, a leg from a place to itself books its amount out and in on its day.
 - **The leg read** `m.leg.amount of q` (L-R-10) is what leg `leg` of movement m took at its `from` place from the parts labelled q, a party, a batch or a pair: 0 where it took nothing of q, a hole where the take was undecided or a hole part it took may be q's (`HOLE-PART`), and refused at a `from` place that keeps no labels of q's sort, as a balance read is (§5.10). Its class is §5.14.1's. A batch's later events are found by a binding (`g in gifts over .. where g.what.amount of b > 0`); no list of events is kept per part.
-
-**Prelude event kinds** are §5.7's: `transfers`, `adjustments` and `pads`.
 
 **Postings and reach by kind** (P-4). A move keyed by another movement (`move fee[s in sales over .. where s.cash.to in current]: charges`) is Fowler's posting rule: one instance per movement reached. The rule in force on the event's day applies, since the move's `at` names it (§4.3). A rule that would apply to a list of accounts is written as a kind, and the membership is a fact (`wrapped + [broker_n7] lives 2024-01-01..`): a binding over a kind ranges over every thing or movement of that kind, its subkinds included, planned and observed, with `where`, `on` and `over` (§5.7), so a new account or instrument of the kind is covered the day it enters. Naming a particular thing inside a rule (an office the rule pays, the account a line of credit belongs to) isn't refused, since some rules are about one thing; a rule written for one account names that account once, as an input row (`home_account = konto`), and its rules read the input.
 
@@ -1368,7 +1368,7 @@ A movement is a **decision** if it declares **`reads`**: the places whose runnin
 **The projection is written.** The forecast is a query over planned movements (P-8): `bal(x, d) from t` is x's balance at the end of day d in the walk continued from day t.
 - It starts from x's balance at the start of day t (a t before S is `HOLE-PRERUN`, §8.1), and books every movement dated t through d, each as known on t (its keys, `when`, day and amount at cut min(t, K)), observations and anchors after t unused. **Read at a point of the walk on day t** (by a decision, through a def or its own expression), it starts from x's balance at that point instead, so what that day has booked so far (its readings, observations, plans and earlier decisions) is in it, and it counts only the movements not yet booked. Such a read is a running read (`ENGINE.md` §3.1 step 7), so two decisions on one day that read one `room` def each see what the other booked before it.
 - It leaves out every movement that depends on the item holding the read: in a def, the movements that read the def, directly or through other defs and movements (the graph of §5.14.2); in an ask line, none. A movement that depends on the item can't be seen by it, so a rule never counts its own result, nor a later rule's that follows from it (L-R-04, N-1102). The movements left out that fall in the window are listed in the register.
-- Uncertain movements count only with `with uncertain`. A random amount dated after t is read as §5.16 says (Decisions and projections); amounts on or before t take their samples (P-13).
+- `maybe` movements count only with `with uncertain`. A random amount dated after t is read as §5.16 says (Decisions and projections); amounts on or before t take their samples (P-13).
 - What it leaves out depends on the def that holds it, never on who reads the def, so an ask that reads the def sees what the decision saw.
 - A fact it reads before that fact is known: §5.14.3.
 
@@ -1419,7 +1419,7 @@ An instance dated after K is planned, and it is evaluated with cut K. An instanc
 
 **Codes:** `LOAD-LEG`, `LOAD-READS`, `LOAD-ORDER`, `LOAD-CYCLE`, `LOAD-ALIVE`, `LOAD-LAWDATE`, `LOAD-UNIT`, `LOAD-KIND`, `RUN-NEG`, `RUN-ORDER`, `RUN-CYCLE`, `RUN-NONE`, `RUN-TIE`, `RUN-PLACE`, `RUN-LIFESPAN`, `RUN-RECORD`, `HOLE-CHANGED`, `HOLE-IMPRECISE`; and at a place that keeps parts, `RUN-LABEL`, `RUN-NO-RULE`, `RUN-PRORATA`, `RUN-DOMAIN`, `HOLE-PART`.
 
-**Cost:** O(1) per instance. `flows` is O(log Mₓ) with per-place prefix sums (`PERFORMANCE.md` §2.2). One more evaluation per version that reaches a booked instance. A projection costs one walk of its window, memoised per (item, day, cut, clauses). **Cases:** CMP-01 (moves, places, conversion); the household, and change 5 adds moves (changes 3, 4, 6 and 7 change what moves read). Decisions: the household, change 5. LH-14 states back pay but books no movement; UL-09 and RC-08 are retroactive law read by defs. The undated illustrations (MP-14, MP-15, CMP-02) are defs (§5.10).
+**Cost:** O(1) per instance. `flows` is O(log Mₓ) with per-place prefix sums (`PERFORMANCE.md` §2.2). One more evaluation per version that reaches a booked instance. A projection costs one walk of its window, memoised per (item, day, cut, clauses). **Cases:** CMP-01, the household, change 5. Decisions: the household, change 5. LH-14 states back pay but books no movement; UL-09 and RC-08 are retroactive law read by defs. The undated illustrations (MP-14, MP-15, CMP-02) are defs (§5.10).
 
 ### 5.15 Scores
 
@@ -1435,7 +1435,7 @@ An instance dated after K is planned, and it is evaluated with cut K. An instanc
 - **A sample has no density.** A log score is written only for a parametric forecast, as `ln(pdf(…) to v) to u`, each transcendental with its own step (§7.3). The log score of a sample or of paths is a step no row can give: the model writes it as a hole whose question says why (`?"a sample has no density"`, N-1504, CH-03 step 14; D-15).
 - **`orient`.** An ask that reaches `crps` or `pdf` states `orient lower` or `orient higher` (`LOAD-ORIENT`), whatever it prints, a hole or a refusal included. Any other ask may state it, and it is printed. A score written as a plain expression (an interval score) states it by choice. A convention that varies with a reading is two asks.
 
-**Cost:** O(n log n) per sample score. **Cases:** `crps`: CH-03; `orient`: CH-03. CH-01, CH-02 and CH-06 evaluate with exact distributions and arithmetic (backtest zones, actual-to-expected ratios), not these scores.
+**Cost:** O(n log n) per sample score. **Cases:** `crps`: CH-03; `orient`: CH-03.
 
 ### 5.16 Distributions, courses and paths
 
@@ -1620,7 +1620,7 @@ An ask is a question. It can't book anything, since its grammar holds no move (N
 - `for` binds keys: one line per binding tuple whose `where` holds. A tuple whose `where` is a hole prints its line as that hole, its value unevaluated, and so does a `diff` line in the world where its `where` is a hole.
 - `in S` names the world: a scenario or the model itself, by its id (`in household`). An ask in a scenario file states it (`LOAD-WORLD`); a base ask can't name an item declared only in a scenario, which `diff` can (D-10). An ask in a base file that names none is in the world of the file that holds it, the model's: that is scope, as for every item of the file. A branch changes nothing in its base and nothing reads an ask (P-12), so an ask is checked and answered only in the worlds its line is evaluated in (its `in`, both worlds of a `diff`, each `as if {scenario s}` in it), and one that names a scenario loads only with that scenario's file (§6.4). A base ask that reads an item a scenario's rule makes random (`replace rule x.drawn beats base = r`) stays plain in the base and refuses nothing in the scenario (`ENGINE.md` §3.1 step 10).
 - `with` pins (§5.11): values, sample pins (§5.16), `law`, `known`, `wording`, an axis option, a scenario. In a joint model a value pin or an `as if` may name a member's row (§6.1); like every pin, it sets that ask's world only and changes no member's file (P-11, P-12).
-- `with uncertain` counts unfulfilled movements of uncertain kinds in every projection and binding the line reaches (D-6).
+- `with uncertain` counts unfulfilled movements of `maybe` kinds in every projection and binding the line reaches (D-6).
 - `random at mean|quantile(q)` gives every projection the line reaches its `random` clause (§5.16).
 - A read's own `random` or `with uncertain` clause overrides the line's for that read.
 - `paths N seed S` and `path p`: §5.16.
@@ -1666,7 +1666,7 @@ The result is the grid point nearest the root, with a tie going up. A rounding t
 
 ```
 kind groceries: transfers
-kind fund_buys: event certain
+kind fund_buys: event expected
   leg units: funds
   leg cash: PLN
 
@@ -1695,7 +1695,7 @@ An observation is a real movement from an import: a bank row, a broker's fill, a
 
 **The rows.**
 - **`input X: observed`** declares the rows. Its keys are the rows' ids, an open set stated by the rows themselves (`bank[r17]`, M-14).
-- **Fields are named**, never positional (`LOAD-FIELD`): `on`, the day the movement was observed; `kind`, an event kind; each leg its kind names, written as in a move (`leg cash from A to B amount q`); `fulfils`, when it realises a planned instance or settles an adjustment; and the kind's attributes. A missing leg or attribute, a leg of the wrong unit, or a kind of `uncertain` certainty is refused (`LOAD-LEG`): an observation is what happened. A window belongs in an attribute (a giver's acquisition day), never in the observation's `on` (`LOAD-LEG`).
+- **Fields are named**, never positional (`LOAD-FIELD`): `on`, the day the movement was observed; `kind`, an event kind; each leg its kind names, written as in a move (`leg cash from A to B amount q`); `fulfils`, when it realises a planned instance or settles an adjustment; and the kind's attributes. A missing leg or attribute, a leg of the wrong unit, or a `maybe` kind is refused (`LOAD-LEG`): an observation is what happened. A window belongs in an attribute (a giver's acquisition day), never in the observation's `on` (`LOAD-LEG`).
 - **Membership.** An observed row is in the kind its `kind:` names and in that kind's parents, and `o in K` tests it, as for any thing (P-2).
 - **Bindings.** A binding over an observed input, `o in X over s`, ranges over X's rows dated in s, each once, whether or not a version states two of them `same`, since an input's keys are its rows. A binding over an event kind ranges over movements, planned and observed, each once: a pair of rows stated `same` is one movement (One movement on two statements, below), and a planned instance and the observations that fulfil it are counted once, by the observations where they are booked, otherwise by the instance (Coverage, below).
 - **Before the run.** Observed rows dated before the run's start are bound by bindings and fills and booked by none; the opening reading at the start anchors the balance. The run bounds booking, not facts (P-15), so history before S, lots held then included (§5.12), is given by observed rows.
@@ -1711,7 +1711,7 @@ An observation is a real movement from an import: a bank row, a broker's fill, a
 
 **Coverage.** `covers x [span]` on a version says that its observations are complete for place x over its `governs` span, or the span written (§5.3). Each of its observations of x that stands (§4.6) must be dated inside that span (`LOAD-COVERS` otherwise: an October row in a statement that covers September is refused, never booked or dropped in silence). On a covered day before the cut K:
 1. the observations of that place and day are booked;
-2. the planned movements that touch the place are the **modelled past**: computed at their booking cut and compared with the observations (`ENGINE.md` §6), never booked (N-1202), but for those of uncertain kinds that nothing fulfils, which stay uncertain (§5.14, `ENGINE.md` §4.1 step 3). A planned instance of a certain kind in a covered span that nothing fulfils is listed in the register as open.
+2. the planned movements that touch the place are the **modelled past**: computed at their booking cut and compared with the observations (`ENGINE.md` §6), never booked (N-1202), but for those of `maybe` kinds that nothing fulfils, which stay uncertain (§5.14, `ENGINE.md` §4.1 step 3). A planned instance of an `expected` kind in a covered span that nothing fulfils is listed in the register as open.
 
 On days no version covers, and from K on, the planned movements are booked: the plan. An observation realises the instance it fulfils, so the instance is counted once, by its observations, wherever they fall, and is kept as modelled past: on any day, an instance that an observation the cut applies fulfils is never booked or measured, and its observations stand in for it where they are booked (below).
 
@@ -1753,7 +1753,7 @@ Until a statement covers the window, the budget stands; a rule with no fallback 
 
 **Refusals:**
 - `LOAD-FIELD`: a positional observation.
-- `LOAD-LEG`: a missing leg or attribute, a leg of the wrong unit, an uncertain kind, a window in `on`, a leg the move a row fulfils has and its kind lacks.
+- `LOAD-LEG`: a missing leg or attribute, a leg of the wrong unit, a `maybe` kind, a window in `on`, a leg the move a row fulfils has and its kind lacks.
 - `LOAD-KIND`: a `fulfils` naming something that is neither a planned instance nor an adjustment.
 - `LOAD-COVERS`: a `covers` naming something that isn't a place, or a version holding an observation of a covered place dated outside its span.
 - `LOAD-COVERED`: a def aggregates observations over a span without a `covered` guard.
@@ -1762,7 +1762,7 @@ Until a statement covers the window, the budget stands; a rule with no fallback 
 - `RUN-RECORD`: a `fulfils` naming an adjustment no version made by the cut; two rows of one transfer, not stated `same`, that both fulfil one instance; a reading's stated parts over its total.
 - `RUN-NO-RULE`: a pad at an owned place that no arrival rule reaches.
 
-**Cost:** the observations of a K class are sorted once, O(R log R), and booking is O(1) each. **Cases:** the household and its replay; the hard set's Q-B-08 and Q-A-05 (a unit-moving register). None of the 79 cases replays bank rows; their history (LH-15's market series, LH-13's earnings) is ordinary input rows.
+**Cost:** the observations of a K class are sorted once, O(R log R), and booking is O(1) each. **Cases:** the household and its replay; the hard set's Q-B-08 and Q-A-05 (a unit-moving register).
 
 ---
 
@@ -1885,7 +1885,7 @@ The base is an excerpt of a household reality:
 kind persons
 kind jobs
 kind loans
-kind wages: event certain
+kind wages: event expected
   leg cash: PLN
 
 place konto[p in persons]: accounts PLN lives 2019-05-01..
@@ -1958,11 +1958,11 @@ version pit_2028_figures
 ```
 Only the changed figures appear, each saying that it replaces the earlier row from 2028. Every other figure stays in force from its own version (§4.6). Nothing booked before 2027-11-20 is for 2028, so no adjustment arises.
 
-**3. A retroactive law change.** In June 2028 the new figure is made to apply to 2027 as well, with refunds in the 2028 return. The base's moves `pit_advance` (monthly, of kind `pit_advances`) and `pit_settle` (the annual return, of kind `pit_settlements`, paid from the taxpayer's account to `fisc`) aren't shown above.
+**3. A retroactive law change.** In June 2028 the new figure is made to apply to 2027 as well, with refunds in the 2028 return. The base's moves `pit_advance` (monthly, of kind `pit_advances`) and `pit_settle` (the annual return, of kind `pit_settlements`, paid from the taxpayer's account to `fisc`), and `kind planned: transfers expected`, aren't shown above.
 ```
 source pit_2027_retro "Ustawa z 2028-06-15, art. 2: stosuje się od 2027-01-01"
 
-kind waivers: event certain
+kind waivers: event expected
 input refund_day: date
 input act_day: date
 
@@ -1978,7 +1978,7 @@ move keep_advances[a in adjustments on act_day where a.adjusts in pit_advances]:
   on a.day
   fulfils a
 
-move refund_2027[a in adjustments on act_day where a.adjusts in pit_settlements]: transfers
+move refund_2027[a in adjustments on act_day where a.adjusts in pit_settlements]: planned
   on refund_day
   leg cash from fisc to a.adjusts.cash.from amount -a.change
   fulfils a
@@ -2009,7 +2009,7 @@ version ola_born
 
 **5. A move abroad, with a job there.** Ana moves to Berlin in July 2030 and is paid in euro.
 ```
-kind wages_eur: event certain
+kind wages_eur: event expected
   leg cash: EUR
 place world_eur: outside lives 1900-01-01..
 input salary_eur[j in jobs, m in months]: money EUR question "Ile wynosi pensja w euro z tej pracy w tym miesiącu?"
@@ -2237,10 +2237,10 @@ A hole is a fact that is missing: one a row could give (P-9). It is never 0, nev
 | `pad: <place> <instant>, <movement> of <d>` | a balance, a `flows` or a binding that counts a pad movement (§5.19) |
 | `adjustment: <move>[keys] by <δ> on <V.known> (version V[, W]), remaining <r>` | an adjustment with a remainder at the cut, reached by a balance or `flows` of the places it moves between (§5.14.3) |
 | `unfulfilled: <move>[keys]` | a planned instance that a sum counts, or that a balance before the cut counts, and that no observation fulfils (D-7's sums over planned movements, M-12) |
-| `open: <move>[keys]` | a planned instance of a certain kind in a covered span that nothing fulfils, left unbooked (§5.19) |
+| `open: <move>[keys]` | a planned instance of an `expected` kind in a covered span that nothing fulfils, left unbooked (§5.19) |
 | `left out: <move>, <n> instances, first <day>` | instances outside [S, E], not booked (§5.14.3, D-13); under a projection, the movements dated in its window that depend on the item holding it (§5.14.1); and, under a result of a joint model that reads a member's place on or after their day, the joint model's own movements into that place that no `same` or `fulfils` links to the member's own, not booked there (§6.1) |
 | `before from: <instance> on <day> reads <item>`; `before from: <instance> on <day> removed by <branch>` | a value a branch changed before its `from`: a movement that reads the branch's facts (`ENGINE.md` §9 item 3), an item being a row by its target or a rule by its id (§2.5), or one of the base the branch doesn't book; in the branch where it changed and in every branch over it (§6.4) |
-| `uncertain: <move>[keys]` | an unfulfilled movement of an uncertain kind counted under `with uncertain` (§5.14) |
+| `uncertain: <move>[keys]` | an unfulfilled movement of a `maybe` kind counted under `with uncertain` (§5.14) |
 | `held: <target>[keys] = v (<version>), read for <periods>` | the mark of a value carried past what its rows state: a row whose span has a start and no end (its own `governs`, else its version's), band rows included, read at a law date after the cut K, a figure carried into the future unchanged, as known today; and a row that `last(x[k], d)` reads past the end of its span (§4.6). K is the ask's cut, also for a read made at an earlier cut (an instance's `when` or amount at min(t, K), a decision's projection on day t, §5.14): the register says what this ask takes as known today, not what the instance knew. An input read at its own time key (§4.6) is read for that key's period, at the period's first day, so it is `held` when that day is after K. A row that governs `always` is timeless and is never `held`. A figure that is published per period is written with closed spans instead, so its future is a hole until a rule or an `assumed` row gives it. It prints once per row and keys read, the periods it was read for merged into maximal runs (`read for 2026-06-01 .. 2026-12-31`) |
 | `law date <d>, cut <K>` | always, for the top-level value (`cut <K>` alone for a line with no law date), with K the ask's cut even where the value rests on reads at earlier cuts; a `check` whose sides are read at different law dates lists each |
 | `orient <way>` | the ask's `orient`, on every form (§5.15) |
@@ -2279,7 +2279,7 @@ What load can see is checked here and refused before anything runs (R-load, §8.
 | `LOAD-SHADOW` | `bound variable <k> has the name of a top-level id`, or the spelling of a key of the index or kind it ranges over | renames the variable |
 | `LOAD-KEY` | `<key> is not a key of <index or kind>`; `ambiguous key <key>`; `a key is also an id`; `wrong number of keys`; `range <a>..<b> is out of order`; `<k> is used as a key of <index> and <index'>`; `<period> lies across keys <a> and <b> of <index>` (§4.6, where load sees it); `<k> is not a value of <a> .. <b>[ step <s>]` (a key at a position keyed by a stepped range, §2.5, §5.6) and `<key> is not a value of a stepped range` (a key that is no value of the range's type) | fixes the key or names its index |
 | `LOAD-AMBIG` | `<literal> reads as a year and as an integer here` (§2.1, §4.1) | writes the period word (`year 2026..2030`) or `int` (`int 1977..2026`), or names the integer's index |
-| `LOAD-KIND` | `<operation> on a <kind>`, in these forms: `an addition to a range index <x>` (or an open index); `a leg to or from an asset (<leg> of <move>)`; `move <m> of adjustments: only the engine makes adjustments`, and an observation's `<r> of <x>: only the engine makes adjustments` (§5.14.3); `fulfils on a <what> (<x>), not a movement`, a `fulfils` naming neither a planned instance nor an adjustment (§5.19) | uses the right kind |
+| `LOAD-KIND` | `<operation> on a <kind>`, in these forms: `an addition to a range index <x>` (or an open index); `a leg to or from an asset (<leg> of <move>)`; `move <m> of adjustments: only the engine makes adjustments`, and an observation's `<r> of <x>: only the engine makes adjustments` (§5.14.3); `fulfils on a <what> (<x>), not a movement`, a `fulfils` naming neither a planned instance nor an adjustment (§5.19); `move <m> plans <K>, a kind with no word: owed (asked for until it is paid), expected (over once its day is listed) or maybe (counts only by its row)`; `kind <K>: certain is written expected`, `kind <K>: uncertain is written maybe` (§5.14) | uses the right kind, or states its word |
 | `LOAD-LIFESPAN` | `<k> enters <kind> without lives`; `<k>'s lifespan has no start` | states the lifespan |
 | `LOAD-LEAF` | `<k> enters <kind>, which has subkinds` | enters it at a subkind |
 | `LOAD-PLACEKIND` | `place kind <K> has no unit or sign rule`; `place kind <K> is of unit any and isn't outside`; `<k> enters a kind of unit one without its unit` | completes the kind or the entry |
@@ -2305,7 +2305,7 @@ What load can see is checked here and refused before anything runs (R-load, §8.
 | `LOAD-CYCLE` | `<x> depends on itself at the same key: <path>` (over every rule, whatever its `when`); `<x> reads itself both earlier and later on <index>`; `a beats cycle in <x>: <path>`; `<decision> reads bal(<x>, <d>), <its own day or a later day>: its own result or its future (write the projection)` | breaks the cycle, reads one direction, or writes the projection |
 | `LOAD-GUARD` | `<x>[k ± n] is a recurrence read with no condition on k or pos(k) guarding it` (a check that a guard exists, §5.11; whether it suffices is `RUN-KEY`) | adds `when pos(k) > n`, a rule that beats it, or an `if` |
 | `LOAD-TO` | `continuous distribution <d> needs to u`; `<function> needs to u`, this one only where no text of the run (a pin, an `as if`, a `given`, a `replace rule`) replaces the distribution or a def between it and the read; else `RUN-DOMAIN` at the read | states the precision |
-| `LOAD-LEG` | `<movement> lacks leg <l>`; `leg <l> is not a leg of <kind>`; `attribute <a> is missing or unknown`; `leg <l> of observation <r> is in <u>, not its kind's unit`; `observation of uncertain kind <K>`; `the on of <r> is a window; a window belongs in an attribute`; `observation <r> fulfils <instance> and lacks its leg <l>` | completes or fixes the legs |
+| `LOAD-LEG` | `<movement> lacks leg <l>`; `leg <l> is not a leg of <kind>`; `attribute <a> is missing or unknown`; `leg <l> of observation <r> is in <u>, not its kind's unit`; `observation of maybe kind <K>`; `the on of <r> is a window; a window belongs in an attribute`; `observation <r> fulfils <instance> and lacks its leg <l>` | completes or fixes the legs |
 | `LOAD-READS` | `<move> reaches a running read or projection of <x> without reads <x>`; `<move> declares reads <x> and never reads it`; `<move> reaches bal(<x>) modelled`; a running read outside a decision, an arrival rule (§5.14.1) and their defs | declares the read, or removes it |
 | `LOAD-ORDER` | `decisions <a> and <b> read each other on <d> with no before or after`, or `… read each other with no before or after` where load doesn't see the day; `<a> before <b> contradicts a read of <b>'s legs`; `<a> before <m>: <m> is a plan or an observation`; `<a> before <a>: a move isn't ordered against itself`; `<a> before … <a>: written orders form a cycle` (§5.14.2) | states `before` or `after`, against a decision only |
 | `LOAD-PRICE` | `value(<x>) in <CUR> holds units in <u> and states no by`; `asset <x> names no price input`; `<x> names a price input on its kind <K> and on itself`; `value(<x>) by <p>: <x>'s price already gives its <u>` (§5.10) | names the price input |

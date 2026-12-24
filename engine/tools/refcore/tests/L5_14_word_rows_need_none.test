@@ -1,0 +1,42 @@
+# L §5.7, §5.14 Certainty, §8.3 LOAD-KIND (tally 2.4, #305): "a kind only rows use needs none": food and transfers
+# state no word, and the rows load. 100.00 - 10.00 (January's rent, by r1) - 5.00 (food, r2) - 2 x 10.00 = 65.00 PLN.
+=== m.tally
+model m
+  tally 2
+  on 2026-02-01
+  start 2026-01-01
+  end 2026-12-31
+
+source s "umowa"
+
+unit PLN: currency minor 0.01
+
+kind food: transfers
+
+kind rents: transfers expected
+
+place konto: accounts PLN lives 2020-01-01..
+
+place world: outside lives 1900-01-01..
+
+input amt: money PLN
+
+input bank: observed
+
+move rent[m in months]: rents
+  on start_of(m)
+  leg cash from konto to world amount amt
+
+version v
+  cite s
+  governs always
+  known 2026-01-01
+  amt = 10.00 PLN "umowa"
+  opening[konto] = 100.00 PLN at 2026-01-01 start "wyciąg"
+  bank[r1] = (on: 2026-01-01, kind: transfers, leg cash from konto to world amount 10.00 PLN, fulfils: rent[2026-01]) "r1"
+  bank[r2] = (on: 2026-01-07, kind: food, leg cash from konto to world amount 5.00 PLN) "r2"
+
+ask b: bal(konto, 2026-03-31)
+=== expect
+b: 65.00 PLN
+  cut 2026-02-01
