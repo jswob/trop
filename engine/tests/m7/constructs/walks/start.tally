@@ -1,0 +1,33 @@
+model m7_start
+  tally 2
+  on 2026-01-02
+  start 2026-01-01
+  end 2026-03-31
+  note "A balance at the start of a day is the one of the day before, so that day's own draw isn't read"
+source src "invented"
+unit PLN: currency minor 0.01
+place konto: accounts PLN lives 2026-01-01..
+place world: outside lives 1900-01-01..
+input rain[m in months]: dist
+input gain: money PLN
+input dom: int
+move sale[m in months]: transfers
+  on day_of(m, dom)
+  leg cash from world to konto amount round(gain * rain[m], minor(PLN), half-up)
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  opening[konto] = 100 PLN at 2026-01-01 start
+  rain[2026-01] = binomial(1, 0.25)
+  rain[2026-02] = binomial(1, 0.25)
+  rain[2026-03] = poisson(2)
+  gain = 100 PLN
+  dom = 10
+ask a_first: mean(bal(konto, 2026-01-10 start))
+ask b_end: mean(bal(konto, 2026-01-10))
+ask c_second: mean(bal(konto, 2026-02-10 start))
+ask d_eve: mean(bal(konto, 2026-02-09))
+ask e_nolist: mean(bal(konto, 2026-03-10 start))
+ask f_nolistend: mean(bal(konto, 2026-03-10))
+ask g_eve: mean(bal(konto, 2026-03-09))

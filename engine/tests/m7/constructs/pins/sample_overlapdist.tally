@@ -1,0 +1,3 @@
+part sample_overlapdist
+  tally 2
+ask x: mean(coin[1]) with coin[1] = binomial(1, half), coin[1] = binomial(1, nought)

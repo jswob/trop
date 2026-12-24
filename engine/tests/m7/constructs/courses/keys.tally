@@ -1,0 +1,24 @@
+model m7_keys
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "A draw over keys, and a value read by a drawn key: the smallest key, the smallest date"
+source src "invented"
+index fc = [low, mid, high]
+input lot: dist
+input coin: dist
+input worth[f in fc]: num
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  lot = discrete((if f == low then 3 else 1) for f in fc)
+  coin = binomial(1, 0.25)
+  worth[low] = 1
+  worth[mid] = 2
+  worth[high] = 5
+ask a_worth: mean(worth[lot])
+ask b_key: quantile(lot where coin == 1, 60 %), quantile(lot where coin == 1, 61 %)
+ask c_above: share(lot >= mid)
+ask d_same: share(worth[lot] > mean(worth[lot]))

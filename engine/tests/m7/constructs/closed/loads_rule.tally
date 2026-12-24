@@ -1,0 +1,3 @@
+part loads_rule
+  tally 2
+def x: num = mean(coin[1] * coin[2])

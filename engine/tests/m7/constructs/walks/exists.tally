@@ -1,0 +1,32 @@
+model m7_exists
+  tally 2
+  on 2026-01-02
+  start 2026-01-01
+  end 2026-03-31
+  note "Whether an event happens is a draw of its own; counting events over a span draws those that could fall in it"
+source src "invented"
+index is = 1..3
+kind visits: event certain
+input coin[i in is]: dist
+input ten: int
+input first_day: date
+input yr: year
+move visit[i in is]: visits
+  on add_days(first_day, ten * i)
+  when coin[i] == 1
+def visits_then: int = count(vi in visits over yr)
+def wait: int = if count(vi in visits over yr) > 0 then days_between(first_day, min(vi.day for vi in visits over yr)) else 0
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  coin[*] = binomial(1, 0.5)
+  ten = 10
+  first_day = 2026-01-01
+  yr = 2026
+ask a_count: mean(count(vi in visits over 2026))
+ask b_part: mean(count(vi in visits over 2026-01-01..2026-01-12))
+ask c_def: mean(visits_then + coin[2])
+ask d_wait: mean(wait)
+ask e_any: share(any(vi.day > 2026-01-15 for vi in visits over 2026))
+ask f_replay: count(vi in visits over 2026) paths 9 seed 1 path 2

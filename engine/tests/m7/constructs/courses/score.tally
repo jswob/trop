@@ -1,0 +1,22 @@
+model m7_score
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "crps of a random value is the weighted sample's score, its courses the sample"
+source src "invented"
+input coin: dist
+input die: dist
+input norm: dist
+input two: num
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  coin = binomial(1, 0.25)
+  die = binomial(2, 0.5)
+  norm = normal(0, 1) to 0.01
+  two = 2
+ask a_fact: crps(die, 1) orient lower
+ask b_sum: crps(coin + die, two) orient lower
+ask c_norm: crps(norm, 1) to 1e-6 orient lower

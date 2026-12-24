@@ -1,0 +1,34 @@
+model m7_nested
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "A query inside a query is worked out over its own outcomes: it doesn't see the outer draws, nor the outer where"
+source src "invented"
+index is = 1..2
+input coin[i in is]: dist
+input die: dist
+input half: num
+input h: num
+input nought: num
+def total: num = coin[1] + coin[2] + die
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  coin[*] = binomial(1, 0.25)
+  die = binomial(2, 0.5)
+  half = 0.5
+  h = ?"how much?"
+  nought = 0
+ask a_above: share(total > mean(total))
+ask b_apart: mean(if die > mean(coin[1] * coin[2]) then coin[1] else 0)
+ask c_inner: mean(total where total > mean(total where coin[1] == 1))
+ask d_outer: share(total == quantile(total, 100 %) where coin[1] == 1)
+ask e_level: quantile(total, share(coin[1] * coin[2] == 0))
+ask f_deep: share(total > mean(total * share(total > half)))
+ask g_plus: mean(total * total) - mean(total) * mean(total)
+ask h_hole: share(total > mean(total + h))
+ask i_unread: share(coin[1] == 1 or total > mean(total + h))
+ask j_refused: share(total > mean(1 / nought + total))
+ask k_empty: share(total > mean(total where coin[1] > 1))

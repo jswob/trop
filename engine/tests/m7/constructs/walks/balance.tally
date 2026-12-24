@@ -1,0 +1,66 @@
+model m7_balance
+  tally 2
+  on 2026-01-02
+  start 2026-01-01
+  end 2026-04-30
+  note "A balance on a day draws what moved by then and nothing after; a rule that reacts to it is written as for a known one"
+source src "invented"
+unit PLN: currency minor 0.01
+place konto: accounts PLN lives 2026-01-01..
+place sav: accounts PLN lives 2026-01-01..
+place tin: accounts PLN lives 2026-01-01..
+place world: outside lives 1900-01-01..
+input rain[m in months]: dist
+input gain: money PLN
+input bill: money PLN
+input cap: money PLN
+input goal: money PLN
+input dom: int
+input sdom: int
+input bdom: int
+move sale[m in months]: transfers
+  on day_of(m, dom)
+  leg cash from world to konto amount round(gain * rain[m], minor(PLN), half-up)
+move sweep[m in months]: transfers
+  on day_of(m, sdom)
+  when bal(konto) > cap
+  reads konto
+  leg cash from konto to sav amount bal(konto) - cap
+move bills[m in months]: transfers
+  on day_of(m, bdom)
+  leg cash from konto to world amount bill
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  opening[konto] = 200 PLN at 2026-01-01 start
+  opening[sav] = 0 PLN at 2026-01-01 start
+  opening[tin] = 50 PLN at 2026-01-01 start
+  rain[*] = binomial(1, 0.25)
+  gain = 100 PLN
+  bill = 30 PLN
+  cap = 220 PLN
+  goal = 170 PLN
+  dom = 10
+  sdom = 20
+  bdom = 25
+ask a_before: mean(bal(konto, 2026-01-09))
+ask b_day: mean(bal(konto, 2026-01-10))
+ask c_march: mean(bal(konto, 2026-03-31)), mean(bal(sav, 2026-03-31))
+ask d_share: share(bal(sav, 2026-03-31) > 0 PLN)
+ask e_quantile: quantile(bal(konto, 2026-03-31), 90 %)
+ask f_off: mean(bal(konto, 2026-03-24) - bal(konto, 2026-02-28))
+ask g_flows: mean(flows(sav, 2026-02))
+ask h_where: mean(bal(konto, 2026-02-28) where rain[2026-01] == 1)
+ask i_wherebal: share(bal(konto, 2026-04-30) < goal where bal(konto, 2026-01-31) < goal + goal - cap + bill + bill)
+ask j_other: mean(bal(tin, 2026-02-28))
+ask k_any: share(any(bal(konto, d) < goal for d in 2026-01-01 .. 2026-03-31 step 1 day))
+ask l_least: mean(min(bal(konto, d) for d in 2026-01-01 .. 2026-03-31 step 1 day))
+ask m_level: share(bal(sav, 2026-02-28) > quantile(bal(sav, 2026-02-28), 50 %))
+ask n_if: mean(if rain[2026-01] == 1 then bal(konto, 2026-04-30) else 0 PLN)
+ask o_later: mean(if rain[2026-04] == 1 then bal(konto, 2026-01-31) else 0 PLN)
+ask p_asif: mean(bal(konto, 2026-02-28) - (bal(konto, 2026-02-28) as if {bill = 0 PLN}))
+ask q_moves: mean(sum(m.cash.amount for m in transfers over 2026-02))
+ask r_count: mean(count(m in transfers over 2026-01 where m.cash.amount > 0 PLN))
+ask s_nofield: mean(sweep[2026-02].cash.amount)
+ask t_field: mean(if rain[2026-01] == 1 then sweep[2026-01].cash.amount else 0 PLN)

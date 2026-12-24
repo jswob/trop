@@ -1,0 +1,34 @@
+model m7_missing
+  tally 2
+  on 2026-01-02
+  start 2026-01-01
+  end 2026-03-31
+  note "A chance nobody knows makes a projection that counts it a hole; one before it is still known"
+source src "invented"
+unit PLN: currency minor 0.01
+place konto: accounts PLN lives 2026-01-01..
+place world: outside lives 1900-01-01..
+input p[m in months]: num
+input gain: money PLN
+input dom: int
+def rain[m in months]: dist = binomial(1, p[m]) at day_of(m, dom)
+move sale[m in months]: transfers
+  on day_of(m, dom)
+  leg cash from world to konto amount round(gain * rain[m], minor(PLN), half-up)
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  opening[konto] = 100 PLN at 2026-01-01 start
+  p[*] = 0.25
+  p[2026-02] = ?"what chance in February?"
+  gain = 100 PLN
+  dom = 10
+ask a_clause: bal(konto, 2026-03-31) from 2026-01-01 random at mean
+ask b_before: bal(konto, 2026-01-31) from 2026-01-01 random at mean
+ask c_mean: mean(bal(konto, 2026-03-31))
+ask d_meanbefore: mean(bal(konto, 2026-01-31))
+ask e_filled: mean(bal(konto, 2026-03-31)) with p[2026-02] = 0
+ask f_wrong: bal(konto, 2026-03-31) from 2026-01-01 random at mean with p[2026-02] = gain / gain + 1
+ask g_wrongmean: mean(bal(konto, 2026-03-31)) with p[2026-02] = gain / gain + 1
+ask h_horizon: mean(bal(konto, 2026-03-31) from 2026-02-15 random at mean) with p[2026-02] = 0

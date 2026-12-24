@@ -1,0 +1,3 @@
+part line_noclause
+  tally 2
+ask x: bal(konto, 2026-03-31) from 2026-01-01

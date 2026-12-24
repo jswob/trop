@@ -1,0 +1,31 @@
+model m7_chain
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "first, steps along an index, and a random number of slots draw only what they reach"
+source src "invented"
+index is = 1..3
+index slots = 1..2
+input coin[i in is]: dist
+input size[s in slots]: dist
+input n: dist
+input half: num
+def hit: key is = first(i in is where coin[i] == 1)
+def grown[i in is]: num
+  rule init beats go_on = coin[1] when i == 1
+  rule go_on = grown[i - 1] * half + coin[i]
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  coin[1] = binomial(1, 0.25)
+  coin[2] = binomial(1, 0.25)
+  coin[3] = binomial(1, 1)
+  size[*] = binomial(1, 0.5)
+  n = binomial(2, 0.5)
+  half = 0.5
+ask a_first: mean(pos(hit))
+ask b_grown: mean(grown[3])
+ask c_slots: mean(sum(size[s] for s in 1 .. n step 1))
+ask d_least: share(sum(size[s] for s in 1 .. n step 1) == n)

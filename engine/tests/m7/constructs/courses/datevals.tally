@@ -1,0 +1,23 @@
+model m7_datevals
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "A date read by a drawn key has an order, so it has a quantile: the smallest date with enough of the chance"
+source src "invented"
+index fc = [low, mid, high]
+input lot: dist
+input dd[f in fc]: date
+def told: date = dd[lot]
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  lot = discrete((if f == low then 3 else 1) for f in fc)
+  dd[low] = 2026-09-01
+  dd[mid] = 2026-03-01
+  dd[high] = 2026-05-01
+ask a_before: share(told < 2026-06-01)
+ask b_dates: quantile(told, 40 %)
+ask c_past: quantile(told, 41 %)
+ask d_top: quantile(told, 100 %)

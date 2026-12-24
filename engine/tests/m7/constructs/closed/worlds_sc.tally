@@ -1,0 +1,8 @@
+scenario sc over m7_worlds
+  tally 2
+  from 2026-01-01
+version sv
+  cite src
+  governs 2026-01-01..
+  known 2026-01-01
+  replace sco = binomial(1, 0.5)

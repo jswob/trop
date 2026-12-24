@@ -1,0 +1,26 @@
+model m7_rounded
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "A figure that carries an error bound goes through a form with it"
+source src "invented"
+input coin: dist
+input logn: dist
+input two: num
+def e: num = exp(1) to 1e-3
+def under_e: dist = binomial(1, 1 / e)
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  coin = binomial(1, 0.25)
+  logn = lognormal(0, 1) to 0.001
+  two = 2
+ask a_mean: mean(under_e)
+ask b_sum: mean(under_e + coin)
+ask c_share: share(under_e == 1)
+ask d_times: mean(coin * e)
+ask e_against: share(coin * e > two)
+ask f_logn: mean(logn)
+ask g_logntwice: mean(logn * two)

@@ -1,0 +1,3 @@
+part loads_check
+  tally 2
+ask x: check total == two

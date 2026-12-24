@@ -34,6 +34,8 @@
 //!   issue #252);
 //! - [`m6`]: milestone M6's vectors, refcore's whole output for each (`m6/vectors.refcore`,
 //!   issue #267), and the text's answers where refcore answers otherwise (`m6/spec.vectors`);
+//! - [`m7`]: milestone M7's vectors, refcore's whole output for each (`m7/vectors.refcore`,
+//!   issue #289), and the text's answers where refcore answers otherwise (`m7/spec.vectors`);
 //! - [`names_texts`]: the texts `milestone/names.rs` runs under every order of their rules' names
 //!   (`names/names.tsv`, #287), by default, so in every loop;
 //! - [`engine`]: a run on the engine, in process;
@@ -49,8 +51,9 @@
 //! `milestone/m3_fixes.rs` for M3, `milestone/m4_checks.rs`, `milestone/m4_constructs.rs`,
 //! `milestone/m4_items.rs` and `milestone/m4_fixes.rs` for M4, `milestone/m6_checks.rs`,
 //! `milestone/m6_light.rs`, `milestone/m6_constructs.rs`, `milestone/m6_digits.rs`,
-//! `milestone/m6_real.rs` and `milestone/m6_fixes.rs` for M6),
-//! with `test = false`:
+//! `milestone/m6_real.rs` and `milestone/m6_fixes.rs` for M6, `milestone/m7_checks.rs`,
+//! `milestone/m7_light.rs`, `milestone/m7_cases.rs`, `milestone/m7_constructs.rs`,
+//! and `milestone/m7_spec.rs` for M7), with `test = false`:
 //! red until their milestone is built. The marker `engine/tools/milestones.toml` gates a
 //! milestone's targets once it is tagged, and `check` reports the next milestone's, never
 //! failing (`MILESTONE-S.md` § Keeping master green). Run one by name:
@@ -77,5 +80,6 @@ pub mod m3;
 pub mod m3_texts;
 pub mod m4;
 pub mod m6;
+pub mod m7;
 pub mod names_texts;
 pub mod output;

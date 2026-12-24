@@ -742,3 +742,46 @@ fixes/t232c/known/ra_kind/tagged	m4_fixes	#302	tally 2.3.2 (#287), ruling 88: th
 fixes/t232c/known/ra_leg/tagged	m4_fixes	#302	tally 2.3.2 (#287), ruling 88: the text's answer is stored, `refused: RUN-PLACE sav is -30.00 PLN`: the attribute reads `op`'s leg, which the walk refused (L §8, What a result reads). The engine prints 50.00 PLN, a payment that never happened, as `ra_kind`, the movement's own leg refused too
 fixes/t232c/known/ra_direct/direct	m4_fixes	#302	tally 2.3.2 (#287), ruling 88: the text's answer is stored, `refused: RUN-PLACE sav is -30.00 PLN`: the attribute reads `op`'s leg, which the walk refused (L §8, What a result reads). The engine prints 50.00 PLN, a payment that never happened, where the attribute is asked by its key and reads the leg through a binding
 fixes/t232c/known/unsure_flows/got	m4_fixes	#302	tally 2.3.2 (#287), ruling 88: refcore prints the question `is it?`; where a refusal and a hole both reach a sum it is refused (L §8, What an operation decides; ruling 42), as the engine prints and spec/fixes/t232c/known/unsure_flows/got holds
+constructs/closed/missing/h_both	m7_constructs	#290	item 29: refcore's bytes stand, the text's answer is spec/constructs/closed/missing/h_both
+constructs/pins/layers/a_innerwide	m7_constructs	#290	item 15: refcore's bytes stand, the text's answer is spec/constructs/pins/layers/a_innerwide
+constructs/pins/layers/c_with	m7_constructs	#290	item 15: refcore's bytes stand, the text's answer is spec/constructs/pins/layers/c_with
+constructs/pins/layers/d_innernarrow	m7_constructs	#290	item 15: refcore's bytes stand, the text's answer is spec/constructs/pins/layers/d_innernarrow
+constructs/pins/layers/e_u	m7_constructs	#290	item 15: refcore's bytes stand, the text's answer is spec/constructs/pins/layers/e_u
+constructs/pins/layers/f_mixed	m7_constructs	#290	item 15: refcore's bytes stand, the text's answer is spec/constructs/pins/layers/f_mixed
+constructs/walks/busy/a_first	m7_constructs	#290	item 6: refcore's bytes stand, the text's answer is spec/constructs/walks/busy/a_first
+constructs/walks/busy/b_second	m7_constructs	#290	item 6: refcore's bytes stand, the text's answer is spec/constructs/walks/busy/b_second
+constructs/walks/observed/d_path	m7_constructs	#290	item 12: refcore's bytes stand, the text's answer is spec/constructs/walks/observed/d_path
+constructs/clause/line/m_level	m7_constructs	#290	item 11: refcore's bytes stand, the text's answer is spec/constructs/clause/line/m_level
+constructs/walks/exists/f_replay	m7_constructs	#290	item 12: refcore's bytes stand, the text's answer is spec/constructs/walks/exists/f_replay
+constructs/paths/walk/d_replay	m7_constructs	#290	item 12: refcore's bytes stand, the text's answer is spec/constructs/paths/walk/d_replay
+constructs/paths/walk/e_replayone	m7_constructs	#290	item 12: refcore's bytes stand, the text's answer is spec/constructs/paths/walk/e_replayone
+constructs/paths/walk/f_flows	m7_constructs	#290	item 12: refcore's bytes stand, the text's answer is spec/constructs/paths/walk/f_flows
+constructs/clause/line/s_replay	m7_constructs	#290	item 12: refcore's bytes stand, the text's answer is spec/constructs/clause/line/s_replay
+constructs/clause/decision/f_replay	m7_constructs	#290	item 12: refcore's bytes stand, the text's answer is spec/constructs/clause/decision/f_replay
+constructs/paths/replay/i_where	m7_constructs	#290	item 12: refcore's bytes stand, the text's answer is spec/constructs/paths/replay/i_where
+constructs/paths/replay/j_diff	m7_constructs	#290	item 12: refcore's bytes stand, the text's answer is spec/constructs/paths/replay/j_diff
+constructs/paths/worlds/f_diffpath	m7_constructs	#290	item 12: refcore's bytes stand, the text's answer is spec/constructs/paths/worlds/f_diffpath
+constructs/walks/horizon/g_pinned	m7_constructs	#290	item 12: refcore's bytes stand, the text's answer is spec/constructs/walks/horizon/g_pinned
+constructs/paths/replay/k_percent	m7_constructs	#290	item 13: refcore's bytes stand, the text's answer is spec/constructs/paths/replay/k_percent
+constructs/paths/replay/l_explain	m7_constructs	#290	item 14: refcore's bytes stand, the text's answer is spec/constructs/paths/replay/l_explain
+constructs/pins/sample/n_unread	m7_constructs	#290	item 15: refcore's bytes stand, the text's answer is spec/constructs/pins/sample/n_unread
+constructs/pins/sample/w_holeunread	m7_constructs	#290	item 15: refcore's bytes stand, the text's answer is spec/constructs/pins/sample/w_holeunread
+constructs/courses/views/c_partial	m7_constructs	#290	item 16: refcore's bytes stand, the text's answer is spec/constructs/courses/views/c_partial
+constructs/courses/views/d_partone	m7_constructs	#290	item 16: refcore's bytes stand, the text's answer is spec/constructs/courses/views/d_partone
+constructs/courses/views/h_where	m7_constructs	#290	item 16: refcore's bytes stand, the text's answer is spec/constructs/courses/views/h_where
+constructs/courses/datevals/a_before	m7_constructs	#290	item 17: refcore's bytes stand, the text's answer is spec/constructs/courses/datevals/a_before
+constructs/courses/datevals/b_dates	m7_constructs	#290	item 17: refcore's bytes stand, the text's answer is spec/constructs/courses/datevals/b_dates
+constructs/courses/datevals/c_past	m7_constructs	#290	item 17: refcore's bytes stand, the text's answer is spec/constructs/courses/datevals/c_past
+constructs/courses/datevals/d_top	m7_constructs	#290	item 17: refcore's bytes stand, the text's answer is spec/constructs/courses/datevals/d_top
+constructs/paths/replay/m_twodates	m7_constructs	#290	item 20: refcore's bytes stand, the text's answer is spec/constructs/paths/replay/m_twodates
+constructs/walks/loads/query	m7_constructs	#290	item 30: refcore's bytes stand, the text's answer is spec/constructs/walks/loads/query
+constructs/courses/rounded/f_tied	m7_constructs	#290	item 19: refcore's bytes stand, the text's answer is spec/constructs/courses/rounded/f_tied
+constructs/walks/loads/leg	m7_constructs	#290	item 21: refcore's bytes stand, the text's answer is spec/constructs/walks/loads/leg
+constructs/walks/loads/sum	m7_constructs	#290	item 21: refcore's bytes stand, the text's answer is spec/constructs/walks/loads/sum
+constructs/walks/loads/diff	m7_constructs	#290	item 21: refcore's bytes stand, the text's answer is spec/constructs/walks/loads/diff
+constructs/walks/loads/forwhere	m7_constructs	#290	item 21: refcore's bytes stand, the text's answer is spec/constructs/walks/loads/forwhere
+constructs/clause/line/random	m7_constructs	#290	item 21: refcore's bytes stand, the text's answer is spec/constructs/clause/line/random
+constructs/pins/sample/uzero	m7_constructs	#290	item 22: refcore's bytes stand, the text's answer is spec/constructs/pins/sample/uzero
+constructs/pins/sample/uone	m7_constructs	#290	item 22: refcore's bytes stand, the text's answer is spec/constructs/pins/sample/uone
+I:B:b12_zero_tax@k5	m7_checks	#289	waits for M5a: its tax reads the keyed fill pit_ded (the coordinator's pick P2)
+I:B:b12_tax@k5	m7_checks	#289	waits for M5a: its tax reads the keyed fill pit_ded (the coordinator's pick P2)

@@ -1,0 +1,32 @@
+model m7_forms
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "cdf, pmf and pdf of a form are the transformed function of its fact's distribution"
+source src "invented"
+input coin: dist
+input unif: dist
+input norm: dist
+input two: num
+input six: num
+input nought: num
+def under: num = cdf(two * unif, six)
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  coin = binomial(1, 0.25)
+  unif = uniform(0, 4) to 0.01
+  norm = normal(0, 1) to 1e-6
+  two = 2
+  six = 6
+  nought = 0
+ask a_cdf: cdf(coin, 0), cdf(two * coin + 1, two)
+ask b_minus: cdf(-coin, -1), cdf(-coin, 0)
+ask c_pmf: pmf(two * coin + 1, 1), pmf(two * coin + 1, two)
+ask d_pdf: pdf(two * unif, 1), pdf(-two * unif, 1) orient higher
+ask e_pdfnorm: pdf(two * norm + 1, 1) to 1e-6 orient higher
+ask f_def: under
+ask g_zero: cdf(nought * coin, 1)
+ask i_known: cdf(normal(0, 1), two) to 1e-6

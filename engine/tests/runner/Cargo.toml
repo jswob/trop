@@ -317,6 +317,41 @@ name = "m6_fixes"
 path = "milestone/m6_fixes.rs"
 test = false
 
+# M7: 20 of BUILD-ORDER § M7's 21 checks, refcore's whole output for each (m7/vectors.refcore;
+# MILESTONE-M7.md row 1), one test per group; `test = false` until M7 gates.
+[[test]]
+name = "m7_checks"
+path = "milestone/m7_checks.rs"
+test = false
+
+# M7: the other check, LH-17's light Monte Carlo twin, run ask by ask: slow, so a target of its own
+# the marker can keep to the release run; `test = false` until M7 gates.
+[[test]]
+name = "m7_light"
+path = "milestone/m7_light.rs"
+test = false
+
+# M7: the household questions of m7/cases/, their keys written blind (m7/vectors.refcore;
+# MILESTONE-M7.md row 2), one test per case and builder's group; `test = false` until M7 gates.
+[[test]]
+name = "m7_cases"
+path = "milestone/m7_cases.rs"
+test = false
+
+# M7: the corners of M7's constructs, T's small texts in m7/constructs/ (m7/vectors.refcore;
+# MILESTONE-M7.md row 3), one test per folder and builder's group; `test = false` until M7 gates.
+[[test]]
+name = "m7_constructs"
+path = "milestone/m7_constructs.rs"
+test = false
+
+# M7: the text's answers where refcore answers otherwise or never ends (#290; m7/spec.vectors;
+# MILESTONE-M7.md row 5); `test = false` until M7 gates.
+[[test]]
+name = "m7_spec"
+path = "milestone/m7_spec.rs"
+test = false
+
 # tally 2.3.2, ruling 83 (#287): rules' names never decide an amount. The texts of names/names.tsv,
 # each under every order of its rules' names (names/names.py runs the same list on refcore). It runs
 # by default, so `check quick` holds it (R-82).

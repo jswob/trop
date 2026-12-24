@@ -1,0 +1,4 @@
+part replay_many
+  tally 2
+ask x: mean(total) paths 100001 seed 3
+ask y: mean(coin[1])

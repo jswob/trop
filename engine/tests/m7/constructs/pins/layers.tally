@@ -1,0 +1,21 @@
+model m7_layers
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "Of two sample pins in two layers the inner one wins, wide or narrow, as of two ordinary pins"
+source src "invented"
+index is = 1..2
+input coin[i in is]: dist
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  coin[*] = binomial(1, 0.25)
+ask a_innerwide: mean((coin[1] as if {sample coin[*] = 1}) as if {sample coin[1] = 0})
+ask b_plain: mean((coin[1] as if {coin[*] = binomial(1, 1)}) as if {coin[1] = binomial(1, 0)})
+ask c_with: mean(coin[1] as if {sample coin[*] = 1}) with sample coin[1] = 0
+ask d_innernarrow: mean((coin[1] as if {sample coin[1] = 1}) as if {sample coin[*] = 0})
+ask e_u: mean((coin[1] as if {sample coin[*].u = 0.9}) as if {sample coin[1].u = 0.1})
+ask f_mixed: mean((coin[1] as if {sample coin[1] = 0}) as if {sample coin[1].u = 0.9})
+ask g_other: mean((coin[2] as if {sample coin[*] = 1}) + coin[2]) with sample coin[2] = 0

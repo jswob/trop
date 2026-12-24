@@ -1,0 +1,3 @@
+part loads_norule
+  tally 2
+def x: dist = normal(0, 1)

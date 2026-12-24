@@ -1,0 +1,46 @@
+model m7_walk
+  tally 2
+  on 2026-01-02
+  start 2026-01-01
+  end 2026-03-31
+  note "A path through payments: each path walks once with its own draws, and one replayed lists a sale of 0 as well"
+source src "invented"
+unit PLN: currency minor 0.01
+place konto: accounts PLN lives 2026-01-01..
+place sav: accounts PLN lives 2026-01-01..
+place world: outside lives 1900-01-01..
+input rain[m in months]: dist
+input gain: money PLN
+input cap: money PLN
+input goal: money PLN
+input dom: int
+input sdom: int
+move sale[m in months]: transfers
+  on day_of(m, dom)
+  leg cash from world to konto amount round(gain * rain[m], minor(PLN), half-up)
+move sweep[m in months]: transfers
+  on day_of(m, sdom)
+  when bal(konto) > cap
+  reads konto
+  leg cash from konto to sav amount bal(konto) - cap
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  opening[konto] = 100 PLN at 2026-01-01 start
+  opening[sav] = 0 PLN at 2026-01-01 start
+  rain[*] = binomial(1, 0.25)
+  gain = 100 PLN
+  cap = 120 PLN
+  goal = 150 PLN
+  dom = 10
+  sdom = 20
+ask a_pair: mean(bal(konto, 2026-03-31)), mean(bal(sav, 2026-03-31)) paths 50 seed 1
+ask b_share: share(bal(sav, 2026-03-31) >= goal) paths 50 seed 1
+ask c_where: mean(bal(sav, 2026-02-28) where rain[2026-01] == 1) paths 50 seed 1
+ask d_replay: bal(sav, 2026-03-31) paths 50 seed 1 path 3
+ask e_replayone: bal(konto, 2026-01-15) paths 50 seed 1 path 1
+ask f_flows: flows(konto, 2026-02) paths 50 seed 1 path 3
+ask g_leg: sale[2026-01].cash.amount paths 50 seed 1 path 1
+ask h_count: count(m in transfers over 2026-01) paths 50 seed 1 path 1
+ask i_explain: explain bal(konto, 2026-01-31) paths 50 seed 1 path 3

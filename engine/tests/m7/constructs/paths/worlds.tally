@@ -1,0 +1,44 @@
+model m7_worlds
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "Paths in two scenarios, two readings and two cuts use the same draws, so the two sides differ by the cause alone"
+source src "invented"
+axis rd
+  tight "one reading"
+  loose "the other"
+index is = 1..2
+input sco: dist
+input coin[i in is]: dist
+input q: num
+input half: num
+input noon: date
+input before: date
+def scoin: num = sco at noon
+def ax: dist
+  rule t = binomial(1, q) when rd == tight
+  rule l = binomial(1, half) when rd == loose
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  sco = binomial(1, 0.25)
+  coin[*] = binomial(1, 0.25)
+  q = 0.25
+  half = 0.5
+  noon = 2026-06-30
+  before = 2026-03-31
+version seen
+  cite src
+  governs always
+  known 2026-05-01
+  coin[1] = binomial(1, 1) "it came up"
+ask a_axis: mean(ax) paths 100 seed 1
+ask b_replay: ax paths 100 seed 1 path 2
+ask c_never: share(scoin > (scoin as if {scenario sc})) paths 100 seed 1
+ask d_more: share((scoin as if {scenario sc}) > scoin) paths 100 seed 1
+ask e_diff: diff(mean(scoin)) in sc against m7_worlds paths 40 seed 1
+ask f_diffpath: diff(scoin) in sc against m7_worlds paths 40 seed 1 path 7
+ask g_cuts: share(coin[1] > (coin[1] as if {known before})) paths 40 seed 1
+ask h_in: mean(scoin) in sc paths 40 seed 1

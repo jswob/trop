@@ -1,0 +1,36 @@
+model m7_react
+  tally 2
+  on 2026-01-02
+  start 2026-01-01
+  end 2026-02-28
+  note "A decision reads an outcome from the day it shows; the day before is its future, and refused"
+source src "invented"
+unit PLN: currency minor 0.01
+place konto: accounts PLN lives 2026-01-01..
+place tin: accounts PLN lives 2026-01-01..
+input show: int
+input rdom: int
+input fee: money PLN
+input half: num
+def rain[m in months]: dist = binomial(1, half) at day_of(m, show)
+move react[m in months]: transfers
+  on day_of(m, rdom)
+  when rain[m] == 1
+  reads konto
+  leg cash from konto to tin amount min(bal(konto), fee)
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  opening[konto] = 100 PLN at 2026-01-01 start
+  opening[tin] = 0 PLN at 2026-01-01 start
+  show = 10
+  rdom = 10
+  fee = 20 PLN
+  half = 0.5
+ask a_onday: mean(bal(tin, 2026-02-28))
+ask b_early: mean(bal(tin, 2026-02-28)) with rdom = 9
+ask c_none: mean(bal(tin, 2026-01-08)) with rdom = 9
+ask d_path: bal(tin, 2026-02-28) with rdom = 9 paths 9 seed 1 path 1
+ask e_replay: bal(tin, 2026-02-28) paths 9 seed 1 path 1
+ask f_later: mean(bal(tin, 2026-01-31)) with rdom = 12

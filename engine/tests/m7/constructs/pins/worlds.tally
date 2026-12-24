@@ -1,0 +1,63 @@
+model m7_worlds
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "A sample pin at two cuts, two law dates, in a chain and in each reading"
+source src "invented"
+index yrs = year 2026..2028
+index st = [up, down]
+axis rd
+  tight "one reading"
+  loose "the other"
+index is = 1..2
+input go[a in st, b in st]: num
+input coin[i in is]: dist
+input dated: dist
+input q: num
+input half: num
+input before: date
+input early_day: date
+def a26: num = dated at early_day
+def ax: dist
+  rule t = binomial(1, q) when rd == tight
+  rule l = binomial(1, half) when rd == loose
+def chain[y in yrs]: dist at start_of(y)
+  rule start = discrete((if s == up then 1 else 0) for s in st) when pos(y) == 1
+  rule next = discrete(go[chain[y - 1], s] for s in st) when pos(y) > 1
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  go[up, up] = 0.7
+  go[up, down] = 0.3
+  go[down, up] = 0.4
+  go[down, down] = 0.6
+  coin[*] = binomial(1, 0.25)
+  q = 0.25
+  half = 0.5
+  before = 2026-03-31
+  early_day = 2026-03-31
+version first
+  cite src
+  governs 2026-01-01..2026-06-30
+  known 2026-01-01
+  dated = binomial(1, 0.25)
+version second
+  cite src
+  governs 2026-07-01..
+  known 2026-01-01
+  dated = binomial(1, 0.5)
+version seen
+  cite src
+  governs always
+  known 2026-05-01
+  coin[1] = binomial(1, 1) "it came up"
+ask a_known: mean(coin[1]) with sample coin[1] = 0
+ask b_cuts: mean(coin[1] + (coin[1] as if {known before})) with sample coin[1].u = 0.8
+ask c_cutsu: mean(coin[1] + (coin[1] as if {known before})) with sample coin[1].u = 0.7
+ask d_chain: share(chain[2028] == up) with sample chain[2027] = down
+ask e_dates: mean(dated + a26) with sample dated = 1 law 2026-09-30
+ask f_datesu: mean(dated + a26) with sample dated.u = 0.6 law 2026-09-30
+ask g_axis: mean(ax) with sample ax.u = 0.6
+ask h_where: share(chain[2028] == up where chain[2027] == down)

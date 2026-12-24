@@ -1,0 +1,43 @@
+model m7_dates
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "One fact under two rules of law and two states of knowledge; the horizon is the date its rule was read at"
+source src "invented"
+index is = 1..2
+input dated: dist
+input coin[i in is]: dist
+input early_day: date
+input late_day: date
+def by_day: num = dated at late_day
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  early_day = 2026-03-31
+  late_day = 2026-09-30
+  coin[*] = binomial(1, 0.25)
+version first
+  cite src
+  governs 2026-01-01..2026-06-30
+  known 2026-01-01
+  dated = binomial(1, 0.25)
+version second
+  cite src
+  governs 2026-07-01..
+  known 2026-01-01
+  dated = binomial(1, 0.5)
+version seen
+  cite src
+  governs always
+  known 2026-05-10
+  coin[2] = binomial(1, 1) "it came up"
+ask a_first: mean(dated) law 2026-03-31
+ask b_second: mean(dated) law 2026-09-30
+ask c_def: mean(by_day)
+ask d_def: mean(by_day + coin[1])
+ask e_seen: mean(coin[2]), mean(coin[1])
+ask f_before: mean(coin[2]) as known 2026-05-09
+ask g_onday: mean(coin[2]) as known 2026-05-10
+ask h_asif: mean(coin[2]) - (mean(coin[2]) as if {known early_day})

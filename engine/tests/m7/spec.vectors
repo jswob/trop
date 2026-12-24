@@ -1,0 +1,1829 @@
+37:spec/constructs/closed/missing/h_both,14:spec-closed-g1,30:run missing.tally --ask h_both,885:13:missing.tally,863:model m7_missing
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "A distribution with a parameter nobody knows is a hole; one with a chance of 2 is refused"
+source src "invented"
+input hp: num
+input two: num
+input nought: num
+input coin: dist
+def unsure: dist = binomial(1, hp)
+def wrong: dist = binomial(1, two)
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  hp = ?"what chance?"
+  two = 2
+  nought = 0
+  coin = binomial(1, 0.25)
+ask a_mean: mean(unsure)
+ask b_share: share(unsure == 1)
+ask c_quantile: quantile(unsure, 50 %)
+ask d_sum: mean(unsure + coin)
+ask e_zero: mean(nought * unsure)
+ask f_wrong: mean(wrong)
+ask g_wrongshare: share(wrong == 1)
+ask h_both: mean(unsure + wrong)
+ask i_cdf: cdf(unsure, 0)
+ask j_bothturned: mean(wrong + unsure)
+ask k_plain: hp + 1 / nought
+ask l_courses: mean(coin * coin * unsure + wrong)
+,,1:0,80:h_both: refused: RUN-PARAM binomial parameter p = 2 is invalid
+  cut 2026-06-30
+,39:spec/constructs/pins/layers/a_innerwide,12:spec-pins-g4,34:run layers.tally --ask a_innerwide,964:12:layers.tally,943:model m7_layers
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "Of two sample pins in two layers the inner one wins, wide or narrow, as of two ordinary pins"
+source src "invented"
+index is = 1..2
+input coin[i in is]: dist
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  coin[*] = binomial(1, 0.25)
+ask a_innerwide: mean((coin[1] as if {sample coin[*] = 1}) as if {sample coin[1] = 0})
+ask b_plain: mean((coin[1] as if {coin[*] = binomial(1, 1)}) as if {coin[1] = binomial(1, 0)})
+ask c_with: mean(coin[1] as if {sample coin[*] = 1}) with sample coin[1] = 0
+ask d_innernarrow: mean((coin[1] as if {sample coin[1] = 1}) as if {sample coin[*] = 0})
+ask e_u: mean((coin[1] as if {sample coin[*].u = 0.9}) as if {sample coin[1].u = 0.1})
+ask f_mixed: mean((coin[1] as if {sample coin[1] = 0}) as if {sample coin[1].u = 0.9})
+ask g_other: mean((coin[2] as if {sample coin[*] = 1}) + coin[2]) with sample coin[2] = 0
+,,1:0,94:a_innerwide: 1 (exact; 1 courses; horizon none)
+  pinned sample: coin[*] = 1
+  cut 2026-06-30
+,34:spec/constructs/pins/layers/c_with,12:spec-pins-g4,29:run layers.tally --ask c_with,964:12:layers.tally,943:model m7_layers
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "Of two sample pins in two layers the inner one wins, wide or narrow, as of two ordinary pins"
+source src "invented"
+index is = 1..2
+input coin[i in is]: dist
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  coin[*] = binomial(1, 0.25)
+ask a_innerwide: mean((coin[1] as if {sample coin[*] = 1}) as if {sample coin[1] = 0})
+ask b_plain: mean((coin[1] as if {coin[*] = binomial(1, 1)}) as if {coin[1] = binomial(1, 0)})
+ask c_with: mean(coin[1] as if {sample coin[*] = 1}) with sample coin[1] = 0
+ask d_innernarrow: mean((coin[1] as if {sample coin[1] = 1}) as if {sample coin[*] = 0})
+ask e_u: mean((coin[1] as if {sample coin[*].u = 0.9}) as if {sample coin[1].u = 0.1})
+ask f_mixed: mean((coin[1] as if {sample coin[1] = 0}) as if {sample coin[1].u = 0.9})
+ask g_other: mean((coin[2] as if {sample coin[*] = 1}) + coin[2]) with sample coin[2] = 0
+,,1:0,89:c_with: 1 (exact; 1 courses; horizon none)
+  pinned sample: coin[*] = 1
+  cut 2026-06-30
+,41:spec/constructs/pins/layers/d_innernarrow,12:spec-pins-g4,36:run layers.tally --ask d_innernarrow,964:12:layers.tally,943:model m7_layers
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "Of two sample pins in two layers the inner one wins, wide or narrow, as of two ordinary pins"
+source src "invented"
+index is = 1..2
+input coin[i in is]: dist
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  coin[*] = binomial(1, 0.25)
+ask a_innerwide: mean((coin[1] as if {sample coin[*] = 1}) as if {sample coin[1] = 0})
+ask b_plain: mean((coin[1] as if {coin[*] = binomial(1, 1)}) as if {coin[1] = binomial(1, 0)})
+ask c_with: mean(coin[1] as if {sample coin[*] = 1}) with sample coin[1] = 0
+ask d_innernarrow: mean((coin[1] as if {sample coin[1] = 1}) as if {sample coin[*] = 0})
+ask e_u: mean((coin[1] as if {sample coin[*].u = 0.9}) as if {sample coin[1].u = 0.1})
+ask f_mixed: mean((coin[1] as if {sample coin[1] = 0}) as if {sample coin[1].u = 0.9})
+ask g_other: mean((coin[2] as if {sample coin[*] = 1}) + coin[2]) with sample coin[2] = 0
+,,1:0,96:d_innernarrow: 1 (exact; 1 courses; horizon none)
+  pinned sample: coin[1] = 1
+  cut 2026-06-30
+,31:spec/constructs/pins/layers/e_u,12:spec-pins-g4,26:run layers.tally --ask e_u,964:12:layers.tally,943:model m7_layers
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "Of two sample pins in two layers the inner one wins, wide or narrow, as of two ordinary pins"
+source src "invented"
+index is = 1..2
+input coin[i in is]: dist
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  coin[*] = binomial(1, 0.25)
+ask a_innerwide: mean((coin[1] as if {sample coin[*] = 1}) as if {sample coin[1] = 0})
+ask b_plain: mean((coin[1] as if {coin[*] = binomial(1, 1)}) as if {coin[1] = binomial(1, 0)})
+ask c_with: mean(coin[1] as if {sample coin[*] = 1}) with sample coin[1] = 0
+ask d_innernarrow: mean((coin[1] as if {sample coin[1] = 1}) as if {sample coin[*] = 0})
+ask e_u: mean((coin[1] as if {sample coin[*].u = 0.9}) as if {sample coin[1].u = 0.1})
+ask f_mixed: mean((coin[1] as if {sample coin[1] = 0}) as if {sample coin[1].u = 0.9})
+ask g_other: mean((coin[2] as if {sample coin[*] = 1}) + coin[2]) with sample coin[2] = 0
+,,1:0,90:e_u: 1 (exact; 1 courses; horizon none)
+  pinned sample: coin[*].u = 0.9
+  cut 2026-06-30
+,35:spec/constructs/pins/layers/f_mixed,12:spec-pins-g4,30:run layers.tally --ask f_mixed,964:12:layers.tally,943:model m7_layers
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "Of two sample pins in two layers the inner one wins, wide or narrow, as of two ordinary pins"
+source src "invented"
+index is = 1..2
+input coin[i in is]: dist
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  coin[*] = binomial(1, 0.25)
+ask a_innerwide: mean((coin[1] as if {sample coin[*] = 1}) as if {sample coin[1] = 0})
+ask b_plain: mean((coin[1] as if {coin[*] = binomial(1, 1)}) as if {coin[1] = binomial(1, 0)})
+ask c_with: mean(coin[1] as if {sample coin[*] = 1}) with sample coin[1] = 0
+ask d_innernarrow: mean((coin[1] as if {sample coin[1] = 1}) as if {sample coin[*] = 0})
+ask e_u: mean((coin[1] as if {sample coin[*].u = 0.9}) as if {sample coin[1].u = 0.1})
+ask f_mixed: mean((coin[1] as if {sample coin[1] = 0}) as if {sample coin[1].u = 0.9})
+ask g_other: mean((coin[2] as if {sample coin[*] = 1}) + coin[2]) with sample coin[2] = 0
+,,1:0,90:f_mixed: 0 (exact; 1 courses; horizon none)
+  pinned sample: coin[1] = 0
+  cut 2026-06-30
+,34:spec/constructs/walks/busy/a_first,13:spec-walks-g3,28:run busy.tally --ask a_first,1119:10:busy.tally,1099:model m7_busy
+  tally 2
+  on 2026-01-02
+  start 2026-01-01
+  end 2026-01-31
+  note "Several movements on one day: a leg reads the walk as far as its own booking, not the rest of the day"
+source src "invented"
+unit PLN: currency minor 0.01
+place konto: accounts PLN lives 2026-01-01..
+place world: outside lives 1900-01-01..
+index is = 1..3
+input coin[i in is]: dist
+input gain: money PLN
+input fair: date
+move first_sale: transfers
+  on fair
+  leg cash from world to konto amount round(gain * coin[1], minor(PLN), half-up)
+move second_sale: transfers
+  on fair
+  leg cash from world to konto amount round(gain * coin[2], minor(PLN), half-up)
+move third_sale: transfers
+  on fair
+  leg cash from world to konto amount round(gain * coin[3], minor(PLN), half-up)
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  opening[konto] = 100 PLN at 2026-01-01 start
+  coin[*] = binomial(1, 0.25)
+  gain = 100 PLN
+  fair = 2026-01-10
+ask a_first: mean(first_sale.cash.amount)
+ask b_second: mean(second_sale.cash.amount)
+ask c_third: mean(third_sale.cash.amount)
+ask d_day: mean(bal(konto, 2026-01-10))
+,,1:0,66:a_first: 25 PLN (exact; 2 courses; horizon none)
+  cut 2026-01-02
+,35:spec/constructs/walks/busy/b_second,13:spec-walks-g3,29:run busy.tally --ask b_second,1119:10:busy.tally,1099:model m7_busy
+  tally 2
+  on 2026-01-02
+  start 2026-01-01
+  end 2026-01-31
+  note "Several movements on one day: a leg reads the walk as far as its own booking, not the rest of the day"
+source src "invented"
+unit PLN: currency minor 0.01
+place konto: accounts PLN lives 2026-01-01..
+place world: outside lives 1900-01-01..
+index is = 1..3
+input coin[i in is]: dist
+input gain: money PLN
+input fair: date
+move first_sale: transfers
+  on fair
+  leg cash from world to konto amount round(gain * coin[1], minor(PLN), half-up)
+move second_sale: transfers
+  on fair
+  leg cash from world to konto amount round(gain * coin[2], minor(PLN), half-up)
+move third_sale: transfers
+  on fair
+  leg cash from world to konto amount round(gain * coin[3], minor(PLN), half-up)
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  opening[konto] = 100 PLN at 2026-01-01 start
+  coin[*] = binomial(1, 0.25)
+  gain = 100 PLN
+  fair = 2026-01-10
+ask a_first: mean(first_sale.cash.amount)
+ask b_second: mean(second_sale.cash.amount)
+ask c_third: mean(third_sale.cash.amount)
+ask d_day: mean(bal(konto, 2026-01-10))
+,,1:0,67:b_second: 25 PLN (exact; 4 courses; horizon none)
+  cut 2026-01-02
+,37:spec/constructs/walks/observed/d_path,13:spec-walks-g4,31:run observed.tally --ask d_path,1242:14:observed.tally,1218:model m7_observed
+  tally 2
+  on 2026-02-05
+  start 2026-01-01
+  end 2026-03-31
+  note "A sale the bank's row stands in for isn't drawn: the balance after it is the bank's"
+source src "invented"
+unit PLN: currency minor 0.01
+place konto: accounts PLN lives 2026-01-01..
+place world: outside lives 1900-01-01..
+input rain[m in months]: dist
+input gain: money PLN
+input dom: int
+input bank: observed
+move sale[m in months]: transfers
+  on day_of(m, dom)
+  leg cash from world to konto amount round(gain * rain[m], minor(PLN), half-up)
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  opening[konto] = 100 PLN at 2026-01-01 start
+  rain[2026-01] = poisson(2)
+  rain[2026-02] = binomial(1, 0.25)
+  rain[2026-03] = binomial(1, 0.25)
+  gain = 100 PLN
+  dom = 10
+version statement
+  cite src
+  governs 2026-01
+  known 2026-02-01
+  covers konto
+  anchor konto
+  bank[b1] = (on: 2026-01-10, kind: transfers, leg cash from world to konto amount 70.00 PLN, fulfils: sale[2026-01])
+ask a_january: mean(bal(konto, 2026-01-31))
+ask b_february: mean(bal(konto, 2026-02-28))
+ask c_flows: mean(flows(konto, 2026-01) + round(gain * rain[2026-03], minor(PLN), half-up))
+ask d_path: bal(konto, 2026-02-28) paths 9 seed 1 path 4
+,,1:0,158:d_path: 170.00 PLN
+  sample: rain[2026-02] = 0 (u = 0.25360019732450717378532782653177690690426970832049846649169921875 (0.253600197324507))
+  cut 2026-02-05
+,35:spec/constructs/clause/line/m_level,13:spec-clause-c,28:run line.tally --ask m_level,2401:10:line.tally,2381:model m7_line
+  tally 2
+  on 2026-01-02
+  start 2026-01-01
+  end 2026-04-30
+  note "A projection counts each sale still open by the clause; what came before its first day is as drawn"
+source src "invented"
+unit PLN: currency minor 0.01
+place konto: accounts PLN lives 2026-01-01..
+place world: outside lives 1900-01-01..
+input rain[m in months]: dist
+input gain: money PLN
+input goal: money PLN
+input dom: int
+input h: num
+input nought: num
+move sale[m in months]: transfers
+  on day_of(m, dom)
+  leg cash from world to konto amount round(gain * rain[m], minor(PLN), half-up)
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  opening[konto] = 200 PLN at 2026-01-01 start
+  rain[*] = binomial(1, 0.25)
+  gain = 100 PLN
+  goal = 275 PLN
+  dom = 10
+  h = ?"which level?"
+  nought = 0
+ask a_mean: bal(konto, 2026-03-31) from 2026-01-01 random at mean
+ask b_high: bal(konto, 2026-03-31) from 2026-01-01 random at quantile(0.8)
+ask c_low: bal(konto, 2026-03-31) from 2026-01-01 random at quantile(0.75)
+ask d_free: mean(bal(konto, 2026-03-31) from 2026-01-01)
+ask e_known: mean(bal(konto, 2026-03-31) from 2026-01-01 random at mean)
+ask f_later: mean(bal(konto, 2026-03-31) from 2026-02-15 random at mean)
+ask g_onday: mean(bal(konto, 2026-03-31) from 2026-01-10 random at mean)
+ask h_dayafter: mean(bal(konto, 2026-03-31) from 2026-01-11 random at mean)
+ask i_online: mean(bal(konto, 2026-03-31) from 2026-02-15) random at mean
+ask j_both: mean(bal(konto, 2026-03-31) from 2026-02-15 random at quantile(0.8)) random at mean
+ask k_nolook: mean(bal(konto, 2026-03-31)) random at mean
+ask l_beside: share((bal(konto, 2026-03-31) from 2026-02-15 random at mean) >= bal(konto, 2026-03-31))
+ask m_level: bal(konto, 2026-03-31) from 2026-01-01 random at quantile(h)
+ask n_zero: bal(konto, 2026-03-31) from 2026-01-01 random at quantile(nought)
+ask o_explain: explain bal(konto, 2026-01-31) from 2026-01-01 random at mean
+ask p_check: check bal(konto, 2026-03-31) from 2026-01-01 random at mean == goal
+ask q_pinned: bal(konto, 2026-03-31) from 2026-01-01 random at mean with rain[2026-02] = binomial(1, 1)
+ask r_paths: mean(bal(konto, 2026-03-31) from 2026-02-15 random at mean) paths 40 seed 1
+ask s_replay: bal(konto, 2026-03-31) from 2026-02-15 random at mean paths 40 seed 1 path 3
+ask t_sample: bal(konto, 2026-03-31) from 2026-01-01 random at mean with sample rain[2026-02] = 1
+,,1:0,46:m_level: ?"which level?" (h)
+  cut 2026-01-02
+,37:spec/constructs/walks/exists/f_replay,13:spec-walks-g4,31:run exists.tally --ask f_replay,1066:12:exists.tally,1044:model m7_exists
+  tally 2
+  on 2026-01-02
+  start 2026-01-01
+  end 2026-03-31
+  note "Whether an event happens is a draw of its own; counting events over a span draws those that could fall in it"
+source src "invented"
+index is = 1..3
+kind visits: event certain
+input coin[i in is]: dist
+input ten: int
+input first_day: date
+input yr: year
+move visit[i in is]: visits
+  on add_days(first_day, ten * i)
+  when coin[i] == 1
+def visits_then: int = count(vi in visits over yr)
+def wait: int = if count(vi in visits over yr) > 0 then days_between(first_day, min(vi.day for vi in visits over yr)) else 0
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  coin[*] = binomial(1, 0.5)
+  ten = 10
+  first_day = 2026-01-01
+  yr = 2026
+ask a_count: mean(count(vi in visits over 2026))
+ask b_part: mean(count(vi in visits over 2026-01-01..2026-01-12))
+ask c_def: mean(visits_then + coin[2])
+ask d_wait: mean(wait)
+ask e_any: share(any(vi.day > 2026-01-15 for vi in visits over 2026))
+ask f_replay: count(vi in visits over 2026) paths 9 seed 1 path 2
+,,1:0,376:f_replay: 2
+  sample: coin[1] = 0 (u = 0.17227549534497997425438499397021274717189953662455081939697265625 (0.17227549534498))
+  sample: coin[2] = 1 (u = 0.50762758345268270017132221372246903001723694615066051483154296875 (0.507627583452683))
+  sample: coin[3] = 1 (u = 0.82602803462278742439362823335446961436900892294943332672119140625 (0.826028034622787))
+  cut 2026-01-02
+,35:spec/constructs/paths/walk/d_replay,13:spec-paths-g4,29:run walk.tally --ask d_replay,1662:10:walk.tally,1642:model m7_walk
+  tally 2
+  on 2026-01-02
+  start 2026-01-01
+  end 2026-03-31
+  note "A path through payments: each path walks once with its own draws, and one replayed lists a sale of 0 as well"
+source src "invented"
+unit PLN: currency minor 0.01
+place konto: accounts PLN lives 2026-01-01..
+place sav: accounts PLN lives 2026-01-01..
+place world: outside lives 1900-01-01..
+input rain[m in months]: dist
+input gain: money PLN
+input cap: money PLN
+input goal: money PLN
+input dom: int
+input sdom: int
+move sale[m in months]: transfers
+  on day_of(m, dom)
+  leg cash from world to konto amount round(gain * rain[m], minor(PLN), half-up)
+move sweep[m in months]: transfers
+  on day_of(m, sdom)
+  when bal(konto) > cap
+  reads konto
+  leg cash from konto to sav amount bal(konto) - cap
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  opening[konto] = 100 PLN at 2026-01-01 start
+  opening[sav] = 0 PLN at 2026-01-01 start
+  rain[*] = binomial(1, 0.25)
+  gain = 100 PLN
+  cap = 120 PLN
+  goal = 150 PLN
+  dom = 10
+  sdom = 20
+ask a_pair: mean(bal(konto, 2026-03-31)), mean(bal(sav, 2026-03-31)) paths 50 seed 1
+ask b_share: share(bal(sav, 2026-03-31) >= goal) paths 50 seed 1
+ask c_where: mean(bal(sav, 2026-02-28) where rain[2026-01] == 1) paths 50 seed 1
+ask d_replay: bal(sav, 2026-03-31) paths 50 seed 1 path 3
+ask e_replayone: bal(konto, 2026-01-15) paths 50 seed 1 path 1
+ask f_flows: flows(konto, 2026-02) paths 50 seed 1 path 3
+ask g_leg: sale[2026-01].cash.amount paths 50 seed 1 path 1
+ask h_count: count(m in transfers over 2026-01) paths 50 seed 1 path 1
+ask i_explain: explain bal(konto, 2026-01-31) paths 50 seed 1 path 3
+,,1:0,403:d_replay: 80.00 PLN
+  sample: rain[2026-01] = 1 (u = 0.85726474030734453425704570672660764785177889280021190643310546875 (0.857264740307345))
+  sample: rain[2026-02] = 0 (u = 0.49493944710212164718779979943885649618096067570149898529052734375 (0.494939447102122))
+  sample: rain[2026-03] = 0 (u = 0.64922120638403051082264243187847085891917231492698192596435546875 (0.649221206384031))
+  cut 2026-01-02
+,38:spec/constructs/paths/walk/e_replayone,13:spec-paths-g4,32:run walk.tally --ask e_replayone,1662:10:walk.tally,1642:model m7_walk
+  tally 2
+  on 2026-01-02
+  start 2026-01-01
+  end 2026-03-31
+  note "A path through payments: each path walks once with its own draws, and one replayed lists a sale of 0 as well"
+source src "invented"
+unit PLN: currency minor 0.01
+place konto: accounts PLN lives 2026-01-01..
+place sav: accounts PLN lives 2026-01-01..
+place world: outside lives 1900-01-01..
+input rain[m in months]: dist
+input gain: money PLN
+input cap: money PLN
+input goal: money PLN
+input dom: int
+input sdom: int
+move sale[m in months]: transfers
+  on day_of(m, dom)
+  leg cash from world to konto amount round(gain * rain[m], minor(PLN), half-up)
+move sweep[m in months]: transfers
+  on day_of(m, sdom)
+  when bal(konto) > cap
+  reads konto
+  leg cash from konto to sav amount bal(konto) - cap
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  opening[konto] = 100 PLN at 2026-01-01 start
+  opening[sav] = 0 PLN at 2026-01-01 start
+  rain[*] = binomial(1, 0.25)
+  gain = 100 PLN
+  cap = 120 PLN
+  goal = 150 PLN
+  dom = 10
+  sdom = 20
+ask a_pair: mean(bal(konto, 2026-03-31)), mean(bal(sav, 2026-03-31)) paths 50 seed 1
+ask b_share: share(bal(sav, 2026-03-31) >= goal) paths 50 seed 1
+ask c_where: mean(bal(sav, 2026-02-28) where rain[2026-01] == 1) paths 50 seed 1
+ask d_replay: bal(sav, 2026-03-31) paths 50 seed 1 path 3
+ask e_replayone: bal(konto, 2026-01-15) paths 50 seed 1 path 1
+ask f_flows: flows(konto, 2026-02) paths 50 seed 1 path 3
+ask g_leg: sale[2026-01].cash.amount paths 50 seed 1 path 1
+ask h_count: count(m in transfers over 2026-01) paths 50 seed 1 path 1
+ask i_explain: explain bal(konto, 2026-01-31) paths 50 seed 1 path 3
+,,1:0,163:e_replayone: 100.00 PLN
+  sample: rain[2026-01] = 0 (u = 0.59267427351486671254182474199989627550166915170848369598388671875 (0.592674273514867))
+  cut 2026-01-02
+,34:spec/constructs/paths/walk/f_flows,13:spec-paths-g4,28:run walk.tally --ask f_flows,1662:10:walk.tally,1642:model m7_walk
+  tally 2
+  on 2026-01-02
+  start 2026-01-01
+  end 2026-03-31
+  note "A path through payments: each path walks once with its own draws, and one replayed lists a sale of 0 as well"
+source src "invented"
+unit PLN: currency minor 0.01
+place konto: accounts PLN lives 2026-01-01..
+place sav: accounts PLN lives 2026-01-01..
+place world: outside lives 1900-01-01..
+input rain[m in months]: dist
+input gain: money PLN
+input cap: money PLN
+input goal: money PLN
+input dom: int
+input sdom: int
+move sale[m in months]: transfers
+  on day_of(m, dom)
+  leg cash from world to konto amount round(gain * rain[m], minor(PLN), half-up)
+move sweep[m in months]: transfers
+  on day_of(m, sdom)
+  when bal(konto) > cap
+  reads konto
+  leg cash from konto to sav amount bal(konto) - cap
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  opening[konto] = 100 PLN at 2026-01-01 start
+  opening[sav] = 0 PLN at 2026-01-01 start
+  rain[*] = binomial(1, 0.25)
+  gain = 100 PLN
+  cap = 120 PLN
+  goal = 150 PLN
+  dom = 10
+  sdom = 20
+ask a_pair: mean(bal(konto, 2026-03-31)), mean(bal(sav, 2026-03-31)) paths 50 seed 1
+ask b_share: share(bal(sav, 2026-03-31) >= goal) paths 50 seed 1
+ask c_where: mean(bal(sav, 2026-02-28) where rain[2026-01] == 1) paths 50 seed 1
+ask d_replay: bal(sav, 2026-03-31) paths 50 seed 1 path 3
+ask e_replayone: bal(konto, 2026-01-15) paths 50 seed 1 path 1
+ask f_flows: flows(konto, 2026-02) paths 50 seed 1 path 3
+ask g_leg: sale[2026-01].cash.amount paths 50 seed 1 path 1
+ask h_count: count(m in transfers over 2026-01) paths 50 seed 1 path 1
+ask i_explain: explain bal(konto, 2026-01-31) paths 50 seed 1 path 3
+,,1:0,279:f_flows: 0.00 PLN
+  sample: rain[2026-01] = 1 (u = 0.85726474030734453425704570672660764785177889280021190643310546875 (0.857264740307345))
+  sample: rain[2026-02] = 0 (u = 0.49493944710212164718779979943885649618096067570149898529052734375 (0.494939447102122))
+  cut 2026-01-02
+,36:spec/constructs/clause/line/s_replay,13:spec-clause-c,29:run line.tally --ask s_replay,2401:10:line.tally,2381:model m7_line
+  tally 2
+  on 2026-01-02
+  start 2026-01-01
+  end 2026-04-30
+  note "A projection counts each sale still open by the clause; what came before its first day is as drawn"
+source src "invented"
+unit PLN: currency minor 0.01
+place konto: accounts PLN lives 2026-01-01..
+place world: outside lives 1900-01-01..
+input rain[m in months]: dist
+input gain: money PLN
+input goal: money PLN
+input dom: int
+input h: num
+input nought: num
+move sale[m in months]: transfers
+  on day_of(m, dom)
+  leg cash from world to konto amount round(gain * rain[m], minor(PLN), half-up)
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  opening[konto] = 200 PLN at 2026-01-01 start
+  rain[*] = binomial(1, 0.25)
+  gain = 100 PLN
+  goal = 275 PLN
+  dom = 10
+  h = ?"which level?"
+  nought = 0
+ask a_mean: bal(konto, 2026-03-31) from 2026-01-01 random at mean
+ask b_high: bal(konto, 2026-03-31) from 2026-01-01 random at quantile(0.8)
+ask c_low: bal(konto, 2026-03-31) from 2026-01-01 random at quantile(0.75)
+ask d_free: mean(bal(konto, 2026-03-31) from 2026-01-01)
+ask e_known: mean(bal(konto, 2026-03-31) from 2026-01-01 random at mean)
+ask f_later: mean(bal(konto, 2026-03-31) from 2026-02-15 random at mean)
+ask g_onday: mean(bal(konto, 2026-03-31) from 2026-01-10 random at mean)
+ask h_dayafter: mean(bal(konto, 2026-03-31) from 2026-01-11 random at mean)
+ask i_online: mean(bal(konto, 2026-03-31) from 2026-02-15) random at mean
+ask j_both: mean(bal(konto, 2026-03-31) from 2026-02-15 random at quantile(0.8)) random at mean
+ask k_nolook: mean(bal(konto, 2026-03-31)) random at mean
+ask l_beside: share((bal(konto, 2026-03-31) from 2026-02-15 random at mean) >= bal(konto, 2026-03-31))
+ask m_level: bal(konto, 2026-03-31) from 2026-01-01 random at quantile(h)
+ask n_zero: bal(konto, 2026-03-31) from 2026-01-01 random at quantile(nought)
+ask o_explain: explain bal(konto, 2026-01-31) from 2026-01-01 random at mean
+ask p_check: check bal(konto, 2026-03-31) from 2026-01-01 random at mean == goal
+ask q_pinned: bal(konto, 2026-03-31) from 2026-01-01 random at mean with rain[2026-02] = binomial(1, 1)
+ask r_paths: mean(bal(konto, 2026-03-31) from 2026-02-15 random at mean) paths 40 seed 1
+ask s_replay: bal(konto, 2026-03-31) from 2026-02-15 random at mean paths 40 seed 1 path 3
+ask t_sample: bal(konto, 2026-03-31) from 2026-01-01 random at mean with sample rain[2026-02] = 1
+,,1:0,282:s_replay: 325.00 PLN
+  sample: rain[2026-01] = 1 (u = 0.85726474030734453425704570672660764785177889280021190643310546875 (0.857264740307345))
+  sample: rain[2026-02] = 0 (u = 0.49493944710212164718779979943885649618096067570149898529052734375 (0.494939447102122))
+  cut 2026-01-02
+,40:spec/constructs/clause/decision/f_replay,13:spec-clause-c,33:run decision.tally --ask f_replay,1660:14:decision.tally,1636:model m7_decision
+  tally 2
+  on 2026-01-02
+  start 2026-01-01
+  end 2026-03-31
+  note "A decision that looks ahead counts what is open at the clause's value and what has come as it was drawn"
+source src "invented"
+unit PLN: currency minor 0.01
+place konto: accounts PLN lives 2026-01-01..
+place sav: accounts PLN lives 2026-01-01..
+place world: outside lives 1900-01-01..
+input rain[m in months]: dist
+input gain: money PLN
+input keep: money PLN
+input dom: int
+input sdom: int
+def least[m in months]: num PLN = min(bal(konto, d) from day_of(m, sdom) random at mean for d in day_of(m, sdom) .. end_of(m) - 1 day step 1 day)
+move sale[m in months]: transfers
+  on day_of(m, dom)
+  leg cash from world to konto amount round(gain * rain[m], minor(PLN), half-up)
+move put_by[m in months]: transfers
+  on day_of(m, sdom)
+  reads konto
+  leg cash from konto to sav amount max(0 PLN, round(least[m], minor(PLN), half-up) - keep)
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  opening[konto] = 200 PLN at 2026-01-01 start
+  opening[sav] = 0 PLN at 2026-01-01 start
+  rain[*] = binomial(1, 0.25)
+  gain = 100 PLN
+  keep = 150 PLN
+  dom = 3
+  sdom = 20
+ask a_first: mean(bal(sav, 2026-01-31))
+ask b_second: mean(bal(sav, 2026-02-28)), mean(bal(konto, 2026-02-28))
+ask c_early: mean(bal(sav, 2026-02-28)) with sdom = 1
+ask d_top: quantile(bal(sav, 2026-03-31), 100 %)
+ask e_paths: mean(bal(sav, 2026-02-28)) paths 40 seed 1
+ask f_replay: bal(sav, 2026-02-28), bal(konto, 2026-02-28) paths 9 seed 1 path 2
+ask g_dist: mean(bal(sav, 2026-02-28)) with rain[2026-01] = binomial(1, 1)
+ask h_def: mean(least[2026-02] + gain * rain[2026-01])
+,,1:0,394:f_replay: (50.00 PLN, 150.00 PLN)
+  sample: rain[2026-01] = 0 (u = 0.51804511698878530392129750092866657951162778772413730621337890625 (0.518045116988785))
+  sample: rain[2026-02] = 0 (u = 0.55308263331571024833447323965085473673752858303487300872802734375 (0.55308263331571))
+  left out: put_by, 1 instances, first 2026-01-20
+  left out: put_by, 1 instances, first 2026-02-20
+  cut 2026-01-02
+,36:spec/constructs/paths/replay/i_where,13:spec-paths-g4,30:run replay.tally --ask i_where,1794:12:replay.tally,1772:model m7_replay
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "One path replayed: its value, with every sample it read, each once, in canonical order"
+source src "invented"
+index is = 1..3
+index fc = [low, high]
+input coin[i in is]: dist
+input lot: dist
+input rate: dist %
+input dated: dist
+input half: num
+input two: num
+input early_day: date
+input late_day: date
+def total: num = coin[1] + coin[2] + pos(lot)
+def a26: num = dated at early_day
+def a27: num = dated at late_day
+def z_early: dist = binomial(1, half) at early_day
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  coin[*] = binomial(1, 0.25)
+  lot = discrete((if f == high then 1 else 3) for f in fc)
+  rate = normal(4, 1) to 0.0001
+  half = 0.5
+  two = 2
+  early_day = 2026-03-31
+  late_day = 2026-09-30
+version first
+  cite src
+  governs 2026-01-01..2026-06-30
+  known 2026-01-01
+  dated = binomial(1, 0.25)
+version second
+  cite src
+  governs 2026-07-01..
+  known 2026-01-01
+  dated = binomial(1, 0.5)
+ask a_total: total paths 9 seed 3 path 4
+ask b_parts: lot, coin[2], total, coin[1] paths 9 seed 3 path 4
+ask c_order: a27, z_early, coin[1] paths 9 seed 3 path 4
+ask d_each: coin[i] for i in is paths 9 seed 3 path 4
+ask e_unread: coin[1] == 1 and coin[2] == 1 paths 9 seed 3 path 4
+ask f_check: check total == two paths 9 seed 3 path 4
+ask g_solve: solve total * half == two for half in [0, 4] to 0.01 paths 9 seed 3 path 4
+ask h_known: two + two paths 9 seed 3 path 4
+ask i_where: i for i in is where coin[i] == 0 paths 9 seed 3 path 4
+ask j_diff: diff(coin[i] for i in is) in m7_replay against m7_replay paths 9 seed 3 path 4
+ask k_percent: rate paths 9 seed 3 path 4
+ask l_explain: explain total paths 9 seed 3 path 4
+ask m_twodates: a26, a27 paths 400 seed 1 path 5
+,,1:0,457:i_where (i = 1): 1
+  sample: coin[1] = 0 (u = 0.25345919525194615708478702853501118852364015765488147735595703125 (0.253459195251946))
+  cut 2026-06-30
+i_where (i = 2): 2
+  sample: coin[2] = 0 (u = 0.08338681092621719282494303915331812504518893547356128692626953125 (0.0833868109262172))
+  cut 2026-06-30
+i_where (i = 3): 3
+  sample: coin[3] = 0 (u = 0.63457283640241727345403070781326704263847204856574535369873046875 (0.634572836402417))
+  cut 2026-06-30
+,35:spec/constructs/paths/replay/j_diff,13:spec-paths-g4,29:run replay.tally --ask j_diff,1794:12:replay.tally,1772:model m7_replay
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "One path replayed: its value, with every sample it read, each once, in canonical order"
+source src "invented"
+index is = 1..3
+index fc = [low, high]
+input coin[i in is]: dist
+input lot: dist
+input rate: dist %
+input dated: dist
+input half: num
+input two: num
+input early_day: date
+input late_day: date
+def total: num = coin[1] + coin[2] + pos(lot)
+def a26: num = dated at early_day
+def a27: num = dated at late_day
+def z_early: dist = binomial(1, half) at early_day
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  coin[*] = binomial(1, 0.25)
+  lot = discrete((if f == high then 1 else 3) for f in fc)
+  rate = normal(4, 1) to 0.0001
+  half = 0.5
+  two = 2
+  early_day = 2026-03-31
+  late_day = 2026-09-30
+version first
+  cite src
+  governs 2026-01-01..2026-06-30
+  known 2026-01-01
+  dated = binomial(1, 0.25)
+version second
+  cite src
+  governs 2026-07-01..
+  known 2026-01-01
+  dated = binomial(1, 0.5)
+ask a_total: total paths 9 seed 3 path 4
+ask b_parts: lot, coin[2], total, coin[1] paths 9 seed 3 path 4
+ask c_order: a27, z_early, coin[1] paths 9 seed 3 path 4
+ask d_each: coin[i] for i in is paths 9 seed 3 path 4
+ask e_unread: coin[1] == 1 and coin[2] == 1 paths 9 seed 3 path 4
+ask f_check: check total == two paths 9 seed 3 path 4
+ask g_solve: solve total * half == two for half in [0, 4] to 0.01 paths 9 seed 3 path 4
+ask h_known: two + two paths 9 seed 3 path 4
+ask i_where: i for i in is where coin[i] == 0 paths 9 seed 3 path 4
+ask j_diff: diff(coin[i] for i in is) in m7_replay against m7_replay paths 9 seed 3 path 4
+ask k_percent: rate paths 9 seed 3 path 4
+ask l_explain: explain total paths 9 seed 3 path 4
+ask m_twodates: a26, a27 paths 400 seed 1 path 5
+,,1:0,473:j_diff: diff in m7_replay against m7_replay: 0 changed, 0 added, 0 removed, 3 unchanged
+  sample: coin[1] = 0 (u = 0.25345919525194615708478702853501118852364015765488147735595703125 (0.253459195251946))
+  sample: coin[2] = 0 (u = 0.08338681092621719282494303915331812504518893547356128692626953125 (0.0833868109262172))
+  sample: coin[3] = 0 (u = 0.63457283640241727345403070781326704263847204856574535369873046875 (0.634572836402417))
+  world: m7_replay
+  cut 2026-06-30
+,39:spec/constructs/paths/worlds/f_diffpath,13:spec-paths-g4,49:run worlds.tally worlds_sc.tally --ask f_diffpath,1492:12:worlds.tally,1294:model m7_worlds
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "Paths in two scenarios, two readings and two cuts use the same draws, so the two sides differ by the cause alone"
+source src "invented"
+axis rd
+  tight "one reading"
+  loose "the other"
+index is = 1..2
+input sco: dist
+input coin[i in is]: dist
+input q: num
+input half: num
+input noon: date
+input before: date
+def scoin: num = sco at noon
+def ax: dist
+  rule t = binomial(1, q) when rd == tight
+  rule l = binomial(1, half) when rd == loose
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  sco = binomial(1, 0.25)
+  coin[*] = binomial(1, 0.25)
+  q = 0.25
+  half = 0.5
+  noon = 2026-06-30
+  before = 2026-03-31
+version seen
+  cite src
+  governs always
+  known 2026-05-01
+  coin[1] = binomial(1, 1) "it came up"
+ask a_axis: mean(ax) paths 100 seed 1
+ask b_replay: ax paths 100 seed 1 path 2
+ask c_never: share(scoin > (scoin as if {scenario sc})) paths 100 seed 1
+ask d_more: share((scoin as if {scenario sc}) > scoin) paths 100 seed 1
+ask e_diff: diff(mean(scoin)) in sc against m7_worlds paths 40 seed 1
+ask f_diffpath: diff(scoin) in sc against m7_worlds paths 40 seed 1 path 7
+ask g_cuts: share(coin[1] > (coin[1] as if {known before})) paths 40 seed 1
+ask h_in: mean(scoin) in sc paths 40 seed 1
+,15:worlds_sc.tally,152:scenario sc over m7_worlds
+  tally 2
+  from 2026-01-01
+version sv
+  cite src
+  governs 2026-01-01..
+  known 2026-01-01
+  replace sco = binomial(1, 0.5)
+,,1:0,245:f_diffpath: diff in sc against m7_worlds: 0 changed, 0 added, 0 removed, 1 unchanged
+  sample: sco = 0 (u = 0.26316846008321758865916052683164849668173701502382755279541015625 (0.263168460083218))
+  world: m7_worlds
+  world: sc
+  cut 2026-06-30
+,38:spec/constructs/walks/horizon/g_pinned,13:spec-walks-g4,32:run horizon.tally --ask g_pinned,1164:13:horizon.tally,1141:model m7_horizon
+  tally 2
+  on 2026-01-02
+  start 2026-01-01
+  end 2026-04-30
+  note "The horizon of a balance is the last date at which a sale it counts read its draw"
+source src "invented"
+unit PLN: currency minor 0.01
+place konto: accounts PLN lives 2026-01-01..
+place world: outside lives 1900-01-01..
+input half: num
+input gain: money PLN
+input dom: int
+def rain[m in months]: dist = binomial(1, half) at day_of(m, dom)
+move sale[m in months]: transfers
+  on day_of(m, dom)
+  leg cash from world to konto amount round(gain * rain[m], minor(PLN), half-up)
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  opening[konto] = 100 PLN at 2026-01-01 start
+  half = 0.5
+  gain = 100 PLN
+  dom = 10
+ask a_march: mean(bal(konto, 2026-03-31))
+ask b_early: mean(bal(konto, 2026-01-05))
+ask c_if: mean(if rain[2026-01] == 1 then bal(konto, 2026-01-31) else bal(konto, 2026-04-30))
+ask d_where: mean(rain[2026-02] where rain[2026-04] == 1)
+ask e_two: mean(rain[2026-03]), share(rain[2026-01] > mean(rain[2026-04]))
+ask f_paths: mean(bal(konto, 2026-03-31)) paths 9 seed 1
+ask g_pinned: mean(bal(konto, 2026-03-31)) with sample rain[*] = 0
+,,1:0,103:g_pinned: 100 PLN (exact; 1 courses; horizon 2026-03-10)
+  pinned sample: rain[*] = 0
+  cut 2026-01-02
+,38:spec/constructs/paths/replay/k_percent,13:spec-paths-g4,32:run replay.tally --ask k_percent,1794:12:replay.tally,1772:model m7_replay
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "One path replayed: its value, with every sample it read, each once, in canonical order"
+source src "invented"
+index is = 1..3
+index fc = [low, high]
+input coin[i in is]: dist
+input lot: dist
+input rate: dist %
+input dated: dist
+input half: num
+input two: num
+input early_day: date
+input late_day: date
+def total: num = coin[1] + coin[2] + pos(lot)
+def a26: num = dated at early_day
+def a27: num = dated at late_day
+def z_early: dist = binomial(1, half) at early_day
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  coin[*] = binomial(1, 0.25)
+  lot = discrete((if f == high then 1 else 3) for f in fc)
+  rate = normal(4, 1) to 0.0001
+  half = 0.5
+  two = 2
+  early_day = 2026-03-31
+  late_day = 2026-09-30
+version first
+  cite src
+  governs 2026-01-01..2026-06-30
+  known 2026-01-01
+  dated = binomial(1, 0.25)
+version second
+  cite src
+  governs 2026-07-01..
+  known 2026-01-01
+  dated = binomial(1, 0.5)
+ask a_total: total paths 9 seed 3 path 4
+ask b_parts: lot, coin[2], total, coin[1] paths 9 seed 3 path 4
+ask c_order: a27, z_early, coin[1] paths 9 seed 3 path 4
+ask d_each: coin[i] for i in is paths 9 seed 3 path 4
+ask e_unread: coin[1] == 1 and coin[2] == 1 paths 9 seed 3 path 4
+ask f_check: check total == two paths 9 seed 3 path 4
+ask g_solve: solve total * half == two for half in [0, 4] to 0.01 paths 9 seed 3 path 4
+ask h_known: two + two paths 9 seed 3 path 4
+ask i_where: i for i in is where coin[i] == 0 paths 9 seed 3 path 4
+ask j_diff: diff(coin[i] for i in is) in m7_replay against m7_replay paths 9 seed 3 path 4
+ask k_percent: rate paths 9 seed 3 path 4
+ask l_explain: explain total paths 9 seed 3 path 4
+ask m_twodates: a26, a27 paths 400 seed 1 path 5
+,,1:0,168:k_percent: ≈ 4.97 % ± 0.005 %
+  sample: rate = 4.97 % (u = 0.83297265093120127985568991457743237560862326063215732574462890625 (0.832972650931201))
+  cut 2026-06-30
+,38:spec/constructs/paths/replay/l_explain,13:spec-paths-g4,32:run replay.tally --ask l_explain,1794:12:replay.tally,1772:model m7_replay
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "One path replayed: its value, with every sample it read, each once, in canonical order"
+source src "invented"
+index is = 1..3
+index fc = [low, high]
+input coin[i in is]: dist
+input lot: dist
+input rate: dist %
+input dated: dist
+input half: num
+input two: num
+input early_day: date
+input late_day: date
+def total: num = coin[1] + coin[2] + pos(lot)
+def a26: num = dated at early_day
+def a27: num = dated at late_day
+def z_early: dist = binomial(1, half) at early_day
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  coin[*] = binomial(1, 0.25)
+  lot = discrete((if f == high then 1 else 3) for f in fc)
+  rate = normal(4, 1) to 0.0001
+  half = 0.5
+  two = 2
+  early_day = 2026-03-31
+  late_day = 2026-09-30
+version first
+  cite src
+  governs 2026-01-01..2026-06-30
+  known 2026-01-01
+  dated = binomial(1, 0.25)
+version second
+  cite src
+  governs 2026-07-01..
+  known 2026-01-01
+  dated = binomial(1, 0.5)
+ask a_total: total paths 9 seed 3 path 4
+ask b_parts: lot, coin[2], total, coin[1] paths 9 seed 3 path 4
+ask c_order: a27, z_early, coin[1] paths 9 seed 3 path 4
+ask d_each: coin[i] for i in is paths 9 seed 3 path 4
+ask e_unread: coin[1] == 1 and coin[2] == 1 paths 9 seed 3 path 4
+ask f_check: check total == two paths 9 seed 3 path 4
+ask g_solve: solve total * half == two for half in [0, 4] to 0.01 paths 9 seed 3 path 4
+ask h_known: two + two paths 9 seed 3 path 4
+ask i_where: i for i in is where coin[i] == 0 paths 9 seed 3 path 4
+ask j_diff: diff(coin[i] for i in is) in m7_replay against m7_replay paths 9 seed 3 path 4
+ask k_percent: rate paths 9 seed 3 path 4
+ask l_explain: explain total paths 9 seed 3 path 4
+ask m_twodates: a26, a27 paths 400 seed 1 path 5
+,,1:0,714:l_explain: 1
+  path 4 of seed 3
+  [1] total = 1
+      rule base: won
+        [2] row v:coin[*] = binomial(1, 0.25)
+            version v, source src, "invented", governs always, known 2026-01-01
+        [3] row v:lot = discrete((if f == high then 1 else 3) for f in fc)
+            version v, source src, "invented", governs always, known 2026-01-01
+  sample: coin[1] = 0 (u = 0.25345919525194615708478702853501118852364015765488147735595703125 (0.253459195251946))
+  sample: coin[2] = 0 (u = 0.08338681092621719282494303915331812504518893547356128692626953125 (0.0833868109262172))
+  sample: lot = low (u = 0.60717221871363636950921956192406270247374777682125568389892578125 (0.607172218713636))
+  cut 2026-06-30
+,36:spec/constructs/pins/sample/n_unread,12:spec-pins-g4,31:run sample.tally --ask n_unread,2047:12:sample.tally,2025:model m7_sample
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "A pinned outcome holds on every course and path and weighs nothing; the narrower key wins inside one layer"
+source src "invented"
+index is = 1..2
+input coin[i in is]: dist
+input norm: dist
+input half: num
+input h: num
+input nought: num
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  coin[*] = binomial(1, 0.25)
+  norm = normal(0, 1) to 1e-6
+  half = 0.5
+  h = ?"how much?"
+  nought = 0
+ask a_one: mean(coin[1] + coin[2]) with sample coin[1] = 1
+ask b_star: mean(coin[1] + coin[2]) with sample coin[*] = 0, sample coin[1] = 1
+ask c_starlast: mean(coin[1] + coin[2]) with sample coin[1] = 1, sample coin[*] = 0
+ask d_both: mean(coin[1] + (coin[1] as if {sample coin[1] = 1}))
+ask e_u: mean(coin[1]) with sample coin[1].u = 0.6
+ask f_udist: mean(coin[1]) with sample coin[1].u = 0.6, coin[1] = binomial(1, half)
+ask g_uedge: mean(coin[1]) with sample coin[1].u = 0.75
+ask h_upast: mean(coin[1]) with sample coin[1].u = 0.7500001
+ask i_utwo: share(coin[1] > (coin[1] as if {coin[1] = binomial(1, half)})) with sample coin[1].u = 0.6
+ask j_norm: mean(norm) with sample norm.u = 0.5
+ask k_normu: mean(norm + coin[1]) with sample norm.u = 0.975
+ask l_paths: mean(coin[1] + coin[2]) with sample coin[1] = 1 paths 9 seed 1
+ask m_replay: coin[1] + coin[2] with sample coin[1] = 1 paths 9 seed 1 path 2
+ask n_unread: mean(coin[2]) with sample coin[1] = 1
+ask o_hole: mean(coin[1] + coin[2]) with sample coin[1] = h
+ask p_refused: mean(coin[1]) with sample coin[1] = 1 / nought
+ask q_refusedunread: mean(coin[2]) with sample coin[1] = 1 / nought
+ask r_key: mean(coin[i]) for i in is with sample coin[i] = i - 1
+ask s_nested: mean(coin[1] + mean(coin[1])) with sample coin[1] = 1
+ask t_dist: mean(coin[1]) with sample coin[1] = 1, coin[1] = binomial(1, half)
+ask u_outside: mean(coin[1]) with sample coin[1] = 7
+ask v_mean: mean(coin[1] + coin[2]) with sample coin[1] = mean(coin[1])
+ask w_holeunread: mean(coin[2]) with sample coin[1] = h
+,,1:0,65:n_unread: 0.25 (exact; 2 courses; horizon none)
+  cut 2026-06-30
+,40:spec/constructs/pins/sample/w_holeunread,12:spec-pins-g4,35:run sample.tally --ask w_holeunread,2047:12:sample.tally,2025:model m7_sample
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "A pinned outcome holds on every course and path and weighs nothing; the narrower key wins inside one layer"
+source src "invented"
+index is = 1..2
+input coin[i in is]: dist
+input norm: dist
+input half: num
+input h: num
+input nought: num
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  coin[*] = binomial(1, 0.25)
+  norm = normal(0, 1) to 1e-6
+  half = 0.5
+  h = ?"how much?"
+  nought = 0
+ask a_one: mean(coin[1] + coin[2]) with sample coin[1] = 1
+ask b_star: mean(coin[1] + coin[2]) with sample coin[*] = 0, sample coin[1] = 1
+ask c_starlast: mean(coin[1] + coin[2]) with sample coin[1] = 1, sample coin[*] = 0
+ask d_both: mean(coin[1] + (coin[1] as if {sample coin[1] = 1}))
+ask e_u: mean(coin[1]) with sample coin[1].u = 0.6
+ask f_udist: mean(coin[1]) with sample coin[1].u = 0.6, coin[1] = binomial(1, half)
+ask g_uedge: mean(coin[1]) with sample coin[1].u = 0.75
+ask h_upast: mean(coin[1]) with sample coin[1].u = 0.7500001
+ask i_utwo: share(coin[1] > (coin[1] as if {coin[1] = binomial(1, half)})) with sample coin[1].u = 0.6
+ask j_norm: mean(norm) with sample norm.u = 0.5
+ask k_normu: mean(norm + coin[1]) with sample norm.u = 0.975
+ask l_paths: mean(coin[1] + coin[2]) with sample coin[1] = 1 paths 9 seed 1
+ask m_replay: coin[1] + coin[2] with sample coin[1] = 1 paths 9 seed 1 path 2
+ask n_unread: mean(coin[2]) with sample coin[1] = 1
+ask o_hole: mean(coin[1] + coin[2]) with sample coin[1] = h
+ask p_refused: mean(coin[1]) with sample coin[1] = 1 / nought
+ask q_refusedunread: mean(coin[2]) with sample coin[1] = 1 / nought
+ask r_key: mean(coin[i]) for i in is with sample coin[i] = i - 1
+ask s_nested: mean(coin[1] + mean(coin[1])) with sample coin[1] = 1
+ask t_dist: mean(coin[1]) with sample coin[1] = 1, coin[1] = binomial(1, half)
+ask u_outside: mean(coin[1]) with sample coin[1] = 7
+ask v_mean: mean(coin[1] + coin[2]) with sample coin[1] = mean(coin[1])
+ask w_holeunread: mean(coin[2]) with sample coin[1] = h
+,,1:0,69:w_holeunread: 0.25 (exact; 2 courses; horizon none)
+  cut 2026-06-30
+,39:spec/constructs/courses/views/c_partial,15:spec-courses-g2,31:run views.tally --ask c_partial,946:11:views.tally,926:model m7_views
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "check, solve and partial take a query's courses as a number; a mean by courses keeps the part it knows, a share and a quantile don't"
+source src "invented"
+index is = 1..2
+input coin[i in is]: dist
+input half: num
+input h: num
+input z: num
+def both: num = coin[1] * coin[2]
+def odd: dist = binomial(1, z)
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  coin[*] = binomial(1, 0.25)
+  half = 0.5
+  h = ?"how much?"
+  z = 0.5
+ask a_check: check share(coin[1] == coin[2]) == half
+ask b_solve: solve share(odd == 1 and coin[1] == 0) == half - z * half for z in [0, 1] to 0.01
+ask c_partial: mean(both + h) partial
+ask d_partone: mean(both * h) partial
+ask e_share: share(both + h > 1) partial
+ask f_quantile: quantile(both + h, 50 %) partial
+ask g_outside: mean(both) * h partial
+ask h_where: mean(both + h where coin[1] == 1) partial
+,,1:0,59:c_partial: 0.0625 + 1 × ?"how much?" (h)
+  cut 2026-06-30
+,39:spec/constructs/courses/views/d_partone,15:spec-courses-g2,31:run views.tally --ask d_partone,946:11:views.tally,926:model m7_views
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "check, solve and partial take a query's courses as a number; a mean by courses keeps the part it knows, a share and a quantile don't"
+source src "invented"
+index is = 1..2
+input coin[i in is]: dist
+input half: num
+input h: num
+input z: num
+def both: num = coin[1] * coin[2]
+def odd: dist = binomial(1, z)
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  coin[*] = binomial(1, 0.25)
+  half = 0.5
+  h = ?"how much?"
+  z = 0.5
+ask a_check: check share(coin[1] == coin[2]) == half
+ask b_solve: solve share(odd == 1 and coin[1] == 0) == half - z * half for z in [0, 1] to 0.01
+ask c_partial: mean(both + h) partial
+ask d_partone: mean(both * h) partial
+ask e_share: share(both + h > 1) partial
+ask f_quantile: quantile(both + h, 50 %) partial
+ask g_outside: mean(both) * h partial
+ask h_where: mean(both + h where coin[1] == 1) partial
+,,1:0,55:d_partone: 0.0625 × ?"how much?" (h)
+  cut 2026-06-30
+,37:spec/constructs/courses/views/h_where,15:spec-courses-g2,29:run views.tally --ask h_where,946:11:views.tally,926:model m7_views
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "check, solve and partial take a query's courses as a number; a mean by courses keeps the part it knows, a share and a quantile don't"
+source src "invented"
+index is = 1..2
+input coin[i in is]: dist
+input half: num
+input h: num
+input z: num
+def both: num = coin[1] * coin[2]
+def odd: dist = binomial(1, z)
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  coin[*] = binomial(1, 0.25)
+  half = 0.5
+  h = ?"how much?"
+  z = 0.5
+ask a_check: check share(coin[1] == coin[2]) == half
+ask b_solve: solve share(odd == 1 and coin[1] == 0) == half - z * half for z in [0, 1] to 0.01
+ask c_partial: mean(both + h) partial
+ask d_partone: mean(both * h) partial
+ask e_share: share(both + h > 1) partial
+ask f_quantile: quantile(both + h, 50 %) partial
+ask g_outside: mean(both) * h partial
+ask h_where: mean(both + h where coin[1] == 1) partial
+,,1:0,55:h_where: 0.25 + 1 × ?"how much?" (h)
+  cut 2026-06-30
+,41:spec/constructs/courses/datevals/a_before,15:spec-courses-g2,33:run datevals.tally --ask a_before,658:14:datevals.tally,635:model m7_datevals
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "A date read by a drawn key has an order, so it has a quantile: the smallest date with enough of the chance"
+source src "invented"
+index fc = [low, mid, high]
+input lot: dist
+input dd[f in fc]: date
+def told: date = dd[lot]
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  lot = discrete((if f == low then 3 else 1) for f in fc)
+  dd[low] = 2026-09-01
+  dd[mid] = 2026-03-01
+  dd[high] = 2026-05-01
+ask a_before: share(told < 2026-06-01)
+ask b_dates: quantile(told, 40 %)
+ask c_past: quantile(told, 41 %)
+ask d_top: quantile(told, 100 %)
+,,1:0,64:a_before: 0.4 (exact; 3 courses; horizon none)
+  cut 2026-06-30
+,40:spec/constructs/courses/datevals/b_dates,15:spec-courses-g2,32:run datevals.tally --ask b_dates,658:14:datevals.tally,635:model m7_datevals
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "A date read by a drawn key has an order, so it has a quantile: the smallest date with enough of the chance"
+source src "invented"
+index fc = [low, mid, high]
+input lot: dist
+input dd[f in fc]: date
+def told: date = dd[lot]
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  lot = discrete((if f == low then 3 else 1) for f in fc)
+  dd[low] = 2026-09-01
+  dd[mid] = 2026-03-01
+  dd[high] = 2026-05-01
+ask a_before: share(told < 2026-06-01)
+ask b_dates: quantile(told, 40 %)
+ask c_past: quantile(told, 41 %)
+ask d_top: quantile(told, 100 %)
+,,1:0,70:b_dates: 2026-05-01 (exact; 3 courses; horizon none)
+  cut 2026-06-30
+,39:spec/constructs/courses/datevals/c_past,15:spec-courses-g2,31:run datevals.tally --ask c_past,658:14:datevals.tally,635:model m7_datevals
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "A date read by a drawn key has an order, so it has a quantile: the smallest date with enough of the chance"
+source src "invented"
+index fc = [low, mid, high]
+input lot: dist
+input dd[f in fc]: date
+def told: date = dd[lot]
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  lot = discrete((if f == low then 3 else 1) for f in fc)
+  dd[low] = 2026-09-01
+  dd[mid] = 2026-03-01
+  dd[high] = 2026-05-01
+ask a_before: share(told < 2026-06-01)
+ask b_dates: quantile(told, 40 %)
+ask c_past: quantile(told, 41 %)
+ask d_top: quantile(told, 100 %)
+,,1:0,69:c_past: 2026-09-01 (exact; 3 courses; horizon none)
+  cut 2026-06-30
+,38:spec/constructs/courses/datevals/d_top,15:spec-courses-g2,30:run datevals.tally --ask d_top,658:14:datevals.tally,635:model m7_datevals
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "A date read by a drawn key has an order, so it has a quantile: the smallest date with enough of the chance"
+source src "invented"
+index fc = [low, mid, high]
+input lot: dist
+input dd[f in fc]: date
+def told: date = dd[lot]
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  lot = discrete((if f == low then 3 else 1) for f in fc)
+  dd[low] = 2026-09-01
+  dd[mid] = 2026-03-01
+  dd[high] = 2026-05-01
+ask a_before: share(told < 2026-06-01)
+ask b_dates: quantile(told, 40 %)
+ask c_past: quantile(told, 41 %)
+ask d_top: quantile(told, 100 %)
+,,1:0,68:d_top: 2026-09-01 (exact; 3 courses; horizon none)
+  cut 2026-06-30
+,34:spec/constructs/closed/loads/thing,14:spec-closed-g1,41:run loads.tally loads_thing.tally --ask x,884:11:loads.tally,785:model m7_loads
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "What load refuses of a random line: each a line of its own beside this text"
+source src "invented"
+index is = 1..3
+index fc = [low, high]
+kind crew
+input coin[i in is]: dist
+input norm: dist
+input lot: dist
+input two: num
+input on_duty[f in fc]: key crew
+def total: num = coin[1] + coin[2]
+def who: key crew = on_duty[lot]
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  coin[*] = binomial(1, 0.25)
+  norm = normal(0, 1) to 0.01
+  lot = discrete((if f == high then 1 else 3) for f in fc)
+  two = 2
+  crew + [ann] lives 2026-01-01..
+  crew + [bob] lives 2026-01-01..
+  on_duty[low] = ann
+  on_duty[high] = bob
+ask a_all: mean(total + pos(lot) + norm), share(who == who), two paths 2 seed 1
+,17:loads_thing.tally,54:part loads_thing
+  tally 2
+ask x: quantile(who, 50 %)
+,,1:1,62:refused: LOAD-UNIT quantile of key crew (loads_thing.tally:3)
+,39:spec/constructs/paths/replay/m_twodates,13:spec-paths-g4,33:run replay.tally --ask m_twodates,1794:12:replay.tally,1772:model m7_replay
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "One path replayed: its value, with every sample it read, each once, in canonical order"
+source src "invented"
+index is = 1..3
+index fc = [low, high]
+input coin[i in is]: dist
+input lot: dist
+input rate: dist %
+input dated: dist
+input half: num
+input two: num
+input early_day: date
+input late_day: date
+def total: num = coin[1] + coin[2] + pos(lot)
+def a26: num = dated at early_day
+def a27: num = dated at late_day
+def z_early: dist = binomial(1, half) at early_day
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  coin[*] = binomial(1, 0.25)
+  lot = discrete((if f == high then 1 else 3) for f in fc)
+  rate = normal(4, 1) to 0.0001
+  half = 0.5
+  two = 2
+  early_day = 2026-03-31
+  late_day = 2026-09-30
+version first
+  cite src
+  governs 2026-01-01..2026-06-30
+  known 2026-01-01
+  dated = binomial(1, 0.25)
+version second
+  cite src
+  governs 2026-07-01..
+  known 2026-01-01
+  dated = binomial(1, 0.5)
+ask a_total: total paths 9 seed 3 path 4
+ask b_parts: lot, coin[2], total, coin[1] paths 9 seed 3 path 4
+ask c_order: a27, z_early, coin[1] paths 9 seed 3 path 4
+ask d_each: coin[i] for i in is paths 9 seed 3 path 4
+ask e_unread: coin[1] == 1 and coin[2] == 1 paths 9 seed 3 path 4
+ask f_check: check total == two paths 9 seed 3 path 4
+ask g_solve: solve total * half == two for half in [0, 4] to 0.01 paths 9 seed 3 path 4
+ask h_known: two + two paths 9 seed 3 path 4
+ask i_where: i for i in is where coin[i] == 0 paths 9 seed 3 path 4
+ask j_diff: diff(coin[i] for i in is) in m7_replay against m7_replay paths 9 seed 3 path 4
+ask k_percent: rate paths 9 seed 3 path 4
+ask l_explain: explain total paths 9 seed 3 path 4
+ask m_twodates: a26, a27 paths 400 seed 1 path 5
+,,1:0,369:m_twodates: (0, 1)
+  sample: dated = 0 (u = 0.73660791897783684848929376676185398764573619700968265533447265625 (0.736607918977837)), read for 2026-03-31
+  sample: dated = 1 (u = 0.73660791897783684848929376676185398764573619700968265533447265625 (0.736607918977837)), read for 2026-09-30
+  held: dated = binomial(1, 0.5) (second), read for 2026-09-30
+  cut 2026-06-30
+,33:spec/constructs/walks/loads/query,13:spec-walks-g1,41:run loads.tally loads_query.tally --ask x,924:11:loads.tally,818:model m7_loads
+  tally 2
+  on 2026-01-02
+  start 2026-01-01
+  end 2026-02-28
+  note "A balance, a flow, a leg or a count that a draw reaches needs a query too, and the refusal names the line"
+source src "invented"
+unit PLN: currency minor 0.01
+place konto: accounts PLN lives 2026-01-01..
+place tin: accounts PLN lives 2026-01-01..
+place world: outside lives 1900-01-01..
+input rain[m in months]: dist
+input gain: money PLN
+input dom: int
+move sale[m in months]: transfers
+  on day_of(m, dom)
+  leg cash from world to konto amount round(gain * rain[m], minor(PLN), half-up)
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  opening[konto] = 100 PLN at 2026-01-01 start
+  opening[tin] = 50 PLN at 2026-01-01 start
+  rain[*] = binomial(1, 0.25)
+  gain = 100 PLN
+  dom = 10
+ask a_untouched: bal(tin, 2026-02-28)
+,17:loads_query.tally,61:part loads_query
+  tally 2
+ask x: mean(bal(tin, 2026-02-28))
+,,1:1,125:refused: LOAD-RANDOM mean of a value that is not random: a query is asked of a random value (L §5.16) (loads_query.tally:3)
+,33:spec/constructs/paths/stats/q_key,13:spec-paths-g4,27:run stats.tally --ask q_key,1608:11:stats.tally,1587:model m7_stats
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "An estimate and its standard error: a mean, a share, a quantile, under where, with one path, with none left"
+source src "invented"
+index is = 1..2
+index fc = [low, high]
+input coin[i in is]: dist
+input lot: dist
+input two: num
+input h: num
+input nought: num
+def total: num = coin[1] + coin[2] + pos(lot)
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  coin[*] = binomial(1, 0.25)
+  lot = discrete((if f == high then 1 else 3) for f in fc)
+  two = 2
+  h = ?"which level?"
+  nought = 0
+ask a_mean: mean(total) paths 7 seed 5
+ask b_quantile: quantile(total, 50 %) paths 7 seed 5
+ask c_share: share(total > two) paths 7 seed 5
+ask d_where: mean(total where coin[1] == 1), share(coin[2] == 1 where coin[1] == 1) paths 7 seed 5
+ask e_wherequantile: quantile(total where coin[1] == 1, 50 %) paths 7 seed 5
+ask f_one: mean(total), quantile(total, 50 %), share(total > two) paths 1 seed 5
+ask g_empty: mean(total where coin[1] + coin[2] > 1) paths 3 seed 5
+ask h_ends: quantile(total, 100 %), quantile(total, 1 %) paths 7 seed 5
+ask i_rounded: mean(total) to 0.01, share(total > two) to 0.01 paths 7 seed 5
+ask j_level: quantile(total, nought) paths 7 seed 5
+ask k_levelhole: quantile(total, h) paths 7 seed 5
+ask l_known: two + 1 paths 7 seed 5
+ask m_sum: mean(total) + 1 paths 7 seed 5
+ask n_nested: share(total > mean(total)) paths 30 seed 1
+ask o_check: check mean(total) == two paths 7 seed 5
+ask p_same: mean(two where coin[1] == 1) paths 7 seed 5
+ask q_key: quantile(lot, 50 %) paths 7 seed 5
+,,1:0,73:q_key: low (standard error none; 7 paths; horizon none)
+  cut 2026-06-30
+,38:spec/constructs/courses/rounded/f_tied,15:spec-courses-g2,30:run rounded.tally --ask f_tied,1003:13:rounded.tally,981:model m7_rounded
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "A value that carries an error bound prints it, and a course decided on such a value takes the word exact away"
+source src "invented"
+input coin: dist
+input two: num
+input less: num
+def e: num = exp(1) to 1e-3
+def under_e: dist = binomial(1, 1 / e)
+def three: num = round(e, 1, half-up)
+def tied: num = if coin == 1 then three + (exp(1) to 0.1) - (exp(1) to 0.1) else three
+def wide: num = if coin == 1 then (exp(1) to 1) else less
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  coin = binomial(1, 0.25)
+  two = 2
+  less = 2.9
+ask a_share: share(under_e + coin >= 1)
+ask b_where: mean(under_e + coin where under_e == 1)
+ask c_decided: mean(if coin * e > two then 1 else 0)
+ask d_undecided: mean(if coin == 1 and e > two then 1 else 0)
+ask e_wide: quantile(wide, 50 %), quantile(wide, 90 %)
+ask f_tied: quantile(tied, 50 %)
+ask g_tiedhigh: quantile(tied, 90 %)
+ask h_mean: mean(tied)
+,,1:0,64:f_tied: ≈ 3 ± 0.1 (2 courses; horizon none)
+  cut 2026-06-30
+,31:spec/constructs/walks/loads/leg,13:spec-walks-g1,39:run loads.tally loads_leg.tally --ask x,919:11:loads.tally,818:model m7_loads
+  tally 2
+  on 2026-01-02
+  start 2026-01-01
+  end 2026-02-28
+  note "A balance, a flow, a leg or a count that a draw reaches needs a query too, and the refusal names the line"
+source src "invented"
+unit PLN: currency minor 0.01
+place konto: accounts PLN lives 2026-01-01..
+place tin: accounts PLN lives 2026-01-01..
+place world: outside lives 1900-01-01..
+input rain[m in months]: dist
+input gain: money PLN
+input dom: int
+move sale[m in months]: transfers
+  on day_of(m, dom)
+  leg cash from world to konto amount round(gain * rain[m], minor(PLN), half-up)
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  opening[konto] = 100 PLN at 2026-01-01 start
+  opening[tin] = 50 PLN at 2026-01-01 start
+  rain[*] = binomial(1, 0.25)
+  gain = 100 PLN
+  dom = 10
+ask a_untouched: bal(tin, 2026-02-28)
+,15:loads_leg.tally,58:part loads_leg
+  tally 2
+ask x: sale[2026-01].cash.amount
+,,1:1,99:refused: LOAD-RANDOM ask x: sale[2026-01].cash.amount is random; apply a query (loads_leg.tally:3)
+,31:spec/constructs/walks/loads/sum,13:spec-walks-g1,39:run loads.tally loads_sum.tally --ask x,944:11:loads.tally,818:model m7_loads
+  tally 2
+  on 2026-01-02
+  start 2026-01-01
+  end 2026-02-28
+  note "A balance, a flow, a leg or a count that a draw reaches needs a query too, and the refusal names the line"
+source src "invented"
+unit PLN: currency minor 0.01
+place konto: accounts PLN lives 2026-01-01..
+place tin: accounts PLN lives 2026-01-01..
+place world: outside lives 1900-01-01..
+input rain[m in months]: dist
+input gain: money PLN
+input dom: int
+move sale[m in months]: transfers
+  on day_of(m, dom)
+  leg cash from world to konto amount round(gain * rain[m], minor(PLN), half-up)
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  opening[konto] = 100 PLN at 2026-01-01 start
+  opening[tin] = 50 PLN at 2026-01-01 start
+  rain[*] = binomial(1, 0.25)
+  gain = 100 PLN
+  dom = 10
+ask a_untouched: bal(tin, 2026-02-28)
+,15:loads_sum.tally,83:part loads_sum
+  tally 2
+ask x: sum(m.cash.amount for m in transfers over 2026-01)
+,,1:1,82:refused: LOAD-RANDOM ask x: sum(...) is random; apply a query (loads_sum.tally:3)
+,32:spec/constructs/walks/loads/diff,13:spec-walks-g1,40:run loads.tally loads_diff.tally --ask x,953:11:loads.tally,818:model m7_loads
+  tally 2
+  on 2026-01-02
+  start 2026-01-01
+  end 2026-02-28
+  note "A balance, a flow, a leg or a count that a draw reaches needs a query too, and the refusal names the line"
+source src "invented"
+unit PLN: currency minor 0.01
+place konto: accounts PLN lives 2026-01-01..
+place tin: accounts PLN lives 2026-01-01..
+place world: outside lives 1900-01-01..
+input rain[m in months]: dist
+input gain: money PLN
+input dom: int
+move sale[m in months]: transfers
+  on day_of(m, dom)
+  leg cash from world to konto amount round(gain * rain[m], minor(PLN), half-up)
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  opening[konto] = 100 PLN at 2026-01-01 start
+  opening[tin] = 50 PLN at 2026-01-01 start
+  rain[*] = binomial(1, 0.25)
+  gain = 100 PLN
+  dom = 10
+ask a_untouched: bal(tin, 2026-02-28)
+,16:loads_diff.tally,91:part loads_diff
+  tally 2
+ask x: diff(bal(konto, 2026-02-28)) in m7_loads against m7_loads
+,,1:1,97:refused: LOAD-RANDOM ask x: bal(konto, 2026-02-28) is random; apply a query (loads_diff.tally:3)
+,36:spec/constructs/walks/loads/forwhere,13:spec-walks-g1,44:run loads.tally loads_forwhere.tally --ask x,940:11:loads.tally,818:model m7_loads
+  tally 2
+  on 2026-01-02
+  start 2026-01-01
+  end 2026-02-28
+  note "A balance, a flow, a leg or a count that a draw reaches needs a query too, and the refusal names the line"
+source src "invented"
+unit PLN: currency minor 0.01
+place konto: accounts PLN lives 2026-01-01..
+place tin: accounts PLN lives 2026-01-01..
+place world: outside lives 1900-01-01..
+input rain[m in months]: dist
+input gain: money PLN
+input dom: int
+move sale[m in months]: transfers
+  on day_of(m, dom)
+  leg cash from world to konto amount round(gain * rain[m], minor(PLN), half-up)
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  opening[konto] = 100 PLN at 2026-01-01 start
+  opening[tin] = 50 PLN at 2026-01-01 start
+  rain[*] = binomial(1, 0.25)
+  gain = 100 PLN
+  dom = 10
+ask a_untouched: bal(tin, 2026-02-28)
+,20:loads_forwhere.tally,74:part loads_forwhere
+  tally 2
+ask x: m for m in months where rain[m] == 1
+,,1:1,91:refused: LOAD-RANDOM ask x: rain[m] == 1 is random; apply a query (loads_forwhere.tally:3)
+,34:spec/constructs/clause/line/random,13:spec-clause-c,40:run line.tally line_random.tally --ask x,2514:10:line.tally,2381:model m7_line
+  tally 2
+  on 2026-01-02
+  start 2026-01-01
+  end 2026-04-30
+  note "A projection counts each sale still open by the clause; what came before its first day is as drawn"
+source src "invented"
+unit PLN: currency minor 0.01
+place konto: accounts PLN lives 2026-01-01..
+place world: outside lives 1900-01-01..
+input rain[m in months]: dist
+input gain: money PLN
+input goal: money PLN
+input dom: int
+input h: num
+input nought: num
+move sale[m in months]: transfers
+  on day_of(m, dom)
+  leg cash from world to konto amount round(gain * rain[m], minor(PLN), half-up)
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  opening[konto] = 200 PLN at 2026-01-01 start
+  rain[*] = binomial(1, 0.25)
+  gain = 100 PLN
+  goal = 275 PLN
+  dom = 10
+  h = ?"which level?"
+  nought = 0
+ask a_mean: bal(konto, 2026-03-31) from 2026-01-01 random at mean
+ask b_high: bal(konto, 2026-03-31) from 2026-01-01 random at quantile(0.8)
+ask c_low: bal(konto, 2026-03-31) from 2026-01-01 random at quantile(0.75)
+ask d_free: mean(bal(konto, 2026-03-31) from 2026-01-01)
+ask e_known: mean(bal(konto, 2026-03-31) from 2026-01-01 random at mean)
+ask f_later: mean(bal(konto, 2026-03-31) from 2026-02-15 random at mean)
+ask g_onday: mean(bal(konto, 2026-03-31) from 2026-01-10 random at mean)
+ask h_dayafter: mean(bal(konto, 2026-03-31) from 2026-01-11 random at mean)
+ask i_online: mean(bal(konto, 2026-03-31) from 2026-02-15) random at mean
+ask j_both: mean(bal(konto, 2026-03-31) from 2026-02-15 random at quantile(0.8)) random at mean
+ask k_nolook: mean(bal(konto, 2026-03-31)) random at mean
+ask l_beside: share((bal(konto, 2026-03-31) from 2026-02-15 random at mean) >= bal(konto, 2026-03-31))
+ask m_level: bal(konto, 2026-03-31) from 2026-01-01 random at quantile(h)
+ask n_zero: bal(konto, 2026-03-31) from 2026-01-01 random at quantile(nought)
+ask o_explain: explain bal(konto, 2026-01-31) from 2026-01-01 random at mean
+ask p_check: check bal(konto, 2026-03-31) from 2026-01-01 random at mean == goal
+ask q_pinned: bal(konto, 2026-03-31) from 2026-01-01 random at mean with rain[2026-02] = binomial(1, 1)
+ask r_paths: mean(bal(konto, 2026-03-31) from 2026-02-15 random at mean) paths 40 seed 1
+ask s_replay: bal(konto, 2026-03-31) from 2026-02-15 random at mean paths 40 seed 1 path 3
+ask t_sample: bal(konto, 2026-03-31) from 2026-01-01 random at mean with sample rain[2026-02] = 1
+,17:line_random.tally,88:part line_random
+  tally 2
+ask x: bal(konto, 2026-03-31) from 2026-02-15 random at mean
+,,1:1,114:refused: LOAD-RANDOM ask x: bal(konto, 2026-03-31) from 2026-02-15 is random; apply a query (line_random.tally:3)
+,33:spec/constructs/pins/sample/uzero,12:spec-pins-g1,43:run sample.tally sample_uzero.tally --ask x,2148:12:sample.tally,2025:model m7_sample
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "A pinned outcome holds on every course and path and weighs nothing; the narrower key wins inside one layer"
+source src "invented"
+index is = 1..2
+input coin[i in is]: dist
+input norm: dist
+input half: num
+input h: num
+input nought: num
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  coin[*] = binomial(1, 0.25)
+  norm = normal(0, 1) to 1e-6
+  half = 0.5
+  h = ?"how much?"
+  nought = 0
+ask a_one: mean(coin[1] + coin[2]) with sample coin[1] = 1
+ask b_star: mean(coin[1] + coin[2]) with sample coin[*] = 0, sample coin[1] = 1
+ask c_starlast: mean(coin[1] + coin[2]) with sample coin[1] = 1, sample coin[*] = 0
+ask d_both: mean(coin[1] + (coin[1] as if {sample coin[1] = 1}))
+ask e_u: mean(coin[1]) with sample coin[1].u = 0.6
+ask f_udist: mean(coin[1]) with sample coin[1].u = 0.6, coin[1] = binomial(1, half)
+ask g_uedge: mean(coin[1]) with sample coin[1].u = 0.75
+ask h_upast: mean(coin[1]) with sample coin[1].u = 0.7500001
+ask i_utwo: share(coin[1] > (coin[1] as if {coin[1] = binomial(1, half)})) with sample coin[1].u = 0.6
+ask j_norm: mean(norm) with sample norm.u = 0.5
+ask k_normu: mean(norm + coin[1]) with sample norm.u = 0.975
+ask l_paths: mean(coin[1] + coin[2]) with sample coin[1] = 1 paths 9 seed 1
+ask m_replay: coin[1] + coin[2] with sample coin[1] = 1 paths 9 seed 1 path 2
+ask n_unread: mean(coin[2]) with sample coin[1] = 1
+ask o_hole: mean(coin[1] + coin[2]) with sample coin[1] = h
+ask p_refused: mean(coin[1]) with sample coin[1] = 1 / nought
+ask q_refusedunread: mean(coin[2]) with sample coin[1] = 1 / nought
+ask r_key: mean(coin[i]) for i in is with sample coin[i] = i - 1
+ask s_nested: mean(coin[1] + mean(coin[1])) with sample coin[1] = 1
+ask t_dist: mean(coin[1]) with sample coin[1] = 1, coin[1] = binomial(1, half)
+ask u_outside: mean(coin[1]) with sample coin[1] = 7
+ask v_mean: mean(coin[1] + coin[2]) with sample coin[1] = mean(coin[1])
+ask w_holeunread: mean(coin[2]) with sample coin[1] = h
+,18:sample_uzero.tally,75:part sample_uzero
+  tally 2
+ask x: mean(coin[1]) with sample coin[1].u = 0
+,,1:1,124:refused: LOAD-DOMAIN sample coin[1].u = 0: a uniform lies strictly between 0 and 1 (L §5.16 step 3) (sample_uzero.tally:3)
+,32:spec/constructs/pins/sample/uone,12:spec-pins-g1,42:run sample.tally sample_uone.tally --ask x,2146:12:sample.tally,2025:model m7_sample
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "A pinned outcome holds on every course and path and weighs nothing; the narrower key wins inside one layer"
+source src "invented"
+index is = 1..2
+input coin[i in is]: dist
+input norm: dist
+input half: num
+input h: num
+input nought: num
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  coin[*] = binomial(1, 0.25)
+  norm = normal(0, 1) to 1e-6
+  half = 0.5
+  h = ?"how much?"
+  nought = 0
+ask a_one: mean(coin[1] + coin[2]) with sample coin[1] = 1
+ask b_star: mean(coin[1] + coin[2]) with sample coin[*] = 0, sample coin[1] = 1
+ask c_starlast: mean(coin[1] + coin[2]) with sample coin[1] = 1, sample coin[*] = 0
+ask d_both: mean(coin[1] + (coin[1] as if {sample coin[1] = 1}))
+ask e_u: mean(coin[1]) with sample coin[1].u = 0.6
+ask f_udist: mean(coin[1]) with sample coin[1].u = 0.6, coin[1] = binomial(1, half)
+ask g_uedge: mean(coin[1]) with sample coin[1].u = 0.75
+ask h_upast: mean(coin[1]) with sample coin[1].u = 0.7500001
+ask i_utwo: share(coin[1] > (coin[1] as if {coin[1] = binomial(1, half)})) with sample coin[1].u = 0.6
+ask j_norm: mean(norm) with sample norm.u = 0.5
+ask k_normu: mean(norm + coin[1]) with sample norm.u = 0.975
+ask l_paths: mean(coin[1] + coin[2]) with sample coin[1] = 1 paths 9 seed 1
+ask m_replay: coin[1] + coin[2] with sample coin[1] = 1 paths 9 seed 1 path 2
+ask n_unread: mean(coin[2]) with sample coin[1] = 1
+ask o_hole: mean(coin[1] + coin[2]) with sample coin[1] = h
+ask p_refused: mean(coin[1]) with sample coin[1] = 1 / nought
+ask q_refusedunread: mean(coin[2]) with sample coin[1] = 1 / nought
+ask r_key: mean(coin[i]) for i in is with sample coin[i] = i - 1
+ask s_nested: mean(coin[1] + mean(coin[1])) with sample coin[1] = 1
+ask t_dist: mean(coin[1]) with sample coin[1] = 1, coin[1] = binomial(1, half)
+ask u_outside: mean(coin[1]) with sample coin[1] = 7
+ask v_mean: mean(coin[1] + coin[2]) with sample coin[1] = mean(coin[1])
+ask w_holeunread: mean(coin[2]) with sample coin[1] = h
+,17:sample_uone.tally,74:part sample_uone
+  tally 2
+ask x: mean(coin[1]) with sample coin[1].u = 1
+,,1:1,123:refused: LOAD-DOMAIN sample coin[1].u = 1: a uniform lies strictly between 0 and 1 (L §5.16 step 3) (sample_uone.tally:3)
+,35:spec/constructs/courses/edge/a_edge,15:spec-courses-g2,27:run edge.tally --ask a_edge,785:10:edge.tally,766:model m7_edge
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "Exactly 100 000 courses are allowed and one more is refused; a large count prints as any other"
+source src "invented"
+index iz = 1..100001
+index ia = 1..1001
+index ib = 1..100
+input many: int
+input hundreds: int
+def dz: dist = discrete((if k <= many then 1 else 0) for k in iz)
+def da: dist = discrete((if k <= hundreds then 1 else 0) for k in ia)
+def db: dist = discrete(1 for k in ib)
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  many = 100000
+  hundreds = 1000
+ask a_edge: mean(pos(dz) * pos(dz))
+ask b_past: mean(pos(dz) * pos(dz)) with many = many + 1
+ask c_two: mean(max(pos(da), pos(db)))
+ask d_twopast: mean(max(pos(da), pos(db))) with hundreds = hundreds + 1
+,,1:0,79:a_edge: 3 333 383 333.5 (exact; 100000 courses; horizon none)
+  cut 2026-06-30
+,34:spec/constructs/courses/edge/c_two,15:spec-courses-g2,26:run edge.tally --ask c_two,785:10:edge.tally,766:model m7_edge
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "Exactly 100 000 courses are allowed and one more is refused; a large count prints as any other"
+source src "invented"
+index iz = 1..100001
+index ia = 1..1001
+index ib = 1..100
+input many: int
+input hundreds: int
+def dz: dist = discrete((if k <= many then 1 else 0) for k in iz)
+def da: dist = discrete((if k <= hundreds then 1 else 0) for k in ia)
+def db: dist = discrete(1 for k in ib)
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  many = 100000
+  hundreds = 1000
+ask a_edge: mean(pos(dz) * pos(dz))
+ask b_past: mean(pos(dz) * pos(dz)) with many = many + 1
+ask c_two: mean(max(pos(da), pos(db)))
+ask d_twopast: mean(max(pos(da), pos(db))) with hundreds = hundreds + 1
+,,1:0,71:c_two: 502.1665 (exact; 100000 courses; horizon none)
+  cut 2026-06-30
+,35:spec/constructs/courses/edge/b_past,15:spec-courses-g2,27:run edge.tally --ask b_past,785:10:edge.tally,766:model m7_edge
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "Exactly 100 000 courses are allowed and one more is refused; a large count prints as any other"
+source src "invented"
+index iz = 1..100001
+index ia = 1..1001
+index ib = 1..100
+input many: int
+input hundreds: int
+def dz: dist = discrete((if k <= many then 1 else 0) for k in iz)
+def da: dist = discrete((if k <= hundreds then 1 else 0) for k in ia)
+def db: dist = discrete(1 for k in ib)
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  many = 100000
+  hundreds = 1000
+ask a_edge: mean(pos(dz) * pos(dz))
+ask b_past: mean(pos(dz) * pos(dz)) with many = many + 1
+ask c_two: mean(max(pos(da), pos(db)))
+ask d_twopast: mean(max(pos(da), pos(db))) with hundreds = hundreds + 1
+,,1:0,119:b_past: refused: RUN-COURSES mean(pos(dz) * pos(dz)): more than 100 000 courses; state paths N seed S
+  cut 2026-06-30
+,38:spec/constructs/courses/edge/d_twopast,15:spec-courses-g2,30:run edge.tally --ask d_twopast,785:10:edge.tally,766:model m7_edge
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "Exactly 100 000 courses are allowed and one more is refused; a large count prints as any other"
+source src "invented"
+index iz = 1..100001
+index ia = 1..1001
+index ib = 1..100
+input many: int
+input hundreds: int
+def dz: dist = discrete((if k <= many then 1 else 0) for k in iz)
+def da: dist = discrete((if k <= hundreds then 1 else 0) for k in ia)
+def db: dist = discrete(1 for k in ib)
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  many = 100000
+  hundreds = 1000
+ask a_edge: mean(pos(dz) * pos(dz))
+ask b_past: mean(pos(dz) * pos(dz)) with many = many + 1
+ask c_two: mean(max(pos(da), pos(db)))
+ask d_twopast: mean(max(pos(da), pos(db))) with hundreds = hundreds + 1
+,,1:0,126:d_twopast: refused: RUN-COURSES mean(max(pos(da), pos(db))): more than 100 000 courses; state paths N seed S
+  cut 2026-06-30
+,

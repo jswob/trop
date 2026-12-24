@@ -1,0 +1,25 @@
+model m7_edge
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "Exactly 100 000 courses are allowed and one more is refused; a large count prints as any other"
+source src "invented"
+index iz = 1..100001
+index ia = 1..1001
+index ib = 1..100
+input many: int
+input hundreds: int
+def dz: dist = discrete((if k <= many then 1 else 0) for k in iz)
+def da: dist = discrete((if k <= hundreds then 1 else 0) for k in ia)
+def db: dist = discrete(1 for k in ib)
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  many = 100000
+  hundreds = 1000
+ask a_edge: mean(pos(dz) * pos(dz))
+ask b_past: mean(pos(dz) * pos(dz)) with many = many + 1
+ask c_two: mean(max(pos(da), pos(db)))
+ask d_twopast: mean(max(pos(da), pos(db))) with hundreds = hundreds + 1

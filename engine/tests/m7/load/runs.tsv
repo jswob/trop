@@ -1,0 +1,5 @@
+row	run	cwd	files	asks	sha256
+P8-4	p84	.	engine/tests/m7/load/p84.tally engine/tests/m7/load/drawn.tally engine/tests/m2/bank/bank.tally engine/tests/m2/bank/r7/forward.tally engine/tests/m2/bank/r7/business.tally engine/tests/m2/bank/r7/returns.tally engine/tests/m2/bank/records/	p84	-
+P8-6	p86	.	engine/tests/m7/load/p84.tally engine/tests/m7/load/drawn.tally engine/tests/m2/bank/bank.tally engine/tests/m2/bank/r7/forward.tally engine/tests/m2/bank/r7/business.tally engine/tests/m2/bank/r7/returns.tally engine/tests/m2/bank/records/	p86	-
+floor	b1_p300	engine/tests/integration/amendments/real11	c1/facts/2026.tally c1/law/pl/ c1/loans.tally c1/pays.tally c1/people.tally c1/places.tally c1/records/ c1/reality.tally ../../../m7/load/b1_drawn.tally	p300	-
+floor	b1_p1	engine/tests/integration/amendments/real11	c1/facts/2026.tally c1/law/pl/ c1/loans.tally c1/pays.tally c1/people.tally c1/places.tally c1/records/ c1/reality.tally ../../../m7/load/b1_drawn.tally	p1	-

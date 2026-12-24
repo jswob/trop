@@ -1,0 +1,46 @@
+model m7_address
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "The address a draw hangs on: the fact's name and its keys in canonical print, for each kind of key"
+source src "invented"
+unit PLN: currency minor 0.01
+index is = 1..3
+index fc = [low, high]
+index ops: open
+index fisc = year 2025..2027 from 04-06
+index ds = day 2026-02-01..2026-02-05
+kind crew
+input k_plain: dist
+input k_int[i in is]: dist
+input k_day[d in ds]: dist
+input k_mon[m in months]: dist
+input k_fis[y in fisc]: dist
+input k_two[i in is, f in fc]: dist
+input k_thing[p in crew]: dist
+input k_open[o in ops]: dist
+input top: money PLN
+input one: num
+def k_mny[g in 0 PLN .. top step 1 PLN]: dist = uniform(0, one) to 0.01
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  top = 3 PLN
+  one = 1
+  crew + [ann] lives 2026-01-01..
+  k_plain = uniform(0, 1) to 0.01
+  k_int[*] = uniform(0, 1) to 0.01
+  k_day[*] = uniform(0, 1) to 0.01
+  k_mon[*] = uniform(0, 1) to 0.01
+  k_fis[*] = uniform(0, 1) to 0.01
+  k_two[*, *] = uniform(0, 1) to 0.01
+  k_thing[*] = uniform(0, 1) to 0.01
+  k_open[f1] = uniform(0, 1) to 0.01
+ask a_plain: k_plain, k_int[2] paths 9 seed 3 path 4
+ask b_dates: k_day[2026-02-03], k_mon[2026-02], k_fis[2026] paths 9 seed 3 path 4
+ask c_money: k_mny[1 PLN] paths 9 seed 3 path 4
+ask d_two: k_two[2, high], k_two[2, low] paths 9 seed 3 path 4
+ask e_thing: k_thing[p] for p in crew on 2026-05-01 paths 9 seed 3 path 4
+ask f_open: k_open[f1] paths 9 seed 3 path 4

@@ -1,0 +1,30 @@
+model m7_loads
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "What load refuses of a random line: each a line of its own beside this text"
+source src "invented"
+index is = 1..3
+index fc = [low, high]
+kind crew
+input coin[i in is]: dist
+input norm: dist
+input lot: dist
+input two: num
+input on_duty[f in fc]: key crew
+def total: num = coin[1] + coin[2]
+def who: key crew = on_duty[lot]
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  coin[*] = binomial(1, 0.25)
+  norm = normal(0, 1) to 0.01
+  lot = discrete((if f == high then 1 else 3) for f in fc)
+  two = 2
+  crew + [ann] lives 2026-01-01..
+  crew + [bob] lives 2026-01-01..
+  on_duty[low] = ann
+  on_duty[high] = bob
+ask a_all: mean(total + pos(lot) + norm), share(who == who), two paths 2 seed 1

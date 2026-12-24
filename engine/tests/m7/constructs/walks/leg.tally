@@ -1,0 +1,33 @@
+model m7_leg
+  tally 2
+  on 2026-01-02
+  start 2026-01-01
+  end 2026-04-30
+  note "A leg or a day of a movement reads the walk as far as that movement's own booking, not to the end of the run"
+source src "invented"
+unit PLN: currency minor 0.01
+place konto: accounts PLN lives 2026-01-01..
+place world: outside lives 1900-01-01..
+input rain[m in months]: dist
+input gain: money PLN
+input dom: int
+move sale[m in months]: transfers
+  on day_of(m, dom)
+  leg cash from world to konto amount round(gain * rain[m], minor(PLN), half-up)
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  opening[konto] = 100 PLN at 2026-01-01 start
+  rain[2026-01] = binomial(1, 0.25)
+  rain[2026-02] = binomial(1, 0.25)
+  rain[2026-03] = binomial(1, 0.25)
+  rain[2026-04] = poisson(2)
+  gain = 100 PLN
+  dom = 10
+ask a_first: mean(sale[2026-01].cash.amount)
+ask b_second: mean(sale[2026-02].cash.amount)
+ask c_share: share(sale[2026-01].cash.amount > 0 PLN)
+ask d_flows: mean(flows(sale[2026-01], 2026-01))
+ask e_sum: mean(sum(m.cash.amount for m in transfers over 2026-01))
+ask f_last: mean(sale[2026-04].cash.amount)

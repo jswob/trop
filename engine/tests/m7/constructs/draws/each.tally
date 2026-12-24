@@ -1,0 +1,47 @@
+model m7_each
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "One sample of each distribution on one path, from the address, the seed and the path alone"
+source src "invented"
+index fc = [low, mid, high]
+input a_norm: dist
+input b_logn: dist
+input c_unif: dist
+input d_expo: dist
+input e_gamm: dist
+input f_pois: dist
+input g_bino: dist
+input h_negb: dist
+input i_disc: dist
+input w[f in fc]: num
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  a_norm = normal(3, 2) to 0.001
+  b_logn = lognormal(0, 1) to 0.001
+  c_unif = uniform(-1, 1) to 0.001
+  d_expo = exponential(2) to 0.001
+  e_gamm = gamma(2, 3) to 0.001
+  f_pois = poisson(2.5)
+  g_bino = binomial(5, 0.25)
+  h_negb = negbin(3, 2)
+  i_disc = discrete(w[f] for f in fc)
+  w[low] = 1
+  w[mid] = 0
+  w[high] = 2
+ask only_norm: a_norm paths 9 seed 3 path 4
+ask only_logn: b_logn paths 9 seed 3 path 4
+ask only_unif: c_unif paths 9 seed 3 path 4
+ask only_expo: d_expo paths 9 seed 3 path 4
+ask only_gamm: e_gamm paths 9 seed 3 path 4
+ask only_pois: f_pois paths 9 seed 3 path 4
+ask only_bino: g_bino paths 9 seed 3 path 4
+ask only_negb: h_negb paths 9 seed 3 path 4
+ask only_disc: i_disc paths 9 seed 3 path 4
+ask j_other: a_norm, b_logn, c_unif, d_expo, e_gamm, f_pois, g_bino, h_negb, i_disc paths 9 seed 3 path 5
+ask k_seed: a_norm, b_logn, c_unif, d_expo, e_gamm, f_pois, g_bino, h_negb, i_disc paths 9 seed 4 path 4
+ask l_far: a_norm, c_unif, g_bino, i_disc paths 100000 seed 0 path 100000
+ask m_mean: mean(a_norm), mean(c_unif), mean(f_pois), mean(h_negb) paths 25 seed 7

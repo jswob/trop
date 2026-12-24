@@ -1,0 +1,37 @@
+model m7_worlds
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "A closed form in each reading of an axis, under a pin, and in a scenario; a pin nothing reads isn't listed"
+source src "invented"
+axis rd
+  tight "one reading"
+  loose "the other"
+input coin: dist
+input sco: dist
+input q: num
+input noon: date
+def scoin: num = sco at noon
+input half: num
+def ax: dist
+  rule t = binomial(1, q) when rd == tight
+  rule l = binomial(1, half) when rd == loose
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  coin = binomial(1, 0.25)
+  sco = binomial(1, 0.25)
+  q = 0.25
+  half = 0.5
+  noon = 2026-06-30
+ask a_axis: mean(ax)
+ask b_sum: mean(ax + coin)
+ask c_one: mean(ax) with rd = tight, q = half
+ask d_dist: mean(coin) with coin = binomial(1, half)
+ask e_unread: mean(coin) with q = half
+ask f_scenario: mean(sco) in sc law 2026-06-30
+ask g_diff: diff(mean(sco + coin)) in sc against m7_worlds law 2026-06-30
+ask i_def: mean(scoin) in sc
+ask h_cond: mean(coin) with coin = if half > q then binomial(1, half) else binomial(1, q)

@@ -1,0 +1,30 @@
+model m7_units
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "A form's answer carries its fact's unit: money and percent"
+source src "invented"
+unit PLN: currency minor 0.01
+input price: dist PLN
+input rate: dist %
+input extra: num %
+input fee: money PLN
+input coin: dist
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  price = normal(100, 10) to 0.01 PLN
+  rate = normal(4, 1) to 0.01
+  extra = 3
+  fee = 10 PLN
+  coin = binomial(1, 0.25)
+ask a_mean: mean(price)
+ask b_quantile: quantile(price, 90 %)
+ask c_rate: mean(rate), mean(rate + extra)
+ask d_share: share(rate > extra) to 1e-6
+ask e_times: mean(fee * coin)
+ask f_top: quantile(fee * coin, 80 %)
+ask g_against: share(fee * coin >= fee)
+ask h_money: mean(price + fee)

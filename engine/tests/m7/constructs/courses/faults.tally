@@ -1,0 +1,41 @@
+model m7_faults
+  tally 2
+  on 2026-06-30
+  start 2026-01-01
+  end 2026-12-31
+  note "A refusal on a course it keeps refuses the query, by the first in canonical order; else a hole makes it a hole"
+source src "invented"
+index is = 1..2
+input a2nd: dist
+input b1st: dist
+input coin[i in is]: dist
+input h: num
+input other: num
+input nought: num
+input two: num
+input unsaid: num
+def bad: dist = binomial(1, two * coin[1])
+version v
+  cite src
+  governs always
+  known 2026-01-01
+  a2nd = binomial(1, 0.5)
+  b1st = binomial(1, 0.5)
+  coin[*] = binomial(1, 0.25)
+  h = ?"how much?"
+  other = ?"and how many?"
+  nought = 0
+  two = 2
+  unsaid = none
+ask a_first: mean(if b1st == 1 then (if a2nd == 1 then ln(nought) to 1e-3 else sqrt(-two) to 1e-3) else (if a2nd == 1 then 1 / nought else 0))
+ask b_turned: mean(if a2nd == 1 then (if b1st == 1 then ln(nought) to 1e-3 else 1 / nought) else (if b1st == 1 then sqrt(-two) to 1e-3 else 0))
+ask c_holes: mean(if coin[1] == 1 then h else if coin[2] == 1 then other else 0)
+ask d_both: mean(if coin[1] == 1 then 1 / nought else h)
+ask e_bothturned: mean(if coin[1] == 1 then h else 1 / nought)
+ask f_param: mean(bad)
+ask g_paramspared: mean(bad where coin[1] == 0)
+ask h_or: share(coin[1] == 1 or bad == 1)
+ask i_orturned: share(bad == 1 or coin[1] == 1)
+ask j_none: mean(if coin[1] == 1 then unsaid else 0)
+ask k_any: share(any(1 / (coin[i] - 1) < 0 for i in is))
+ask l_all: share(all(coin[i] == 0 or h > 0 for i in is))
