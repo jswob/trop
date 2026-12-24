@@ -1,11 +1,12 @@
-//! Names never decide (tally 2.3.2, ruling 83; #287; L §5.14.1, E §4.3): the texts of
-//! `names/names.tsv`, whose rules are due on one day and read each other, each run under every
-//! order of its rules' names. Whatever the names, the same amounts and the same register. No
-//! answer is stored: a text's run under its own names is what every other order must print.
-//! There is one table of names, `POOL`; the text is otherwise the same, line for line.
-//! `names/names.py` runs the same list on refcore and says how an output is read. A row held for
-//! the engine is run and named beside a failure, and fails nothing. It runs by default, so
-//! `check quick` holds it.
+//! Where a rule's name decides (tally 2.3.2, rulings 83 and 86; #296; L §5.14.1, E §4.3): the
+//! texts of `names/names.tsv`, whose rules are due on one day and read each other, each run under
+//! every order of its rules' names. One answer whatever the names is what the language promises,
+//! and today some turn. This is a report of them and no gate (the master's answer 18): it names
+//! each text that turns, as known (the list's `known`) or as new, and each known one that no
+//! longer does. No answer is stored: a text's run under its own names is the measure. There is
+//! one table of names, `POOL`; the text is otherwise the same, line for line.
+//! `names/names.py` runs the same list on refcore and says how an output is read. It runs by
+//! default, so in `check quick`.
 
 #![forbid(unsafe_code)]
 
@@ -112,11 +113,16 @@ mod tests {
         .out
     }
 
+    /// The report. The lints leave a test one way to say something, the message it ends by, so this
+    /// one always ends by its report, and `should_panic` holds it to that: it fails only when a
+    /// text can't be run or the list can't be read, never because a text turns. `cargo nextest
+    /// run -p tally-runner --test names --success-output final` shows it; `names/names.py
+    /// --engine` prints the same.
     #[test]
-    fn names_never_decide() {
+    #[should_panic(expected = "names: the report")]
+    fn names_report_what_turns() {
         let mut runs = 0_usize;
-        let mut broken: Vec<String> = Vec::new();
-        let mut waits: Vec<String> = Vec::new();
+        let mut said: Vec<String> = Vec::new();
         let rows: Vec<Vec<&str>> = LIST
             .lines()
             .skip(1)
@@ -124,38 +130,39 @@ mod tests {
             .collect();
         assert_eq!(rows.len(), TEXTS.len(), "names.py wrote names.tsv's texts");
         for (row, (path, text)) in rows.iter().zip(TEXTS.iter()) {
-            let [listed, names, held, _] = row.as_slice() else {
-                panic!("names.tsv: not four cells: {row:?}");
+            let [listed, names, known, _, _] = row.as_slice() else {
+                panic!("names.tsv: not five cells: {row:?}");
             };
             assert_eq!(listed, path, "names.tsv and names_texts.rs in one order");
             let own: Vec<&str> = names.split(' ').collect();
             let given = POOL.get(..own.len()).expect("a name for each rule");
-            let said = read(&run(text));
-            assert!(!said.is_empty(), "{path} prints something");
-            let mut differ: Vec<String> = Vec::new();
+            let first = read(&run(text));
+            assert!(!first.is_empty(), "{path} prints something");
+            let mut turns = 0_usize;
+            let mut example = String::new();
             for order in orders(given) {
                 let new = own.iter().copied().zip(order.iter().copied()).collect();
                 let back = order.iter().copied().zip(own.iter().copied()).collect();
                 let got = read(&renamed(&run(&turned(text, &new)), &back));
                 runs += 1;
-                if got != said {
-                    let line = got.iter().find(|a| !said.contains(a));
-                    differ.push(format!("{path} as {}: {line:?}", order.join(" ")));
+                if got != first {
+                    turns += 1;
+                    let line = got.iter().find(|a| !first.contains(a));
+                    example = format!("{}: {line:?}", order.join(" "));
                 }
             }
-            if held.contains("engine") {
-                waits.push(format!("{path} ({held}), {} orders turn", differ.len()));
-            } else {
-                broken.extend(differ);
+            match (turns, known.contains("engine")) {
+                (0, false) => {}
+                (0, true) => said.push(format!("known, turns no more: {path}")),
+                (_, true) => said.push(format!("known: {path}, {turns} orders, {example}")),
+                (_, false) => said.push(format!("NEW: {path}, {turns} orders, {example}")),
             }
         }
-        assert!(runs > 300, "{runs} runs");
-        assert!(
-            broken.is_empty(),
-            "{} runs of {runs} depend on the names:\n{}\nheld: {}",
-            broken.len(),
-            broken.join("\n"),
-            waits.join("; ")
+        panic!(
+            "names: the report, {} of {} texts in {runs} runs\n{}",
+            said.len(),
+            rows.len(),
+            said.join("\n")
         );
     }
 

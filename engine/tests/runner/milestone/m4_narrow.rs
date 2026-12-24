@@ -607,6 +607,7 @@ mod tests {
                 "fixes-t232diff",
                 "fixes-t232fields",
                 "fixes-t232figure",
+                "fixes-t232gate",
                 "fixes-t232given",
                 "fixes-t232keys",
                 "fixes-t232left",
@@ -2479,16 +2480,58 @@ mod tests {
         group_holds(M4, "fixes-t232turned", (0, 1), 68);
     }
 
+    /// `m4`'s group `fixes-t232gate`, part 1 of 4 (its vectors at 0 modulo 4; #287).
+    #[test]
+    fn m4_narrow_m4_fixes_t232gate_part_1() {
+        group_holds(M4, "fixes-t232gate", (0, 4), 16);
+    }
+
+    /// `m4`'s group `fixes-t232gate`, part 2 of 4 (its vectors at 1 modulo 4; #287).
+    #[test]
+    fn m4_narrow_m4_fixes_t232gate_part_2() {
+        group_holds(M4, "fixes-t232gate", (1, 4), 16);
+    }
+
+    /// `m4`'s group `fixes-t232gate`, part 3 of 4 (its vectors at 2 modulo 4; #287).
+    #[test]
+    fn m4_narrow_m4_fixes_t232gate_part_3() {
+        group_holds(M4, "fixes-t232gate", (2, 4), 16);
+    }
+
+    /// `m4`'s group `fixes-t232gate`, part 4 of 4 (its vectors at 3 modulo 4; #287).
+    #[test]
+    fn m4_narrow_m4_fixes_t232gate_part_4() {
+        group_holds(M4, "fixes-t232gate", (3, 4), 15);
+    }
+
     /// `m4`'s group `fixes-t232odds`, part 1 of 1 (its vectors at 0 modulo 1; #287).
     #[test]
     fn m4_narrow_m4_fixes_t232odds_part_1() {
         group_holds(M4, "fixes-t232odds", (0, 1), 42);
     }
 
-    /// `m4_spec`'s group `spec-t232c`, part 1 of 1 (its vectors at 0 modulo 1; #287).
+    /// `m4_spec`'s group `spec-t232c`, part 1 of 4 (its vectors at 0 modulo 4; #287).
     #[test]
     fn m4_narrow_m4_spec_spec_t232c_part_1() {
-        group_holds(M4_SPEC, "spec-t232c", (0, 1), 9);
+        group_holds(M4_SPEC, "spec-t232c", (0, 4), 17);
+    }
+
+    /// `m4_spec`'s group `spec-t232c`, part 2 of 4 (its vectors at 1 modulo 4; #287).
+    #[test]
+    fn m4_narrow_m4_spec_spec_t232c_part_2() {
+        group_holds(M4_SPEC, "spec-t232c", (1, 4), 16);
+    }
+
+    /// `m4_spec`'s group `spec-t232c`, part 3 of 4 (its vectors at 2 modulo 4; #287).
+    #[test]
+    fn m4_narrow_m4_spec_spec_t232c_part_3() {
+        group_holds(M4_SPEC, "spec-t232c", (2, 4), 16);
+    }
+
+    /// `m4_spec`'s group `spec-t232c`, part 4 of 4 (its vectors at 3 modulo 4; #287).
+    #[test]
+    fn m4_narrow_m4_spec_spec_t232c_part_4() {
+        group_holds(M4_SPEC, "spec-t232c", (3, 4), 16);
     }
 
     /// `m4_spec`'s group `spec-t232fields`, part 1 of 1 (its vectors at 0 modulo 1; #287).

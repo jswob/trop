@@ -731,9 +731,10 @@ def self_test(checks):
         # 8w. M4's spec answers (issue #252): spec.vectors is spec.tsv's, its twins refcore's runs
         p = subprocess.run([sys.executable, '-I', '-B', T + 'm4/spec.py', '--check'], capture_output=True, text=True)
         say(p.returncode == 0, p.stdout.strip().split('\n')[-1] if p.stdout.strip() else p.stderr[-200:])
-        # 8w2. The closing turn of tally 2.3.2 (issue #287): the chance rows' figures by a second method, and no answer
-        # that turns with its rules' names on refcore (ruling 83; the engine's side is the runner's `names`)
-        for script in ('m4/odds.py', 'names/names.py'):
+        # 8w2. The closing turn of tally 2.3.2 (issue #287): the chance rows' figures by a second method; the figures of
+        # the texts a rule's name decides, worked from the spec's words (#296); and which of those turn on refcore, a
+        # report (ruling 86; the engine's side is the runner's `names`)
+        for script in ('m4/odds.py', 'names/ring.py', 'names/names.py'):
             p = subprocess.run([sys.executable, '-I', '-B', T + script, '--check'], capture_output=True, text=True)
             say(p.returncode == 0, p.stdout.strip().split('\n')[-1] if p.stdout.strip() else p.stderr[-200:])
         # 8x. M6's vectors (issue #267): refcore's bytes for m6/vectors.tsv; and the text's answers where they

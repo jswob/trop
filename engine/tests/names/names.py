@@ -1,13 +1,14 @@
-"""Names never decide (tally 2.3.2, ruling 83; #287): texts whose rules are due on one day and read each other, each run
-under every order of its rules' names. The same amounts, whatever the names. Standard library only.
+"""Where a rule's name decides (tally 2.3.2, rulings 83 and 86; #296): texts whose rules are due on one day and read each
+other, each run under every order of its rules' names. A report of the texts whose answers turn, not a gate (the master's
+answer 18): the mend that made every answer one came out of both interpreters. Standard library only.
 
 names.tsv, one text per row:
 
-    text  names  held  note
+    text  names  known  in 2.3.1  note
 
 `text` is a path under engine/tests/ (names/texts/, or a fixture of fixes-t232turned and fixes-t232ahead), `names` the rules
-whose names are turned round, `held` the side a fault holds and its issue (`refcore #287, engine #297`), or nothing. No
-answer is stored: a text's run under its own names is what every other order must print. There is one table of names,
+whose names are turned round, `known` the interpreters whose answers turn (`engine refcore`), or nothing; `in 2.3.1` says
+whether they turned there too. ring.tsv has the right figures (`ring.py`, from the spec's words alone). No answer is stored: a text's run under its own names is what every other order must print. There is one table of names,
 `nma nmb nmc nmd`: each order gives the rules the first of them in another order, so each rule comes before and after each
 other one (a name sorts where its last letter does), and the text is otherwise the same, line for line.
 
@@ -16,10 +17,11 @@ the words of a warning's or a refusal's line without their order, and a refusal 
 rules that read each other it names first the one whose name comes first.
 
 This file runs the list on refcore, in process (`--check`; about half a minute), and writes runner/src/names_texts.rs, the
-texts the engine's test (runner/milestone/names.rs, in `check quick`) embeds. A held row is run and reported, never failed.
+texts the engine's test (runner/milestone/names.rs, in `check quick`) embeds. It prints each text that turns, known or new,
+and each known one that turns no more; no turn fails it.
 
     python3 -I -B engine/tests/names/names.py            -> writes runner/src/names_texts.rs
-    python3 -I -B engine/tests/names/names.py --check    -> exit 1 if a text turns with its names on refcore, or the file is old
+    python3 -I -B engine/tests/names/names.py --check    -> the report on refcore; exit 1 only if the file is old
     python3 -I -B engine/tests/names/names.py --engine B -> the same on the binary B, each order a process
 """
 import itertools
@@ -39,8 +41,8 @@ PLACE = re.compile(r'\(x\.tally:\d+\)')
 def rows():
     with open(os.path.join(HERE, 'names.tsv'), encoding='utf-8', newline='') as f:
         lines = f.read().split('\n')
-    if lines[0] != 'text\tnames\theld\tnote' or lines[-1]:
-        sys.exit('names.tsv: the header is text, names, held, note, and the file ends with a line')
+    if lines[0] != 'text\tnames\tknown\tin 2.3.1\tnote' or lines[-1]:
+        sys.exit('names.tsv: the header is text, names, known, in 2.3.1, note, and the file ends with a line')
     return [line.split('\t') for line in lines[1:-1]]
 
 
@@ -87,8 +89,9 @@ def binary(path):
 
 
 def judge(run, side):
-    bad = runs = held = 0
-    for path, names, holds, _ in rows():
+    runs = 0
+    count = {'known': 0, 'NEW': 0, 'known, turns no more': 0}
+    for path, names, known, _, _ in rows():
         with open(os.path.join(TESTS, path), encoding='utf-8', newline='') as f:
             text = f.read()
         own, said = read(run(text), {}), []
@@ -96,16 +99,13 @@ def judge(run, side):
             runs += 1
             got = read(run(t), back)
             if got != own:
-                said.append('%s: %s: %s, not %s' % (path, ' '.join('%s=%s' % (v, k) for k, v in back.items()),
-                                                    [g for g in got if g not in own][:1], [g for g in own if g not in got][:1]))
-        if side in holds:
-            held += 1
-            print('  held, %s: %s %s' % (holds, path, 'turns' if said else "doesn't turn any more: release it"))
-        elif said:
-            bad += 1
-            print('  %d orders turn; %s' % (len(said), said[0][:600]))
-    print('names: %d texts, %d orders on %s, %d turn, %d held by name' % (len(rows()), runs, side, bad, held))
-    return bad
+                said.append('%s: %s, not %s' % (' '.join('%s=%s' % (v, k) for k, v in back.items()),
+                                                [g for g in got if g not in own][:1], [g for g in own if g not in got][:1]))
+        if said or side in known.split():
+            what = 'known, turns no more' if not said else 'known' if side in known.split() else 'NEW'
+            count[what] += 1
+            print('  %s: %s, %d orders%s' % (what, path, len(said), '; ' + said[0][:400] if said else ''))
+    print('names: %d texts, %d orders on %s: %s' % (len(rows()), runs, side, ', '.join('%d %s' % (n, w) for w, n in count.items())))
 
 
 def texts():
@@ -126,7 +126,8 @@ def main(args):
             f.write(texts())
         return 0
     if args[0] == '--engine':
-        return 1 if judge(binary(os.path.abspath(args[1])), 'engine') else 0
+        judge(binary(os.path.abspath(args[1])), 'engine')
+        return 0
     if args != ['--check']:
         sys.exit(__doc__)
     with open(generated, encoding='utf-8', newline='') as f:
@@ -134,10 +135,9 @@ def main(args):
     if old:
         print('  runner/src/names_texts.rs is not what names.tsv gives: run names/names.py')
     cli, run = refcore()
-    got = []
     sys.setrecursionlimit(100000)
-    cli.big_stack(lambda: got.append(judge(run, 'refcore')))
-    return 1 if old or got != [0] else 0
+    cli.big_stack(lambda: judge(run, 'refcore'))
+    return 1 if old else 0
 
 
 if __name__ == '__main__':

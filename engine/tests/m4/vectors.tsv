@@ -5741,3 +5741,66 @@ fixes/t232c/chance/share_form/lo	fixes-t232odds		engine/tests/m4/fixes/t232c/cha
 fixes/t232c/chance/share_form/hi	fixes-t232odds		engine/tests/m4/fixes/t232c/chance	engine/tests/m4/fixes/t232c/chance/share_form.tally	hi		t232
 fixes/t232c/chance/share_form/zx	fixes-t232odds		engine/tests/m4/fixes/t232c/chance	engine/tests/m4/fixes/t232c/chance/share_form.tally	zx		t232
 fixes/t232c/chance/share_scenario/lo	fixes-t232odds		engine/tests/m4/fixes/t232c/chance	engine/tests/m4/fixes/t232c/chance/share_scenario.tally engine/tests/m4/fixes/t232c/chance/share_scenario_s1.tally	lo		t232
+fixes/t232c/gate/n1/a1	fixes-t232gate		engine/tests/m4/fixes/t232c/gate	engine/tests/m4/fixes/t232c/gate/n1.tally	a1		t232
+fixes/t232c/gate/n1/a2	fixes-t232gate		engine/tests/m4/fixes/t232c/gate	engine/tests/m4/fixes/t232c/gate/n1.tally	a2		t232
+fixes/t232c/gate/n1/a3	fixes-t232gate		engine/tests/m4/fixes/t232c/gate	engine/tests/m4/fixes/t232c/gate/n1.tally	a3		t232
+fixes/t232c/gate/n1/a4	fixes-t232gate		engine/tests/m4/fixes/t232c/gate	engine/tests/m4/fixes/t232c/gate/n1.tally	a4		t232
+fixes/t232c/gate/n1/fwd	fixes-t232gate		engine/tests/m4/fixes/t232c/gate	engine/tests/m4/fixes/t232c/gate/n1.tally	a1 a2 a3		t232
+fixes/t232c/gate/n1/rev	fixes-t232gate		engine/tests/m4/fixes/t232c/gate	engine/tests/m4/fixes/t232c/gate/n1.tally	a3 a2 a1		t232
+fixes/t232c/gate/n1_used/u1	fixes-t232gate		engine/tests/m4/fixes/t232c/gate	engine/tests/m4/fixes/t232c/gate/n1_used.tally	u1		t232
+fixes/t232c/gate/n1_used/u2	fixes-t232gate		engine/tests/m4/fixes/t232c/gate	engine/tests/m4/fixes/t232c/gate/n1_used.tally	u2		t232
+fixes/t232c/gate/n1_used/u3	fixes-t232gate		engine/tests/m4/fixes/t232c/gate	engine/tests/m4/fixes/t232c/gate/n1_used.tally	u3		t232
+fixes/t232c/gate/n1_used/fwd	fixes-t232gate		engine/tests/m4/fixes/t232c/gate	engine/tests/m4/fixes/t232c/gate/n1_used.tally	u1 u2		t232
+fixes/t232c/gate/n1_used/rev	fixes-t232gate		engine/tests/m4/fixes/t232c/gate	engine/tests/m4/fixes/t232c/gate/n1_used.tally	u2 u1		t232
+fixes/t232c/gate/p1/a1	fixes-t232gate		engine/tests/m4/fixes/t232c/gate	engine/tests/m4/fixes/t232c/gate/p1.tally	a1		t232
+fixes/t232c/gate/p1/a2	fixes-t232gate		engine/tests/m4/fixes/t232c/gate	engine/tests/m4/fixes/t232c/gate/p1.tally	a2		t232
+fixes/t232c/gate/p1/a3	fixes-t232gate		engine/tests/m4/fixes/t232c/gate	engine/tests/m4/fixes/t232c/gate/p1.tally	a3		t232
+fixes/t232c/gate/p1/a4	fixes-t232gate		engine/tests/m4/fixes/t232c/gate	engine/tests/m4/fixes/t232c/gate/p1.tally	a4		t232
+fixes/t232c/gate/p1/fwd	fixes-t232gate		engine/tests/m4/fixes/t232c/gate	engine/tests/m4/fixes/t232c/gate/p1.tally	a1 a2 a3		t232
+fixes/t232c/gate/p1/rev	fixes-t232gate		engine/tests/m4/fixes/t232c/gate	engine/tests/m4/fixes/t232c/gate/p1.tally	a3 a2 a1		t232
+fixes/t232c/gate/n2/a1	fixes-t232gate		engine/tests/m4/fixes/t232c/gate	engine/tests/m4/fixes/t232c/gate/n2.tally	a1		t232
+fixes/t232c/gate/n2/a2	fixes-t232gate		engine/tests/m4/fixes/t232c/gate	engine/tests/m4/fixes/t232c/gate/n2.tally	a2		t232
+fixes/t232c/gate/n2/a3	fixes-t232gate		engine/tests/m4/fixes/t232c/gate	engine/tests/m4/fixes/t232c/gate/n2.tally	a3		t232
+fixes/t232c/gate/n2/a4	fixes-t232gate		engine/tests/m4/fixes/t232c/gate	engine/tests/m4/fixes/t232c/gate/n2.tally	a4		t232
+fixes/t232c/gate/n2/fwd	fixes-t232gate		engine/tests/m4/fixes/t232c/gate	engine/tests/m4/fixes/t232c/gate/n2.tally	a1 a2 a3		t232
+fixes/t232c/gate/n2/rev	fixes-t232gate		engine/tests/m4/fixes/t232c/gate	engine/tests/m4/fixes/t232c/gate/n2.tally	a3 a2 a1		t232
+fixes/t232c/gate/z1/a1	fixes-t232gate		engine/tests/m4/fixes/t232c/gate	engine/tests/m4/fixes/t232c/gate/z1.tally	a1		t232
+fixes/t232c/gate/z1/a2	fixes-t232gate		engine/tests/m4/fixes/t232c/gate	engine/tests/m4/fixes/t232c/gate/z1.tally	a2		t232
+fixes/t232c/gate/z1/a3	fixes-t232gate		engine/tests/m4/fixes/t232c/gate	engine/tests/m4/fixes/t232c/gate/z1.tally	a3		t232
+fixes/t232c/gate/z1/a4	fixes-t232gate		engine/tests/m4/fixes/t232c/gate	engine/tests/m4/fixes/t232c/gate/z1.tally	a4		t232
+fixes/t232c/gate/z1/a5	fixes-t232gate		engine/tests/m4/fixes/t232c/gate	engine/tests/m4/fixes/t232c/gate/z1.tally	a5		t232
+fixes/t232c/gate/z1/fwd	fixes-t232gate		engine/tests/m4/fixes/t232c/gate	engine/tests/m4/fixes/t232c/gate/z1.tally	a1 a2 a3 a5		t232
+fixes/t232c/gate/z1/rev	fixes-t232gate		engine/tests/m4/fixes/t232c/gate	engine/tests/m4/fixes/t232c/gate/z1.tally	a5 a3 a2 a1		t232
+fixes/t232c/lost/n0475/p_o1	fixes-t232gate		engine/tests/m4/fixes/t232c/lost	engine/tests/m4/fixes/t232c/lost/n0475.tally	p_o1		t232
+fixes/t232c/lost/n0475/f_o1	fixes-t232gate		engine/tests/m4/fixes/t232c/lost	engine/tests/m4/fixes/t232c/lost/n0475.tally	f_o1		t232
+fixes/t232c/lost/n0475/p_o2	fixes-t232gate		engine/tests/m4/fixes/t232c/lost	engine/tests/m4/fixes/t232c/lost/n0475.tally	p_o2		t232
+fixes/t232c/lost/n0475/f_o2	fixes-t232gate		engine/tests/m4/fixes/t232c/lost	engine/tests/m4/fixes/t232c/lost/n0475.tally	f_o2		t232
+fixes/t232c/lost/n0475/p_k	fixes-t232gate		engine/tests/m4/fixes/t232c/lost	engine/tests/m4/fixes/t232c/lost/n0475.tally	p_k		t232
+fixes/t232c/lost/n0475/f_k	fixes-t232gate		engine/tests/m4/fixes/t232c/lost	engine/tests/m4/fixes/t232c/lost/n0475.tally	f_k		t232
+fixes/t232c/lost/n0475/p_sav	fixes-t232gate		engine/tests/m4/fixes/t232c/lost	engine/tests/m4/fixes/t232c/lost/n0475.tally	p_sav		t232
+fixes/t232c/lost/n0475/f_sav	fixes-t232gate		engine/tests/m4/fixes/t232c/lost	engine/tests/m4/fixes/t232c/lost/n0475.tally	f_sav		t232
+fixes/t232c/lost/n0475/p_x	fixes-t232gate		engine/tests/m4/fixes/t232c/lost	engine/tests/m4/fixes/t232c/lost/n0475.tally	p_x		t232
+fixes/t232c/lost/n0475/f_x	fixes-t232gate		engine/tests/m4/fixes/t232c/lost	engine/tests/m4/fixes/t232c/lost/n0475.tally	f_x		t232
+fixes/t232c/lost/n0475/fwd	fixes-t232gate		engine/tests/m4/fixes/t232c/lost	engine/tests/m4/fixes/t232c/lost/n0475.tally			t232
+fixes/t232c/lost/n0686/p_o1	fixes-t232gate		engine/tests/m4/fixes/t232c/lost	engine/tests/m4/fixes/t232c/lost/n0686.tally	p_o1		t232
+fixes/t232c/lost/n0686/f_o1	fixes-t232gate		engine/tests/m4/fixes/t232c/lost	engine/tests/m4/fixes/t232c/lost/n0686.tally	f_o1		t232
+fixes/t232c/lost/n0686/p_o2	fixes-t232gate		engine/tests/m4/fixes/t232c/lost	engine/tests/m4/fixes/t232c/lost/n0686.tally	p_o2		t232
+fixes/t232c/lost/n0686/f_o2	fixes-t232gate		engine/tests/m4/fixes/t232c/lost	engine/tests/m4/fixes/t232c/lost/n0686.tally	f_o2		t232
+fixes/t232c/lost/n0686/p_k	fixes-t232gate		engine/tests/m4/fixes/t232c/lost	engine/tests/m4/fixes/t232c/lost/n0686.tally	p_k		t232
+fixes/t232c/lost/n0686/f_k	fixes-t232gate		engine/tests/m4/fixes/t232c/lost	engine/tests/m4/fixes/t232c/lost/n0686.tally	f_k		t232
+fixes/t232c/lost/n0686/p_sav	fixes-t232gate		engine/tests/m4/fixes/t232c/lost	engine/tests/m4/fixes/t232c/lost/n0686.tally	p_sav		t232
+fixes/t232c/lost/n0686/f_sav	fixes-t232gate		engine/tests/m4/fixes/t232c/lost	engine/tests/m4/fixes/t232c/lost/n0686.tally	f_sav		t232
+fixes/t232c/lost/n0686/p_x	fixes-t232gate		engine/tests/m4/fixes/t232c/lost	engine/tests/m4/fixes/t232c/lost/n0686.tally	p_x		t232
+fixes/t232c/lost/n0686/f_x	fixes-t232gate		engine/tests/m4/fixes/t232c/lost	engine/tests/m4/fixes/t232c/lost/n0686.tally	f_x		t232
+fixes/t232c/lost/n0686/fwd	fixes-t232gate		engine/tests/m4/fixes/t232c/lost	engine/tests/m4/fixes/t232c/lost/n0686.tally			t232
+fixes/t232c/lost/n0755/p_o1	fixes-t232gate		engine/tests/m4/fixes/t232c/lost	engine/tests/m4/fixes/t232c/lost/n0755.tally	p_o1		t232
+fixes/t232c/lost/n0755/f_o1	fixes-t232gate		engine/tests/m4/fixes/t232c/lost	engine/tests/m4/fixes/t232c/lost/n0755.tally	f_o1		t232
+fixes/t232c/lost/n0755/p_o2	fixes-t232gate		engine/tests/m4/fixes/t232c/lost	engine/tests/m4/fixes/t232c/lost/n0755.tally	p_o2		t232
+fixes/t232c/lost/n0755/f_o2	fixes-t232gate		engine/tests/m4/fixes/t232c/lost	engine/tests/m4/fixes/t232c/lost/n0755.tally	f_o2		t232
+fixes/t232c/lost/n0755/p_k	fixes-t232gate		engine/tests/m4/fixes/t232c/lost	engine/tests/m4/fixes/t232c/lost/n0755.tally	p_k		t232
+fixes/t232c/lost/n0755/f_k	fixes-t232gate		engine/tests/m4/fixes/t232c/lost	engine/tests/m4/fixes/t232c/lost/n0755.tally	f_k		t232
+fixes/t232c/lost/n0755/p_sav	fixes-t232gate		engine/tests/m4/fixes/t232c/lost	engine/tests/m4/fixes/t232c/lost/n0755.tally	p_sav		t232
+fixes/t232c/lost/n0755/f_sav	fixes-t232gate		engine/tests/m4/fixes/t232c/lost	engine/tests/m4/fixes/t232c/lost/n0755.tally	f_sav		t232
+fixes/t232c/lost/n0755/p_x	fixes-t232gate		engine/tests/m4/fixes/t232c/lost	engine/tests/m4/fixes/t232c/lost/n0755.tally	p_x		t232
+fixes/t232c/lost/n0755/f_x	fixes-t232gate		engine/tests/m4/fixes/t232c/lost	engine/tests/m4/fixes/t232c/lost/n0755.tally	f_x		t232
+fixes/t232c/lost/n0755/fwd	fixes-t232gate		engine/tests/m4/fixes/t232c/lost	engine/tests/m4/fixes/t232c/lost/n0755.tally			t232

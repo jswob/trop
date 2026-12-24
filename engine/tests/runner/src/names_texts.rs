@@ -3,7 +3,7 @@
 //! (`INTERFACE.md` §4). Never edited by hand.
 
 /// Each text: its path under `engine/tests/` and its content.
-pub static TEXTS: [(&str, &str); 40] = [
+pub static TEXTS: [(&str, &str); 44] = [
     (
         "m4/fixes/t232c/names/h060.tally",
         include_str!("../../m4/fixes/t232c/names/h060.tally"),
@@ -163,5 +163,21 @@ pub static TEXTS: [(&str, &str); 40] = [
     (
         "names/texts/g612.tally",
         include_str!("../../names/texts/g612.tally"),
+    ),
+    (
+        "m4/fixes/t232c/gate/n1.tally",
+        include_str!("../../m4/fixes/t232c/gate/n1.tally"),
+    ),
+    (
+        "m4/fixes/t232c/gate/p1.tally",
+        include_str!("../../m4/fixes/t232c/gate/p1.tally"),
+    ),
+    (
+        "m4/fixes/t232c/gate/n2.tally",
+        include_str!("../../m4/fixes/t232c/gate/n2.tally"),
+    ),
+    (
+        "m4/fixes/t232c/gate/z1.tally",
+        include_str!("../../m4/fixes/t232c/gate/z1.tally"),
     ),
 ];

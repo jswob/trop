@@ -102,7 +102,7 @@ mod tests {
     ];
 
     /// tally 2.3.2's groups (#287), a list apart for the same reason.
-    const T232_GROUPS: [&str; 30] = [
+    const T232_GROUPS: [&str; 31] = [
         "fixes-t232adjust",
         "fixes-t232ahead",
         "fixes-t232bound",
@@ -113,6 +113,7 @@ mod tests {
         "fixes-t232diff",
         "fixes-t232fields",
         "fixes-t232figure",
+        "fixes-t232gate",
         "fixes-t232given",
         "fixes-t232keys",
         "fixes-t232left",
@@ -955,12 +956,95 @@ mod tests {
 
     /// Rules due on one day that read each other (#287; L §5.14.1; ruling 83): five households
     /// whose amounts turned with their rules' names in 2.3.1, `twice`, `component`, `deep`,
-    /// `fee_small_after`, `load_order`; the runner's `names` runs them under every order of the
-    /// names. An account that ends (#295, ruling 78: `m1`, `latef`, `nest_end`), what 2.3.1
-    /// prints. `m4/fixes/t232c/names/`.
+    /// `fee_small_after`, `load_order`. A name still decides there (ruling 86), so a row whose
+    /// answer turns is held for #296 and the text's answer is in `spec-t232c`; the runner's
+    /// `names` reports them. An account that ends (#295, ruling 78: `m1`, `latef`, `nest_end`),
+    /// what 2.3.1 prints. `m4/fixes/t232c/names/`.
     #[test]
     fn m4_fixes_t232turned() {
         group_holds(VECTORS, "fixes-t232turned");
+    }
+
+    /// What the gate's review found on the mend of ruling 83 (#287, #296; L §5.14.1, E §4.3): four
+    /// texts, F1 to F3, whose figures are the text's today and stay (`gate/`; of `z1` the ask of
+    /// February alone: a name decides the rest), and three false `RUN-CYCLE`s since ruling 60,
+    /// held for #296 with their right figures (`lost/`). Every figure is worked by
+    /// `names/ring.py`. `m4/fixes/t232c/{gate,lost}/`.
+    #[test]
+    fn m4_fixes_t232gate() {
+        group_holds(VECTORS, "fixes-t232gate");
+    }
+
+    /// F1 of the gate's review: a def that holds a forecast has one figure (L §5.14.1: "an ask that
+    /// reads the def sees what the decision saw"). In each text the def asked alone, the def asked
+    /// in the whole run, and `explain`'s figure at the point of the rule that read it are one; in
+    /// `n1_used` so is the figure that rule's amount was worked from. An answer's first line is
+    /// read, so no listing decides here. `z1`'s isn't one: its row `a4` is held for #296.
+    #[test]
+    fn m4_fixes_t232_gate_find_is_one_figure() {
+        let all = vectors(VECTORS).expect("m4/vectors.refcore reads");
+        for (text, asks, explained, at, figure) in [
+            (
+                "n1",
+                ["a1"].as_slice(),
+                "a4",
+                "left at (2026-04-24, stratum 1, alfa)",
+                "120.00 PLN",
+            ),
+            (
+                "n1_used",
+                ["u1", "u2"].as_slice(),
+                "u3",
+                "left at (2026-04-24, stratum 1, alfa)",
+                "120.00 PLN",
+            ),
+            (
+                "n2",
+                ["a1"].as_slice(),
+                "a4",
+                "left at (2026-04-24, stratum 1, alfa)",
+                "120.00 PLN",
+            ),
+            (
+                "p1",
+                ["a3"].as_slice(),
+                "a4",
+                "left[1] at (2026-04-01, stratum 1, early)",
+                "120.00 PLN",
+            ),
+        ] {
+            let of = |ask: &str| {
+                let id = format!("fixes/t232c/gate/{text}/{ask}");
+                let v = all.iter().find(|v| v.id == id).expect("a row of the text");
+                run_args(&v.args, &v.files).out
+            };
+            let first = asks.first().expect("the def's own ask");
+            let v = all
+                .iter()
+                .find(|v| v.id == format!("fixes/t232c/gate/{text}/{first}"))
+                .expect("the def's own row");
+            let whole = run_args(v.args.get(..2).expect("run and the file"), &v.files).out;
+            for ask in asks {
+                // `p1` asks the def at both keys: its first part is the one the rule read
+                let line = [format!("{ask}: {figure}\n"), format!("{ask}: ({figure}, ")];
+                assert!(
+                    line.iter().any(|l| of(ask).starts_with(l)),
+                    "{text} {ask} alone is {figure}: {}",
+                    of(ask)
+                );
+                assert!(
+                    line.iter()
+                        .any(|l| whole.starts_with(l) || whole.contains(&format!("\n{l}"))),
+                    "{text} {ask} in the whole run is {figure}: {whole}"
+                );
+            }
+            let said = format!("\n  {at}: {figure}\n");
+            assert!(
+                of(explained).contains(&said) && whole.contains(&said),
+                "{text}: explain says {figure} at that point: {}",
+                of(explained)
+            );
+        }
     }
 
     /// Chance as the paper check of M7 left it (#287, #290 items 1 to 4 and 6 to 10; L §5.16;
@@ -975,7 +1059,8 @@ mod tests {
     /// The text's answers where refcore's closing pin prints another (#287; its rows in
     /// `fixes-t232ahead`, `fixes-t232left` and `m0_codes` are held): a leg's place on the day its
     /// law names (`holeday`), a `where` over a hole beside other asks (`wherehole`), a per cent
-    /// range in a message (`limits/range_pct`, ruling 85).
+    /// range and a rate in a message (`limits/range_pct`, `n1_p17`; ruling 85). And the answers
+    /// neither interpreter gives while a rule's name decides (ruling 86), each held for #296.
     #[test]
     fn m4_fixes_spec_t232c() {
         group_holds(SPEC, "spec-t232c");
